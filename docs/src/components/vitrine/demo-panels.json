@@ -1,0 +1,278 @@
+{
+  "anchor": "2026-10-13",
+  "generator": "tools/demo-series.mjs",
+  "wealth": {
+    "cards": [
+      {
+        "key": "courant",
+        "color": "var(--c-cash)",
+        "share": 0.63,
+        "label": { "en": "Current accounts", "fr": "Comptes courants" },
+        "amount": { "en": "€2,500.00", "fr": "2 500,00 €" },
+        "accounts": { "en": "1 account", "fr": "1 compte" },
+        "shareOfAssets": { "en": "0.6 % of assets", "fr": "0,6 % des actifs" }
+      },
+      {
+        "key": "livret",
+        "color": "var(--c-livret)",
+        "share": 4.52,
+        "label": { "en": "Savings accounts", "fr": "Livrets" },
+        "amount": { "en": "€18,000.00", "fr": "18 000,00 €" },
+        "accounts": { "en": "2 accounts", "fr": "2 comptes" },
+        "shareOfAssets": { "en": "5 % of assets", "fr": "5 % des actifs" }
+      },
+      {
+        "key": "investissement",
+        "color": "var(--c-equities)",
+        "share": 21.78,
+        "label": { "en": "Stocks & funds", "fr": "Actions & fonds" },
+        "amount": { "en": "€86,795.92", "fr": "86 795,92 €" },
+        "accounts": { "en": "3 accounts", "fr": "3 comptes" },
+        "shareOfAssets": { "en": "22 % of assets", "fr": "22 % des actifs" }
+      },
+      {
+        "key": "immobilier",
+        "color": "var(--c-real-estate)",
+        "share": 71.25,
+        "label": { "en": "Real estate", "fr": "Immobilier" },
+        "amount": { "en": "€284,000.00", "fr": "284 000,00 €" },
+        "accounts": { "en": "2 accounts", "fr": "2 comptes" },
+        "shareOfAssets": { "en": "71 % of assets", "fr": "71 % des actifs" }
+      }
+    ]
+  },
+  "tools": {
+    "families": [
+      {
+        "label": { "en": "Saving and investing", "fr": "Épargner et investir" },
+        "tools": [
+          {
+            "slug": "simulateur-patrimoine",
+            "label": { "en": "Wealth simulator", "fr": "Patrimoine futur" }
+          },
+          {
+            "slug": "interets-composes",
+            "label": { "en": "Compound interest", "fr": "Intérêts composés" }
+          },
+          {
+            "slug": "objectif-epargne",
+            "label": { "en": "Savings goal", "fr": "Objectif d'épargne" }
+          },
+          { "slug": "monte-carlo", "label": { "en": "Monte Carlo", "fr": "Monte-Carlo" } },
+          { "slug": "regle-72", "label": { "en": "Rule of 72", "fr": "Règle des 72" } }
+        ]
+      },
+      {
+        "label": { "en": "Purchasing power", "fr": "Pouvoir d'achat" },
+        "tools": [
+          { "slug": "budget-mensuel", "label": { "en": "Monthly budget", "fr": "Budget mensuel" } },
+          {
+            "slug": "salaire-brut-net",
+            "label": { "en": "Gross to net salary", "fr": "Salaire brut en net" }
+          },
+          {
+            "slug": "salaire-et-inflation",
+            "label": { "en": "Salary and inflation", "fr": "Salaire et inflation" }
+          },
+          {
+            "slug": "erosion-monetaire",
+            "label": { "en": "Monetary erosion", "fr": "Érosion monétaire" }
+          }
+        ]
+      },
+      {
+        "label": { "en": "Borrowing", "fr": "Emprunter" },
+        "tools": [
+          {
+            "slug": "mensualite-pret",
+            "label": { "en": "Loan payment", "fr": "Mensualité de prêt" }
+          },
+          {
+            "slug": "capacite-emprunt",
+            "label": { "en": "Borrowing capacity", "fr": "Capacité d'emprunt" }
+          }
+        ]
+      }
+    ],
+    "open": "interets-composes",
+    "fields": [
+      {
+        "label": { "en": "Initial capital", "fr": "Capital initial" },
+        "value": "10000",
+        "unit": "€"
+      },
+      {
+        "label": { "en": "Monthly savings", "fr": "Épargne mensuelle" },
+        "value": "100",
+        "unit": "€"
+      },
+      {
+        "label": { "en": "Investment horizon", "fr": "Horizon de placement" },
+        "value": "20",
+        "unit": { "en": "yrs", "fr": "ans" }
+      },
+      { "label": { "en": "Interest rate", "fr": "Taux d'intérêt" }, "value": "7.1", "unit": "%" }
+    ],
+    "heading": { "en": "Final capital", "fr": "Capital final" },
+    "value": { "en": "€90,760.14", "fr": "90 760,14 €" },
+    "after": { "en": "after 20 years", "fr": "après 20 ans" },
+    "pills": [
+      {
+        "color": "var(--brand)",
+        "label": { "en": "Interest", "fr": "Intérêts" },
+        "value": { "en": "€56.8k", "fr": "56,8 k €" }
+      },
+      {
+        "color": "var(--c-crypto)",
+        "label": { "en": "Contributions", "fr": "Versements" },
+        "value": { "en": "€34k", "fr": "34 k €" }
+      }
+    ],
+    "axis": {
+      "domain": [0, 100000],
+      "ticks": [
+        { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+        { "v": 25000, "label": { "en": "€25k", "fr": "25 k €" } },
+        { "v": 50000, "label": { "en": "€50k", "fr": "50 k €" } },
+        { "v": 75000, "label": { "en": "€75k", "fr": "75 k €" } },
+        { "v": 100000, "label": { "en": "€100k", "fr": "100 k €" } }
+      ]
+    },
+    "x": [
+      { "en": "Today", "fr": "Aujourd'hui" },
+      { "en": "in 20 years", "fr": "dans 20 ans" }
+    ],
+    "points": [
+      [10000, 10000],
+      [11200, 11948.57],
+      [12400, 14035.48],
+      [13600, 16270.57],
+      [14800, 18664.34],
+      [16000, 21228.08],
+      [17200, 23973.84],
+      [18400, 26914.55],
+      [19600, 30064.05],
+      [20800, 33437.16],
+      [22000, 37049.76],
+      [23200, 40918.86],
+      [24400, 45062.67],
+      [25600, 49500.69],
+      [26800, 54253.8],
+      [28000, 59344.39],
+      [29200, 64796.41],
+      [30400, 70635.52],
+      [31600, 76889.2],
+      [32800, 83586.9],
+      [34000, 90760.14]
+    ],
+    "summary": {
+      "en": "With an initial capital of <b>€10,000.00</b> and investing <b>€100.00</b> every month for <b>20 years</b> at <b>7.1 %</b>, you end up with a capital of <b>€90,760.14</b>.",
+      "fr": "Avec un capital initial de <b>10 000,00 €</b> et en investissant mensuellement <b>100,00 €</b> pendant <b>20 ans</b> à <b>7,1 %</b>, vous obtenez un capital de <b>90 760,14 €</b>."
+    },
+    "convention": {
+      "en": "Nominal rate: the final capital is in the euros of the final year.",
+      "fr": "Taux nominal : le capital final est en euros de l'année d'arrivée."
+    }
+  },
+  "learn": {
+    "chapters": [
+      {
+        "emoji": "📈",
+        "number": { "en": "Chapter 1", "fr": "Chapitre 1" },
+        "points": { "en": "29 points", "fr": "29 points" },
+        "title": { "en": "The arithmetic of the long run", "fr": "L'arithmétique du long terme" },
+        "subtitle": {
+          "en": "What multiplies capital, what erodes it without ever appearing on a statement and how to read a return without fooling yourself.",
+          "fr": "Ce qui multiplie un capital, ce qui l'érode sans apparaître sur un relevé et comment lire un rendement sans se tromper."
+        }
+      },
+      {
+        "emoji": "⚖️",
+        "number": { "en": "Chapter 2", "fr": "Chapitre 2" },
+        "points": { "en": "30 points", "fr": "30 points" },
+        "title": {
+          "en": "Risk, horizon and how capital is split",
+          "fr": "Risque, horizon et répartition du capital"
+        },
+        "subtitle": {
+          "en": "Telling price variation apart from permanent loss, then sizing each sleeve by its horizon and by the loss it can absorb.",
+          "fr": "Séparer la variation de prix de la perte définitive, puis dimensionner chaque poche selon son horizon et la perte acceptable."
+        }
+      }
+    ]
+  },
+  "projections": {
+    "title": { "en": "Wealth projection", "fr": "Projection du patrimoine" },
+    "growth": { "en": "Growth", "fr": "Croissance" },
+    "perYear": { "en": "%/yr", "fr": "%/an" },
+    "rate": "5",
+    "alsoDates": {
+      "en": "This rate also dates the milestones below that you have not reached.",
+      "fr": "Ce taux date aussi vos jalons non atteints, plus bas."
+    },
+    "legend": [
+      { "en": "Central (5 %)", "fr": "Central (5 %)" },
+      { "en": "Conservative / Optimistic (±2 %)", "fr": "Prudent / Optimiste (±2 %)" }
+    ],
+    "note": {
+      "en": "Projection at a constant rate, without new contributions; dashed lines mark your milestones.",
+      "fr": "Projection à taux constant, sans nouveaux apports ; les pointillés marquent vos jalons."
+    },
+    "axis": {
+      "domain": [0, 2000000],
+      "ticks": [
+        { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+        { "v": 500000, "label": { "en": "€500k", "fr": "500 k €" } },
+        { "v": 1000000, "label": { "en": "€1m", "fr": "1 M €" } },
+        { "v": 1500000, "label": { "en": "€1.5m", "fr": "1,5 M €" } },
+        { "v": 2000000, "label": { "en": "€2m", "fr": "2 M €" } }
+      ]
+    },
+    "x": [
+      { "at": 0, "label": "2026" },
+      { "at": 32.3, "label": "2036" },
+      { "at": 67.7, "label": "2047" },
+      { "at": 100, "label": "2057" }
+    ],
+    "milestones": [
+      { "v": 317400, "label": { "en": "€317,400", "fr": "317 400 €" } },
+      { "v": 457900, "label": { "en": "€457,900", "fr": "457 900 €" } },
+      { "v": 750400, "label": { "en": "€750,400", "fr": "750 400 €" } },
+      { "v": 1000000, "label": { "en": "1 M€", "fr": "1 M€" } }
+    ],
+    "points": [
+      [243896, 243896, 243896],
+      [251213, 256091, 260969],
+      [258750, 268896, 279237],
+      [266512, 282340, 298783],
+      [274507, 296457, 319698],
+      [282743, 311280, 342077],
+      [291225, 326844, 366023],
+      [299962, 343187, 391644],
+      [308960, 360346, 419059],
+      [318229, 378363, 448393],
+      [327776, 397281, 479781],
+      [337609, 417145, 513366],
+      [347738, 438003, 549301],
+      [358170, 459903, 587752],
+      [368915, 482898, 628895],
+      [379982, 507043, 672917],
+      [391382, 532395, 720022],
+      [403123, 559015, 770423],
+      [415217, 586965, 824353],
+      [427674, 616314, 882058],
+      [440504, 647129, 943802],
+      [453719, 679486, 1009868],
+      [467330, 713460, 1080558],
+      [481350, 749133, 1156198],
+      [495791, 786590, 1237131],
+      [510665, 825919, 1323731],
+      [525985, 867215, 1416392],
+      [541764, 910576, 1515539],
+      [558017, 956105, 1621627],
+      [574758, 1003910, 1735141],
+      [592000, 1054106, 1856601],
+      [609760, 1106811, 1986563]
+    ]
+  }
+}

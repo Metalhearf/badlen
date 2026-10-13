@@ -414,12 +414,6 @@ const SHOTS = [
   /* --- the frames: a part of a screen, drawn two to four times larger --------- */
 
   {
-    name: 'dashboard-valeur',
-    route: '',
-    about: 'the net-worth card alone: the figure, its curve and the ten windows it reads over',
-    frame: { find: (page) => page.locator(CARD).first(), is: 794 },
-  },
-  {
     name: 'patrimoine-categories',
     route: 'patrimoine',
     about: 'four of the category cards, close enough to read what each one states',
@@ -434,12 +428,6 @@ const SHOTS = [
     name: 'performance-investissements',
     route: 'performance',
     about: 'the two readings of performance, without the shell around them',
-    frame: { find: (page) => page.locator(CARD).first(), is: 1144 },
-  },
-  {
-    name: 'projections-courbe',
-    route: 'projections',
-    about: 'the projection curve and the milestones drawn on it',
     frame: { find: (page) => page.locator(CARD).first(), is: 1144 },
   },
   {

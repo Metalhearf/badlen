@@ -1,0 +1,201 @@
+---
+/**
+ * The second panel of the product on this page: the category cards of the wealth screen,
+ * drawn here rather than photographed.
+ *
+ * `NetWorthPanel.astro` says why a panel beats a picture, and all of it holds here: this
+ * follows the day/night switch, it follows the palette the bar sets, and its figures are
+ * the model's rather than a photograph's. What it adds is nothing -- no chart, no script,
+ * four cards of text and a rail.
+ *
+ * The figures are `demo-panels.json`, written by `tools/demo-series.mjs`: the four first
+ * categories of the demonstration household in the application's own order, each already
+ * formatted in both languages by the product's own formatters.
+ *
+ * Four of the six the household holds, because the frame it replaces showed four and the
+ * row it sits in is as wide as a frame. The two left out are the smallest.
+ */
+import panels from './demo-panels.json';
+import { SKIN_SCOPE } from './skins';
+import type { Lang } from './copy';
+import arrowRight from '../../assets/icons/arrow-right.svg?raw';
+import creditCard from '../../assets/icons/credit-card.svg?raw';
+import notebook from '../../assets/icons/notebook.svg?raw';
+import chartCandlestick from '../../assets/icons/chart-candlestick.svg?raw';
+import buildingComplex from '../../assets/icons/building-complex.svg?raw';
+
+interface Props {
+  /** Which half of the site this is: it picks the words, the figures are one set. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+/** The glyph the application files each category under (`components/icons.tsx`). */
+const ICON: Record<string, string> = {
+  courant: creditCard,
+  livret: notebook,
+  investissement: chartCandlestick,
+  immobilier: buildingComplex,
+};
+
+/*
+  The rail, as `SegmentedBar.tsx` cuts it: twenty segments, a gutter a quarter of a
+  segment wide, and a drawn length quantised to whole segments so a reader can count them.
+  The figure beside it is the exact share; the rail is the share as a length.
+*/
+const SEGMENTS = 20;
+const lit = (share: number) => Math.max(1, Math.round((Math.min(100, share) / 100) * SEGMENTS));
+
+const cards = panels.wealth.cards.map((card) => ({
+  ...card,
+  icon: ICON[card.key],
+  width: `${(lit(card.share) * 100) / SEGMENTS}%`,
+}));
+---
+
+<ul class:list={['wp', SKIN_SCOPE]}>
+  {
+    cards.map((card) => (
+      <li class="wp__card">
+        <div class="wp__head">
+          <span class="wp__name">
+            <span class="wp__ico" aria-hidden="true" set:html={card.icon} />
+            {card.label[lang]}
+          </span>
+          <span class="wp__go" aria-hidden="true" set:html={arrowRight} />
+        </div>
+
+        <p class="wp__amount">{card.amount[lang]}</p>
+
+        <div class="wp__meta">
+          <span>{card.accounts[lang]}</span>
+          <span class="wp__share">{card.shareOfAssets[lang]}</span>
+        </div>
+
+        {/* Decorative: it draws the share written out on the line above it, and a screen
+            reader handed it twice would be read the same figure twice. */}
+        <span class="wp__rail" style={`--c:${card.color}`} aria-hidden="true">
+          <span class="wp__lit" style={`width:${card.width}`} />
+        </span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  /* Two columns where the pane is a pane and one where it is the page, as the application
+     steps from `sm:grid-cols-2` to one column. Asked of the pane and not of the window:
+     this one is seven tenths of the page beside a paragraph and the whole of it on a
+     phone. */
+  .wp {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    container-type: inline-size;
+    color: var(--ink);
+    font-size: 0.875rem;
+  }
+
+  /* The card, as `components/ui.tsx` draws one. Every colour, radius and shadow is a token
+     of `apps/web/src/index.css`, which is why these turn with the palette the bar sets. */
+  .wp__card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .wp__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .wp__name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    font-weight: 500;
+  }
+
+  /* Uncoloured, as the application leaves it: the hue is the rail's, and an icon tinted
+     with it would spend the colour twice. */
+  .wp__ico :global(svg) {
+    display: block;
+    flex: none;
+    width: 17px;
+    height: 17px;
+    color: var(--ink-soft);
+  }
+
+  .wp__go :global(svg) {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 0.125rem;
+    color: var(--ink-faint);
+  }
+
+  .wp__amount {
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wp__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+  }
+
+  .wp__share {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The rail and its grid. The mask is on the rail rather than on the lit part, so the
+     two are cut by one gradient and cannot drift apart -- `SegmentedBar.tsx` says what
+     that buys. No radius anywhere: one would clip the end segments into crescents. */
+  .wp__rail {
+    display: block;
+    width: 100%;
+    height: 10px;
+    background: color-mix(in oklab, var(--c) 20%, transparent);
+    -webkit-mask-image: repeating-linear-gradient(to right, #000 0 3.8%, transparent 3.8% 5%);
+    mask-image: repeating-linear-gradient(to right, #000 0 3.8%, transparent 3.8% 5%);
+  }
+
+  /* `background-color` under the gradient, so a browser that cannot parse the relative
+     colour drops the gradient alone and still draws the segments. */
+  .wp__lit {
+    display: block;
+    height: 100%;
+    background-color: var(--c);
+    background-image: linear-gradient(
+      to right,
+      var(--c),
+      oklch(from var(--c) calc(l + 0.08) c calc(h + 42))
+    );
+  }
+</style>

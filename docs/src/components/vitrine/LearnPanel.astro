@@ -1,0 +1,119 @@
+---
+/**
+ * The chapters of the course, as `CourseView.tsx` draws a chapter card, rather than
+ * photographed. `NetWorthPanel.astro` says why a panel beats a picture.
+ *
+ * Four of the eight, which is what the frame it replaces showed and what fits a row of
+ * this page. The words are `i18n/locales/<lang>/course.json`, the course's own.
+ *
+ * No progress on the bars, and that is the whole of what it leaves out: a card carries its
+ * count of teaching points until somebody has read it, so this is the card a visitor meets
+ * rather than the one the demonstration account was photographed holding.
+ */
+import panels from './demo-panels.json';
+import { SKIN_SCOPE } from './skins';
+import type { Lang } from './copy';
+
+interface Props {
+  /** Which half of the site this is: it picks the words, the chapters are one set. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<ul class:list={['lp', SKIN_SCOPE]}>
+  {
+    panels.learn.chapters.map((chapter) => (
+      <li class="lp__card">
+        <p class="lp__meta">
+          <span>{chapter.number[lang]}</span>
+          <span>{chapter.points[lang]}</span>
+        </p>
+        <p class="lp__head">
+          <span class="lp__emoji" aria-hidden="true">
+            {chapter.emoji}
+          </span>
+          <span class="lp__title">{chapter.title[lang]}</span>
+        </p>
+        <p class="lp__says">{chapter.subtitle[lang]}</p>
+        {/* The track of a chapter nobody has read yet. Decorative: the count above it is
+            the figure, and an empty bar announces nothing a reader has not been told. */}
+        <span class="lp__bar" aria-hidden="true" />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  /* Two columns where the pane is a pane and one where it is the page, which is the step
+     the application takes at `md`. Asked of the pane, not of the window. */
+  .lp {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink);
+    container-type: inline-size;
+  }
+
+  /* The card, as `components/ui.tsx` draws one. */
+  .lp__card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .lp__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--ink-faint);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+  }
+
+  .lp__head {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+  }
+
+  .lp__emoji {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .lp__title {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .lp__says {
+    flex: 1;
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+  }
+
+  .lp__bar {
+    display: block;
+    height: 0.375rem;
+    margin-top: 0.25rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+</style>

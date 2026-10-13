@@ -15,7 +15,6 @@
   "conseils-cartes": 1168,
   "dashboard": 1440,
   "dashboard-cartes": 1168,
-  "dashboard-valeur": 817,
   "dashboard-vignettes": 1168,
   "donnees-export": 894,
   "evolution": 1440,
@@ -41,7 +40,6 @@
   "performance-mensuelle": 1168,
   "progression": 1440,
   "projections": 1440,
-  "projections-courbe": 1168,
   "projections-independance": 1168,
   "projections-jalons": 1168
 }

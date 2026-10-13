@@ -109,7 +109,12 @@ import screens from '../../assets/icons/gallery-thumbnails.svg?raw';
 
   The front one is no longer a photograph: it is the application's own wealth card, built
   into this page. The two behind are still `tools/showcase.mjs`'s, taken wide enough for
-  this and arriving with a pixel to spare.
+  this and arriving with a pixel to spare, and they stay photographs for a reason that is
+  not laziness. They are drawn at 0.32 and 0.58 of opacity, so every word of a panel put
+  there composites to a washed colour: the category cards tried there read between 2.2 and
+  4.4 against their ground on all twelve palettes, where the floor is 4.5, and
+  `pnpm docs:contrast` reported 776 targets under it. A faded pane is a picture of the
+  product, which is what a picture is for.
 
   Each of those two is photographed in both languages and the page takes its own, because
   the product's own words are in the picture. The English half drew the French set until

@@ -25,21 +25,26 @@
  *
  * ## What it writes
  *
- * One year of daily points, which is the window the application's own card opens on, each
- * carrying the net worth and what each asset category was worth that day. Plus the three
- * figures the card's header prints and the words around them, formatted by
- * `@badlen/shared` in both languages, so the site holds no formatting rule of its own and
- * cannot punctuate an amount differently from the product.
+ * Two files. `demo-series.json` is the first screen's wealth card: one year of daily
+ * points, which is the window the application's own card opens on, each carrying the net
+ * worth and what each asset category was worth that day, plus the three figures the card's
+ * header prints and the words around them. `demo-panels.json` is the panels under it, one
+ * key per panel, each holding what that panel prints and nothing more.
+ *
+ * Every sentence in both is formatted by `@badlen/shared` in both languages, so the site
+ * holds no formatting rule of its own and cannot punctuate an amount differently from the
+ * product.
  *
  * Every number in it is the product's: `buildDemoModel` for the household,
  * `categoriesHoldingAssets` for which categories earn a band, `computeWindowChange` for
  * the variation, `CATEGORY_COLOR` for the hue each band is drawn in.
  */
 import { createRequire, registerHooks } from 'node:module';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
+import ts from 'typescript';
 
 /**
  * Node strips the types off a `.ts` file on its own and stops at the first extensionless
@@ -58,20 +63,28 @@ registerHooks({
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = join(ROOT, 'docs/src/components/vitrine/demo-series.json');
+const OUT_PANELS = join(ROOT, 'docs/src/components/vitrine/demo-panels.json');
 
 const { buildDemoModel } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
 const { categoriesHoldingAssets } = await import(
   join(ROOT, 'apps/api/src/accounts/snapshot-breakdown.ts')
 );
 const { CATEGORY_COLOR } = await import(join(ROOT, 'apps/web/src/lib/assetClasses.ts'));
+const { SCPI_NOW } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
 // A script outside the workspaces reaches a workspace's dependency through a `require`
 // rooted in that workspace, which is how `edge-fixtures` and `roundtrip` reach theirs.
 const {
   BCP47,
+  DEFAULT_GROWTH_RATE_PCT,
+  EQUITY_REAL_RETURN_PCT,
+  accountCategoryOf,
   categoryLabel,
+  compareCategories,
   computeWindowChange,
   formatEur,
+  formatNumber,
   formatPct,
+  realToNominalPct,
   windowLabelLong,
   windowStart,
 } = await import(createRequire(join(ROOT, 'apps/api/package.json')).resolve('@badlen/shared'));
@@ -143,7 +156,8 @@ const changeAbs = Number(change.abs);
  *
  * Five and the sixth factor are not a taste: on the demonstration household they are what
  * reproduces the axis the application actually draws -- 180 k € to 420 k € in steps of
- * 60 k, which is what `docs/showcase/fr/dashboard-valeur.webp` was photographed showing.
+ * 60 k, which is the axis the application was photographed drawing before this panel
+ * replaced the photograph.
  */
 function niceAxis(min, max, maxTicks = 5) {
   const span = max - min || Math.abs(max) || 1;
@@ -280,3 +294,364 @@ console.log(
   `${OUT}\n${data.points.length} points from ${data.points[0].date} to ${data.anchor}, ` +
     `${data.bands.length} bands, ${(json.length / 1024).toFixed(1)} kB`,
 );
+
+/* ---- The panels under the first screen ------------------------------------------- */
+
+/**
+ * The words the application prints around a figure, read out of its own locale files.
+ *
+ * i18next interpolation and its `_one`/`_other` plural suffixes, which is all these
+ * sentences use. Anything cleverer belongs in the application, not here.
+ */
+const locales = Object.fromEntries(
+  LANGS.map((lang) => [
+    lang,
+    (ns) => JSON.parse(readFileSync(join(ROOT, `apps/web/src/i18n/locales/${lang}/${ns}.json`))),
+  ]),
+);
+const say = (ns, path, lang, vars = {}) => {
+  let node = locales[lang](ns);
+  for (const step of path.split('.')) node = node?.[step];
+  if (typeof node !== 'string') throw new Error(`${ns}:${path} is not in the ${lang} locale.`);
+  return node.replace(/{{(\w+)}}/g, (_m, key) => vars[key]);
+};
+/** The same key with i18next's plural suffix picked, since these files carry both forms. */
+const plural = (ns, path, lang, count) =>
+  say(ns, `${path}_${count === 1 ? 'one' : 'other'}`, lang, { count });
+const both = (fn) => Object.fromEntries(LANGS.map((lang) => [lang, fn(lang)]));
+
+/**
+ * The thirteen accounts of the demonstration, read out of the seeding service's source.
+ *
+ * Only their count per category is wanted, and the service that creates them is a Nest
+ * provider with a database behind it. So the `acc(name, type, …)` calls are read as
+ * syntax -- a prefix grep over that file would count a mention in a comment as an account.
+ */
+function demoAccounts() {
+  const source = join(ROOT, 'apps/api/src/demo/demo-seed.service.ts');
+  const tree = ts.createSourceFile(
+    source,
+    readFileSync(source, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const accounts = [];
+  (function walk(node) {
+    if (ts.isCallExpression(node) && node.expression.getText() === 'acc') {
+      const [, type, extra] = node.arguments;
+      let realEstateKind = null;
+      if (extra && ts.isObjectLiteralExpression(extra)) {
+        for (const property of extra.properties) {
+          if (
+            ts.isPropertyAssignment(property) &&
+            property.name.getText() === 'realEstateKind' &&
+            ts.isStringLiteral(property.initializer)
+          ) {
+            realEstateKind = property.initializer.text;
+          }
+        }
+      }
+      accounts.push({ category: accountCategoryOf({ type: type.text, realEstateKind }) });
+    }
+    node.forEachChild(walk);
+  })(tree);
+  if (accounts.length < 10) {
+    throw new Error(
+      `${source} no longer creates its accounts through an \`acc(name, type)\` call: ` +
+        `${accounts.length} found. The wealth panel counts the accounts of each category.`,
+    );
+  }
+  return accounts;
+}
+
+/**
+ * The category cards of the wealth screen, as `CategoryCard.tsx` draws one.
+ *
+ * The totals are the last snapshot's, split the way that screen splits them rather than
+ * the way the history stores them: a SCPI is paper real estate on the wealth screen and
+ * bricks in a stored point (`accountCategoryOf` against `storedCategoryOf`), and it is the
+ * only holding of the demonstration the two file differently.
+ */
+function wealthCards() {
+  const byCategory = { ...last.byCat };
+  byCategory.immobilier -= SCPI_NOW;
+  byCategory.papier = SCPI_NOW;
+  const counts = {};
+  for (const account of demoAccounts())
+    counts[account.category] = (counts[account.category] ?? 0) + 1;
+
+  const assets = Object.entries(byCategory)
+    .filter(([, total]) => total > 0)
+    .sort(([a], [b]) => compareCategories(a, b));
+  const assetTotal = assets.reduce((sum, [, total]) => sum + total, 0);
+  if (Math.abs(assetTotal - last.gross) > 0.01) {
+    throw new Error('the categories of the wealth screen do not add up to the gross wealth.');
+  }
+
+  return assets.slice(0, 4).map(([key, total]) => {
+    const share = (total / assetTotal) * 100;
+    return {
+      key,
+      color: CATEGORY_COLOR[key] ?? 'var(--c-other)',
+      // What the bar is a length of. `CategoryCard` writes it to the decimal only when a
+      // whole percent would round the category down to nothing.
+      share: cents(share),
+      label: both((lang) => categoryLabel(key, lang)),
+      amount: both((lang) => formatEur(total, { locale: lang })),
+      accounts: both((lang) => plural('wealth', 'accounts.accountCount', lang, counts[key] ?? 0)),
+      shareOfAssets: both((lang) =>
+        say('wealth', 'accounts.shareOfAssets', lang, {
+          pct: formatPct(share, { decimals: share < 1 ? 1 : 0, locale: lang }),
+        }),
+      ),
+    };
+  });
+}
+
+/**
+ * The calculators of `/outils`, in the rail's own order, read out of the registry's source.
+ *
+ * Read as syntax for the reason `demoAccounts` is: the registry is a `.tsx` that imports
+ * eleven React components, and what is wanted from it is eleven slugs and the family each
+ * is filed under.
+ */
+function toolRail() {
+  const source = join(ROOT, 'apps/web/src/components/tools/registry.tsx');
+  const tree = ts.createSourceFile(
+    source,
+    readFileSync(source, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const read = (name) => {
+    const declaration = tree.statements
+      .flatMap((statement) => statement.declarationList?.declarations ?? [])
+      .find((d) => d.name.getText() === name);
+    return declaration?.initializer?.elements ?? [];
+  };
+  const field = (literal, key) => {
+    const found = literal.properties.find((p) => p.name?.getText() === key);
+    return found?.initializer;
+  };
+  const families = read('TOOL_FAMILIES').map((entry) => ({
+    key: field(entry, 'key').text,
+    labelKey: field(entry, 'labelKey').text,
+  }));
+  const tools = read('TOOLS').map((entry) => ({
+    slug: field(entry, 'slug').text,
+    labelKey: field(entry, 'labelKey').text,
+    family: field(entry, 'family').text,
+  }));
+  if (families.length === 0 || tools.length === 0) {
+    throw new Error(`${source} no longer declares TOOL_FAMILIES and TOOLS as array literals.`);
+  }
+  return families.map((family) => ({
+    label: both((lang) => say('tools', family.labelKey, lang)),
+    tools: tools
+      .filter((tool) => tool.family === family.key)
+      .map((tool) => ({
+        slug: tool.slug,
+        label: both((lang) => say('tools', tool.labelKey, lang)),
+      })),
+  }));
+}
+
+/**
+ * The compound-interest calculator on the figures it opens on.
+ *
+ * The arithmetic is `CompoundInterest.tsx`'s `project()`, which is four lines and cannot
+ * be imported out of a `.tsx` that pulls in React and recharts. The rate is not written
+ * here either: it is the nominal that produces the application's own real equity return,
+ * the same call that component makes.
+ */
+function compoundInterest() {
+  const initial = 10_000;
+  const monthly = 100;
+  const years = 20;
+  const rate = realToNominalPct(EQUITY_REAL_RETURN_PCT);
+
+  const r = rate / 100;
+  const rm = (1 + r) ** (1 / 12) - 1;
+  const points = Array.from({ length: years + 1 }, (_at, k) => {
+    const months = k * 12;
+    const value = initial * (1 + r) ** k + monthly * (((1 + rm) ** months - 1) / rm);
+    const contributions = initial + monthly * months;
+    return { year: k, contributions, value, interest: Math.max(0, value - contributions) };
+  });
+  const last = points[points.length - 1];
+
+  return {
+    families: toolRail(),
+    open: 'interets-composes',
+    fields: [
+      ['compound.field.initial', String(initial), '€'],
+      ['compound.field.monthly', String(monthly), '€'],
+      ['compound.field.horizon', String(years), null],
+      ['compound.field.rate', formatNumber(rate, { maxDecimals: 2, locale: 'en' }), '%'],
+    ].map(([labelKey, value, unit]) => ({
+      label: both((lang) => say('tools', labelKey, lang)),
+      value,
+      unit: unit ?? both((lang) => say('tools', 'common.unitYears', lang)),
+    })),
+    heading: both((lang) => say('tools', 'compound.finalCapital', lang)),
+    value: both((lang) => formatEur(last.value, { locale: lang })),
+    after: both((lang) => say('tools', 'compound.afterYears', lang, { years })),
+    // `TOOL_COLORS` in `components/tools/toolkit.tsx`.
+    pills: [
+      ['var(--brand)', 'common.interest', last.interest],
+      ['var(--c-crypto)', 'common.contributions', last.contributions],
+    ].map(([color, labelKey, amount]) => ({
+      color,
+      label: both((lang) => say('tools', labelKey, lang)),
+      value: both((lang) => formatEur(amount, { compact: true, locale: lang })),
+    })),
+    axis: niceAxis(0, last.value),
+    x: [
+      both((lang) => say('tools', 'common.today', lang)),
+      both((lang) => say('tools', 'common.axisFuture', lang, { years })),
+    ],
+    points: points.map((p) => [cents(p.contributions), cents(p.value)]),
+    summary: both((lang) =>
+      say('tools', 'compound.summary', lang, {
+        initial: formatEur(initial, { locale: lang }),
+        monthly: formatEur(monthly, { locale: lang }),
+        years,
+        rate: formatNumber(rate, { maxDecimals: 2, locale: lang }),
+        final: formatEur(last.value, { locale: lang }),
+      }),
+    ),
+    convention: both((lang) => say('tools', 'compound.convention', lang)),
+  };
+}
+
+/**
+ * The first two chapters of the course, as `CourseView.tsx` draws a chapter card.
+ *
+ * Two and not four: the column they are drawn in is a third of the page beside a
+ * photograph of a phone, so a card is a card and four of them would run off the section.
+ *
+ * No progress on them, because this page has no reader: a card carries the count of its
+ * teaching points until the day somebody has read it, and that is the card a visitor
+ * meets. `course.json` is 200 kB a language and stays where it is -- what is taken from it
+ * is four titles, four summaries and four counts.
+ */
+function courseChapters() {
+  const chapters = LANGS.map((lang) => locales[lang]('course').chapters);
+  return chapters[0].slice(0, 2).map((chapter, i) => ({
+    emoji: chapter.emoji,
+    number: both((lang) => say('course', 'chapterLabel', lang, { n: i + 1 })),
+    points: both((lang) =>
+      say('course', 'pointsLabel', lang, {
+        count: chapter.sections.reduce((n, section) => n + section.items.length, 0),
+      }),
+    ),
+    title: both((lang) => chapters[LANGS.indexOf(lang)][i].title),
+    subtitle: both((lang) => chapters[LANGS.indexOf(lang)][i].subtitle),
+  }));
+}
+
+/**
+ * The rungs of the net-worth ladder, read out of the API's source.
+ *
+ * As syntax, like the two readers above: `analytics/dto.ts` is a module of decorated
+ * validation classes, which Node refuses to strip the types off.
+ */
+function milestoneSteps() {
+  const source = join(ROOT, 'apps/api/src/analytics/dto.ts');
+  const tree = ts.createSourceFile(
+    source,
+    readFileSync(source, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const steps = tree.statements
+    .flatMap((statement) => statement.declarationList?.declarations ?? [])
+    .find((d) => d.name.getText() === 'MILESTONE_STEPS');
+  const elements = (steps?.initializer?.expression ?? steps?.initializer)?.elements ?? [];
+  const read = elements.map((entry) =>
+    Number(
+      entry.properties.find((property) => property.name.getText() === 'threshold').initializer.text,
+    ),
+  );
+  if (read.length === 0) {
+    throw new Error(`${source} no longer declares MILESTONE_STEPS as an array literal.`);
+  }
+  return read;
+}
+
+/**
+ * The forward curve of `/projections` and the milestones drawn across it.
+ *
+ * The three lines are `ForwardCurveCard.tsx`'s `projectionCurve()` -- today's net worth
+ * compounded at a constant rate, run at that rate and two points either side -- which is
+ * six lines of arithmetic in a `.tsx` that imports recharts and cannot be read from here.
+ * The rate is the application's own default and the rungs are the API's own Insee ladder,
+ * so the only thing written here is the shape of the model.
+ */
+function projections() {
+  const net = last.net;
+  const rate = DEFAULT_GROWTH_RATE_PCT;
+  const steps = milestoneSteps();
+  const target = steps[steps.length - 1];
+  const factor = (r) => Math.max(1 + r / 100, 0);
+  const horizon = Math.min(40, Math.ceil(Math.log(target / net) / Math.log(factor(rate))) + 2);
+  const startYear = anchor.getUTCFullYear();
+  const years = Array.from({ length: horizon + 1 }, (_at, y) => ({
+    year: startYear + y,
+    value: Math.round(net * factor(rate) ** y),
+    low: Math.round(net * factor(rate - 2) ** y),
+    high: Math.round(net * factor(rate + 2) ** y),
+  }));
+  const end = years[years.length - 1];
+
+  /** `formatThreshold` in `pages/projections/milestone.ts`. */
+  const threshold = (v, lang) =>
+    v >= 1_000_000
+      ? `${formatNumber(v / 1_000_000, { maxDecimals: 1, locale: lang })} M€`
+      : formatEur(v, { decimals: Number.isInteger(v) ? 0 : 2, locale: lang });
+
+  return {
+    title: both((lang) => say('analytics', 'projections.curveTitle', lang)),
+    growth: both((lang) => say('analytics', 'projections.growth', lang)),
+    perYear: both((lang) => say('analytics', 'projections.perYear', lang)),
+    rate: formatNumber(rate, { maxDecimals: 2, locale: 'en' }),
+    alsoDates: both((lang) => say('analytics', 'projections.growthAlsoDates', lang)),
+    legend: [
+      both(
+        (lang) =>
+          `${say('analytics', 'projections.scenarioMid', lang)} (${formatPct(rate, { decimals: 0, locale: lang })})`,
+      ),
+      both((lang) => say('analytics', 'projections.scenarioBand', lang)),
+    ],
+    note: both((lang) => say('analytics', 'projections.curveNote', lang)),
+    axis: niceAxis(0, end.high),
+    // Every other decade plus the two ends, which is what fits a pane rather than the
+    // sixteen marks recharts spreads over a screen.
+    x: [0, Math.round(horizon / 3), Math.round((2 * horizon) / 3), horizon].map((y) => ({
+      at: Math.round((y / horizon) * 1000) / 10,
+      label: String(startYear + y),
+    })),
+    // Only the rungs the curve runs between: one under today's figure is already passed,
+    // one over the end of the curve would be a line nothing reaches.
+    milestones: steps
+      .filter((v) => v > net && v <= end.value)
+      .map((v) => ({ v, label: both((lang) => threshold(v, lang)) })),
+    points: years.map((y) => [y.low, y.value, y.high]),
+  };
+}
+
+const panels = {
+  anchor: ymd(anchor),
+  generator: 'tools/demo-series.mjs',
+  wealth: { cards: wealthCards() },
+  tools: compoundInterest(),
+  learn: { chapters: courseChapters() },
+  projections: projections(),
+};
+
+const panelsJson = await format(JSON.stringify(panels), {
+  ...(await resolveConfig(OUT_PANELS)),
+  parser: 'json',
+});
+writeFileSync(OUT_PANELS, panelsJson);
+console.log(`${OUT_PANELS}\n${(panelsJson.length / 1024).toFixed(1)} kB`);

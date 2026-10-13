@@ -1,0 +1,322 @@
+---
+/**
+ * The forward curve of `/projections` and the rungs drawn across it, drawn here rather
+ * than photographed. `NetWorthPanel.astro` says why a panel beats a picture.
+ *
+ * The three lines, the ladder and the rate are `tools/demo-series.mjs`: today's net worth
+ * of the demonstration household compounded at the application's own default rate, with
+ * the band two points either side, and the rungs of the API's Insee ladder that fall
+ * between the two ends of it.
+ *
+ * What it leaves out is the rate field, which here is a figure rather than an input: there
+ * is one curve and nothing to recompute, and a field that moved nothing would be worse
+ * than none. The sentence under it stays, because it says what the rate reaches.
+ */
+import panels from './demo-panels.json';
+import { SKIN_SCOPE } from './skins';
+import type { Lang } from './copy';
+
+interface Props {
+  /** Which half of the site this is: it picks the words, the curve is one set. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const p = panels.projections;
+
+/* ---- The drawing ------------------------------------------------------------------ */
+
+const W = 1000;
+const H = 300;
+const [lo, hi] = p.axis.domain;
+const at = (i: number) => Math.round((i / (p.points.length - 1)) * W * 10) / 10;
+const y = (v: number) => Math.round(((hi! - v) / (hi! - lo!)) * H * 10) / 10;
+/** Where a horizontal line falls in the box, as a share of its height. */
+const share = (v: number) => Math.round(((hi! - v) / (hi! - lo!)) * 1000) / 10;
+
+const run = (ys: number[]) => ys.map((v, i) => `${at(i)} ${v}`).join(' ');
+const curve = (pick: (point: number[]) => number) => run(p.points.map((point) => y(pick(point))));
+
+const mid = curve((point) => point[1]!);
+---
+
+<div class:list={['pp', SKIN_SCOPE]}>
+  <div class="pp__head">
+    <h2 class="pp__title">{p.title[lang]}</h2>
+    <div class="pp__rate">
+      <p class="pp__set">
+        {p.growth[lang]}
+        <span class="pp__box">{p.rate}</span>
+        <span>{p.perYear[lang]}</span>
+      </p>
+      <p class="pp__also">{p.alsoDates[lang]}</p>
+    </div>
+  </div>
+
+  <div class="pp__plot">
+    <div class="pp__ticks" aria-hidden="true">
+      {
+        p.axis.ticks.map((tick) => (
+          <span style={`--at:${share(tick.v)}%`}>{tick.label[lang]}</span>
+        ))
+      }
+    </div>
+
+    <div class="pp__chart">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={p.title[lang]}
+      >
+        <defs>
+          <linearGradient id="pp-mid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="var(--brand)" stop-opacity="0.03" />
+          </linearGradient>
+        </defs>
+
+        {/* The rungs the curve runs between, as the card draws them: a hairline across the
+            whole box, dashed, in the palette's strong rule. */}
+        {
+          p.milestones.map((milestone) => (
+            <path
+              d={`M0 ${y(milestone.v)}H${W}`}
+              fill="none"
+              stroke="var(--line-strong)"
+              stroke-width="1"
+              stroke-dasharray="3 3"
+              vector-effect="non-scaling-stroke"
+            />
+          ))
+        }
+
+        <path d={`M${mid}L${W} ${H} 0 ${H}Z`} fill="url(#pp-mid)" />
+        {
+          [0, 2].map((which) => (
+            <path
+              d={`M${curve((point) => point[which]!)}`}
+              fill="none"
+              stroke="var(--ink-faint)"
+              stroke-width="1.5"
+              stroke-dasharray="4 3"
+              vector-effect="non-scaling-stroke"
+            />
+          ))
+        }
+        <path
+          d={`M${mid}`}
+          fill="none"
+          stroke="var(--brand)"
+          stroke-width="2"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+
+      {/* The figure each rung stands for, written beside the line rather than inside the
+          picture: text in a stretched `<svg>` is text drawn at whatever size the stretch
+          leaves it. */}
+      <div class="pp__rungs" aria-hidden="true">
+        {
+          p.milestones.map((milestone) => (
+            <span style={`--at:${share(milestone.v)}%`}>{milestone.label[lang]}</span>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="pp__years" aria-hidden="true">
+      {p.x.map((tick) => <span style={`--at:${tick.at}%`}>{tick.label}</span>)}
+    </div>
+  </div>
+
+  <ul class="pp__legend">
+    <li><span class="pp__dot"></span>{p.legend[0]![lang]}</li>
+    <li><span class="pp__dash"></span>{p.legend[1]![lang]}</li>
+  </ul>
+  <p class="pp__note">{p.note[lang]}</p>
+</div>
+
+<style>
+  /* The card, as `components/ui.tsx` draws one. */
+  .pp {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    color: var(--ink);
+    container-type: inline-size;
+    font-size: 0.875rem;
+  }
+
+  .pp__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .pp__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .pp__rate {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+  }
+
+  .pp__set {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  /* The field as the card draws it, with the figure in it and nothing to type: there is
+     one curve on this page. */
+  .pp__box {
+    min-width: 5rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .pp__also {
+    margin: 0;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    text-align: right;
+  }
+
+  .pp__plot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pp__ticks {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
+    width: 3.25rem;
+  }
+
+  .pp__ticks span,
+  .pp__rungs span,
+  .pp__years span {
+    position: absolute;
+    color: var(--ink-faint);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .pp__ticks span {
+    top: var(--at);
+    right: 0.5rem;
+    transform: translateY(-50%);
+  }
+
+  .pp__chart {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    height: clamp(11rem, 36cqw, 18rem);
+  }
+
+  .pp__chart svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Just above its own line and against the right edge, which is where the card puts it. */
+  .pp__rungs span {
+    top: var(--at);
+    right: 0.25rem;
+    transform: translateY(-110%);
+  }
+
+  .pp__years {
+    position: relative;
+    grid-column: 2;
+    grid-row: 2;
+    height: 1.4rem;
+  }
+
+  .pp__years span {
+    top: 0.5rem;
+    left: var(--at);
+    transform: translateX(-50%);
+  }
+
+  .pp__years span:last-child {
+    transform: translateX(-100%);
+  }
+
+  .pp__years span:first-child {
+    transform: none;
+  }
+
+  .pp__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1.25rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-soft);
+  }
+
+  .pp__legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .pp__dot {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 999px;
+    background: var(--brand);
+  }
+
+  /* The band is a pair of strokes, so what names it is a stroke and not a disc. */
+  .pp__dash {
+    flex: none;
+    width: 1rem;
+    height: 2px;
+    background: var(--ink-faint);
+  }
+
+  .pp__note {
+    margin: 0.75rem 0 0;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+  }
+
+  /* The gutter, where the pane is the page. The card's own padding cannot be narrowed from
+     here: a `@container` query answers about an ancestor, never about the element that
+     declared the container. */
+  @container (width < 26rem) {
+    .pp__ticks {
+      width: 2.75rem;
+    }
+  }
+</style>

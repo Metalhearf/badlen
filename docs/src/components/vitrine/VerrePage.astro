@@ -54,6 +54,12 @@ import TopBar from './TopBar.astro';
 import Hero from './Hero.astro';
 import Reveal from './Reveal.astro';
 import GlassFrame from './GlassFrame.astro';
+import NetWorthPanel from './NetWorthPanel.astro';
+import LearnPanel from './LearnPanel.astro';
+import ProjectionsPanel from './ProjectionsPanel.astro';
+import ToolsPanel from './ToolsPanel.astro';
+import WealthPanel from './WealthPanel.astro';
+import { SKIN_CSS } from './skins';
 import { copy, type Lang, type Piece } from './copy';
 import type { ImageMetadata } from 'astro';
 import '../../styles/verre.css';
@@ -68,22 +74,12 @@ import '../../styles/verre.css';
 // Both languages, and the page takes its own: the interface is photographed in whatever
 // language the instance was set to, so an English reader shown the French set reads
 // "Overview -- net worth over time" beside a card headed "Synthese".
-import chaptersEn from '../../../showcase/en/apprendre-chapitres.webp';
-import chaptersFr from '../../../showcase/fr/apprendre-chapitres.webp';
 import mobileEn from '../../../showcase/en/mobile-dashboard.webp';
 import mobileFr from '../../../showcase/fr/mobile-dashboard.webp';
-import netWorthEn from '../../../showcase/en/dashboard-valeur.webp';
-import netWorthFr from '../../../showcase/fr/dashboard-valeur.webp';
-import categoriesEn from '../../../showcase/en/patrimoine-categories.webp';
-import categoriesFr from '../../../showcase/fr/patrimoine-categories.webp';
 import performanceEn from '../../../showcase/en/performance-investissements.webp';
 import performanceFr from '../../../showcase/fr/performance-investissements.webp';
-import projectionsEn from '../../../showcase/en/projections-courbe.webp';
-import projectionsFr from '../../../showcase/fr/projections-courbe.webp';
 import budgetEn from '../../../showcase/en/budget-flux.webp';
 import budgetFr from '../../../showcase/fr/budget-flux.webp';
-import outilsEn from '../../../showcase/en/outils-interets.webp';
-import outilsFr from '../../../showcase/fr/outils-interets.webp';
 
 interface Props {
   /** Which half of the site this is. It picks the words and nothing else. */
@@ -94,20 +90,32 @@ const { lang } = Astro.props;
 const c = copy[lang];
 
 const fr = lang === 'fr';
-const chapters = fr ? chaptersFr : chaptersEn;
 const mobile = fr ? mobileFr : mobileEn;
 
 /**
- * The screenshots, in the order of the walk, beside the words that belong to each.
+ * What each stop of the walk hangs: a panel of the running product where there is one,
+ * and the photograph of that screen where there is not yet.
  *
- * They are here and not in `copy.ts` because an image is not a sentence: the same six
- * frames are shown to both halves, each in that half's own language, and the captions
- * change with them. `copy.ts` holds the captions in the same order, and this zips the two.
+ * They are here and not in `copy.ts` because neither an image nor a component is a
+ * sentence: the same six stops are shown to both halves, each in that half's own language,
+ * and the captions change with them. `copy.ts` holds the captions in the same order, and
+ * this zips the two. A stop that has gained a panel keeps its place and loses its picture:
+ * the frames the walk draws are the same six screens in the same order either way.
  */
+const panels = [
+  // The wealth card again, and the one prop it needs: the first screen above already
+  // draws it, and two instances sharing an id would be one control in two places.
+  { draw: NetWorthPanel, props: { id: 'walk-net-worth' } },
+  { draw: WealthPanel, props: {} },
+  null,
+  { draw: ProjectionsPanel, props: {} },
+  null,
+  { draw: ToolsPanel, props: {} },
+];
 const shots = fr
-  ? [netWorthFr, categoriesFr, performanceFr, projectionsFr, budgetFr, outilsFr]
-  : [netWorthEn, categoriesEn, performanceEn, projectionsEn, budgetEn, outilsEn];
-const tour = c.tour.stops.map((stop, i) => ({ ...stop, shot: shots[i]! }));
+  ? [null, null, performanceFr, null, budgetFr, null]
+  : [null, null, performanceEn, null, budgetEn, null];
+const tour = c.tour.stops.map((stop, i) => ({ ...stop, panel: panels[i], shot: shots[i] }));
 
 /**
  * Each image's own shape, read from the file rather than written down.
@@ -142,6 +150,17 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 >
   <Boot slot="head" fonts={['--font-plex-sans', '--font-jetbrains-mono']} />
 
+  {/*
+    The application's twelve palettes, which dress every panel of the product this page
+    draws. Here rather than beside one of them because there is more than one: inlined per
+    panel they would be the same 17 kB of selectors over again. `is:inline` because the
+    text is read off `apps/web/src/index.css` at build time and Astro only bundles a
+    `<style>` it can see the content of; global on purpose, since the selectors are the
+    application's own and `skins.ts` only scoped them to the `badlen-ui` class each panel
+    carries.
+  */}
+  <style slot="head" is:inline set:html={SKIN_CSS}></style>
+
   <TopBar lang={lang} />
 
   <Hero lang={lang} />
@@ -165,16 +184,24 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 
     <ol class="mt-16 flex flex-col gap-24 sm:mt-20 sm:gap-32">
       {
-        tour.map((t, i) => (
+        tour.map((t, i) => {
+          const Panel = t.panel?.draw;
+          return (
           <li class="row grid items-center gap-10 lg:gap-16" data-reveal>
             <div class="shot">
-              <GlassFrame
-                src={t.shot}
-                alt={c.tour.alt(t)}
-                ratio={shapeOf(t.shot)}
-                width={760}
-                turn={i % 2 === 0 ? 3 : -3}
-              />
+              {Panel ? (
+                <GlassFrame turn={i % 2 === 0 ? 3 : -3}>
+                  <Panel lang={lang} {...t.panel!.props} />
+                </GlassFrame>
+              ) : (
+                <GlassFrame
+                  src={t.shot!}
+                  alt={c.tour.alt(t)}
+                  ratio={shapeOf(t.shot!)}
+                  width={760}
+                  turn={i % 2 === 0 ? 3 : -3}
+                />
+              )}
             </div>
             <div>
               <span class="block font-mono text-micro uppercase text-accent">
@@ -184,7 +211,8 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
               <p class="mt-4 text-base text-ink-soft">{t.says}</p>
             </div>
           </li>
-        ))
+          );
+        })
       }
     </ol>
 
@@ -239,13 +267,9 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
       }
     </div>
     <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-4 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-6" data-reveal>
-      <GlassFrame
-        src={chapters}
-        alt={c.aside.altChapters}
-        ratio={shapeOf(chapters)}
-        width={420}
-        turn={2}
-      />
+      <GlassFrame turn={2}>
+        <LearnPanel lang={lang} />
+      </GlassFrame>
       <GlassFrame
         src={mobile}
         alt={c.aside.altMobile}

@@ -16,8 +16,8 @@
  * carries them already formatted in both languages, by the product's own formatters, so
  * this page cannot punctuate an amount differently from the application.
  *
- * The colour is `apps/web/src/index.css`, sliced at build time by `skins.ts` and scoped to
- * the `badlen-ui` class this panel carries. So the hues are the product's own tokens, not
+ * The colour is `apps/web/src/index.css`, sliced at build time by `skins.ts`, written into
+ * the head by `Boot.astro` and scoped to the `badlen-ui` class this panel carries. So the hues are the product's own tokens, not
  * a copy: `--brand` for the curve, `--c-*` for the bands, `--surface`, `--ink`, `--line`,
  * `--radius` and `--shadow-card` for the card around them.
  *
@@ -46,16 +46,26 @@
  */
 import { copy, type Lang } from './copy';
 import series from './demo-series.json';
-import { SKIN_CSS, SKIN_SCOPE } from './skins';
+import { SKIN_SCOPE } from './skins';
 import chartArea from '../../assets/icons/chart-area.svg?raw';
 import chartLine from '../../assets/icons/chart-line.svg?raw';
 
 interface Props {
   /** Which half of the site this is: it picks the words, the figures are one set. */
   lang: Lang;
+  /**
+   * What this instance's ids and its radio group are named after.
+   *
+   * The page draws this card twice -- the first screen and the first stop of the walk --
+   * and an id or a radio name repeated would make the two one control, so the second one's
+   * chips would switch the first one's drawing. The rules below never name an id: they
+   * select a radio by its `value` and a chip by its own class, so one block of CSS serves
+   * every instance.
+   */
+  id?: string;
 }
 
-const { lang } = Astro.props;
+const { lang, id = 'nw' } = Astro.props;
 const c = copy[lang].panel;
 const head = series.headline[lang];
 const over = series.window.label[lang];
@@ -145,15 +155,6 @@ const views = [
 
 <div class:list={['nw', SKIN_SCOPE]}>
   {/*
-    The application's palettes, inline and first, so the panel is painted in the first
-    paint rather than after a stylesheet arrives. `is:inline` because the text is read off
-    `apps/web/src/index.css` at build time and Astro only bundles a `<style>` it can see
-    the content of. It is global on purpose: the selectors are the application's own, this
-    page only scoped them.
-  */}
-  <style is:inline set:html={SKIN_CSS}></style>
-
-  {/*
     The two views, as the one control the page needs no script for. They are first among
     the panel's children so every rule below can reach what they switch with a sibling
     combinator; the labels are drawn where the application puts them, under the heading.
@@ -163,8 +164,8 @@ const views = [
       <input
         class="nw__pick"
         type="radio"
-        name="nw-view"
-        id={`nw-${view.id}`}
+        name={`${id}-view`}
+        id={`${id}-${view.id}`}
         value={view.id}
         checked={i === 0}
       />
@@ -177,7 +178,7 @@ const views = [
       <legend class="nw__sr">{c.view.label}</legend>
       {
         views.map((view) => (
-          <label class="nw__chip" for={`nw-${view.id}`}>
+          <label class:list={['nw__chip', `nw__chip--${view.id}`]} for={`${id}-${view.id}`}>
             <span class="nw__ico" aria-hidden="true" set:html={view.icon} />
             <span class="nw__sr">{view.label}</span>
           </label>
@@ -227,7 +228,7 @@ const views = [
       >
         <defs>
           {series.bands.map((band) => (
-            <linearGradient id={`nw-${band.key}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`${id}-${band.key}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color={band.color} stop-opacity="0.32" />
               <stop offset="30%" stop-color={band.color} stop-opacity="0.1" />
               <stop offset="100%" stop-color={band.color} stop-opacity="0.015" />
@@ -237,7 +238,7 @@ const views = [
         {edges.map((edge, b) => (
           <path
             d={between(edge, b === 0 ? points.map(() => floor) : edges[b - 1]!)}
-            fill={`url(#nw-${series.bands[b]!.key})`}
+            fill={`url(#${id}-${series.bands[b]!.key})`}
           />
         ))}
         {edges.map((edge, b) => (
@@ -269,12 +270,12 @@ const views = [
         aria-label={`${c.view.line} — ${over}`}
       >
         <defs>
-          <linearGradient id="nw-net" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${id}-net`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.22" />
             <stop offset="100%" stop-color="var(--brand)" stop-opacity="0" />
           </linearGradient>
         </defs>
-        <path d={under(lineCurve, lineFloor)} fill="url(#nw-net)" />
+        <path d={under(lineCurve, lineFloor)} fill={`url(#${id}-net)`} />
         <path
           d={`M${run(lineCurve)}`}
           fill="none"
@@ -433,24 +434,24 @@ const views = [
   /* The chosen view's chip, lit the way `Chip` lights a pressed one: an inset ring in the
      ink rather than a fill, because the only fill it could paint is the one that does not
      show itself. */
-  #nw-stack:checked ~ * .nw__chip[for='nw-stack'],
-  #nw-line:checked ~ * .nw__chip[for='nw-line'] {
+  .nw__pick[value='stack']:checked ~ * .nw__chip--stack,
+  .nw__pick[value='line']:checked ~ * .nw__chip--line {
     color: var(--ink);
     box-shadow: inset 0 0 0 1px var(--ink);
   }
 
-  #nw-stack:focus-visible ~ * .nw__chip[for='nw-stack'],
-  #nw-line:focus-visible ~ * .nw__chip[for='nw-line'] {
+  .nw__pick[value='stack']:focus-visible ~ * .nw__chip--stack,
+  .nw__pick[value='line']:focus-visible ~ * .nw__chip--line {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
   /* One view at a time, and the other out of the document rather than merely invisible, so
      a screen reader is never handed two drawings of one wealth. */
-  #nw-stack:checked ~ * .nw__only-line,
-  #nw-stack:checked ~ .nw__only-line,
-  #nw-line:checked ~ * .nw__only-stack,
-  #nw-line:checked ~ .nw__only-stack {
+  .nw__pick[value='stack']:checked ~ * .nw__only-line,
+  .nw__pick[value='stack']:checked ~ .nw__only-line,
+  .nw__pick[value='line']:checked ~ * .nw__only-stack,
+  .nw__pick[value='line']:checked ~ .nw__only-stack {
     display: none;
   }
 
