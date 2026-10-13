@@ -69,8 +69,11 @@ jobs:
       - name: Format
         run: pnpm format:check
 
+      # The root script and not `-r`, unlike the three steps below: `pnpm -r` reaches
+      # the workspaces only, and `tools/` is not one. Its scripts are linted by the
+      # `eslint tools` half of the root script and by nothing else.
       - name: Lint
-        run: pnpm -r lint
+        run: pnpm lint
 
       - name: Typecheck
         run: pnpm -r typecheck
@@ -80,6 +83,11 @@ jobs:
 
       - name: Build
         run: pnpm -r build
+
+      # What nothing above sees: a file, an export or a dependency nobody imports any
+      # more. It reaches `tools/` and `apps/web/e2e`, which no suite above walks at all.
+      - name: Knip
+        run: pnpm knip
 
   # The tests `check` cannot run, because they need a PostgreSQL and
   # `check` has none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`,

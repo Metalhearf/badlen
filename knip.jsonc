@@ -2,12 +2,12 @@
   // Dead-code detection. `pnpm knip` from the root walks the workspaces and reports
   // files, exports and dependencies nothing reaches.
   //
-  // A report and not a gate, deliberately: a gate would refuse every export added before
-  // its first caller unless that export is tagged, and that friction was not worth
-  // spending. Which is what makes the configuration below worth its lines. Silencing the
-  // benign findings at their declaration keeps the output short enough to read, so the
-  // next real one is visible on sight rather than being one more line of a list nobody
-  // reads. What it silences is checkable rather than asserted:
+  // A gate: it exits 1 on a finding, and the `Knip` step of .github/workflows/ci.yml runs
+  // it on every push. Which is what makes the configuration below worth its lines. An
+  // export added before its first caller is a finding like any other, so the benign ones
+  // are silenced at their declaration: it keeps the output short enough to read, and the
+  // next real one is then visible on sight rather than being one more line of a list
+  // nobody reads. What it silences is checkable rather than asserted:
   //
   //   printf '{}' > /tmp/knip-bare.json && pnpm exec knip -c /tmp/knip-bare.json
   //

@@ -110,16 +110,18 @@ their script and their recipe, one line each in a table in that README and the f
 Run the same checks the CI runs (`.github/workflows/ci.yml`):
 
 ```bash
-pnpm -r lint
+pnpm lint
 pnpm -r typecheck
 pnpm -r test
 pnpm -r build
+pnpm knip
 ```
 
 A few ordering notes that mirror CI:
 
-- `pnpm -r lint` walks the workspace packages, and `tools/` is not one of them. Use `pnpm lint` from
-  the root after touching a file there: it runs the same recursive lint and then `eslint tools`.
+- `pnpm lint` and not `pnpm -r lint`: `-r` walks the workspace packages and `tools/` is not one of
+  them, so the root script runs the recursive lint and then `eslint tools`. CI runs that same root
+  script, and a file under `tools/` is linted there and nowhere else.
 - `packages/shared` builds itself at the head of its own `typecheck` and `test`, and `-r` runs it
   before the two packages that depend on it, so the two commands above refresh its `dist` on their
   own. It is a build artifact and nothing else keeps it honest: a rebase or a branch switch moves
@@ -138,7 +140,7 @@ A few ordering notes that mirror CI:
 Formatting is handled by Prettier: `pnpm format` to write, `pnpm format:check` to verify. The whole
 tree is formatted, and CI checks it, so run it before you push.
 
-The four commands above do not cover everything CI runs. The `*.live.test.ts` files need a real
+The five commands above do not cover everything CI runs. The `*.live.test.ts` files need a real
 PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
 as skipped and says nothing further. CI runs them on every push, in the `Against a real database`
 job, which then asserts test by test that none of them was skipped rather than reading the report.
@@ -156,7 +158,7 @@ roundtrip file invoked twice because its two phases cannot share a database. It 
 container when it is done. About a minute, against a push and a wait. Each suite's own header also
 names a container and a command for running that one file alone.
 
-One more thing the four commands do cover, and that is worth knowing before it fails on you: the
+One more thing the five commands do cover, and that is worth knowing before it fails on you: the
 documentation site's REST API reference is generated, not written. Both language versions of it are
 pages of the site -- `docs/src/content/docs/docs/automation/api-reference.md` and its French twin --
 and `apps/api/src/api-keys/public-api-reference.test.ts` re-runs the generator on every `pnpm test`
