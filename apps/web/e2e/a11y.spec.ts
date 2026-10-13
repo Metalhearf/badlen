@@ -203,8 +203,23 @@ test.describe('accessibility', () => {
     test.setTimeout(600_000);
     await loginDemo(page);
 
+    // A tab of its own per page, and not one tab walked over sixty-five addresses.
+    // The dev server serves every source module as its own request, so one of these
+    // pages costs the browser hundreds of them, and Chromium budgets those per
+    // renderer process: a tab that has loaded nineteen of them has spent the budget
+    // and answers everything after it, `favicon.svg` included, with
+    // net::ERR_INSUFFICIENT_RESOURCES. What that looks like from here is an empty
+    // `#root` on whichever address happened to be next, which is how it was found.
+    // The tab inherits the session with the context, so nothing signs in again.
     const audits: PageAudit[] = [];
-    for (const route of APP_ROUTES) audits.push(await auditRoute(page, route));
+    for (const route of APP_ROUTES) {
+      const tab = await page.context().newPage();
+      try {
+        audits.push(await auditRoute(tab, route));
+      } finally {
+        await tab.close();
+      }
+    }
 
     console.log(report('Accessibility, signed in as the demo account:', audits));
     writeReport('app', audits);
