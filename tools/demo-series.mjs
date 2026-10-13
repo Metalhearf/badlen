@@ -37,12 +37,10 @@
  *
  * ## Where the two halves read the same word
  *
- * Twenty of the strings in `demo-panels.json` are byte-identical in `en` and `fr`, and
- * none of them is a missing translation. Nine are words the product's own locale files
+ * Nineteen of the strings in `demo-panels.json` are byte-identical in `en` and `fr`, and
+ * none of them is a missing translation. Eight are words the product's own locale files
  * spell the same way in both -- `Central`, `Gains`, `TWR`, `Sharpe`, `{{count}} points`,
- * and `Budget`, which is one of the five labels `budget-math.ts` invents -- or a figure
- * it formats the same way in both, `1 M€` being `formatThreshold` in
- * `pages/projections/milestone.ts`.
+ * and `Budget`, which is one of the five labels `budget-math.ts` invents.
  *
  * The other eleven are eleven of the budget's fourteen nodes: nine category names and two
  * counterparties. Those are the demonstration household's data rather than the product's
@@ -654,7 +652,7 @@ function projections() {
   /** `formatThreshold` in `pages/projections/milestone.ts`. */
   const threshold = (v, lang) =>
     v >= 1_000_000
-      ? `${formatNumber(v / 1_000_000, { maxDecimals: 1, locale: lang })} M€`
+      ? formatEur(v, { compact: true, locale: lang })
       : formatEur(v, { decimals: Number.isInteger(v) ? 0 : 2, locale: lang });
 
   return {

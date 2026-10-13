@@ -14,18 +14,19 @@ export interface Milestone {
 }
 
 /**
- * "4 600 €", "148 100 €", "1 M€", "1,5 M€".
+ * "4 600 €", "148 100 €", "1 M €", "1,5 M €" -- and "€4,600", "€1m" in English.
  *
  * Exact below the million, because the rungs are not round numbers: read through a
  * `Math.round(v / 1000) k€` the fourth decile at 77 900 € prints "78 k€", which is not
  * the figure the reader is compared against and not a figure they can look up.
  * Above it the short form is the honest one: a rung there is round by construction.
+ *
+ * Both forms are `formatEur`'s, because a rung is drawn across the forward curve and the
+ * y-axis beside it is `eurAxis`, which is the same call. Composed here instead, the
+ * million read "1 M€" in English too, a French symbol beside an axis saying "€1m".
  */
 export function formatThreshold(v: number): string {
-  if (v >= 1_000_000) {
-    const m = v / 1_000_000;
-    return `${formatNumber(m, { maxDecimals: 1 })} M€`;
-  }
+  if (v >= 1_000_000) return formatEur(v, { compact: true });
   return formatEur(v, { decimals: Number.isInteger(v) ? 0 : 2 });
 }
 
