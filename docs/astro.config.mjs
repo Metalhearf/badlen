@@ -352,8 +352,10 @@ export default defineConfig({
       head: [{ tag: 'script', attrs: { ...umamiAttrs, defer: true } }],
       // The product's own mark, copied from `apps/web/public/favicon.svg` rather than
       // imported from it: the site builds on its own, and a reader meets the same square
-      // here and in the application. It sits beside the title in the header, and the
-      // English and French home pages draw it again in their hero.
+      // here and in the application. The copy is one appearance short of the favicon
+      // since that file learned to follow the browser, and `src/assets/logo.svg` says
+      // why. It sits beside the title in the header, and the English and French home
+      // pages draw it again in their hero.
       logo: { src: './src/assets/logo.svg', alt: 'Badlen' },
       defaultLocale: 'root',
       locales: {
