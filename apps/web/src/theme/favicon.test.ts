@@ -9,7 +9,9 @@ const FAVICON = read('public/favicon.svg');
 /** A token as the default palette declares it, from the block that owns the appearance. */
 function token(block: string, name: string): string {
   const body = read('src/index.css').split(block)[1] ?? '';
-  const value = body.slice(0, body.indexOf('}')).match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`))?.[1];
+  const value = body
+    .slice(0, body.indexOf('}'))
+    .match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`))?.[1];
   expect(value, `no --${name} under ${block}`).toBeTruthy();
   return value!;
 }
