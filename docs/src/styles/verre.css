@@ -183,3 +183,102 @@
     transform: none;
   }
 }
+
+/* ---- The room, the same ambience as the application's ---------------------------- */
+/*
+ * `apps/web/src/index.css` closes on this block, in its own vocabulary: a wash from the
+ * top, a grid fading into it, two slow lights, and the one surface this page draws a card
+ * on lit from a corner. The maintainer wants the two halves of the product to live in the
+ * same place, and neither half writes a colour -- every mix runs between two grounds this
+ * palette already declares, so both follow it.
+ *
+ * The front page is the only half that gets it: the documentation reads `tokens.css`
+ * without this file, and its chrome is Starlight's.
+ */
+@layer base {
+  /* The three layers hang off pseudo-elements of `html` and `body`, which is what lets
+     the room attach to a page whose markup it knows nothing about. */
+  html::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+    background-image: radial-gradient(
+      118% 76% at 50% 0%,
+      color-mix(
+        in srgb,
+        var(--accent) 1.5%,
+        color-mix(in srgb, var(--ground-2) 70%, var(--ground))
+      ),
+      var(--ground) 64%
+    );
+  }
+
+  html::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--line) 20%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--line) 20%, transparent) 1px, transparent 1px);
+    background-size: 72px 72px;
+    background-position: -1px -1px;
+    mask-image: radial-gradient(124% 82% at 50% 0%, #000 0%, #0000 68%);
+  }
+
+  /*
+   * No `filter: blur()`: a radial gradient is soft already, and blurring a screen-sized
+   * layer is the part that costs. The drift is a translate and a scale, which the
+   * compositor carries without repainting.
+   *
+   * The second light is the first turned on the wheel: a function of the token rather
+   * than one more token. Where relative colour syntax is missing neither light draws.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -22vmax;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(
+        32vmax 24vmax at 34% 30%,
+        color-mix(in srgb, var(--accent) 1%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        34vmax 24vmax at 68% 24%,
+        color-mix(in srgb, oklch(from var(--accent) l c calc(h + 34)) 1%, transparent),
+        transparent 70%
+      );
+    animation: room-drift 34s ease-in-out infinite alternate;
+  }
+
+  @keyframes room-drift {
+    from {
+      translate: -2vmax -1.5vmax;
+      scale: 1;
+    }
+    to {
+      translate: 3vmax 2vmax;
+      scale: 1.14;
+    }
+  }
+
+  /* Taken away rather than stopped: an animation that is paused is paused somewhere at
+     random and can start again, a layer that is not drawn cannot. */
+  @media (prefers-reduced-motion: reduce) {
+    body::before {
+      display: none;
+    }
+  }
+
+  /* The site's card is `bg-ground-2` and a ring, where the application's is `bg-surface`
+     and a border. Same light, the other name, and it travels to this page's own ground. */
+  .bg-ground-2 {
+    background-image: linear-gradient(125deg, var(--ground-2), var(--ground) 65%);
+  }
+}

@@ -1399,3 +1399,117 @@ input[type='number'],
     background-position-x: calc(33vw - var(--ghost-x, 0px));
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * The room, and the light on a card.
+ *
+ * One ambience set in two places that have to agree: the page gets a wash from the top,
+ * a grid fading into it and two slow lights, and a card is lit from one corner instead
+ * of being flat. Not one colour is written here. Every mix starts at a ground this
+ * palette already declares and ends at another one, so the figure never leaves the
+ * segment between two grounds every ink already clears 4.5:1 on, and the twenty-four
+ * palettes repaint all of it.
+ *
+ * Unlayered, like everything else below the `*` rule above and for the same reason: a
+ * card's border colour cannot be a utility.
+ *
+ * The three layers of the room hang off pseudo-elements of `html` and `body`, which is
+ * what lets it attach to a page whose markup it knows nothing about.
+ * ------------------------------------------------------------------ */
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  background-image: radial-gradient(
+    118% 76% at 50% 0%,
+    color-mix(in srgb, var(--brand) 1.5%, color-mix(in srgb, var(--surface) 70%, var(--paper))),
+    var(--paper) 64%
+  );
+}
+
+html::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--line) 20%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--line) 20%, transparent) 1px, transparent 1px);
+  background-size: 72px 72px;
+  background-position: -1px -1px;
+  mask-image: radial-gradient(124% 82% at 50% 0%, #000 0%, #0000 68%);
+}
+
+/*
+ * No `filter: blur()`: a radial gradient is soft already, and blurring a screen-sized
+ * layer is the part that costs. The drift is a translate and a scale, which the
+ * compositor carries without repainting.
+ *
+ * The second light is the first turned on the wheel: a function of the token rather than
+ * one more token. Where relative colour syntax is missing neither light draws.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -22vmax;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      32vmax 24vmax at 34% 30%,
+      color-mix(in srgb, var(--brand) 1%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      34vmax 24vmax at 68% 24%,
+      color-mix(in srgb, oklch(from var(--brand) l c calc(h + 34)) 1%, transparent),
+      transparent 70%
+    );
+  animation: room-drift 34s ease-in-out infinite alternate;
+}
+
+@keyframes room-drift {
+  from {
+    translate: -2vmax -1.5vmax;
+    scale: 1;
+  }
+  to {
+    translate: 3vmax 2vmax;
+    scale: 1.14;
+  }
+}
+
+/* Taken away rather than stopped: an animation that is paused is paused somewhere at
+   random and can start again, a layer that is not drawn cannot. */
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    display: none;
+  }
+}
+
+/*
+ * `[class~='border']` is the four-sided border and only that: a bar or a header borders
+ * one side and keeps the flat surface it draws today, which is also what keeps the one
+ * place a card and the room could meet out of the way.
+ *
+ * A field is named out rather than left to lose: it is somewhere to type and not a small
+ * card, and its border carries the 3:1 of WCAG 1.4.11 through `--line-field` above, which
+ * an element selector asks for and anything written here would outweigh. Measured: the
+ * exclusion missing took 635 field borders on 24 palettes from 3:1 to 1.3:1.
+ */
+:is(.bg-surface, .bg-surface-2):not(input, select, textarea, .field-border)[class~='border'] {
+  border-color: color-mix(in srgb, var(--line-strong) 35%, var(--line));
+}
+
+.bg-surface:not(input, select, textarea, .field-border)[class~='border'] {
+  background-image: linear-gradient(125deg, var(--surface), var(--paper) 65%);
+}
+
+/* A tile sits on a card, so it travels to the card's ground, and at another angle: two
+   neighbours lit from the same one read as a single repeated motif. */
+.bg-surface-2:not(input, select, textarea, .field-border)[class~='border'] {
+  background-image: linear-gradient(145deg, var(--surface-2), var(--surface) 65%);
+}
