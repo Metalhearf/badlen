@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { Locale } from '@badlen/shared';
 import { DemoSeedService } from './demo-seed.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
@@ -102,11 +103,11 @@ function recordingPrisma() {
   return { prisma, rows };
 }
 
-async function seed() {
+async function seed(locale: Locale = 'fr') {
   const { prisma, rows } = recordingPrisma();
   const service = new DemoSeedService(
     prisma,
-    { get: () => undefined } as unknown as ConfigService<AppConfig, true>,
+    { get: () => locale } as unknown as ConfigService<AppConfig, true>,
     {} as unknown as SettingsService,
   );
   await (service as unknown as { seedData: (id: string) => Promise<void> }).seedData('demo-user');
@@ -699,5 +700,82 @@ describe('the goals of the demonstration', () => {
       .reduce((s, g) => s + Number(g.contributionAmount), 0);
     expect(declared).toBeGreaterThan(0);
     expect(declared).toBeLessThanOrEqual(capacity);
+  });
+});
+
+/**
+ * What the demonstration spells the same way in both languages, and why each one is a
+ * name rather than a word.
+ *
+ * The regulated products keep their French names because that is what they are called:
+ * the documentation keeps `PEA`, `CTO` and `assurance-vie` untranslated for the same
+ * reason, and renaming one would make the screens wrong rather than English. The
+ * securities are invented brands, and a fund is not translated by its investors. The
+ * cushion's `name` is its kind and never reaches a screen. Every institution is a parody
+ * of a bank rather than a word, and `Restaurant` is simply the same word in both.
+ */
+const SAME_IN_BOTH = [
+  'account: Banque du Toucan',
+  'account: Brique par Brique',
+  'account: Crowdlending',
+  'account: Grimoire',
+  'account: LDDS',
+  'account: Livret A',
+  'account: PEA',
+  'account: Parquet Direct',
+  'account: Pierre Tranquille',
+  'account: SCPI Pierre Tranquille',
+  'account: Sérénix',
+  'asset: Air Solide',
+  'asset: Bitcoin',
+  'asset: Ethereum',
+  'asset: Fonds Multisupport Prudent',
+  'asset: Mappemonde Actions UCITS ETF',
+  'goal: cushion',
+  'transaction: Restaurant',
+];
+
+/**
+ * The demonstration is written in the language it is seeded in, and says so twice over.
+ *
+ * `parity.test.ts` holds the interface's two locale files level by the same rule this
+ * uses: two halves that are byte-identical are a translation somebody forgot, unless the
+ * pair is declared. Here the two halves are two seedings of the same account, so what it
+ * reads is the rows themselves rather than a table of strings -- a name spelled inline in
+ * the service, which is how `Loyer studio` and `Prime annuelle` reached an English
+ * reader, is caught as surely as one in the ledger.
+ *
+ * The category tree is left out on purpose: `default-taxonomy.ts` owns those names in
+ * both languages and `default-taxonomy.test.ts` is where they are held level.
+ */
+describe('the language the demonstration is seeded in', () => {
+  const words = (row: Row): string[] =>
+    [
+      row.name,
+      row.label,
+      row.institution,
+      (row.details as { description?: string } | undefined)?.description,
+    ].filter((word): word is string => typeof word === 'string');
+
+  it('names every row it writes in that language, and repeats itself only where it means to', async () => {
+    const fr = await seed('fr');
+    const en = await seed('en');
+    const repeated: string[] = [];
+
+    for (const model of ['asset', 'account', 'transaction', 'goal']) {
+      const left = fr[model]!;
+      const right = en[model]!;
+      expect(right.length).toBe(left.length);
+      left.forEach((row, i) => {
+        const here = words(row);
+        const there = words(right[i]!);
+        expect(there.length).toBe(here.length);
+        here.forEach((word, w) => {
+          if (word === there[w]) repeated.push(`${model}: ${word}`);
+        });
+      });
+    }
+
+    expect([...new Set(repeated)].sort()).toEqual(SAME_IN_BOTH);
   });
 });

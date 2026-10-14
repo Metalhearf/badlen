@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, DEMO_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { seedDefaultCategories, seedKeyOf } from '../categories/default-taxonomy';
-import { transactionSearchText } from '@badlen/shared';
+import { transactionSearchText, type Locale } from '@badlen/shared';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 import {
   buildDemoModel,
@@ -35,7 +35,7 @@ import {
   type PriceKey,
 } from './demo-model';
 import { ymd } from '../common/date-utc';
-import { demoTransactions } from './demo-transactions';
+import { demoTransactions, type DemoLabel } from './demo-transactions';
 
 /** A category of the shipped tree, by the two levels of its seed key. */
 type CategoryLookup = (parent: string, child?: string) => string;
@@ -84,11 +84,27 @@ const DEMO_CUSHION_MONTHS = 6;
 export class DemoSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DemoSeedService.name);
 
+  /**
+   * The language the demonstration is written in, decided once for the life of the
+   * account the way a reader's own is: every name this service writes -- categories,
+   * accounts, operations, goals -- is read out of a record in this language, and nothing
+   * retranslates one afterwards. `DEMO_SEED_LOCALE` is what the English showcase is
+   * photographed against; the public demonstration leaves it at French.
+   */
+  private readonly locale: Locale;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly settings: SettingsService,
-  ) {}
+  ) {
+    this.locale = this.config.get('DEMO_SEED_LOCALE', { infer: true });
+  }
+
+  /** One of a demonstration name's two halves, in the language this account was seeded in. */
+  private say(name: DemoLabel): string {
+    return name[this.locale];
+  }
 
   /** The persisted admin setting, falling back to the env var when unset. */
   isEnabled(): Promise<boolean> {
@@ -261,7 +277,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * `tools/demo-series.mjs` writes its panels from the taxonomy in both languages.
    */
   private async seedCategories(userId: string): Promise<CategoryLookup> {
-    await seedDefaultCategories(this.prisma.category, userId, 'fr');
+    await seedDefaultCategories(this.prisma.category, userId, this.locale);
     const cats = await this.prisma.category.findMany({ where: { userId } });
     /**
      * A category by its seed key, which is a whole key and never a name: the tree has an
@@ -337,8 +353,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
   /** The thirteen accounts, and which of them the later steps have to name. */
   private async seedAccounts(userId: string, m: DemoModel): Promise<DemoAccounts> {
     const { monthDate } = m;
-    const acc = (name: string, type: string, extra: Record<string, unknown> = {}) =>
-      this.prisma.account.create({ data: { userId, name, type, ...extra } });
+    const acc = (name: DemoLabel, type: string, extra: Record<string, unknown> = {}) =>
+      this.prisma.account.create({ data: { userId, name: this.say(name), type, ...extra } });
     // Every brand below is a parody, so the demonstration names no real company. What is
     // kept as it stands is the regulated category, Livret A, LDDS, PEA, assurance-vie,
     // SCPI, crowdlending, which is a legal kind of product and nobody's trademark:
@@ -356,7 +372,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // and the ledger corroborate one fact; the zero beside it is a declaration too, this
     // bank bills nothing per operation, and it is the state the page most needs to be
     // able to tell apart from silence.
-    const checking = await acc('Compte courant', 'checking', {
+    const checking = await acc({ fr: 'Compte courant', en: 'Current account' }, 'checking', {
       institution: 'Banque du Toucan',
       iban: 'FR7600000000001234567890134',
       bic: 'TOUCFR0PXXX',
@@ -364,26 +380,26 @@ export class DemoSeedService implements OnApplicationBootstrap {
       platformFeeAnnual: '18.00',
       platformFeePerOperation: '0.00',
     });
-    const livretA = await acc('Livret A', 'savings', {
+    const livretA = await acc({ fr: 'Livret A', en: 'Livret A' }, 'savings', {
       institution: 'Banque du Toucan',
       iban: 'FR7600000000001234567890231',
       bic: 'TOUCFR0PXXX',
     });
-    const ldds = await acc('LDDS', 'savings', {
+    const ldds = await acc({ fr: 'LDDS', en: 'LDDS' }, 'savings', {
       institution: 'Banque du Toucan',
       iban: 'FR7600000000001234567890328',
       bic: 'TOUCFR0PXXX',
       openedAt: monthDate(LDDS_AGE),
     });
-    const pea = await acc('PEA', 'pea', {
+    const pea = await acc({ fr: 'PEA', en: 'PEA' }, 'pea', {
       institution: 'Parquet Direct',
       openedAt: monthDate(PEA_AGE),
     });
-    const av = await acc('Assurance-vie', 'av', {
+    const av = await acc({ fr: 'Assurance-vie', en: 'Life insurance' }, 'av', {
       institution: 'Sérénix',
       openedAt: monthDate(AV_AGE),
     });
-    const cto = await acc('Compte-titres', 'cto', {
+    const cto = await acc({ fr: 'Compte-titres', en: 'Securities account' }, 'cto', {
       institution: 'Parquet Direct',
       openedAt: monthDate(CTO_AGE),
       // Droits de garde, which a securities account really pays and which appear on no
@@ -392,21 +408,27 @@ export class DemoSeedService implements OnApplicationBootstrap {
       // would have the page count one bill as two.
       platformFeeAnnual: '12.00',
     });
-    const crypto = await acc('Portefeuille crypto', 'crypto_wallet', { institution: 'Grimoire' });
-    const crowd = await acc('Crowdlending', 'crowdlending', {
+    const crypto = await acc({ fr: 'Portefeuille crypto', en: 'Crypto wallet' }, 'crypto_wallet', {
+      institution: 'Grimoire',
+    });
+    const crowd = await acc({ fr: 'Crowdlending', en: 'Crowdlending' }, 'crowdlending', {
       institution: 'Brique par Brique',
       // No IBAN: a crowdlending platform holds a wallet rather than a bank account, and
       // the sheet says so with a dash. Which is the point of drawing the row anyway.
       bic: 'BRIQFR0PXXX',
       costBasis: '5000.00',
     });
-    const scpi = await acc('SCPI Pierre Tranquille', 'real_estate', {
-      institution: 'Pierre Tranquille',
-      costBasis: SCPI_COST.toFixed(2),
-      openedAt: monthDate(SCPI_AGE),
-      realEstateKind: 'scpi',
-    });
-    const house = await acc('Résidence principale', 'real_estate', {
+    const scpi = await acc(
+      { fr: 'SCPI Pierre Tranquille', en: 'SCPI Pierre Tranquille' },
+      'real_estate',
+      {
+        institution: 'Pierre Tranquille',
+        costBasis: SCPI_COST.toFixed(2),
+        openedAt: monthDate(SCPI_AGE),
+        realEstateKind: 'scpi',
+      },
+    );
+    const house = await acc({ fr: 'Résidence principale', en: 'Main residence' }, 'real_estate', {
       institution: null,
       openedAt: monthDate(HOUSE_AGE),
       realEstateKind: 'residence_principale',
@@ -414,7 +436,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
       address: '12 rue des Lilas, Lyon',
       builtYear: 2008,
       details: {
-        description: 'Maison familiale avec jardin, quartier calme.',
+        description: this.say({
+          fr: 'Maison familiale avec jardin, quartier calme.',
+          en: 'Family house with a garden, in a quiet street.',
+        }),
         propertyType: 'maison',
         purchasePrice: HOUSE_PURCHASE,
         dpe: 'C',
@@ -438,7 +463,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
         },
       },
     });
-    const mortgage = await acc('Prêt immobilier', 'loan', {
+    const mortgage = await acc({ fr: 'Prêt immobilier', en: 'Home loan' }, 'loan', {
       institution: 'Banque du Toucan',
       openedAt: monthDate(HOUSE_AGE),
       loanOriginalPrincipal: LOAN_PRINCIPAL.toFixed(2),
@@ -446,7 +471,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       loanTermMonths: LOAN_TERM,
       linkedAccountId: house.id,
     });
-    const studio = await acc('Studio locatif', 'real_estate', {
+    const studio = await acc({ fr: 'Studio locatif', en: 'Rental studio' }, 'real_estate', {
       institution: null,
       openedAt: monthDate(STUDIO_AGE),
       realEstateKind: 'locatif',
@@ -454,7 +479,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
       address: '8 rue Garibaldi, Saint-Étienne',
       builtYear: 1978,
       details: {
-        description: 'Studio meublé loué, proche centre et transports.',
+        description: this.say({
+          fr: 'Studio meublé loué, proche centre et transports.',
+          en: 'Furnished studio, let, near the centre and the transit lines.',
+        }),
         propertyType: 'appartement',
         purchasePrice: STUDIO_PURCHASE,
         dpe: 'D',
@@ -480,7 +508,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
         },
       },
     });
-    const studioMortgage = await acc('Prêt studio', 'loan', {
+    const studioMortgage = await acc({ fr: 'Prêt studio', en: 'Studio loan' }, 'loan', {
       institution: 'Banque du Toucan',
       openedAt: monthDate(STUDIO_AGE),
       loanOriginalPrincipal: STUDIO_PRINCIPAL.toFixed(2),
@@ -620,11 +648,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
         accountId: accounts.typed.checking,
         date: row.date,
         amount: row.amount.toFixed(2),
-        label: row.label,
+        label: this.say(row.label),
         // The demonstration is where the accent folding is easiest to see: half these
         // labels carry one (`Cinéma`, `Intérêts crowdlending`, `Taxe foncière`), and a
         // visitor typing `cinema` has to find them.
-        searchText: transactionSearchText(row.label),
+        searchText: transactionSearchText(this.say(row.label)),
         categoryId: catId(row.parent, row.child),
         dedupHash: `demo-${n}`,
       })),
@@ -718,7 +746,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
         {
           userId,
           kind: 'project',
-          name: 'Préparer des vacances',
+          name: this.say({ fr: 'Préparer des vacances', en: 'Save for a holiday' }),
           icon: 'Umbrella',
           targetAmount: '3000.00',
           horizonMonths: 10,
@@ -731,7 +759,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           // plan holds and asks for nothing.
           userId,
           kind: 'project',
-          name: 'Remplacer le canapé',
+          name: this.say({ fr: 'Remplacer le canapé', en: 'Replace the sofa' }),
           icon: 'ShoppingCart',
           targetAmount: '1500.00',
           horizonMonths: 24,
@@ -746,7 +774,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           // which is inside the last tenth of it and is the whole of what "thin" means.
           userId,
           kind: 'project',
-          name: 'Rénover les fenêtres',
+          name: this.say({ fr: 'Rénover les fenêtres', en: 'Replace the windows' }),
           icon: 'Wrench',
           targetAmount: '12000.00',
           horizonMonths: 60,
@@ -761,7 +789,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           // is a measured gap and not a plan that was never arithmetically possible.
           userId,
           kind: 'project',
-          name: 'Sécuriser un apport',
+          name: this.say({ fr: 'Sécuriser un apport', en: 'Build a deposit' }),
           icon: 'House',
           targetAmount: '10000.00',
           horizonMonths: 48,
@@ -776,7 +804,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           // It states no rhythm, and needs none, having nothing left to cover.
           userId,
           kind: 'project',
-          name: 'Acheter un vélo électrique',
+          name: this.say({ fr: 'Acheter un vélo électrique', en: 'Buy an electric bike' }),
           icon: 'Bike',
           targetAmount: '2200.00',
           horizonMonths: 12,
@@ -792,7 +820,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           // since no account is left to have received those euros.
           userId,
           kind: 'project',
-          name: 'Changer la voiture',
+          name: this.say({ fr: 'Changer la voiture', en: 'Change the car' }),
           icon: 'Car',
           targetAmount: '6000.00',
           horizonMonths: 24,
@@ -808,7 +836,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           // trajectory, since there is no second term to subtract from.
           userId,
           kind: 'project',
-          name: 'Remplacer le lave-linge',
+          name: this.say({ fr: 'Remplacer le lave-linge', en: 'Replace the washing machine' }),
           icon: 'PiggyBank',
           targetAmount: '700.00',
           horizonMonths: null,

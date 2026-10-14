@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LOCALES } from '@badlen/shared';
 
 /**
  * Parse a boolean from an env string. IMPORTANT: `z.coerce.boolean()` is wrong for
@@ -99,6 +100,9 @@ const envSchema = z.object({
   DEMO_SEED_ENABLED: envBool(false),
   // Dev only: wipe and re-seed the demo account on boot so seed changes take effect.
   DEMO_RESEED: envBool(false),
+  // The language the demonstration's own data is written in, decided once when the
+  // account is seeded. `tools/showcase.mjs` photographs an English instance with `en`.
+  DEMO_SEED_LOCALE: z.enum(LOCALES).default('fr'),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

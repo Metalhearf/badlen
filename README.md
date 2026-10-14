@@ -2,7 +2,7 @@
 
 # Badlen
 
-**Your digital nest egg.** A self-hosted, open-source personal wealth manager.
+**Your whole estate, at a single glance.** A self-hosted, open-source personal wealth manager.
 
 Every figure stays on the machine you installed it on, and the product teaches as much as
 it measures.

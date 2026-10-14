@@ -57,7 +57,11 @@
       // `otplib` is there for the same reason and reached the same way: `tools/roundtrip.mjs`
       // needs a second-factor code to sign in as a reader who turned 2FA on, and the code
       // has to come from the same library the API verifies with, never from a second one.
-      "ignoreDependencies": ["@typescript/native", "@prisma/adapter-pg", "otplib"],
+      //
+      // `sharp` is docs's dependency and stays there: `tools/share-cards.mjs` renders the
+      // site's own share card without building the site, and resizes it to the width a
+      // feed draws it at, through a `createRequire` on docs's package.json.
+      "ignoreDependencies": ["@typescript/native", "@prisma/adapter-pg", "otplib", "sharp"],
     },
     "apps/api": {
       // Three entry points, not one. The nest plugin finds `main.ts` on its own;

@@ -35,6 +35,7 @@
     "keyboard:overlays": "OVERLAYS=1 node tools/keyboard.mjs",
     "dialogs": "node tools/dialogs.mjs",
     "showcase": "node tools/showcase.mjs",
+    "share-cards": "node tools/share-cards.mjs",
     "roundtrip": "node tools/roundtrip.mjs",
     "edge-fixtures": "node tools/edge-fixtures.mjs",
     "prune-runtime-image": "node tools/prune-runtime-image.mjs",

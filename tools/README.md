@@ -4,7 +4,7 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Fourteen of the eighteen are in use, and those are the fourteen documented below.
+Fifteen of the nineteen are in use, and those are the fifteen documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
@@ -35,7 +35,10 @@ above can reach. And last
 [`showcase.mjs`](#showcasemjs--the-products-own-screens-photographed), which measures
 nothing and is the only one here that writes something the project ships: the images it
 shows the world, retaken by a command rather than by hand so that no screen is ever shown
-as it was six months ago.
+as it was six months ago, and
+[`share-cards.mjs`](#share-cardsmjs--every-card-a-network-could-draw), which is the other
+half of that: the one picture the project shows the world that is drawn rather than
+photographed, and which until it existed could only be seen by building the whole site.
 
 The gate they sit beside, and what it does and does not cover, is in
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md) under "Quality gate".
@@ -314,6 +317,30 @@ schedule. It needs nothing running: no database, no browser, no instance. It rea
 `demo-model.ts` in Node directly (type stripping, plus one resolve hook for this
 repository's extensionless imports), refuses to write a file whose bands do not add up to
 its own gross wealth, and prints what it wrote.
+
+## `share-cards.mjs` — every card a network could draw
+
+Renders the picture a network draws beside this site's address — `docs/src/shareCard.ts`,
+the product's own drawing — without building the site: the four drawings that file holds,
+in both languages, at both sizes, into one directory.
+
+```sh
+pnpm share-cards              # the whole series into tools/share-cards-out/
+OUT_DIR=/tmp/cards pnpm share-cards
+```
+
+Sixteen images, because the question this answers is never about one of them. A new mark,
+a reworded sentence or a palette change reaches all four drawings and both halves of the
+site at once, and the only way to judge that is to have the series in front of you. The
+two sizes are 1200, which is what a network is served and what the card is composed at,
+and 400, which is what a feed actually draws it at: `shareCard.ts` says in its own words
+that the second is the test, and a drawing that reads at 1200 and not at 400 has failed.
+The run names the drawing the site currently ships.
+
+It needs nothing running: no database, no browser, no instance. It reads the product's
+drawing in Node directly (type stripping, plus the resolve hook `demo-series.mjs` uses for
+this repository's extensionless imports), so it holds no copy of a colour, a word or a
+measurement, and refuses to write an image whose width is not the one it was asked for.
 
 ## `contrast.mjs`: every page on all twenty-four palettes
 
@@ -1246,6 +1273,16 @@ pictures the README shows and that recipe takes no more than those unless a shot
 and everything else the world is shown comes from here, in both languages, for the gallery
 at `/docs/screens/`.
 
+### The language is two decisions, not one
+
+`UI_LANG` is the interface. The **data** is the other half, and it is decided when the
+demonstration account is seeded: `DEMO_SEED_LOCALE=en` on the instance you photograph, so
+its categories, accounts, operations and goals carry English names. Without it the English
+set is a French ledger under an English interface, which is what `docs/showcase/en/` held
+until 2026-10-14 -- `Loyer studio`, `Vie quotidienne`, `Logement` on every screen that
+shows data. An account is seeded once, so the variable has to be set before the first boot
+against an empty database, or with `DEMO_RESEED=true` against an existing one.
+
 ### Running it in the image
 
 The host has no browser libraries, so the run goes through the pinned Playwright image, the
@@ -1255,6 +1292,7 @@ way the sweeps do:
 docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$PWD:$PWD" -w "$PWD" \
   -e BASE=http://localhost:3047 \
+  -e UI_LANG=en \
   -e CHROMIUM_PATH=/ms-playwright/chromium-1243/chrome-linux64/chrome \
   mcr.microsoft.com/playwright:v1.63.0-noble \
   node tools/showcase.mjs

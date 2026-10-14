@@ -1,4 +1,4 @@
-import { round2 } from '@badlen/shared';
+import { round2, type Locale } from '@badlen/shared';
 import {
   BALANCE_DAY,
   LDDS_DEPOSIT,
@@ -7,6 +7,9 @@ import {
   spread,
   type DemoModel,
 } from './demo-model';
+
+/** A name the demonstration writes into a database, in each language it can be seeded in. */
+export type DemoLabel = Record<Locale, string>;
 
 /**
  * One operation of the demonstration ledger, before it is an account's row.
@@ -21,12 +24,75 @@ export interface DemoTransaction {
   date: Date;
   /** Signed: positive is money in. */
   amount: number;
-  label: string;
+  label: DemoLabel;
   /** The seed key of the family it is filed under. */
   parent: string;
   /** The seed key of the child, where the operation names one. */
   child?: string;
 }
+
+/**
+ * What the demonstration calls each of its operations, in both languages.
+ *
+ * The ledger is the product's own invention rather than a reader's bank statement, so it
+ * is written in the language the account is seeded in -- the same rule `default-taxonomy.ts`
+ * holds for the category tree, and for the same reason: an English reader met a French
+ * statement, in the application and in every screenshot taken of it.
+ *
+ * A record per entry and not a French literal with an English one beside it, so a language
+ * added to `Locale` is a type error on all of them rather than a half-translated ledger.
+ * What stays in French on both sides is a name rather than a word: `Livret A`, `LDDS` and
+ * `PEA` are French products the documentation already keeps untranslated, and
+ * `Hyper Cabas` and `Volt de France` are invented traders.
+ */
+const LABEL = {
+  salary: { fr: 'Virement salaire', en: 'Salary transfer' },
+  studioRent: { fr: 'Loyer studio', en: 'Studio rent' },
+  homeLoan: { fr: 'Prêt immobilier', en: 'Home loan' },
+  studioLoan: { fr: 'Prêt studio', en: 'Studio loan' },
+  peaDeposit: { fr: 'Versement PEA', en: 'PEA contribution' },
+  groceries: { fr: 'Courses Hyper Cabas', en: 'Hyper Cabas groceries' },
+  restaurant: { fr: 'Restaurant', en: 'Restaurant' },
+  streaming: { fr: 'Abonnement streaming', en: 'Streaming subscription' },
+  fuel: { fr: 'Carburant', en: 'Fuel' },
+  livretATransfer: { fr: 'Virement Livret A', en: 'Livret A transfer' },
+  lddsTransfer: { fr: 'Virement LDDS', en: 'LDDS transfer' },
+  pharmacy: { fr: 'Pharmacie', en: 'Pharmacy' },
+  energy: { fr: 'Facture Volt de France', en: 'Volt de France bill' },
+  mobile: { fr: 'Forfait mobile', en: 'Mobile plan' },
+  internet: { fr: 'Box internet', en: 'Internet subscription' },
+  homeInsurance: { fr: 'Assurance habitation', en: 'Home insurance' },
+  healthInsurance: { fr: 'Mutuelle santé', en: 'Health insurance' },
+  transitPass: { fr: 'Abonnement transports', en: 'Transit pass' },
+  canteen: { fr: 'Cantine et périscolaire', en: 'Canteen and after-school' },
+  gym: { fr: 'Salle de sport', en: 'Gym membership' },
+  cash: { fr: 'Retrait espèces', en: 'Cash withdrawal' },
+  water: { fr: "Facture d'eau", en: 'Water bill' },
+  healthRefund: { fr: 'Remboursement mutuelle', en: 'Health insurance refund' },
+  crowdInterest: { fr: 'Intérêts crowdlending', en: 'Crowdlending interest' },
+  cinema: { fr: 'Cinéma', en: 'Cinema' },
+  hairdresser: { fr: 'Coiffeur', en: 'Hairdresser' },
+  videoGame: { fr: 'Jeu vidéo', en: 'Video game' },
+  clothes: { fr: 'Vêtements', en: 'Clothing' },
+  bookshop: { fr: 'Librairie', en: 'Bookshop' },
+  gardenCentre: { fr: 'Jardinerie', en: 'Garden centre' },
+  holiday: { fr: 'Voyage', en: 'Holiday booking' },
+  carInsurance: { fr: 'Assurance auto', en: 'Car insurance' },
+  appliance: { fr: 'Électroménager', en: 'Home appliance' },
+  propertyTax: { fr: 'Taxe foncière', en: 'Property tax' },
+  bathroomWorks: { fr: 'Travaux salle de bain', en: 'Bathroom works' },
+  carService: { fr: 'Révision voiture', en: 'Car service' },
+  parkingFine: { fr: 'Amende stationnement', en: 'Parking fine' },
+  laptop: { fr: 'Ordinateur portable', en: 'Laptop' },
+  familyGifts: { fr: 'Cadeaux famille', en: 'Family gifts' },
+  donation: { fr: 'Don association', en: 'Charity donation' },
+  accountFee: { fr: 'Frais de tenue de compte', en: 'Account maintenance fee' },
+  dentalCare: { fr: 'Soins dentaires', en: 'Dental care' },
+  dentalRefund: { fr: 'Remboursement soins dentaires', en: 'Dental care refund' },
+  businessTrip: { fr: 'Déplacement professionnel', en: 'Business trip' },
+  expenseClaim: { fr: 'Note de frais', en: 'Expense claim' },
+  annualBonus: { fr: 'Prime annuelle', en: 'Annual bonus' },
+} satisfies Record<string, DemoLabel>;
 
 /** Months of checking-account transactions to write. */
 const TX_MONTHS = 18;
@@ -150,7 +216,7 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
     age: number,
     day: number,
     amount: number,
-    label: string,
+    label: DemoLabel,
     parent: string,
     child?: string,
   ) => {
@@ -199,21 +265,21 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
   // demonstration exercises the two levels rather than describing them: the
   // breakdown, the budget and the donut all have to fold these back up.
   for (let age = 0; age < TX_MONTHS; age++) {
-    line(age, 2, salaryAt(age), 'Virement salaire', 'revenus', 'salaire');
-    line(age, 3, RENT_RECEIVED, 'Loyer studio', 'revenus-du-patrimoine', 'loyers-percus');
+    line(age, 2, salaryAt(age), LABEL.salary, 'revenus', 'salaire');
+    line(age, 3, RENT_RECEIVED, LABEL.studioRent, 'revenus-du-patrimoine', 'loyers-percus');
     // The instalments are the ones the amortization schedules actually charge, to the
     // cent rather than rounded: the loan's own screens quote that figure, and a ledger
     // rounding it made the two disagree by a few euros every month.
-    line(age, 4, -round2(m.house.payment), 'Prêt immobilier', 'logement', 'emprunt-immobilier');
-    line(age, 5, -round2(m.studio.payment), 'Prêt studio', 'logement', 'emprunt-immobilier');
-    line(age, 6, -PEA_MONTHLY, 'Versement PEA', 'epargne-et-placements', 'placements-boursiers');
+    line(age, 4, -round2(m.house.payment), LABEL.homeLoan, 'logement', 'emprunt-immobilier');
+    line(age, 5, -round2(m.studio.payment), LABEL.studioLoan, 'logement', 'emprunt-immobilier');
+    line(age, 6, -PEA_MONTHLY, LABEL.peaDeposit, 'epargne-et-placements', 'placements-boursiers');
     const courses = slid(age, 12);
-    line(age, courses, -vary(age, courses, 417), 'Courses Hyper Cabas', 'vie-quotidienne', 'alimentation'); // prettier-ignore
+    line(age, courses, -vary(age, courses, 417), LABEL.groceries, 'vie-quotidienne', 'alimentation'); // prettier-ignore
     const resto = slid(age, 18);
-    line(age, resto, -vary(age, resto, 93), 'Restaurant', 'loisirs-et-sorties', 'restaurants-et-bars'); // prettier-ignore
-    line(age, 20, -SUBSCRIPTIONS.streaming, 'Abonnement streaming', 'numerique', 'contenus-en-ligne'); // prettier-ignore
+    line(age, resto, -vary(age, resto, 93), LABEL.restaurant, 'loisirs-et-sorties', 'restaurants-et-bars'); // prettier-ignore
+    line(age, 20, -SUBSCRIPTIONS.streaming, LABEL.streaming, 'numerique', 'contenus-en-ligne'); // prettier-ignore
     const fuel = slid(age, 22);
-    line(age, fuel, -vary(age, fuel, 74), 'Carburant', 'auto-et-moto', 'carburant');
+    line(age, fuel, -vary(age, fuel, 74), LABEL.fuel, 'auto-et-moto', 'carburant');
     // The household's standing order, leaving the checking account. The LDDS row has a
     // counterpart on the livret's own movement list, a step of the same amount answered
     // "transfer" by the model that computed it; the Livret A row has none, because that
@@ -225,7 +291,7 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
       age,
       BALANCE_DAY,
       -LIVRET_A_DEPOSIT,
-      'Virement Livret A',
+      LABEL.livretATransfer,
       'epargne-et-placements',
       'epargne-bancaire',
     );
@@ -233,68 +299,61 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
       age,
       BALANCE_DAY,
       -LDDS_DEPOSIT,
-      'Virement LDDS',
+      LABEL.lddsTransfer,
       'epargne-et-placements',
       'epargne-bancaire',
     );
     if (age % 3 === 0) {
       const chemist = slid(age, 15);
-      line(age, chemist, -vary(age, chemist, 57), 'Pharmacie', 'sante', 'pharmacie-et-laboratoire'); // prettier-ignore
+      line(age, chemist, -vary(age, chemist, 57), LABEL.pharmacy, 'sante', 'pharmacie-et-laboratoire'); // prettier-ignore
     }
     // The bills a household with a home, a car and two children really pays every
     // month. They are here for the reader rather than for the totals: without them
     // the donut is four slices wide and a visitor learns nothing from it.
-    line(age, 7, -round2(93 * season(age)), 'Facture Volt de France', 'logement', 'energie');
-    line(age, 8, -SUBSCRIPTIONS.mobile, 'Forfait mobile', 'abonnements-et-telephonie', 'telephonie'); // prettier-ignore
-    line(age, 9, -SUBSCRIPTIONS.box, 'Box internet', 'abonnements-et-telephonie', 'internet-et-television'); // prettier-ignore
-    line(age, 10, -SUBSCRIPTIONS.home, 'Assurance habitation', 'logement', 'assurance-habitation');
-    line(age, 11, -SUBSCRIPTIONS.health, 'Mutuelle santé', 'sante', 'complementaire-sante');
-    line(age, 13, -SUBSCRIPTIONS.transport, 'Abonnement transports', 'voyages-et-transports', 'transports-quotidiens'); // prettier-ignore
+    line(age, 7, -round2(93 * season(age)), LABEL.energy, 'logement', 'energie');
+    line(age, 8, -SUBSCRIPTIONS.mobile, LABEL.mobile, 'abonnements-et-telephonie', 'telephonie'); // prettier-ignore
+    line(age, 9, -SUBSCRIPTIONS.box, LABEL.internet, 'abonnements-et-telephonie', 'internet-et-television'); // prettier-ignore
+    line(age, 10, -SUBSCRIPTIONS.home, LABEL.homeInsurance, 'logement', 'assurance-habitation');
+    line(age, 11, -SUBSCRIPTIONS.health, LABEL.healthInsurance, 'sante', 'complementaire-sante');
+    line(age, 13, -SUBSCRIPTIONS.transport, LABEL.transitPass, 'voyages-et-transports', 'transports-quotidiens'); // prettier-ignore
     // What a canteen bills depends on the days the children were there, so it is the
     // one standing bill of this list that is never twice the same.
-    line(age, 16, -vary(age, 16, 118), 'Cantine et périscolaire', 'education-et-famille', 'garde-d-enfants'); // prettier-ignore
-    line(age, 19, -SUBSCRIPTIONS.gym, 'Salle de sport', 'loisirs-et-sorties', 'club-et-association'); // prettier-ignore
+    line(age, 16, -vary(age, 16, 118), LABEL.canteen, 'education-et-famille', 'garde-d-enfants'); // prettier-ignore
+    line(age, 19, -SUBSCRIPTIONS.gym, LABEL.gym, 'loisirs-et-sorties', 'club-et-association'); // prettier-ignore
     // A withdrawal is a means of payment, not a nature of spending, so it lands
     // under `Mouvements internes` and the donut has to leave it out.
     const cash = slid(age, 14);
-    line(age, cash, -vary(age, cash, 58, 0.3), 'Retrait espèces', 'mouvements-internes', 'retrait-d-especes'); // prettier-ignore
+    line(age, cash, -vary(age, cash, 58, 0.3), LABEL.cash, 'mouvements-internes', 'retrait-d-especes'); // prettier-ignore
     // What comes round on its own cycle rather than every month.
-    if (age % 3 === 1) line(age, slid(age, 21), -vary(age, 21, 56), "Facture d'eau", 'logement', 'eau'); // prettier-ignore
+    if (age % 3 === 1) line(age, slid(age, 21), -vary(age, 21, 56), LABEL.water, 'logement', 'eau'); // prettier-ignore
     if (age % 3 === 2)
-      line(age, slid(age, 23), vary(age, 23, 41), 'Remboursement mutuelle', 'remboursements', 'remboursement-de-sante'); // prettier-ignore
+      line(age, slid(age, 23), vary(age, 23, 41), LABEL.healthRefund, 'remboursements', 'remboursement-de-sante'); // prettier-ignore
     if (age % 3 === 0)
-      line(age, 25, vary(age, 25, 37), 'Intérêts crowdlending', 'revenus-du-patrimoine', 'interets'); // prettier-ignore
-    if (age % 2 === 0) line(age, slid(age, 26), -vary(age, 26, 27), 'Cinéma', 'loisirs-et-sorties', 'sorties-culturelles'); // prettier-ignore
-    if (age % 2 === 1) line(age, slid(age, 27), -vary(age, 27, 33), 'Coiffeur', 'vie-quotidienne', 'bien-etre-et-soins'); // prettier-ignore
-    if (age % 6 === 2) line(age, slid(age, 28), -vary(age, 28, 44), 'Jeu vidéo', 'numerique', 'jeux-video'); // prettier-ignore
+      line(age, 25, vary(age, 25, 37), LABEL.crowdInterest, 'revenus-du-patrimoine', 'interets'); // prettier-ignore
+    if (age % 2 === 0) line(age, slid(age, 26), -vary(age, 26, 27), LABEL.cinema, 'loisirs-et-sorties', 'sorties-culturelles'); // prettier-ignore
+    if (age % 2 === 1) line(age, slid(age, 27), -vary(age, 27, 33), LABEL.hairdresser, 'vie-quotidienne', 'bien-etre-et-soins'); // prettier-ignore
+    if (age % 6 === 2) line(age, slid(age, 28), -vary(age, 28, 44), LABEL.videoGame, 'numerique', 'jeux-video'); // prettier-ignore
     if (age % 6 === 5)
-      line(age, slid(age, 28), -vary(age, 28, 94), 'Vêtements', 'vie-quotidienne', 'vetements-et-accessoires'); // prettier-ignore
+      line(age, slid(age, 28), -vary(age, 28, 94), LABEL.clothes, 'vie-quotidienne', 'vetements-et-accessoires'); // prettier-ignore
     if (age % 4 === 1)
-      line(age, slid(age, 17), -vary(age, 17, 31), 'Librairie', 'vie-quotidienne', 'livres-disques-et-jouets'); // prettier-ignore
+      line(age, slid(age, 17), -vary(age, 17, 31), LABEL.bookshop, 'vie-quotidienne', 'livres-disques-et-jouets'); // prettier-ignore
     if (age % 4 === 3)
-      line(age, slid(age, 17), -vary(age, 17, 54), 'Jardinerie', 'vie-quotidienne', 'bricolage-et-jardinage'); // prettier-ignore
+      line(age, slid(age, 17), -vary(age, 17, 54), LABEL.gardenCentre, 'vie-quotidienne', 'bricolage-et-jardinage'); // prettier-ignore
   }
-  line(6, 8, -912.4, 'Voyage', 'voyages-et-transports', 'agence-de-voyages');
-  line(3, 14, -637.52, 'Assurance auto', 'auto-et-moto', 'assurance');
-  line(10, 9, -518.9, 'Électroménager', 'vie-quotidienne', 'mobilier-et-electromenager');
+  line(6, 8, -912.4, LABEL.holiday, 'voyages-et-transports', 'agence-de-voyages');
+  line(3, 14, -637.52, LABEL.carInsurance, 'auto-et-moto', 'assurance');
+  line(10, 9, -518.9, LABEL.appliance, 'vie-quotidienne', 'mobilier-et-electromenager');
   // The once-a-year and once-in-a-while operations, the ones that give the
   // breakdown a shape a flat monthly average never shows.
-  line(4, 15, -1_183.0, 'Taxe foncière', 'impots-et-taxes', 'taxe-fonciere');
-  line(16, 15, -1_147.0, 'Taxe foncière', 'impots-et-taxes', 'taxe-fonciere');
-  line(8, 11, -847.3, 'Travaux salle de bain', 'logement', 'travaux-et-entretien');
-  line(13, 29, -287.65, 'Révision voiture', 'auto-et-moto', 'entretien-et-reparation');
-  line(14, 29, -90.0, 'Amende stationnement', 'auto-et-moto', 'contraventions');
-  line(15, 29, -519.0, 'Ordinateur portable', 'vie-quotidienne', 'electronique-et-informatique');
-  line(7, 29, -176.4, 'Cadeaux famille', 'cadeaux-et-solidarite', 'cadeaux');
-  line(2, 29, -60.0, 'Don association', 'cadeaux-et-solidarite', 'dons');
-  line(
-    11,
-    29,
-    -17.9,
-    'Frais de tenue de compte',
-    'services-financiers-et-professionnels',
-    'frais-bancaires',
-  );
+  line(4, 15, -1_183.0, LABEL.propertyTax, 'impots-et-taxes', 'taxe-fonciere');
+  line(16, 15, -1_147.0, LABEL.propertyTax, 'impots-et-taxes', 'taxe-fonciere');
+  line(8, 11, -847.3, LABEL.bathroomWorks, 'logement', 'travaux-et-entretien');
+  line(13, 29, -287.65, LABEL.carService, 'auto-et-moto', 'entretien-et-reparation');
+  line(14, 29, -90.0, LABEL.parkingFine, 'auto-et-moto', 'contraventions');
+  line(15, 29, -519.0, LABEL.laptop, 'vie-quotidienne', 'electronique-et-informatique');
+  line(7, 29, -176.4, LABEL.familyGifts, 'cadeaux-et-solidarite', 'cadeaux');
+  line(2, 29, -60.0, LABEL.donation, 'cadeaux-et-solidarite', 'dons');
+  line(11, 29, -17.9, LABEL.accountFee, 'services-financiers-et-professionnels', 'frais-bancaires');
   /*
    * The two holes a month dug and a later month filled back in, which is the one shape
    * this ledger had none of: every exceptional row above is spent and never recovered,
@@ -303,15 +362,15 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
    * back through -- which is also the two rows the movement list exists to let a reader
    * tell apart, since neither is a mistake and neither is ordinary.
    */
-  line(9, 23, -1_246.8, 'Soins dentaires', 'sante', 'medecin-et-frais-medicaux');
-  line(7, 12, 964.2, 'Remboursement soins dentaires', 'remboursements', 'remboursement-de-sante'); // prettier-ignore
+  line(9, 23, -1_246.8, LABEL.dentalCare, 'sante', 'medecin-et-frais-medicaux');
+  line(7, 12, 964.2, LABEL.dentalRefund, 'remboursements', 'remboursement-de-sante'); // prettier-ignore
   // The one parent the tree gives no children, so it is filed on the parent itself.
-  line(6, 29, -412.2, 'Déplacement professionnel', 'frais-professionnels');
-  line(5, 29, 388.6, 'Note de frais', 'remboursements', 'remboursement-de-frais');
+  line(6, 29, -412.2, LABEL.businessTrip, 'frais-professionnels');
+  line(5, 29, 388.6, LABEL.expenseClaim, 'remboursements', 'remboursement-de-frais');
   // Once a year and not once in eighteen months: a household that is paid a bonus is
   // paid it again, and a ledger holding one of them made the year it fell in the only
   // year of the demonstration that balanced.
-  line(1, 28, 912.0, 'Prime annuelle', 'revenus', 'primes-et-bonus');
-  line(13, 28, 874.0, 'Prime annuelle', 'revenus', 'primes-et-bonus');
+  line(1, 28, 912.0, LABEL.annualBonus, 'revenus', 'primes-et-bonus');
+  line(13, 28, 874.0, LABEL.annualBonus, 'revenus', 'primes-et-bonus');
   return tx;
 }

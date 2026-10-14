@@ -48,7 +48,7 @@ const MARGIN = 72;
 /** The mark on the line of the name, in the drawing the site ships. */
 const LOGO = 84;
 
-const DESIGNS = ['plain', 'figure', 'curve', 'halves'] as const;
+export const DESIGNS = ['plain', 'figure', 'curve', 'halves'] as const;
 type Design = (typeof DESIGNS)[number];
 
 /** The drawing the site ships. Any of the four above can stand here instead. */

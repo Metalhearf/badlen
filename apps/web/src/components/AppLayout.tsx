@@ -534,7 +534,7 @@ export function AppLayout() {
             drawerOpen ? 'translate-x-0' : '-translate-x-full',
           )}
         >
-          <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="mb-1 flex items-center justify-between gap-2">
             {/* The baseline that sets the brand dot against the word lives on an inner
                 span so the link itself can be a 44px box: aligning to the baseline
                 inside a taller box pins the pair to its top edge. */}
@@ -557,6 +557,9 @@ export function AppLayout() {
               <IconClose width={20} height={20} />
             </button>
           </div>
+          {/* The same line the open rail carries under the wordmark: a phone had the
+              drawer and never the tagline, so the name's own image was desktop-only. */}
+          <p className="mb-4 text-xs text-ink-faint">{t('app.tagline')}</p>
           <ProgressBlock onNavigate={() => setDrawerOpen(false)} className="mb-6" />
           <NavList onNavigate={() => setDrawerOpen(false)} />
           <UserMenu onNavigate={() => setDrawerOpen(false)} />
