@@ -49,15 +49,15 @@ pages ont pris du retard. Le guide porte le reste, sous _The documentation site_
 
 ## Les contrôles
 
-Les mêmes contrôles que lance la CI, depuis la racine du dépôt :
+Une seule commande, depuis la racine du dépôt :
 
 ```bash
-pnpm format:check
-pnpm -r lint
-pnpm -r typecheck
-pnpm -r test
-pnpm -r build
+pnpm check
 ```
+
+Elle lance `format:check`, `lint`, `typecheck`, `test`, `build` et `knip` dans l'ordre où
+le job `check` les lance, s'arrête au premier qui échoue et le nomme en dernière ligne :
+`check failed at: pnpm <step>`.
 
 Les suites qui demandent un vrai PostgreSQL s'excluent elles-mêmes de ce passage, et la CI
 vérifie qu'aucune ne l'a fait. Rejouez-les comme le fait la CI, sur un port à vous :

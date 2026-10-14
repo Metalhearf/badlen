@@ -10,13 +10,9 @@
 
 ## How it was verified
 
-<!-- Which of these you ran, and anything you checked by hand or in a screenshot. -->
+<!-- The gate, and anything you checked by hand or in a screenshot. -->
 
-- [ ] `pnpm format:check`
-- [ ] `pnpm -r lint`
-- [ ] `pnpm -r typecheck`
-- [ ] `pnpm -r test`
-- [ ] `pnpm -r build`
+- [ ] `pnpm check` (format, lint, typecheck, test, build, knip -- the same list CI runs)
 
 ## Checklist
 

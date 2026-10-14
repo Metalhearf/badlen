@@ -47,15 +47,15 @@ fallen behind. The guide has the rest, under _The documentation site_.
 
 ## The gate
 
-The same checks CI runs, from the repository root:
+One command, from the repository root:
 
 ```bash
-pnpm format:check
-pnpm -r lint
-pnpm -r typecheck
-pnpm -r test
-pnpm -r build
+pnpm check
 ```
+
+It runs `format:check`, `lint`, `typecheck`, `test`, `build` and `knip` in the order the
+`check` job runs them, stops at the first one that fails and names it on the last line:
+`check failed at: pnpm <step>`.
 
 The suites needing a real PostgreSQL skip themselves out of that run, and CI asserts none
 of them did. Replay them as CI does, on a port of your own: `PG_PORT=55613 pnpm live`.

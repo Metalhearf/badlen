@@ -56,7 +56,7 @@ jobs:
       # releases, which is the honest answer for a build made from it.
       #
       # The format itself is asserted by apps/api/src/version/version.test.ts, which runs
-      # in the Test step below on every commit rather than only on a tag.
+      # in `pnpm test` below on every commit rather than only on a tag.
       - name: The tag and the version file agree
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -71,28 +71,17 @@ jobs:
 
       - uses: ./.github/actions/workspace-install
 
-      - name: Format
-        run: pnpm format:check
-
-      # The root script and not `-r`, unlike the three steps below: `pnpm -r` reaches
-      # the workspaces only, and `tools/` is not one. Its scripts are linted by the
-      # `eslint tools` half of the root script and by nothing else.
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm -r typecheck
-
-      - name: Test
-        run: pnpm -r test
-
-      - name: Build
-        run: pnpm -r build
-
-      # What nothing above sees: a file, an export or a dependency nobody imports any
-      # more. It reaches `tools/` and `apps/web/e2e`, which no suite above walks at all.
-      - name: Knip
-        run: pnpm knip
+      # Format, lint, typecheck, test, build and knip, in that order, from the one place
+      # the list lives: the root `check` script. Six named steps here meant the list was
+      # written out twice, and the day somebody reproduced it from memory they left
+      # `format:check` out -- which is first, so what the branch went red on was every
+      # step after it never running at all.
+      #
+      # The price is this single red mark instead of six. The script pays it back by
+      # ending on `check failed at: pnpm <step>`, so the log still names the one that
+      # fell.
+      - name: Check
+        run: pnpm check
 
   # The tests `check` cannot run, because they need a PostgreSQL and
   # `check` has none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`,

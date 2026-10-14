@@ -107,23 +107,25 @@ their script and their recipe, one line each in a table in that README and the f
 
 ## Quality gate
 
-Run the same checks the CI runs (`.github/workflows/ci.yml`):
+One command runs the gate, and it is the same one the `check` job runs
+(`.github/workflows/ci.yml`):
 
 ```bash
-pnpm lint
-pnpm -r typecheck
-pnpm -r test
-pnpm -r build
-pnpm knip
+pnpm check
 ```
 
-A few ordering notes that mirror CI:
+It is `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and
+`pnpm knip`, in that order, stopping at the first one that fails and ending on
+`check failed at: pnpm <step>`. The list lives in that one script: reciting it by hand is how
+`format:check` once got left out, and since it is first, nothing behind it ran either.
+
+A few notes on what those steps are:
 
 - `pnpm lint` and not `pnpm -r lint`: `-r` walks the workspace packages and `tools/` is not one of
-  them, so the root script runs the recursive lint and then `eslint tools`. CI runs that same root
-  script, and a file under `tools/` is linted there and nowhere else.
+  them, so the root script runs the recursive lint and then `eslint tools`. A file under `tools/`
+  is linted there and nowhere else.
 - `packages/shared` builds itself at the head of its own `typecheck` and `test`, and `-r` runs it
-  before the two packages that depend on it, so the two commands above refresh its `dist` on their
+  before the two packages that depend on it, so those two steps refresh its `dist` on their
   own. It is a build artifact and nothing else keeps it honest: a rebase or a branch switch moves
   `packages/shared/src` and leaves yesterday's `dist` behind it, and the API then reads the package
   through a `.d.ts` missing every export written since. What that looks like is not a stale build.
@@ -131,16 +133,16 @@ A few ordering notes that mirror CI:
   `is not a function` out of a helper that exists, and `pnpm api:reference:check` reporting that the
   REST API reference drifted from a field it describes correctly. Run
   `pnpm --filter @badlen/shared build` yourself before anything that is not one of those two
-  commands -- `pnpm api:reference`, `pnpm knip`, a single `vitest` invocation inside a package.
+  steps -- `pnpm api:reference`, `pnpm knip`, a single `vitest` invocation inside a package.
 - The Prisma client is generated, not committed: it lands in `apps/api/src/generated/prisma` and the
   API's `postinstall` writes it, so `pnpm install` is enough on a fresh clone. After editing
   `schema.prisma`, run `pnpm --filter @badlen/api prisma:generate` yourself, or the client still
   describes the previous schema.
 
-Formatting is handled by Prettier: `pnpm format` to write, `pnpm format:check` to verify. The whole
-tree is formatted, and CI checks it, so run it before you push.
+Formatting is handled by Prettier: `pnpm format` to write, and `pnpm check` verifies it first of
+all. The whole tree is formatted, so run the writer before you push.
 
-The five commands above do not cover everything CI runs. The `*.live.test.ts` files need a real
+`pnpm check` does not cover everything CI runs. The `*.live.test.ts` files need a real
 PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
 as skipped and says nothing further. CI runs them on every push, in the `Against a real database`
 job, which then asserts test by test that none of them was skipped rather than reading the report.
