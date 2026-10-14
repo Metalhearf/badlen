@@ -350,12 +350,16 @@ fichier, c'est un caractère (U+00A0) ; ne le remplacez pas par une entité HTML
 qu'il a survécu au copier-coller, puisque rien ne le distingue d'une espace ordinaire à
 l'œil.
 
-Deux choses à savoir avant d'appliquer cette règle. Les guillemets français sont déjà ceux
-du produit : dix des quinze fichiers de langue en emploient. L'espace insécable, non :
-`errors.ts` n'en contient aucune, les fichiers de langue quatre en tout, et la seule page
-française du site aujourd'hui, `fr/index.mdx`, aucune non plus. Le site est donc à
-rattraper sur ce point, et non à imiter. Une citation d'un message du produit garde en
-revanche l'espace qu'il écrit vraiment, sans quoi elle ne serait plus une citation.
+Une citation d'un message du produit garde en revanche l'espace qu'il écrit vraiment,
+sans quoi elle ne serait plus une citation : l'application écrit U+202F, l'espace
+insécable fine, devant ses deux-points. Les deux caractères sont donc attendus sur le
+site, chacun à sa place.
+
+`apps/api/src/common/french-spacing.test.ts` tient la règle sur les deux moitiés : il
+refuse une espace ordinaire devant `:`, `;`, `?`, `!` et à l'intérieur des guillemets
+sur une page française, et il refuse aussi une espace insécable sur une page anglaise.
+La seule page française qu'il ne lit pas est `fr/docs/automation/api-reference.md`, qui
+est engendrée et anglaise sous sa note d'ouverture.
 
 **Ce qui ne se traduit jamais.** Les noms de fichiers, les commandes, les variables
 d'environnement, les chemins, les identifiants, les noms de tables et de colonnes, les

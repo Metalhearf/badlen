@@ -1,6 +1,6 @@
 ---
 title: Limites
-description: "Les deux limites de structure dont Badlen ne sortira pas (aucune synchronisation bancaire, avec le droit qui la commande, et des soldes que vous saisissez), et les trois choses qu'il n'a simplement pas encore : une seule devise, aucun import de relevé depuis l'interface, et aucun serveur de mail."
+description: "Les deux limites de structure dont Badlen ne sortira pas (aucune synchronisation bancaire, avec le droit qui la commande, et des soldes que vous saisissez), et les trois choses qu'il n'a simplement pas encore : une seule devise, aucun import de relevé depuis l'interface, et aucun serveur de mail."
 ---
 
 Cinq choses que Badlen ne fait pas. Elles ne sont pas de la même nature, et les trier est
@@ -10,18 +10,18 @@ tout l'objet de cette page.
 de faire, pas de la quantité de travail accomplie, et aucun effort sur ce code ne les
 lève. Les connaître avant d'installer est ce qui compte le plus ici.
 
-**Trois sont des manques.** Rien dans la conception ne s'y oppose ; ils ne sont simplement
-pas construits. Aucune version n'a été promise et aucune date n'est annoncée nulle part :
+**Trois sont des manques.** Rien dans la conception ne s'y oppose ; ils ne sont simplement
+pas construits. Aucune version n'a été promise et aucune date n'est annoncée nulle part :
 un manque nommé ici est un chantier possible, pas un chantier programmé.
 
-Essayer avant d'installer n'en fait pas partie, mais ce n'est pas non plus un site public :
+Essayer avant d'installer n'en fait pas partie, mais ce n'est pas non plus un site public :
 le compte de démonstration en lecture seule est porté par votre propre instance, et
 [Le compte de démonstration](/fr/docs/administration/try-the-demo/) est la page de
 l'administrateur pour l'allumer.
 
 ## Deux limites de structure
 
-La seconde découle de la première, et c'est pourquoi elles vont ensemble : un programme
+La seconde découle de la première, et c'est pourquoi elles vont ensemble : un programme
 qui ne peut pas lire une banque est un programme dont quelqu'un doit énoncer les soldes.
 
 ### Aucune synchronisation bancaire
@@ -32,19 +32,19 @@ aucun solde et aucune opération n'arrive jamais tout seul depuis un compte que 
 ailleurs.
 
 Ce n'est pas un manque, et ce n'est pas propre à ce produit. Quatre faits portent la
-réponse :
+réponse :
 
 - la serrure posée sur l'interface d'une banque européenne **n'est pas un prix, c'est une
-  identité**. C'est une entité enregistrée qui accède à un compte, jamais un logiciel ;
-- **aucun logiciel libre auto-hébergé ne détient cet enregistrement.** Pas un seul ;
+  identité**. C'est une entité enregistrée qui accède à un compte, jamais un logiciel ;
+- **aucun logiciel libre auto-hébergé ne détient cet enregistrement.** Pas un seul ;
 - ceux qui synchronisent **délèguent la conformité à leur lecteur**, et la porte gratuite
-  qui rendait cela praticable en Europe a cessé d'accepter des inscriptions ;
+  qui rendait cela praticable en Europe a cessé d'accepter des inscriptions ;
 - et la seule chose que ce produit est fait pour ne pas faire est de demander à quelqu'un
   de remettre l'accès à ses comptes entre les mains d'une société dont il découvre le nom
-  à l'écran : ses identifiants chez certains fournisseurs, et dans tous les cas une copie
+  à l'écran : ses identifiants chez certains fournisseurs, et dans tous les cas une copie
   de ses comptes sur leurs serveurs.
 
-Une exception, une seule : un portefeuille crypto se déclare par sa chaîne et son adresse
+Une exception, une seule : un portefeuille crypto se déclare par sa chaîne et son adresse
 publique, et le bouton **Synchroniser** de l'onglet Réglages de ce compte lit la chaîne
 pour savoir ce que l'adresse détient. Il ne demande aucun de vos identifiants, parce
 qu'une adresse publique n'en est pas un.
@@ -63,8 +63,8 @@ programme le droit d'en être un.
 
 Le régime est volontairement allégé pour qui ne fait que cela. L'article 33, § 1 écarte
 l'essentiel de la procédure d'agrément, et l'exigence de capital minimum fait partie de ce
-qu'il écarte : un pur prestataire d'information sur les comptes n'a aucune exigence de
-capital. Ce qui demeure : une obligation d'assurance (article 5, § 3, assurance de
+qu'il écarte : un pur prestataire d'information sur les comptes n'a aucune exigence de
+capital. Ce qui demeure : une obligation d'assurance (article 5, § 3, assurance de
 responsabilité civile professionnelle ou garantie comparable), un dossier de gouvernance,
 de sécurité et de traitement des incidents, et un enregistrement auprès du superviseur
 national, qui est en France l'ACPR, au titre de
@@ -87,7 +87,7 @@ trouver dedans :
 > à l'article 14 de la directive (UE) 2015/2366
 
 Le certificat porte un numéro d'enregistrement, et ce numéro se lit dans un registre
-public d'entités enregistrées. Pas de numéro, pas de certificat ; pas de certificat,
+public d'entités enregistrées. Pas de numéro, pas de certificat ; pas de certificat,
 aucune réponse d'aucune banque de l'Union, quelle que soit la qualité du logiciel qui
 demande.
 
@@ -99,8 +99,8 @@ est enregistré, ou en train de le devenir.
 
 Les banques le disent dans leurs propres termes. OP Financial Group, qui publie son
 interface DSP2, prévient un développeur que passer en production suppose de demander
-« _an AISP/PISP license from a financial authority_ » et d'obtenir « _valid QWAC and QSEAL
-certificates_ » ; le bac à sable est ouvert à tous, et c'est un bac à sable
+« _an AISP/PISP license from a financial authority_ » et d'obtenir « _valid QWAC and QSEAL
+certificates_ » ; le bac à sable est ouvert à tous, et c'est un bac à sable
 ([op-developer.fi](https://op-developer.fi/p/psd2-tpp-setup)).
 
 **La barrière n'est donc pas un mur d'argent. C'est un mur d'identité.** La DSP2 ne dit
@@ -253,9 +253,9 @@ limites de débit et sont toutes deux facultatives ;
 [Configuration](/fr/docs/install/configuration/) les énumère. Un portefeuille crypto déclaré
 par son adresse publique est lu sur la chaîne elle-même.
 
-Ce que Badlen cote est donc ce que ces trois savent nommer : les ETF, les actions et les
+Ce que Badlen cote est donc ce que ces trois savent nommer : les ETF, les actions et les
 fonds qui ont un ISIN et une cotation, et les cryptomonnaies que CoinGecko porte. Ce
-qu'elles ne cotent pas, c'est tout le reste de ce que vous détenez : un fonds euro, une
+qu'elles ne cotent pas, c'est tout le reste de ce que vous détenez : un fonds euro, une
 SCPI, un contrat d'assurance-vie, un bien, un livret, un prêt. Ceux-là ne sont cotés nulle
 part, donc leur valeur est le chiffre que vous énoncez.
 
@@ -263,7 +263,7 @@ part, donc leur valeur est le chiffre que vous énoncez.
 
 ### Une devise, sans conversion
 
-Chaque total dans Badlen s'exprime en euros, et rien nulle part ne convertit d'argent : il
+Chaque total dans Badlen s'exprime en euros, et rien nulle part ne convertit d'argent : il
 n'y a aucune source de taux de change. Un cours qui arrive dans une autre devise est
 enregistré avec la devise dans laquelle il est venu et tenu hors de chaque chiffre, parce
 qu'additionner une clôture en dollars dans un total en euros donne un chiffre faux plutôt
@@ -284,14 +284,14 @@ commencé.
 ### Aucun import de relevé depuis l'interface
 
 Il n'y a ni dépôt de CSV, ni lecteur de relevé bancaire, ni écran d'import dans
-l'application web. Les opérations entrent dans Badlen de deux façons : saisies une à une
+l'application web. Les opérations entrent dans Badlen de deux façons : saisies une à une
 depuis le registre des opérations, ou écrites par paquets à travers la surface `/api/v1`,
 qui est le chemin qu'emprunte le [serveur MCP](/fr/docs/automation/mcp-server/) avec une
 clé API portant la portée `transactions:write`.
 
 La route qui écrit un paquet existe déjà, et
 [Importer des relevés](/fr/docs/automation/import-statements/) la documente. Ce qui manque
-est la moitié qui se tient devant : de quoi lire un fichier CSV, OFX ou QIF tel que votre
+est la moitié qui se tient devant : de quoi lire un fichier CSV, OFX ou QIF tel que votre
 banque vous le remet, et un écran où le déposer. C'est la seule façon de faire entrer des
 données qui marche pour tout le monde, partout, sans tiers, et c'est pourquoi la plupart
 des outils de finances libres en font la voie principale.
@@ -300,7 +300,7 @@ des outils de finances libres en font la voie principale.
 
 Badlen n'envoie aucun courriel. Le seul endroit qui en aurait besoin, un mot de passe
 oublié, écrit à la place son lien de réinitialisation dans le journal de l'application, où
-un administrateur ayant accès au serveur le lit :
+un administrateur ayant accès au serveur le lit :
 
 ```bash
 docker compose logs app | grep "reset link"
@@ -309,19 +309,19 @@ docker compose logs app | grep "reset link"
 C'est une conséquence de l'auto-hébergement et non un choix de conception, et c'est la
 raison pour laquelle une instance à un seul lecteur a intérêt à garder son mot de passe
 quelque part où on le retrouve. Un client de messagerie branché à cet endroit unique
-réglerait la question ; rien d'autre dans le produit n'attend un courriel.
+réglerait la question ; rien d'autre dans le produit n'attend un courriel.
 
 ## Votre part, chaque mois
 
-La part qui bouge toute seule ne demande rien : une passe nocturne rafraîchit tous les
+La part qui bouge toute seule ne demande rien : une passe nocturne rafraîchit tous les
 cours et enregistre le patrimoine net du jour, et le bouton **Synchroniser** d'un
-portefeuille lit la chaîne. La part qui ne bouge pas toute seule, c'est la main : un solde
+portefeuille lit la chaîne. La part qui ne bouge pas toute seule, c'est la main : un solde
 par compte dont vous énoncez la valeur, saisi quand il change, et les opérations, saisies
 une à une depuis le registre ou écrites par paquets à travers `/api/v1`.
 
 Le temps que cela prend n'est pas un chiffre que ce projet a mesuré, et il suit ce que
-vous détenez : une instance de trois livrets et d'un ETF, c'est quelques soldes par
-trimestre ; une instance qui suit chaque opération d'un compte courant, c'est le registre,
+vous détenez : une instance de trois livrets et d'un ETF, c'est quelques soldes par
+trimestre ; une instance qui suit chaque opération d'un compte courant, c'est le registre,
 chaque semaine. Rien n'est dû à une échéance et rien ne casse si vous sautez un mois.
 L'historique garde le dernier chiffre que vous avez énoncé, étiqueté du jour où vous
 l'avez énoncé.

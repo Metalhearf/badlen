@@ -12,19 +12,19 @@
 # tableaux, les blocs de code et les encarts `:::` ci-dessous sont tous du Markdown nu, et
 # le reste du site les écrit aussi dans des pages `.md`.
 title: Architecture
-description: "La carte du code pour qui le modifie : les modules NestJS et les adaptateurs derrière eux, le modèle de données Prisma, comment une requête est authentifiée et limitée, comment les valeurs et l'historique sont calculés, et où un chiffre lu des deux côtés est écrit une seule fois."
+description: "La carte du code pour qui le modifie : les modules NestJS et les adaptateurs derrière eux, le modèle de données Prisma, comment une requête est authentifiée et limitée, comment les valeurs et l'historique sont calculés, et où un chiffre lu des deux côtés est écrit une seule fois."
 sidebar:
   order: 2
 ---
 
-Cette page s'adresse à qui modifie le code. C'est la carte : ce que chaque module possède, ce que
+Cette page s'adresse à qui modifie le code. C'est la carte : ce que chaque module possède, ce que
 la base contient, comment une requête est authentifiée, comment une valeur est calculée, et où un
 chiffre lu de plus d'un côté est écrit une fois pour toutes. Si vous êtes venu vous servir de
 Badlen plutôt que le modifier, l'[introduction](/fr/docs/introduction/) est la page qu'il vous
 faut, et [Contribuer](/fr/docs/contributing/) est celle d'à côté si ce qu'il vous manque est une
 copie qui tourne.
 
-Badlen est un gestionnaire de patrimoine personnel auto-hébergé, bâti comme un monorepo pnpm :
+Badlen est un gestionnaire de patrimoine personnel auto-hébergé, bâti comme un monorepo pnpm :
 
 ```
 apps/api         l'API NestJS, avec le schéma Prisma et ses migrations
@@ -47,7 +47,7 @@ partagée dans un paquet que les deux bouts appellent.
 ### Les modules
 
 L'API est organisée en un module NestJS par domaine. `app.module.ts` en est la liste, et la voici,
-avec le préfixe de chemin sur lequel chacun répond :
+avec le préfixe de chemin sur lequel chacun répond :
 
 | Module            | Répond sur                                |
 | ----------------- | ----------------------------------------- |
@@ -72,12 +72,12 @@ avec le préfixe de chemin sur lequel chacun répond :
 | `api-keys`        | `/api-keys`, et la surface `/v1` plus bas |
 | `data-io`         | `/data`                                   |
 | `admin`           | `/admin`                                  |
-| `import`          | rien en propre ; piloté par `/v1`         |
-| `integrations`    | rien ; les adaptateurs de fournisseurs    |
-| `crypto`          | rien ; les deux chiffrements              |
-| `demo`            | rien ; le jeu de départ et son recalage   |
-| `settings`        | rien ; lit et écrit `AppSetting`          |
-| `prisma`          | rien ; le client de base de données       |
+| `import`          | rien en propre ; piloté par `/v1`         |
+| `integrations`    | rien ; les adaptateurs de fournisseurs    |
+| `crypto`          | rien ; les deux chiffrements              |
+| `demo`            | rien ; le jeu de départ et son recalage   |
+| `settings`        | rien ; lit et écrit `AppSetting`          |
+| `prisma`          | rien ; le client de base de données       |
 
 `/health` et `/version` pendent à `AppModule` lui-même et n'appartiennent à aucun module.
 
@@ -93,15 +93,15 @@ plusieurs modules.
 ### Un chiffre lu de plus d'un côté
 
 Un chiffre lu de plus d'un côté y vit aussi, et là seulement, pour que l'API et l'application web
-ne puissent jamais l'énoncer différemment. `assumptions.ts` porte ceux que le produit a choisis :
+ne puissent jamais l'énoncer différemment. `assumptions.ts` porte ceux que le produit a choisis :
 le taux de croissance de la projection, le rendement réel des actions, l'inflation et le taux de
 retrait, chacun disant d'où il vient, le passage du cours qui l'ancre ou qu'aucune source n'est
-revendiquée. `external-rules.ts` porte ceux que quelqu'un d'autre fixe : le plafond de taux
+revendiquée. `external-rules.ts` porte ceux que quelqu'un d'autre fixe : le plafond de taux
 d'effort du HCSF, les plafonds de versement du PEA et du PEA-PME et ceux des livrets réglementés,
 chacun avec le texte qui l'a fixé et le jour de son entrée en vigueur.
 
 :::tip[La place d'un nouveau chiffre partagé]
-Ces deux fichiers portent la règle qui dit auquel des deux appartient un nouveau chiffre ; un
+Ces deux fichiers portent la règle qui dit auquel des deux appartient un nouveau chiffre ; un
 chiffre qui n'a qu'un lecteur reste à côté de ce lecteur, avec la même source et la même date.
 :::
 
@@ -122,10 +122,10 @@ celle du rafraîchissement sont configurables (`ACCESS_TOKEN_TTL`, `REFRESH_TOKE
 La politique de mot de passe est un seul objet, `packages/shared/src/password.ts`, lu par les DTO
 de l'API et par les trois écrans qui dessinent un champ de mot de passe. Douze caractères au
 minimum et deux cents au maximum, aucune règle de composition, aucune expiration, aucune question
-secrète, tout caractère Unicode accepté et rien de rogné ; ce fichier cite les publications du
+secrète, tout caractère Unicode accepté et rien de rogné ; ce fichier cite les publications du
 NIST, de l'ANSSI, de la CNIL et de l'OWASP dont vient chaque chiffre et dit ce qui a été écarté. Le
 minimum ne s'applique que là où un mot de passe est choisi, si bien que les comptes créés sous une
-règle plus ancienne continuent de se connecter ; le maximum s'applique partout où un mot de passe
+règle plus ancienne continuent de se connecter ; le maximum s'applique partout où un mot de passe
 est lu, y compris sur les routes qui ne le prennent que comme preuve, parce que sans lui la limite
 de taille du corps JSON est la vraie borne et Argon2 reçoit ce qui arrive.
 
@@ -134,13 +134,13 @@ qui laissent choisir un mot de passe le notent aussi.
 `apps/api/src/auth/password-strength.ts` fait tourner zxcvbn-ts dans le service, embarqué et sans
 aucun appel réseau sur aucun chemin, contre les dictionnaires courants et français. En dessous
 d'une note de 4 le mot de passe est refusé, et le refus nomme le plus long motif non issu de la
-force brute qu'il contient plutôt que de dire « trop faible », si bien que le lecteur apprend ce
-qu'il doit cesser de faire et rien d'autre : il n'enchaîne pas sur une façon d'en choisir un autre.
-Ce que le NIST demande ici est une liste de mots de passe compromis connus ; le choix consigné dans
+force brute qu'il contient plutôt que de dire « trop faible », si bien que le lecteur apprend ce
+qu'il doit cesser de faire et rien d'autre : il n'enchaîne pas sur une façon d'en choisir un autre.
+Ce que le NIST demande ici est une liste de mots de passe compromis connus ; le choix consigné dans
 ce fichier est la notation à la place.
 
 On ne dit pas à la note qui demande, et rien sur le serveur ne refuse un mot de passe parce qu'il
-ressemble au lecteur. La ressemblance est un avertissement et rien de plus : `passwordEchoes` dans
+ressemble au lecteur. La ressemblance est un avertissement et rien de plus : `passwordEchoes` dans
 `@badlen/shared` est un simple test d'inclusion que le navigateur passe à chaque frappe, et les
 trois écrans impriment une phrase sous le champ quand le mot de passe contient le nom
 d'utilisateur, le nom du produit ou l'année. Rien sur le serveur ne la lit et aucun bouton ne
@@ -151,7 +151,7 @@ l'attend.
 La double authentification est un TOTP facultatif (otplib). Le secret TOTP chiffré et les
 empreintes des codes de récupération à usage unique sont stockés sur le `User` ; la connexion
 devient un parcours en deux temps quand la 2FA est activée. Un code est dépensé dès qu'il est
-accepté : `User.totpLastStep` porte le pas de temps du dernier code pris et tout ce qui lui est
+accepté : `User.totpLastStep` porte le pas de temps du dernier code pris et tout ce qui lui est
 inférieur ou égal est refusé, si bien qu'un code intercepté en vol ne peut pas être rejoué tant
 qu'il est encore à l'écran du lecteur.
 
@@ -160,7 +160,7 @@ qu'il est encore à l'écran du lecteur.
 Un `AppThrottlerGuard` global passe en premier, puis un `JwtAuthGuard` global protège toutes les
 routes par défaut et une route s'en exclut avec un décorateur `@Public()`, puis un `ReadOnlyGuard`
 global tient le compte de démonstration en lecture. La limite de débit vient en trois paliers, les
-deux plus stricts surchargeant le budget global sur les routes d'authentification :
+deux plus stricts surchargeant le budget global sur les routes d'authentification :
 
 | Palier             | Budget               | Sur                                                                                    |
 | ------------------ | -------------------- | -------------------------------------------------------------------------------------- |
@@ -171,7 +171,7 @@ deux plus stricts surchargeant le budget global sur les routes d'authentificatio
 Le budget global est généreux exprès, compté par route et par IP plutôt qu'à l'échelle de l'API
 entière, ce qui convient à l'auto-hébergement et se resserre facilement en cas d'exposition
 publique. Quelle IP c'est derrière un reverse proxy relève de la déclaration de l'exploitant et non
-de la parole de l'en-tête : `TRUSTED_PROXY_HOPS` compte les proxies de confiance devant, et
+de la parole de l'en-tête : `TRUSTED_PROXY_HOPS` compte les proxies de confiance devant, et
 `common/throttling.ts` dit quelle adresse de la chaîne `X-Forwarded-For` il lit alors et ce qu'il
 fait quand la chaîne est plus courte que déclaré. La liste des sessions sous Réglages puis Sécurité
 demande cette même lecture pour l'adresse qu'elle enregistre, parce qu'un visiteur qui pourrait la
@@ -182,7 +182,7 @@ s'en apercevoir.
 
 Deux choses sont chiffrées au repos en AES-256-GCM, avec la clé `SECRET_ENCRYPTION_KEY` : le secret
 TOTP d'un compte dont la 2FA est activée, et les clés API de fournisseur qu'un lecteur colle dans
-l'écran des réglages. L'adresse d'un portefeuille crypto n'en fait pas partie ; elle est publique
+l'écran des réglages. L'adresse d'un portefeuille crypto n'en fait pas partie ; elle est publique
 par construction et est stockée en clair.
 
 ### Administration, démonstration et lecture seule
@@ -199,19 +199,19 @@ Le compte de démonstration est un utilisateur ordinaire marqué `isDemo`, posé
 mode démonstration est actif (sans effet une fois qu'il existe) avec un portefeuille multi-actifs
 synthétique. Couper le mode démonstration depuis le panneau d'administration refuse la connexion de
 démonstration et arrête le recalage nocturne, mais ne supprime rien, si bien que le rallumer ne
-fait que recaler les données existantes sur aujourd'hui ; l'allumer sans compte en pose un, ce qui
+fait que recaler les données existantes sur aujourd'hui ; l'allumer sans compte en pose un, ce qui
 prend un moment. `ReadOnlyGuard` rejette toute requête d'écriture venant de lui, si bien qu'une
 démonstration publique peut être offerte avec une connexion en un clic sans exposer quoi que ce
-soit à changer : le nom, le mot de passe, les sessions, le second facteur et les préférences du
+soit à changer : le nom, le mot de passe, les sessions, le second facteur et les préférences du
 compte partagé restent tels que le jeu de départ les a laissés. Les captures d'écran du README
 viennent de ce compte.
 
 :::caution[La liste autorisée fait deux routes, et une nouvelle sous /auth/ n'y est pas]
 Ce qui passe est une liste de deux routes autorisées, et c'est une liste de routes plutôt qu'une
 règle sur les verbes parce que ce qu'il faut refuser est une écriture et que `POST` n'en est qu'une
-approximation : `POST /auth/logout`, pour que le visiteur puisse se déconnecter, et
+approximation : `POST /auth/logout`, pour que le visiteur puisse se déconnecter, et
 `POST /data/export`, qui lit les lignes du compte lui-même et répond avec elles sous une phrase de
-passe facultative que le corps garde hors de l'URL. Cette seconde route n'écrit rien : sa jumelle
+passe facultative que le corps garde hors de l'URL. Cette seconde route n'écrit rien : sa jumelle
 sans risque `GET /data/export?scope=full` n'a jamais été refusée, et l'unique écriture derrière
 elle lit `isDemo` elle-même et s'arrête là. Sans elle, le visiteur rencontrait un refus sur un
 écran qui lui offrait un fichier, et le jalon de palier 4 qui nomme l'export ne pouvait jamais être
@@ -224,81 +224,81 @@ l'a inscrite sur cette liste.
 Le schéma Prisma (`apps/api/prisma/schema.prisma`) est centré sur le `User`, qui possède toutes les
 autres entités par des relations en cascade.
 
-- **User** : les identifiants (`passwordHash`), le `role` (`user` ou `admin`), un prénom et un
+- **User** : les identifiants (`passwordHash`), le `role` (`user` ou `admin`), un prénom et un
   nom facultatifs, le questionnaire `investorProfile` (JSON), les `preferences` d'affichage qui
   suivent le compte plutôt que le navigateur (JSON), le drapeau `isDemo` du compte de
   démonstration en lecture seule, le `totpSecret` chiffré avec `totpEnabled`, les empreintes
   `recoveryCodes` et le repère `totpLastStep` qui rend un code à usage unique, et le
   `resetTokenHash` à usage unique avec son expiration pour la réinitialisation du mot de passe.
-- **RefreshToken** : les jetons de rafraîchissement hachés et tournants des sessions, avec un
+- **RefreshToken** : les jetons de rafraîchissement hachés et tournants des sessions, avec un
   `userAgent` et une `ip` facultatifs.
-- **ApiKey** : des clés révocables et à portée limitée pour la surface `/v1`, surtout des
+- **ApiKey** : des clés révocables et à portée limitée pour la surface `/v1`, surtout des
   portées de lecture mais aussi les deux d'écriture dont les outils MCP ont besoin.
   Seuls l'empreinte SHA-256 et un préfixe d'affichage sont stockés, aux côtés de `scopes`,
   `expiresAt`, `lastUsedAt` et `revokedAt`.
-- **Account** : un compte financier avec un `type` (checking, savings, cto, pea, av,
+- **Account** : un compte financier avec un `type` (checking, savings, cto, pea, av,
   crypto_wallet, crowdlending, real_estate, loan, object, other), un `syncMode` (manual ou
   connector), un `connectorMeta` qui porte la chaîne et l'adresse d'un portefeuille en clair,
   `openedAt` (la date d'où court le compte à rebours vers la maturité fiscale d'un PEA ou d'une
   assurance-vie, les seuils eux-mêmes étant ceux de `tax.ts`, plus bas), `archivedAt` (les
   comptes fermés restent dans l'historique) et un `costBasis` facultatif au niveau du compte.
-- **Asset** : un titre ou une crypto (`kind` parmi etf, fund, stock ou crypto) avec un `isin`,
+- **Asset** : un titre ou une crypto (`kind` parmi etf, fund, stock ou crypto) avec un `isin`,
   un `ticker` et un `coingeckoId` facultatifs, les frais courants du fonds (`ter`) et une
   `composition` mise en cache paresseusement (pondérations sectorielles et principales lignes)
   avec l'horodatage de sa récupération.
-- **Holding** : une ligne d'un `Asset` à l'intérieur d'un `Account`, avec `quantity`,
+- **Holding** : une ligne d'un `Asset` à l'intérieur d'un `Account`, avec `quantity`,
   `costBasis` et les `feesTotal` cumulés.
-- **Trade** : un lot daté d'achat ou de vente (`side`, `quantity`, `unitPrice`, `amount`,
+- **Trade** : un lot daté d'achat ou de vente (`side`, `quantity`, `unitPrice`, `amount`,
   `fee`), qui porte l'historique des lots d'une ligne et sa quantité réelle au fil du temps. Il
   garde `isin` et `securityName` pour qu'une ligne entièrement vendue conserve son identité une
   fois son lien vers `Asset` disparu.
-- **ManualBalance** : des points de solde datés pour les comptes simples (courants, livrets),
+- **ManualBalance** : des points de solde datés pour les comptes simples (courants, livrets),
   uniques par compte et par date.
-- **Transaction** : une ligne de flux signée (négatif veut dire argent sorti) avec un `label`,
+- **Transaction** : une ligne de flux signée (négatif veut dire argent sorti) avec un `label`,
   un `type` facultatif, `fee`, `tax`, un `categoryId` et un `dedupHash` unique par compte (la
   clé de déduplication).
-- **DeletedTransaction** : la pierre tombale d'une ligne que le lecteur a supprimée, une par
-  `dedupHash` et par compte. C'est elle qui empêche un import ultérieur de réécrire la ligne ;
+- **DeletedTransaction** : la pierre tombale d'une ligne que le lecteur a supprimée, une par
+  `dedupHash` et par compte. C'est elle qui empêche un import ultérieur de réécrire la ligne ;
   la ligne qu'elle nomme n'existe plus, c'est donc une copie de l'empreinte et non une clé
   étrangère.
-- **Category** et **CategoryRule** : un arbre de catégories par lecteur, plus des règles de
+- **Category** et **CategoryRule** : un arbre de catégories par lecteur, plus des règles de
   sous-chaîne définies par lui (comparées sans tenir compte des accents ni de la casse) qui
   passent avant le jeu de mots-clés générique. Une catégorie issue de l'arbre par défaut porte
   un `seedKey`, unique par lecteur, et c'est lui que nomment le jeu de mots-clés et l'exclusion
-  des catégories qui ne sont pas des dépenses : le nom appartient au lecteur et il peut le
+  des catégories qui ne sont pas des dépenses : le nom appartient au lecteur et il peut le
   changer, si bien que nommer une catégorie par son libellé faisait produire un doublon à
   chaque renommage. La clé est dérivée plutôt que déclarée (`adoptSeedKeys` la déduit du nom de
   la ligne elle-même et de la forme de ce qui pend en dessous), si bien qu'une catégorie que le
   lecteur a bâtie lui-même en reçoit une quand ce qu'elle porte dit de quelle branche de l'arbre
   elle relève, et une clé nulle veut dire que rien n'a permis d'identifier la ligne plutôt que
   le lecteur l'a créée.
-- **PriceHistory** : des cours datés par actif et par devise, uniques par actif, date et devise.
-- **NetWorthSnapshot** : un point quotidien de patrimoine brut, de passif et de patrimoine net
-  avec un `breakdown` JSON, unique par lecteur et par date ; c'est lui qui alimente les
+- **PriceHistory** : des cours datés par actif et par devise, uniques par actif, date et devise.
+- **NetWorthSnapshot** : un point quotidien de patrimoine brut, de passif et de patrimoine net
+  avec un `breakdown` JSON, unique par lecteur et par date ; c'est lui qui alimente les
   graphiques d'évolution.
-- **Goal** : une enveloppe nommée vers laquelle le lecteur épargne, avec un `targetAmount` et
+- **Goal** : une enveloppe nommée vers laquelle le lecteur épargne, avec un `targetAmount` et
   les comptes qui l'alimentent dans `accountIds`. Le matelas de sécurité en est un, avec un
   `kind` valant `cushion` et au plus un par lecteur, dont la cible est le produit de
   `monthlyExpenses` par `monthsCovered` plutôt qu'un chiffre à elle. Un compte alimente au plus
-  un objectif : le relier ailleurs le détache, et c'est ce qui empêche un euro d'être compté
+  un objectif : le relier ailleurs le détache, et c'est ce qui empêche un euro d'être compté
   sous deux cibles. `GoalsService` le fait respecter à chaque écriture.
-- **Credential** : une clé de fournisseur par lecteur, stockée en `ciphertext`, `iv` et
+- **Credential** : une clé de fournisseur par lecteur, stockée en `ciphertext`, `iv` et
   `authTag`. L'écran des réglages en propose une, Moralis, relue à la synchronisation d'un
   portefeuille. Il proposait CoinGecko et OpenFIGI aussi, et aucune de ces deux lignes n'a
-  jamais été ouverte : les clés que ces deux API reçoivent vraiment viennent de
+  jamais été ouverte : les clés que ces deux API reçoivent vraiment viennent de
   `COINGECKO_DEMO_KEY` et `OPENFIGI_API_KEY` dans l'environnement, si bien que les champs
   promettaient une limite de débit qu'ils ne pouvaient pas relever. `CREDENTIAL_PROVIDERS`
   refuse désormais les deux noms, tandis que `list` et `remove` acceptent toujours n'importe
   quel nom, si bien qu'une ligne écrite par une version plus ancienne est montrée et peut être
   supprimée plutôt que retirée sous son propriétaire. L'adresse d'un portefeuille n'est pas une
-  donnée de ce genre et n'est pas stockée ici : elle est en clair dans `Account.connectorMeta`.
-- **CourseProgress** et **UserAchievement** : ce que le lecteur a lu et répondu dans le cours,
+  donnée de ce genre et n'est pas stockée ici : elle est en clair dans `Account.connectorMeta`.
+- **CourseProgress** et **UserAchievement** : ce que le lecteur a lu et répondu dans le cours,
   et les déblocages datés des paliers de progression. Un critère que les propres chiffres du
   lecteur permettent de dériver est réévalué à chaque lecture, si bien que `UserAchievement` ne
-  devient jamais la source de vérité d'un critère : il date le déblocage, retient si la
+  devient jamais la source de vérité d'un critère : il date le déblocage, retient si la
   célébration a été montrée, et porte les faits que seul le navigateur connaît (un thème choisi,
   un simulateur ouvert).
-- **AppSetting** : une petite table clé/valeur pour les réglages d'instance qu'un administrateur
+- **AppSetting** : une petite table clé/valeur pour les réglages d'instance qu'un administrateur
   peut changer à chaud (aujourd'hui si les inscriptions sont ouvertes et si le compte de
   démonstration est offert), et c'est pourquoi chaque réglage l'emporte sur sa valeur par défaut
   d'environnement.
@@ -324,21 +324,21 @@ fonctions Decimal de `packages/shared`.
 
 Un service d'historique écrit un `NetWorthSnapshot` quotidien (une tâche planifiée, un passage
 après chaque écriture et une route à la demande). Comme un point réel ne peut pas être créé
-rétroactivement, une étape de rattrapage reconstruit l'historique : elle récupère les cours passés
+rétroactivement, une étape de rattrapage reconstruit l'historique : elle récupère les cours passés
 (CoinGecko pour les cryptos, Yahoo pour les ETF) et rebâtit les points anciens en valorisant les
 lignes aux cours de l'époque, avec les quantités réelles datées de `Trade` quand elles existent. Le
 rattrapage n'écrase jamais un point réel.
 
 :::caution[Un point reconstruit peut valoriser une quantité que personne ne détenait]
 Là où les lots datés ne sont _pas_ disponibles, et rien dans le produit n'en écrit, le point
-reconstruit valorise la ligne à la quantité détenue **aujourd'hui** : la portion reconstruite
+reconstruit valorise la ligne à la quantité détenue **aujourd'hui** : la portion reconstruite
 raconte alors que le lecteur a toujours possédé ce qu'il possède maintenant, et une ligne achetée
 le mois dernier donne une courbe de patrimoine qui remonte jusqu'à la création du fonds.
 :::
 
 Chaque point reconstruit enregistre donc combien de ses lignes il a dû supposer
 (`breakdown.quantities`), de la même façon qu'un point réel enregistre la fraîcheur des cours sur
-laquelle il reposait (`breakdown.pricing`). `snapshot-pricing.ts` relit les deux : `seriesGapOf`
+laquelle il reposait (`breakdown.pricing`). `snapshot-pricing.ts` relit les deux : `seriesGapOf`
 nomme les points dessinés pris alors qu'un cours manquait, `seriesAssumptionOf` les points dessinés
 qui n'ont jamais vraiment été détenus, et tout lecteur de l'historique énonce sa réponse sur les
 deux axes (tenu dans `snapshot-history.test.ts`). Un historique fait de soldes saisis datés est
@@ -346,7 +346,7 @@ exact et ne porte aucune réserve.
 
 ### Une seule devise, et ce qu'elle coûte
 
-Rien ici ne convertit de l'argent : il n'y a aucune source de taux de change.
+Rien ici ne convertit de l'argent : il n'y a aucune source de taux de change.
 `VALUATION_CURRENCY` dans `common/valuation-currency.ts` nomme la devise unique dans laquelle tout
 total est exprimé, et tout lecteur de `PriceHistory` filtre dessus, si bien qu'une clôture en
 dollars ne peut jamais être additionnée dans un total en euros. Les cours sont stockés dans la
@@ -355,7 +355,7 @@ cours arrive, ce qui est le seul endroit où elle est connue.
 
 La conséquence est qu'un titre coté ailleurs est une ligne qu'aucun total ne peut valoriser,
 définitivement. Elle est comptée dans `unpricedHoldings` comme toute autre ligne manquante, et la
-devise est nommée à côté : chaque compte et chaque bloc de valorisation porte `foreignCurrency`,
+devise est nommée à côté : chaque compte et chaque bloc de valorisation porte `foreignCurrency`,
 chaque ligne de position porte `quoteCurrency`, et un rafraîchissement signale une telle ligne sous
 `foreignCurrency` plutôt que comme rafraîchie. Un compte déclaré dans une autre devise est refusé à
 la création, parce que ses soldes seraient sinon ajoutés au total un pour un.
@@ -364,7 +364,7 @@ et interdit de filtrer sur une devise écrite en dur.
 
 ### Immobilier et prêts
 
-L'immobilier et les prêts sont des comptes ordinaires avec une fiche dédiée : `real-estate` stocke
+L'immobilier et les prêts sont des comptes ordinaires avec une fiche dédiée : `real-estate` stocke
 les détails du bien et les conditions du prêt, calcule le tableau d'amortissement (capital contre
 intérêts, date de fin, capital constitué) et alimente la valorisation. Les prêts sont des passifs,
 le patrimoine net est donc le brut moins leur solde.
@@ -388,17 +388,17 @@ une action, les frais et taxes des opérations de ces comptes, et le courtage de
 Les deux moitiés de ce périmètre sont nécessaires, puisque la catégorie du compte à elle seule
 laisse revenir une crypto achetée dans un CTO dans un total auquel elle n'apporte aucune valeur.
 Les frais courants sont récupérés depuis la source de cours quand elle en publie, et saisis à la
-main sinon ; ils sont informatifs, puisqu'un TER est déjà reflété dans le cours du fonds.
+main sinon ; ils sont informatifs, puisqu'un TER est déjà reflété dans le cours du fonds.
 
 Ce que la plateforme prend elle-même (droits de garde, frais de tenue de compte) figure sur un
-relevé et sur aucune opération, le lecteur le déclare donc par compte : `Account.platformFeeAnnual`
+relevé et sur aucune opération, le lecteur le déclare donc par compte : `Account.platformFeeAnnual`
 et `Account.platformFeePerOperation`, nuls tous les deux tant qu'il n'en a pas saisi un. Les frais
 de plateforme déclarés sont le seul bloc qui liste encore tous les comptes. Aucune grille tarifaire
 de banque ou de courtier n'est livrée, ni en valeur par défaut ni en texte d'exemple, parce
 qu'elles diffèrent d'une plateforme à l'autre et se renégocient. Le montant annuel entre dans la
-projection à vingt ans ; celui par opération est multiplié par les opérations au dossier et n'entre
+projection à vingt ans ; celui par opération est multiplié par les opérations au dossier et n'entre
 dans aucun chiffre projeté, puisque rien ici ne connaît une cadence future. Ni l'un ni l'autre
-n'entre dans ce qui a été payé : un tarif déclaré n'est pas un euro au dossier. Un compte pour
+n'entre dans ce qui a été payé : un tarif déclaré n'est pas un euro au dossier. Un compte pour
 lequel rien n'est déclaré est compté comme sans réponse et dit comme tel, si bien qu'un total que
 le module ne peut pas compléter ne se lit jamais comme complet.
 
@@ -408,12 +408,12 @@ Le traitement fiscal français d'une plus-value est déclaré une seule fois, da
 `packages/shared/src/tax.ts` : les prélèvements sociaux, l'impôt dû avant le seuil d'une enveloppe,
 l'impôt restant une fois ce seuil passé, et les deux seuils eux-mêmes. Il était écrit à treize
 endroits jusqu'au 6 septembre 2026, dont huit exécutables, et deux d'entre eux se contredisaient
-déjà sur une assurance-vie mature. Tout lecteur des chiffres passe désormais par cette table :
+déjà sur une assurance-vie mature. Tout lecteur des chiffres passe désormais par cette table :
 l'estimation sur l'onglet d'un compte, la carte de maturité du moteur de conseils, et les taux de
-départ du simulateur de patrimoine. Un endroit est laissé littéral exprès : le matériel
+départ du simulateur de patrimoine. Un endroit est laissé littéral exprès : le matériel
 pédagogique, `course.json` et `learn.json` dans les deux langues, dont les chapitres expliquent ce
 qu'est un taux et comment il en est venu à être ce qu'il est plutôt que de calculer quoi que ce
-soit. La frontière passe à l'intérieur de ces fichiers plutôt qu'autour : les deux entrées de
+soit. La frontière passe à l'intérieur de ces fichiers plutôt qu'autour : les deux entrées de
 glossaire qui récitent les chiffres sans aucune histoire autour sont tenues contre la table par
 `apps/web/src/i18n/taxRates.test.ts`, si bien que déplacer un taux sans les déplacer fait rougir un
 test, tandis que le corps des chapitres reste un résidu édité à la main. Le commentaire en tête de
@@ -421,8 +421,8 @@ test, tandis que le corps des chapitres reste un résidu édité à la main. Le 
 
 Ces taux sont une valeur par défaut et non une règle. Trois colonnes nullables sur le compte
 (`taxSocialPct`, `taxIncomePct`, `taxMaturedIncomePct`) les surchargent une par une, nul voulant
-dire « le cas ordinaire » et jamais « rien de dû », et la carte qui dessine l'estimation dit quels
-taux elle a appliqués. Ce qui n'est délibérément pas modélisé, c'est le reste du régime : la date
+dire « le cas ordinaire » et jamais « rien de dû », et la carte qui dessine l'estimation dit quels
+taux elle a appliqués. Ce qui n'est délibérément pas modélisé, c'est le reste du régime : la date
 de chaque versement (la réforme de 2017 bascule au 27 septembre 2017 et sur le versement, pas sur
 le contrat), le foyer dont dépend l'abattement annuel, et le total versé sur tous les contrats que
 le lecteur détient où que ce soit. Aucun de ces trois n'est un fait que cette base porte, et en
@@ -432,7 +432,7 @@ deviner un serait une façon plus élaborée de se tromper.
 
 Le module des conseils dérive ses cartes des agrégats du lecteur lui-même (épargne de précaution,
 concentration, part de liquidités, niveau de frais et ainsi de suite). Rien n'est récupéré, rien
-n'est stocké : les règles tournent à la lecture.
+n'est stocké : les règles tournent à la lecture.
 
 L'espace pédagogique (le cours, les concepts et leur vocabulaire, la pyramide des placements) est
 un contenu entièrement côté navigateur, qui vit dans les espaces de noms i18n `course` et `learn`,
@@ -441,7 +441,7 @@ paresseusement, pour que le chemin de connexion reste léger.
 
 ## Fournisseurs, import et API publique
 
-Tout ce qui franchit la frontière : les sources d'où vient un cours, la route unique par laquelle
+Tout ce qui franchit la frontière : les sources d'où vient un cours, la route unique par laquelle
 arrive un envoi d'opérations, et la surface à portée limitée qu'un programme pilote.
 
 ### Intégrations
@@ -461,36 +461,36 @@ relever les limites de débit.
 Un solde BTC, ce sont ses sorties reçues moins ses sorties dépensées. OpenFIGI résout un ISIN en
 symbole Yahoo, en ajoutant le suffixe de place, par exemple `.PA` pour Euronext Paris, et Yahoo
 répond le cours et l'historique. La clé Moralis est celle que le lecteur colle dans l'écran des
-réglages ; les deux autres viennent de l'environnement et de nulle part ailleurs.
+réglages ; les deux autres viennent de l'environnement et de nulle part ailleurs.
 
 L'offre gratuite de CoinGecko répond sur 365 jours, et c'est pourquoi le rattrapage parcourt
 Binance pour la portion antérieure, paginée sous un budget. On ne demande jamais à Binance le cours
-du jour et elle n'est jamais la seule source : quand elle ne répond pas, le rattrapage se rabat sur
+du jour et elle n'est jamais la seule source : quand elle ne répond pas, le rattrapage se rabat sur
 l'année de CoinGecko et le signale comme indisponible plutôt que de rendre une courbe plus courte
 sans un mot.
 
 ### La chaîne d'import
 
 Rien dans l'API ne lit de fichier. L'import prend des opérations canoniques que l'appelant a déjà
-extraites, et la seule surface qui l'offre est le `/api/v1` à portée limitée ci-dessous :
+extraites, et la seule surface qui l'offre est le `/api/v1` à portée limitée ci-dessous :
 `POST /v1/import/reconcile` est un passage à blanc qui n'écrit rien et rapporte ce qu'un envoi
 ferait, `POST /v1/import` l'écrit. Les deux valident la charge contre le schéma canonique (zod) de
-`packages/shared` et signalent les lignes que le compte porte déjà ; `reconcile` nomme en plus les
+`packages/shared` et signalent les lignes que le compte porte déjà ; `reconcile` nomme en plus les
 quasi-doublons relibellés et les questions qu'un appelant devrait d'abord poser au lecteur. À la
 validation, les lignes sont insérées avec `createMany` et `skipDuplicates` contre la contrainte
 d'unicité `(accountId, dedupHash)`, si bien qu'envoyer deux fois le même envoi est sans danger, et
 une ligne que le lecteur a supprimée après un import antérieur est retenue par sa pierre tombale
 plutôt que réécrite.
 
-Une ligne est nommée par `batchDedupKeys` (`packages/shared/src/canonical.ts`) : sa date, son
+Une ligne est nommée par `batchDedupKeys` (`packages/shared/src/canonical.ts`) : sa date, son
 montant et son libellé, plus son rang parmi les lignes identiques du même envoi. C'est le rang qui
 permet à un relevé portant deux fois la même opération le même jour de garder les deux lignes, ce
-qu'un relevé fait couramment ; il vit dans l'empreinte et jamais dans le libellé, parce que le
+qu'un relevé fait couramment ; il vit dans l'empreinte et jamais dans le libellé, parce que le
 libellé est le registre du lecteur. Le passage à blanc et la validation appellent cette unique
 fonction sur le même envoi, si bien qu'un appelant qui relit un envoi avant de l'écrire relit
 exactement ce qui sera écrit. Les appelants ne peuvent pas fournir une empreinte à eux.
 
-Rien ici n'analyse un CSV ni n'extrait quoi que ce soit d'un relevé : la lecture est le travail du
+Rien ici n'analyse un CSV ni n'extrait quoi que ce soit d'un relevé : la lecture est le travail du
 client MCP. Votre client Claude analyse les relevés sur votre propre abonnement et appelle les deux
 routes ci-dessus, aucune clé pour cela n'est donc configurée dans Badlen, et `ImportService` ne
 reçoit rien d'autre que Prisma.
@@ -498,7 +498,7 @@ reçoit rien d'autre que Prisma.
 ### L'API /v1
 
 Une surface publique à portée limitée vit sous `/api/v1` (`apps/api/src/api-keys`). Les requêtes
-s'authentifient avec un jeton `ApiKey` en bearer plutôt qu'avec le cookie de session : un
+s'authentifient avec un jeton `ApiKey` en bearer plutôt qu'avec le cookie de session : un
 `ApiKeyGuard` vérifie la clé, contrôle les `@Scopes` exigées et court-circuite le garde JWT.
 
 | Portée               | Ouvre                                                      |
@@ -518,7 +518,7 @@ dans l'écran des réglages, s'affichent une seule fois, ne sont stockées que s
 SHA-256, et peuvent porter une expiration et être révoquées.
 
 La surface elle-même est écrite route par route dans la
-[référence de l'API REST](/fr/docs/automation/api-reference/) de ce site et sa jumelle anglaise :
+[référence de l'API REST](/fr/docs/automation/api-reference/) de ce site et sa jumelle anglaise :
 le verbe, le chemin, la portée qu'une clé doit porter, le corps accepté et la forme répondue. Les
 deux sont générées depuis le contrôleur par `pnpm api:reference` et régénérées par la suite de
 l'API à chaque `pnpm test`, si bien qu'elles sont la seule description de ces routes qui ne puisse
@@ -531,7 +531,7 @@ fondu.
 ### Les montants sur le fil
 
 Envoyez tout montant et toute quantité en **chaîne décimale**, avec un point comme séparateur et
-aucun séparateur de milliers :
+aucun séparateur de milliers :
 
 ```
 { "amount": "1234.56", "quantity": "0.123456789012345678" }   accepté
@@ -553,12 +553,12 @@ dans `apps/api/src/common/decimal-input.ts`, une forme par forme de colonne.
 ## Le faire tourner, et le modifier
 
 Cette page est la carte, et elle s'arrête au code. Deux directions la prolongent. Le reste de ce
-site fait tourner ce qui est décrit plus haut :
+site fait tourner ce qui est décrit plus haut :
 [Docker Compose](/fr/docs/install/docker-compose/) et
 [Configuration](/fr/docs/install/configuration/) sont le fichier compose et l'environnement qu'il
 lit, [Mettre à jour une instance](/fr/docs/administration/updating/) passe à une nouvelle image
 sans perdre le volume, et [Sauvegarder](/fr/docs/administration/backups/) est l'export JSON, la
 copie `pg_dump` et ce que ni l'un ni l'autre n'emporte.
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md)
-sert à le modifier : l'installation locale, les contrôles de qualité, et les règles de migration
+sert à le modifier : l'installation locale, les contrôles de qualité, et les règles de migration
 qui empêchent le schéma ci-dessus de dériver de la base.

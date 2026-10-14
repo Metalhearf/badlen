@@ -100,9 +100,9 @@ les autres continuent de fonctionner. Cochez les cinq.
 | `import_transactions` | Écrire l'envoi, dédoublonné |
 
 Aucun d'eux ne supprime quoi que ce soit. Ce que fait un second appel identique vaut
-d'être su avant de laisser un client réessayer :
+d'être su avant de laisser un client réessayer :
 
-- `set_balance` ne garde **qu'un solde par compte et par jour** : un second appel sur le
+- `set_balance` ne garde **qu'un solde par compte et par jour** : un second appel sur le
   même jour remplace le premier, et le chiffre précédent est perdu. Le compte est par
   ailleurs valorisé à son solde daté le plus récent, et c'est pourquoi une date située des
   années en avant est refusée plutôt qu'enregistrée.
@@ -110,7 +110,7 @@ d'être su avant de laisser un client réessayer :
   que le compte détient déjà, il refuse et n'écrit rien, en nommant la ligne en place avec
   sa quantité et son jour d'entrée. Rien dans l'appel ne distingue un second achat d'un
   appel refait après une coupure réseau, et le portefeuille compterait les deux. Si la
-  quantité a changé, corrigez la ligne déjà présente ; un vrai second lot d'entrée se
+  quantité a changé, corrigez la ligne déjà présente ; un vrai second lot d'entrée se
   saisit dans Badlen même.
 
 ## Importer un relevé
@@ -136,8 +136,8 @@ protection qui fonctionne. Envoyez un relevé d'un seul tenant.
 | `403` sur un seul outil | La clé a été émise sans le droit dont cet outil a besoin |
 | `400` sur un montant | Les montants voyagent en chaînes décimales ; un nombre JSON est refusé net |
 | `400` sur une date | Une date fait dix caractères, `YYYY-MM-DD`, c'est un jour qui existe au calendrier, et pas plus tard que demain |
-| `400` nommant une ligne | Une ligne de l'envoi a été refusée. Le message donne son rang dans l'envoi et ce qui cloche dans la valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi |
-| `Cannot reach Badlen at …` | Personne n'a répondu à cette adresse. Le message cite celle qu'il a essayée et dit si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et que le port est bien celui où elle répond. C'est la première panne que rencontrent la plupart des lecteurs |
+| `400` nommant une ligne | Une ligne de l'envoi a été refusée. Le message donne son rang dans l'envoi et ce qui cloche dans la valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi |
+| `Cannot reach Badlen at …` | Personne n'a répondu à cette adresse. Le message cite celle qu'il a essayée et dit si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et que le port est bien celui où elle répond. C'est la première panne que rencontrent la plupart des lecteurs |
 
 Toutes les routes qu'atteignent ces outils sont écrites dans la
 [référence de l'API REST](/fr/docs/automation/api-reference/),

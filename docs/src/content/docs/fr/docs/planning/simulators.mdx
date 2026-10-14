@@ -46,7 +46,7 @@ elle s'ouvrait.
 
 <Screenshot
   name="outils-interets"
-  alt="La page Simulateurs : un rail des onze calculatrices, rangées sous trois noms de famille, avec Intérêts composés sélectionnée, et à côté son panneau portant les champs et la courbe qu'ils dessinent."
+  alt="La page Simulateurs : un rail des onze calculatrices, rangées sous trois noms de famille, avec Intérêts composés sélectionnée, et à côté son panneau portant les champs et la courbe qu'ils dessinent."
 />
 
 ## Leurs hypothèses
@@ -65,42 +65,42 @@ capitalisent une moyenne, et une moyenne n'arrive presque jamais : deux portefe
 même rendement moyen finissent l'un ruiné et l'autre riche, selon que la mauvaise décennie
 tombe tôt ou tard.
 
-**Salaire et inflation** ne suppose rien du tout : c'est le seul simulateur dont les
+**Salaire et inflation** ne suppose rien du tout : c'est le seul simulateur dont les
 chiffres viennent d'une histoire mesurée plutôt que d'un taux que vous saisissez. Il ne
 projette jamais un prix futur, ce qui explique qu'aucun champ d'inflation n'y figure, et il
 s'arrête au dernier mois publié de l'indice. L'écran nomme ce mois, et un changement de
 salaire postérieur est dessiné sur le graphique et laissé hors des chiffres.
 
-## Brut en net : qui est couvert
+## Brut en net : qui est couvert
 
 **Salaire brut en net** est le seul simulateur dont la réponse ne vaut pas pour tout le
 monde, alors il écrit pour qui elle vaut, sous le montant qu'il affiche.
 
-Il couvre un salarié du **secteur privé** affilié au **régime général** : contrat de droit
+Il couvre un salarié du **secteur privé** affilié au **régime général** : contrat de droit
 français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel. Pour ce
 lecteur, il reproduit cas par cas le modèle de paie que l'Urssaf publie en logiciel libre.
 
 Il ne couvre pas la fonction publique, les indépendants, les contrats d'apprentissage et
 de professionnalisation, les stagiaires, le régime agricole, les départements d'outre-mer,
 les expatriés et les impatriés, ni aucune branche dont la convention ajoute une cotisation
-qui lui est propre. L'écran ne vous demande pas votre régime : il n'en calcule qu'un, et
+qui lui est propre. L'écran ne vous demande pas votre régime : il n'en calcule qu'un, et
 une liste dont deux valeurs sur trois ne rendraient qu'un refus dit non plus mal que de ne
 pas poser la question. La phrase sous le résultat nomme le salarié couvert et les deux
-lecteurs pour qui le chiffre serait faux, à l'endroit où ce chiffre est lu : la paie
+lecteurs pour qui le chiffre serait faux, à l'endroit où ce chiffre est lu : la paie
 publique n'est pas celle du privé avec trois taux de plus, et les cotisations d'un
 indépendant sont assises sur le revenu professionnel et non sur un salaire.
 
-Le brut se saisit **par heure, par mois ou par an**, indifféremment : les trois cases
+Le brut se saisit **par heure, par mois ou par an**, indifféremment : les trois cases
 portent le même montant, et taper dans l'une déplace les deux autres. L'heure est comptée
 sur la durée légale de 35 h par semaine, soit 151,67 h par mois, et l'écran le dit sous
 les cases. Une quotité de travail inférieure à 100 % réduit ces heures, donc le montant
-mensuel ; elle ne touche pas au taux horaire lui-même. Le net est lisible dans les trois
+mensuel ; elle ne touche pas au taux horaire lui-même. Le net est lisible dans les trois
 unités aussi.
 
 Deux frais restent vides plutôt que mis à zéro, et le résultat le dit tant que vous ne les
-avez pas remplis : votre mutuelle, obligatoire dans le privé depuis 2016 et donc jamais
+avez pas remplis : votre mutuelle, obligatoire dans le privé depuis 2016 et donc jamais
 nulle, et votre taux de prélèvement à la source, imprimé sur votre propre bulletin. Ce
-taux n'est jamais deviné : le barème par défaut est voté chaque année, et un taux estimé
+taux n'est jamais deviné : le barème par défaut est voté chaque année, et un taux estimé
 est un chiffre que vous croiriez.
 
 Le barème, lui, est daté. Les taux de paie bougent chaque 1er janvier, donc le jour où
@@ -128,17 +128,17 @@ exporte l'image, jamais les chiffres qui sont derrière.
 
 ## Le seul chiffre qui vienne du dehors
 
-**Salaire et inflation** lit une série de prix publiée par l'Insee : l'indice des prix à la
+**Salaire et inflation** lit une série de prix publiée par l'Insee : l'indice des prix à la
 consommation, série `011814630`, base 2025, ensemble des ménages, une valeur par mois
 depuis janvier 1996. C'est l'indice français et non l'indice européen harmonisé, parce que
-c'est celui qu'un lecteur retrouvera en vérifiant le chiffre contre ce qu'il a entendu ;
+c'est celui qu'un lecteur retrouvera en vérifiant le chiffre contre ce qu'il a entendu ;
 sur une fenêtre de sept ans, les deux ont annoncé des inflations cumulées éloignées de
 3,4 points.
 
 Cette série **est embarquée dans l'application**. Rien n'est récupéré à l'ouverture de
-l'outil : une instance auto-hébergée sans accès sortant le garde entier, et la liste des
+l'outil : une instance auto-hébergée sans accès sortant le garde entier, et la liste des
 services que ce serveur contacte reste celle que donne [Limites](/fr/docs/start-here/limits/).
-Le prix à payer est un fichier que quelqu'un doit rafraîchir : `pnpm price-index` le
+Le prix à payer est un fichier que quelqu'un doit rafraîchir : `pnpm price-index` le
 récupère auprès de l'Insee et réécrit `apps/web/src/components/tools/priceIndex.ts`,
 `pnpm price-index:check` échoue si les deux ont divergé, et un travail planifié lance ce
 contrôle le 20 de chaque mois. Un test unitaire rougit tout seul quatre mois après le
@@ -146,7 +146,7 @@ dernier mois du fichier, de sorte qu'un rafraîchissement oublié est vu sans qu
 surveille un calendrier.
 
 Elle commence en 1996 parce que l'indice plus ancien de l'Insee en est un autre, et non une
-autre échelle du même : les raccorder inventerait un chiffre à la jointure et déplacerait
+autre échelle du même : les raccorder inventerait un chiffre à la jointure et déplacerait
 rétroactivement le pic d'inflation de 2022. Les mois antérieurs à janvier 1996 ne sont pas
 proposés.
 
