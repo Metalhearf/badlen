@@ -1093,6 +1093,22 @@ await writeFile(
   JSON.stringify(Object.fromEntries(Object.entries(manifest).sort()), null, 2) + '\n',
 );
 
+/**
+ * When each image was taken, which the file itself cannot say and git only half says: a
+ * retake that comes back byte for byte leaves the image's last commit on the day it
+ * changed, and `showcase-status.mjs` would call a current capture late for ever. Written
+ * here, merged like the manifest, so a run that names screens dates those alone.
+ */
+const TAKEN = join(OUT_DIR, 'taken.json');
+const taken = await readFile(TAKEN, 'utf8').then(JSON.parse, () => ({}));
+for (const shot of refused) delete taken[shot.name];
+const now = new Date().toISOString();
+for (const shot of written) taken[shot.name] = now;
+await writeFile(
+  TAKEN,
+  JSON.stringify(Object.fromEntries(Object.entries(taken).sort()), null, 2) + '\n',
+);
+
 if (written.length) {
   const total = written.reduce((n, shot) => n + shot.size, 0);
   const heaviest = written.reduce((a, b) => (b.size > a.size ? b : a));

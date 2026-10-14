@@ -4,23 +4,26 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Fifteen of the nineteen are in use, and those are the fifteen documented below.
+Sixteen of the twenty are in use, and those are the sixteen documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
 [`ghost-fixtures.mjs`](#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from),
 [`demo-series.mjs`](#demo-seriesmjs--the-curve-the-front-page-draws),
-[`translation-status.mjs`](#translation-statusmjs--which-french-pages-have-fallen-behind)
+[`translation-status.mjs`](#translation-statusmjs--which-french-pages-have-fallen-behind),
+[`showcase-status.mjs`](#showcase-statusmjs--which-captures-are-older-than-their-screen)
 and [`price-index.mjs`](#price-indexmjs--the-price-series-the-salary-simulator-deflates-with)
-are the seven to read first, because none of them is a measurement: the first is the half
+are the eight to read first, because none of them is a measurement: the first is the half
 of the gate `pnpm test` silently skips, the second needs nothing running at all, since it
 reads the code and the API suite runs it on every `pnpm test` to refuse a reference that
 has drifted, the third asks the npm registry one question on a schedule and is silent
 until the answer changes, the fourth rewrites six files this repository ships, which
 is why it raises the instance it reads rather than trusting whichever one is up, the fifth
 freezes one household out of the demonstration model so the front page can draw the product
-without re-reading it at every build, the sixth reads git rather than the product, and the
-seventh is the only one that brings a figure into the product from outside it. Then
+without re-reading it at every build, the sixth and the seventh read git rather than the
+product, to say which French page and which picture of the application have fallen behind
+what they are of, and the eighth is the only one that brings a figure into the product from
+outside it. Then
 come the five sweeps —
 [`contrast`](#contrastmjs-every-page-on-all-twenty-four-palettes),
 [`a11y`](#a11ymjs--what-a-screen-reader-announces-and-what-the-tab-lands-on),
@@ -221,6 +224,47 @@ miss is the expensive case, an English page corrected weeks ago that nobody came
 
 The vocabulary those translations have to follow, and the writing rules, are in
 [docs/TRANSLATION.md](../docs/TRANSLATION.md).
+
+## `showcase-status.mjs` — which captures are older than their screen
+
+```sh
+pnpm showcase:status          # the report
+pnpm showcase:status:check    # exit 1 if any capture is late
+```
+
+An image never fails a test. The set was retaken on 2026-10-13 and the period control was
+redrawn twelve hours later: `docs/showcase/` went on promising ten chips to the
+documentation site, to the front page and to whoever cuts a video from it, and nothing
+said so until somebody looked at one of the images.
+
+So this asks of a capture what `translation-status.mjs` asks of a French page: the date of
+each side. A capture is late when the newest commit that touched the sources of its screen
+is more recent than the run that took it. A screen's sources are the shell every capture
+holds (`main.tsx` and what it reaches without crossing a `lazy` boundary, which is the
+router's own split), the page its route mounts and everything that page imports, and the
+locale files of the namespaces that closure names: about fifty of the two hundred and
+seventy modules of the web app, so a change to one page leaves the other captures alone.
+The route comes from `App.tsx` and the entries from `showcase.mjs`, so neither side is
+written down twice; a route the router does not declare stops the run rather than being
+guessed at.
+
+When a capture was taken comes from `taken.json`, written beside `frames.json` by the run
+that took it. Git alone cannot answer it: a retake that comes back byte for byte writes no
+commit, and the image would be called late for ever. A set taken before that record
+existed falls back to the image's own last commit.
+
+A report and not a test, for the reason the translation one gives, and a daily
+`workflow_dispatch`-able job (`.github/workflows/showcase-freshness.yml`) rather than a
+step of the gate: the commit that redraws a control has done nothing wrong, and reading
+these dates costs seconds where retaking the set needs a live instance and a browser. The
+proxy errors are the same two: a reformatted component asks for a retake that changes
+nothing, and a change the screen does not draw at rest is marked all the same. What it
+cannot miss is the expensive case.
+
+Two things it does not see, both on purpose. The demonstration's own drift, which moves
+dates and the month in progress with no commit at all -- that is what rules out comparing
+images instead of dates, since a pixel comparison would fire every day on nothing. And a
+figure that moves because `apps/api` changed under an untouched web app.
 
 ## `check-ts7-blockers.mjs` — is the TypeScript alias free to go yet?
 
@@ -1272,6 +1316,13 @@ appearance. The line between the two is drawn now: `docs/screenshots/` holds the
 pictures the README shows and that recipe takes no more than those unless a shot is named,
 and everything else the world is shown comes from here, in both languages, for the gallery
 at `/docs/screens/`.
+
+Two files sit beside the images, both merged rather than rewritten so that naming screens
+on the command line leaves the rest alone: `frames.json`, the width in css pixels each
+image is of, which the page drawing one has no way to work out, and `taken.json`, the
+moment each was taken, which
+[`showcase-status.mjs`](#showcase-statusmjs--which-captures-are-older-than-their-screen)
+holds against the screens.
 
 ### The language is two decisions, not one
 
