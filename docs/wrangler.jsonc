@@ -1,8 +1,19 @@
 {
   // What Cloudflare needs to publish this site, and nothing more. The site is entirely
-  // pre-rendered -- `astro build` writes 122 HTML pages into `dist/` and `astro.config.mjs`
+  // pre-rendered -- a build leaves 132 HTML files in `dist/` and `astro.config.mjs`
   // carries no adapter -- so there is no Worker code to run and this file declares no
-  // `main`. Cloudflare serves the files and answers anything matching none of them itself:
+  // `main`. The build prints three other counts and each measures something else:
+  // Astro's "120 page(s) built" is the routes it rendered, leaving out the twelve
+  // `redirects` it writes as stubs; Pagefind's "Found 132 HTML files" is the files
+  // themselves; llms.txt's 116 is the pages worth reading.
+  //
+  // `wrangler` is pinned in `docs/package.json` rather than left to `npx`, which fetched
+  // whatever was newest on the day of each build. The pin holds for a command run from
+  // this directory, where `npx` finds `docs/node_modules/.bin`; from the repository root
+  // it would download the latest again. The command that deploys lives in the Cloudflare
+  // dashboard and not here, so this file cannot decide where it runs.
+  //
+  // Cloudflare serves the files and answers anything matching none of them itself:
   // "If no Worker script is present, a 404 Not Found response is returned."
   // (developers.cloudflare.com/workers/static-assets/)
   //

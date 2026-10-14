@@ -9,6 +9,7 @@ allowBuilds:
   argon2: true
   esbuild: true
   prisma: true
+  workerd: true
 # Transitive advisories the direct parents cannot fix: eslint, @nestjs/cli and
 # vite-plugin-pwa are all at their latest release, and @modelcontextprotocol/sdk
 # already accepts the patched hono.
