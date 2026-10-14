@@ -56,7 +56,8 @@
  *
  * Every number in it is the product's: `buildDemoModel` for the household,
  * `categoriesHoldingAssets` for which categories earn a band, `computeWindowChange` for
- * the variation, `CATEGORY_COLOR` for the hue each band is drawn in.
+ * the variation, `CATEGORY_COLOR` for the hue each band is drawn in. The household is the
+ * product's with one holding taken out of it, which `dropScpi` says the reason for.
  */
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -154,7 +155,36 @@ if (Number.isNaN(anchor.getTime())) {
 const ymd = (d) => d.toISOString().slice(0, 10);
 const cents = (n) => Math.round(n * 100) / 100;
 
+/**
+ * The one figure of this set that is not the product's household: it holds no SCPI.
+ *
+ * The first screen prints the wealth cards beside the history, and the two file that
+ * holding apart -- `accountCategoryOf` calls it paper real estate, `storedCategoryOf`
+ * calls it bricks -- so the same thousand euros made the cards read 284 000 EUR of
+ * property under a band reading 285 000. Both were right, and agreeing would have made
+ * one of them lie. Badlen keeps the category and the running demonstration keeps its
+ * SCPI; this set drops it, and the two figures meet on the product's own arithmetic.
+ */
+function dropScpi() {
+  let removed = 0;
+  for (const point of model.snapshots) {
+    const bricks = model.house.value(point.age) + model.studio.value(point.age);
+    removed = point.byCat.immobilier - bricks;
+    point.byCat.immobilier = bricks;
+    point.gross -= removed;
+    point.net -= removed;
+  }
+  if (Math.abs(removed - SCPI_NOW) > 0.01) {
+    throw new Error(
+      `dropping the SCPI took ${removed} EUR off today's property rather than ${SCPI_NOW}: ` +
+        '`immobilier` is no longer the two walls and the SCPI, so this is taking out ' +
+        'something else as well.',
+    );
+  }
+}
+
 const model = buildDemoModel(anchor);
+dropScpi();
 const from = ymd(windowStart(anchor, WINDOW));
 const points = model.snapshots.filter((s) => ymd(s.date) >= from);
 
@@ -206,10 +236,11 @@ const changeAbs = Number(change.abs);
  * step is raised through the round multiples of a power of ten until the axis carries no
  * more than the five labels recharts asks for by default.
  *
- * Five and the sixth factor are not a taste: on the demonstration household they are what
+ * Five and the sixth factor are not a taste: on the product's own household they are what
  * reproduces the axis the application actually draws -- 180 k€ to 420 k€ in steps of
  * 60 k, which is the axis the application was photographed drawing before this panel
- * replaced the photograph.
+ * replaced the photograph. This set, a SCPI lighter, lands on 200 k€ to 400 k€ in steps
+ * of 50 k.
  */
 function niceAxis(min, max, maxTicks = 5) {
   const span = max - min || Math.abs(max) || 1;
@@ -404,15 +435,12 @@ function demoAccounts() {
 /**
  * The category cards of the wealth screen, as `CategoryCard.tsx` draws one.
  *
- * The totals are the last snapshot's, split the way that screen splits them rather than
- * the way the history stores them: a SCPI is paper real estate on the wealth screen and
- * bricks in a stored point (`accountCategoryOf` against `storedCategoryOf`), and it is the
- * only holding of the demonstration the two file differently.
+ * The totals are the last snapshot's, and this screen splits them with
+ * `accountCategoryOf` where the history stores them under `storedCategoryOf`. The SCPI
+ * was the one holding the two filed apart, and `dropScpi` has taken it out of this set.
  */
 function wealthCards() {
   const byCategory = { ...last.byCat };
-  byCategory.immobilier -= SCPI_NOW;
-  byCategory.papier = SCPI_NOW;
   const counts = {};
   for (const account of demoAccounts())
     counts[account.category] = (counts[account.category] ?? 0) + 1;
