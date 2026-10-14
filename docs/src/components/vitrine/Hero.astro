@@ -36,38 +36,21 @@
  * menu pulled out of the product and scattered around the first screen. They are drawings
  * of an interface rather than the interface, and this page refuses invented things.
  *
- * The three facts under the buttons have been rewritten twice, and the second time fixed
- * something the first one introduced. They began as three limits read off
- * `start-here/limits.md` -- two containers, one currency, zero bank connections --
- * which is the wrong quarry for a line whose whole job is to make a reader want this. What
- * replaced them were three merits, and two of them were counts: eleven kinds of account and
- * eight simulators. A count is right on the day it is written and wrong on the day the
- * product grows, and nothing in the toolchain reads a sentence inside `copy.ts`, so it is
- * wrong silently. Worse, a count sells the wrong thing: a reader adding up features is
- * being told this is a bigger list than the next one, which is an argument the next release
- * can win back.
+ * Nothing stands above the title. The mark and the name were here, at the top of the
+ * measure, until the bar took them over -- `TopBar.astro` draws them at the top left of
+ * every screen of this page, 130 pixels higher and in the same column, and the same
+ * lockup twice is a page introducing itself to a reader who has already read the
+ * introduction. What outlived them there was one label in capitals, the hosting model
+ * and the licence, and it left on the day the same pair left the share card: neither is
+ * what a reader meets a product by, and set over the title they were the loudest thing
+ * on the screen.
  *
- * So the rule here is that no figure on this screen may move when a feature is added. The
- * three that stand are properties rather than tallies: where the data lives, what it
- * costs to keep and under what licence, and what it is about. The first is the one the
- * product is built around; the second answers the question a reader of any finance product
- * asks second, and names the licence in the same breath because the badge over the title
- * spells it `AGPL-3.0`, which says "free software" to a reader who already knew and to
- * nobody else; the third
- * said for a while that the data exports whole, which is true and is the wrong rung of
- * the ladder -- a reader three lines into a page has not yet decided to keep anything,
- * and is being told how to leave. It says what the product covers instead: assets and
- * debts, which is net worth, which is the line between this and a budgeting app. Not a
- * list of the kinds of account, and not "every kind of account" either -- a page that
- * claims the set is complete is a page somebody arrives to argue with, holding the one
- * thing it does not do.
- *
- * Neither the mark nor the name is on this screen. Both were here, at the top of the
- * measure, until the bar above took them over -- `TopBar.astro` draws them at the top
- * left of every screen of this page, 130 pixels higher and in the same column, and the
- * same lockup twice is a page introducing itself to a reader who has already read the
- * introduction. What is left above the title is the two labels, which say what the thing
- * is rather than what it is called.
+ * Three facts under the buttons left with it. They were three parallel fragments, the
+ * first of them carrying a figure, which is the cadence this page refuses everywhere
+ * else. What they carried is still on the screen or one scroll under it: where the data
+ * lives is the last clause of the lead, the licence is in the footer and in the section
+ * that argues it, and what the product covers is the lead's own list, assets and the
+ * loans against them.
  *
  * Two buttons, and the quieter one is the walk six sections below. "Get started" and the
  * screens: the first is for the reader who has decided, the second for the reader who has
@@ -154,17 +137,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
   <div class="split__grid mx-auto max-w-[82rem] px-6">
     <div class="split__say">
-      {/*
-        The labels, and nothing before them. The mark and the name stood here until the
-        bar took them over: `TopBar.astro` draws both at the top left of every screen of
-        this page, 130 pixels above this line and in the same column, and the same lockup
-        twice on one screen is a page introducing itself to a reader who has already read
-        the introduction. What the first screen owes is the claim; what it is, and who
-        made it, the bar says and goes on saying.
-      */}
-      <p class="font-mono text-micro uppercase text-ink-faint">{c.badge}</p>
-
-      <h1 class="mt-7 text-split font-semibold text-balance">{c.title}</h1>
+      <h1 class="text-split font-semibold text-balance">{c.title}</h1>
 
       <p class="mt-6 max-w-[34rem] text-base text-ink-soft">{c.lead}</p>
 
@@ -191,15 +164,6 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
           {c.screens.label}
         </a>
       </div>
-
-      {/*
-        Three facts and no separator between them. A rule or a dot drawn by a `::before` is
-        in the flow of the line, and the moment the line wraps it is a mark hanging off the
-        left edge with nothing before it. Space is the separator, and it never wraps wrong.
-      */}
-      <ul class="mt-9 flex flex-wrap gap-x-10 gap-y-2 font-mono text-micro uppercase text-ink-faint">
-        {c.facts.map((f) => <li>{f}</li>)}
-      </ul>
     </div>
 
     <div class="split__deck">
@@ -302,10 +266,6 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
      fold on a 390-pixel window, which is the entire bet of this header.
   */
   @media (width <= 64rem) {
-    .split__say h1 {
-      margin-top: 1.5rem;
-    }
-
     .split__say > p {
       margin-top: 1.25rem;
       font-size: var(--text-sm);
@@ -314,10 +274,6 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
     .split__say > div {
       margin-top: 2rem;
-    }
-
-    .split__say > ul {
-      margin-top: 1.75rem;
     }
   }
 

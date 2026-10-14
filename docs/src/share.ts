@@ -46,7 +46,7 @@ export function shareCard(lang: ScreenLang) {
   return {
     src: ADDRESS[lang],
     // Everything the drawing carries in words, which is what a card is read for.
-    alt: `Badlen — ${copy[lang].hero.title}`,
+    alt: `Badlen.fr. ${copy[lang].hero.category}. ${copy[lang].hero.title}`,
     width: 1200,
     height: 630,
   };

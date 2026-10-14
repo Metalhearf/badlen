@@ -45,6 +45,8 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 /** What clients crop into, and what nothing vital may enter. */
 const MARGIN = 72;
+/** The mark on the line of the name, in the drawing the site ships. */
+const LOGO = 84;
 
 const DESIGNS = ['plain', 'figure', 'curve', 'halves'] as const;
 type Design = (typeof DESIGNS)[number];
@@ -163,16 +165,15 @@ interface Ingredients {
 /** The name and the sentence, which every drawing opens with. */
 async function heading(
   { colours, copy }: Ingredients,
-  at: { top: number; name: number; sentence: number; width: number; left?: number },
+  at: { top: number; name: number; sentence: number; width: number },
 ): Promise<Layer[]> {
-  const left = at.left ?? MARGIN;
   const name = await type(run('display', at.name, hex(colours, '--ink'), 'Badlen'), {
-    left,
+    left: MARGIN,
     top: at.top,
   });
   const sentence = await type(
     run('body', at.sentence, hex(colours, '--ink-soft'), copy.hero.title),
-    { left, top: name.top + name.height + at.sentence, width: at.width, spacing: 10 },
+    { left: MARGIN, top: name.top + name.height + at.sentence, width: at.width, spacing: 10 },
   );
   return [name, sentence];
 }
@@ -277,17 +278,52 @@ async function figure(it: Ingredients): Promise<Drawing> {
   return { art: mark(96, MARGIN, MARGIN), layers: [name, reading, amount, change, sentence] };
 }
 
-/** The name over the product's own history, drawn as a motif rather than photographed. */
+/**
+ * The name over the product's own history, drawn as a motif rather than photographed.
+ *
+ * The name carries the address, in the faintest ink so that the suffix stays half as
+ * loud as the name, and the mark is on its line rather than out right, where the English
+ * sentence comes within 75 pixels of it. Under the name, what the product is: at 28pt
+ * and 7 pixels of ink below a 96pt one it read as a single crushed block, 7 pixels being
+ * 2 at the size this card is judged at.
+ */
 async function curved(it: Ingredients): Promise<Drawing> {
-  const { colours } = it;
+  const { colours, copy } = it;
+  const name = await type(
+    run('display', 96, hex(colours, '--ink'), 'Badlen') +
+      run('display', 96, hex(colours, '--ink-faint'), '.fr'),
+    { left: MARGIN + LOGO + 26, top: 0 },
+  );
+  const category = await type(run('body', 34, hex(colours, '--ink-faint'), copy.hero.category), {
+    left: MARGIN,
+    top: 0,
+  });
+  const sentence = await type(run('body', 38, hex(colours, '--ink-soft'), copy.hero.title), {
+    left: MARGIN,
+    top: 0,
+    width: 900,
+    spacing: 10,
+  });
+
+  // Each run under the one above by the gap between the letters, which is what a layer
+  // measures, and the block centred: the card was set from its top edge and left its
+  // lower half to the curve alone.
+  const runs = [name, category, sentence];
+  const gaps = [0, 35, 51];
+  let bottom = 0;
+  const tops = runs.map((layer, index) => {
+    bottom += gaps[index]!;
+    const at = bottom;
+    bottom += layer.height - 1;
+    return at;
+  });
+  const top = Math.round((HEIGHT - bottom) / 2);
+
   return {
     art:
-      mark(96, MARGIN, MARGIN) +
-      curve(hex(colours, '--accent'), { x: 0, y: 340, w: WIDTH, h: HEIGHT - 340 }),
-    layers: [
-      ...(await heading(it, { top: 220, name: 96, sentence: 38, width: 900 })),
-      await badge(it, { left: MARGIN + 124, top: MARGIN + 32 }),
-    ],
+      mark(LOGO, MARGIN, top + (name.height - 1) / 2 - LOGO / 2) +
+      curve(hex(colours, '--accent'), { x: 0, y: 380, w: WIDTH, h: HEIGHT - 380 }),
+    layers: runs.map((layer, index) => ({ ...layer, top: tops[index]! + top })),
   };
 }
 

@@ -127,12 +127,13 @@ export interface Copy {
   };
   hero: {
     badge: string;
+    /** What the product is, under the name on the share card. */
+    category: string;
     title: string;
     lead: string;
     install: Jump;
     /** The second button: where the screens are, on this same page. */
     screens: Jump;
-    facts: string[];
   };
   /**
    * The panel of the product in the first screen, which is the application's wealth card
@@ -221,8 +222,8 @@ const en: Copy = {
   meta: {
     title: 'Badlen keeps your whole estate on your own machine',
     description:
-      'A self-hosted personal wealth manager. Accounts, holdings, history, performance and ' +
-      'projections, on one machine of your own.',
+      'A self-hosted personal wealth manager. Accounts, investments, property and loans, ' +
+      'with their history and their performance.',
   },
   other: { lang: 'fr', href: '/fr/', code: 'FR', label: 'Français' },
   bar: {
@@ -251,14 +252,15 @@ const en: Copy = {
   },
   hero: {
     badge: 'Self-hosted · AGPL-3.0',
-    title: 'Everything your household owns, on one screen you host yourself.',
+    category: 'Personal wealth manager',
+    title: 'Your whole estate, at a single glance.',
     lead:
       'Current and savings accounts, equity plans and securities accounts, life insurance, ' +
       'crypto, crowdlending, property and the loans against it. Badlen values what it can, ' +
-      'keeps the history of the whole, and runs with nothing else to install.',
+      'keeps the history of the whole, and runs on a machine of your own with nothing else ' +
+      'to install.',
     install: { label: 'Get started', href: '/docs/install/requirements/' },
     screens: { label: 'See the screens', href: '#tour' },
-    facts: ['100% on your machine', 'Open source, no subscription', 'Assets and debts'],
   },
   panel: {
     reading: 'Net worth',
@@ -478,8 +480,8 @@ const fr: Copy = {
   meta: {
     title: 'Badlen garde tout votre patrimoine sur votre machine',
     description:
-      'Un gestionnaire de patrimoine personnel auto-hébergé. Comptes, lignes, historique, ' +
-      'performance et projections, sur une seule machine à vous.',
+      'Un gestionnaire de patrimoine personnel auto-hébergé. Comptes, placements, ' +
+      'immobilier et emprunts, avec leur historique et leur performance.',
   },
   other: { lang: 'en', href: '/', code: 'EN', label: 'English' },
   bar: {
@@ -508,14 +510,15 @@ const fr: Copy = {
   },
   hero: {
     badge: 'Auto-hébergé · AGPL-3.0',
-    title: 'Tout ce que votre foyer possède, sur un écran que vous hébergez.',
+    category: 'Gestionnaire de patrimoine personnel',
+    title: 'Tout votre patrimoine, d’un seul regard.',
     lead:
       'Comptes courants et comptes d’épargne, PEA et compte-titres, assurance-vie, crypto, ' +
       'crowdlending, immobilier et les emprunts qui le financent. Badlen valorise ce qu’il ' +
-      'peut, garde l’historique de l’ensemble, et tourne sans rien d’autre à installer.',
+      'peut, garde l’historique de l’ensemble, et tourne sur votre machine sans rien ' +
+      'd’autre à installer.',
     install: { label: 'Commencer', href: '/fr/docs/install/requirements/' },
     screens: { label: 'Voir les écrans', href: '#tour' },
-    facts: ['100 % sur votre machine', 'Logiciel libre, aucun abonnement', 'Actifs et dettes'],
   },
   panel: {
     reading: 'Patrimoine net',
