@@ -1,4 +1,4 @@
-import { round2 } from '../common/num';
+import { round2 } from '@badlen/shared';
 import {
   BALANCE_DAY,
   LDDS_DEPOSIT,

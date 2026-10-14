@@ -1,5 +1,5 @@
 import { Decimal } from 'decimal.js';
-import { round2 } from '../common/num';
+import { round2 } from '@badlen/shared';
 
 /**
  * The rate the long-term projection falls back to, a conservative broad-ETF ongoing

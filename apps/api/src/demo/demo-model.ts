@@ -1,5 +1,4 @@
-import { loanInstalment, type BalanceChangeKind } from '@badlen/shared';
-import { round2 } from '../common/num';
+import { loanInstalment, round2, type BalanceChangeKind } from '@badlen/shared';
 
 /**
  * The numbers behind the demonstration account.

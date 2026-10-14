@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
+import { round2 } from '@badlen/shared';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -21,7 +22,6 @@ import {
   type LotBook,
 } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
-import { round2 } from '../common/num';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;

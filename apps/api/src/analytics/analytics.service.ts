@@ -4,6 +4,7 @@ import {
   benchmarkOf,
   categoryLabel,
   DEFAULT_GROWTH_RATE_PCT,
+  round2,
   type BenchmarkIndex,
   type Locale,
 } from '@badlen/shared';
@@ -26,7 +27,6 @@ import {
   WEALTH_CATEGORIES,
   type WealthCategory,
 } from '../accounts/snapshot-breakdown';
-import { round2 } from '../common/num';
 import { type LotBook, type LotRow, heldFees, lotBooks, readLots } from '../common/lot-quantity';
 import { isInvestedAccount } from '../fees/invested-book';
 import {

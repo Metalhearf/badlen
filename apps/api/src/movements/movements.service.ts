@@ -3,6 +3,7 @@ import { Decimal } from 'decimal.js';
 import {
   BALANCE_CHANGE_KINDS,
   pctChange,
+  round2,
   subtractAmounts,
   sumAmounts,
   type BalanceChangeKind,
@@ -11,7 +12,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { lotSign, readLots } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
-import { round2 } from '../common/num';
 
 /**
  * What happened inside a perimeter, month by month.

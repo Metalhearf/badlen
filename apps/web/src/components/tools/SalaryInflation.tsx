@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { round2 } from '@badlen/shared';
 import { Area, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS } from '../../lib/chart';
 import {
@@ -146,7 +147,7 @@ export function SalaryInflation() {
   const pf = usePrivacyFormat();
 
   /** A stored month's salary, in the unit on screen. Rounded: 2 200 / 12 is not finite. */
-  const shown = (amount: number) => Math.round(amount * factor * 100) / 100;
+  const shown = (amount: number) => round2(amount * factor);
   /** And back. What is kept is always a month, whatever unit the reader typed in. */
   const stored = (typed: number) => Math.max(0, typed) / factor;
 

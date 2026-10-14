@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { accountCategoryOf } from '@badlen/shared';
+import { accountCategoryOf, round2 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { PositionsService } from '../positions/positions.service';
 import { lotKey, readLots } from '../common/lot-quantity';
-import { round2 } from '../common/num';
 import { projectOngoingCharges } from './projection';
 import { isInvestedAccount, isInvestedLine } from './invested-book';
 

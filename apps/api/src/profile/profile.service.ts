@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { AssetClass } from '@badlen/shared';
+import { round2, type AssetClass } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { RealEstateService } from '../real-estate/real-estate.service';
 import { averageMonthlyExpenses } from '../transactions/counted-transactions';
-import { round2 } from '../common/num';
 
 // Risk weight per asset class (0 = defensive, 1 = most volatile).
 const RISK_WEIGHT: Record<AssetClass, number> = {

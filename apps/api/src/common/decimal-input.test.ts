@@ -12,10 +12,17 @@ import { sources } from './sources';
  * validates, reads correctly and quietly hands Prisma a double. Nothing in the build can
  * tell such a field apart from the one declared beside it that takes a decimal string.
  *
- * So every field of every request body whose NAME says it carries money or a quantity
- * carries `@DecimalString(SHAPE)`, which takes the string form and nothing else.
- * Anything else has to be declared below with the reason it is not money, which is a
- * sentence somebody has to write rather than a check somebody can forget.
+ * So every field of every request body that could be carrying money carries
+ * `@DecimalString(SHAPE)`, which takes the string form and nothing else. Anything else
+ * has to be declared below with the reason it is not money, which is a sentence somebody
+ * has to write rather than a check somebody can forget.
+ *
+ * Two nets, because a name is a weak handle: the field is caught if its NAME says money,
+ * and it is caught if its declared TYPE is `number`. The first alone let `@IsInt() total`
+ * and `@IsInt() valeur` through, and a guard held up by a list of English nouns breaks on
+ * the next word the next contributor picks. The second is the one that cannot be worded
+ * around, and it is affordable here because an API that holds money in `Decimal` has few
+ * number fields at all: seventeen, twelve of which say below what they count.
  *
  * Every class with decorated properties is read, wherever it is declared, and off the
  * syntax tree. Opening the files called `dto.ts` and splitting the text on semicolons
@@ -41,6 +48,25 @@ const DECIMAL_SHAPES = ['AMOUNT', 'POSITIVE_AMOUNT', 'QUANTITY', 'PERCENT', 'LOT
  * an exemption nobody re-examines.
  */
 const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
+  'accounts/dto.ts:PatchAccountDto.areaSqm':
+    'Square metres of a property. Reported back as it was given; nothing multiplies a price by it.',
+  'accounts/dto.ts:PatchAccountDto.builtYear': 'A year, the same kind of integer as a date.',
+  'accounts/dto.ts:PatchAccountDto.loanTermMonths':
+    'How many months the loan runs. It divides an amount rather than being one, and the principal and rate beside it are decimal strings.',
+  'auth/dto.ts:UpdatePreferencesDto.overviewSplit':
+    'Where the dashboard is split, in percent of its width, between 10 and 90. A layout figure kept in the preferences.',
+  'budget/dto.ts:BudgetSeriesQueryDto.months':
+    'How many months the series covers, a count in a query string.',
+  'categories/categories.controller.ts:CreateRuleDto.priority':
+    'The order two filing rules are tried in, an index.',
+  'goals/dto.ts:CushionDto.monthsCovered':
+    'A whole number of months, 0 to 12, from a slider. It multiplies `monthlyExpenses` inside a Decimal, where an integer that small is exact; the amount it implies is computed server-side and never travels.',
+  'goals/dto.ts:CreateGoalDto.horizonMonths': 'How many months to the target date, a count.',
+  'goals/dto.ts:PatchGoalDto.horizonMonths':
+    'The same count on the repair route, where null clears it.',
+  'movements/dto.ts:ListMovementsQueryDto.limit': 'A page size.',
+  'profile/dto.ts:SituationDto.dependents': 'A count of people in the household.',
+  'transactions/dto.ts:ListTransactionsQueryDto.limit': 'A page size.',
   'profile/dto.ts:SituationDto.salary':
     'Kept in the investorProfile JSON blob, read by the browser for one client-side ratio, never summed into a total and never written to a Decimal column.',
   'profile/dto.ts:SituationDto.fixedExpenses': 'Same JSON blob, same single ratio, same reason.',
@@ -68,8 +94,14 @@ interface Field {
  * That shape is what a request body is in this codebase, and it is the whole of the net:
  * a class is a node whatever the file is called, so a DTO moved into a controller, a
  * service or a module is read here exactly as one in `dto.ts` is.
+ *
+ * Parsed once: six cases ask for this list, and six syntax trees of the whole API is
+ * seconds of work on a loaded machine, which is the five-second budget of a case.
  */
+let parsed: Field[] | null = null;
+
 function everyField(): Field[] {
+  if (parsed) return parsed;
   const out: Field[] = [];
   for (const { file, text } of sources()) {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
@@ -94,18 +126,23 @@ function everyField(): Field[] {
     };
     visit(source);
   }
+  parsed = out;
   return out;
 }
 
 /**
- * The fields to hold to the rule: named like an amount, and not a flag. `amountsHidden`
- * is the reason for the second half, and a boolean is the one type that can never be
- * carrying a value; excluding it by type rather than by name means the next preference
- * called `amountsRounded` does not need an exemption either.
+ * The fields to hold to the rule: named like an amount and not a flag, or declared as a
+ * number whatever they are called.
+ *
+ * `amountsHidden` is the reason for the first half's second clause, and a boolean is the
+ * one type that can never be carrying a value; excluding it by type rather than by name
+ * means the next preference called `amountsRounded` does not need an exemption either.
  */
-function moneyFields(): Field[] {
+function guardedFields(): Field[] {
   return everyField().filter(
-    (f) => SOUNDS_LIKE_MONEY.test(f.key.split('.').pop()!) && !/^boolean/.test(f.type),
+    (f) =>
+      (SOUNDS_LIKE_MONEY.test(f.key.split('.').pop()!) && !/^boolean/.test(f.type)) ||
+      /\bnumber\b/.test(f.type),
   );
 }
 
@@ -146,16 +183,19 @@ const takesADecimalString = (decorators: string): boolean =>
 describe('The guard: no amount comes in as a number', () => {
   it('really finds the fields it claims to watch', () => {
     // A scanner that silently matched nothing would pass every assertion below.
-    const keys = moneyFields().map((f) => f.key);
+    const keys = guardedFields().map((f) => f.key);
     expect(keys).toContain('accounts/dto.ts:AddBalanceDto.balance');
     expect(keys).toContain('accounts/dto.ts:AddHoldingDto.quantity');
     expect(keys).toContain('accounts/dto.ts:PatchHoldingDto.feesTotal');
     expect(keys).toContain('transactions/dto.ts:CreateTransactionDto.amount');
+    // And the second net: a number field no list of nouns would have reached.
+    expect(keys).toContain('goals/dto.ts:CushionDto.monthsCovered');
+    expect(keys).toContain('categories/categories.controller.ts:CreateRuleDto.priority');
     expect(keys.length).toBeGreaterThan(20);
   });
 
   it('demands a decimal string, or a written reason, on every field carrying an amount', () => {
-    const unguarded = moneyFields()
+    const unguarded = guardedFields()
       .filter((f) => !takesADecimalString(f.decorators))
       .filter((f) => !(f.key in NOT_MONEY_ON_THIS_SURFACE))
       .map((f) => f.key);
@@ -169,7 +209,7 @@ describe('The guard: no amount comes in as a number', () => {
     expect(everyField().filter((f) => f.decorators.includes('@DecimalInput(')).length).toBe(0);
 
     // All ten are on the string path, like every other amount.
-    const guarded = moneyFields()
+    const guarded = guardedFields()
       .filter((f) => takesADecimalString(f.decorators))
       .map((f) => f.key);
     for (const key of ONCE_TOLERATED_A_JSON_NUMBER) expect(guarded).toContain(key);
@@ -185,7 +225,7 @@ describe('The guard: no amount comes in as a number', () => {
   it('expires an exemption whose field is gone', () => {
     // An exemption that outlives its field is a reason nobody re-reads, pointing at
     // code nobody can find. The five moved here from `@IsNumber` prove the direction.
-    const keys = new Set(moneyFields().map((f) => f.key));
+    const keys = new Set(guardedFields().map((f) => f.key));
     const stale = Object.keys(NOT_MONEY_ON_THIS_SURFACE).filter((key) => !keys.has(key));
     expect(stale).toEqual([]);
   });

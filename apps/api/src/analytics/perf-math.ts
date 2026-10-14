@@ -1,6 +1,6 @@
+import { round2 } from '@badlen/shared';
 import { monthKey } from '../common/date-utc';
 import { lotSign, type LotRow } from '../common/lot-quantity';
-import { round2 } from '../common/num';
 import type { AnnualPerfRow } from './dto';
 
 /**

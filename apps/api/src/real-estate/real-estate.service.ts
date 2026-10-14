@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { accountCategoryOf, loanInstalment } from '@badlen/shared';
+import { accountCategoryOf, loanInstalment, round2 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ymd } from '../common/date-utc';
-import { round2 } from '../common/num';
 import type {
   AmortizationPoint,
   LoanRow,

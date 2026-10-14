@@ -4,6 +4,7 @@ import {
   LEGAL_WEEKLY_HOURS,
   PAYROLL_RATES,
   payrollBreakdown,
+  round2,
 } from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
@@ -623,5 +624,3 @@ function tickTriple(curve: { gross: number }[]): number[] {
   const last = curve[curve.length - 1]!.gross;
   return [0, last / 2, last];
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;

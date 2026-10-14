@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { accountCategoryOf } from '@badlen/shared';
+import { accountCategoryOf, round2 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PositionsService,
@@ -8,7 +8,6 @@ import {
   type PositionsResponse,
 } from '../positions/positions.service';
 import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
-import { round2 } from '../common/num';
 import { msg } from '../common/errors';
 
 type Line = PositionsResponse['positions'][number];

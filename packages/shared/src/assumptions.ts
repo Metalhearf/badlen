@@ -1,3 +1,5 @@
+import { round2 } from './money.js';
+
 /**
  * The default figures the projections and the simulators start from, so a page drawing a
  * curve and a server dating the milestones under it cannot open on two different numbers.
@@ -57,5 +59,5 @@ export const INFLATION_PCT = 2;
  */
 export function realToNominalPct(realPct: number): number {
   const nominal = ((1 + realPct / 100) * (1 + INFLATION_PCT / 100) - 1) * 100;
-  return Math.round(nominal * 100) / 100;
+  return round2(nominal);
 }

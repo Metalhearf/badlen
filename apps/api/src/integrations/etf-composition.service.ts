@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import YahooFinance from 'yahoo-finance2';
-import { round2 } from '../common/num';
+import { round2 } from '@badlen/shared';
 import { SOURCE_TIMEOUT_MS } from './http';
 
 interface SectorWeight {

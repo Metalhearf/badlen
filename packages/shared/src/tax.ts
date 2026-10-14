@@ -1,4 +1,5 @@
 import type { AccountType } from './domain.js';
+import { round2 } from './money.js';
 
 /**
  * The one place the French tax treatment of a gain is written down, because a finance law
@@ -133,5 +134,5 @@ export function taxRatesFor(type: string, overrides?: StatedTaxRates | null): Ta
  */
 export function taxRateOnGains(rates: TaxRates, matured: boolean): number {
   const income = matured ? rates.maturedIncomePct : rates.incomePct;
-  return Math.round((rates.socialPct + income) * 100) / 100;
+  return round2(rates.socialPct + income);
 }
