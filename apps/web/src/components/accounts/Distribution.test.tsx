@@ -110,7 +110,7 @@ async function settle() {
  * What the card says, with every kind of space flattened to one.
  *
  * The euro amounts carry a narrow no-break space between figure and unit, so a plain
- * `toContain('150 k €')` fails on a card that reads exactly that.
+ * `toContain('150 k€')` fails on a card that reads exactly that.
  */
 function text(container: HTMLElement) {
   return container.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -153,11 +153,11 @@ describe('the distribution of a category', () => {
     expect(
       [...container.querySelectorAll('li')].map((li) => li.textContent?.replace(/\s+/g, ' ')),
     ).toEqual([
-      'Compte-titres50,0 %10 k €',
-      'PEA Banque du Toucan40,0 %8 k €',
-      'Sérénix AV10,0 %2 k €',
+      'Compte-titres50,0 %10 k€',
+      'PEA Banque du Toucan40,0 %8 k€',
+      'Sérénix AV10,0 %2 k€',
     ]);
-    expect(text(container)).toContain('20 k €');
+    expect(text(container)).toContain('20 k€');
   });
 
   it("paints the shares in the category's colour, as shades", () => {
@@ -281,9 +281,9 @@ describe('the distribution of the liabilities', () => {
     expect(arcs(container)).toHaveLength(2);
     expect(
       [...container.querySelectorAll('li')].map((li) => li.textContent?.replace(/\s+/g, ' ')),
-    ).toEqual(['Prêt immobilier80,0 %120 k €', 'Prêt studio20,0 %30 k €']);
+    ).toEqual(['Prêt immobilier80,0 %120 k€', 'Prêt studio20,0 %30 k€']);
     expect(text(container)).toContain('Une part ne peut pas être négative');
-    expect(text(container)).toContain('150 k €');
+    expect(text(container)).toContain('150 k€');
   });
 
   it('borrows the hue the liabilities card already carries', () => {

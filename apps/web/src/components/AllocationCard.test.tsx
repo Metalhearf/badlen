@@ -61,11 +61,11 @@ describe('AllocationCard', () => {
     render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
 
     // Grouped by asset class, the default: the cash class carries the overdraft.
-    expect(rows()).toEqual(['Immobilier 100,0 % 240 k €', 'Liquidités -0,5 % -1,2 k €']);
+    expect(rows()).toEqual(['Immobilier 100,0 % 240 k€', 'Liquidités -0,5 % -1,2 k€']);
     // The ring's centre reads "assets", not "total", and holds gross assets: the
     // same 240 000 the API serves, and not 240 000 by the luck of a filter.
     const centre = screen.getByText('Actifs');
-    expect(plain(centre.nextElementSibling?.textContent ?? '')).toBe('240 k €');
+    expect(plain(centre.nextElementSibling?.textContent ?? '')).toBe('240 k€');
   });
 
   /**
@@ -90,10 +90,10 @@ describe('AllocationCard', () => {
     );
 
     await groupBy("Par type d'actif");
-    expect(rows()).toEqual(['Immobilier 80,0 % 240 k €', 'Pierre-papier 20,0 % 60 k €']);
+    expect(rows()).toEqual(['Immobilier 80,0 % 240 k€', 'Pierre-papier 20,0 % 60 k€']);
 
     await groupBy("Par classe d'actifs");
-    expect(rows()).toEqual(['Immobilier 100,0 % 300 k €']);
+    expect(rows()).toEqual(['Immobilier 100,0 % 300 k€']);
   });
 
   // The note is the mark's own name, so it is read from the accessibility tree and
@@ -123,7 +123,7 @@ describe('AllocationCard', () => {
     );
     expect(screen.queryByRole('img', { name: /Actifs seuls/ })).toBeNull();
     expect(screen.queryByText(/Actifs seuls/)).toBeNull();
-    expect(rows()).toEqual(['Liquidités 100,0 % 12 k €']);
+    expect(rows()).toEqual(['Liquidités 100,0 % 12 k€']);
   });
 
   /**
@@ -160,7 +160,7 @@ describe('AllocationCard', () => {
    */
   it('leaves a red balance out of the apportionment', () => {
     render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
-    expect(rows()).toEqual(['Immobilier 100,0 % 240 k €', 'Liquidités -0,5 % -1,2 k €']);
+    expect(rows()).toEqual(['Immobilier 100,0 % 240 k€', 'Liquidités -0,5 % -1,2 k€']);
   });
 });
 
@@ -177,7 +177,7 @@ describe('AllocationCard', () => {
  * `TreeCell` hands over.
  */
 describe('the label written inside a block', () => {
-  const figures = '240 k € · 100 %';
+  const figures = '240 k€ · 100 %';
 
   it('writes the category first, then the amount and the share', () => {
     expect(cellLabel({ width: 200, height: 60 }, 'Immobilier', figures)).toEqual({

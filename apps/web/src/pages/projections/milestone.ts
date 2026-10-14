@@ -14,7 +14,7 @@ export interface Milestone {
 }
 
 /**
- * "4 600 €", "148 100 €", "1 M €", "1,5 M €" -- and "€4,600", "€1m" in English.
+ * "4 600 €", "148 100 €", "1 M€", "1,5 M€" -- and "€4,600", "€1m" in English.
  *
  * Exact below the million, because the rungs are not round numbers: read through a
  * `Math.round(v / 1000) k€` the fourth decile at 77 900 € prints "78 k€", which is not

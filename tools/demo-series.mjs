@@ -219,7 +219,7 @@ const changeAbs = Number(change.abs);
  * more than the five labels recharts asks for by default.
  *
  * Five and the sixth factor are not a taste: on the demonstration household they are what
- * reproduces the axis the application actually draws -- 180 k € to 420 k € in steps of
+ * reproduces the axis the application actually draws -- 180 k€ to 420 k€ in steps of
  * 60 k, which is the axis the application was photographed drawing before this panel
  * replaced the photograph.
  */

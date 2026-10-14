@@ -121,22 +121,22 @@
       {
         "color": "var(--brand)",
         "label": { "en": "Interest", "fr": "Intérêts" },
-        "value": { "en": "€56.8k", "fr": "56,8 k €" }
+        "value": { "en": "€56.8k", "fr": "56,8 k€" }
       },
       {
         "color": "var(--c-crypto)",
         "label": { "en": "Contributions", "fr": "Versements" },
-        "value": { "en": "€34k", "fr": "34 k €" }
+        "value": { "en": "€34k", "fr": "34 k€" }
       }
     ],
     "axis": {
       "domain": [0, 100000],
       "ticks": [
         { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
-        { "v": 25000, "label": { "en": "€25k", "fr": "25 k €" } },
-        { "v": 50000, "label": { "en": "€50k", "fr": "50 k €" } },
-        { "v": 75000, "label": { "en": "€75k", "fr": "75 k €" } },
-        { "v": 100000, "label": { "en": "€100k", "fr": "100 k €" } }
+        { "v": 25000, "label": { "en": "€25k", "fr": "25 k€" } },
+        { "v": 50000, "label": { "en": "€50k", "fr": "50 k€" } },
+        { "v": 75000, "label": { "en": "€75k", "fr": "75 k€" } },
+        { "v": 100000, "label": { "en": "€100k", "fr": "100 k€" } }
       ]
     },
     "x": [
@@ -224,10 +224,10 @@
       "domain": [0, 2000000],
       "ticks": [
         { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
-        { "v": 500000, "label": { "en": "€500k", "fr": "500 k €" } },
-        { "v": 1000000, "label": { "en": "€1m", "fr": "1 M €" } },
-        { "v": 1500000, "label": { "en": "€1.5m", "fr": "1,5 M €" } },
-        { "v": 2000000, "label": { "en": "€2m", "fr": "2 M €" } }
+        { "v": 500000, "label": { "en": "€500k", "fr": "500 k€" } },
+        { "v": 1000000, "label": { "en": "€1m", "fr": "1 M€" } },
+        { "v": 1500000, "label": { "en": "€1.5m", "fr": "1,5 M€" } },
+        { "v": 2000000, "label": { "en": "€2m", "fr": "2 M€" } }
       ]
     },
     "x": [
@@ -240,7 +240,7 @@
       { "v": 317400, "label": { "en": "€317,400", "fr": "317 400 €" } },
       { "v": 457900, "label": { "en": "€457,900", "fr": "457 900 €" } },
       { "v": 750400, "label": { "en": "€750,400", "fr": "750 400 €" } },
-      { "v": 1000000, "label": { "en": "€1m", "fr": "1 M €" } }
+      { "v": 1000000, "label": { "en": "€1m", "fr": "1 M€" } }
     ],
     "points": [
       [243896, 243896, 243896],
@@ -349,7 +349,7 @@
         "color": "var(--c-cash)",
         "value": 2648.91,
         "label": { "en": "Salary", "fr": "Salaire" },
-        "amount": { "en": "€2.6k", "fr": "2,6 k €" },
+        "amount": { "en": "€2.6k", "fr": "2,6 k€" },
         "exact": { "en": "€2,648.91", "fr": "2 648,91 €" }
       },
       {
@@ -373,7 +373,7 @@
         "color": "var(--c-other)",
         "value": 4040.91,
         "label": { "en": "Budget", "fr": "Budget" },
-        "amount": { "en": "€4k", "fr": "4 k €" },
+        "amount": { "en": "€4k", "fr": "4 k€" },
         "exact": { "en": "€4,040.91", "fr": "4 040,91 €" }
       },
       {
@@ -381,7 +381,7 @@
         "color": "var(--c-equities)",
         "value": 1234.88,
         "label": { "en": "Housing", "fr": "Logement" },
-        "amount": { "en": "€1.2k", "fr": "1,2 k €" },
+        "amount": { "en": "€1.2k", "fr": "1,2 k€" },
         "exact": { "en": "€1,234.88", "fr": "1 234,88 €" }
       },
       {
@@ -453,7 +453,7 @@
         "color": "var(--c-livret)",
         "value": 1312.54,
         "label": { "en": "Available", "fr": "Disponible" },
-        "amount": { "en": "€1.3k", "fr": "1,3 k €" },
+        "amount": { "en": "€1.3k", "fr": "1,3 k€" },
         "exact": { "en": "€1,312.54", "fr": "1 312,54 €" }
       }
     ],

@@ -34,8 +34,22 @@ describe('money', () => {
     expect(plain(formatPct(-3.2, { sign: true }))).toBe('-3,2 %');
   });
 
-  it('formats EUR compactly', () => {
-    expect(formatEur('1500000', { compact: true })).toContain('M');
+  // Asserted with the spaces in, not through `plain`: the spacing is the point. The SI
+  // prefix is bound to the symbol it sizes, and only the number is held off the block by
+  // a no-break space. `Intl` writes fr-FR `1\u00a0M\u00a0\u20ac`, which no French typography
+  // recommends, so these expectations used to document the wrong form.
+  it('binds the compact prefix to the euro sign in French', () => {
+    expect(formatEur('1500000', { compact: true })).toBe('1,5\u00a0M\u20ac');
+    expect(formatEur('462900', { compact: true })).toBe('462,9\u00a0k\u20ac');
+    expect(formatEur('1000000000', { compact: true })).toBe('1\u00a0Md\u20ac');
+    // No prefix below a thousand, and there the space before the sign is the right one.
+    expect(formatEur('999', { compact: true })).toBe('999\u00a0\u20ac');
+  });
+
+  it('leaves the English compact form alone', () => {
+    expect(formatEur('1500000', { compact: true, locale: 'en' })).toBe('\u20ac1.5m');
+    expect(formatEur('462900', { compact: true, locale: 'en' })).toBe('\u20ac462.9k');
+    expect(formatEur('999', { compact: true, locale: 'en' })).toBe('\u20ac999');
   });
 
   // Whole euros for an amount named inside a sentence, in either punctuation.

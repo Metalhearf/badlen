@@ -355,7 +355,7 @@ describe('the share of the way between two milestones', () => {
     expect((rules[0] as HTMLElement).style.background).toContain('to right');
     // And the same figure in words, with the rung it leads to named. The million is
     // `formatThreshold`'s compact form, which is `formatEur`'s and so the y-axis's.
-    expect(screen.getByText(/33 % du chemin vers 1 M €/)).toBeTruthy();
+    expect(screen.getByText(/33 % du chemin vers 1 M€/)).toBeTruthy();
   });
 
   it('reads the same position near zero and near a hundred', async () => {

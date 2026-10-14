@@ -463,7 +463,7 @@ describe('the monthly calendar on a screen too narrow for the grid', () => {
 
     // Eleven months of the year carry it; the twelfth has no value and stays empty.
     const year = screen.getByRole('list', { name: 'Performances mensuelles' }).querySelector('li')!;
-    expect(textNodes(year).filter((s) => s === '1,2 k €')).toHaveLength(11);
+    expect(textNodes(year).filter((s) => s === '1,2 k€')).toHaveLength(11);
   });
 
   /** Twelve months, named on screen: a column of figures whose axis is only audible. */
@@ -477,7 +477,7 @@ describe('the monthly calendar on a screen too narrow for the grid', () => {
     for (const month of ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'DÉC']) {
       expect(text).toContain(month);
     }
-    expect(text).toContain("Total de l'année 13,6 k €");
+    expect(text).toContain("Total de l'année 13,6 k€");
   });
 
   /** The two chips swap the scope, the unit and the method, and the list obeys them. */

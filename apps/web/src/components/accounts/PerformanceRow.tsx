@@ -208,7 +208,7 @@ function PerformanceBody({
   // The dashed overlay carrying the points taken while a source was down, the same
   // second key the wealth curve uses, so a hole left by an outage cannot read as a fall.
   const rows = useMemo(() => outageSplit(data.series, (p) => p.value), [data.series]);
-  // What the axis covers, so it can tell whether `1 k €` is still a distinct label at
+  // What the axis covers, so it can tell whether `1 k€` is still a distinct label at
   // this scale: see `eurAxis`. Read off the series and not off `rows`, which carries a
   // second key holding nulls.
   const span = useMemo<[number, number]>(() => {

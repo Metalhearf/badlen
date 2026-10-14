@@ -61,7 +61,7 @@ describe('formatEur', () => {
 
   it('compacts large amounts', () => {
     setLang('fr');
-    expect(plain(formatEur(462_900, { compact: true }))).toBe('462,9 k €');
+    expect(plain(formatEur(462_900, { compact: true }))).toBe('462,9 k€');
   });
 });
 

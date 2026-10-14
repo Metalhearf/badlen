@@ -186,6 +186,25 @@ function numberFormat(tag: string, options: Intl.NumberFormatOptions): Intl.Numb
 }
 
 /**
+ * The compact prefix and the currency symbol are one block: `1 M€`, never `1 M €`. The
+ * prefix is the SI one for a million, so it is bound to the symbol it sizes, and the
+ * no-break space belongs between the number and that block. `Intl` writes fr-FR with a
+ * space on either side of the `M`, which is the one spelling nothing recommends.
+ *
+ * Dropped off the formatter's own parts rather than off its string, so what disappears is
+ * that literal and never a separator that happens to look like it.
+ */
+function joinCompactUnit(parts: Intl.NumberFormatPart[]): string {
+  return parts
+    .filter((p, i) => {
+      const around = [parts[i - 1]?.type, parts[i + 1]?.type];
+      return p.type !== 'literal' || !(around.includes('compact') && around.includes('currency'));
+    })
+    .map((p) => p.value)
+    .join('');
+}
+
+/**
  * Shared EUR formatting, single source for the web and the API: one decimal in compact
  * notation and two otherwise, with the locale driving the separators and the side the
  * euro sign sits on.
@@ -199,13 +218,14 @@ export function formatEur(
 ): string {
   const fractionDigits = opts.decimals ?? (opts.compact ? 1 : 2);
   const n = withoutPhantomSign(value, fractionDigits);
-  return numberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
+  const formatter = numberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
     style: 'currency',
     currency: 'EUR',
     notation: opts.compact ? 'compact' : 'standard',
     minimumFractionDigits: opts.decimals ?? undefined,
     maximumFractionDigits: fractionDigits,
-  }).format(n);
+  });
+  return opts.compact ? joinCompactUnit(formatter.formatToParts(n)) : formatter.format(n);
 }
 
 /** A plain number with a fixed number of decimals, in the locale's punctuation. */
