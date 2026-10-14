@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 import { GHOST_DELAY_MS } from '../components/ghost/GhostPage';
 import { installLocalStorage } from '../test/localStorage';
+import { amountsOnScreen } from '../test/text';
 
 installLocalStorage();
 
@@ -16,6 +17,7 @@ beforeEach(() => {
 });
 
 const { Performance } = await import('./Performance');
+const { PrivacyProvider } = await import('../lib/privacy');
 const prefs = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
@@ -143,11 +145,13 @@ function renderPage() {
   // Inside a router, because the one branch this page owns outright, the empty state,
   // offers a way out and a `Link` with no router above it takes the whole render down.
   return render(
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <Performance />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <PrivacyProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <Performance />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </PrivacyProvider>,
   );
 }
 
@@ -676,5 +680,28 @@ describe('a book with nothing invested in it', () => {
 
     expect(await screen.findByText('Performance des investissements')).toBeTruthy();
     expect(screen.queryByText('Pas encore de performance à mesurer')).toBeNull();
+  });
+});
+
+/**
+ * "Valeur investie" sat between two tiles that mask theirs and drew its own euros in
+ * clear, which is the whole leak: the reader cannot tell the mode is half on.
+ */
+describe('Performance with the switch on', () => {
+  it('draws no amount anywhere on the page', async () => {
+    prefs.adoptServerPreferences({ amountsHidden: true });
+    get.mockResolvedValue(COVERED);
+    renderPage();
+    await screen.findByText('Performance des investissements');
+
+    expect(amountsOnScreen()).toEqual([]);
+  });
+
+  it('draws the invested value again with the switch off', async () => {
+    get.mockResolvedValue(COVERED);
+    renderPage();
+    await screen.findByText('Performance des investissements');
+
+    expect(tile('Valeur investie')).toContain('47 000,00 €');
   });
 });

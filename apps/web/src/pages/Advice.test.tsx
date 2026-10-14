@@ -3,12 +3,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
+import { amountsOnScreen } from '../test/text';
 
 installLocalStorage();
 
 const { get } = await import('../test/doubles/api');
 
 const { Advice } = await import('./Advice');
+const { PrivacyProvider } = await import('../lib/privacy');
+const { adoptServerPreferences, clearPreferences } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
 /**
@@ -37,11 +40,13 @@ function taxCard(deadline: string, over: Record<string, unknown> = {}) {
 
 function renderPage(client: QueryClient) {
   return render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <Advice />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <PrivacyProvider>
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <Advice />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </PrivacyProvider>,
   );
 }
 
@@ -70,6 +75,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   cleanup();
+  clearPreferences();
   get.mockReset();
 });
 
@@ -327,5 +333,49 @@ describe('Advice: opening what a card is about', () => {
     // Regularity counts twelve months of buying across everything the reader holds. A
     // link would have to land on an approximation of that, which is worse than none.
     expect(await href({ subject: null })).toBeNull();
+  });
+});
+
+/** A card whose figure and whose sentence both carry the same amount, the way the API writes them. */
+const FEES_CARD = {
+  score: 85,
+  recommendations: [
+    {
+      id: 'fees-1',
+      category: 'fees',
+      severity: 'warning',
+      title: 'Frais de gestion',
+      detail: 'Vous avez payé 338,75 € de frais cumulés, soit 0,4 % de votre portefeuille investi.',
+      metric: '338,75 €',
+      deadline: null,
+    },
+  ],
+};
+
+/**
+ * Both strings on a recommendation are written by the API and posted here as they are, so
+ * the switch has to apply where the text lands rather than upstream in the answer, which
+ * the page also reads for other things.
+ */
+describe('Advice with the switch on', () => {
+  it('draws no amount anywhere on the page', async () => {
+    adoptServerPreferences({ amountsHidden: true });
+    get.mockResolvedValue(FEES_CARD);
+    renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    await settle();
+
+    expect(amountsOnScreen()).toEqual([]);
+    // The sentence stays a sentence: only the figure in it goes.
+    expect(screen.getByText(/de frais cumulés/)).toBeTruthy();
+    // A percentage is not an amount, and the mode lets it through by construction.
+    expect(screen.getByText(/0,4 %/)).toBeTruthy();
+  });
+
+  it('draws both figures again with the switch off', async () => {
+    get.mockResolvedValue(FEES_CARD);
+    renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    await settle();
+
+    expect(amountsOnScreen()).toEqual(['338,75 €', '338,75 €']);
   });
 });

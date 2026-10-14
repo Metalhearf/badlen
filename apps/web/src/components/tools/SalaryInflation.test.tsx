@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../../test/localStorage';
 import { stubElementRect } from '../../test/rect';
+import { amountsOnScreen } from '../../test/text';
 
 installLocalStorage();
 
@@ -10,11 +11,14 @@ const i18n = (await import('../../i18n')).default;
 await i18n.changeLanguage('fr');
 const { PRICE_INDEX } = await import('./priceIndex');
 const { SalaryInflation } = await import('./SalaryInflation');
+const { PrivacyProvider } = await import('../../lib/privacy');
+const { adoptServerPreferences, clearPreferences } = await import('../../lib/preferences');
 
 stubElementRect(640, 256);
 
 afterEach(() => {
   cleanup();
+  clearPreferences();
   localStorage.clear();
 });
 
@@ -23,9 +27,11 @@ const flat = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' 
 /** The tool links to the calculator next door, so it needs a router around it. */
 const renderTool = () =>
   render(
-    <MemoryRouter>
-      <SalaryInflation />
-    </MemoryRouter>,
+    <PrivacyProvider>
+      <MemoryRouter>
+        <SalaryInflation />
+      </MemoryRouter>
+    </PrivacyProvider>,
   );
 
 /**
@@ -213,5 +219,20 @@ describe('SalaryInflation : la chronologie des salaires', () => {
   it('marks each typed salary on the axis the chart already carries', () => {
     renderTool();
     expect(document.querySelectorAll('.recharts-reference-dot').length).toBe(2);
+  });
+});
+
+/**
+ * The result column of this card is wrapped whole, so the switch was half on: the note
+ * between two typed salaries, which is derived prose and not a field, kept its euros.
+ */
+describe('SalaryInflation avec le masquage armé', () => {
+  it('masks the step between two salaries, and keeps what it is a step of', () => {
+    adoptServerPreferences({ amountsHidden: true });
+    renderTool();
+
+    expect(amountsOnScreen()).toEqual([]);
+    expect(flat(document.body.textContent)).toContain('3 ans et 9 mois plus tard');
+    expect(flat(document.body.textContent)).toContain('+10,0 %');
   });
 });

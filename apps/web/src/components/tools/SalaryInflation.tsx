@@ -311,7 +311,11 @@ export function SalaryInflation() {
                 const gap = gapNote(i);
                 return (
                   <div key={i} className="flex flex-col gap-1.5 py-2 first:pt-0 last:pb-0">
-                    {gap && <p className="text-xs text-ink-faint">{gap}</p>}
+                    {gap && (
+                      <p className="text-xs text-ink-faint">
+                        <MoneyText>{gap}</MoneyText>
+                      </p>
+                    )}
                     <div className="flex flex-wrap items-center gap-1.5">
                       <MonthField
                         label={t('salaryInflation.history.month', { rank: i + 1 })}

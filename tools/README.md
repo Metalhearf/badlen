@@ -4,7 +4,7 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Thirteen of the seventeen are in use, and those are the thirteen documented below.
+Fourteen of the eighteen are in use, and those are the fourteen documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
@@ -21,14 +21,15 @@ is why it raises the instance it reads rather than trusting whichever one is up,
 freezes one household out of the demonstration model so the front page can draw the product
 without re-reading it at every build, the sixth reads git rather than the product, and the
 seventh is the only one that brings a figure into the product from outside it. Then
-come the four sweeps —
+come the five sweeps —
 [`contrast`](#contrastmjs-every-page-on-all-twenty-four-palettes),
 [`a11y`](#a11ymjs--what-a-screen-reader-announces-and-what-the-tab-lands-on),
-[`touch`](#touchmjs--how-big-every-target-is-under-a-finger) and
-[`keyboard`](#keyboardmjs--every-page-walked-with-tab-and-nothing-else) — re-run at every
+[`touch`](#touchmjs--how-big-every-target-is-under-a-finger),
+[`keyboard`](#keyboardmjs--every-page-walked-with-tab-and-nothing-else) and
+[`privacy`](#privacymjs--every-page-with-the-amounts-switch-armed) — re-run at every
 visual change to prove that a fix broke nothing, and beside them
 [`docs-contrast`](#docs-contrastmjs--the-documentation-site-in-both-of-its-modes), which
-asks the first of those four questions of the other half of the domain: the documentation
+asks the first of those five questions of the other half of the domain: the documentation
 site, which has no session, no palette picker and two colour modes, and which no sweep
 above can reach. And last
 [`showcase.mjs`](#showcasemjs--the-products-own-screens-photographed), which measures
@@ -36,7 +37,7 @@ nothing and is the only one here that writes something the project ships: the im
 shows the world, retaken by a command rather than by hand so that no screen is ever shown
 as it was six months ago.
 
-The gate these eight sit beside, and what it does and does not cover, is in
+The gate they sit beside, and what it does and does not cover, is in
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md) under "Quality gate".
 
 ## The four kept for the record
@@ -1081,6 +1082,68 @@ which is the second measurement bug below.
   radio, or the first when none is, and the arrow keys move within the group. Listing them
   all as focusable turns a correctly built group into a "never reached by a tab" finding,
   which is what the sealed-backup radio of `/reglages/donnees` would be.
+
+## `privacy.mjs` — every page with the amounts switch armed
+
+Walks every route with the privacy switch on and reads back whatever is still drawn as a
+euro amount. The switch exists so the holder can show their screen without showing their
+money, and a screen is the only thing that can prove it: a unit test asserts one figure is
+masked and stays green on the day a tile is added beside it without the rule.
+
+It exists because that is what happened. Four screens were found leaking by eye on
+screenshots on 2026-09-20 — `/evolution`, `/performance`, `/conseils` and `/projections`,
+two of them with a correctly masked tile right beside the leak — and were still leaking
+twenty-four days later. In one pass this sweep confirmed a fifth that had been noted and
+never checked (`/outils/monte-carlo`, the line under the withdrawal slider) and found two
+nobody had named: the by-age column of `/projections`, and the note between two typed
+salaries on `/outils/salaire-et-inflation`, whose result column is masked whole.
+
+### Running it
+
+```sh
+docker run --rm --network host \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://localhost:5173 \
+  -e OUT_DIR=/tmp/privacy \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/privacy.mjs
+```
+
+Without Docker, `BASE=http://localhost:5173 pnpm privacy`. One page load per route, so the
+whole app takes a few minutes. `BASE`, `ROUTES`, `OUT_DIR`, `CHROMIUM_PATH`,
+`CONTENT_TIMEOUT`, `BADLEN_USER` and `BADLEN_PASSWORD` mean what they mean in the sweeps
+above. It has no variables of its own.
+
+**The switch is armed in storage, not clicked.** `badlen:pref:hideAmounts` is written by an
+init script before the first paint, which is where the preferences module seeds itself from
+synchronously; the server's answer then only overwrites the keys it actually holds, so a
+reader who never set this one keeps it. Clicking the toggle instead would work on a reader's
+own account and not on the demonstration one, which refuses every write to itself.
+
+### What counts as an amount
+
+`maskAmountsIn`, the shared function `MoneyText` itself calls, which derives the shape of an
+amount from the very formatter that wrote it. Nothing in the sweep describes one: a pattern
+written for French matches nothing in English, and the run would then report a clean app for
+ever in the other language.
+
+### Reading the report, which comes in two sections
+
+Not every euro on screen is the reader's. The calculators under `/outils` compute from
+figures the reader types into them, the course and the glossary quote published ceilings
+(the Livret A at 22 950 €), and the palette preview of `/reglages/apparence` draws an
+invented fortune. Masking those would empty the pages of their meaning and buy no privacy.
+
+What tells them apart is the page itself rather than a list in here that would stop
+following: a page already drawing the mask somewhere has taken the switch into account, so a
+figure it leaves in clear is the inconsistency an eye catches first. That is the first
+section, and it is the one to act on. The second holds the pages that mask nothing at all —
+read it rather than trust it, since a new page that forgot the rule entirely lands there too.
+
+Percentages are in neither section. The mode lets them through by construction, which is a
+product question nobody has settled, and the ratio beside a masked amount is often the whole
+point of the tile.
 
 ## `showcase.mjs` — the product's own screens, photographed
 

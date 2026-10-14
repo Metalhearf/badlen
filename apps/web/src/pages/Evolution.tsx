@@ -227,6 +227,7 @@ function SummaryRow({
       <StatTile
         card
         large
+        money
         label={t('evolution.summaryChange')}
         value={signedEurText(changeAbs)}
         valueClass={signedEurClass(changeAbs)}

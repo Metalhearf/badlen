@@ -4,6 +4,7 @@ import { Button, Card } from '../../components/ui';
 import { InfoDot } from '../../components/HoverCard';
 import { formatNumber } from '../../lib/format';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
+import { MoneyText } from '../../lib/privacy';
 import { formatThreshold, useMilestoneCaption, type Milestone } from './milestone';
 import { legShare, MilestoneLadder, MilestoneStrip } from './MilestoneRail';
 import { OwnMilestone } from './OwnMilestone';
@@ -151,9 +152,13 @@ export function MilestonesCard({
           ref={ownTriggerRef}
           onClick={() => setOwnOpen((it) => !it)}
         >
-          {ownMilestone === ''
-            ? t('projections.own.add')
-            : t('projections.own.edit', { amount: formatThreshold(Number(ownMilestone)) })}
+          {ownMilestone === '' ? (
+            t('projections.own.add')
+          ) : (
+            <MoneyText>
+              {t('projections.own.edit', { amount: formatThreshold(Number(ownMilestone)) })}
+            </MoneyText>
+          )}
         </Button>
       </div>
 
@@ -178,18 +183,20 @@ export function MilestonesCard({
           the one figure the colour below cannot spell out on its own. */}
       {(standing !== undefined || legDone !== null || allPassed) && (
         <p className="mb-4 text-sm text-ink-soft">
-          {standing !== undefined &&
-            (standing === 50
-              ? t('projections.scale.standingHalf')
-              : t('projections.scale.standing', { share: formatNumber(standing) }))}{' '}
-          {nextRung && legDone !== null
-            ? t('projections.leg.toNext', {
-                pct: formatNumber(legDone * 100),
-                amount: formatThreshold(nextRung.threshold),
-              })
-            : allPassed
-              ? t('projections.leg.allPassed')
-              : null}
+          <MoneyText>
+            {standing !== undefined &&
+              (standing === 50
+                ? t('projections.scale.standingHalf')
+                : t('projections.scale.standing', { share: formatNumber(standing) }))}{' '}
+            {nextRung && legDone !== null
+              ? t('projections.leg.toNext', {
+                  pct: formatNumber(legDone * 100),
+                  amount: formatThreshold(nextRung.threshold),
+                })
+              : allPassed
+                ? t('projections.leg.allPassed')
+                : null}
+          </MoneyText>
         </p>
       )}
 

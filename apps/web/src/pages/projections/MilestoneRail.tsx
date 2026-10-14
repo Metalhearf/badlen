@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Money } from '../../lib/privacy';
 import {
   beyondHorizon,
   formatMonth,
@@ -181,7 +182,7 @@ export function MilestoneLadder({
                 <span
                   className={`whitespace-nowrap font-display tracking-tight tnum ${isNext ? 'text-base text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
                 >
-                  {formatThreshold(m.threshold)}
+                  <Money>{formatThreshold(m.threshold)}</Money>
                 </span>
                 <span className={`block text-xs ${m.custom ? 'text-brand' : 'text-ink-faint'}`}>
                   {caption(m)}
@@ -253,7 +254,7 @@ export function MilestoneStrip({ milestones, nextIdx, railShare, caption }: Rail
                 <span
                   className={`absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap font-display tracking-tight tnum ${isNext ? 'text-base text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
                 >
-                  {formatThreshold(m.threshold)}
+                  <Money>{formatThreshold(m.threshold)}</Money>
                 </span>
                 <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs">
                   <RungDate milestone={m} isNext={isNext} />

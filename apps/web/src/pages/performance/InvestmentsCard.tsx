@@ -116,6 +116,7 @@ function InvestmentsFigures({ perf }: { perf: PerformanceData }) {
         />
         <StatTile
           label={t('perf.investedValue.label')}
+          money
           value={formatEur(s.investedValue ?? 0)}
           info={t('perf.investedValue.info')}
         />

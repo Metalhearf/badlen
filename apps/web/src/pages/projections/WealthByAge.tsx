@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { InfoDot } from '../../components/HoverCard';
 import { formatEur } from '../../lib/format';
+import { Money } from '../../lib/privacy';
 
 /**
  * Median household wealth by the age of the household's reference person, from the same
@@ -65,7 +66,7 @@ export function WealthByAge() {
           <div key={band.key} className="flex items-baseline justify-between gap-3">
             <dt className="text-ink-soft">{t(`projections.byAge.${band.key}`)}</dt>
             <dd className="whitespace-nowrap tnum text-ink">
-              {formatEur(band.gross, { decimals: 0 })}
+              <Money>{formatEur(band.gross, { decimals: 0 })}</Money>
             </dd>
           </div>
         ))}

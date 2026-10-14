@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
+import { amountsOnScreen } from '../test/text';
 
 installLocalStorage();
 
@@ -14,6 +15,7 @@ beforeEach(() => {
 });
 
 const { Projections } = await import('./Projections');
+const { PrivacyProvider } = await import('../lib/privacy');
 const { legShare } = await import('./projections/MilestoneRail');
 const { projectionCurve } = await import('./projections/ForwardCurveCard');
 const { adoptServerPreferences, clearPreferences } = await import('../lib/preferences');
@@ -78,11 +80,13 @@ function renderPage() {
   // The empty state offers a way out, so the page has a link in it on a book with
   // nothing to project: without a router that branch cannot render at all.
   return render(
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <Projections />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <PrivacyProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <Projections />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </PrivacyProvider>,
   );
 }
 
@@ -714,5 +718,35 @@ describe('Projections: a rung nothing reaches in a lifetime', () => {
     await settle();
 
     expect(screen.getAllByText('janv. 2031').length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * This page writes its euros through `formatThreshold` rather than through a tile, and it
+ * writes them in five places: the rungs of the ladder standing up and lying down, the
+ * dashed lines over the curve, the sentence that says how far the next rung is, the button
+ * carrying the reader's own rung, and the by-age column beside them. The switch reached
+ * none of the five.
+ */
+describe('Projections with the switch on', () => {
+  it('draws no amount anywhere on the page', async () => {
+    adoptServerPreferences({ amountsHidden: true, customMilestone: '250000' });
+    answer(payload(LADDER), SPENT);
+    renderPage();
+    await settle();
+
+    expect(amountsOnScreen()).toEqual([]);
+    // The ladder keeps what gives it its meaning: where the reader stands on it.
+    expect(screen.getAllByText(/devant 10 % des ménages/).length).toBeGreaterThan(0);
+  });
+
+  it('draws the rungs again with the switch off', async () => {
+    adoptServerPreferences({ customMilestone: '250000' });
+    answer(payload(LADDER), SPENT);
+    renderPage();
+    await settle();
+
+    expect(amountsOnScreen().length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^4\s?600\s?€$/).length).toBeGreaterThan(0);
   });
 });

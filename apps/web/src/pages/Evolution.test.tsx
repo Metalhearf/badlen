@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
+import { amountsOnScreen } from '../test/text';
 
 installLocalStorage();
 
@@ -15,6 +16,8 @@ const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false } }));
 
 const { Evolution } = await import('./Evolution');
+const { PrivacyProvider } = await import('../lib/privacy');
+const { adoptServerPreferences, clearPreferences } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
 stubElementRect(640, 288);
@@ -110,11 +113,13 @@ function renderPage() {
   // Inside a router: the empty state offers a way out, and a `Link` with no router above
   // it takes the whole render down.
   return render(
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <Evolution />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <PrivacyProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <Evolution />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </PrivacyProvider>,
   );
 }
 
@@ -130,6 +135,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   cleanup();
+  clearPreferences();
   vi.clearAllMocks();
 });
 
@@ -362,5 +368,31 @@ describe('a history of one point', () => {
     });
     expect(await screen.findByText('Évolution du portefeuille')).toBeTruthy();
     expect(screen.queryByText("Pas encore d'historique")).toBeNull();
+  });
+});
+
+/**
+ * The three tiles over the curve are the wealth screen's own figures, and the switch that
+ * hides them there has to hide them here. "Variation depuis le début" drew its euros in
+ * clear between a masked net worth and a percentage, which is the shape of leak anyone
+ * reading the screenshot spots first.
+ */
+describe('Evolution with the switch on', () => {
+  it('draws no amount anywhere on the page', async () => {
+    adoptServerPreferences({ amountsHidden: true });
+    serve(payload(null));
+    renderPage();
+    await screen.findByText('Évolution du portefeuille');
+
+    expect(amountsOnScreen()).toEqual([]);
+  });
+
+  it('draws the change again with the switch off', async () => {
+    // Without this the case above would pass on a page drawing no figure at all.
+    serve(payload(null));
+    renderPage();
+    await screen.findByText('Évolution du portefeuille');
+
+    expect(screen.getByText('+100,00 €')).toBeTruthy();
   });
 });

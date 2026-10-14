@@ -151,7 +151,7 @@ export function ForwardCurveCard({
               stroke="var(--line-strong)"
               strokeDasharray="3 3"
               label={{
-                value: formatThreshold(m.threshold),
+                value: pf.amount(formatThreshold(m.threshold)),
                 position: 'insideTopRight',
                 fill: 'var(--ink-faint)',
                 fontSize: 10,

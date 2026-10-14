@@ -84,6 +84,8 @@ of them is part of `pnpm test`, and each has a script at the root:
   a tablet, against the 44 px floor;
 - `pnpm keyboard` walks each route with real `Tab` presses and reports the stops with no visible
   focus, the ones drawn where nobody can see them, and the walks that cannot get out;
+- `pnpm privacy` walks every page with the amounts switch armed and reports what is still drawn
+  as a euro amount, which is the only proof the switch keeps its promise;
 - `pnpm dialogs` is the only one that opens anything: it presses controls until an overlay appears
   and asks whether focus goes in, stays in, can leave by a key, and comes back;
 - `pnpm password-screens` photographs the three screens where a password is chosen,

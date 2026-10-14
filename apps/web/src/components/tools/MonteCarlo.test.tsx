@@ -6,6 +6,7 @@ import { installLocalStorage } from '../../test/localStorage';
 import toolsFr from '../../i18n/locales/fr/tools.json';
 import toolsEn from '../../i18n/locales/en/tools.json';
 import { stubElementRect } from '../../test/rect';
+import { amountsOnScreen } from '../../test/text';
 
 installLocalStorage();
 
@@ -14,6 +15,8 @@ const { get } = await import('../../test/doubles/api');
 const i18n = (await import('../../i18n')).default;
 await i18n.changeLanguage('fr');
 const { MonteCarlo } = await import('./MonteCarlo');
+const { PrivacyProvider } = await import('../../lib/privacy');
+const { adoptServerPreferences, clearPreferences } = await import('../../lib/preferences');
 
 stubElementRect(640, 208);
 
@@ -21,11 +24,13 @@ function renderPage(net: string) {
   get.mockResolvedValue({ netWorth: { net } });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <MonteCarlo />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <PrivacyProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <MonteCarlo />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </PrivacyProvider>,
   );
 }
 
@@ -104,6 +109,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   cleanup();
+  clearPreferences();
   vi.clearAllMocks();
 });
 
@@ -221,5 +227,29 @@ describe('MonteCarlo', () => {
     renderPage('220000.00');
     await drawn("Quand ne pas s'y fier");
     for (const limit of fr) expect(screen.getByText(limit.title)).toBeTruthy();
+  });
+});
+
+/**
+ * The only calculator reading the reader's own book: its capital is the net worth, so the
+ * line under the withdrawal slider says what that rate takes out per year. It was the one
+ * figure of this page the switch did not reach.
+ */
+describe('MonteCarlo with the switch on', () => {
+  it('draws no amount anywhere on the page', async () => {
+    adoptServerPreferences({ amountsHidden: true });
+    renderPage('220000.00');
+    await drawn('Le faisceau des trajectoires');
+    await settle();
+
+    expect(amountsOnScreen()).toEqual([]);
+  });
+
+  it('draws the yearly withdrawal again with the switch off', async () => {
+    renderPage('220000.00');
+    await drawn('Le faisceau des trajectoires');
+    await settle();
+
+    expect(amountsOnScreen().length).toBeGreaterThan(0);
   });
 });

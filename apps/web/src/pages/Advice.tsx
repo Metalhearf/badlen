@@ -11,6 +11,7 @@ import { useUiLocale } from '../lib/useUiLocale';
 import { daysUntil, delayIn } from '../lib/date';
 import { accountPath, accountTabPath, categoryTabPath } from '../lib/wealthScreen';
 import { categoryLabel } from '../lib/assetClasses';
+import { MoneyText } from '../lib/privacy';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
 
@@ -379,12 +380,16 @@ export function Advice() {
                           </div>
                           {r.metric && (
                             <span className="flex flex-wrap items-baseline justify-end gap-x-2 tabular-nums text-sm font-medium">
-                              <span style={{ color: sev.color }}>{r.metric}</span>
+                              <span style={{ color: sev.color }}>
+                                <MoneyText>{r.metric}</MoneyText>
+                              </span>
                               {r.deadline && <Delay day={r.deadline} now={now} />}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-sm text-ink-soft">{r.detail}</p>
+                        <p className="mt-1 text-sm text-ink-soft">
+                          <MoneyText>{r.detail}</MoneyText>
+                        </p>
                         {r.subject && <OpenSubject subject={r.subject} category={r.category} />}
                       </div>
                     </div>

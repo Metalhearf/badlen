@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
+import { amountsOnScreen } from '../test/text';
 
 /**
  * What the reader sees on a hover with the privacy switch on.
@@ -135,12 +136,6 @@ async function settle(ticks = 4) {
       await new Promise((r) => setTimeout(r, 0));
     });
   }
-}
-
-/** Anything shaped like an amount `formatEur` could have written, mask excluded. */
-function amountsOnScreen(): string[] {
-  const text = (document.body.textContent ?? '').replaceAll(maskedEur(), '');
-  return text.match(/\d[\d\u00a0\u202f\s.,]*\s?€/g) ?? [];
 }
 
 beforeAll(async () => {
