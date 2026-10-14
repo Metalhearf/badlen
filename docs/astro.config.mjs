@@ -7,6 +7,7 @@ import sitemap from '@astrojs/sitemap';
 import { umamiAttrs } from './src/umami';
 import { errorPages } from './src/errorPages';
 import { llmsTxt } from './src/llmsTxt';
+import { shareCards } from './src/share';
 
 import tailwindcss from '@tailwindcss/vite';
 
@@ -498,6 +499,8 @@ export default defineConfig({
     // After the sitemap, which is what it is written from: `src/llmsTxt.ts` says why that
     // one file and not a list of its own.
     llmsTxt(),
+    // The link preview, drawn into the output the tags already point at.
+    shareCards(),
   ],
 
   // Tailwind, as `astro add tailwind` wires it: version 4 is a Vite plugin and no longer

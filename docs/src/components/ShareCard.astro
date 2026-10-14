@@ -20,7 +20,7 @@ interface Props {
   lang: ScreenLang;
 }
 
-const card = await shareCard(Astro.props.lang);
+const card = shareCard(Astro.props.lang);
 const href = new URL(card.src, Astro.site);
 ---
 
