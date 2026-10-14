@@ -127,6 +127,28 @@ export function installMeasure() {
       )
       .join('');
 
+  /** Every colour space a stop can be written in, not just `rgb`: see `parse`. */
+  const STOP = /(?:rgba?|hsla?|oklab|oklch|lab|lch|hwb|color)\([^)]*\)|#[0-9a-f]{3,8}\b/gi;
+
+  const PSEUDOS = ['::before', '::after'];
+
+  /**
+   * True when a pseudo-element is a layer painted behind its host and covering it: a
+   * negative z-index, and `inset` at zero or below on all four sides.
+   *
+   * Both conditions are what the style alone can answer. A positioned pseudo-element at
+   * `z-index: auto` paints OVER the text of its host, so compositing it into the ground
+   * would read a cover as a backdrop; and one placed by its own size (a dot, a caret, a
+   * 2 px rule) covers a corner of its host, with nothing in the style saying whether a
+   * given letter sits over it. shortcut: a partial layer behind text is measured against
+   * the surface under it, as a background image's own stops already are. Lift it the day
+   * one of them is a ground a reader actually reads a word against.
+   */
+  const behindItsHost = (s) =>
+    (s.position === 'absolute' || s.position === 'fixed') &&
+    Number(s.zIndex) < 0 &&
+    ['top', 'right', 'bottom', 'left'].every((side) => parseFloat(s[side]) <= 0);
+
   /**
    * The colour actually painted behind `el`, plus the colours a background image can put
    * there instead.
@@ -151,6 +173,11 @@ export function installMeasure() {
    * separately and reported as a risk rather than as a finding. A half-pixel dot is not what
    * a reader reads a letter against; a hero gradient covering a card is, and that is the case
    * this keeps visible.
+   *
+   * A pseudo-element is nobody's parent, so the chain is also asked for the layers each of
+   * its links paints with `::before` and `::after`. The page's own wash is three of them
+   * and is the ground every letter the cards do not cover is read against; walking only
+   * `parentElement` went through it and kept answering `--paper`.
    */
   const backdrop = (el) => {
     const chain = [];
@@ -161,20 +188,34 @@ export function installMeasure() {
     const alternatives = [];
     let imaged = null;
     let opacity = 1;
+    const paint = (s, fade) => {
+      const bg = parse(s.backgroundColor);
+      if (bg && bg.a > 0) {
+        // An opaque layer hides the images below it, so their stops are not colours any
+        // letter above is read against: the paper texture under a card is under the card.
+        if (bg.a * fade > 0.995) {
+          alternatives.length = 0;
+          imaged = null;
+        }
+        colour = over({ ...bg, a: bg.a * fade }, colour);
+      }
+      if (!s.backgroundImage || s.backgroundImage === 'none') return;
+      imaged = s.backgroundImage.slice(0, 60);
+      for (const stop of s.backgroundImage.matchAll(STOP)) {
+        const c = parse(stop[0]);
+        if (c && c.a > 0.05) alternatives.push(over({ ...c, a: c.a * fade }, colour));
+      }
+    };
     for (const p of chain) {
       const s = getComputedStyle(p);
       const own = Number(s.opacity);
       if (!Number.isNaN(own) && own < 1) opacity *= own;
-      const bg = parse(s.backgroundColor);
-      if (bg && bg.a > 0) colour = over({ ...bg, a: bg.a * opacity }, colour);
-      if (s.backgroundImage && s.backgroundImage !== 'none') {
-        imaged = s.backgroundImage.slice(0, 60);
-        // Every colour space a stop can be written in, not just `rgb`: see `parse`.
-        const STOP = /(?:rgba?|hsla?|oklab|oklch|lab|lch|hwb|color)\([^)]*\)|#[0-9a-f]{3,8}\b/gi;
-        for (const stop of s.backgroundImage.matchAll(STOP)) {
-          const c = parse(stop[0]);
-          if (c && c.a > 0.05) alternatives.push(over({ ...c, a: c.a * opacity }, colour));
-        }
+      paint(s, opacity);
+      for (const pseudo of PSEUDOS) {
+        const ps = getComputedStyle(p, pseudo);
+        if (ps.content === 'none' || !behindItsHost(ps)) continue;
+        const fade = Number(ps.opacity);
+        paint(ps, opacity * (Number.isNaN(fade) ? 1 : fade));
       }
     }
     return { colour, imaged, opacity, alternatives };
@@ -485,4 +526,34 @@ export function installMeasure() {
       .slice(0, 120);
 
   return true;
+}
+
+/**
+ * A ground painted by nothing but an ancestor's pseudo-element, and the ink that fails on
+ * it: `#555` is 7.45:1 on the white a walk of `parentElement` composites, and 2.53:1 on the
+ * black the page really paints.
+ *
+ * Both sweeps run this before they measure anything, because this is the one failure that
+ * does not look like one: a measure blind to those layers reports a clean page rather than
+ * an error, which is what it did on the twenty-four palettes the day the room landed.
+ */
+const HIDDEN_GROUND =
+  '<style>html{background:#fff}' +
+  "body::before{content:'';position:fixed;inset:0;z-index:-1;background:#111}" +
+  'p{color:#555;font-size:16px}</style><p>ink over a layer no ancestor carries</p>';
+
+export async function assertReadsPseudoGrounds(page) {
+  await page.setContent(HIDDEN_GROUND);
+  await page.evaluate(installMeasure);
+  const findings = await page.evaluate(() => {
+    window.__contrast.collect();
+    return window.__contrast.measure().findings;
+  });
+  if (findings.length !== 1) {
+    throw new Error(
+      `self-check: the measure read ${findings.length} finding(s) on a fixture built to ` +
+        `have exactly one, a ground painted only by an ancestor's pseudo-element. Every ` +
+        `colour this run would report is measured against a surface that is not there.`,
+    );
+  }
 }

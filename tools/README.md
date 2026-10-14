@@ -592,9 +592,10 @@ have the same answer.
 It measures one page of each shape rather than all 110: a documentation site is the same
 six layouts a hundred times over, and measuring every page would be the same finding a
 hundred times. The default list is a home, a page that is mostly code, a page of tables, a
-page of asides, a page of numbered steps, the same shape in French, and the address a
-reader mistypes. Then it presses the search control and measures what opens, which is the
-one thing on the site that is not in the document until somebody asks for it.
+page of asides, a page of numbered steps, the same shape in French, the address a reader
+mistypes, and the front page, which is the only one of them dressed by `verre.css` and the
+only one carrying the room. Then it presses the search control and measures what opens,
+which is the one thing on the site that is not in the document until somebody asks for it.
 
 ### Running it
 

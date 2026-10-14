@@ -97,7 +97,7 @@ import { eachOverlay, openRouteForOverlays } from './lib/badlen-overlays.mjs';
 // its own because `tools/docs-contrast.mjs` measures the documentation site with the same
 // arithmetic and the same compositing, and a second copy of it would be a second answer
 // to the question both sweeps exist to answer.
-import { installMeasure } from './lib/contrast-measure.mjs';
+import { assertReadsPseudoGrounds, installMeasure } from './lib/contrast-measure.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -434,6 +434,10 @@ const results = [];
 let stopped = null;
 
 try {
+  const probe = await browser.newPage();
+  await assertReadsPseudoGrounds(probe);
+  await probe.close();
+
   // The signed-out run has no session to make, and making one would be the bug: a
   // signed-in browser is sent away from /connexion by the page itself.
   const session = SIGNED_OUT ? undefined : await signInOnce(browser, BASE);

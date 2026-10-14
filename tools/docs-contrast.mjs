@@ -46,7 +46,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from './lib/badlen-page.mjs';
-import { installMeasure } from './lib/contrast-measure.mjs';
+import { assertReadsPseudoGrounds, installMeasure } from './lib/contrast-measure.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -90,6 +90,10 @@ const PREFERS = process.env.PREFERS === 'light' ? 'light' : 'dark';
 const PAGES = process.env.ROUTES
   ? process.env.ROUTES.split(',').map((p) => p.trim())
   : [
+      // The front page, which is the one page of this half dressed by `verre.css` rather
+      // than by Starlight: its own type, its own card, and the room. Measured by no
+      // default run until 2026-10-14, which is how the room reached it unmeasured.
+      '/',
       // The page the documentation opens on: prose, a card grid and the two pickers in
       // the header.
       '/docs/introduction/',
@@ -139,6 +143,7 @@ const context = await browser.newContext({
   deviceScaleFactor: 1,
 });
 const page = await context.newPage();
+await assertReadsPseudoGrounds(page);
 
 /**
  * Puts the document in one mode and waits for the paint that follows.
