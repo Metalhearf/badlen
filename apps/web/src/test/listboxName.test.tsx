@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Select } from '../components/ui';
-import { sources as appSources } from './sources';
 
 /**
  * A list that opens has to say what it is a list of.
@@ -15,8 +14,13 @@ import { sources as appSources } from './sources';
  * Only the overlay run of `tools/a11y.mjs` sees it, because a closed list is in no
  * accessibility tree, and it reports *one* finding however many there are: nameless panels
  * all share the same signature, so the sweep opens the first and counts the rest as
- * repeats. The count of the defect is therefore a fact about the sources, which is the
- * half of this file that reads them.
+ * repeats.
+ *
+ * What is asked here is the name the renderer really computes, by the algorithm a reader
+ * uses. That every list in the app asks for a name is `badlen/listbox-name` in
+ * tools/eslint-rules: this file looked for `role="listbox"` in the sources, and writing the
+ * role `role={'listbox'}` left the multi-select nameless with the whole browser suite
+ * green.
  */
 describe('the list a Select opens', () => {
   const OPTIONS = [
@@ -37,22 +41,5 @@ describe('the list a Select opens', () => {
     render(<Select value="all" onChange={() => {}} options={OPTIONS} ariaLabel="Catégorie" />);
     fireEvent.click(screen.getByRole('button', { name: 'Catégorie' }));
     expect(screen.getByRole('listbox', { name: 'Catégorie' })).toBeTruthy();
-  });
-
-  it('leaves no list in the sources that can open without a name', () => {
-    const nameless: string[] = [];
-    for (const { file, text } of appSources(['.tsx'])) {
-      // Comments out first, both kinds. A sentence inside the tag explaining why the
-      // name is there is allowed to hold a `>`, and one of them does, which would read as
-      // the tag closing halfway through the paragraph; and the docblock of `Select`
-      // quotes `role="listbox"` while explaining it, which would read as a second list.
-      const source = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-      for (const m of source.matchAll(/role="listbox"/g)) {
-        const tag = source.slice(m.index, source.indexOf('>', m.index));
-        if (/aria-label(?:ledby)?=/.test(tag)) continue;
-        nameless.push(file);
-      }
-    }
-    expect(nameless).toEqual([]);
   });
 });
