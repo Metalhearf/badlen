@@ -18,10 +18,16 @@ import { readSource, sources as appSources } from './sources';
  * sentence about the screen that is not true. The ones that were only decoration are
  * gone, and the two that a reader depends on are drawn the way the rest of this block
  * already draws its own: by a rule that is not a utility.
+ *
+ * What is held here is the stylesheet: that the unlayered rule is still there and still
+ * unlayered, and that no stylesheet asks for one of these either. The class lists of the
+ * app are `badlen/border-colour` in tools/eslint-rules. They were swept for here, line by
+ * line, with a line opening on a comment skipped: a sentence at the end of a line of code
+ * saying a chip must never ask for `border-positive` turned this file red for naming it.
  */
 describe('a border colour a source asks for', () => {
   const css = readSource('index.css');
-  const sources = appSources(['.ts', '.tsx', '.css']);
+  const sources = appSources(['.css']);
 
   it('is overruled by an unlayered rule, which is why none of them lands', () => {
     const star = css.indexOf('* {\n  border-color: var(--line);\n}');
@@ -40,14 +46,17 @@ describe('a border colour a source asks for', () => {
     'g',
   );
 
-  it('is never a colour other than the one the rule paints', () => {
+  it('is asked for by no stylesheet either, where @apply would be as dead', () => {
     const offenders: string[] = [];
     for (const { file, text } of sources) {
-      for (const [i, line] of text.split('\n').entries()) {
-        if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue;
+      // Comments out first: the block above line 805 of index.css explains why
+      // `border-line-strong` never lands, and naming it is not asking for it.
+      const code = text.replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const [i, line] of code.split('\n').entries())
         for (const m of line.matchAll(ASKED)) offenders.push(`${file}:${i + 1} ${m[0]}`);
-      }
     }
     expect(offenders).toEqual([]);
+    // The stylesheets really were read, or the loop above proves nothing.
+    expect(sources.map((s) => s.file)).toContain('index.css');
   });
 });
