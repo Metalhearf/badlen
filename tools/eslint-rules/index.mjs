@@ -8,6 +8,7 @@ import { focusRing } from './focus-ring.mjs';
 import { listboxName } from './listbox-name.mjs';
 import { measure } from './measure.mjs';
 import { takeThePoint } from './take-the-point.mjs';
+import { tooltipCard } from './tooltip-card.mjs';
 import { touchFloor } from './touch-floor.mjs';
 
 /**
@@ -32,6 +33,7 @@ export default {
     'listbox-name': listboxName,
     measure,
     'take-the-point': takeThePoint,
+    'tooltip-card': tooltipCard,
     'touch-floor': touchFloor,
   },
 };
