@@ -8,34 +8,32 @@ sidebar:
 import { Aside, Steps } from '@astrojs/starlight/components';
 
 <Steps>
+  1. Get the sources and copy the environment file.
 
-1. Get the sources and copy the environment file.
+     ```bash
+     git clone https://github.com/Metalhearf/badlen.git
+     cd badlen
+     cp .env.example .env
+     ```
 
-   ```bash
-   git clone https://github.com/Metalhearf/badlen.git
-   cd badlen
-   cp .env.example .env
-   ```
+  2. Fill in the three secrets, as [Configuration](/docs/install/configuration/) spells out. The
+     stack will not come up before they are set.
 
-2. Fill in the three secrets, as [Configuration](/docs/install/configuration/) spells out. The
-   stack will not come up before they are set.
+     ```bash
+     $EDITOR .env
+     ```
 
-   ```bash
-   $EDITOR .env
-   ```
+  3. Build the image and start both containers.
 
-3. Build the image and start both containers.
+     ```bash
+     docker compose up -d --build
+     ```
 
-   ```bash
-   docker compose up -d --build
-   ```
+     The first build takes minutes. The application then applies its pending migrations
+     itself and starts serving; nothing has to be run against the database by hand.
 
-   The first build takes minutes. The application then applies its pending migrations
-   itself and starts serving; nothing has to be run against the database by hand.
-
-4. Open **`http://localhost:8080`**, or whatever `WEB_PORT` you chose. The first screen
-   is the login page, and [First start](/docs/install/first-start/) is what happens there.
-
+  4. Open **`http://localhost:8080`**, or whatever `WEB_PORT` you chose. The first screen
+     is the login page, and [First start](/docs/install/first-start/) is what happens there.
 </Steps>
 
 ## Checking it came up

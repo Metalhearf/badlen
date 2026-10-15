@@ -19,20 +19,18 @@ s'écrivent en **anglais** ; l'interface est livrée en français et en anglais
 Il vous faut Node 22.12 ou plus récent, pnpm 12.5.1, et Docker pour le PostgreSQL local.
 
 <Steps>
+  1. `pnpm install`, puis `docker compose -f docker-compose.dev.yml up -d` pour la base de
+     données. Cette pile tourne sous son propre projet compose, si bien qu'elle se tient à
+     côté d'une instance auto-hébergée.
 
-1. `pnpm install`, puis `docker compose -f docker-compose.dev.yml up -d` pour la base de
-   données. Cette pile tourne sous son propre projet compose, si bien qu'elle se tient à
-   côté d'une instance auto-hébergée.
+  2. Copiez `apps/api/.env.example` vers `apps/api/.env` et renseignez ses secrets, sinon
+     l'étape suivante s'arrête sur une URL de base de données vide.
 
-2. Copiez `apps/api/.env.example` vers `apps/api/.env` et renseignez ses secrets, sinon
-   l'étape suivante s'arrête sur une URL de base de données vide.
+  3. `pnpm --filter @badlen/shared build`, **avant** que quoi que ce soit d'autre ne passe
+     le typage : l'API lit ce paquet à travers sa sortie compilée.
 
-3. `pnpm --filter @badlen/shared build`, **avant** que quoi que ce soit d'autre ne passe
-   le typage : l'API lit ce paquet à travers sa sortie compilée.
-
-4. `pnpm --filter @badlen/api exec prisma migrate dev` pour le schéma, puis `pnpm dev`,
-   qui sert l'API sur `:3001` et l'application web sur `:5173`.
-
+  4. `pnpm --filter @badlen/api exec prisma migrate dev` pour le schéma, puis `pnpm dev`,
+     qui sert l'API sur `:3001` et l'application web sur `:5173`.
 </Steps>
 
 L'espace de travail compte cinq paquets : `apps/api` (NestJS, Prisma), `apps/web`
@@ -45,7 +43,7 @@ Markdown de `docs/src/content/docs/`, imbriqués un niveau plus bas que ce chemi
 laisse croire : la documentation est dans `docs/src/content/docs/docs/`, sa version
 française dans `docs/src/content/docs/fr/docs/`, et `pnpm --filter @badlen/docs dev` sert
 l'ensemble. L'anglais fait foi et le français le suit ; `pnpm translations` dit quelles
-pages ont pris du retard. Le guide porte le reste, sous _The documentation site_.
+pages ont pris du retard. Le guide porte le reste, sous *The documentation site*.
 
 ## Les contrôles
 
@@ -76,8 +74,8 @@ vérifie qu'aucune ne l'a fait. Rejouez-les comme le fait la CI, sur un port à 
 Un changement de schéma livre sa migration générée sous `apps/api/prisma/migrations`, une
 nouvelle chaîne visible par l'utilisateur existe à la fois dans `locales/fr` et
 `locales/en` avec les mêmes clés, et aucun chiffre réel, numéro de compte ou secret ne va
-dans le diff. Les sujets de commit sont concis et à l'impératif, comme dans _Add cost
-basis to positions view_. Gardez la prose en anglais, gardez-en les tirets dehors, et
+dans le diff. Les sujets de commit sont concis et à l'impératif, comme dans *Add cost
+basis to positions view*. Gardez la prose en anglais, gardez-en les tirets dehors, et
 n'ajoutez aucune ligne de co-auteur.
 
 Les contributions sont sous licence

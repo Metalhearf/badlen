@@ -28,14 +28,14 @@ says so.
 
 Six filters narrow it:
 
-| Filter | What it takes |
-| --- | --- |
-| **Search** | A bank label or a note: *plumber*, *invoice 2026-114* |
-| **Account** | One account, or all of them |
-| **Category** | One category; a parent also brings back what is filed under its subcategories |
-| **Uncategorized** | Only what is filed nowhere |
-| **From / To** | A period. An end before its start is refused, with a button to clear it |
-| **Direction** | Money in, or money out |
+| Filter            | What it takes                                                                 |
+| ----------------- | ----------------------------------------------------------------------------- |
+| **Search**        | A bank label or a note: *plumber*, *invoice 2026-114*                         |
+| **Account**       | One account, or all of them                                                   |
+| **Category**      | One category; a parent also brings back what is filed under its subcategories |
+| **Uncategorized** | Only what is filed nowhere                                                    |
+| **From / To**     | A period. An end before its start is refused, with a button to clear it       |
+| **Direction**     | Money in, or money out                                                        |
 
 Each active filter becomes a chip above the table, removable one at a time, with **Clear
 everything** beside them. A search that matches nothing says so and offers to clear the
@@ -51,11 +51,11 @@ Every row carries a category dropdown, a note, **Edit** and **Delete**.
 ## Categorize automatically
 
 <Aside type="caution" title="It never overwrites a category you have">
-**Categorize automatically** reads the label of each operation that has **no category**
-and files it by merchant and keyword. An operation already filed is left exactly as it is,
-whatever the rules would say about it today.
+  **Categorize automatically** reads the label of each operation that has **no category**
+  and files it by merchant and keyword. An operation already filed is left exactly as it is,
+  whatever the rules would say about it today.
 
-{/* Held by apps/api/src/transactions/transactions.service.ts. */}
+  {/* Held by apps/api/src/transactions/transactions.service.ts. */}
 </Aside>
 
 It runs in two layers: your own rules first, in priority order, then the built-in keyword

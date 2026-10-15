@@ -16,29 +16,25 @@ you serve the app on, and `COOKIE_SECURE=true` marks the session cookie HTTPS-on
 Where the proxy itself runs decides the upstream.
 
 <Tabs syncKey="proxy-location">
-<TabItem label="On the host">
+  <TabItem label="On the host">
+    The published port is reached at `127.0.0.1:8080`, the only address
+    `BIND_ADDRESS=127.0.0.1` leaves it on and the setting that closes the instance to
+    everything but the proxy.
+  </TabItem>
 
-The published port is reached at `127.0.0.1:8080`, the only address
-`BIND_ADDRESS=127.0.0.1` leaves it on and the setting that closes the instance to
-everything but the proxy.
+  <TabItem label="In a container">
+    A containerised proxy has its own loopback, so `127.0.0.1` there reaches nothing: every
+    request answers `502` and the proxy log says `connect() failed (111: Connection refused)`. Put the container on the stack's network instead and reach the app by name:
 
-</TabItem>
-<TabItem label="In a container">
+    ```bash
+    docker network connect badlen_default my-proxy   # before starting it
+    ```
 
-A containerised proxy has its own loopback, so `127.0.0.1` there reaches nothing: every
-request answers `502` and the proxy log says `connect() failed (111: Connection
-refused)`. Put the container on the stack's network instead and reach the app by name:
-
-```bash
-docker network connect badlen_default my-proxy   # before starting it
-```
-
-The upstream is then `http://app:3001`. Connect the container _before_ it starts: nginx
-resolves an upstream name once, at startup, and exits with
-`host not found in upstream "app"` if it is not on the network yet. Nothing needs to be
-published on the host in this arrangement.
-
-</TabItem>
+    The upstream is then `http://app:3001`. Connect the container *before* it starts: nginx
+    resolves an upstream name once, at startup, and exits with
+    `host not found in upstream "app"` if it is not on the network yet. Nothing needs to be
+    published on the host in this arrangement.
+  </TabItem>
 </Tabs>
 
 ## Raise the body size

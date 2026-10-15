@@ -31,24 +31,22 @@ A second factor is a six-digit code from an authenticator app, asked for after t
 every sign-in. It is off until you turn it on.
 
 <Steps>
+  1. Press **Enable**. A QR code appears, with the same key printed as text underneath for an app
+     that cannot scan.
 
-1. Press **Enable**. A QR code appears, with the same key printed as text underneath for an app
-   that cannot scan.
+  2. Scan it, then type the current six-digit code into the field and confirm. The code is checked
+     before anything is turned on, so a mis-scanned QR fails here rather than at your next
+     sign-in.
 
-2. Scan it, then type the current six-digit code into the field and confirm. The code is checked
-   before anything is turned on, so a mis-scanned QR fails here rather than at your next
-   sign-in.
-
-3. **Ten recovery codes** appear, in the shape `abcd-2345`. Copy them, or download them as
-   `badlen-codes-recuperation.txt`. The button that closes the panel stays disabled until you
-   tick the box saying you have put them somewhere safe.
-
+  3. **Ten recovery codes** appear, in the shape `abcd-2345`. Copy them, or download them as
+     `badlen-codes-recuperation.txt`. The button that closes the panel stays disabled until you
+     tick the box saying you have put them somewhere safe.
 </Steps>
 
 <Aside type="caution" title="The codes are shown once">
-Closing that panel destroys the only copy. If you lose them, **Regenerate the codes** on the
-same card mints a fresh set, needing only the session you are already in, and the old set
-stops working the moment the new one is drawn.
+  Closing that panel destroys the only copy. If you lose them, **Regenerate the codes** on the
+  same card mints a fresh set, needing only the session you are already in, and the old set
+  stops working the moment the new one is drawn.
 </Aside>
 
 Each recovery code works once, in place of the app, and the card says how many are left. Sign in
@@ -58,9 +56,9 @@ To turn 2FA off, press **Disable** and enter a current code. The stored secret a
 recovery codes are erased with it.
 
 <Aside type="note" title="When no code can be checked">
-An instance restored under a different `SECRET_ENCRYPTION_KEY` holds a secret it cannot read, so
-no code could ever satisfy it. That one case asks for your **password** instead of a code, and
-[Restoring under another key](/docs/administration/encryption-key/) is the page for it.
+  An instance restored under a different `SECRET_ENCRYPTION_KEY` holds a secret it cannot read, so
+  no code could ever satisfy it. That one case asks for your **password** instead of a code, and
+  [Restoring under another key](/docs/administration/encryption-key/) is the page for it.
 </Aside>
 
 ## Connected devices

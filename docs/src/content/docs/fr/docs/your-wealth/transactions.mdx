@@ -29,14 +29,14 @@ qui affiche 200 opérations sur 5 304 le dit.
 
 Six filtres la resserrent :
 
-| Filtre | Ce qu'il prend |
-| --- | --- |
-| **Rechercher une opération** | Un libellé de la banque ou une note : *plombier*, *facture 2026-114* |
-| **Compte** | Un compte, ou tous |
-| **Catégorie** | Une catégorie ; une catégorie parente rapporte aussi ce qui est classé dans ses sous-catégories |
-| **Sans catégorie** | Seulement ce qui n'est classé nulle part |
-| **Du / Au** | Une période. Une fin avant son début est refusée, avec un bouton pour l'effacer |
-| **Sens** | Entrées, ou sorties |
+| Filtre                       | Ce qu'il prend                                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Rechercher une opération** | Un libellé de la banque ou une note : *plombier*, *facture 2026-114*                            |
+| **Compte**                   | Un compte, ou tous                                                                              |
+| **Catégorie**                | Une catégorie ; une catégorie parente rapporte aussi ce qui est classé dans ses sous-catégories |
+| **Sans catégorie**           | Seulement ce qui n'est classé nulle part                                                        |
+| **Du / Au**                  | Une période. Une fin avant son début est refusée, avec un bouton pour l'effacer                 |
+| **Sens**                     | Entrées, ou sorties                                                                             |
 
 Chaque filtre actif devient une puce au-dessus du tableau, retirable une par une, avec
 **Tout effacer** à côté. Une recherche qui ne trouve rien le dit et propose d'effacer les
@@ -53,11 +53,11 @@ Chaque rangée porte une liste déroulante de catégorie, une note, **Modifier**
 ## Catégoriser automatiquement
 
 <Aside type="caution" title="Il n'écrase jamais une catégorie posée">
-**Catégoriser automatiquement** lit le libellé de chaque opération qui n'a **aucune
-catégorie** et la classe par enseigne et par mots-clés. Une opération déjà classée est
-laissée exactement telle quelle, quoi que les règles en diraient aujourd'hui.
+  **Catégoriser automatiquement** lit le libellé de chaque opération qui n'a **aucune
+  catégorie** et la classe par enseigne et par mots-clés. Une opération déjà classée est
+  laissée exactement telle quelle, quoi que les règles en diraient aujourd'hui.
 
-{/* Tenu par apps/api/src/transactions/transactions.service.ts. */}
+  {/* Tenu par apps/api/src/transactions/transactions.service.ts. */}
 </Aside>
 
 Il tourne en deux couches : vos propres règles d'abord, par ordre de priorité, puis le jeu

@@ -27,10 +27,10 @@ openssl rand -hex 32        # à coller après JWT_ACCESS_SECRET=
 openssl rand -base64 32     # à coller après SECRET_ENCRYPTION_KEY=
 ```
 
-| Variable                | À quoi elle sert                                                    | Contrainte                           |
-| ----------------------- | ------------------------------------------------------------------- | ------------------------------------ |
-| `POSTGRES_PASSWORD`     | le mot de passe de la base de données                               | lettres et chiffres seulement        |
-| `JWT_ACCESS_SECRET`     | signe le jeton de session                                           | au moins 16 caractères               |
+| Variable                | À quoi elle sert                                                      | Contrainte                              |
+| ----------------------- | --------------------------------------------------------------------- | --------------------------------------- |
+| `POSTGRES_PASSWORD`     | le mot de passe de la base de données                                 | lettres et chiffres seulement           |
+| `JWT_ACCESS_SECRET`     | signe le jeton de session                                             | au moins 16 caractères                  |
 | `SECRET_ENCRYPTION_KEY` | chiffre votre secret 2FA et les clés API de fournisseurs enregistrées | doit se décoder en exactement 32 octets |
 
 <Aside type="danger" title="SECRET_ENCRYPTION_KEY se génère une fois et jamais plus">
@@ -54,18 +54,18 @@ sa propre base au lieu de changer quoi que ce soit.
 
 ## Le reste du fichier
 
-| Variable                                 | Défaut                  | Ce qu'elle décide                                                                                  |
-| ---------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `WEB_PORT`                               | `8080`                  | le port sur lequel toute l'application est atteinte                                                |
-| `BIND_ADDRESS`                           | `0.0.0.0`               | sur quelles interfaces de l'hôte ce port est publié ; `127.0.0.1` le garde sur la machine          |
-| `PUBLIC_URL`                             | `http://localhost:8080` | l'adresse à partir de laquelle sont construits les liens de réinitialisation, et l'origine du cookie |
-| `COOKIE_SECURE`                          | `false`                 | marque le cookie de session comme réservé à HTTPS ; à poser derrière un proxy qui termine TLS      |
+| Variable                                 | Défaut                  | Ce qu'elle décide                                                                                              |
+| ---------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `WEB_PORT`                               | `8080`                  | le port sur lequel toute l'application est atteinte                                                            |
+| `BIND_ADDRESS`                           | `0.0.0.0`               | sur quelles interfaces de l'hôte ce port est publié ; `127.0.0.1` le garde sur la machine                      |
+| `PUBLIC_URL`                             | `http://localhost:8080` | l'adresse à partir de laquelle sont construits les liens de réinitialisation, et l'origine du cookie           |
+| `COOKIE_SECURE`                          | `false`                 | marque le cookie de session comme réservé à HTTPS ; à poser derrière un proxy qui termine TLS                  |
 | `TRUSTED_PROXY_HOPS`                     | `0`                     | combien de vos reverse proxies se tiennent devant (voir [Derrière un proxy](/fr/docs/install/behind-a-proxy/)) |
-| `REGISTRATION_ENABLED`                   | `true`                  | si l'inscription publique est ouverte, en recours seulement                                        |
-| `DEMO_SEED_ENABLED`                      | `false`                 | installe au démarrage le [compte de démonstration en lecture seule](/fr/docs/administration/try-the-demo/)  |
-| `ACCESS_TOKEN_TTL`                       | `15m`                   | combien de temps vit un jeton de session avant d'être rafraîchi                                    |
-| `REFRESH_TOKEN_TTL_DAYS`                 | `7`                     | combien de temps une session survit sans être utilisée                                             |
-| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | vide                    | clés d'intégration gratuites facultatives ; les deux sources fonctionnent sans                     |
+| `REGISTRATION_ENABLED`                   | `true`                  | si l'inscription publique est ouverte, en recours seulement                                                    |
+| `DEMO_SEED_ENABLED`                      | `false`                 | installe au démarrage le [compte de démonstration en lecture seule](/fr/docs/administration/try-the-demo/)     |
+| `ACCESS_TOKEN_TTL`                       | `15m`                   | combien de temps vit un jeton de session avant d'être rafraîchi                                                |
+| `REFRESH_TOKEN_TTL_DAYS`                 | `7`                     | combien de temps une session survit sans être utilisée                                                         |
+| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | vide                    | clés d'intégration gratuites facultatives ; les deux sources fonctionnent sans                                 |
 
 Les deux dernières appartiennent à l'exploitant et se posent ici seulement : l'écran des
 réglages n'a de champ ni pour l'une ni pour l'autre. `REGISTRATION_ENABLED` et

@@ -8,36 +8,34 @@ sidebar:
 import { Aside, Steps } from '@astrojs/starlight/components';
 
 <Steps>
+  1. Récupérez les sources et copiez le fichier d'environnement.
 
-1. Récupérez les sources et copiez le fichier d'environnement.
+     ```bash
+     git clone https://github.com/Metalhearf/badlen.git
+     cd badlen
+     cp .env.example .env
+     ```
 
-   ```bash
-   git clone https://github.com/Metalhearf/badlen.git
-   cd badlen
-   cp .env.example .env
-   ```
+  2. Renseignez les trois secrets, comme [Configuration](/fr/docs/install/configuration/) le
+     détaille. La pile ne montera pas avant qu'ils soient posés.
 
-2. Renseignez les trois secrets, comme [Configuration](/fr/docs/install/configuration/) le
-   détaille. La pile ne montera pas avant qu'ils soient posés.
+     ```bash
+     $EDITOR .env
+     ```
 
-   ```bash
-   $EDITOR .env
-   ```
+  3. Construisez l'image et démarrez les deux conteneurs.
 
-3. Construisez l'image et démarrez les deux conteneurs.
+     ```bash
+     docker compose up -d --build
+     ```
 
-   ```bash
-   docker compose up -d --build
-   ```
+     La première compilation prend des minutes. L'application applique ensuite elle-même
+     ses migrations en attente et se met à servir ; rien n'a à être lancé à la main contre
+     la base de données.
 
-   La première compilation prend des minutes. L'application applique ensuite elle-même
-   ses migrations en attente et se met à servir ; rien n'a à être lancé à la main contre
-   la base de données.
-
-4. Ouvrez **`http://localhost:8080`**, ou le `WEB_PORT` que vous avez choisi. Le premier
-   écran est la page de connexion, et [Premier démarrage](/fr/docs/install/first-start/) est
-   ce qui s'y passe.
-
+  4. Ouvrez **`http://localhost:8080`**, ou le `WEB_PORT` que vous avez choisi. Le premier
+     écran est la page de connexion, et [Premier démarrage](/fr/docs/install/first-start/) est
+     ce qui s'y passe.
 </Steps>
 
 ## Vérifier qu'elle est montée

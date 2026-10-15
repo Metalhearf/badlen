@@ -13,42 +13,40 @@ a name of your own and run the pair by hand.
 ## Standing a copy beside your instance
 
 <Steps>
+  1. A network and a database that are nobody else's.
 
-1. A network and a database that are nobody else's.
+     ```bash
+     docker network create badlen-restore-test
+     docker run -d --name badlen-restore-db --network badlen-restore-test \
+       -e POSTGRES_USER=rt -e POSTGRES_PASSWORD=rt -e POSTGRES_DB=rt \
+       -v badlen-restore-test-pgdata:/var/lib/postgresql postgres:18-alpine
+     ```
 
-   ```bash
-   docker network create badlen-restore-test
-   docker run -d --name badlen-restore-db --network badlen-restore-test \
-     -e POSTGRES_USER=rt -e POSTGRES_PASSWORD=rt -e POSTGRES_DB=rt \
-     -v badlen-restore-test-pgdata:/var/lib/postgresql postgres:18-alpine
-   ```
+  2. The application, on a port nothing else uses. It applies the migrations itself before it serves,
+     so there is no separate schema step.
 
-2. The application, on a port nothing else uses. It applies the migrations itself before it serves,
-   so there is no separate schema step.
+     ```bash
+     docker build -t badlen-restore-test -f Dockerfile.api --target runtime .
+     docker run -d --name badlen-restore-app --network badlen-restore-test -p 8099:3001 \
+       -e DATABASE_URL='postgresql://rt:rt@badlen-restore-db:5432/rt?schema=public' \
+       -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
+       -e SECRET_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
+       -e WEB_ORIGIN=http://localhost:8099 \
+       badlen-restore-test
+     ```
 
-   ```bash
-   docker build -t badlen-restore-test -f Dockerfile.api --target runtime .
-   docker run -d --name badlen-restore-app --network badlen-restore-test -p 8099:3001 \
-     -e DATABASE_URL='postgresql://rt:rt@badlen-restore-db:5432/rt?schema=public' \
-     -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
-     -e SECRET_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
-     -e WEB_ORIGIN=http://localhost:8099 \
-     badlen-restore-test
-   ```
+  3. Open `http://localhost:8099`, sign up with anything, import your file.
 
-3. Open `http://localhost:8099`, sign up with anything, import your file.
+  4. Take it all down. Nothing here outlives the drill, the image included: it is a copy of your
+     instance close to 800 MB, and it is the one piece that stays behind unnoticed because nothing
+     lists it next to the containers.
 
-4. Take it all down. Nothing here outlives the drill, the image included: it is a copy of your
-   instance close to 800 MB, and it is the one piece that stays behind unnoticed because nothing
-   lists it next to the containers.
-
-   ```bash
-   docker rm -f badlen-restore-app badlen-restore-db
-   docker volume rm badlen-restore-test-pgdata
-   docker network rm badlen-restore-test
-   docker rmi badlen-restore-test
-   ```
-
+     ```bash
+     docker rm -f badlen-restore-app badlen-restore-db
+     docker volume rm badlen-restore-test-pgdata
+     docker network rm badlen-restore-test
+     docker rmi badlen-restore-test
+     ```
 </Steps>
 
 ## The two secrets on that run

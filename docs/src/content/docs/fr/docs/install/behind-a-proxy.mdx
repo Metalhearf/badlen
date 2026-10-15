@@ -17,30 +17,26 @@ de session comme réservé à HTTPS.
 L'endroit où tourne le proxy lui-même décide de l'amont.
 
 <Tabs syncKey="proxy-location">
-<TabItem label="Sur l'hôte">
+  <TabItem label="Sur l'hôte">
+    Le port publié s'atteint à `127.0.0.1:8080`, la seule adresse où
+    `BIND_ADDRESS=127.0.0.1` le laisse et le réglage qui ferme l'instance à tout sauf au
+    proxy.
+  </TabItem>
 
-Le port publié s'atteint à `127.0.0.1:8080`, la seule adresse où
-`BIND_ADDRESS=127.0.0.1` le laisse et le réglage qui ferme l'instance à tout sauf au
-proxy.
+  <TabItem label="Dans un conteneur">
+    Un proxy en conteneur a sa propre boucle locale, si bien que `127.0.0.1` n'y atteint
+    rien : chaque requête répond `502` et le journal du proxy dit `connect() failed (111: Connection refused)`. Mettez plutôt le conteneur sur le réseau de la pile et atteignez
+    l'application par son nom :
 
-</TabItem>
-<TabItem label="Dans un conteneur">
+    ```bash
+    docker network connect badlen_default my-proxy   # avant de le démarrer
+    ```
 
-Un proxy en conteneur a sa propre boucle locale, si bien que `127.0.0.1` n'y atteint
-rien : chaque requête répond `502` et le journal du proxy dit `connect() failed (111:
-Connection refused)`. Mettez plutôt le conteneur sur le réseau de la pile et atteignez
-l'application par son nom :
-
-```bash
-docker network connect badlen_default my-proxy   # avant de le démarrer
-```
-
-L'amont est alors `http://app:3001`. Connectez le conteneur _avant_ qu'il ne démarre :
-nginx résout un nom d'amont une seule fois, au démarrage, et sort avec
-`host not found in upstream "app"` s'il n'est pas encore sur le réseau. Rien n'a besoin
-d'être publié sur l'hôte dans cette disposition.
-
-</TabItem>
+    L'amont est alors `http://app:3001`. Connectez le conteneur *avant* qu'il ne démarre :
+    nginx résout un nom d'amont une seule fois, au démarrage, et sort avec
+    `host not found in upstream "app"` s'il n'est pas encore sur le réseau. Rien n'a besoin
+    d'être publié sur l'hôte dans cette disposition.
+  </TabItem>
 </Tabs>
 
 ## Relever la taille du corps

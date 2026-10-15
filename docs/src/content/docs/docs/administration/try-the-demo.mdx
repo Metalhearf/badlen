@@ -12,15 +12,13 @@ the whole product with sixteen years of sample data behind it, without creating 
 It is off until an administrator turns it on, and the steps below are theirs.
 
 <Steps>
+  1. Sign in as the administrator and open **Settings → Administration**.
 
-1. Sign in as the administrator and open **Settings → Administration**.
+  2. Switch **Demonstration mode** on. The first time, the account and its history are
+     generated, which takes a moment; afterwards the switch is instant.
 
-2. Switch **Demonstration mode** on. The first time, the account and its history are
-   generated, which takes a moment; afterwards the switch is instant.
-
-3. Sign out. The login screen now offers **Explore the demo**, one click and no
-   credentials. The account also answers to the login `demo` and the password `demo`.
-
+  3. Sign out. The login screen now offers **Explore the demo**, one click and no
+     credentials. The account also answers to the login `demo` and the password `demo`.
 </Steps>
 
 On a fresh install the same thing is done from the environment instead, with
@@ -49,8 +47,8 @@ really are the last three months rather than three months around a deployment.
 
 The account is marked as the demonstration one and a guard sits in front of every request
 it makes. Anything that is not a `GET`, `HEAD` or `OPTIONS` is refused with `403` and this
-sentence: _The demonstration is read-only: you can browse everything, but nothing can be
-changed on this shared account._
+sentence: *The demonstration is read-only: you can browse everything, but nothing can be
+changed on this shared account.*
 
 Two routes are on an allow list and only two: signing out, and taking the JSON export,
 which writes nothing and seals no provider key because this account can hold none.

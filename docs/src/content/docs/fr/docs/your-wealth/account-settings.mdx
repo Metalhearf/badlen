@@ -8,9 +8,9 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 
 <Aside type="caution" title="Pas les réglages de l'application">
-**Réglages** sur un compte, le dernier onglet de `/<category>/compte/<id>`, sont ceux du
-compte. Les réglages de l'application vivent sous `/reglages` et n'ont rien à voir. Archiver
-et supprimer un compte sont ici, et nulle part ailleurs.
+  **Réglages** sur un compte, le dernier onglet de `/<category>/compte/<id>`, sont ceux du
+  compte. Les réglages de l'application vivent sous `/reglages` et n'ont rien à voir. Archiver
+  et supprimer un compte sont ici, et nulle part ailleurs.
 </Aside>
 
 L'onglet rassemble chaque fait que seul le détenteur du compte peut saisir, chacun dans sa
@@ -44,20 +44,20 @@ champ : il n'y a pas de bouton.
 
 ## Dessinées où elles s'appliquent
 
-| Carte | Sur quel compte |
-| --- | --- |
-| **Date d'ouverture** (ou d'achat, d'acquisition, début du prêt) | Là où la date décide d'un seuil fiscal, et sur un prêt, un objet ou une part de SCPI, qu'aucun autre écran ne date |
-| **Conditions du prêt** | Un prêt : le montant emprunté, le taux et la durée, qui avec le début du prêt font l'échéancier |
-| **Plafond de versements** | Un PEA ou une enveloppe semblable : le total versé depuis l'ouverture, que Badlen ne peut pas calculer et que vous devez saisir |
-| **Type de livret** | Un livret : lequel c'est, puisque le plafond est fixé par produit et non par type de compte |
-| **Taux d'imposition** | Un compte avec une plus-value latente : prélèvements sociaux et impôt sur le revenu, quand le cas courant n'est pas le vôtre |
+| Carte                                                           | Sur quel compte                                                                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Date d'ouverture** (ou d'achat, d'acquisition, début du prêt) | Là où la date décide d'un seuil fiscal, et sur un prêt, un objet ou une part de SCPI, qu'aucun autre écran ne date              |
+| **Conditions du prêt**                                          | Un prêt : le montant emprunté, le taux et la durée, qui avec le début du prêt font l'échéancier                                 |
+| **Plafond de versements**                                       | Un PEA ou une enveloppe semblable : le total versé depuis l'ouverture, que Badlen ne peut pas calculer et que vous devez saisir |
+| **Type de livret**                                              | Un livret : lequel c'est, puisque le plafond est fixé par produit et non par type de compte                                     |
+| **Taux d'imposition**                                           | Un compte avec une plus-value latente : prélèvements sociaux et impôt sur le revenu, quand le cas courant n'est pas le vôtre    |
 
 La carte de date refuse une case vide et un jour qui n'existe pas. Effacer une date
 enregistrée a son propre bouton, **Retirer la date**, pour qu'on ne puisse pas atteindre
 l'état vide en saisissant à moitié.
 
 <Aside type="note" title="Un compte ne se renomme pas ici">
-Aucune carte de cet onglet ne renomme un compte, et aucun autre écran ne le fait non plus.
-Le nom est celui que vous avez donné à la création. L'exception est un bien : sa carte sur
-`/immobilier` a un bouton **Modifier** qui réécrit le nom avec le reste de la fiche.
+  Aucune carte de cet onglet ne renomme un compte, et aucun autre écran ne le fait non plus.
+  Le nom est celui que vous avez donné à la création. L'exception est un bien : sa carte sur
+  `/immobilier` a un bouton **Modifier** qui réécrit le nom avec le reste de la fiche.
 </Aside>

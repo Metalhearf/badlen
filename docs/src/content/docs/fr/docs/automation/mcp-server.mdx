@@ -22,82 +22,81 @@ modèle n'est jamais stockée sur le serveur, et rien d'un relevé n'atteint Bad
 opérations déjà extraites.
 
 <Aside type="note">
-Sans client Claude, cette page ne vous apporte rien : les opérations se saisissent alors une à une
-depuis le journal d'un compte.
+  Sans client Claude, cette page ne vous apporte rien : les opérations se saisissent alors une à une
+  depuis le journal d'un compte.
 </Aside>
 
 ## L'installer
 
 <Steps>
+  1. Ayez une instance Badlen en marche, et sachez à quelle adresse vous la joignez. Une instance
+     installée depuis [Docker Compose](/fr/docs/install/docker-compose/) répond sur
+     `http://localhost:8080` : ce numéro est le `WEB_PORT` de votre `.env`, et le changer là change
+     cette adresse. Derrière un proxy inverse, indiquez l'adresse que sert le proxy. Les exemples
+     ci-dessous portent la valeur par défaut, qui est aussi celle que le serveur prend quand
+     `BADLEN_URL` n'est pas renseignée.
 
-1. Ayez une instance Badlen en marche, et sachez à quelle adresse vous la joignez. Une instance
-   installée depuis [Docker Compose](/fr/docs/install/docker-compose/) répond sur
-   `http://localhost:8080` : ce numéro est le `WEB_PORT` de votre `.env`, et le changer là change
-   cette adresse. Derrière un proxy inverse, indiquez l'adresse que sert le proxy. Les exemples
-   ci-dessous portent la valeur par défaut, qui est aussi celle que le serveur prend quand
-   `BADLEN_URL` n'est pas renseignée.
+  2. Ayez Node et pnpm sur la machine où tourne le client. Le serveur est un script Node que votre
+     client Claude démarre directement, hors de Docker, si bien qu'une machine qui n'a suivi que
+     [Installation](/fr/docs/install/requirements/) est à court des deux : `node` 22.12 ou plus récent et
+     `pnpm` 12, les versions que le dépôt épingle dans son `package.json` racine.
 
-2. Ayez Node et pnpm sur la machine où tourne le client. Le serveur est un script Node que votre
-   client Claude démarre directement, hors de Docker, si bien qu'une machine qui n'a suivi que
-   [Installation](/fr/docs/install/requirements/) est à court des deux : `node` 22.12 ou plus récent et
-   `pnpm` 12, les versions que le dépôt épingle dans son `package.json` racine.
+  3. Lancez `pnpm install` à la racine du dépôt, ce qui tire le SDK MCP.
 
-3. Lancez `pnpm install` à la racine du dépôt, ce qui tire le SDK MCP.
+  4. Émettez une [clé API](/fr/docs/automation/api-keys/) portant exactement cinq droits :
+     `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` et
+     `transactions:write`.
 
-4. Émettez une [clé API](/fr/docs/automation/api-keys/) portant exactement cinq droits :
-   `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` et
-   `transactions:write`.
+  5. Déclarez le serveur auprès de votre client. Le chemin vers `server.mjs` doit être absolu : le
+     client ne le démarre pas depuis l'intérieur du dépôt.
 
-5. Déclarez le serveur auprès de votre client. Le chemin vers `server.mjs` doit être absolu : le
-   client ne le démarre pas depuis l'intérieur du dépôt.
+     <Tabs>
+       <TabItem label="Claude Code">
+         ```bash
+         claude mcp add badlen \
+           -e BADLEN_URL=http://localhost:8080 \
+           -e BADLEN_API_KEY=sk_your_key \
+           -- node /absolute/path/to/packages/mcp/src/server.mjs
+         ```
+       </TabItem>
 
-   <Tabs>
-   <TabItem label="Claude Code">
-   ```bash
-   claude mcp add badlen \
-     -e BADLEN_URL=http://localhost:8080 \
-     -e BADLEN_API_KEY=sk_your_key \
-     -- node /absolute/path/to/packages/mcp/src/server.mjs
-   ```
-   </TabItem>
-   <TabItem label="Claude Desktop">
-   ```json title="claude_desktop_config.json"
-   {
-     "mcpServers": {
-       "badlen": {
-         "command": "node",
-         "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
-         "env": {
-           "BADLEN_URL": "http://localhost:8080",
-           "BADLEN_API_KEY": "sk_your_key"
+       <TabItem label="Claude Desktop">
+         ```json title="claude_desktop_config.json"
+         {
+           "mcpServers": {
+             "badlen": {
+               "command": "node",
+               "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
+               "env": {
+                 "BADLEN_URL": "http://localhost:8080",
+                 "BADLEN_API_KEY": "sk_your_key"
+               }
+             }
+           }
          }
-       }
-     }
-   }
-   ```
-   </TabItem>
-   </Tabs>
-
+         ```
+       </TabItem>
+     </Tabs>
 </Steps>
 
 <Aside type="caution" title="Une clé à une case près ne se plaint pas tout de suite">
-Une clé à qui il manque un droit est acceptée à la création. L'échec arrive plus tard, sous la forme
-d'un `403`, la première fois que Claude appelle le seul outil qui en avait besoin, pendant que tous
-les autres continuent de fonctionner. Cochez les cinq.
+  Une clé à qui il manque un droit est acceptée à la création. L'échec arrive plus tard, sous la forme
+  d'un `403`, la première fois que Claude appelle le seul outil qui en avait besoin, pendant que tous
+  les autres continuent de fonctionner. Cochez les cinq.
 </Aside>
 
 ## Les huit outils
 
-| Outil | Ce qu'il fait |
-| --- | --- |
-| `list_accounts` | Les comptes, avec id, nom, type et valeur, pour que Claude sache où importer |
-| `get_net_worth` | Le patrimoine net et l'allocation par classe d'actifs |
-| `get_positions` | Les lignes par titre, avec les plus-values latentes et réalisées |
-| `create_account` | Créer un compte où importer |
-| `set_balance` | Poser le solde d'un compte manuel sur un jour donné |
-| `add_holding` | Ajouter une ligne de fonds ou d'ETF par son ISIN, cours résolu automatiquement |
-| `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire |
-| `import_transactions` | Écrire l'envoi, dédoublonné |
+| Outil                    | Ce qu'il fait                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `list_accounts`          | Les comptes, avec id, nom, type et valeur, pour que Claude sache où importer   |
+| `get_net_worth`          | Le patrimoine net et l'allocation par classe d'actifs                          |
+| `get_positions`          | Les lignes par titre, avec les plus-values latentes et réalisées               |
+| `create_account`         | Créer un compte où importer                                                    |
+| `set_balance`            | Poser le solde d'un compte manuel sur un jour donné                            |
+| `add_holding`            | Ajouter une ligne de fonds ou d'ETF par son ISIN, cours résolu automatiquement |
+| `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire                      |
+| `import_transactions`    | Écrire l'envoi, dédoublonné                                                    |
 
 Aucun d'eux ne supprime quoi que ce soit. Ce que fait un second appel identique vaut
 d'être su avant de laisser un client réessayer :
@@ -130,13 +129,13 @@ protection qui fonctionne. Envoyez un relevé d'un seul tenant.
 
 ## Quand un appel échoue
 
-| Ce que vous voyez | Ce que cela veut dire |
-| --- | --- |
-| `401` sur tous les outils | La clé est absente, inconnue, révoquée ou expirée |
-| `403` sur un seul outil | La clé a été émise sans le droit dont cet outil a besoin |
-| `400` sur un montant | Les montants voyagent en chaînes décimales ; un nombre JSON est refusé net |
-| `400` sur une date | Une date fait dix caractères, `YYYY-MM-DD`, c'est un jour qui existe au calendrier, et pas plus tard que demain |
-| `400` nommant une ligne | Une ligne de l'envoi a été refusée. Le message donne son rang dans l'envoi et ce qui cloche dans la valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi |
+| Ce que vous voyez          | Ce que cela veut dire                                                                                                                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `401` sur tous les outils  | La clé est absente, inconnue, révoquée ou expirée                                                                                                                                                                                                                                          |
+| `403` sur un seul outil    | La clé a été émise sans le droit dont cet outil a besoin                                                                                                                                                                                                                                   |
+| `400` sur un montant       | Les montants voyagent en chaînes décimales ; un nombre JSON est refusé net                                                                                                                                                                                                                 |
+| `400` sur une date         | Une date fait dix caractères, `YYYY-MM-DD`, c'est un jour qui existe au calendrier, et pas plus tard que demain                                                                                                                                                                            |
+| `400` nommant une ligne    | Une ligne de l'envoi a été refusée. Le message donne son rang dans l'envoi et ce qui cloche dans la valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi                                                                                                          |
 | `Cannot reach Badlen at …` | Personne n'a répondu à cette adresse. Le message cite celle qu'il a essayée et dit si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et que le port est bien celui où elle répond. C'est la première panne que rencontrent la plupart des lecteurs |
 
 Toutes les routes qu'atteignent ces outils sont écrites dans la

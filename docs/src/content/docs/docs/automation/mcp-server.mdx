@@ -22,83 +22,82 @@ ever stored on the server, and nothing from a statement reaches Badlen except op
 that have already been extracted.
 
 <Aside type="note">
-With no Claude client, this page buys you nothing: operations are then typed one at a time
-from the ledger of an account.
+  With no Claude client, this page buys you nothing: operations are then typed one at a time
+  from the ledger of an account.
 </Aside>
 
 ## Set it up
 
 <Steps>
+  1. Have a running Badlen instance, and know the address you reach it on. An instance
+     installed from [Docker Compose](/docs/install/docker-compose/) answers at
+     `http://localhost:8080`: that number is `WEB_PORT` in your `.env`, and changing it there
+     changes this address. Behind a reverse proxy, use the address the proxy serves. The
+     examples below carry the default, which is also what the server falls back to when
+     `BADLEN_URL` is unset.
 
-1. Have a running Badlen instance, and know the address you reach it on. An instance
-   installed from [Docker Compose](/docs/install/docker-compose/) answers at
-   `http://localhost:8080`: that number is `WEB_PORT` in your `.env`, and changing it there
-   changes this address. Behind a reverse proxy, use the address the proxy serves. The
-   examples below carry the default, which is also what the server falls back to when
-   `BADLEN_URL` is unset.
+  2. Have Node and pnpm on the machine the client runs on. The server is a Node script
+     your Claude client starts directly, outside Docker, so a machine that only followed
+     [Install](/docs/install/requirements/) is short of both: `node` 22.12 or newer and
+     `pnpm` 12, the versions the repository pins in its root `package.json`.
 
-2. Have Node and pnpm on the machine the client runs on. The server is a Node script
-   your Claude client starts directly, outside Docker, so a machine that only followed
-   [Install](/docs/install/requirements/) is short of both: `node` 22.12 or newer and
-   `pnpm` 12, the versions the repository pins in its root `package.json`.
+  3. Run `pnpm install` at the repository root, which pulls the MCP SDK.
 
-3. Run `pnpm install` at the repository root, which pulls the MCP SDK.
+  4. Issue an [API key](/docs/automation/api-keys/) carrying exactly five permissions:
+     `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` and
+     `transactions:write`. The form lists each box under its own name, so these five are
+     the ones to look for.
 
-4. Issue an [API key](/docs/automation/api-keys/) carrying exactly five permissions:
-   `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` and
-   `transactions:write`. The form lists each box under its own name, so these five are
-   the ones to look for.
+  5. Register the server with your client. The path to `server.mjs` must be absolute: the
+     client does not start it from inside the repository.
 
-5. Register the server with your client. The path to `server.mjs` must be absolute: the
-   client does not start it from inside the repository.
+     <Tabs>
+       <TabItem label="Claude Code">
+         ```bash
+         claude mcp add badlen \
+           -e BADLEN_URL=http://localhost:8080 \
+           -e BADLEN_API_KEY=sk_your_key \
+           -- node /absolute/path/to/packages/mcp/src/server.mjs
+         ```
+       </TabItem>
 
-   <Tabs>
-   <TabItem label="Claude Code">
-   ```bash
-   claude mcp add badlen \
-     -e BADLEN_URL=http://localhost:8080 \
-     -e BADLEN_API_KEY=sk_your_key \
-     -- node /absolute/path/to/packages/mcp/src/server.mjs
-   ```
-   </TabItem>
-   <TabItem label="Claude Desktop">
-   ```json title="claude_desktop_config.json"
-   {
-     "mcpServers": {
-       "badlen": {
-         "command": "node",
-         "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
-         "env": {
-           "BADLEN_URL": "http://localhost:8080",
-           "BADLEN_API_KEY": "sk_your_key"
+       <TabItem label="Claude Desktop">
+         ```json title="claude_desktop_config.json"
+         {
+           "mcpServers": {
+             "badlen": {
+               "command": "node",
+               "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
+               "env": {
+                 "BADLEN_URL": "http://localhost:8080",
+                 "BADLEN_API_KEY": "sk_your_key"
+               }
+             }
+           }
          }
-       }
-     }
-   }
-   ```
-   </TabItem>
-   </Tabs>
-
+         ```
+       </TabItem>
+     </Tabs>
 </Steps>
 
 <Aside type="caution" title="A key short of one does not complain at once">
-A key missing a permission is accepted at creation. The failure arrives later, as a `403`,
-the first time Claude calls the one tool that needed it, while every other tool keeps
-working. Tick all five.
+  A key missing a permission is accepted at creation. The failure arrives later, as a `403`,
+  the first time Claude calls the one tool that needed it, while every other tool keeps
+  working. Tick all five.
 </Aside>
 
 ## The eight tools
 
-| Tool | What it does |
-| --- | --- |
-| `list_accounts` | The accounts, with id, name, type and value, so Claude knows where to import |
-| `get_net_worth` | Net worth and allocation by asset class |
-| `get_positions` | Holdings by security, with latent and realised gains |
-| `create_account` | Create an account to import into |
-| `set_balance` | Set a manual account's balance on a given day |
-| `add_holding` | Add a fund or ETF line by ISIN, price resolved automatically |
-| `reconcile_transactions` | Dry run: compare a batch against the account without writing |
-| `import_transactions` | Write the batch, deduplicated |
+| Tool                     | What it does                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `list_accounts`          | The accounts, with id, name, type and value, so Claude knows where to import |
+| `get_net_worth`          | Net worth and allocation by asset class                                      |
+| `get_positions`          | Holdings by security, with latent and realised gains                         |
+| `create_account`         | Create an account to import into                                             |
+| `set_balance`            | Set a manual account's balance on a given day                                |
+| `add_holding`            | Add a fund or ETF line by ISIN, price resolved automatically                 |
+| `reconcile_transactions` | Dry run: compare a batch against the account without writing                 |
+| `import_transactions`    | Write the batch, deduplicated                                                |
 
 None of them deletes anything. What a second, identical call does is worth knowing before
 a client is allowed to retry:
@@ -130,13 +129,13 @@ which looks like the protection working. Send a statement whole.
 
 ## When a call fails
 
-| What you see | What it means |
-| --- | --- |
-| `401` on every tool | The key is absent, unknown, revoked or expired |
-| `403` on one tool | The key was issued without the permission that tool needs |
-| `400` on an amount | Amounts travel as decimal strings; a JSON number is refused outright |
-| `400` on a date | A date is ten characters, `YYYY-MM-DD`, a day the calendar has, and no later than tomorrow |
-| `400` naming a line | One line of the batch was refused. The message gives its rank in the batch and what is wrong with the value, and nothing was written: correct those lines and send the same batch again |
+| What you see               | What it means                                                                                                                                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401` on every tool        | The key is absent, unknown, revoked or expired                                                                                                                                                                                                                |
+| `403` on one tool          | The key was issued without the permission that tool needs                                                                                                                                                                                                     |
+| `400` on an amount         | Amounts travel as decimal strings; a JSON number is refused outright                                                                                                                                                                                          |
+| `400` on a date            | A date is ten characters, `YYYY-MM-DD`, a day the calendar has, and no later than tomorrow                                                                                                                                                                    |
+| `400` naming a line        | One line of the batch was refused. The message gives its rank in the batch and what is wrong with the value, and nothing was written: correct those lines and send the same batch again                                                                       |
 | `Cannot reach Badlen at …` | Nothing answered at that address. The message quotes the one it tried and says whether it came from `BADLEN_URL` or from the default, so check the instance is running and that the port is the one it serves on. This is the first failure most readers meet |
 
 Every route the tools reach is written out in the

@@ -18,19 +18,17 @@ are walking into before you clone. Code, comments and documentation are written 
 You need Node 22.12 or newer, pnpm 12.5.1, and Docker for the local PostgreSQL.
 
 <Steps>
+  1. `pnpm install`, then `docker compose -f docker-compose.dev.yml up -d` for the database.
+     That stack runs under its own compose project, so it sits beside a self-hosted instance.
 
-1. `pnpm install`, then `docker compose -f docker-compose.dev.yml up -d` for the database.
-   That stack runs under its own compose project, so it sits beside a self-hosted instance.
+  2. Copy `apps/api/.env.example` to `apps/api/.env` and fill in its secrets, or the next step
+     stops on an empty database URL.
 
-2. Copy `apps/api/.env.example` to `apps/api/.env` and fill in its secrets, or the next step
-   stops on an empty database URL.
+  3. `pnpm --filter @badlen/shared build`, **before** anything else typechecks: the API reads
+     that package through its compiled output.
 
-3. `pnpm --filter @badlen/shared build`, **before** anything else typechecks: the API reads
-   that package through its compiled output.
-
-4. `pnpm --filter @badlen/api exec prisma migrate dev` for the schema, then `pnpm dev`,
-   which serves the API on `:3001` and the web app on `:5173`.
-
+  4. `pnpm --filter @badlen/api exec prisma migrate dev` for the schema, then `pnpm dev`,
+     which serves the API on `:3001` and the web app on `:5173`.
 </Steps>
 
 The workspace is five packages: `apps/api` (NestJS, Prisma), `apps/web` (React, Vite,
@@ -43,7 +41,7 @@ Markdown files under `docs/src/content/docs/`, nested one level deeper than that
 suggests: the documentation is in `docs/src/content/docs/docs/`, its French counterpart in
 `docs/src/content/docs/fr/docs/`, and `pnpm --filter @badlen/docs dev` serves the lot.
 English is the master and French follows it; `pnpm translations` says which pages have
-fallen behind. The guide has the rest, under _The documentation site_.
+fallen behind. The guide has the rest, under *The documentation site*.
 
 ## The gate
 
@@ -64,8 +62,7 @@ of them did. Replay them as CI does, on a port of your own: `PG_PORT=55613 pnpm 
   The [REST API reference](/docs/automation/api-reference/) comes from the controller, both
   language versions of it, and a test re-runs the generator and fails on any difference, so a
   route or a scope you change reddens the API suite until `pnpm api:reference` rewrites them. The
-  Prisma client is generated too, so after editing `schema.prisma` re-run it with `pnpm --filter
-  @badlen/api prisma:generate`.
+  Prisma client is generated too, so after editing `schema.prisma` re-run it with `pnpm --filter @badlen/api prisma:generate`.
 </Aside>
 
 ## Opening a pull request
@@ -73,7 +70,7 @@ of them did. Replay them as CI does, on a port of your own: `PG_PORT=55613 pnpm 
 A schema change ships its generated migration under `apps/api/prisma/migrations`, a new
 user-facing string exists in both `locales/fr` and `locales/en` with the same keys, and no
 real figures, account numbers or secrets go in the diff. Commit subjects are concise and
-imperative, as in _Add cost basis to positions view_. Keep prose in English, keep dashes out of
+imperative, as in *Add cost basis to positions view*. Keep prose in English, keep dashes out of
 it, and add no co-author trailer.
 
 Contributions are licensed under

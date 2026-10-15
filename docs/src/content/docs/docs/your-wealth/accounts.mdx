@@ -24,18 +24,18 @@ either. Its address still answers, but you have to type it.
 
 Each card opens a page of its own, addressed by one French word:
 
-| Page | Category | What files there |
-| --- | --- | --- |
-| `/courant` | Current accounts | Checking accounts |
-| `/livret` | Savings accounts | Passbooks, term deposits |
-| `/investissement` | Stocks & funds | PEA, securities accounts, life insurance |
-| `/immobilier` | Real estate | Property you own the walls of |
-| `/crypto` | Crypto | Wallets |
-| `/papier` | Paper real estate | REIT shares |
-| `/crowdlending` | Crowdlending | Lending platforms |
-| `/objets` | Objects & collections | Watches, metals, art |
-| `/passif` | Loans / liabilities | What you owe |
-| `/autre` | Other | Everything else |
+| Page              | Category              | What files there                         |
+| ----------------- | --------------------- | ---------------------------------------- |
+| `/courant`        | Current accounts      | Checking accounts                        |
+| `/livret`         | Savings accounts      | Passbooks, term deposits                 |
+| `/investissement` | Stocks & funds        | PEA, securities accounts, life insurance |
+| `/immobilier`     | Real estate           | Property you own the walls of            |
+| `/crypto`         | Crypto                | Wallets                                  |
+| `/papier`         | Paper real estate     | REIT shares                              |
+| `/crowdlending`   | Crowdlending          | Lending platforms                        |
+| `/objets`         | Objects & collections | Watches, metals, art                     |
+| `/passif`         | Loans / liabilities   | What you owe                             |
+| `/autre`          | Other                 | Everything else                          |
 
 The category is deduced from the type you picked when you created the account; you never
 choose it. A PEA files under *Stocks & funds* whatever you call it.
@@ -64,13 +64,13 @@ Clicking a row opens the account, at `/<category>/compte/<id>`. It has three tab
    [Account settings](/docs/your-wealth/account-settings/).
 
 <Aside type="note" title="Two views cut across the categories">
-A tab bar over the wealth screen offers **Overview**, **Your operations** (`/operations`),
-the single ledger of every payment in and out, and **Your lines** (`/lignes`), every
-security you hold whatever the account. The last one is drawn only once you hold a line.
+  A tab bar over the wealth screen offers **Overview**, **Your operations** (`/operations`),
+  the single ledger of every payment in and out, and **Your lines** (`/lignes`), every
+  security you hold whatever the account. The last one is drawn only once you hold a line.
 
-This **Overview** is the wealth screen itself, `/patrimoine`, and not the landing screen
-at `/`, which the left-hand menu also calls Overview. Two screens, one English word; the
-French interface tells them apart as *Vue d'ensemble* here and *Synthèse* there.
+  This **Overview** is the wealth screen itself, `/patrimoine`, and not the landing screen
+  at `/`, which the left-hand menu also calls Overview. Two screens, one English word; the
+  French interface tells them apart as *Vue d'ensemble* here and *Synthèse* there.
 </Aside>
 
 {/* Held by packages/shared/src/domain.ts. */}

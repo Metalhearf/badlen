@@ -33,25 +33,23 @@ d'authentification, demandé après le mot de passe à chaque connexion. Il est 
 tant que vous ne l'activez pas.
 
 <Steps>
+  1. Appuyez sur **Activer**. Un QR code apparaît, avec la même clé écrite en toutes lettres
+     en dessous pour une application qui ne sait pas scanner.
 
-1. Appuyez sur **Activer**. Un QR code apparaît, avec la même clé écrite en toutes lettres
-   en dessous pour une application qui ne sait pas scanner.
+  2. Scannez-le, puis tapez dans le champ le code à six chiffres du moment et confirmez. Le
+     code est vérifié avant que rien ne soit activé, de sorte qu'un QR mal scanné échoue ici
+     plutôt qu'à votre prochaine connexion.
 
-2. Scannez-le, puis tapez dans le champ le code à six chiffres du moment et confirmez. Le
-   code est vérifié avant que rien ne soit activé, de sorte qu'un QR mal scanné échoue ici
-   plutôt qu'à votre prochaine connexion.
-
-3. **Dix codes de récupération** apparaissent, de la forme `abcd-2345`. Copiez-les, ou
-   téléchargez-les sous le nom `badlen-codes-recuperation.txt`. Le bouton qui ferme le
-   panneau reste désactivé tant que vous n'avez pas coché la case disant que vous les avez
-   mis en lieu sûr.
-
+  3. **Dix codes de récupération** apparaissent, de la forme `abcd-2345`. Copiez-les, ou
+     téléchargez-les sous le nom `badlen-codes-recuperation.txt`. Le bouton qui ferme le
+     panneau reste désactivé tant que vous n'avez pas coché la case disant que vous les avez
+     mis en lieu sûr.
 </Steps>
 
 <Aside type="caution" title="Les codes ne sont montrés qu'une fois">
-Fermer ce panneau détruit la seule copie. Si vous les perdez, **Régénérer les codes**, sur
-la même carte, en frappe un jeu neuf sans rien demander d'autre que la session où vous
-êtes déjà, et l'ancien jeu cesse de fonctionner à l'instant où le nouveau est dessiné.
+  Fermer ce panneau détruit la seule copie. Si vous les perdez, **Régénérer les codes**, sur
+  la même carte, en frappe un jeu neuf sans rien demander d'autre que la session où vous
+  êtes déjà, et l'ancien jeu cesse de fonctionner à l'instant où le nouveau est dessiné.
 </Aside>
 
 Chaque code de récupération ne sert qu'une fois, à la place de l'application, et la carte
@@ -62,10 +60,10 @@ Pour désactiver la double authentification, appuyez sur **Désactiver** et sais
 du moment. Le secret stocké et les codes de récupération inutilisés sont effacés avec elle.
 
 <Aside type="note" title="Quand aucun code ne peut être vérifié">
-Une instance restaurée sous une autre `SECRET_ENCRYPTION_KEY` porte un secret qu'elle ne
-sait pas lire, de sorte qu'aucun code ne pourrait jamais la satisfaire. Ce cas-là demande
-votre **mot de passe** à la place d'un code, et [Restaurer sous une autre
-clé](/fr/docs/administration/encryption-key/) est la page qui en traite.
+  Une instance restaurée sous une autre `SECRET_ENCRYPTION_KEY` porte un secret qu'elle ne
+  sait pas lire, de sorte qu'aucun code ne pourrait jamais la satisfaire. Ce cas-là demande
+  votre **mot de passe** à la place d'un code, et [Restaurer sous une autre
+  clé](/fr/docs/administration/encryption-key/) est la page qui en traite.
 </Aside>
 
 ## Appareils connectés

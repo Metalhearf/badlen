@@ -13,16 +13,14 @@ lui, sans rien créer. Il est éteint tant qu'un administrateur ne l'allume pas,
 étapes ci-dessous sont les siennes.
 
 <Steps>
+  1. Connectez-vous en tant qu'administrateur et ouvrez **Réglages → Administration**.
 
-1. Connectez-vous en tant qu'administrateur et ouvrez **Réglages → Administration**.
+  2. Activez le **Mode démonstration**. La première fois, le compte et son historique sont
+     générés, ce qui prend un moment ; ensuite l'interrupteur est instantané.
 
-2. Activez le **Mode démonstration**. La première fois, le compte et son historique sont
-   générés, ce qui prend un moment ; ensuite l'interrupteur est instantané.
-
-3. Déconnectez-vous. L'écran de connexion propose maintenant **Découvrir la démo**, un
-   clic et aucun identifiant. Le compte répond aussi à l'identifiant `demo` et au mot de
-   passe `demo`.
-
+  3. Déconnectez-vous. L'écran de connexion propose maintenant **Découvrir la démo**, un
+     clic et aucun identifiant. Le compte répond aussi à l'identifiant `demo` et au mot de
+     passe `demo`.
 </Steps>
 
 Sur une installation neuve, la même chose se fait depuis l'environnement, avec
@@ -53,8 +51,8 @@ mois autour d'un déploiement.
 
 Le compte est marqué comme celui de la démonstration et un garde se tient devant chaque
 requête qu'il émet. Tout ce qui n'est pas un `GET`, un `HEAD` ou un `OPTIONS` est refusé
-par un `403` et cette phrase : _La démonstration est en lecture seule : vous pouvez tout
-consulter, mais rien ne peut être modifié sur ce compte partagé._
+par un `403` et cette phrase : *La démonstration est en lecture seule : vous pouvez tout
+consulter, mais rien ne peut être modifié sur ce compte partagé.*
 
 Deux routes sont sur une liste d'autorisation, deux seulement : se déconnecter, et prendre
 l'export JSON, qui n'écrit rien et ne scelle aucune clé de fournisseur puisque ce compte

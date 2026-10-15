@@ -19,25 +19,23 @@ half.
 ## Issue a key
 
 <Steps>
+  1. Open **Settings → Access** and press **New key**.
 
-1. Open **Settings → Access** and press **New key**.
+  2. Name it after whatever will hold it. The name is all you will have later to decide which
+     key to revoke, so "Analysis notebook" beats "key 2".
 
-2. Name it after whatever will hold it. The name is all you will have later to decide which
-   key to revoke, so "Analysis notebook" beats "key 2".
+  3. Tick its permissions. They come in two groups: seven that read and two that write.
 
-3. Tick its permissions. They come in two groups: seven that read and two that write.
+  4. Set an expiry date, or leave it empty for a key that never expires. A date already past
+     is refused.
 
-4. Set an expiry date, or leave it empty for a key that never expires. A date already past
-   is refused.
-
-5. Press **Create the key**.
-
+  5. Press **Create the key**.
 </Steps>
 
 <Aside type="caution" title="The key is shown once">
-The key appears in full on the card that follows, and nowhere ever again: Badlen stores
-only its SHA-256 hash, so it cannot show it to you a second time. Copy it before you
-dismiss the card. Lose it and the only way forward is to revoke the key and issue another.
+  The key appears in full on the card that follows, and nowhere ever again: Badlen stores
+  only its SHA-256 hash, so it cannot show it to you a second time. Copy it before you
+  dismiss the card. Lose it and the only way forward is to revoke the key and issue another.
 </Aside>
 
 ## The nine permissions
@@ -46,17 +44,17 @@ Each one opens a fixed set of routes and nothing else. The full request and resp
 every route is in the [REST API reference](/docs/automation/api-reference/), which lists the
 thirteen routes a key reaches and the scope each of them requires.
 
-| Permission | What it opens |
-| --- | --- |
-| `accounts:read` | The accounts, with their value, gain and asset class |
-| `dashboard:read` | Net worth and its allocation |
-| `insights:read` | The achievement cards and their statistics |
-| `transactions:read` | The recent operations |
-| `prices:read` | The last known price of each asset |
-| `positions:read` | Holdings by security, with latent and realised gains |
-| `analytics:read` | Value series, drift, drawdown, milestones, and the metrics built on them |
-| `transactions:write` | Importing a batch of operations into an account, and its dry run |
-| `accounts:write` | Creating an account, setting a balance, adding a holding |
+| Permission           | What it opens                                                            |
+| -------------------- | ------------------------------------------------------------------------ |
+| `accounts:read`      | The accounts, with their value, gain and asset class                     |
+| `dashboard:read`     | Net worth and its allocation                                             |
+| `insights:read`      | The achievement cards and their statistics                               |
+| `transactions:read`  | The recent operations                                                    |
+| `prices:read`        | The last known price of each asset                                       |
+| `positions:read`     | Holdings by security, with latent and realised gains                     |
+| `analytics:read`     | Value series, drift, drawdown, milestones, and the metrics built on them |
+| `transactions:write` | Importing a batch of operations into an account, and its dry run         |
+| `accounts:write`     | Creating an account, setting a balance, adding a holding                 |
 
 Nothing on that list deletes, which is a decision of the project rather than an omission:
 what a leaked key can do to your data is additive, and additive damage stays visible. It is

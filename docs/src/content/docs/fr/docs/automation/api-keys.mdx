@@ -19,26 +19,24 @@ cette seconde moitié.
 ## Émettre une clé
 
 <Steps>
+  1. Ouvrez **Réglages → Accès** et pressez **Nouvelle clé**.
 
-1. Ouvrez **Réglages → Accès** et pressez **Nouvelle clé**.
+  2. Nommez-la d'après ce qui la portera. Le nom est tout ce dont vous disposerez plus tard pour
+     décider quelle clé révoquer : « Notebook analyse » vaut mieux que « clé 2 ».
 
-2. Nommez-la d'après ce qui la portera. Le nom est tout ce dont vous disposerez plus tard pour
-   décider quelle clé révoquer : « Notebook analyse » vaut mieux que « clé 2 ».
+  3. Cochez ses droits. Ils viennent en deux groupes : sept qui lisent et deux qui écrivent.
 
-3. Cochez ses droits. Ils viennent en deux groupes : sept qui lisent et deux qui écrivent.
+  4. Posez une date d'expiration, ou laissez-la vide pour une clé qui n'expire jamais. Une date déjà
+     passée est refusée.
 
-4. Posez une date d'expiration, ou laissez-la vide pour une clé qui n'expire jamais. Une date déjà
-   passée est refusée.
-
-5. Pressez **Créer la clé**.
-
+  5. Pressez **Créer la clé**.
 </Steps>
 
 <Aside type="caution" title="La clé n'est montrée qu'une fois">
-La clé apparaît en entier sur la carte qui suit, et nulle part jamais ensuite : Badlen n'en
-stocke que l'empreinte SHA-256, il ne peut donc pas vous la montrer une seconde fois. Copiez-la
-avant d'écarter la carte. La perdre ne laisse qu'une issue : révoquer la clé et en émettre une
-autre.
+  La clé apparaît en entier sur la carte qui suit, et nulle part jamais ensuite : Badlen n'en
+  stocke que l'empreinte SHA-256, il ne peut donc pas vous la montrer une seconde fois. Copiez-la
+  avant d'écarter la carte. La perdre ne laisse qu'une issue : révoquer la clé et en émettre une
+  autre.
 </Aside>
 
 ## Les neuf droits
@@ -47,17 +45,17 @@ Chacun ouvre un ensemble fixe de routes et rien d'autre. La requête et la répo
 chaque route sont dans la [référence de l'API REST](/fr/docs/automation/api-reference/), qui
 énumère les treize routes qu'une clé atteint et la portée que chacune exige.
 
-| Droit | Ce qu'il ouvre |
-| --- | --- |
-| `accounts:read` | Les comptes, avec leur valeur, leur plus-value et leur classe d'actifs |
-| `dashboard:read` | Le patrimoine net et son allocation |
-| `insights:read` | Les cartes de succès et leurs statistiques |
-| `transactions:read` | Les opérations récentes |
-| `prices:read` | Le dernier cours connu de chaque actif |
-| `positions:read` | Les lignes par titre, avec les plus-values latentes et réalisées |
-| `analytics:read` | Les séries de valeur, la dérive, le drawdown, les jalons, et les mesures bâties dessus |
-| `transactions:write` | L'import d'un envoi d'opérations dans un compte, et sa simulation |
-| `accounts:write` | La création d'un compte, la pose d'un solde, l'ajout d'une ligne |
+| Droit                | Ce qu'il ouvre                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `accounts:read`      | Les comptes, avec leur valeur, leur plus-value et leur classe d'actifs                 |
+| `dashboard:read`     | Le patrimoine net et son allocation                                                    |
+| `insights:read`      | Les cartes de succès et leurs statistiques                                             |
+| `transactions:read`  | Les opérations récentes                                                                |
+| `prices:read`        | Le dernier cours connu de chaque actif                                                 |
+| `positions:read`     | Les lignes par titre, avec les plus-values latentes et réalisées                       |
+| `analytics:read`     | Les séries de valeur, la dérive, le drawdown, les jalons, et les mesures bâties dessus |
+| `transactions:write` | L'import d'un envoi d'opérations dans un compte, et sa simulation                      |
+| `accounts:write`     | La création d'un compte, la pose d'un solde, l'ajout d'une ligne                       |
 
 Rien dans cette liste ne supprime, et c'est une décision du projet plutôt qu'un oubli : ce qu'une
 clé fuitée peut faire à vos données s'ajoute, et un dégât qui s'ajoute reste visible. Ce n'est pas
