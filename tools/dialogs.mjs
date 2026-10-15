@@ -455,6 +455,25 @@ for (const g of trapped) {
 }
 if (!trapped.length) console.log('  every overlay opened closed with a key.');
 
+// Wider than the list above, which only holds overlays no key at all closes: an Escape
+// that stopped working is a regression even where a Cancel button still answers Enter.
+const escapeDead = group(
+  overlays.filter((o) => o.escapeCloses === false),
+  (o) => o.signature,
+);
+console.log(
+  `\nOVERLAYS ESCAPE DOES NOT CLOSE: ${escapeDead.length} component(s), ` +
+    `${escapeDead.reduce((n, g) => n + g.n, 0)} opening(s)\n`,
+);
+for (const g of escapeDead) {
+  console.log(
+    `  ${title(g)} — Escape leaves it open, ${g.closedBy ? `closed by ${g.closedBy}` : 'and nothing else closed it'}, ${g.n} opening(s)`,
+  );
+  console.log(where(g));
+  console.log(`      « ${g.sample} »`);
+}
+if (!escapeDead.length) console.log('  every overlay opened closed on Escape.');
+
 // A walk that tabbed its way out of an overlay is not an overlay that dropped anything:
 // focus went where `Tab` sent it, and on the last stop of a document that is `<body>`,
 // which is the browser cycling out of the page. Only a close by a key, with focus inside,
