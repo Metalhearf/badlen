@@ -87,13 +87,15 @@ function relativeImports(source: string): string[] {
 /** Where a relative specifier lands, as a repo-relative path, or null when nothing does. */
 function resolveImport(source: string, specifier: string): string | null {
   const base = posix.join(posix.dirname(source), specifier);
+  // An ESM specifier names the emitted `.js`; the file beside it is the `.ts`.
+  const stem = base.replace(/\.jsx?$/, '');
   for (const candidate of [
     base,
-    `${base}.ts`,
-    `${base}.tsx`,
-    `${base}.d.ts`,
-    `${base}/index.ts`,
-    `${base}/index.tsx`,
+    `${stem}.ts`,
+    `${stem}.tsx`,
+    `${stem}.d.ts`,
+    `${stem}/index.ts`,
+    `${stem}/index.tsx`,
   ]) {
     if (existsSync(join(ROOT, candidate)) && !candidate.endsWith('/')) return candidate;
   }
@@ -109,14 +111,22 @@ describe('what the image build context has to carry', () => {
 
   it('holds every file the sources the image compiles import', () => {
     const missing: string[] = [];
+    const unresolved: string[] = [];
     for (const source of compiledSources()) {
       for (const specifier of relativeImports(source)) {
         const target = resolveImport(source, specifier);
-        if (!target || inContext(target)) continue;
+        if (!target) {
+          unresolved.push(`${source} -> ${specifier}`);
+          continue;
+        }
+        if (inContext(target)) continue;
         if (REGENERATED.some((re) => re.test(target))) continue;
         missing.push(`${source} -> ${specifier}`);
       }
     }
+    // A specifier that lands nowhere was skipped silently until 2026-10-16, so the
+    // guard answered green about imports it had never looked at.
+    expect(unresolved).toEqual([]);
     expect(missing).toEqual([]);
   });
 
