@@ -4,7 +4,7 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Sixteen of the twenty are in use, and those are the sixteen documented below.
+Eighteen of the twenty-two are in use, and those are the eighteen documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
@@ -197,6 +197,31 @@ other failure is nobody refreshing at all, and
 `apps/web/src/components/tools/priceIndex.freshness.test.ts` is what catches that, with no
 network, four months after the last month in the file -- the reasoning for that number is
 in its docblock.
+
+## `format-mdx.mjs` — the formatter the documentation site's pages go through
+
+```sh
+node tools/format-mdx.mjs            # write
+node tools/format-mdx.mjs --check    # exit 1 on an unformatted or unparsable page
+```
+
+Run by `pnpm format` and `pnpm format:check` after Prettier, because Prettier cannot do
+this half: its `mdx` parser reads MDX 1 and the site is built with MDX 3. On these 74
+pages that reads a two-line `{/* ... */}` comment as emphasis and writes it back as
+`{/_ ... _/}`, and indents a component sitting inside a list item one level deeper on
+every pass, until it no longer closes the item. Both make `pnpm docs build` refuse the
+page, which is why the Prettier glob left `.mdx` out and the pages were formatted by hand.
+
+The chain here is `remark-mdx`, `remark-gfm` and YAML frontmatter, which is the syntax
+`satteri` -- the engine Astro 7 builds these pages with -- implements. A page that does
+not parse is reported and never written back, so an invalid page reddens the gate instead
+of being quietly left alone.
+
+One thing is normalised rather than preserved: a code span broken across lines is folded
+onto one. The mdast node keeps the source's indentation after the line ending, and writing
+that back inside anything indented adds to it again, so the page grows a level on every
+pass. A line ending inside a code span is a space once rendered, so the fold changes
+nothing a reader sees.
 
 ## `translation-status.mjs` — which French pages have fallen behind
 

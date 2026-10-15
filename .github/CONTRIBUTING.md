@@ -141,8 +141,10 @@ A few notes on what those steps are:
   `schema.prisma`, run `pnpm --filter @badlen/api prisma:generate` yourself, or the client still
   describes the previous schema.
 
-Formatting is handled by Prettier: `pnpm format` to write, and `pnpm check` verifies it first of
-all. The whole tree is formatted, so run the writer before you push.
+Formatting is handled by Prettier, except the documentation site's `.mdx` pages, which
+[tools/format-mdx.mjs](https://github.com/Metalhearf/badlen/blob/main/tools/format-mdx.mjs) formats
+with the MDX 3 chain the site is built with. `pnpm format` runs both, and `pnpm check` verifies
+them first of all. The whole tree is formatted, so run the writer before you push.
 
 `pnpm check` does not cover everything CI runs. The `*.live.test.ts` files need a real
 PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
@@ -484,9 +486,8 @@ says what it compares and which errors that proxy makes.
 `pnpm --filter @badlen/docs build` is the one that matters, and the gate already runs it: `pnpm -r`
 walks this package like the others, so `pnpm -r build` builds the site. The three other recursive
 commands pass it by, since the package carries no `lint`, `typecheck` or `test` script. Beside the
-build, `pnpm format:check` covers the `.md` pages, Prettier's glob not reaching `.mdx` -- its MDX
-parser is an MDX 1 parser and breaks four of these pages -- and `pnpm translations` reports the
-French side.
+build, `pnpm format:check` covers every page, the `.md` ones through Prettier and the `.mdx` ones
+through `tools/format-mdx.mjs`, and `pnpm translations` reports the French side.
 
 ## Where integrations live
 
