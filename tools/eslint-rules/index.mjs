@@ -2,10 +2,11 @@ import { announceOutcomes } from './announce-outcomes.mjs';
 import { dialogKeyboard } from './dialog-keyboard.mjs';
 import { dialogShell } from './dialog-shell.mjs';
 import { focusRing } from './focus-ring.mjs';
+import { takeThePoint } from './take-the-point.mjs';
 import { touchFloor } from './touch-floor.mjs';
 
 /**
- * House rules about the shape of this app's markup.
+ * House rules about the shape of this app's markup, and of the doors behind it.
  *
  * Each one replaces a vitest file that read `src/` off disk with a regular expression. The
  * report from the quality review measured what that cost: a floor deleted from a named
@@ -20,6 +21,7 @@ export default {
     'dialog-keyboard': dialogKeyboard,
     'dialog-shell': dialogShell,
     'focus-ring': focusRing,
+    'take-the-point': takeThePoint,
     'touch-floor': touchFloor,
   },
 };

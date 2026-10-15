@@ -83,4 +83,74 @@ export default tseslint.config(
       'badlen/touch-floor': 'error',
     },
   },
+  {
+    // The rule the API's own doors answer to. Tests are left out: they write the tables a
+    // point is made of through their own doubles, which is a fixture and not a door.
+    files: ['apps/api/src/**/*.ts'],
+    ignores: ['apps/api/src/**/*.test.ts'],
+    plugins: { badlen },
+    rules: {
+      'badlen/take-the-point': [
+        'error',
+        {
+          // What `ValuationService.computeForUser` reads to make a point.
+          tables: ['account', 'holding', 'manualBalance', 'priceHistory', 'trade', 'asset'],
+          taker: 'this.snapshots',
+          controllers: [
+            'accounts/accounts.controller.ts',
+            'positions/positions.controller.ts',
+            'data-io/data-io.controller.ts',
+          ],
+          writers: [
+            {
+              file: 'accounts/accounts.service.ts',
+              takes: 'the ten write routes of accounts.controller.ts, each of them',
+            },
+            {
+              file: 'accounts/snapshots.service.ts',
+              takes: 'the backfill itself: it stores prices and rebuilds the points',
+            },
+            { file: 'data-io/data-io.service.ts', takes: 'POST /data/import, on the way out' },
+            {
+              file: 'data-io/wipe.service.ts',
+              takes: 'nothing to take: the erasure takes the stored history away too',
+            },
+            {
+              file: 'demo/demo-seed.service.ts',
+              takes: 'the seed writes the demo history itself, and it is frozen',
+            },
+            {
+              file: 'positions/lots.service.ts',
+              takes: 'the three lot routes, which rewrite the past as well',
+            },
+            {
+              file: 'positions/positions.service.ts',
+              takes: 'nothing to take: it caches an ETF composition, not a figure',
+            },
+            {
+              file: 'positions/quote-refresh.service.ts',
+              takes: 'POST /positions/:id/refresh, once a quote came back',
+            },
+          ],
+          exempt: [
+            {
+              file: 'accounts/accounts.controller.ts',
+              route: 'patch',
+              reason: 'no field of PatchAccountDto moves the value of an account',
+            },
+            {
+              file: 'data-io/data-io.controller.ts',
+              route: 'exportWithPassphrase',
+              reason: 'an export reads; the POST is for the passphrase',
+            },
+            {
+              file: 'data-io/data-io.controller.ts',
+              route: 'wipeFinancial',
+              reason: 'the erasure takes the stored history with the rest',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

@@ -8,7 +8,6 @@ import { ValuationService } from './valuation.service';
 import { SnapshotsService } from './snapshots.service';
 import { DashboardService } from './dashboard.service';
 import type { AuthUser } from '../auth/decorators';
-import { readSource, sources } from '../common/sources';
 
 /**
  * The rule: a write that moves the figure takes a point of the curve before it answers.
@@ -22,6 +21,11 @@ import { readSource, sources } from '../common/sources';
  *
  * The state is what is asserted here, not the call: the figures a reader would read off
  * the screen after the click, taken from the very route the screen reads.
+ *
+ * That the rule holds on every other door is `badlen/take-the-point` in tools/eslint-rules.
+ * It was two inventories in this file, read off the sources as text, and the text of a
+ * commented-out call reads exactly like the call: `POST /accounts` stopped taking a point
+ * with all 1 914 tests of this API still green.
  */
 
 const ALICE = 'user-alice';
@@ -301,70 +305,5 @@ describe('POST /data/import: the restore takes the point of the day', () => {
     const after = await screen(dashboard);
     expect(after.header).toBe('400000.00');
     expect(after.lastPoint).toMatchObject({ date: TODAY, net: '400000.00' });
-  });
-});
-
-/**
- * The rule itself, held over the sources rather than over one route.
- *
- * Two inventories, because a door can escape the rule in two ways. The first walks every
- * file that writes one of the tables a point is computed from, so a service added
- * tomorrow that writes prices or balances from somewhere new cannot arrive unnoticed. The
- * second walks the write routes of the controllers those files sit behind and asks each
- * one whether it takes a point; a route that does not has to say here why not, which is
- * how `PATCH /accounts/:id` stays out of it honestly rather than by nobody looking.
- *
- * `VALUATION_TABLES` below is what a stored point is made of: the tables
- * `ValuationService.computeForUser` reads.
- */
-const VALUATION_TABLES = ['account', 'holding', 'manualBalance', 'priceHistory', 'trade', 'asset'];
-
-/** Every file that writes one of them, and what takes the point behind it. */
-const WRITERS: Record<string, string> = {
-  'accounts/accounts.service.ts': 'the ten write routes of accounts.controller.ts, each of them',
-  'accounts/snapshots.service.ts': 'the backfill itself: it stores prices and rebuilds the points',
-  'data-io/data-io.service.ts': 'POST /data/import, on the way out',
-  'data-io/wipe.service.ts': 'nothing to take: the erasure takes the stored history away too',
-  'demo/demo-seed.service.ts': 'the seed writes the demo history itself, and it is frozen',
-  'positions/lots.service.ts': 'the three lot routes, which rewrite the past as well',
-  'positions/positions.service.ts': 'nothing to take: it caches an ETF composition, not a figure',
-  'positions/quote-refresh.service.ts': 'POST /positions/:id/refresh, once a quote came back',
-};
-
-/** Write routes that take no point, and why each one is right not to. */
-const EXEMPT: Record<string, string> = {
-  'accounts.controller.ts patch': 'no field of PatchAccountDto moves the value of an account',
-  'data-io.controller.ts exportWithPassphrase': 'an export reads; the POST is for the passphrase',
-  'data-io.controller.ts wipeFinancial': 'the erasure takes the stored history with the rest',
-};
-
-describe('a write that moves the figure takes a point', () => {
-  it('has a named point-taker for every file that writes the tables a point is made of', () => {
-    const write = new RegExp(
-      `\\.(${VALUATION_TABLES.join('|')})\\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\\(`,
-    );
-    const found = sources()
-      .filter((f) => write.test(f.text))
-      .map((f) => f.file)
-      .sort();
-    expect(found).toEqual(Object.keys(WRITERS).sort());
-  });
-
-  it.each([
-    'accounts/accounts.controller.ts',
-    'positions/positions.controller.ts',
-    'data-io/data-io.controller.ts',
-  ])('%s: every write route takes a point or says why it does not', (file) => {
-    const text = readSource(file);
-    const name = file.split('/')[1]!;
-    const silent: string[] = [];
-    for (const chunk of text.split(/\n {2}@(?=Get|Post|Patch|Delete|Put)/).slice(1)) {
-      if (!/^(Post|Patch|Delete|Put)\(/.test(chunk)) continue;
-      const route = /\n {2}(?:async )?(\w+)\(/.exec(chunk)?.[1];
-      expect(route, `no method found under a route decorator of ${file}`).toBeTruthy();
-      if (chunk.includes('this.snapshots.')) continue;
-      silent.push(`${name} ${route}`);
-    }
-    expect(silent.filter((r) => !(r in EXEMPT))).toEqual([]);
   });
 });
