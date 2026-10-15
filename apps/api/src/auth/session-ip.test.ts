@@ -8,7 +8,6 @@ import { SettingsService } from '../settings/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateEnv } from '../config/configuration';
 import { localeContext } from '../common/request-locale';
-import { API_SRC, tree } from '../common/sources';
 
 /**
  * Which address a session is recorded under, asked of a running server.
@@ -27,6 +26,11 @@ import { API_SRC, tree } from '../common/sources';
  * Two applications, differing only in the operator's declaration, since the whole
  * mechanism is that declaration: without it no header is read at all, and with it the
  * chain is read from the end a trusted proxy writes.
+ *
+ * That nothing else in the API reads the chain is `badlen/trusted-ip` in
+ * tools/eslint-rules. It was a walk of the sources here, matching the header between a
+ * single or a double quote: a second, first-hop reading added to auth.controller.ts with
+ * backticks passed all nine cases below.
  */
 
 /** What a proxy of the operator's does: append the address it received from. */
@@ -191,33 +195,5 @@ describe('behind one declared proxy', () => {
     // which is why BIND_ADDRESS=127.0.0.1 belongs with it.
     await signIn(stack, proxyAppends(OWNERS_LAPTOP));
     expect(stack.recorded).toEqual([OWNERS_LAPTOP]);
-  });
-});
-
-/**
- * Every API source that looks the header up on a request, this suite excepted,
- * root-relative. The lowercase quoted form is the one that reads it: Node lowercases
- * what it received, so `headers['x-forwarded-for']` is a lookup while the capitalised
- * `X-Forwarded-For` of a docblock or of a header a test sends is not.
- */
-function filesReadingTheHeader(): string[] {
-  // Tests included, this one excepted: a suite that sends the header is not a reader of
-  // it, but a suite that looks it up the way the product does would be one worth seeing.
-  return tree(API_SRC, (file) => file.endsWith('.ts') && !file.endsWith('session-ip.test.ts'))
-    .filter(({ text }) => /['"]x-forwarded-for['"]/.test(text))
-    .map(({ file }) => file);
-}
-
-/**
- * One reading of the header, in one file. Two would be two trust judgements to keep in
- * step, and the defect this suite covers was born of exactly that: the rate limiter's
- * reading was corrected while the sessions view kept its own first-hop one. A new reader
- * anywhere in the API reddens this until it asks `trustedRequestIp` instead.
- */
-describe('the header is read in one place', () => {
-  it('looks the header up nowhere but common/throttling.ts', () => {
-    // auth.controller.ts asks `trustedRequestIp` for a whole request and so never has to
-    // name the header, which is the only reason this list can hold a single entry.
-    expect(filesReadingTheHeader()).toEqual(['common/throttling.ts']);
   });
 });

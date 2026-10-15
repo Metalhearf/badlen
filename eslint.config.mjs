@@ -92,6 +92,30 @@ export default tseslint.config(
     },
   },
   {
+    // Tests included: a suite that sends the header is not a reader of it, but one that
+    // looks it up the way the product does would be a second trust judgement.
+    files: ['apps/api/src/**/*.ts'],
+    plugins: { badlen },
+    rules: {
+      'badlen/trusted-ip': [
+        'error',
+        {
+          header: 'x-forwarded-for',
+          readers: [
+            {
+              file: 'common/throttling.ts',
+              why: 'trustedRequestIp, which weighs the chain against TRUSTED_PROXY_HOPS',
+            },
+            {
+              file: 'auth/session-ip.test.ts',
+              why: 'the suite that owns the question, and the one that sends the header',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The rule the API's own doors answer to. Tests are left out: they write the tables a
     // point is made of through their own doubles, which is a fixture and not a door.
     files: ['apps/api/src/**/*.ts'],
