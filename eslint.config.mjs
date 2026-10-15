@@ -37,7 +37,9 @@ export default tseslint.config(
   {
     // The house rules about this app's markup. tools/eslint-rules/index.mjs says why
     // they are lint rules rather than vitest files reading `src/` as text.
-    files: ['apps/web/src/**/*.tsx'],
+    // Both extensions: a class list is a string, and a `.ts` module holding one is as
+    // able to spell a floor or a measure wrongly as the markup beside it.
+    files: ['apps/web/src/**/*.{ts,tsx}'],
     plugins: { badlen },
     rules: {
       'badlen/announce-outcomes': [
@@ -81,6 +83,7 @@ export default tseslint.config(
       'badlen/dialog-shell': 'error',
       'badlen/focus-ring': 'error',
       'badlen/listbox-name': 'error',
+      'badlen/measure': 'error',
       'badlen/touch-floor': 'error',
     },
   },

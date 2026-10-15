@@ -1,42 +1,22 @@
 // @vitest-environment node
 /**
- * The three measures live in one file, and a fourth one written on a component is a defect.
+ * The three measures live in one file, and the widths they carry are argued there.
  *
  * `index.css` sets out how wide a block of text is allowed to get, in three classes sorted
- * by what the block IS, and each number is argued there. What this sweep refuses is the
- * copy: a ceiling spelled on a component cannot be argued with from the one place the
- * argument is, and cannot follow it either.
- *
- * The scan reads the source as text, comments included, so a comment about one of these
- * ceilings says it in words and never in its own syntax.
+ * by what the block IS. This holds the declaration: three of them, no more, each with the
+ * number its own comment argues for. The other direction, a component writing a ceiling of
+ * its own or asking for a measure that was never declared, is `badlen/measure` in
+ * tools/eslint-rules. It was a scan of `src/` here, and it wanted the hit and a
+ * `className=` on one line: prettier wraps a long class list, and a paragraph left with the
+ * undeclared `measure-wide` passed all three cases.
  */
 import { describe, expect, it } from 'vitest';
-import { readSource, sources } from './sources';
-
-/**
- * A reading ceiling written somewhere other than `index.css`.
- *
- * Two shapes: Tailwind's own `max-w-prose`, and a `max-width` given in `ch`, which is a
- * count of characters and therefore a statement about reading rather than about layout.
- * A `max-w-` in `rem`, `px` or a Tailwind size step is NOT matched: those bound a field, a
- * tooltip or a centred column, which is a layout decision and belongs where the layout is.
- */
-const COPIED_CEILING = /\bmax-w-(?:prose|\[[\d.]+ch\])/g;
+import { readSource } from './sources';
 
 describe('the measure lives in index.css', () => {
-  it('no component writes a reading ceiling of its own', () => {
-    const found: string[] = [];
-    for (const { file, text } of sources()) {
-      for (const [index, row] of text.split('\n').entries()) {
-        for (const hit of row.matchAll(COPIED_CEILING))
-          found.push(`${file}:${index + 1}  ${hit[0]}  ${row.trim()}`);
-      }
-    }
-    expect(found).toEqual([]);
-  });
+  const css = readSource('index.css');
 
   it('declares the three measures, and each of them once', () => {
-    const css = readSource('index.css');
     // The values are argued in the comment above each rule. Held here so that moving one
     // is a change somebody made on purpose rather than a keystroke nothing notices.
     for (const [selector, width] of [
@@ -49,18 +29,8 @@ describe('the measure lives in index.css', () => {
     }
   });
 
-  it('every measure class a component asks for is one of the three', () => {
-    const declared = new Set(['measure', 'measure-line', 'measure-note']);
-    const unknown: string[] = [];
-    for (const { file, text } of sources()) {
-      for (const [index, row] of text.split('\n').entries()) {
-        // Prose about measuring says "measure" too, so only a class list counts: the hit
-        // has to sit inside a `className` value on the same line.
-        if (!/className=/.test(row)) continue;
-        for (const hit of row.matchAll(/\bmeasure(?:-[a-z]+)*\b/g))
-          if (!declared.has(hit[0])) unknown.push(`${file}:${index + 1}  ${hit[0]}`);
-      }
-    }
-    expect(unknown).toEqual([]);
+  it('declares no fourth one, which the lint rule would refuse to draw', () => {
+    const selectors = [...css.matchAll(/^\.(measure(?:-[a-z]+)*)\s*\{/gm)].map((m) => m[1]!);
+    expect(selectors.sort()).toEqual(['measure', 'measure-line', 'measure-note']);
   });
 });

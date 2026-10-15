@@ -3,6 +3,7 @@ import { dialogKeyboard } from './dialog-keyboard.mjs';
 import { dialogShell } from './dialog-shell.mjs';
 import { focusRing } from './focus-ring.mjs';
 import { listboxName } from './listbox-name.mjs';
+import { measure } from './measure.mjs';
 import { takeThePoint } from './take-the-point.mjs';
 import { touchFloor } from './touch-floor.mjs';
 
@@ -23,6 +24,7 @@ export default {
     'dialog-shell': dialogShell,
     'focus-ring': focusRing,
     'listbox-name': listboxName,
+    measure,
     'take-the-point': takeThePoint,
     'touch-floor': touchFloor,
   },
