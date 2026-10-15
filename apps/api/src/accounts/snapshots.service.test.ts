@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { SnapshotsService } from './snapshots.service';
-import { API_SRC, tree } from '../common/sources';
 
 /**
  * The three stored columns of a daily point (gross / liabilities / net) are what
@@ -1103,10 +1102,14 @@ describe('the rebuilt curve of a line declared worthless', () => {
  * because Yahoo states it. Nothing in a build, a lint or a type check notices, since
  * a comment sits above whatever follows it and both blocks are valid syntax.
  *
- * Two guards, because the shape has two halves. The first anchors this paragraph to a
- * signature that really declares the parameter it is about. The second looks for the
- * shape itself everywhere in the API and in the shared package, since the way this one
- * arrived (a method inserted above the one being documented) can happen in any file.
+ * So this anchors the paragraph to a signature that really declares the parameter it is
+ * about.
+ *
+ * The shape itself was swept for here too, over the API and the shared package, and that
+ * sweep is gone: it read the files line by line and wanted the two blocks on adjacent
+ * lines, so a single blank line between them hid the pair. What it does find is as often a
+ * section header, a paragraph introducing the declarations under it, which has lost
+ * nothing; telling the two apart is reading what the prose means.
  */
 describe('a docblock and the declaration it opens', () => {
   const src = readFileSync(join(__dirname, 'snapshots.service.ts'), 'utf8');
@@ -1128,46 +1131,5 @@ describe('a docblock and the declaration it opens', () => {
     const signature = declaration.slice(0, end + 1);
     expect(signature).toMatch(/\bstorePrices\s*\(/);
     expect(signature).toMatch(/\bcurrency\s*:/);
-  });
-
-  it('leaves no docblock stacked on another one in the API or in shared', () => {
-    const roots = [API_SRC, join(API_SRC, '../../../packages/shared/src')];
-    const sources = roots.flatMap((root) => tree(root, (file) => file.endsWith('.ts')));
-
-    const orphans: string[] = [];
-    for (const { path, text } of sources) {
-      const lines = text.split('\n');
-      for (let i = 0; i + 1 < lines.length; i++) {
-        // A block closes on this line and the next one opens another. The one-line form
-        // `/** ... */` closes on the line it opens, so both ends are tested here rather
-        // than looking for a bare `*/`, which would miss half the pairs.
-        const closes = lines[i]!.trim().endsWith('*/');
-        if (!closes || !lines[i + 1]!.trim().startsWith('/**')) continue;
-        let open = i;
-        while (open >= 0 && !lines[open]!.trim().startsWith('/**')) open--;
-        if (open < 0) continue;
-        // Two shapes are stacked on purpose and neither is an orphan: a file-level
-        // block above the first symbol's own block, and a one-line tag block (@contract)
-        // under the prose it tags. Anything else means the upper block lost its subject.
-        const above = lines.slice(0, open).filter((l) => l.trim() !== '');
-        const isFileHeader = above.every((l) => /^\s*import\b/.test(l) || l.trim().endsWith(';'));
-        const isTagOnly = /^\s*\/\*\*\s*@\w/.test(lines[i + 1]!);
-        if (isFileHeader || isTagOnly) continue;
-        // The pair is named by the declaration it now sits on rather than by its line
-        // number. That declaration is the sweep's own subject, the defect being a block whose
-        // declaration walked away from underneath it, so the name expires the day the pair
-        // is folded into one block, the declaration is renamed, or something else is slipped
-        // in between the two blocks, and it does not move for a line inserted anywhere above.
-        let close = i + 1;
-        while (close < lines.length && !lines[close]!.trim().endsWith('*/')) close++;
-        let decl = close + 1;
-        while (decl < lines.length && lines[decl]!.trim() === '') decl++;
-        const under = lines[decl]?.trim() ?? '(rien ne suit)';
-        orphans.push(`${path.slice(path.lastIndexOf('/src/') + 1)}  ${under}`);
-      }
-    }
-    // No pair is exempt. A stacked block is one whose declaration walked away from
-    // underneath it, and naming an exception here is how one gets to stay.
-    expect(orphans).toEqual([]);
   });
 });

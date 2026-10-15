@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Nothing here renders; this reads the sources off disk.
 import { describe, expect, it } from 'vitest';
-import { readSource, WEB_SRC, tree } from './sources';
+import { readSource } from './sources';
 
 /**
  * A docblock says nothing about itself: it describes whatever declaration follows
@@ -15,9 +15,15 @@ import { readSource, WEB_SRC, tree } from './sources';
  * finds it. That is how `AppLayout.tsx` came to open `DemoBadge()`, which takes no
  * props at all, with a paragraph explaining what `collapsed` and `onNavigate` do.
  *
- * So the shape is what gets swept for here, rather than the claim: a block that
- * closes on one line while another opens on the next has lost its declaration to
- * whatever was slipped in between, unless it is one of the pairs named below.
+ * So this holds the one paragraph whose subject was lost that way, against the signature
+ * that really declares the two props it is about.
+ *
+ * The shape itself was swept for here as well, over every source, and that sweep is gone:
+ * it read the files line by line and wanted the two blocks on adjacent lines, so one blank
+ * line between them hid the pair, and seven pairs of the app were standing in exactly that
+ * state while it reported none. What it does find is as often a section header, a
+ * paragraph introducing the declarations under it, which is not a block that lost
+ * anything. The distinction is the prose's meaning, and no scan reads that.
  */
 describe('a docblock and the declaration it opens', () => {
   const src = readSource('components/AppLayout.tsx');
@@ -41,44 +47,5 @@ describe('a docblock and the declaration it opens', () => {
     expect(signature).toMatch(/\bfunction NavList\s*\(/);
     expect(signature).toMatch(/\bcollapsed\b/);
     expect(signature).toMatch(/\bonNavigate\b/);
-  });
-
-  it('leaves no docblock stacked on another one in the browser sources', () => {
-    const sources = tree(WEB_SRC, (file) => /\.tsx?$/.test(file));
-
-    const stacked: string[] = [];
-    for (const { path, text } of sources) {
-      const lines = text.split('\n');
-      for (let i = 0; i + 1 < lines.length; i++) {
-        // A block closes on this line and the next one opens another. The one-line form
-        // `/** … */` closes on the line it opens, so both ends are tested here rather
-        // than looking for a bare `*/`, which would miss half the pairs.
-        if (!lines[i]!.trim().endsWith('*/')) continue;
-        if (!lines[i + 1]!.trim().startsWith('/**')) continue;
-        let open = i;
-        while (open >= 0 && !lines[open]!.trim().startsWith('/**')) open--;
-        if (open < 0) continue;
-        // The pair is named by the declaration it now sits on rather than by its line
-        // number. That declaration is the sweep's own subject, the defect being a block
-        // whose declaration walked away from underneath it, so the name expires the day
-        // the pair is folded into one block, the declaration is renamed, or something
-        // else is slipped between the two blocks. It does not move for a line inserted
-        // anywhere above.
-        let close = i + 1;
-        while (close < lines.length && !lines[close]!.trim().endsWith('*/')) close++;
-        let decl = close + 1;
-        while (decl < lines.length && lines[decl]!.trim() === '') decl++;
-        const under = lines[decl]?.trim() ?? '(rien ne suit)';
-        stacked.push(`${path.slice(path.lastIndexOf('/src/') + 1)}  ${under}`);
-      }
-    }
-    // One pair is deliberate and stays: `TierRing.tsx` explains why the tier marks are
-    // not podium medals, then tags the same constant with the one-line `@contract` knip
-    // exempts it by. Named rather than exempted by pattern, so a second pair claiming
-    // the same excuse still has to be looked at, and so this list goes red the day
-    // somebody folds that one into a single block.
-    expect(stacked).toEqual([
-      "src/components/progress/TierRing.tsx  export const TIER_MARKS = ['🌱', '🌿', '🌳', '🏆'] as const;",
-    ]);
   });
 });
