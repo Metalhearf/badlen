@@ -81,6 +81,7 @@ export default tseslint.config(
       ],
       'badlen/border-colour': 'error',
       'badlen/chart-box': 'error',
+      'badlen/chart-tooltip': 'error',
       'badlen/dialog-keyboard': 'error',
       'badlen/dialog-shell': 'error',
       'badlen/focus-ring': 'error',

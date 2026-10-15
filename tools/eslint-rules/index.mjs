@@ -1,6 +1,7 @@
 import { announceOutcomes } from './announce-outcomes.mjs';
 import { borderColour } from './border-colour.mjs';
 import { chartBox } from './chart-box.mjs';
+import { chartTooltip } from './chart-tooltip.mjs';
 import { dialogKeyboard } from './dialog-keyboard.mjs';
 import { dialogShell } from './dialog-shell.mjs';
 import { focusRing } from './focus-ring.mjs';
@@ -24,6 +25,7 @@ export default {
     'announce-outcomes': announceOutcomes,
     'border-colour': borderColour,
     'chart-box': chartBox,
+    'chart-tooltip': chartTooltip,
     'dialog-keyboard': dialogKeyboard,
     'dialog-shell': dialogShell,
     'focus-ring': focusRing,

@@ -2,7 +2,7 @@
 // Nothing here renders: it reads the sources and the stylesheet, and does arithmetic.
 import { describe, expect, it } from 'vitest';
 import { PALETTES, contrast } from '../test/paletteContrast';
-import { readSource, sources } from '../test/sources';
+import { readSource } from '../test/sources';
 
 /**
  * Where a chart's hover bubble takes the colour of its words, held as a rule rather than as
@@ -21,46 +21,16 @@ import { readSource, sources } from '../test/sources';
  * recharts' element, because that element decides the colour from the series. One
  * component owns the drawing, and it spends the series colour on the dot and gives the
  * words theme ink.
+ *
+ * That every chart really asks for `content` is `badlen/chart-tooltip` in
+ * tools/eslint-rules. It was read off the sources here, every `<Tooltip` found in the text:
+ * a JSX comment saying a bare `<Tooltip />` would take its colour from the series, and that
+ * `contentStyle=` cannot repair it, turned three cases red for naming them. What is left
+ * here is the component that owns the drawing, and the arithmetic over the palettes.
  */
 
 /** WCAG 1.4.3: what a figure owes the reader behind it, at this size. */
 const TEXT_MIN = 4.5;
-
-/**
- * The opening tag of every `<Tooltip …>` in a file.
- *
- * Scanned brace by brace rather than matched by a regex, because a tooltip's props are
- * where this app keeps its arrow functions: `formatter={(v) => [...]}` holds a `>` and
- * a `]` and `labelFormatter` holds another, so the first `>` after `<Tooltip` is
- * halfway through an attribute. The tag ends at the first `>` reached outside every
- * brace and every string.
- */
-function tooltipTags(code: string): string[] {
-  const tags: string[] = [];
-  for (let at = code.indexOf('<Tooltip'); at !== -1; at = code.indexOf('<Tooltip', at + 1)) {
-    // `<TooltipShell` and `<TooltipRow` are this app's own components, not recharts'.
-    if (!/[\s/>]/.test(code[at + 8] ?? '')) continue;
-    let depth = 0;
-    let quote = '';
-    let i = at + 8;
-    for (; i < code.length; i++) {
-      const c = code[i]!;
-      if (quote) {
-        if (c === quote) quote = '';
-        continue;
-      }
-      if (c === "'" || c === '"' || c === '`') quote = c;
-      else if (c === '{') depth++;
-      else if (c === '}') depth--;
-      else if (c === '>' && depth === 0) break;
-    }
-    tags.push(code.slice(at, i + 1));
-  }
-  return tags;
-}
-
-const SOURCES = sources(['.tsx']);
-const WITH_TOOLTIPS = SOURCES.filter(({ text }) => tooltipTags(text).length > 0);
 
 const worst = (pair: (t: Record<string, string>) => number) =>
   PALETTES.map((p) => [p.name, pair(p.tokens)] as const).reduce((low, cur) =>
@@ -69,63 +39,15 @@ const worst = (pair: (t: Record<string, string>) => number) =>
 
 const GROUND = '--surface';
 
-describe('the hover bubble of a chart', () => {
-  it('is looked for where it is actually drawn', () => {
-    // Without this guard, a scanner that finds nothing turns the whole file green.
-    expect(WITH_TOOLTIPS.length).toBeGreaterThanOrEqual(10);
-    expect(WITH_TOOLTIPS.map(({ file }) => file)).toContain('pages/Fees.tsx');
-  });
-
-  it("leaves no chart to recharts' own item renderer", () => {
-    // The heart of the measure, and the only shape that bears on the rule: a future chart
-    // laying down a bare `<Tooltip>` would take its series colour to write its amount, and
-    // this assertion is what would say so.
-    for (const { file, text } of WITH_TOOLTIPS) {
-      for (const tag of tooltipTags(text)) {
-        expect(tag, `${file} : ${tag.replace(/\s+/g, ' ')}`).toMatch(/\bcontent=/);
-      }
-    }
-  });
-
-  /**
-   * Recharts moves a bubble to its new point by animating the translation between the two,
-   * so it slides across the plot from wherever it last was and the reader's eye follows the
-   * trip instead of reading the figure. Every series in this app already asks for
-   * `isAnimationActive={false}`; the bubbles had been left on the default, which is what the
-   * summary curve was caught doing. It is a rule and not a repair of
-   * one chart: a new chart laying down a bare `<Tooltip>` would slide again.
-   */
-  it('appears where it is pointed at, rather than travelling there', () => {
-    for (const { file, text } of WITH_TOOLTIPS) {
-      for (const tag of tooltipTags(text)) {
-        expect(tag, `${file} : ${tag.replace(/\s+/g, ' ')}`).toMatch(
-          /\bisAnimationActive=\{false\}/,
-        );
-      }
-    }
-  });
-
-  it('styles no bubble through contentStyle or itemStyle', () => {
-    // The two props through which a colour gets repaired instead of moved. `contentStyle`
-    // cannot repair it anyway: it dresses the envelope, and the colour hiding the amount
-    // is an inline style on the item inside.
-    for (const { file, text } of SOURCES) {
-      expect(text, file).not.toMatch(/\bcontentStyle=/);
-      expect(text, file).not.toMatch(/\bitemStyle=/);
-    }
-  });
-});
-
 describe('ChartTooltip, the owner of the drawing', () => {
-  const CODE = readSource('components/ChartTooltip.tsx');
-  const KIT = readSource('components/analytics/chartKit.tsx');
+  // Comments out of both: this block explains where recharts takes its colour from, and
+  // counting that would be counting the prose.
+  const bare = (file: string) => readSource(file).replace(/\/\*[\s\S]*?\*\//g, '');
+  const CODE = bare('components/ChartTooltip.tsx');
+  const KIT = bare('components/analytics/chartKit.tsx');
 
   it('spends the series colour on the dot alone, and on no word', () => {
-    // On the code alone: the block above explains where recharts takes that colour from,
-    // so counting it would be counting the prose.
-    const spent = CODE.replace(/\/\*[\s\S]*?\*\//g, '')
-      .split('\n')
-      .filter((l) => /\bentry\.color\b/.test(l));
+    const spent = CODE.split('\n').filter((l) => /\bentry\.color\b/.test(l));
     expect(spent).toHaveLength(1);
     expect(spent[0]!.trim()).toMatch(/^color=\{entry\.color/);
   });
