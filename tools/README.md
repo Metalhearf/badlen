@@ -248,6 +248,19 @@ The route comes from `App.tsx` and the entries from `showcase.mjs`, so neither s
 written down twice; a route the router does not declare stops the run rather than being
 guessed at.
 
+A screen is more than its modules, though, and what it draws is data. So three more
+sources answer by the same dates. The API modules behind it: every path the screen's own
+closure spells is matched to the controller that answers that prefix, and that
+controller's imports join its sources, which keeps the subset -- the performance screens
+follow `analytics`, the budget ones `budget`, the fees ones `fees`. Those paths are read
+off the syntax tree and not off the text, because `wealthScreen.ts` and `navigation.ts`
+each name one in a doc comment, and a string equal to a route the router declares is a
+link rather than a request. The shared package, reached by the names a module imports from
+it: its barrel re-exports every module, so walking it would put the payroll behind every
+capture, and the names are what a screen draws. And the demonstration seed, with the
+taxonomy and the model it writes from: one account is what all eighty-six captures
+photograph, so there is no subset to name and a commit there marks every one of them.
+
 When a capture was taken comes from `taken.json`, written beside `frames.json` by the run
 that took it. Git alone cannot answer it: a retake that comes back byte for byte writes no
 commit, and the image would be called late for ever. A set taken before that record
@@ -261,10 +274,9 @@ proxy errors are the same two: a reformatted component asks for a retake that ch
 nothing, and a change the screen does not draw at rest is marked all the same. What it
 cannot miss is the expensive case.
 
-Two things it does not see, both on purpose. The demonstration's own drift, which moves
-dates and the month in progress with no commit at all -- that is what rules out comparing
-images instead of dates, since a pixel comparison would fire every day on nothing. And a
-figure that moves because `apps/api` changed under an untouched web app.
+One thing it does not see, on purpose: the demonstration's own drift, which moves dates
+and the month in progress with no commit at all -- that is what rules out comparing images
+instead of dates, since a pixel comparison would fire every day on nothing.
 
 ## `check-ts7-blockers.mjs` — is the TypeScript alias free to go yet?
 
