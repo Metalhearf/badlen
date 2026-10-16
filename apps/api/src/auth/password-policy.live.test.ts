@@ -14,6 +14,7 @@ import { PrismaClient } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { SettingsService } from '../settings/settings.service';
+import { MailService } from '../mail/mail.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -129,6 +130,7 @@ async function startApp(): Promise<void> {
     providers: [
       AuthService,
       SettingsService,
+      MailService,
       Reflector,
       { provide: ConfigService, useValue: fakeConfig() },
       { provide: SecretCryptoService, useFactory: () => new SecretCryptoService(fakeConfig()) },
