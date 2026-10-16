@@ -168,7 +168,6 @@
   "recoveryBox.ackCheckbox": "I have copied or written down these codes somewhere safe",
   "recoveryBox.ackWhy": "Tick this to unlock the button: once this panel is closed, the codes do not come back.",
   "danger.title": "Danger zone",
-  "danger.description": "The gestures that destroy, the lightest first. None of them acts on a single click.",
   "danger.kept": "What stays:",
   "danger.willAsk": "You will be asked for:",
   "danger.needs.confirm": "a confirmation",

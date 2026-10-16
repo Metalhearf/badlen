@@ -168,7 +168,6 @@
   "recoveryBox.ackCheckbox": "J'ai copié ou noté ces codes en lieu sûr",
   "recoveryBox.ackWhy": "Cochez pour débloquer le bouton : une fois cet encadré fermé, les codes ne reviennent pas.",
   "danger.title": "Zone de danger",
-  "danger.description": "Les gestes qui détruisent, du plus léger au plus lourd. Aucun n'agit sur un seul clic.",
   "danger.kept": "Ce qui reste :",
   "danger.willAsk": "Vous devrez fournir :",
   "danger.needs.confirm": "une confirmation",

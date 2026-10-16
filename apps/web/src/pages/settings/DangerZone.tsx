@@ -503,8 +503,9 @@ export function DangerZoneCard() {
 
   return (
     <Card className="animate-rise">
-      <h2 className="font-display text-lg tracking-tight text-negative">{t('danger.title')}</h2>
-      <p className="mt-1 text-sm text-ink-soft">{t('danger.description')}</p>
+      <h2 className="mb-4 font-display text-lg tracking-tight text-negative">
+        {t('danger.title')}
+      </h2>
       {/* A sentence of this card's own ("Le compte de démonstration ne peut rien
           détruire.") would say twice, in two shapes, what the veil below already says in
           the same words as every other locked setting. The four action buttons stay
