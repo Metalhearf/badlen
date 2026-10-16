@@ -61,7 +61,8 @@ export interface HoldingRepairProps {
   /** The quantity, the amount and the fees the lots answer, ready to display. */
   heldQuantity: string;
   heldCostBasis: string;
-  heldFees: string;
+  /** Null when the orders state a fee only in part, where no total can be established. */
+  heldFees: string | null;
   /** Called once the line is gone, so the screen showing it can stop showing it. */
   onDone: () => void;
 }
@@ -295,8 +296,12 @@ export function HoldingRepairForm({
         {feesFromLots ? (
           <DerivedValue
             label={t('positions.repair.feesTotal')}
-            value={heldFees}
-            why={t('positions.repair.feesFromLots')}
+            value={heldFees ?? '\u2014'}
+            why={t(
+              heldFees === null
+                ? 'positions.repair.feesPartialLots'
+                : 'positions.repair.feesFromLots',
+            )}
             kept={
               editable.feesTotal === null
                 ? null

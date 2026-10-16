@@ -153,9 +153,10 @@ interface AccountRow {
  * for the reason written where they are read.
  *
  * The per-line fees arrive already resolved on the position rows, under the rule the whole
- * domain holds: the fees a line's dated lots state as soon as one of them states a fee,
- * the amount typed on the line otherwise. Reading `Holding.feesTotal` here instead would
- * let this page and the lot table of one line print two totals.
+ * domain holds (`heldFees`): the fees a line's dated lots state once every one of them
+ * states a fee, the amount typed on the line when none does, and nothing at all in
+ * between. Reading `Holding.feesTotal` here instead would let this page and the lot table
+ * of one line print two totals.
  *
  * Those per-line figures are summed after each has been rounded, which is safe here and
  * only here: both fee columns hold two decimals, so the rounding is a no-op. Widen either
@@ -280,9 +281,12 @@ export class FeesService {
     /**
      * The dated brokerage, read off the orders that paid it, and added to the years alone.
      *
-     * These are the euros `holdingsFees` already holds, so adding them to a total here
-     * would count them twice. They are read a second time for the one thing a line's
-     * cumulative figure cannot answer: the year each euro left.
+     * These are euros `holdingsFees` already holds, so adding them to a total here would
+     * count them twice. They are read a second time for the one thing a line's cumulative
+     * figure cannot answer: the year each euro left. On a line whose orders state a fee
+     * only in part the total holds none of them and these bars still stand: what an order
+     * cost in a year is on file either way, and the one figure that is not is the line's
+     * cumulative brokerage.
      *
      * Restricted to the orders of an invested line that still exists, because that is
      * what the reading above counts: deleting a held line leaves its orders on file (see

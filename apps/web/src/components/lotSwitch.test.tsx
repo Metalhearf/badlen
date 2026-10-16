@@ -47,7 +47,7 @@ const editable = {
  * is the ordinary case of a portfolio typed lot by lot in this screen; the case where the
  * two differ is a fee-less import, and it has cases of its own below.
  */
-function form(fromLots: boolean, feesFromLots = fromLots) {
+function form(fromLots: boolean, feesFromLots = fromLots, heldFees: string | null = '24,00 €') {
   return wrap(
     <HoldingRepairForm
       accountId="acc-1"
@@ -57,7 +57,7 @@ function form(fromLots: boolean, feesFromLots = fromLots) {
       fromLots={fromLots}
       heldQuantity="12"
       heldCostBasis="22 978,36 €"
-      heldFees="24,00 €"
+      heldFees={heldFees}
       onDone={() => {}}
     />,
   );
@@ -203,5 +203,30 @@ describe('lots that say nothing about fees leave the fees field', () => {
     expect('quantity' in body).toBe(false);
     expect('costBasis' in body).toBe(false);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+/**
+ * The third state, where the orders state a fee and the line still cannot be answered.
+ *
+ * One new order typed with its brokerage onto a line whose older lots carry none: the lots
+ * know what one order cost and nothing says what the others did, and the typed total is
+ * cumulative over a history nothing dates. The API answers no figure there (`heldFees`),
+ * and it refuses a typed one, so the box stays away and the dash has to say why it is a
+ * dash rather than read as a figure that went missing.
+ */
+describe('orders stating a fee in part say so instead of showing a total', () => {
+  it('shows a dash, and the sentence that explains it', () => {
+    form(true, true, null);
+    expect(screen.queryByRole('textbox', { name: /frais payés/i })).toBeNull();
+    expect(screen.queryByLabelText(/somme des frais de chaque ordre/)).toBeNull();
+    expect(screen.getByLabelText(/ne peut pas être établi/)).toBeTruthy();
+    expect(screen.getByLabelText(/sur chaque ordre, ou sur aucun/)).toBeTruthy();
+  });
+
+  it('and still keeps the typed amount visible underneath', () => {
+    form(true, true, null);
+    const kept = screen.getByLabelText(/Vos frais saisis/).getAttribute('aria-label')!;
+    expect(kept).toContain('9.90');
   });
 });

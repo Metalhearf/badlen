@@ -178,7 +178,7 @@ export function HeldLinesOverview() {
           feesFromLots={onRepair.feesFromLots}
           heldQuantity={formatQty(onRepair.quantity)}
           heldCostBasis={onRepair.costBasis === null ? '\u2014' : formatEur(onRepair.costBasis)}
-          heldFees={onRepair.feesTotal === null ? '\u2014' : formatEur(onRepair.feesTotal)}
+          heldFees={onRepair.feesTotal === null ? null : formatEur(onRepair.feesTotal)}
           // A deleted line has no row left to correct, so the dialog goes with it.
           onDone={() => setRepairing(null)}
           onClose={() => setRepairing(null)}

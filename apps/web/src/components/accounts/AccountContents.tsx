@@ -236,7 +236,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
           heldCostBasis={
             onCorrection.costBasis === null ? '\u2014' : formatEur(onCorrection.costBasis)
           }
-          heldFees={onCorrection.feesTotal === null ? '\u2014' : formatEur(onCorrection.feesTotal)}
+          heldFees={onCorrection.feesTotal === null ? null : formatEur(onCorrection.feesTotal)}
           // A deleted line has no row left to correct, so the dialog goes with it.
           onDone={() => setCorrecting(null)}
           onClose={() => setCorrecting(null)}

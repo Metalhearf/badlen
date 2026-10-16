@@ -102,10 +102,11 @@ interface PositionRow {
   gainAbs: string | null;
   gainPct: number | null;
   /**
-   * The cumulative brokerage this line has paid, in euros; null when nothing states any.
-   * The same rule as the pair above weakened by one word: the fees stated on the line's
-   * dated lots as soon as one of them states a fee, the amount typed on the line
-   * otherwise. `feesFromLots` says which, and the typed amount is kept underneath.
+   * The cumulative brokerage this line has paid, in euros; null when nothing establishes
+   * it. The same rule as the pair above weakened by one word: the fees stated on the
+   * line's dated lots once every one of them states a fee, the amount typed on the line
+   * when none does, and null in between (`heldFees`). `feesFromLots` says which, and the
+   * typed amount is kept underneath.
    *
    * `quantityFromLots` cannot answer for this figure, which is why there are two flags: a
    * lot always carries a quantity and an amount and only carries a fee when whoever filed
@@ -120,7 +121,7 @@ interface PositionRow {
    * already paid, the other multiplied by `value` into a forward annual cost.
    */
   feesTotal: string | null;
-  /** True when a lot of this line states a fee, so `feesTotal` is the lots' own sum. */
+  /** True when a lot of this line states a fee, so the typed amount is not the answer. */
   feesFromLots: boolean;
   spark: string[]; // quantity*price since acquisition, downsampled, oldest -> newest
   /**

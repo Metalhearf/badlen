@@ -614,6 +614,7 @@
       "costBasisFromLots": "Deduced from the dated lots: the average cost of the units still held, brokerage apart.",
       "costBasisStatedKept": "The amount you typed ({{amount}}) becomes the truth again if you delete every lot.",
       "feesFromLots": "Deduced from the dated lots: the fees of each order added up.",
+      "feesPartialLots": "Only some of this line's dated orders state a fee, so the total paid cannot be established. State a fee on every order, or on none.",
       "feesStatedKept": "The fees you typed ({{amount}}) become the truth again as soon as no lot states one."
     },
     "lotEdit": {

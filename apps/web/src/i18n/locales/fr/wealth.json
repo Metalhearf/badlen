@@ -614,6 +614,7 @@
       "costBasisFromLots": "Déduit des lots datés : coût moyen des unités encore détenues, frais de courtage exclus.",
       "costBasisStatedKept": "Votre montant saisi ({{amount}}) redevient la vérité si vous supprimez tous les lots.",
       "feesFromLots": "Déduits des lots datés : somme des frais de chaque ordre.",
+      "feesPartialLots": "Une partie seulement des ordres datés de cette ligne porte des frais : le total payé ne peut pas être établi. Indiquez des frais sur chaque ordre, ou sur aucun.",
       "feesStatedKept": "Vos frais saisis ({{amount}}) redeviennent la vérité dès qu'aucun lot n'en porte."
     },
     "lotEdit": {

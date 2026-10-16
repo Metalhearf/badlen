@@ -10,9 +10,9 @@ import type { Prisma } from '../generated/prisma/client';
  * and two costs. The rule is that the lots decide, and about everything at once:
  *
  * - a line carrying no lot keeps the quantity, the amount and the fees that were stated;
- * - a line carrying at least one is held in the signed sum of its lots, cost what the
+ * - a line carrying at least one is held in the signed sum of its lots and cost what the
  *   average-cost walk says its remaining units cost, and has paid what those lots say in
- *   brokerage;
+ *   brokerage once every one of them says it (`heldFees`);
  * - nothing here writes to a stated column, so deleting the last lot hands the line back
  *   to all three exactly as they were typed.
  *
@@ -212,6 +212,12 @@ export interface LotBook {
    * because a line whose fees were never typed reads as unknown rather than as free.
    */
   fees: Decimal | null;
+  /**
+   * True while a lot of the line states no fee, which is what keeps `fees` from being the
+   * line's brokerage: it is then the brokerage of some of its orders and nothing says what
+   * the others cost.
+   */
+  feesIncomplete: boolean;
 }
 
 /**
@@ -256,12 +262,15 @@ export function lotBooks(lots: LotRow[]): Map<string, LotBook> {
         cost: new Decimal(0),
         realized: new Decimal(0),
         fees: null,
+        feesIncomplete: false,
       } satisfies LotBook);
     books.set(key, book);
     // Before every early exit below: a fee is paid whether or not the order adds up. A
     // sale a bad restore left nothing to sell against still cost its brokerage.
     if (lot.fee != null) {
       book.fees = (book.fees ?? new Decimal(0)).plus(new Decimal(lot.fee.toString()));
+    } else {
+      book.feesIncomplete = true;
     }
     const qty = new Decimal(lot.quantity.toString());
     const amount = new Decimal(lot.amount.toString());
@@ -292,8 +301,8 @@ export interface HeldPosition {
   /** What the held units cost. Null only on a line with no lot whose amount was never stated. */
   costBasis: Decimal | null;
   /**
-   * Brokerage paid on the line. Null only when neither source states anything: no lot of the
-   * line carries a fee and no amount was typed on it either.
+   * Brokerage paid on the line, or null when nothing establishes it: neither source states
+   * anything, or the lots state it for some of the orders only (see `heldFees`).
    */
   fees: Decimal | null;
   /** True when the lots answered, so the screen can say the figures are no longer typed. */
@@ -303,30 +312,46 @@ export interface HeldPosition {
    * quantity and an amount and only sometimes a fee, so a line whose lots decide what it
    * holds can still owe its fees to the typed column. Without this, a screen locks the box
    * over a figure the lots never gave and the reader cannot correct it.
+   *
+   * True as soon as one lot states a fee, which is wider than the condition under which
+   * `fees` is answered: with the orders half stated the typed column is not the line's
+   * brokerage either, and the write that would store one is refused (accounts.service.ts).
+   * A box offered over a value nothing reads is the trap this flag exists to close.
    */
   feesFromLots: boolean;
 }
 
 /**
- * The brokerage one line has paid: the fees its lots state as soon as one of them states
- * any, the amount typed on the line otherwise. Its own function so a caller wanting
- * nothing else from the line need not select a quantity and a cost basis to ask for a fee.
+ * The brokerage one line has paid: the fees of its lots when every one of them states a
+ * fee, the amount typed on the line when none does, and nothing when some do and some do
+ * not. Its own function so a caller wanting nothing else from the line need not select a
+ * quantity and a cost basis to ask for a fee.
  *
- * The condition is that a lot states a fee, not that a lot exists. A quantity and a cost
- * basis are on every lot; a fee is a nullable column an import fills only when its file
- * had one, and broker statements routinely carry the order without its brokerage, so the
- * reader types what the orders cost onto the line. Reading "this line has lots" as "the
- * lots answered about fees" turns that figure into nothing.
+ * The condition is that the lots state a fee, not that a lot exists. A quantity and a cost
+ * basis are on every lot, so the lots answer for those as soon as there is one; a fee is a
+ * nullable column an import fills only when its file had one, and broker statements
+ * routinely carry the order without its brokerage, so the reader types what the orders
+ * cost onto the line. Reading "this line has lots" as "the lots answered about fees" turns
+ * that figure into nothing.
  *
- * What the rule protects against is two sources naming the same euros. A lot stating `0`
- * is stating a fee: an order that cost nothing is a fact, not silence.
+ * Every lot and not one lot, which is the whole of the difference: recording one new order
+ * with its fee onto a line whose older lots state none used to replace the line's
+ * cumulative total with the price of that single order, everywhere the figure is read.
+ *
+ * The two sources cannot be added either: the typed total is cumulative over a history
+ * nothing dates, so adding the lots' fees to it counts again whatever of them it already
+ * holds. Neither completes the other, and a total that is partly right is read as a total,
+ * so that state answers unknown. The way out of it is the reader's: state a fee on every
+ * order, or on none.
+ *
+ * A lot stating `0` is stating a fee: an order that cost nothing is a fact, not silence.
  */
 export function heldFees(
   holding: { accountId: string; assetId: string; feesTotal?: { toString(): string } | null },
   books: Map<string, LotBook>,
 ): Decimal | null {
   const book = books.get(lotKey(holding.accountId, holding.assetId));
-  if (book?.fees != null) return book.fees;
+  if (book?.fees != null) return book.feesIncomplete ? null : book.fees;
   return holding.feesTotal == null ? null : new Decimal(holding.feesTotal.toString());
 }
 

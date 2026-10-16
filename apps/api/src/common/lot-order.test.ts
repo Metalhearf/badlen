@@ -192,10 +192,18 @@ describe('which way a lot moves', () => {
 
 describe('the walk the constant protects', () => {
   it('is the one that turns lots into money, not the one that counts them', () => {
-    // Guard on the shape of the book itself: a fourth figure derived from the lots would
-    // inherit the same order dependence and has to be thought about here.
+    // Guard on the shape of the book itself: another figure derived from the lots would
+    // inherit the same order dependence and has to be thought about here. `feesIncomplete`
+    // is the one field that does not: it says whether a lot stated no fee, which no order
+    // of the same lots changes.
     const b = book([lot('buy', '1', '100', new Date('2020-01-01T00:00:00.000Z'))]);
-    expect(Object.keys(b).sort()).toEqual(['cost', 'fees', 'quantity', 'realized']);
+    expect(Object.keys(b).sort()).toEqual([
+      'cost',
+      'fees',
+      'feesIncomplete',
+      'quantity',
+      'realized',
+    ]);
     expect(b.cost).toBeInstanceOf(Decimal);
   });
 });

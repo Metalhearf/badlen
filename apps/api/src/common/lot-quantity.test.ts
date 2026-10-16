@@ -273,8 +273,10 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     // Refusing the write leaves the stated column at what was typed before the lots, which
     // is what comes back the day no lot states a fee any more.
     expect(db.rows('holding')[0]!.feesTotal).toBe('7.50');
-    // And the line answers what its lots say, which is the two euros one of them states.
-    expect((await positions.list(me)).positions[0]!.feesTotal).toBe('2.00');
+    // And the line answers nothing: one order of the three states a fee, so neither source
+    // is this line's brokerage. The refusal above is what keeps the box from being offered
+    // over a figure no total would read.
+    expect((await positions.list(me)).positions[0]!.feesTotal).toBeNull();
   });
 
   it('the stated fees are still written while no lot states any', async () => {
@@ -664,11 +666,16 @@ describe('The fees follow the lots like the rest of the line', () => {
     expect(seen.total).toBe(30);
   });
 
-  it('one lot carrying a fee takes over from the stated amount', async () => {
-    // And the competition the rule exists for: one lot states a fee, so the lots answer
-    // alone from there and the typed column stops being read, exactly as it does for the
-    // quantity. The line's own lot table and the fees page then print the same number,
-    // which is the whole point.
+  it('orders stating a fee in part leave the total unknown rather than wrong', async () => {
+    // The ordinary gesture: a line carrying a cumulative figure and lots that never stated
+    // a fee, and one new order typed with the brokerage it cost. Read as "a lot states a
+    // fee, so the lots answer", the line printed the price of that one order, here and on
+    // the page that adds the lines up: 30 euros paid became 7.
+    //
+    // Nothing can answer it. The lots state the brokerage of one order out of three, and
+    // the typed figure is cumulative over a history nothing dates, so adding them would
+    // count again whatever of the 7 the 30 already holds. The line says it does not know,
+    // and the page leaves it out rather than counting a figure that looks exact.
     const db = world();
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
@@ -682,9 +689,37 @@ describe('The fees follow the lots like the rest of the line', () => {
     });
 
     const seen = await bothFees(db);
-    expect(seen.line).toBe('7.00');
+    expect(seen.line).toBeNull();
+    expect(seen.line).not.toBe('7.00'); // the last order, which is not what the line paid
     expect(seen.line).not.toBe('37.00'); // never both sources added together
-    expect(seen.page).toBe(7);
+    expect(seen.page).toBe(0);
+    // The typed column is intact underneath, so stating what the silent orders cost is the
+    // reader's way out and not a figure they have to find again.
+    expect(db.rows('holding')[0]!.feesTotal).toBe('30.00');
+  });
+
+  it('and the lots answer again once every order states its fee', async () => {
+    // The way out of the state above, and the condition stated the other way round: the
+    // lots are a complete account of the line's brokerage only when every one of them
+    // states a fee, and from there the typed column stops being read, exactly as it does
+    // for the quantity.
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
+    const [first, second] = await twelveInLots(positions);
+    await positions.addLot(me, 'hold-pea', {
+      date: '2026-04-02',
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '400',
+      fee: '7.00',
+    });
+    await positions.patchLot(me, 'hold-pea', first!, { fee: '4.00' });
+    await positions.patchLot(me, 'hold-pea', second!, { fee: '6.00' });
+
+    const seen = await bothFees(db);
+    expect(seen.line).toBe('17.00');
+    expect(seen.page).toBe(17);
   });
 
   it('a lot stating a fee of zero is an answer, not a silence', async () => {
