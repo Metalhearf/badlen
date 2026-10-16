@@ -43,10 +43,15 @@ the refusal names the line by its rank in what you sent and says what is wrong w
 value. Nothing was written, so the lines can be corrected and the same batch sent again.
 
 The schema also accepts `type` and `counterparty`, but the import does not write them onto
-the line. It takes no category at all: how an operation is filed is the application's own
-work, over every operation however it arrived, and a field taken here and written nowhere
-told a caller it had done something it had not. Press **Recategorize** on
-**Settings → Categories** after an import.
+the line. It takes no category either, and needs none: filing an operation is the
+application's own work, over every operation however it arrived, so the import files each
+line as it writes it, by your own rules first and the built-in keywords after. The answer
+says how many lines that filed, in `categorized`; a line no rule recognises is left filed
+nowhere, which is the honest answer rather than a guess.
+
+Operations imported before this existed are caught up by **Recategorize** on
+**Settings → Categories**, which reads what is filed nowhere and never rewrites an
+operation that already carries a category.
 
 ## Duplicates
 

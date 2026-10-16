@@ -198,6 +198,7 @@ Response:
 {
   duplicates: number
   deleted: number
+  categorized: number
   received: number
   imported: number
   skipped: number

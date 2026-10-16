@@ -7,6 +7,8 @@ import {
 } from '@badlen/shared';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
+import { TransactionsService } from '../transactions/transactions.service';
+import { currentLocale } from '../common/request-locale';
 import type { StagedItemDto } from './dto';
 import { msg, msgWith } from '../common/errors';
 import { canonicalRefusal } from './canonical-refusal';
@@ -59,7 +61,10 @@ function split(items: PreviewItem[]): { fresh: number; duplicates: number; delet
 
 @Injectable()
 export class ImportService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly transactions: TransactionsService,
+  ) {}
 
   /**
    * Write a batch. The fingerprints are computed here, from the batch, by
@@ -133,7 +138,8 @@ export class ImportService {
     // The same two counts `reconcile` announces, from the same function, so a caller that
     // reviewed a batch before writing it reads the same numbers afterwards.
     const { duplicates, deleted } = split(items);
-    return { ...res, duplicates, deleted };
+    const categorized = await this.file(userId, accountId, items);
+    return { ...res, duplicates, deleted, categorized };
   }
 
   /**
@@ -251,6 +257,30 @@ export class ImportService {
           isDeleted,
         })),
     };
+  }
+
+  /**
+   * File what has just been written, through the reader's own rules.
+   *
+   * The promise `canonicalTransactionSchema` makes in place of a `category` field: the
+   * rules run over every operation whatever door it came in by. They run from the one
+   * engine the Categories page button and the edit dialog run, narrowed to this batch,
+   * because a second matcher here is exactly the duplication that field was refused for.
+   *
+   * The rows are looked up rather than carried out of `commit`, since `createMany`
+   * returns counts and not ids. Uncategorized only, so a line this account already held
+   * and the reader had filed is read by nothing here.
+   */
+  private async file(userId: string, accountId: string, items: PreviewItem[]): Promise<number> {
+    const written = await this.prisma.transaction.findMany({
+      where: { accountId, dedupHash: { in: items.map((i) => i.dedupHash) }, categoryId: null },
+      select: { id: true },
+    });
+    const res = await this.transactions.autoCategorize(userId, {
+      ids: written.map((w) => w.id),
+      locale: currentLocale(),
+    });
+    return res.categorized;
   }
 
   /**

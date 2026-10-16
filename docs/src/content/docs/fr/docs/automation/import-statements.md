@@ -43,10 +43,16 @@ le refus nomme la ligne par son rang dans ce que vous avez envoyé et dit ce qui
 valeur. Rien n'a été écrit, les lignes peuvent donc être corrigées et le même envoi renvoyé.
 
 Le schéma accepte aussi `type` et `counterparty`, mais l'import ne les écrit pas sur la ligne. Il
-ne prend aucune catégorie : la façon dont une opération est rangée est le travail de l'application
-elle-même, sur toutes les opérations quelle que soit leur provenance, et un champ pris ici et écrit
-nulle part annonçait à l'appelant un travail qui n'avait pas eu lieu. Pressez **Recatégoriser** sur
-**Réglages → Catégories** après un import.
+ne prend pas non plus de catégorie, et n'en a pas besoin : ranger une opération est le travail de
+l'application elle-même, sur toutes les opérations quelle que soit leur provenance, et l'import
+range donc chaque ligne au moment où il l'écrit, par vos propres règles d'abord et les mots-clés
+fournis ensuite. La réponse dit combien de lignes ont été rangées, dans `categorized` ; une ligne
+qu'aucune règle ne reconnaît reste rangée nulle part, ce qui est la réponse honnête plutôt qu'une
+supposition.
+
+Les opérations importées avant que cela existe sont rattrapées par **Recatégoriser** sur
+**Réglages → Catégories**, qui lit ce qui n'est rangé nulle part et ne réécrit jamais une
+opération qui porte déjà une catégorie.
 
 ## Les doublons
 

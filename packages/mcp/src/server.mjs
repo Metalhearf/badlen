@@ -185,7 +185,9 @@ const BATCH =
   ' at fault, by their rank in the batch and by what is wrong with them, and nothing was' +
   ' written — correct those lines and send the same batch again.' +
   " There is no `category` field: how an operation is filed is the application's own" +
-  ' work, over every operation however it arrived.';
+  ' work, over every operation however it arrived. The import does it as it writes, by the' +
+  " reader's own rules and then the built-in keywords, and `categorized` says how many" +
+  ' lines that filed; the rest are filed nowhere until the reader says where.';
 
 const server = new McpServer({ name: 'badlen', version: '0.0.0' });
 

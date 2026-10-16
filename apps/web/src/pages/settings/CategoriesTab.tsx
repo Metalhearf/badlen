@@ -481,9 +481,9 @@ function RulesCard({
 
   /**
    * Written once and placed twice: at the right of the heading for an account that may
-   * press it, and inside the locked region for the one that may not. Re-running the
-   * categorisation rewrites every operation of the account, which is precisely the
-   * "tout casser pour les autres" this card is being locked against.
+   * press it, and inside the locked region for the one that may not. The run files every
+   * operation of the account that is filed nowhere, which is precisely the "tout casser
+   * pour les autres" this card is being locked against.
    */
   const recategorizeButton = (
     <Button

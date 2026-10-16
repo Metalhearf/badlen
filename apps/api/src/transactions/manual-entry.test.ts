@@ -224,11 +224,18 @@ function makeStore() {
     $transaction: (ops: Promise<unknown>[]) => Promise.all(ops),
   };
 
+  // The categorizer an import files through, answering that it filed nothing: this file is
+  // about what a manual row, a deletion and an import do to one another, and the filing
+  // itself is held by import.service.test.ts and import-categorizes.live.test.ts.
+  const filing = {
+    autoCategorize: () => Promise.resolve({ scanned: 0, categorized: 0, byCategory: {} }),
+  };
+
   return {
     txs,
     tombs,
     transactions: new TransactionsService(prisma as never),
-    imports: new ImportService(prisma as never),
+    imports: new ImportService(prisma as never, filing as never),
   };
 }
 

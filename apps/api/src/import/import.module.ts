@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ImportService } from './import.service';
+import { TransactionsModule } from '../transactions/transactions.module';
 
 /**
  * No controller of its own, and no CSV preview, AI extraction or triage route: the
@@ -9,6 +10,8 @@ import { ImportService } from './import.service';
  * and so does the restore.
  */
 @Module({
+  // For the categorizer, which an import runs over the batch it has just written.
+  imports: [TransactionsModule],
   providers: [ImportService],
   exports: [ImportService],
 })

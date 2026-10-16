@@ -649,16 +649,17 @@ export class TransactionsService {
    * to apply it would be the app overruling an explicit instruction, silently, with no
    * screen on which to say so.
    *
-   * `pattern` narrows the scan to the operations that pattern matches, and nothing
-   * else about the run changes: same rules, same order, same refusal to touch a row
-   * that already has a category. It is what "file the three other RELAY lines as well"
-   * asks for, and it asks for it through this one path rather than through a second
-   * mechanism, so a merchant filed from the edit dialog and a merchant filed by the
-   * Categories page button are filed by the same code.
+   * `pattern` narrows the scan to the operations that pattern matches, and `ids` to the
+   * rows named, and nothing else about the run changes: same rules, same order, same
+   * refusal to touch a row that already has a category. `pattern` is what "file the three
+   * other RELAY lines as well" asks for and `ids` is what the import asks for on the batch
+   * it has just written, and both ask through this one path rather than through a second
+   * mechanism, so a merchant filed from the edit dialog, a merchant filed by the
+   * Categories page button and a line filed on arrival are filed by the same code.
    */
   async autoCategorize(
     userId: string,
-    opts: { overwrite?: boolean; pattern?: string; locale?: Locale } = {},
+    opts: { overwrite?: boolean; pattern?: string; ids?: string[]; locale?: Locale } = {},
   ): Promise<AutoCategorizeResult> {
     const scope = normalizeLabel(opts.pattern?.trim() ?? '');
     const [candidates, rules] = await Promise.all([
@@ -666,6 +667,7 @@ export class TransactionsService {
         where: {
           account: { userId },
           ...(opts.overwrite ? {} : { categoryId: null }),
+          ...(opts.ids ? { id: { in: opts.ids } } : {}),
         },
         select: { id: true, label: true, amount: true },
       }),

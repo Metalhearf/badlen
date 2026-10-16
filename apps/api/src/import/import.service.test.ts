@@ -28,11 +28,13 @@ import { collectRoutes } from '../common/controller-routes';
  * the unique (accountId, dedupHash) index doing its job.
  */
 interface Row {
+  id: string;
   accountId: string;
   date: Date;
   amount: string;
   label: string;
   dedupHash: string;
+  categoryId?: string | null;
 }
 
 function makeService(opts: { account?: { id: string; name: string } | null; rows?: Row[] } = {}) {
@@ -46,6 +48,7 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
       findMany: vi.fn(({ where, select }: any) => {
         let out = rows.filter((r) => r.accountId === where.accountId);
         if (where.dedupHash?.in) out = out.filter((r) => where.dedupHash.in.includes(r.dedupHash));
+        if (where.categoryId === null) out = out.filter((r) => !r.categoryId);
         if (where.date?.gte)
           out = out.filter((r) => r.date >= where.date.gte && r.date <= where.date.lte);
         return Promise.resolve(
@@ -70,7 +73,7 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
         for (const d of data) {
           if (rows.some((r) => r.accountId === d.accountId && r.dedupHash === d.dedupHash))
             continue;
-          rows.push(d);
+          rows.push({ id: `t${rows.length + 1}`, ...d });
         }
         return Promise.resolve({ count: 0 });
       }),
@@ -90,10 +93,20 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
       return target[key as keyof typeof prisma];
     },
   });
-  // Prisma and nothing else: no credentials and no extractor argument, and the arity is
-  // asserted at the foot of the file.
-  const svc = new ImportService(watched as never);
-  return { svc, prisma, rows, touched };
+  /**
+   * The one categorizer, as the import reaches it. What it does with a row is the subject
+   * of `transactions/transactions.service.test.ts` and of `import-categorizes.live.test.ts`;
+   * what this file holds is which rows the import hands it.
+   */
+  const transactions = {
+    autoCategorize: vi.fn((_userId: string, opts: { ids?: string[] }) =>
+      Promise.resolve({ scanned: opts.ids?.length ?? 0, categorized: 0, byCategory: {} }),
+    ),
+  };
+  // Prisma and the categorizer, and no extractor argument: the arity is asserted at the
+  // foot of the file.
+  const svc = new ImportService(watched as never, transactions as never);
+  return { svc, prisma, rows, touched, transactions };
 }
 
 const tx = (date: string, amount: string, label: string) => ({ date, amount, label });
@@ -105,7 +118,14 @@ describe('ImportService: the ingestion path', () => {
       tx('2026-07-01', '-42.50', 'Boulangerie'),
       tx('2026-07-02', '2500.00', 'Salaire'),
     ]);
-    expect(res).toEqual({ received: 2, imported: 2, skipped: 0, duplicates: 0, deleted: 0 });
+    expect(res).toEqual({
+      received: 2,
+      imported: 2,
+      skipped: 0,
+      duplicates: 0,
+      deleted: 0,
+      categorized: 0,
+    });
     expect(rows).toHaveLength(2);
     // The stored amount is the string it arrived as: a Decimal column, never a float.
     expect(rows.map((r) => r.amount)).toEqual(['-42.50', '2500.00']);
@@ -120,7 +140,14 @@ describe('ImportService: the ingestion path', () => {
       ...lot,
       tx('2026-07-03', '-10.00', 'Cafe'),
     ]);
-    expect(second).toEqual({ received: 2, imported: 1, skipped: 1, duplicates: 1, deleted: 0 });
+    expect(second).toEqual({
+      received: 2,
+      imported: 1,
+      skipped: 1,
+      duplicates: 1,
+      deleted: 0,
+      categorized: 0,
+    });
   });
 
   /**
@@ -146,7 +173,14 @@ describe('ImportService: the ingestion path', () => {
 
     const res = await svc.importCanonical('u1', 'acc-1', releve);
 
-    expect(res).toEqual({ received: 4, imported: 4, skipped: 0, duplicates: 0, deleted: 0 });
+    expect(res).toEqual({
+      received: 4,
+      imported: 4,
+      skipped: 0,
+      duplicates: 0,
+      deleted: 0,
+      categorized: 0,
+    });
     expect(rows.filter((r) => r.label.includes('NUAGEBOX'))).toHaveLength(2);
     // The statement prints a total of debits, a total of credits and a new balance, and
     // the three only agree when both debits are counted. With one row kept, the account
@@ -180,7 +214,14 @@ describe('ImportService: the ingestion path', () => {
     // reordered in a way that counts, so the batch yields the same set of names.
     const again = await svc.importCanonical('u1', 'acc-1', [hosting, releve[0]!, hosting]);
 
-    expect(again).toEqual({ received: 3, imported: 0, skipped: 3, duplicates: 3, deleted: 0 });
+    expect(again).toEqual({
+      received: 3,
+      imported: 0,
+      skipped: 3,
+      duplicates: 3,
+      deleted: 0,
+      categorized: 0,
+    });
     expect(rows).toHaveLength(3);
   });
 
@@ -197,6 +238,41 @@ describe('ImportService: the ingestion path', () => {
 
     expect(res).toMatchObject({ received: 2, imported: 1, skipped: 1, duplicates: 1 });
     expect(rows).toHaveLength(2);
+  });
+
+  /**
+   * The batch, handed to the reader's own rules.
+   *
+   * The engine is `TransactionsService.autoCategorize` and there is no second one here,
+   * so what this holds is the set of rows it is given: the lines just written, and the
+   * lines of the same statement the account already holds unfiled, which is the catch-up
+   * a re-sent statement is entitled to. Never the one the reader has filed themselves,
+   * which they filed and nothing here may take back.
+   */
+  it('hands the categorizer the batch, minus what the reader has already filed', async () => {
+    const { svc, transactions } = makeService({
+      rows: [
+        {
+          id: 'deja',
+          accountId: 'acc-1',
+          date: new Date('2026-09-01'),
+          amount: '-12.40',
+          label: 'CB RELAY GARE DE LYON',
+          dedupHash: '2026-09-01|-12.4|cb relay gare de lyon',
+          categoryId: 'c-resto',
+        },
+      ],
+    });
+
+    await svc.importCanonical('u1', 'acc-1', [
+      tx('2026-09-01', '-12.40', 'CB RELAY GARE DE LYON'),
+      tx('2026-09-02', '-31.90', 'CB MONOPRIX'),
+    ]);
+
+    expect(transactions.autoCategorize).toHaveBeenCalledTimes(1);
+    const [userId, opts] = transactions.autoCategorize.mock.calls[0]!;
+    expect(userId).toBe('u1');
+    expect(opts.ids).toEqual(['t2']);
   });
 
   it('refuses an account the reader does not own', async () => {
@@ -491,19 +567,21 @@ describe('the import surface, against the prose that describes it', () => {
   const matching = (re: RegExp) =>
     scanned.filter((f) => re.test(readFileSync(join(REPO, f), 'utf8'))).sort();
 
-  it('reads no file, takes only Prisma, and offers the three methods the /v1 routes call', () => {
-    // The code half of the claim. A parser coming back would land here first, as a
-    // fourth public method or as a second constructor argument.
+  it('reads no file, takes no extractor, and offers the three methods the /v1 routes call', () => {
+    // The code half of the claim. A parser coming back would land here first, as a fourth
+    // public method or as a third constructor argument; the two it takes are the store
+    // and the categorizer, neither of which reads anything.
     expect(Object.getOwnPropertyNames(ImportService.prototype)).toEqual([
       'constructor',
       'commit',
       'importCanonical',
       'reconcile',
+      'file',
       'buildItems',
       'buriedHashes',
       'ownedAccount',
     ]);
-    expect(ImportService.length).toBe(1);
+    expect(ImportService.length).toBe(2);
   });
 
   it('names the deleted parser and extractor in one place, which says they are gone', () => {
