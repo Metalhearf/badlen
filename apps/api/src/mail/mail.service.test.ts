@@ -110,6 +110,7 @@ function makeService(env: Record<string, unknown> = {}) {
     SMTP_USER: undefined,
     SMTP_PASSWORD: undefined,
     SMTP_FROM: undefined,
+    WEB_ORIGIN: 'https://wealth.example',
   };
   const config = {
     get: (name: string) => ({ ...defaults, ...env })[name],
@@ -247,6 +248,20 @@ describe('the HTML half of the message', () => {
     for (const name of used) expect(head).toContain(`[data-ogsc] .${name},`);
   });
 
+  /**
+   * The same rewrite, one level up: a wrapper that states a ground and carries no class
+   * is restored by nothing, and the card it draws turns white under the message.
+   */
+  it('carries a restore class on everything that states a ground', () => {
+    const tags = resetHtml()
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .match(/<(?:body|table|td)[^>]*>/g)!;
+
+    for (const tag of tags.filter((t) => /bgcolor=|background-color:/.test(t))) {
+      expect(tag).toMatch(/class="[^"]*\bg-/);
+    }
+  });
+
   it('announces itself as already dark', () => {
     expect(resetHtml()).toContain('<meta name="color-scheme" content="dark">');
     expect(resetHtml()).toContain('color-scheme:dark');
@@ -256,6 +271,34 @@ describe('the HTML half of the message', () => {
     const html = resetHtml();
     expect(html.split(`href="${URL_IN_MAIL}"`)).toHaveLength(3);
     expect(html).toContain('Choisir un nouveau mot de passe');
+  });
+
+  /**
+   * The subject is read a line above the message, in the list the reader opened it from,
+   * so a heading repeating it costs a short message a line and says nothing.
+   */
+  it('does not restate the subject above the message', () => {
+    const message = makeService().mail.resetMessage('r@example.test', URL_IN_MAIL, 'en');
+    const rendered = message.html!.slice(message.html!.indexOf('<body'));
+    expect(rendered).not.toContain(message.subject);
+  });
+
+  it('names the instance it came from, in both halves', () => {
+    const message = makeService().mail.resetMessage('r@example.test', URL_IN_MAIL, 'en');
+    expect(message.text).toContain('Sent by the instance wealth.example');
+    expect(message.html).toContain('Sent by the instance wealth.example');
+  });
+
+  /** An origin that parses to no host names no instance: a generic line would say less. */
+  it('says nothing about the instance when the origin has no host', () => {
+    const { mail } = makeService({ WEB_ORIGIN: 'nonsense' });
+    for (const message of [
+      mail.resetMessage('r@example.test', URL_IN_MAIL, 'en'),
+      mail.testMessage('r@example.test', 'en'),
+    ]) {
+      expect(message.text).not.toContain('Sent by the instance');
+      expect(message.html).not.toContain('Sent by the instance');
+    }
   });
 
   it('escapes what it writes into an attribute', () => {

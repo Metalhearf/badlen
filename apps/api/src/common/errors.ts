@@ -1465,6 +1465,14 @@ const PARAMETERIZED = {
     en: (n: string) => `The server password is ${enChars(n)} at the longest.`,
   },
 
+  // The foot of every message this product sends, naming the instance it left, since a
+  // reader may run two. The value is the host of WEB_ORIGIN, which is also what the
+  // reset link is built on.
+  'mail.instance': {
+    fr: (host: string) => `Envoyé par l'instance ${host}`,
+    en: (host: string) => `Sent by the instance ${host}`,
+  },
+
   // Passphrase-encrypted backup. The two bounds are one sentence when the service
   // checks them together, and one each when a decorator refuses on one of them.
   //

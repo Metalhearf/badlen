@@ -5,7 +5,7 @@ import type { Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
-import { msg } from '../common/errors';
+import { msg, msgWith } from '../common/errors';
 import { emailHtml } from './layout';
 
 /** The single AppSetting row holding whatever the administration screen saved. */
@@ -167,12 +167,12 @@ export class MailService {
     const subject = msg('mail.resetSubject', locale);
     const before = msg('mail.resetBodyBefore', locale);
     const after = msg('mail.resetBodyAfter', locale);
+    const instance = this.instanceLine(locale);
     return {
       to,
       subject,
-      text: `${before}\n\n${url}\n\n${after}`,
+      text: [`${before}\n\n${url}\n\n${after}`, instance].filter(Boolean).join('\n\n'),
       html: emailHtml(locale, subject, {
-        heading: subject,
         paragraphs: [before],
         action: {
           label: msg('mail.resetButton', locale),
@@ -180,6 +180,7 @@ export class MailService {
           caption: msg('mail.resetFallback', locale),
         },
         footer: after,
+        instance,
       }),
     };
   }
@@ -188,12 +189,25 @@ export class MailService {
   testMessage(to: string, locale: Locale): MailMessage {
     const subject = msg('mail.testSubject', locale);
     const body = msg('mail.testBody', locale);
+    const instance = this.instanceLine(locale);
     return {
       to,
       subject,
-      text: body,
-      html: emailHtml(locale, subject, { heading: subject, paragraphs: [body] }),
+      text: [body, instance].filter(Boolean).join('\n\n'),
+      html: emailHtml(locale, subject, { paragraphs: [body], instance }),
     };
+  }
+
+  /**
+   * Which instance a message came from, for a reader who runs more than one.
+   *
+   * It reads the origin the reset link itself is built on, so the footer and the link
+   * can never name two different instances, and says nothing at all when that origin
+   * parses to no host.
+   */
+  private instanceLine(locale: Locale): string | undefined {
+    const host = URL.parse(this.config.get('WEB_ORIGIN', { infer: true }))?.host;
+    return host ? msgWith('mail.instance', host, locale) : undefined;
   }
 
   private async active(): Promise<ActiveSmtp | null> {
