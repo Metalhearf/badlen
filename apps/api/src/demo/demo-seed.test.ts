@@ -778,4 +778,24 @@ describe('the language the demonstration is seeded in', () => {
 
     expect([...new Set(repeated)].sort()).toEqual(SAME_IN_BOTH);
   });
+
+  /**
+   * The language is the one thing this service cannot be built without, and until
+   * 2026-10-16 nothing said so: a stub answering `false` to every key built fine and
+   * failed 300 lines later, inside a Prisma write, in the one CI job that owns a
+   * database. The test above cannot see it either, since a name that is not a string
+   * drops out of both halves and the two halves still match.
+   */
+  it('refuses to be built on a configuration naming no language', () => {
+    for (const answer of [undefined, false, 'de']) {
+      expect(
+        () =>
+          new DemoSeedService(
+            {} as unknown as PrismaService,
+            { get: () => answer } as unknown as ConfigService<AppConfig, true>,
+            {} as unknown as SettingsService,
+          ),
+      ).toThrow(/DEMO_SEED_LOCALE/);
+    }
+  });
 });

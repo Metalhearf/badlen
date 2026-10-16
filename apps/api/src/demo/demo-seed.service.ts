@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, DEMO_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { seedDefaultCategories, seedKeyOf } from '../categories/default-taxonomy';
-import { transactionSearchText, type Locale } from '@badlen/shared';
+import { LOCALES, transactionSearchText, type Locale } from '@badlen/shared';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 import {
   buildDemoModel,
@@ -98,7 +98,16 @@ export class DemoSeedService implements OnApplicationBootstrap {
     private readonly config: ConfigService<AppConfig, true>,
     private readonly settings: SettingsService,
   ) {
-    this.locale = this.config.get('DEMO_SEED_LOCALE', { infer: true });
+    const locale = this.config.get('DEMO_SEED_LOCALE', { infer: true });
+    // Refused here because it is read nowhere else: an unknown value travels as far as
+    // `name: undefined` in a Prisma write 300 lines away, which names neither the
+    // variable nor the language it was asked for.
+    if (!LOCALES.includes(locale)) {
+      throw new Error(
+        `demo seed: DEMO_SEED_LOCALE is ${String(locale)}, not one of ${LOCALES.join(', ')}`,
+      );
+    }
+    this.locale = locale;
   }
 
   /** One of a demonstration name's two halves, in the language this account was seeded in. */

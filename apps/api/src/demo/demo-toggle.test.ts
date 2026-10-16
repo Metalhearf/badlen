@@ -36,7 +36,8 @@ function makeService(opts: {
     user: { findFirst: () => Promise.resolve(opts.demoUser ?? null) },
   } as unknown as PrismaService;
   const config = {
-    get: (key: keyof AppConfig) => (key === 'DEMO_SEED_ENABLED' ? opts.envEnabled : undefined),
+    get: (key: keyof AppConfig) =>
+      key === 'DEMO_SEED_ENABLED' ? opts.envEnabled : key === 'DEMO_SEED_LOCALE' ? 'fr' : undefined,
   } as unknown as ConfigService<AppConfig, true>;
   const svc = new DemoSeedService(prisma, config, settings);
   // The seeding paths themselves are exercised by demo-model.test.ts; here we

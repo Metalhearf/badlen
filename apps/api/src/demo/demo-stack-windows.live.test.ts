@@ -79,7 +79,9 @@ function seeder(client: PrismaClient): DemoSeedService {
   } as unknown as SettingsService;
   // Held in memory rather than in the settings table, so this file leaves the database it
   // was given exactly as it found it: no demo user and no admin setting behind it.
-  const config = { get: () => false } as unknown as ConfigService<AppConfig, true>;
+  const config = {
+    get: (key: keyof AppConfig) => (key === 'DEMO_SEED_LOCALE' ? 'fr' : false),
+  } as unknown as ConfigService<AppConfig, true>;
   return new DemoSeedService(client as unknown as PrismaService, config, settings);
 }
 
