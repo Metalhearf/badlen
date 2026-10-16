@@ -79,6 +79,9 @@ const saveButton = () => screen.getByRole('button', { name: 'Enregistrer' });
  */
 const settled = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 
+/** What a screen reader calls a control that is named by a `<label>`. */
+const labelOf = (el: Element) => document.querySelector(`label[for="${el.id}"]`)?.textContent ?? '';
+
 /** Pick an employment status. That control is a listbox: open it, then choose. */
 function pickPro(optionLabel: string) {
   const row = screen.getByText('Situation professionnelle').closest('label')!;
@@ -101,8 +104,13 @@ describe('ProfileTab, once the cushion has left', () => {
     await screen.findByLabelText('Personnes à charge');
 
     expect(screen.queryByLabelText('Matelas de sécurité visé (mois)')).toBeNull();
-    // And not under another wording either: the whole subject left this tab.
-    expect(document.body.textContent).not.toContain('Matelas');
+    // And not under another wording either: the whole subject left this tab. The word
+    // is on the card, in the marks and the legend naming what these fields feed, so what
+    // is held is that nothing here asks for it: no control carries it in its name.
+    const named = [...document.querySelectorAll('input, button')].map(
+      (el) => el.getAttribute('aria-label') ?? labelOf(el),
+    );
+    expect(named.filter((n) => n.includes('Matelas'))).toEqual([]);
   });
 
   it('keeps exactly the two fields, in that order', async () => {

@@ -418,6 +418,7 @@ export function TextField({
   className,
   trailing,
   info,
+  mark,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -434,6 +435,11 @@ export function TextField({
    * page of prose.
    */
   info?: string;
+  /**
+   * A standing note about the field, at the trailing end of the label row: what reads
+   * what is typed here, which `info` says only to whoever hovers the mark.
+   */
+  mark?: ReactNode;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const { t } = useTranslation('common');
@@ -474,6 +480,7 @@ export function TextField({
           {label}
         </label>
         {info && <InfoDot text={info} title={label} />}
+        {mark}
       </span>
       <div className="relative">
         <input
@@ -697,6 +704,7 @@ export function DateField({
   onBlur,
   placeholder,
   info,
+  mark,
 }: {
   id?: string;
   label: string;
@@ -706,6 +714,8 @@ export function DateField({
   placeholder?: string;
   /** What the date is used for, behind the mark. See `TextField`. */
   info?: string;
+  /** See `TextField`. */
+  mark?: ReactNode;
 }) {
   const { t } = useTranslation('common');
   const fmt = useDateFormat();
@@ -738,6 +748,7 @@ export function DateField({
         id={id}
         label={label}
         info={info}
+        mark={mark}
         // Digits are all the box ever needs, whatever notation it writes back in.
         inputMode="numeric"
         placeholder={placeholder ?? pattern}

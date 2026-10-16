@@ -57,6 +57,24 @@ function toSituation(f: Form): Situation {
 const sameForm = (a: Form, b: Form) =>
   (Object.keys(EMPTY_FORM) as (keyof Form)[]).every((k) => a[k] === b[k]);
 
+/**
+ * Which figure reads this field, at the trailing end of its title.
+ *
+ * The word carries the meaning and the dot only catches the eye: the palette has one
+ * verdict-free accent clearing 3:1 on all twenty-four appearances (`--brand`), the chart
+ * hues fail it on up to eleven, and `--positive`, `--negative` and `--gold` are this
+ * app's three bands of a verdict. So a colour per figure would either be unreadable
+ * somewhere or read as a judgement on the field. `usageMarks.test.ts` measures the dot.
+ */
+function UsageMark({ label }: { label: string }) {
+  return (
+    <span className="ml-auto flex shrink-0 items-center gap-1.5">
+      <span className="inline-block h-2 w-2 rounded-full bg-brand" />
+      {label}
+    </span>
+  );
+}
+
 /** What the reader typed and has not sent yet. */
 interface Draft {
   form: Form;
@@ -228,11 +246,20 @@ export function ProfileTab() {
             }
             value={form.birthDate}
             onChange={(iso) => set({ birthDate: iso })}
+            mark={<UsageMark label={t('situation.uses.cushion')} />}
           />
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="text-ink-soft">{t('situation.pro')}</span>
+          {/* Its own label row because the control is not an `<input>` with an `htmlFor`
+              to point at, written in the type `TextField` gives the rest of the grid. */}
+          <label className="block">
+            <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
+              {t('situation.pro')}
+              <UsageMark label={t('situation.uses.cushion')} />
+            </span>
             <Select
               fullWidth
+              /* The mark is inside the label, which has no `htmlFor` to leave it out of:
+                 named here, the control announces the field and not the figure too. */
+              ariaLabel={t('situation.pro')}
               value={form.pro}
               onChange={(v) => set({ pro: v })}
               options={PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) }))}
@@ -244,6 +271,7 @@ export function ProfileTab() {
             label={t('situation.salary')}
             value={form.salary}
             onChange={(e) => set({ salary: e.target.value })}
+            mark={<UsageMark label={t('situation.uses.debt')} />}
           />
           <TextField
             id="p-fixed"
@@ -252,6 +280,7 @@ export function ProfileTab() {
             value={form.fixedExpenses}
             onChange={(e) => set({ fixedExpenses: e.target.value })}
             placeholder={t('situation.fixedExpensesHint')}
+            mark={<UsageMark label={t('situation.uses.cushion')} />}
           />
           <TextField
             id="p-tax"
@@ -266,6 +295,7 @@ export function ProfileTab() {
             label={t('situation.dependents')}
             value={form.dependents}
             onChange={(e) => set({ dependents: e.target.value })}
+            mark={<UsageMark label={t('situation.uses.cushion')} />}
           />
         </div>
         {/* The state of the card, then the button, both at the right edge: a form that
@@ -295,6 +325,18 @@ export function ProfileTab() {
           </Button>
         </div>
       </DemoLock>
+      <div className="mt-5 border-t border-line pt-4 text-xs text-ink-soft">
+        <p className="font-medium text-ink">{t('situation.uses.title')}</p>
+        <ul className="mt-2 flex flex-col gap-1.5">
+          {['cushionWhy', 'debtWhy'].map((k) => (
+            <li key={k} className="flex gap-2">
+              <span className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-brand" />
+              {t(`situation.uses.${k}`)}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2">{t('situation.uses.none')}</p>
+      </div>
     </Card>
   );
 }
