@@ -7,6 +7,8 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
+import { NODE_MIN, PNPM_VERSION } from '../../../../../versions';
+
 Le guide complet est
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md),
 et c'est lui qui est tenu à jour. Cette page donne la forme du cycle, pour que vous sachiez
@@ -16,7 +18,8 @@ s'écrivent en **anglais** ; l'interface est livrée en français et en anglais
 
 ## Le faire tourner
 
-Il vous faut Node 22.12 ou plus récent, pnpm 12.5.1, et Docker pour le PostgreSQL local.
+Il vous faut Node {NODE_MIN} ou plus récent, pnpm {PNPM_VERSION}, et Docker pour le
+PostgreSQL local.
 
 <Steps>
   1. `pnpm install`, puis `docker compose -f docker-compose.dev.yml up -d` pour la base de

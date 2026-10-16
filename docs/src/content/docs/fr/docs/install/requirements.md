@@ -16,8 +16,8 @@ ci-dessous.
 ## La machine
 
 N'importe quel hôte Linux 64 bits qui fait tourner Docker. Les deux images sur lesquelles
-la pile est bâtie, `node:24-alpine` et `postgres:18-alpine`, sont toutes deux publiées
-pour `amd64` et `arm64`, si bien qu'un serveur x86 ordinaire et une carte ARM 64 bits (un
+la pile est bâtie, celles de Node et de PostgreSQL, sont toutes deux publiées pour
+`amd64` et `arm64`, si bien qu'un serveur x86 ordinaire et une carte ARM 64 bits (un
 Raspberry Pi sur un système 64 bits, un NAS ARM) conviennent l'un comme l'autre. Un
 système ARM 32 bits ne convient pas : l'image de base de l'application n'a pas de
 compilation pour lui.

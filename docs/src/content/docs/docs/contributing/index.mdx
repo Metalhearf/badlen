@@ -7,6 +7,8 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
+import { NODE_MIN, PNPM_VERSION } from '../../../../versions';
+
 The full guide is
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md),
 and it is the one kept current. This page is the shape of the cycle, so you know what you
@@ -15,7 +17,8 @@ are walking into before you clone. Code, comments and documentation are written 
 
 ## Get it running
 
-You need Node 22.12 or newer, pnpm 12.5.1, and Docker for the local PostgreSQL.
+You need Node {NODE_MIN} or newer, pnpm {PNPM_VERSION}, and Docker for the local
+PostgreSQL.
 
 <Steps>
   1. `pnpm install`, then `docker compose -f docker-compose.dev.yml up -d` for the database.

@@ -14,9 +14,9 @@ itself has to be is the section below.
 
 ## The machine
 
-Any 64-bit Linux host that runs Docker. The two images the stack is built on,
-`node:24-alpine` and `postgres:18-alpine`, are both published for `amd64` and `arm64`, so
-an ordinary x86 server and a 64-bit ARM board (a Raspberry Pi on a 64-bit system, an ARM
+Any 64-bit Linux host that runs Docker. The two images the stack is built on, the
+official Node and PostgreSQL ones, are both published for `amd64` and `arm64`, so an
+ordinary x86 server and a 64-bit ARM board (a Raspberry Pi on a 64-bit system, an ARM
 NAS) each qualify. A 32-bit ARM system does not: the application's base image has no
 build for it.
 

@@ -7,6 +7,8 @@ sidebar:
 
 import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
+import { NODE_MIN, PNPM_VERSION } from '../../../../../versions';
+
 Badlen livre un serveur MCP qui expose huit outils par-dessus la surface `/api/v1`. C'est par là
 qu'un relevé entier entre dans le produit d'un seul coup.
 
@@ -45,8 +47,8 @@ passe, `BADLEN_URL` et `BADLEN_API_KEY`, posées là où ce client déclare le s
 
   2. Ayez Node et pnpm sur la machine où tourne le client. Le serveur est un script Node que votre
      client démarre directement, hors de Docker, si bien qu'une machine qui n'a suivi que
-     [Installation](/fr/docs/install/requirements/) est à court des deux : `node` 22.12 ou plus récent et
-     `pnpm` 12, les versions que le dépôt épingle dans son `package.json` racine.
+     [Installation](/fr/docs/install/requirements/) est à court des deux : `node` {NODE_MIN} ou plus
+     récent et `pnpm` {PNPM_VERSION}, les versions que le dépôt épingle dans son `package.json` racine.
 
   3. Lancez `pnpm install` à la racine du dépôt, ce qui tire le SDK MCP.
 
