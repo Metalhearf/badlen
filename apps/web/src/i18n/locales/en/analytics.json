@@ -86,8 +86,10 @@
     },
     "summaryNow": "Current net worth",
     "summaryChange": "Change since inception",
+    "summaryChangeInfo": "Measured from the first point recorded of your net worth, not from the day you opened your oldest account. Your own payments in and out are taken out of it.",
     "summaryDrawdown": "Worst drawdown",
-    "summaryDrawdownInfo": "The worst drawdown from a peak over the shown period.",
+    "summaryDrawdownAt": "reached on {{date}}",
+    "summaryDrawdownInfo": "The worst drawdown from a peak over the whole history. It is measured on your whole net worth and not on one account: no account carries this figure.",
     "blank": {
       "title": "No history yet",
       "help": "Your net worth over time: its value, its worst drawdown, its split.",

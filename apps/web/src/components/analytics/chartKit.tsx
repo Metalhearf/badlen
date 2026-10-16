@@ -88,22 +88,47 @@ export function TooltipCard({
  * `title` is optional because a chart hovered slice by slice has no shared label to
  * show, a pie hands `content` no `label` at all, and an always-drawn heading
  * would put an empty line above the rows there. Absent, the rows stand alone.
+ *
+ * `total` puts the figure the rows add up to at the right end of that same line, the day
+ * on the left, 1 line instead of 2. Only a bubble whose head really is the total of
+ * its own rows passes it: through `ChartTooltip` the first row is one series among
+ * several, or the only one, and a heading promising a sum the rows do not make would be
+ * worse than the line it saves.
  */
 export function TooltipShell({
   title,
+  total,
   typedInPage,
   children,
 }: {
   title?: React.ReactNode;
+  total?: { label: string; value: React.ReactNode };
   typedInPage?: boolean;
   children: React.ReactNode;
 }) {
+  const titled = title != null && title !== '';
   return (
     <TooltipCard typedInPage={typedInPage}>
-      {title != null && title !== '' && (
-        <p className="mb-1 font-medium text-ink">
-          <MoneyText>{title}</MoneyText>
-        </p>
+      {(titled || total) && (
+        <div
+          // Wrapping, because an unshrinkable heading sets the card's width whatever room
+          // the chart has: the longest of these pairs hung 12 px off a 390 px screen.
+          className={`mb-1 flex flex-wrap items-baseline gap-x-3 font-medium text-ink${
+            total ? ' border-b border-line pb-1' : ''
+          }`}
+        >
+          <span>
+            <MoneyText>{title}</MoneyText>
+          </span>
+          {total && (
+            <span className="ml-auto flex items-baseline gap-1.5">
+              <span className="font-normal text-ink-soft">{total.label}</span>
+              <span className="tnum">
+                <MoneyText>{total.value}</MoneyText>
+              </span>
+            </span>
+          )}
+        </div>
       )}
       <div className="space-y-0.5">{children}</div>
     </TooltipCard>

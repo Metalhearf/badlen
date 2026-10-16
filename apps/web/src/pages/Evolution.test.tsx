@@ -178,6 +178,48 @@ describe('Evolution', () => {
     await i18n.changeLanguage('fr');
   });
 
+  /* "Depuis le début" reads as the day the oldest account was opened, and the figure is
+     measured from the oldest point the history holds, which is a different day. The label
+     names it rather than leaving the reader with a word for it. */
+  it('names the day the change is measured from', async () => {
+    serve(
+      payload(null),
+      wealth({
+        series: [
+          { date: '2024-03-31', net: '1000', gross: '1000', incomplete: false },
+          { date: '2026-03-31', net: '1100', gross: '1100', incomplete: false },
+        ],
+      }),
+    );
+    renderPage();
+    await screen.findByText('Évolution du portefeuille');
+    expect(screen.getByText('Variation depuis le 31 mars 2024')).toBeTruthy();
+    expect(screen.queryByText('Variation depuis le début')).toBeNull();
+    // And what that day is, which a date alone does not say.
+    expect(screen.getByLabelText(/premier point enregistré/)).toBeTruthy();
+  });
+
+  /* The drawdown is the one figure of the three that nothing dated, and the question it
+     was asked was "when, and on which account". It has a day, and it has no account. */
+  it('dates the worst drawdown and says it is no account of yours', async () => {
+    serve({
+      ...payload(null),
+      drawdown: {
+        current: -10,
+        max: -60,
+        series: [
+          { date: '2026-01-31', dd: 0 },
+          { date: '2026-02-28', dd: -60 },
+          { date: '2026-03-31', dd: -10 },
+        ],
+      },
+    });
+    renderPage();
+    await screen.findByText('Évolution du portefeuille');
+    expect(screen.getByText('atteinte le 28 févr. 2026')).toBeTruthy();
+    expect(screen.getByLabelText(/ensemble du patrimoine et non sur un compte/)).toBeTruthy();
+  });
+
   it("says the start of the curve was rebuilt with today's quantity", async () => {
     // The other thing the curve does not say: before the first stored point, the
     // past is rebuilt at the price of the day and, for want of a dated lot, at the

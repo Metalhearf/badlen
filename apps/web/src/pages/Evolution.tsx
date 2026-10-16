@@ -179,7 +179,9 @@ export function Evolution() {
           <SummaryRow
             netWorth={wealth.data.netWorth.net}
             change={wealth.data.change}
-            drawdownMax={data.drawdown.max}
+            // The summary asks for the whole history, so it starts at the first point.
+            since={wealth.data.series[0]?.date ?? null}
+            drawdown={data.drawdown}
           />
           <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
           <PortfolioCard
@@ -212,23 +214,40 @@ export function Evolution() {
 function SummaryRow({
   netWorth,
   change,
-  drawdownMax,
+  since,
+  drawdown,
 }: {
   netWorth: string;
   change: WindowChange | null;
-  drawdownMax: number | null;
+  /** The first day the figures cover, and null while the curve has none to name. */
+  since: string | null;
+  drawdown: { max: number | null; series: DrawdownPoint[] };
 }) {
   const { t } = useTranslation('analytics');
+  const { t: tWealth } = useTranslation('wealth');
   const changeAbs = change ? Number(change.abs) : null;
   const changePct = change && Number(change.invested) !== 0 ? change.pct : null;
+  // `max` is the smallest of the very ratios these points carry, so one of them holds it.
+  const worstAt =
+    drawdown.max === null
+      ? null
+      : (drawdown.series.find((p) => p.dd === drawdown.max)?.date ?? null);
   return (
     <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
       <StatTile card large money label={t('evolution.summaryNow')} value={formatEur(netWorth)} />
+      {/* The day in the label and not behind the mark: "depuis le début" read as the age
+          of the oldest account, and a date nobody hovers would leave that reading
+          standing. The sentence is the wealth screen's own, for the same measure. */}
       <StatTile
         card
         large
         money
-        label={t('evolution.summaryChange')}
+        label={
+          since
+            ? tWealth('netWorth.variationSince', { date: formatDate(since) })
+            : t('evolution.summaryChange')
+        }
+        info={t('evolution.summaryChangeInfo')}
         value={signedEurText(changeAbs)}
         valueClass={signedEurClass(changeAbs)}
         sub={signedPctText(changePct)}
@@ -242,8 +261,11 @@ function SummaryRow({
         card
         large
         label={t('evolution.summaryDrawdown')}
-        value={signedPctText(drawdownMax)}
-        valueClass={signedPctClass(drawdownMax)}
+        value={signedPctText(drawdown.max)}
+        valueClass={signedPctClass(drawdown.max)}
+        // Faint, not the figure's red: it is a date and not a second loss.
+        sub={worstAt ? t('evolution.summaryDrawdownAt', { date: formatDate(worstAt) }) : undefined}
+        subClass="text-ink-faint"
         info={t('evolution.summaryDrawdownInfo')}
       />
     </div>
@@ -371,12 +393,10 @@ function PortfolioTooltip({
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
-    <TooltipShell title={formatDate(String(label))}>
-      <Row
-        color="var(--ink-faint)"
-        label={t('evolution.portfolio.total')}
-        value={formatEur(p.total)}
-      />
+    <TooltipShell
+      title={formatDate(String(label))}
+      total={{ label: t('evolution.portfolio.total'), value: formatEur(p.total) }}
+    >
       <Row
         color="var(--c-equities)"
         label={t('evolution.portfolio.securities')}

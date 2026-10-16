@@ -602,11 +602,12 @@ function StackTooltip({
     .filter((band) => !drawn.includes(band))
     .reduce((acc, band) => acc + (row.parts[band.key] ?? 0), 0);
   return (
-    <TooltipShell title={formatDate(String(label))}>
-      <div className="mb-1 flex items-center gap-3 border-b border-line pb-1">
-        <span className="flex-1 font-medium text-ink">{totalLabel}</span>
-        <span className="tnum font-medium text-ink">{formatEur(row.value)}</span>
-      </div>
+    <TooltipShell
+      title={formatDate(String(label))}
+      // Whole euros, as the bands and the legend already write them: a total in cents
+      // over rows rounded to the euro cannot be checked against them.
+      total={{ label: totalLabel, value: formatEur(row.value, { decimals: 0 }) }}
+    >
       {shown.map((band) => (
         <div key={band.key} className="flex items-center gap-2">
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: band.color }} />

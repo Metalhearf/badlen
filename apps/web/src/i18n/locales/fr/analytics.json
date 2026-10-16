@@ -86,8 +86,10 @@
     },
     "summaryNow": "Patrimoine actuel",
     "summaryChange": "Variation depuis le début",
+    "summaryChangeInfo": "Mesurée depuis le premier point enregistré de votre patrimoine, et non depuis l'ouverture de votre plus ancien compte. Vos versements et retraits sont neutralisés.",
     "summaryDrawdown": "Pire baisse",
-    "summaryDrawdownInfo": "La pire baisse depuis un sommet sur la période affichée.",
+    "summaryDrawdownAt": "atteinte le {{date}}",
+    "summaryDrawdownInfo": "La pire baisse depuis un sommet sur tout l'historique. Elle porte sur l'ensemble du patrimoine et non sur un compte en particulier : aucun compte ne porte ce chiffre.",
     "blank": {
       "title": "Pas encore d'historique",
       "help": "Votre patrimoine dans le temps : sa valeur, sa pire baisse, sa répartition.",

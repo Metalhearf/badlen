@@ -18,23 +18,28 @@ The page draws what it has, and a point on either chart is the last day of a mon
 
 ## The three figures
 
-| Figure                     | What it says                                                                |
-| -------------------------- | --------------------------------------------------------------------------- |
-| **Current net worth**      | What you are worth today, the same figure the wealth screen shows.          |
-| **Change since inception** | What the history earned, with your own payments in and out taken out of it. |
-| **Worst drawdown**         | The worst fall from a peak the curve ever took.                             |
+| Figure                | What it says                                                                |
+| --------------------- | --------------------------------------------------------------------------- |
+| **Current net worth** | What you are worth today, the same figure the wealth screen shows.          |
+| **Change since …**    | What the history earned, with your own payments in and out taken out of it. |
+| **Worst drawdown**    | The worst fall from a peak the curve ever took, and the day it was reached. |
+
+The middle label names the day it is measured from, and that day is the oldest point your
+history holds rather than the day you opened your oldest account. The two are rarely the
+same, which is why the label spells the date out instead of saying "since the start".
 
 <Aside type="caution" title="The middle figure is not the climb of the curve">
-  The curve rises when you pay money in. *Change since inception* does not: contributions
-  are neutralised, each one weighted by how long it was invested, so what is left is what
-  the money did rather than how much of it you added. It is the one definition of
-  performance in the product, and [Performance](/docs/planning/performance/) reads it the same
-  way. The percentage is left out when there is nothing to divide by.
+  The curve rises when you pay money in. That figure does not: contributions are
+  neutralised, each one weighted by how long it was invested, so what is left is what the
+  money did rather than how much of it you added. It is the one definition of performance
+  in the product, and [Performance](/docs/planning/performance/) reads it the same way. The
+  percentage is left out when there is nothing to divide by.
 </Aside>
 
-The drawdown is measured on the net worth, so a withdrawal counts as a fall like any
-other. It is blank until the curve has been above zero: someone who started with a
-mortgage and nothing else is not told they are at a peak.
+The drawdown is measured on the whole net worth, so a withdrawal counts as a fall like
+any other and no single account carries the figure. It is blank until the curve has been
+above zero: someone who started with a mortgage and nothing else is not told they are at
+a peak.
 
 ## Allocation drift
 
