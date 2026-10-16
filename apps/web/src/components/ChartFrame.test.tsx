@@ -48,7 +48,7 @@ describe('ChartFrame', () => {
     );
     const byHand = render(
       <div className="h-56">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" debounce={100}>
           {chart}
         </ResponsiveContainer>
       </div>,
@@ -66,6 +66,24 @@ describe('ChartFrame', () => {
     expect(box.tagName).toBe('DIV');
     expect(box.getAttribute('aria-hidden')).toBe('true');
     expect(box.className).toBe('h-full w-full');
+  });
+
+  /**
+   * The one decision the shared frame adds to what a hand-written box did: a chart is not
+   * redrawn while its box is still being dragged or resized. Read off the element, as the
+   * two below are, because jsdom measures a box of zero and no `<svg>` is ever drawn here.
+   * What it buys is measured in a browser, not here.
+   */
+  it('makes a chart wait for its box to settle before redrawing', () => {
+    const container = (frame: ReactElement) => (frame.props as { children: ReactElement }).children;
+
+    const shown = container(
+      frameOf({ className: 'h-52', name: 'Patrimoine net', children: chart }),
+    );
+    const hidden = container(frameOf({ 'aria-hidden': true, className: 'h-52', children: chart }));
+
+    expect((shown.props as { debounce?: number }).debounce).toBe(100);
+    expect((hidden.props as { debounce?: number }).debounce).toBe(100);
   });
 
   /**
