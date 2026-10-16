@@ -1,0 +1,90 @@
+---
+title: Portefeuilles crypto
+description: Les deux sortes de portefeuille, l'adresse suivie qui lit son solde sur la chaîne, ce que Synchroniser écrit, et la clé Moralis qui trouve les jetons Ethereum.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Un **portefeuille crypto** est un compte de la catégorie **Crypto** (`/crypto`), et il
+porte des lignes comme un compte-titres. Il en existe deux sortes, choisies à la création,
+et la différence est de savoir qui énonce ce que vous détenez.
+
+- Un portefeuille **manuel** est celui que vous remplissez vous-même, ligne par ligne : un
+  exchange, un portefeuille matériel, tout ce dont vous lisez le solde ailleurs pour le
+  saisir ici.
+- Une **adresse suivie** se déclare par une chaîne et une adresse publique, et Badlen lit
+  le solde sur la chaîne elle-même. C'est la seule façon dont quelque chose entre dans
+  votre patrimoine sans que vous saisissiez un chiffre.
+
+## En créer un
+
+La vignette **Portefeuille crypto** de l'écran d'ajout (`/ajouter/crypto-wallet`), que
+[Votre premier compte](/fr/docs/first-steps/your-first-account/) dit comment atteindre,
+ouvre un seul formulaire, avec une puce en haut pour les deux sortes. Les deux prennent un
+nom et, facultativement, le support derrière lui.
+
+**Manuel** s'arrête là et vous envoie directement ajouter une ligne : un ticker et une
+quantité, le prix de revient et le jour d'entrée dans votre patrimoine étant tous deux
+facultatifs. Le cours vient de Yahoo Finance, qui cote un ticker sous la forme
+`<SYMBOLE>-EUR`, donc une crypto que Yahoo ne cote pas est refusée par son nom plutôt
+qu'enregistrée sans cours. [Lignes](/fr/docs/your-wealth/holdings/) décrit une ligne et la
+façon de la corriger.
+
+**Adresse suivie** ajoute deux cases : la chaîne, **Bitcoin** ou **Ethereum**, et l'adresse
+publique. L'adresse est vérifiée contre la forme qu'emploie cette chaîne avant que rien ne
+soit enregistré, et le portefeuille se lit une première fois à la création. Une source en
+panne à ce moment-là ne fait pas échouer la création : le portefeuille est là, vide, et la
+synchronisation suivante dit quelle source manquait.
+
+<Aside type="caution" title="Une adresse publique, et rien d'autre">
+  Badlen demande à une chaîne ce qu'une adresse détient. Il ne demande jamais une clé
+  privée, une phrase de récupération ni un fichier de portefeuille, et il n'y a nulle part
+  où en mettre une. Une adresse suivie est lue, pas pilotée : rien dans Badlen ne peut
+  déplacer ce qu'elle voit.
+</Aside>
+
+## Synchroniser, et ce que cela écrit
+
+**Synchroniser**, sur l'onglet **Réglages** du portefeuille, redemande à la chaîne. Il
+écrit les quantités qu'on lui donne, retire les lignes que l'adresse ne détient plus, et
+valorise ce qu'il peut ; les lignes qu'il n'a pas pu valoriser gardent le cours qu'elles
+avaient. Une chaîne en panne répond en nommant l'explorateur plutôt que par un silence, et
+rien n'est écrit : des quantités auxquelles on ne peut plus se fier sont pires que des
+quantités vieilles d'un jour.
+
+Deux conséquences en découlent, et les deux surprennent :
+
+- une ligne que vous ajoutez à la main dans un portefeuille suivi disparaît à la
+  synchronisation suivante, parce que la chaîne dit qu'elle n'y est pas. Les lignes
+  saisies à la main se rangent dans un portefeuille manuel ;
+- les quantités et les cours échouent séparément. Une ligne sans cours garde sa quantité
+  et reste affichée, et elle est comptée parmi les lignes sans cours connu plutôt que
+  valorisée à zéro.
+
+Le bouton est dessiné sur tous les portefeuilles crypto, mais seul un portefeuille déclaré
+par une adresse a une chaîne à interroger : sur un portefeuille manuel, il répond *Ce
+compte n'est pas un portefeuille crypto synchronisable*. Ce qui rafraîchit un portefeuille
+manuel, c'est **Rafraîchir ce cours** sur la ligne elle-même.
+
+## Les jetons Ethereum, et la clé qu'il leur faut
+
+Une adresse Bitcoin suivie rapporte son solde en BTC, lu comme ses sorties financées moins
+ses sorties dépensées.
+
+Une adresse Ethereum suivie rapporte son ether, depuis un RPC public qui n'exige aucune
+clé. Ses **jetons ERC-20** en exigent une : une clé Moralis, que vous collez dans
+**Réglages → Accès**, sous *Ce que Badlen atteint*. Sans elle, l'adresse rapporte son ether
+et aucun jeton ; avec elle, les jetons arrivent avec leur symbole et leur quantité, et ceux
+signalés comme indésirables sont laissés de côté.
+
+Ces jetons arrivent sans cours. Seul l'ether est coté ici, donc une adresse qui porte des
+jetons rapporte leur quantité et les compte parmi les lignes sans cours connu. La clé est
+stockée chiffrée, comme chaque clé que vous collez ;
+[Chiffrement](/fr/docs/settings-and-security/encryption/) dit comment.
+
+[Limitations](/fr/docs/start-here/limits/) énumère chaque serveur que tout cela atteint, et
+ce qui est demandé à chacun.
+
+{/* Tenu par apps/web/src/components/add/AddCryptoWalletCard.tsx et apps/api/src/integrations/. */}

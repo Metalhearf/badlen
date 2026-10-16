@@ -1,0 +1,106 @@
+---
+title: Immobilier
+description: La seule catégorie qui dessine une carte par bien au lieu d'un tableau, l'échéancier du prêt sous chaque carte, et la fiche que vous remplissez en ajoutant un bien.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**Immobilier** (`/immobilier`) est la catégorie des murs que vous détenez : une résidence
+principale, une résidence secondaire, un investissement locatif, un meublé (LMNP). C'est la
+seule catégorie qui dessine une carte par bien au lieu d'un tableau, parce qu'un bien porte
+une fiche et un prêt et qu'aucun des deux ne tient dans une rangée.
+
+Les parts de SCPI sont de l'immobilier aussi et se rangent ailleurs, sous **Pierre-papier**
+(`/papier`) : ce sont des parts dans un bailleur plutôt que dans un bâtiment, et un bien
+enregistré avec ce type quitte cette page pour celle-là.
+
+Le cadre est celui de toutes les catégories, que décrit
+[Comptes](/fr/docs/your-wealth/accounts/) : deux onglets, **Biens** et **Mouvements**, sous
+la valeur de la catégorie, sa performance sur la période que vous choisissez et sa
+répartition par compte. Le reste de cette page est ce qui le remplit ici.
+
+## Trois chiffres, puis une carte par bien
+
+Au-dessus des cartes se tiennent **Valeur des biens**, la somme de ce que valent vos biens,
+**Capital restant dû**, ce que les prêts qui les financent doivent encore, et **Valeur
+nette**, la différence.
+
+Une carte nomme le bien et son type, puis sa surface, son année de construction, son
+adresse et l'établissement derrière lui. À droite se trouvent sa valeur, sa valeur nette et
+le jour où cette valeur a été saisie : rien ne rafraîchit le prix d'un bien tout seul, donc
+un chiffre vieux d'un an est marqué comme tel. En dessous, sur un bien financé, une barre
+dit quelle part du bien le crédit finance encore, et viennent ensuite la description que
+vous avez écrite et les faits de la fiche en pastilles : le type, le DPE, les pièces, les
+salles de bains, l'étage. Un bien sans prêt le dit là où serait l'échéancier.
+
+Chaque carte s'ouvre dépliée, parce que le détail en dessous est ce pour quoi on ouvre
+cette page. Un bien archivé reste listé et compté comme les autres, marqué **Archivé** :
+archiver est une étagère, pas une vente.
+
+## Le prêt sous un bien
+
+Le capital restant dû en haut du bloc de prêt est le solde que vous avez énoncé. Tout ce
+qui est en dessous vient de l'échéancier qu'impliquent vos conditions, et les deux sont
+tenus à part exprès : le lecteur qui a remboursé par anticipation lit ce que l'échéancier
+aurait projeté pour aujourd'hui, sur une ligne sous le chiffre, au lieu de voir l'un
+corrigé en silence par l'autre.
+
+L'échéancier donne la mensualité et son partage entre capital et intérêts, la fin du prêt,
+les mois restants et le taux, la part du capital remboursé, et trois totaux : capital
+remboursé, intérêts déjà payés, intérêts sur toute la durée. Deux graphiques suivent, ce
+que vous remboursez chaque année et le capital restant dû prévu, avec aujourd'hui marqué
+sur les deux.
+
+Un prêt dont le montant, la durée ou le jour de départ manque n'a aucun échéancier à
+dessiner. Il le dit et s'arrête au capital restant dû, qui reste compté partout : un
+emprunt aux conditions incomplètes atteint un écran plutôt qu'aucun.
+
+Un prêt qu'aucune carte de bien au-dessus ne dessine reçoit sa propre carte en bas de
+page : un crédit à la consommation, un prêt sur de la pierre-papier, un prêt dont le bien a
+été supprimé.
+
+## Ajouter un bien
+
+Tant que la catégorie est vide, elle propose **Ajouter un bien** ; dès qu'elle en porte
+un, la voie d'entrée est l'écran d'ajout lui-même, `/ajouter/immobilier`. Le formulaire est
+le même dans les deux cas. Seul le nom est obligatoire, et un bien saisi sans rien d'autre
+est une carte avec un nom dessus, ce qui est un point de départ et non un échec.
+
+À côté du nom se trouvent l'établissement, le type de bien, la valeur et la date
+d'acquisition. Puis la fiche, en cinq parties : **Général** (description, type, DPE,
+adresse), **Achat & frais** (prix d'achat hors frais, frais d'agence, de notaire, de
+travaux et d'ameublement), **Surface & pièces** (surface, année de construction, étage,
+pièces, salles de bains, garages, places de parking, jardin, balcon), **Options**
+(ascenseur, neuf, meublé) et **Prestations**, où la cuisine, la salle de bains, les sols,
+les fenêtres et l'état général prennent chacun une qualité et un état. Chaque champ peut
+rester vide ; un champ vide est inconnu, jamais zéro.
+
+Le prêt vient en dernier et il est facultatif : montant emprunté, taux annuel, durée en
+mois et jour de début du prêt. Ces quatre-là sont ce qui construit l'échéancier, et un prêt
+à qui il en manque un dessine son capital restant dû et rien d'autre.
+
+<Aside type="caution" title="Le prêt s'attache à la création">
+  Un bien enregistré sans prêt garde sa carte, et ce formulaire n'en ajoutera pas plus
+  tard : sur un bien existant, le bloc de prêt n'est dessiné que là où il y a déjà un prêt.
+  Un emprunt déclaré après coup est un compte à lui, sous **Prêts / passifs**, et il
+  dessine sa propre carte en bas de cette page.
+</Aside>
+
+## Corriger un bien
+
+**Modifier**, sur la carte, rouvre tout ce formulaire sur le bien : la fiche, la valeur,
+les dates, et les conditions du prêt là où il y en a un. C'est aussi le seul endroit de
+Badlen où un compte se renomme ; aucun autre écran ne le fait.
+
+Une valeur saisie là est enregistrée comme un solde énoncé à la date du jour, et celles
+d'avant sont gardées. Le capital restant dû d'un prêt n'est jamais réécrit depuis
+l'échéancier, ce qui explique que les deux puissent diverger sur la carte.
+
+Un bien a aussi une page de compte à lui, sur `/immobilier/compte/<id>` : trois onglets,
+**Détails** avec la liste entière des soldes énoncés et le bouton qui en ajoute un,
+**Mouvements**, et **Réglages**, d'où le bien s'archive ou se supprime.
+[Réglages d'un compte](/fr/docs/your-wealth/account-settings/) décrit ce dernier onglet.
+
+{/* Tenu par apps/web/src/pages/RealEstate.tsx et les fichiers à côté. */}

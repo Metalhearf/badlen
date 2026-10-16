@@ -11,7 +11,7 @@ sidebar:
 
 The `/api/v1` surface: the 13 routes an API key reaches, and nothing else. The
 application's own routes are not here, because a key does not open them. Generated from
-`apps/api/src/api-keys/public-api.controller.ts` -- its decorators for the verb, the path and
+`apps/api/src/api-keys/public-api.controller.ts`: its decorators for the verb, the path and
 the scope, its DTO classes for the body, the compiler's own return type for the answer.
 [API keys](/docs/automation/api-keys/) is the page that says how a key is issued.
 
@@ -31,7 +31,7 @@ for. The table below is what a key has to be issued against.
 Money and quantities are _sent_ as decimal strings, never as JSON numbers: a number is a
 double by the time it is read, and a quantity of coins loses its last digits on the way
 in, so a JSON number is refused with `400` rather than quietly rounded. What comes back
-says which it is shape by shape below -- `string (decimal)` where the figure is a stored
+says which it is shape by shape below: `string (decimal)` where the figure is a stored
 column handed over untouched, a plain `number` where this API computed it.
 
 A day is _sent_ as the ten characters `YYYY-MM-DD`, which is what `Matches(ISO_DAY)` means

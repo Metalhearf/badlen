@@ -108,10 +108,63 @@ function localeStrings(): Phrase[] {
  * missed it by treating the page as markup with text in it rather than as text.
  */
 function docStrings(): Phrase[] {
-  return tree(DOCS, (file) => file.endsWith('.md') || file.endsWith('.mdx')).flatMap(
-    ({ file, text }) =>
-      text.split('\n').map((line, i) => ({ where: `docs/${file}:${i + 1}`, text: line })),
+  return docPages().flatMap(({ file, text }) =>
+    text.split('\n').map((line, i) => ({ where: `docs/${file}:${i + 1}`, text: line })),
   );
+}
+
+/** Every page of the site, English and French. */
+const docPages = () => tree(DOCS, (file) => file.endsWith('.md') || file.endsWith('.mdx'));
+
+/**
+ * Every `--` a page writes where the build will render it as a dash.
+ *
+ * The glyph sweep above reads sources, and Astro renders Markdown through smartypants,
+ * so a hyphen pair is an en dash by the time a reader meets it and five of them shipped
+ * on three published pages under a guard that said it covered them. What is masked here
+ * is what the renderer itself leaves alone: the frontmatter, a fenced block, an inline
+ * code span, an HTML or MDX comment, and the delimiter row of a table.
+ */
+function pairs({ file, text }: { file: string; text: string }): string[] {
+  const found: string[] = [];
+  let fence: string | null = null;
+  let frontmatter = false;
+  let comment = false;
+  text.split('\n').forEach((raw, i) => {
+    if (i === 0 && raw.trim() === '---') {
+      frontmatter = true;
+      return;
+    }
+    if (frontmatter) {
+      if (raw.trim() === '---') frontmatter = false;
+      return;
+    }
+    const opened = /^\s*(```+|~~~+)/.exec(raw);
+    if (opened) {
+      const token = opened[1][0].repeat(3);
+      if (fence === null) fence = token;
+      else if (fence === token) fence = null;
+      return;
+    }
+    if (fence !== null) return;
+    let line = raw.replace(/`[^`]*`/g, '');
+    if (comment) {
+      const closed = line.indexOf('-->');
+      if (closed < 0) return;
+      line = line.slice(closed + 3);
+      comment = false;
+    }
+    line = line.replace(/<!--[\s\S]*?-->/g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    const opens = line.indexOf('<!--');
+    if (opens >= 0) {
+      line = line.slice(0, opens);
+      comment = true;
+    }
+    // A table's delimiter row is syntax, and `|`, `-`, `:` and spaces are all it holds.
+    if (/^\s*\|?[\s:|-]+$/.test(line)) return;
+    if (line.includes('--')) found.push(`docs/${file}:${i + 1}  ${raw.trim()}`);
+  });
+  return found;
 }
 
 /** Every dash in one phrase that nothing has excused, quoted where it stands. */
@@ -136,6 +189,31 @@ describe('the em dash', () => {
 
   it('is in no documentation page and no string the application prints', () => {
     expect(everything().flatMap(offenders)).toEqual([]);
+  });
+
+  it('is not written as the `--` the build renders into one', () => {
+    expect(docPages().flatMap(pairs)).toEqual([]);
+  });
+
+  it('reads that pair where a reader meets it and nowhere else', () => {
+    // The masking above is the whole of that scan, so it is what gets a check: a mask
+    // that swallowed a page would leave the assertion before this one passing in silence.
+    const page = [
+      '---',
+      'title: A -- page',
+      '---',
+      '',
+      'Prose -- here.',
+      '',
+      '| A | B |',
+      '| --- | --- |',
+      '| `x -- y` | <!-- c -- d --> |',
+      '',
+      '```sh',
+      'cmd -- arg',
+      '```',
+    ].join('\n');
+    expect(pairs({ file: 'probe.md', text: page })).toEqual(['docs/probe.md:5  Prose -- here.']);
   });
 
   it('is still in every place that was kept on purpose', () => {

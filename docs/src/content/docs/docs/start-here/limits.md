@@ -225,16 +225,30 @@ the quote comes from an outside source without you typing it. So the arithmetic 
 automatic and the input is declarative. A portfolio left untouched for
 six months therefore reports six-month-old balances, honestly labelled as such.
 
-Three sources answer, and none of them is an account you open:
-[OpenFIGI](https://www.openfigi.com/) turns an ISIN into a listing's ticker,
-[Yahoo Finance](https://finance.yahoo.com/) quotes that listing, and
-[CoinGecko](https://www.coingecko.com/) quotes crypto in euros, with
-[Binance](https://www.binance.com/) filling in the long history it has and CoinGecko does
-not. A free CoinGecko Demo key and an OpenFIGI key raise the rate limits and are both
-optional, and [Configuration](/docs/install/configuration/) lists them. A crypto wallet declared
-by its public address is read from the chain itself instead.
+Ten servers answer, and none of them is an account you open. This is the whole list of
+what a running instance calls, and it calls nothing else:
 
-So what Badlen quotes is what those three can name: ETFs, shares and funds that have an
+| Server                        | Asked for                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `api.openfigi.com`            | the ticker and the exchange an ISIN is listed under                       |
+| `query1.finance.yahoo.com`    | the price of that listing, and its history                                |
+| `api.coingecko.com`           | the price of a coin in euros, and its last 365 days                       |
+| `api.binance.com`             | the daily closes of a coin before those 365 days                          |
+| `mempool.space`               | what a watched Bitcoin address holds                                      |
+| `blockstream.info`            | the same balance, when mempool.space does not answer                      |
+| `ethereum-rpc.publicnode.com` | the ether a watched Ethereum address holds                                |
+| `eth.llamarpc.com`            | the same balance, when publicnode does not answer                         |
+| `cloudflare-eth.com`          | the same balance, when neither of the two above answers                   |
+| `deep-index.moralis.io`       | that address again, for its ERC-20 tokens, and only with a key you supply |
+
+A call names one thing: an ISIN, a ticker, a coin or the public address being watched.
+Nothing identifies you to the other end, and no key travels with it unless you gave one.
+A free CoinGecko Demo key and an OpenFIGI key raise the rate limits and are both optional,
+and [Configuration](/docs/install/configuration/) lists them; the Moralis key is pasted in
+**Settings → Access**, and without it an Ethereum address reports its ether and no tokens.
+The last six are only ever called for a wallet you declared by its public address.
+
+So what Badlen quotes is what those sources can name: ETFs, shares and funds that have an
 ISIN and a listing, and the coins CoinGecko carries. What they do not quote is everything
 else you hold: a euro fund, an SCPI (the French unlisted property fund, shares in a
 landlord rather than in a building), a life-insurance contract, a property, a savings

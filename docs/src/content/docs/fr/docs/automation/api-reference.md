@@ -17,7 +17,7 @@ correspondrait à rien de ce que le serveur accepte.
 
 La surface `/api/v1` : les 13 routes qu'une clé d'API atteint, et rien d'autre.
 Les routes propres à l'application ne sont pas ici, parce qu'une clé ne les ouvre pas. Engendré
-depuis `apps/api/src/api-keys/public-api.controller.ts` -- ses décorateurs pour le verbe, le
+depuis `apps/api/src/api-keys/public-api.controller.ts` : ses décorateurs pour le verbe, le
 chemin et la portée, ses classes DTO pour le corps, le type de retour du compilateur lui-même
 pour la réponse. [Clés API](/fr/docs/automation/api-keys/) est la page qui dit comment une clé
 est émise.
@@ -38,7 +38,7 @@ for. The table below is what a key has to be issued against.
 Money and quantities are _sent_ as decimal strings, never as JSON numbers: a number is a
 double by the time it is read, and a quantity of coins loses its last digits on the way
 in, so a JSON number is refused with `400` rather than quietly rounded. What comes back
-says which it is shape by shape below -- `string (decimal)` where the figure is a stored
+says which it is shape by shape below: `string (decimal)` where the figure is a stored
 column handed over untouched, a plain `number` where this API computed it.
 
 A day is _sent_ as the ten characters `YYYY-MM-DD`, which is what `Matches(ISO_DAY)` means

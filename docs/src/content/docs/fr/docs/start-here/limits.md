@@ -243,17 +243,31 @@ vient d'une source extérieure sans que vous le saisissiez. Le calcul
 est donc automatique et la saisie déclarative. Un portefeuille laissé intact pendant six
 mois rapporte donc des soldes vieux de six mois, honnêtement étiquetés comme tels.
 
-Trois sources répondent, et aucune n'est un compte que vous ouvrez :
-[OpenFIGI](https://www.openfigi.com/) transforme un ISIN en ticker de cotation,
-[Yahoo Finance](https://finance.yahoo.com/) cote cette valeur, et
-[CoinGecko](https://www.coingecko.com/) cote les cryptos en euros,
-[Binance](https://www.binance.com/) complétant l'historique long qu'il possède et que
-CoinGecko n'a pas. Une clé CoinGecko Demo gratuite et une clé OpenFIGI relèvent les
-limites de débit et sont toutes deux facultatives ;
-[Configuration](/fr/docs/install/configuration/) les énumère. Un portefeuille crypto déclaré
-par son adresse publique est lu sur la chaîne elle-même.
+Dix serveurs répondent, et aucun n'est un compte que vous ouvrez. Voici la liste entière
+de ce qu'une instance en marche appelle, et elle n'appelle rien d'autre :
 
-Ce que Badlen cote est donc ce que ces trois savent nommer : les ETF, les actions et les
+| Serveur                       | Ce qui lui est demandé                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `api.openfigi.com`            | le ticker et la place de cotation sous lesquels un ISIN est listé              |
+| `query1.finance.yahoo.com`    | le cours de cette cotation, et son historique                                  |
+| `api.coingecko.com`           | le cours d'une cryptomonnaie en euros, et ses 365 derniers jours               |
+| `api.binance.com`             | les clôtures quotidiennes d'une cryptomonnaie avant ces 365 jours              |
+| `mempool.space`               | ce que détient une adresse Bitcoin surveillée                                  |
+| `blockstream.info`            | le même solde, quand mempool.space ne répond pas                               |
+| `ethereum-rpc.publicnode.com` | l'ether que détient une adresse Ethereum surveillée                            |
+| `eth.llamarpc.com`            | le même solde, quand publicnode ne répond pas                                  |
+| `cloudflare-eth.com`          | le même solde, quand aucun des deux au-dessus ne répond                        |
+| `deep-index.moralis.io`       | cette adresse encore, pour ses jetons ERC-20, et seulement avec une clé à vous |
+
+Un appel nomme une seule chose : un ISIN, un ticker, une cryptomonnaie ou l'adresse
+publique surveillée. Rien ne vous identifie en face, et aucune clé ne voyage avec lui si
+vous n'en avez donné aucune. Une clé CoinGecko Demo gratuite et une clé OpenFIGI relèvent
+les limites de débit et sont toutes deux facultatives ; [Configuration](/fr/docs/install/configuration/)
+les énumère. La clé Moralis se colle dans **Réglages → Accès**, et sans elle une adresse
+Ethereum rapporte son ether et aucun jeton. Les six derniers ne sont appelés que pour un
+portefeuille que vous avez déclaré par son adresse publique.
+
+Ce que Badlen cote est donc ce que ces sources savent nommer : les ETF, les actions et les
 fonds qui ont un ISIN et une cotation, et les cryptomonnaies que CoinGecko porte. Ce
 qu'elles ne cotent pas, c'est tout le reste de ce que vous détenez : un fonds euro, une
 SCPI, un contrat d'assurance-vie, un bien, un livret, un prêt. Ceux-là ne sont cotés nulle
