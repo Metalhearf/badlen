@@ -8,6 +8,7 @@ import { focusRing } from './focus-ring.mjs';
 import { listboxName } from './listbox-name.mjs';
 import { measure } from './measure.mjs';
 import { takeThePoint } from './take-the-point.mjs';
+import { selfTintedGround } from './self-tinted-ground.mjs';
 import { tooltipCard } from './tooltip-card.mjs';
 import { trustedIp } from './trusted-ip.mjs';
 import { touchFloor } from './touch-floor.mjs';
@@ -34,6 +35,7 @@ export default {
     'listbox-name': listboxName,
     measure,
     'take-the-point': takeThePoint,
+    'self-tinted-ground': selfTintedGround,
     'tooltip-card': tooltipCard,
     'touch-floor': touchFloor,
     'trusted-ip': trustedIp,

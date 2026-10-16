@@ -19,6 +19,13 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
  * which every accent is measured against by `accentsAsInk.test.ts`, or `bg-brand-soft`
  * when the colour is `--brand`, which is a token of the palette and not a tint of the ink
  * on it. See `cushionBandGround.test.ts` for the same arithmetic one family earlier.
+ *
+ * The class lists of the app are `badlen/self-tinted-ground` in tools/eslint-rules. They
+ * were read here with a regular expression over quoted runs, and the run could hold no
+ * newline: `bg-positive/10 text-positive` written in a template literal spanning two
+ * lines, which is how this app writes the long ones, left all seven cases green, while the
+ * same pair between single quotes on one line turned this file red. What is left here is
+ * the inline styles, the arithmetic that decides the rule, and the two grounds named.
  */
 const TEXT_MIN = 4.5;
 /** Under this share, a tint is a number in a stylesheet and not a colour on a screen. */
@@ -29,39 +36,7 @@ const GROUNDS = ['--surface', '--surface-2', '--paper'];
 
 const sources = appSources(['.tsx']);
 
-/**
- * Every quoted run of class names in the sources, which is the unit the rule is read on: a
- * pill that washes itself has its `bg-` and its `text-` in the same quotes. Asking the
- * question of the file instead would fail one that legally holds the two in two components.
- */
-const CLASS_STRINGS = sources.flatMap(({ file, text }) =>
-  [...text.matchAll(/(['"`])([^'"`\n]*?)\1/g)]
-    .map((m) => ({ file, value: m[2]! }))
-    .filter((s) => /(?:^|\s|:)(?:bg|text|border)-/.test(s.value)),
-);
-
 describe('the ground under a word is never a tint of that word', () => {
-  it('reads the class lists out of the sources', () => {
-    // A rule that reads nothing passes for the same reason a rule that reads everything
-    // does, so the reader is checked before it is trusted.
-    expect(sources.length).toBeGreaterThan(100);
-    expect(CLASS_STRINGS.length).toBeGreaterThan(500);
-    expect(CLASS_STRINGS.some((s) => s.value.includes('bg-surface-2'))).toBe(true);
-  });
-
-  it('leaves no class list putting an accent on a tint of itself', () => {
-    const offenders = CLASS_STRINGS.flatMap(({ file, value }) =>
-      ACCENTS.filter((token) => {
-        const name = token.slice(2);
-        // `hover:` and `focus-visible:` count: a state is a rendering like any other, and
-        // a selection state hides this family of defects exactly as a resting one does.
-        const wash = new RegExp(`(?:^|\\s|:)bg-${name}/`).test(value);
-        return wash && new RegExp(`(?:^|\\s|:)text-${name}(?:\\s|$)`).test(value);
-      }).map((token) => `${file}: ${token} sur « ${value} »`),
-    );
-    expect(offenders).toEqual([]);
-  });
-
   it('leaves no inline style painting a ground in the colour of its own text', () => {
     // A chip writing its band colour twice, once as `color` and once as a twelve percent
     // `background`, is invisible to the class-list rule above.

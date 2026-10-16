@@ -87,6 +87,7 @@ export default tseslint.config(
       'badlen/focus-ring': 'error',
       'badlen/listbox-name': 'error',
       'badlen/measure': 'error',
+      'badlen/self-tinted-ground': 'error',
       'badlen/tooltip-card': 'error',
       'badlen/touch-floor': 'error',
     },
