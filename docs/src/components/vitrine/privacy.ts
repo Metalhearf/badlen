@@ -284,7 +284,7 @@ const en: PrivacyCopy = {
             'repository. It is public, and it is the only channel this project has.',
         ],
       ],
-      link: { label: 'Ask on GitHub', href: 'https://github.com/Metalhearf/badlen/issues' },
+      link: { label: 'Ask on GitHub', href: 'https://github.com/Metalhearf/badlen/discussions' },
     },
     {
       title: 'What this site does not do',
@@ -510,7 +510,10 @@ const fr: PrivacyCopy = {
             'projet.',
         ],
       ],
-      link: { label: 'Demander sur GitHub', href: 'https://github.com/Metalhearf/badlen/issues' },
+      link: {
+        label: 'Demander sur GitHub',
+        href: 'https://github.com/Metalhearf/badlen/discussions',
+      },
     },
     {
       title: 'Ce que ce site ne fait pas',

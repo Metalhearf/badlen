@@ -8,6 +8,10 @@ documentation are written in English, and French is the source language for the 
 Please also read the [code of conduct](https://github.com/Metalhearf/badlen/blob/main/.github/CODE_OF_CONDUCT.md). A security problem goes through
 [SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/.github/SECURITY.md) rather than a public issue.
 
+The issue tracker takes reproducible defects and feature requests; a question, a problem you cannot
+name yet and help getting an installation up go to
+[Discussions](https://github.com/Metalhearf/badlen/discussions).
+
 ## Prerequisites
 
 - **Node.js** 22.12.0 or newer (the `engines` field in `package.json`). Not an earlier release of

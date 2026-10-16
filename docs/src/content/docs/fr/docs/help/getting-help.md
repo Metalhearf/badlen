@@ -1,15 +1,19 @@
 ---
 title: Obtenir de l'aide
-description: L'endroit où ouvrir un signalement, les cinq choses qui le rendent exploitable, et le seul type de problème qui ne doit jamais être une issue publique.
+description: Les deux portes qu'un signalement peut prendre, les cinq choses qui le rendent exploitable, et le seul type de problème qui ne doit jamais être public du tout.
 sidebar:
   order: 3
 ---
 
-Les signalements vont au [gestionnaire d'issues](https://github.com/Metalhearf/badlen/issues)
-du dépôt, sous l'un des deux modèles. Il n'y a pas de service d'assistance derrière : une
-réponse est faite au mieux, pas un engagement de service.
+Le dépôt a deux portes, et ce que vous tenez décide de celle que vous prenez. Un défaut que
+vous savez reproduire et une fonctionnalité que vous voulez vont au
+[gestionnaire d'issues](https://github.com/Metalhearf/badlen/issues), sous l'un des deux
+modèles. Une question, un problème que vous ne savez pas encore nommer et une demande d'aide
+à l'installation vont aux [Discussions](https://github.com/Metalhearf/badlen/discussions).
+Ni l'une ni l'autre n'est un service d'assistance : une réponse est faite au mieux, pas
+un engagement de service, dans les discussions comme ailleurs.
 
-:::danger[Une vulnérabilité n'est pas une issue]
+:::danger[Une vulnérabilité n'est ni une issue ni une discussion]
 Signalez-la en privé, par
 [Security → Advisories → Report a vulnerability](https://github.com/Metalhearf/badlen/security/advisories/new).
 Si le signalement privé ne vous est pas accessible, ouvrez une issue publique disant
@@ -64,8 +68,11 @@ que soient ses mérites.
 
 ## Une question qui n'est pas un signalement
 
-Le dépôt accepte les issues vierges, si bien qu'une question qui n'entre dans aucun des
-deux modèles a quand même sa place. Dites quelle page de ce site vous avez lue et ce
-qu'elle a laissé ouvert. C'est aussi ainsi qu'une page d'ici se corrige.
+Les [Discussions](https://github.com/Metalhearf/badlen/discussions) la prennent, et avec
+elle tout ce que vous ne savez pas encore énoncer en étapes : une installation qui ne
+monte pas, un chiffre qui ne se lit pas comme vous l'attendiez, un choix que vous pesez.
+Dites quelle page de ce site vous avez lue et ce qu'elle a laissé ouvert. C'est aussi ainsi
+qu'une page d'ici se corrige. Ce qui sort d'une discussion comme un défaut reproductible
+devient une issue ensuite.
 
 Changer quelque chose vous-même, c'est [Contribuer](/fr/docs/contributing/).

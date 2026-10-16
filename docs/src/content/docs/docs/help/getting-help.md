@@ -1,15 +1,18 @@
 ---
 title: Getting help
-description: The place to open a report, the five things that make one actionable, and the one kind of problem that must never be a public issue.
+description: The two doors a report can take, the five things that make one actionable, and the one kind of problem that must never be public at all.
 sidebar:
   order: 3
 ---
 
-Reports go to the [issue tracker](https://github.com/Metalhearf/badlen/issues) of the
-repository, under one of two templates. There is no support desk behind them: an answer is
-a best effort, not a service commitment.
+The repository has two doors, and what you hold decides which one you take. A defect you can
+reproduce and a feature you want go to the
+[issue tracker](https://github.com/Metalhearf/badlen/issues), under one of two templates. A
+question, a problem you cannot name yet and help getting an installation up go to
+[Discussions](https://github.com/Metalhearf/badlen/discussions). Neither is a support desk: an
+answer is a best effort, not a service commitment, in the discussions as anywhere else.
 
-:::danger[A vulnerability is not an issue]
+:::danger[A vulnerability is neither an issue nor a discussion]
 Report it privately, through
 [Security → Advisories → Report a vulnerability](https://github.com/Metalhearf/badlen/security/advisories/new).
 If private reporting is unavailable to you, open a public issue saying only that you have a
@@ -57,8 +60,10 @@ cannot be taken whatever its merits.
 
 ## A question that is not a report
 
-The repository takes blank issues, so a question that fits neither template still has a
-place. Say which page of this site you read and what it left open. That is also how a page
-here gets fixed.
+[Discussions](https://github.com/Metalhearf/badlen/discussions) takes it, and so does
+anything you cannot yet state as steps: an installation that will not come up, a figure that
+does not read the way you expected, a choice you are weighing. Say which page of this site
+you read and what it left open. That is also how a page here gets fixed. What comes out of a
+discussion as a reproducible defect becomes an issue afterwards.
 
 Changing something yourself is [Contributing](/docs/contributing/).
