@@ -85,13 +85,6 @@ export interface Copy {
     /** What the pair of links is called, for a reader listing the page's navigations. */
     nav: string;
     docs: Jump;
-    /**
-     * The documentation link's label on the narrowest screens, where the long word costs
-     * more room than the bar has. One string for both languages, the way the site's own
-     * title is: `Docs` is the same word in French, and `astro.config.mjs` already titles
-     * the 114 documentation pages with it.
-     */
-    docsShort: string;
     source: Jump;
     /**
      * The accessible name of the day/night switch. It carries a glyph and no word, and it
@@ -229,8 +222,7 @@ const en: Copy = {
   bar: {
     home: 'Badlen, home',
     nav: 'Site links',
-    docs: { label: 'Documentation', href: '/docs/introduction/' },
-    docsShort: 'Docs',
+    docs: { label: 'Docs', href: '/docs/introduction/' },
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Night drawing of this page',
     skin: 'Palette of the panel below, among the ones the application ships',
@@ -247,7 +239,7 @@ const en: Copy = {
       'mistyped. Two places are worth starting again from.',
     ways: [
       { label: 'Back to Badlen', href: '/' },
-      { label: 'Documentation', href: '/docs/introduction/' },
+      { label: 'Docs', href: '/docs/introduction/' },
     ],
   },
   hero: {
@@ -467,7 +459,7 @@ const en: Copy = {
     links: [
       { label: 'The screens', href: '/docs/screens/' },
       { label: 'Install guide', href: '/docs/install/requirements/' },
-      { label: 'Documentation', href: '/docs/introduction/' },
+      { label: 'Docs', href: '/docs/introduction/' },
       { label: 'Source on GitHub', href: 'https://github.com/Metalhearf/badlen' },
       { label: 'Privacy', href: '/privacy/' },
     ],
@@ -487,8 +479,7 @@ const fr: Copy = {
   bar: {
     home: 'Badlen, accueil',
     nav: 'Liens du site',
-    docs: { label: 'Documentation', href: '/fr/docs/introduction/' },
-    docsShort: 'Docs',
+    docs: { label: 'Docs', href: '/fr/docs/introduction/' },
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Dessin de nuit de cette page',
     skin: 'Palette du panneau ci-dessous, parmi celles que propose l’application',
@@ -505,7 +496,7 @@ const fr: Copy = {
       'saisie. Deux endroits valent la peine d’y reprendre.',
     ways: [
       { label: 'Retour à Badlen', href: '/fr/' },
-      { label: 'Documentation', href: '/fr/docs/introduction/' },
+      { label: 'Docs', href: '/fr/docs/introduction/' },
     ],
   },
   hero: {
@@ -736,7 +727,7 @@ const fr: Copy = {
     links: [
       { label: 'Les écrans', href: '/fr/docs/screens/' },
       { label: 'Guide d’installation', href: '/fr/docs/install/requirements/' },
-      { label: 'Documentation', href: '/fr/docs/introduction/' },
+      { label: 'Docs', href: '/fr/docs/introduction/' },
       { label: 'Le code sur GitHub', href: 'https://github.com/Metalhearf/badlen' },
       { label: 'Confidentialité', href: '/fr/privacy/' },
     ],

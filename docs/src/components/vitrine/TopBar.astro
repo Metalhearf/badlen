@@ -122,15 +122,12 @@ const b = c.bar;
 
     <nav class="bar__nav" aria-label={b.nav}>
       {/*
-        The long word, and a short one for the narrowest screens. Only one of the two is
-        ever drawn, and the long one is the link's accessible name at every width: it goes
-        out of the drawing rather than out of the document, and the short one is hidden
-        from assistive technology so the link is never read out twice.
+        `Docs` at every width. The long word costs 65 pixels and says nothing more to a
+        reader standing in front of a bar that carries two links; the name beside it is
+        what says which site this is, and `astro.config.mjs` already titles the pages this
+        link leads to `Badlen Docs`.
       */}
-      <a class="bar__link bar__link--docs" href={b.docs.href}>
-        <span class="bar__word">{b.docs.label}</span>
-        <span class="bar__short" aria-hidden="true">{b.docsShort}</span>
-      </a>
+      <a class="bar__link bar__link--docs" href={b.docs.href}>{b.docs.label}</a>
       {/*
         The repository is its mark alone, at every width. The word beside it was saying
         what the glyph already says, and this is the one piece of furniture on the bar that
@@ -466,9 +463,9 @@ const b = c.bar;
      nothing here any more; it is a mark at every width, up in the markup.
 
      Measured with a coarse pointer at 390, the width of the phone most readers hold: mark,
-     name, the whole word Documentation, the repository's mark and the two switches come to
-     374 of the 390 pixels, gutters counted. That is the bottom of what this step can carry,
-     and the step after it says what gives below.
+     name, Docs, the repository's mark and the three controls come to 348 of the 390
+     pixels, gutters counted. The 42 left over are what keeps the step after this one,
+     which says what gives below, where it is.
   */
   @media (width < 34rem) {
     .bar__in {
@@ -486,41 +483,6 @@ const b = c.bar;
 
     .bar__rule {
       display: none;
-    }
-  }
-
-  /* The short word is drawn by the step below and by nothing else. */
-  .bar__short {
-    display: none;
-  }
-
-  /*
-     Every phone, where a finger is also asking for 44 pixels of each of three controls.
-     This step was `width < 23rem` -- a width narrower than any phone, kept as a margin --
-     for as long as the bar carried two switches. The palette picker is the third, and with
-     a coarse pointer three 44-pixel discs and their gaps are 145 of the row: measured at
-     390, the bar wanted 421 pixels of the 358 between the gutters and clipped the link it
-     could still shrink.
-
-     What gives is the long word and not the name. `Documentation` costs 64 pixels more
-     than `Docs` and says nothing more to a reader standing in front of a bar that carries
-     two links; the name is the only word on the bar that says what the page is, and the
-     first screen no longer writes it anywhere. 30rem rather than the width of a particular
-     phone, because that is where the long word stops fitting rather than where a device
-     happens to be.
-  */
-  @media (width < 30rem) {
-    .bar__link--docs .bar__word {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    .bar__short {
-      display: block;
     }
   }
 
