@@ -1,5 +1,6 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../../test/localStorage';
 import { reachable } from '../../test/inert';
@@ -51,7 +52,7 @@ const PROFILE = {
   },
 };
 
-function mount(profile: typeof PROFILE = PROFILE, client = fresh()) {
+function mount(profile: { situation: Partial<Situation> } = PROFILE, client = fresh()) {
   get.mockResolvedValue(profile);
   // Echo the saved questionnaire back the way the route does, ownership included: it is
   // re-derived server side from the real-estate section, not taken from the form.
@@ -62,9 +63,11 @@ function mount(profile: typeof PROFILE = PROFILE, client = fresh()) {
     }),
   );
   return render(
-    <QueryClientProvider client={client}>
-      <ProfileTab />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <ProfileTab />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -270,8 +273,13 @@ describe('the personal situation on the demonstration account', () => {
       String(PROFILE.situation.salary),
     );
     expect(screen.getByText(i18n.t('demoLock.note'))).toBeTruthy();
-    // And unreachable, the save button with them.
-    expect(reachable(container)).toEqual([]);
+    // And unreachable, the save button with them. The legend's two doors are outside the
+    // veil with the title and the sentences, for the reason they are: a visitor reading
+    // what a field feeds is not editing the demonstration's figures.
+    expect(reachable(container).map((el) => el.getAttribute('href'))).toEqual([
+      '/objectifs#matelas',
+      '/',
+    ]);
     expect(put).not.toHaveBeenCalled();
   });
 
@@ -283,5 +291,101 @@ describe('the personal situation on the demonstration account', () => {
     expect(container.querySelector('[inert]')).toBeNull();
     expect(screen.queryByText(i18n.t('demoLock.note'))).toBeNull();
     expect(reachable(container)).toContain(salary);
+  });
+});
+
+/**
+ * What the card says about each field, now that the word beside the symbol is gone.
+ *
+ * A symbol says which figure reads the field, the legend names it once and opens the
+ * screen that shows it at work, and a field no figure reads says so in a word. The
+ * blanket "everything is optional" left with them: it was the sentence the employment
+ * status quietly contradicted.
+ */
+describe('ProfileTab, what each field is for', () => {
+  it('marks every field, with a figure or with the word for none', async () => {
+    mount();
+    await screen.findByLabelText('Personnes à charge');
+    const grid = document.querySelector('.grid')!;
+
+    expect(grid.querySelectorAll('[role="img"][aria-label="Matelas"]')).toHaveLength(4);
+    expect(grid.querySelectorAll('[role="img"][aria-label="Endettement"]')).toHaveLength(1);
+    expect(
+      [...grid.querySelectorAll('span')].filter((s) => s.textContent === 'Facultatif'),
+    ).toHaveLength(3);
+    // Eight fields, each one answered: no field is left saying nothing.
+    expect(grid.querySelectorAll('[role="img"]')).toHaveLength(5);
+    expect(document.body.textContent).not.toContain('Tout est facultatif');
+  });
+
+  it('opens the screen that reads each figure', async () => {
+    mount();
+    await screen.findByLabelText('Personnes à charge');
+    const pills = [...document.querySelectorAll('a')];
+
+    expect(pills.map((a) => a.getAttribute('href'))).toEqual(['/objectifs#matelas', '/']);
+    // A pill reading "Objectifs" out of context says nothing about what opens it, so the
+    // accessible name carries the figure as well. Read back through i18n rather than
+    // retyped: the separator before the colon is a narrow no-break space.
+    expect(pills.map((a) => a.getAttribute('aria-label'))).toEqual([
+      i18n.t('profile:situation.uses.open', { figure: 'Matelas', screen: 'Objectifs' }),
+      i18n.t('profile:situation.uses.open', { figure: 'Endettement', screen: 'Synthèse' }),
+    ]);
+  });
+});
+
+/**
+ * The employment status nobody stated.
+ *
+ * `EMPTY_FORM.pro` was 'cdi' and `toSituation` sent it whatever happened, so a reader who
+ * never touched the field declared a permanent contract on their first save: a cushion
+ * target computed on three months, and "Target based on your situation: Permanent
+ * contract" under a tile. The guard in `CushionDialog` is `situation.pro !== undefined`,
+ * and this form was what made it never fire.
+ */
+describe('ProfileTab, the employment status nobody stated', () => {
+  const noPro = { ...PROFILE, situation: { ...PROFILE.situation, pro: undefined } };
+  /** What actually leaves the browser: `JSON.stringify` drops an undefined value. */
+  const sent = () => JSON.parse(JSON.stringify(put.mock.calls[0]![1]));
+
+  it('opens on an answer that is not a contract', async () => {
+    mount(noPro);
+    await screen.findByLabelText('Personnes à charge');
+
+    const row = screen.getByText('Situation professionnelle').closest('label')!;
+    expect(row.querySelector('button')!.textContent).toContain('Non précisée');
+  });
+
+  it('sends no status when none was picked', async () => {
+    mount(noPro);
+    const salary = await screen.findByLabelText('Salaire net mensuel');
+
+    fireEvent.change(salary, { target: { value: '4200' } });
+    fireEvent.click(saveButton());
+    await settled();
+    expect(sent()).not.toHaveProperty('pro');
+  });
+
+  it('takes a stated status back', async () => {
+    mount();
+    await screen.findByLabelText('Personnes à charge');
+
+    pickPro('Non précisée');
+    fireEvent.click(saveButton());
+    await settled();
+    expect(sent()).not.toHaveProperty('pro');
+  });
+
+  it('sends no dependents either, for the same reason', async () => {
+    // The other figure the form used to answer for the reader. Zero reads the same as
+    // nothing everywhere `lib/profile` looks at it, so it was never a false sentence, but
+    // it was still a number nobody typed.
+    mount({ ...PROFILE, situation: { ...PROFILE.situation, dependents: undefined } });
+    const salary = await screen.findByLabelText('Salaire net mensuel');
+
+    fireEvent.change(salary, { target: { value: '4200' } });
+    fireEvent.click(saveButton());
+    await settled();
+    expect(sent()).not.toHaveProperty('dependents');
   });
 });

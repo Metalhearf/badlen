@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
-import { Button, Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
+import {
+  Button,
+  Card,
+  TextField,
+  DateField,
+  Select,
+  CardSkeleton,
+  LinkPill,
+} from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
@@ -20,8 +29,8 @@ interface Form {
 }
 const EMPTY_FORM: Form = {
   birthDate: '',
-  pro: 'cdi',
-  dependents: '0',
+  pro: '',
+  dependents: '',
   salary: '',
   fixedExpenses: '',
   taxRate: '',
@@ -37,7 +46,7 @@ function toForm(s: Situation | null): Form {
   const str = (v: number | undefined) => (v === undefined || v === null ? '' : String(v));
   return {
     birthDate: s.birthDate ?? '',
-    pro: s.pro ?? 'cdi',
+    pro: s.pro ?? '',
     dependents: str(s.dependents),
     salary: str(s.salary),
     fixedExpenses: str(s.fixedExpenses),
@@ -47,7 +56,7 @@ function toForm(s: Situation | null): Form {
 function toSituation(f: Form): Situation {
   return {
     birthDate: f.birthDate || undefined,
-    pro: f.pro,
+    pro: f.pro || undefined,
     dependents: num(f.dependents),
     salary: num(f.salary),
     fixedExpenses: num(f.fixedExpenses),
@@ -58,19 +67,43 @@ const sameForm = (a: Form, b: Form) =>
   (Object.keys(EMPTY_FORM) as (keyof Form)[]).every((k) => a[k] === b[k]);
 
 /**
- * Which figure reads this field, at the trailing end of its title.
+ * Which figures read this field, and where each one can be seen at work.
  *
- * The word carries the meaning and the dot only catches the eye: the palette has one
- * verdict-free accent clearing 3:1 on all twenty-four appearances (`--brand`), the chart
- * hues fail it on up to eleven, and `--positive`, `--negative` and `--gold` are this
- * app's three bands of a verdict. So a colour per figure would either be unreadable
- * somewhere or read as a judgement on the field. `usageMarks.test.ts` measures the dot.
+ * The shape says which figure and the colour never does. `--brand` is the one
+ * verdict-free accent clearing 3:1 on all twenty-four appearances; the asset-class ramp
+ * fails that floor on up to eleven of them, and `--positive`, `--negative` and `--gold`
+ * are this app's three bands of a verdict, which a form field has not earned. So a second
+ * figure gets a second shape rather than a second hue, which also tells the two apart for
+ * a reader who cannot separate two tints.
+ *
+ * Ten pixels and not the eight the rest of the app spends on a dot: measured in Chromium,
+ * a square of 8px keeps one fully opaque pixel per corner against the disc it has to
+ * differ from, which is antialiasing rather than a corner, and 10px keeps three.
+ * `usageMarks.test.ts` holds the colour, the shapes and the size.
  */
-function UsageMark({ label }: { label: string }) {
+const FIGURES = {
+  cushion: { shape: 'rounded-full', to: '/objectifs#matelas', screen: 'common:nav.goals' },
+  debt: { shape: '', to: '/', screen: 'common:nav.dashboard' },
+} as const;
+type Figure = keyof typeof FIGURES;
+const MARK = 'inline-block h-2.5 w-2.5 bg-brand';
+
+function UsageMarks({ figures }: { figures: Figure[] }) {
+  const { t } = useTranslation('profile');
   return (
     <span className="ml-auto flex shrink-0 items-center gap-1.5">
-      <span className="inline-block h-2 w-2 rounded-full bg-brand" />
-      {label}
+      {figures.map((f) => {
+        const name = t(`situation.uses.${f}`);
+        return (
+          <span
+            key={f}
+            role="img"
+            aria-label={name}
+            title={name}
+            className={clsx(MARK, FIGURES[f].shape)}
+          />
+        );
+      })}
     </span>
   );
 }
@@ -205,6 +238,9 @@ export function ProfileTab() {
   if (!data) return <CardSkeleton lines={5} />;
 
   const age = ageFrom(form.birthDate);
+  // Said on the field rather than once over the card: a single sentence covering eight
+  // boxes was what the employment status quietly contradicted.
+  const optional = <span className="ml-auto shrink-0">{t('situation.optional')}</span>;
 
   return (
     <Card>
@@ -228,6 +264,7 @@ export function ProfileTab() {
               setFirstName(e.target.value);
             }}
             autoComplete="given-name"
+            mark={optional}
           />
           <TextField
             id="p-last"
@@ -238,6 +275,7 @@ export function ProfileTab() {
               setLastName(e.target.value);
             }}
             autoComplete="family-name"
+            mark={optional}
           />
           <DateField
             id="p-birth"
@@ -246,14 +284,14 @@ export function ProfileTab() {
             }
             value={form.birthDate}
             onChange={(iso) => set({ birthDate: iso })}
-            mark={<UsageMark label={t('situation.uses.cushion')} />}
+            mark={<UsageMarks figures={['cushion']} />}
           />
           {/* Its own label row because the control is not an `<input>` with an `htmlFor`
               to point at, written in the type `TextField` gives the rest of the grid. */}
           <label className="block">
             <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
               {t('situation.pro')}
-              <UsageMark label={t('situation.uses.cushion')} />
+              <UsageMarks figures={['cushion']} />
             </span>
             <Select
               fullWidth
@@ -262,7 +300,13 @@ export function ProfileTab() {
               ariaLabel={t('situation.pro')}
               value={form.pro}
               onChange={(v) => set({ pro: v })}
-              options={PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) }))}
+              /* An answer for the reader who has none, and the one the list opens on: a
+                 silent 'cdi' cut a month off their cushion target and had the app quote
+                 a contract they never claimed. */
+              options={[
+                { value: '', label: t('situation.pro.unset') },
+                ...PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) })),
+              ]}
             />
           </label>
           <TextField
@@ -271,7 +315,7 @@ export function ProfileTab() {
             label={t('situation.salary')}
             value={form.salary}
             onChange={(e) => set({ salary: e.target.value })}
-            mark={<UsageMark label={t('situation.uses.debt')} />}
+            mark={<UsageMarks figures={['debt']} />}
           />
           <TextField
             id="p-fixed"
@@ -280,7 +324,7 @@ export function ProfileTab() {
             value={form.fixedExpenses}
             onChange={(e) => set({ fixedExpenses: e.target.value })}
             placeholder={t('situation.fixedExpensesHint')}
-            mark={<UsageMark label={t('situation.uses.cushion')} />}
+            mark={<UsageMarks figures={['cushion']} />}
           />
           <TextField
             id="p-tax"
@@ -288,6 +332,7 @@ export function ProfileTab() {
             label={t('situation.taxRate')}
             value={form.taxRate}
             onChange={(e) => set({ taxRate: e.target.value })}
+            mark={optional}
           />
           <TextField
             id="p-dep"
@@ -295,7 +340,8 @@ export function ProfileTab() {
             label={t('situation.dependents')}
             value={form.dependents}
             onChange={(e) => set({ dependents: e.target.value })}
-            mark={<UsageMark label={t('situation.uses.cushion')} />}
+            placeholder="0"
+            mark={<UsageMarks figures={['cushion']} />}
           />
         </div>
         {/* The state of the card, then the button, both at the right edge: a form that
@@ -327,15 +373,31 @@ export function ProfileTab() {
       </DemoLock>
       <div className="mt-5 border-t border-line pt-4 text-xs text-ink-soft">
         <p className="font-medium text-ink">{t('situation.uses.title')}</p>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {['cushionWhy', 'debtWhy'].map((k) => (
-            <li key={k} className="flex gap-2">
-              <span className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-brand" />
-              {t(`situation.uses.${k}`)}
+        {/* Each entry names its figure and then opens the screen that reads it: a reader
+            asking what an answer is for gets to go and see it rather than be told. */}
+        <ul className="mt-2 flex flex-col gap-2">
+          {(Object.keys(FIGURES) as Figure[]).map((f) => (
+            <li key={f} className="flex gap-2">
+              <span aria-hidden="true" className={clsx(MARK, 'mt-1 shrink-0', FIGURES[f].shape)} />
+              <span>
+                {t(`situation.uses.${f}Why`)}{' '}
+                <LinkPill
+                  to={FIGURES[f].to}
+                  className="align-middle"
+                  /* The name of a screen says nothing about what opens it when it is read
+                     out on its own, so the accessible name carries both ends. */
+                  aria-label={t('situation.uses.open', {
+                    figure: t(`situation.uses.${f}`),
+                    screen: t(FIGURES[f].screen),
+                  })}
+                >
+                  {t(FIGURES[f].screen)}
+                </LinkPill>
+              </span>
             </li>
           ))}
         </ul>
-        <p className="mt-2">{t('situation.uses.none')}</p>
+        <p className="mt-2">{t('situation.uses.optional')}</p>
       </div>
     </Card>
   );

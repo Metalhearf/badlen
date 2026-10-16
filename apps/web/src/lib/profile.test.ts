@@ -92,6 +92,28 @@ describe('deriveProfile: the derived target', () => {
   it('does not announce a custom target when the target is derived', () => {
     expect(deriveProfile(data(), sit()).targetIsCustom).toBe(false);
   });
+
+  /**
+   * A reader who stated no employment status is not an 'autre' either. The scale falls
+   * back on that baseline for the number, which is the prudent four months, but the
+   * sentence under the tile says the status is missing rather than quoting one back.
+   */
+  it('names a missing status as missing, never as "autre"', () => {
+    const dit = (key: string) => key;
+    const vide: Situation = {};
+
+    expect(deriveProfile(data(), vide).derivedMonths).toBe(4);
+    expect(targetWhy(dit, vide, { age: null, targetIsCustom: false })).toContain(
+      'emergencyFund.whyNoPro',
+    );
+    expect(targetWhy(dit, vide, { age: null, targetIsCustom: false })).not.toContain(
+      'situation.pro',
+    );
+    // And a stated 'autre' still says so: the two answers are not the same answer.
+    expect(targetWhy(dit, sit({ pro: 'autre' }), { age: null, targetIsCustom: false })).toContain(
+      'situation.pro.autre',
+    );
+  });
 });
 
 describe('deriveProfile: the target the reader set', () => {

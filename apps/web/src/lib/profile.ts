@@ -157,7 +157,9 @@ export function targetWhy(
   d: Pick<DerivedProfile, 'age' | 'targetIsCustom'>,
 ): string {
   if (d.targetIsCustom) return t('emergencyFund.whyCustom');
-  const reasons = [t(`situation.pro.${sit.pro ?? 'autre'}`)];
+  // A status nobody stated is named as missing and never as 'autre': quoting a situation
+  // back at a reader who never gave one is the whole defect this guard exists for.
+  const reasons = [sit.pro ? t(`situation.pro.${sit.pro}`) : t('emergencyFund.whyNoPro')];
   if (sit.owner) reasons.push(t('emergencyFund.whyOwner'));
   if ((sit.dependents ?? 0) > 0)
     reasons.push(t('emergencyFund.whyDependents', { count: sit.dependents }));
@@ -169,9 +171,10 @@ export function targetWhy(
 export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile {
   const age = ageFrom(sit.birthDate);
 
-  // An unrecognised profession lands on 'autre' rather than on a number written here: a
-  // literal would be a second copy of that baseline, and the two would move apart the
-  // first time the scale is shifted.
+  // An unrecognised profession, and a reader who stated none, land on 'autre' rather than
+  // on a number written here: a literal would be a second copy of that baseline, and the
+  // two would move apart the first time the scale is shifted. `targetWhy` says which of
+  // the two it was, so the figure is never explained by a status nobody gave.
   let target = TARGET_BASE[sit.pro ?? 'autre'] ?? TARGET_BASE.autre!;
   if (sit.owner) target += 1;
   target += Math.min(sit.dependents ?? 0, 3) * 0.5;
