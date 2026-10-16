@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Il existe deux clés dans Badlen et elles font des travaux sans rapport. L'une scelle deux
+Il existe deux clés dans Badlen et elles font deux choses sans rapport. L'une scelle deux
 colonnes de la base de données ; l'autre scelle un fichier que vous avez téléchargé.
 Aucune ne peut tenir la place de l'autre.
 

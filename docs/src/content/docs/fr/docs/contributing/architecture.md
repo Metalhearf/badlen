@@ -4,7 +4,7 @@
 # `apps/api/src/common/cited-routes.test.ts` balaie tout l'arbre `docs/` à la recherche des
 # routes que la prose cite et confronte chacune aux décorateurs du contrôleur, et le filtre
 # avec lequel il balaie est `/\.(ts|tsx|md)$/`. Une page `.mdx` lui échappe. Cinq routes
-# sont nommées ci-dessous et toutes les cinq sont tenues contre les décorateurs aujourd'hui ;
+# sont nommées ci-dessous et toutes les cinq sont confrontées aux décorateurs aujourd'hui ;
 # renommer ce fichier les ferait sortir de ce garde-fou sans que rien ne rougisse, ce qui
 # est exactement la perte que ce garde-fou existe pour empêcher.
 #
@@ -132,17 +132,17 @@ de taille du corps JSON est la vraie borne et Argon2 reçoit ce qui arrive.
 Une borne de longueur ne peut pas dire que `motdepasse1234!` ne vaut rien, alors les trois routes
 qui laissent choisir un mot de passe le notent aussi.
 `apps/api/src/auth/password-strength.ts` fait tourner zxcvbn-ts dans le service, embarqué et sans
-aucun appel réseau sur aucun chemin, contre les dictionnaires courants et français. En dessous
+aucun appel réseau sur aucun chemin, face aux dictionnaires courants et français. En dessous
 d'une note de 4 le mot de passe est refusé, et le refus nomme le plus long motif non issu de la
 force brute qu'il contient plutôt que de dire « trop faible », si bien que le lecteur apprend ce
 qu'il doit cesser de faire et rien d'autre : il n'enchaîne pas sur une façon d'en choisir un autre.
 Ce que le NIST demande ici est une liste de mots de passe compromis connus ; le choix consigné dans
 ce fichier est la notation à la place.
 
-On ne dit pas à la note qui demande, et rien sur le serveur ne refuse un mot de passe parce qu'il
+La note ne sait pas qui demande, et rien sur le serveur ne refuse un mot de passe parce qu'il
 ressemble au lecteur. La ressemblance est un avertissement et rien de plus : `passwordEchoes` dans
 `@badlen/shared` est un simple test d'inclusion que le navigateur passe à chaque frappe, et les
-trois écrans impriment une phrase sous le champ quand le mot de passe contient le nom
+trois écrans affichent une phrase sous le champ quand le mot de passe contient le nom
 d'utilisateur, le nom du produit ou l'année. Rien sur le serveur ne la lit et aucun bouton ne
 l'attend.
 
@@ -189,7 +189,7 @@ par construction et est stockée en clair.
 
 Un utilisateur porte un `role`. `AdminGuard` garde `/api/admin` sur `role === 'admin'`, et au
 démarrage le module d'administration promeut le plus ancien compte non démonstration s'il n'existe
-aucun administrateur, si bien qu'une installation mono-utilisateur existante n'enferme pas son
+aucun administrateur, si bien qu'une installation mono-utilisateur existante ne laisse pas son
 propriétaire dehors. La surface d'administration liste les utilisateurs avec leur activité
 (comptes, opérations, sessions vivantes, clés API, état de la 2FA) et bascule les inscriptions et
 le mode démonstration par `AppSetting`, qui l'emporte sur `REGISTRATION_ENABLED` et
@@ -270,7 +270,7 @@ autres entités par des relations en cascade.
   chaque renommage. La clé est dérivée plutôt que déclarée (`adoptSeedKeys` la déduit du nom de
   la ligne elle-même et de la forme de ce qui pend en dessous), si bien qu'une catégorie que le
   lecteur a bâtie lui-même en reçoit une quand ce qu'elle porte dit de quelle branche de l'arbre
-  elle relève, et une clé nulle veut dire que rien n'a permis d'identifier la ligne plutôt que
+  elle relève, et une clé nulle veut dire que rien n'a permis d'identifier la ligne, et non que
   le lecteur l'a créée.
 - **PriceHistory** : des cours datés par actif et par devise, uniques par actif, date et devise.
 - **NetWorthSnapshot** : un point quotidien de patrimoine brut, de passif et de patrimoine net
@@ -414,7 +414,7 @@ départ du simulateur de patrimoine. Un endroit est laissé littéral exprès :
 pédagogique, `course.json` et `learn.json` dans les deux langues, dont les chapitres expliquent ce
 qu'est un taux et comment il en est venu à être ce qu'il est plutôt que de calculer quoi que ce
 soit. La frontière passe à l'intérieur de ces fichiers plutôt qu'autour : les deux entrées de
-glossaire qui récitent les chiffres sans aucune histoire autour sont tenues contre la table par
+glossaire qui récitent les chiffres sans aucune histoire autour sont confrontées à la table par
 `apps/web/src/i18n/taxRates.test.ts`, si bien que déplacer un taux sans les déplacer fait rougir un
 test, tandis que le corps des chapitres reste un résidu édité à la main. Le commentaire en tête de
 `tax.ts` plaide cette exception et est la note à lire avant de déplacer un chiffre.
@@ -472,15 +472,15 @@ sans un mot.
 ### La chaîne d'import
 
 Rien dans l'API ne lit de fichier. L'import prend des opérations canoniques que l'appelant a déjà
-extraites, et la seule surface qui l'offre est le `/api/v1` à portée limitée ci-dessous :
-`POST /v1/import/reconcile` est un passage à blanc qui n'écrit rien et rapporte ce qu'un envoi
-ferait, `POST /v1/import` l'écrit. Les deux valident la charge contre le schéma canonique (zod) de
+extraites, et la seule surface qui l'offre est le `/api/v1` à portée limitée ci-dessous : `POST
+/v1/import/reconcile` est un passage à blanc qui n'écrit rien et rapporte ce qu'un envoi ferait,
+`POST /v1/import` l'écrit. Les deux valident la charge avec le schéma canonique (zod) de
 `packages/shared` et signalent les lignes que le compte porte déjà ; `reconcile` nomme en plus les
 quasi-doublons relibellés et les questions qu'un appelant devrait d'abord poser au lecteur. À la
-validation, les lignes sont insérées avec `createMany` et `skipDuplicates` contre la contrainte
-d'unicité `(accountId, dedupHash)`, si bien qu'envoyer deux fois le même envoi est sans danger, et
-une ligne que le lecteur a supprimée après un import antérieur est retenue par sa pierre tombale
-plutôt que réécrite.
+validation, les lignes sont insérées avec `createMany` et `skipDuplicates` en s'appuyant sur la
+contrainte d'unicité `(accountId, dedupHash)`, si bien qu'envoyer deux fois le même envoi est sans
+danger, et une ligne que le lecteur a supprimée après un import antérieur est retenue par sa pierre
+tombale plutôt que réécrite.
 
 Une ligne est nommée par `batchDedupKeys` (`packages/shared/src/canonical.ts`) : sa date, son
 montant et son libellé, plus son rang parmi les lignes identiques du même envoi. C'est le rang qui

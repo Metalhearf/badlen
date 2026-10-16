@@ -38,7 +38,7 @@ paire à la main.
 
   3. Ouvrez `http://localhost:8099`, créez un compte avec n'importe quoi, importez votre fichier.
 
-  4. Démontez tout. Rien ici ne survit à la répétition, l'image comprise : c'est une copie de votre
+  4. Démontez tout. Rien ici ne survit à l'exercice, l'image comprise : c'est une copie de votre
      instance de près de 800 Mo, et c'est la pièce qui reste derrière sans qu'on la remarque, parce
      que rien ne la liste à côté des conteneurs.
 
@@ -52,14 +52,14 @@ paire à la main.
 
 ## Les deux secrets de ce lancement
 
-Les deux secrets de ce `docker run` sont engendrés plutôt que tapés, et celui d'accès tout
+Les deux secrets de ce `docker run` sont générés plutôt que tapés, et celui d'accès tout
 particulièrement : le contrôle de démarrage refuse un `JWT_ACCESS_SECRET` de moins de 16
 caractères, et un conteneur qu'il refuse sort aussitôt, après avoir appliqué les migrations. Plus
 rien n'écoute alors sur 8099, si bien que le navigateur qu'on vous a dit d'ouvrir ne répond rien du
 tout, et que le refus n'est que dans `docker logs badlen-restore-app`, où il nomme la variable.
 
-La clé de chiffrement de la ligne du dessous est une clé neuve à chaque fois, et c'est le fond de la
-répétition plutôt qu'un raccourci : un fichier scellé s'ouvre ici, sur une instance qui n'a jamais
+La clé de chiffrement de la ligne du dessous est une clé neuve à chaque fois, et c'est le fond de
+l'exercice plutôt qu'un raccourci : un fichier scellé s'ouvre ici, sur une instance qui n'a jamais
 vu la clé de celle qui l'a écrit.
 
 ## Patrimoine net, opérations et prix de revient

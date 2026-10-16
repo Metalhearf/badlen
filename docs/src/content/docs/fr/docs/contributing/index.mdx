@@ -39,7 +39,7 @@ PostgreSQL local.
 L'espace de travail compte cinq paquets : `apps/api` (NestJS, Prisma), `apps/web`
 (React, Vite, Tailwind), `packages/shared` (les types du domaine, le schéma d'import, la
 monnaie en Decimal), `packages/mcp`, et `docs` (Astro et Starlight), qui est ce site ;
-`tools/` à côté d'eux porte les balayages lancés contre une instance vivante.
+`tools/` à côté d'eux porte les balayages lancés sur une instance vivante.
 
 Ce site s'écrit dans le même dépôt que le code qu'il décrit. Ses pages sont les fichiers
 Markdown de `docs/src/content/docs/`, imbriqués un niveau plus bas que ce chemin ne le
@@ -78,7 +78,7 @@ Un changement de schéma livre sa migration générée sous `apps/api/prisma/mig
 nouvelle chaîne visible par l'utilisateur existe à la fois dans `locales/fr` et
 `locales/en` avec les mêmes clés, et aucun chiffre réel, numéro de compte ou secret ne va
 dans le diff. Les sujets de commit sont concis et à l'impératif, comme dans *Add cost
-basis to positions view*. Gardez la prose en anglais, gardez-en les tirets dehors, et
+basis to positions view*. Gardez la prose en anglais, n'y mettez aucun tiret, et
 n'ajoutez aucune ligne de co-auteur.
 
 Les contributions sont sous licence

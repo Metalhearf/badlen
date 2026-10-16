@@ -8,7 +8,7 @@ Un `pg_dump` porte le chiffré des deux colonnes chiffrées et rien de la clé 
 restauration qui marche à moitié, et il vaut mieux savoir exactement quelle moitié avant de le
 découvrir.
 
-Tout ce en quoi vous tenez des chiffres revient intact, parce que rien de cela n'a jamais été
+Tout ce qui porte vos chiffres revient intact, parce que rien de cela n'a jamais été
 chiffré : comptes, soldes, opérations, lignes, cours, points d'historique, catégories, succès.
 Votre mot de passe revient aussi, vous vous connectez donc normalement. Ce qui ne revient pas, ce
 sont les deux choses qui étaient scellées avec la clé disparue.
@@ -16,31 +16,31 @@ sont les deux choses qui étaient scellées avec la clé disparue.
 ## Vos clés API de fournisseur
 
 La ligne est là, les quatre derniers caractères à côté sont en clair, et la valeur ne peut pas être
-lue. Réglages → Accès marque une telle clé **illisible** plutôt que configurée, et dit de la
-recoller ; une synchronisation de portefeuille refuse avec la même phrase plutôt que d'accuser le
+lue. Réglages → Accès marque une telle clé **illisible** plutôt que configurée, et dit de la coller
+à nouveau ; une synchronisation de portefeuille refuse avec la même phrase plutôt que d'accuser le
 fournisseur. Supprimez la ligne, collez la clé, et cette moitié-là est réglée.
 
 ## Votre second facteur
 
-Un compte dont la 2FA est active ne peut plus être atteint avec son authentificateur : le code est
-juste et le secret contre lequel il est vérifié ne peut pas être ouvert, si bien que la réponse est
+Un compte dont la 2FA est active n'est plus accessible avec son authentificateur : le code est
+juste et le secret auquel on le compare ne peut pas être ouvert, si bien que la réponse est
 `Code requis`, la même qu'obtient un champ vide.
 
-Connectez-vous avec un des **codes de récupération** imprimés quand la 2FA a été activée. Cela
+Connectez-vous avec un des **codes de récupération** affichés quand la 2FA a été activée. Cela
 marche, et c'est la seule chose qui marche.
 
-Chaque connexion dépense un code de récupération, la sortie est donc de désactiver la 2FA une fois
+Chaque connexion dépense un code de récupération, on s'en sort donc en désactivant la 2FA une fois
 entré. Réglages → Sécurité dit que le secret stocké est illisible et demande votre **mot de passe**
 au lieu d'un code, parce qu'un code est précisément ce que plus rien ici ne sait vérifier.
 Confirmez-le et le second facteur est désactivé, le secret illisible et les codes de récupération
 restants partis avec lui ; connectez-vous avec votre seul mot de passe à partir de là, et
-réactivez la 2FA quand bon vous semble, ce qui frappe un secret sous la clé que cette instance fait
-réellement tourner.
+réactivez la 2FA quand bon vous semble, ce qui génère un secret sous la clé avec laquelle cette
+instance tourne réellement.
 
 Seul ce compte-là est concerné, et seulement tant que son secret ne peut pas être ouvert : partout
 ailleurs, désactiver la 2FA demande toujours un code.
 
-Si vous préférez garder le second facteur tel quel, frappez un jeu neuf de codes de récupération
+Si vous préférez garder le second facteur tel quel, générez un jeu neuf de codes de récupération
 depuis le même écran avant d'être à court. Cela ne demande aucun code non plus, seulement la session
 dans laquelle vous êtes déjà.
 

@@ -7,7 +7,7 @@ sidebar:
 
 Les signalements vont au [gestionnaire d'issues](https://github.com/Metalhearf/badlen/issues)
 du dépôt, sous l'un des deux modèles. Il n'y a pas de service d'assistance derrière : une
-réponse est un effort au mieux, pas un engagement de service.
+réponse est faite au mieux, pas un engagement de service.
 
 :::danger[Une vulnérabilité n'est pas une issue]
 Signalez-la en privé, par
@@ -59,7 +59,7 @@ domaine dont cela relève.
 Un champ vaut la peine d'être rempli correctement. Une demande de nouvelle source de
 données demande **quel fournisseur**, et s'il a un point d'accès gratuit ou sans clé :
 Badlen ne livre que des sources qu'un auto-hébergeur peut atteindre sans contrat payant,
-si bien qu'un fournisseur derrière un contrat est une demande impossible à prendre quels
+si bien qu'un fournisseur derrière un contrat est une demande impossible à retenir, quels
 que soient ses mérites.
 
 ## Une question qui n'est pas un signalement

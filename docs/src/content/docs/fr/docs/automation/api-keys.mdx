@@ -65,11 +65,11 @@ fonds lisent ensuite.
 
 ## Vivre avec une clé
 
-Une clé qui atteint une route que ses droits ne couvrent pas reçoit un `403` : une clé émise à une
-case près fonctionne partout sauf au seul endroit qui lui manque. La liste des clés montre les onze
-premiers caractères de chacune, ses droits, la date de sa dernière utilisation et la date à laquelle
-elle expire. C'est assez pour distinguer une clé encore en service d'une clé que plus personne
-n'appelle.
+Une clé qui atteint une route que ses droits ne couvrent pas reçoit un `403` : une clé émise avec
+une case en moins fonctionne partout sauf au seul endroit qui lui manque. La liste des clés montre
+les onze premiers caractères de chacune, ses droits, la date de sa dernière utilisation et la date à
+laquelle elle expire. C'est assez pour distinguer une clé encore en service d'une clé que plus
+personne n'appelle.
 
 **Révoquer** prend effet aussitôt et ne s'annule pas. Une clé révoquée répond `401` sur toutes les
 routes à partir de cet instant.

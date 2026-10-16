@@ -99,7 +99,7 @@ the scope, its DTO classes for the body, the compiler's own return type for the 
       "Toutes les routes qu'une clé d'API atteint, avec la portée qu'elle exige, le corps qu'elle accepte et la réponse qu'elle renvoie.",
     prose: (prefix, count) =>
       `La surface \`/${prefix}/v1\`${NBSP}: les ${count} routes qu'une clé d'API atteint, et rien d'autre.
-Les routes propres à l'application ne sont pas ici, parce qu'une clé ne les ouvre pas. Engendré
+Les routes propres à l'application ne sont pas ici, parce qu'une clé ne les ouvre pas. Générée
 depuis \`apps/api/src/api-keys/public-api.controller.ts\`${NBSP}: ses décorateurs pour le verbe, le
 chemin et la portée, ses classes DTO pour le corps, le type de retour du compilateur lui-même
 pour la réponse. [Clés API](/fr/docs/automation/api-keys/) est la page qui dit comment une clé
@@ -108,7 +108,7 @@ est émise.`,
     // describing the API. It is here and not on the English page because it answers a
     // question only a French reader asks.
     note: `:::note
-Cette page est en anglais${NBSP}: elle est engendrée depuis le code, dont les chemins, les portées
+Cette page est en anglais${NBSP}: elle est générée depuis le code, dont les chemins, les portées
 et les noms de champs sont en anglais. Les traduire donnerait une référence qui ne
 correspondrait à rien de ce que le serveur accepte.
 :::`,

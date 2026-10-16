@@ -24,9 +24,9 @@ Le compte de démonstration ne compte pas. Il est créé avec `isDemo` posé et 
 la première personne réelle qui s'inscrit.
 
 C'est le seul endroit où le rôle est attribué. Aucun écran ne l'accorde ensuite, si bien
-qu'un second administrateur se fabrique en écrivant `role = 'admin'` sur la rangée de ce
-compte, à la main, contre la base de données.
-[Gérer les utilisateurs](/fr/docs/administration/users/) est ce que reçoit le premier.
+qu'un second administrateur se fabrique en écrivant `role = 'admin'` sur la ligne de ce
+compte, à la main, directement dans la base de données. [Gérer les
+utilisateurs](/fr/docs/administration/users/) est ce que reçoit le premier.
 
 <Steps>
   1. Sur la page de connexion, suivez **Créer un compte**. Email, nom d'utilisateur et un
@@ -70,9 +70,9 @@ Donnez-lui un serveur et le lien part par courriel vers le compte. Deux endroits
 configurent un, et ce sont les deux mêmes que pour tout autre réglage de l'instance : les
 variables `SMTP_*` du fichier `.env`, lues au démarrage, et **Réglages →
 Administration**, qui enregistre les siennes et l'emporte dès que vous y sauvegardez.
-L'écran dit duquel des deux viennent les valeurs actives, et **Envoyer un essai** poste un
-message vers votre propre adresse et affiche le refus du serveur quand il y en a un, ce
-qui est là que se lisent un mauvais port ou une mauvaise case de chiffrement.
+L'écran dit duquel des deux viennent les valeurs actives, et **Envoyer un essai** envoie un
+message à votre propre adresse et affiche le refus du serveur quand il y en a un ; c'est
+là que se lisent un mauvais port ou une mauvaise case de chiffrement.
 [Configuration](/fr/docs/install/configuration/) énumère les variables.
 
 Rien de tout cela n'est obligatoire. Un serveur injoignable, qui refuse vos identifiants

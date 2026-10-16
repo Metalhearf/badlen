@@ -20,11 +20,11 @@ Une ligne par compte de l'instance, le plus ancien d'abord :
 | Dernière connexion | la date de la session la plus récente, et combien de sessions sont encore vivantes |
 | Clés API           | combien de ses clés n'ont pas été révoquées                                        |
 | Comptes            | combien de comptes de patrimoine il possède                                        |
-| Opérations         | combien d'opérations à travers ces comptes                                         |
+| Opérations         | combien d'opérations sur l'ensemble de ces comptes                                 |
 
 Une session compte tant que son jeton de rafraîchissement n'est ni révoqué ni expiré, si bien que ce
-chiffre est celui des sessions vivantes plutôt que des connexions jamais faites. Un compte qui ne
-s'est jamais connecté affiche `Jamais`.
+chiffre est celui des sessions vivantes, et non celui de toutes les connexions passées. Un compte
+qui ne s'est jamais connecté affiche `Jamais`.
 
 ## Supprimer un compte
 
@@ -51,13 +51,13 @@ Promoted "<username>" to admin (no admin existed)
 ```
 
 C'est ainsi qu'une installation à un seul lecteur plus ancienne que cet écran finit par en avoir un.
-Le contrôle est sauté plutôt que fatal quand la base n'est pas encore levée, et il recommence au
+Le contrôle est sauté plutôt que fatal quand la base n'est pas encore démarrée, et il recommence au
 démarrage suivant.
 
 :::caution
-Un _second_ administrateur n'est pas quelque chose que cet écran sache faire ; il se fait à la main
-contre la base. [Premier démarrage](/fr/docs/install/first-start/) porte la commande avec le reste de
-l'origine du rôle.
+Un _second_ administrateur n'est pas quelque chose que cet écran sache faire ; il se fait à la main,
+directement dans la base. [Premier démarrage](/fr/docs/install/first-start/) porte la commande avec
+le reste de l'origine du rôle.
 :::
 
 ## Les routes qui sont derrière
@@ -67,7 +67,7 @@ l'origine du rôle.
 | `GET /api/admin/users`        | le tableau ci-dessus                    |
 | `DELETE /api/admin/users/:id` | une suppression, avec les deux refus    |
 | `GET /api/admin/settings`     | les deux interrupteurs de cet onglet    |
-| `PUT /api/admin/settings`     | déplace celui des deux qui a été envoyé |
+| `PUT /api/admin/settings`     | bascule celui des deux qui a été envoyé |
 
 Toutes les quatre répondent `403 Réservé à l'administrateur` à quiconque d'autre, quoi que porte la
 session.

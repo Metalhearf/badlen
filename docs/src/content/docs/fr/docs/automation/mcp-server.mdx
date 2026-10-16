@@ -95,7 +95,7 @@ passe, `BADLEN_URL` et `BADLEN_API_KEY`, posées là où ce client déclare le s
      donne pas.
 </Steps>
 
-<Aside type="caution" title="Une clé à une case près ne se plaint pas tout de suite">
+<Aside type="caution" title="Une clé à qui il manque une case ne se plaint pas tout de suite">
   Une clé à qui il manque un droit est acceptée à la création. L'échec arrive plus tard, sous la forme
   d'un `403`, la première fois que votre client appelle le seul outil qui en avait besoin, pendant
   que tous les autres continuent de fonctionner. Cochez les cinq.
@@ -121,7 +121,7 @@ d'être su avant de laisser un client réessayer :
   même jour remplace le premier, et le chiffre précédent est perdu. Le compte est par
   ailleurs valorisé à son solde daté le plus récent, et c'est pourquoi une date située des
   années en avant est refusée plutôt qu'enregistrée.
-- `add_holding` ne garde **qu'une ligne par titre et par compte**. Rappelé pour un ISIN
+- `add_holding` ne garde **qu'une ligne par titre et par compte**. Appelé de nouveau pour un ISIN
   que le compte détient déjà, il refuse et n'écrit rien, en nommant la ligne en place avec
   sa quantité et son jour d'entrée. Rien dans l'appel ne distingue un second achat d'un
   appel refait après une coupure réseau, et le portefeuille compterait les deux. Si la

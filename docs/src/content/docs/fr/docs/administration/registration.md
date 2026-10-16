@@ -16,7 +16,7 @@ déjà ouvertes ne sont pas touchées.
 À deux endroits, et c'est l'ordre entre les deux qui surprend.
 
 `REGISTRATION_ENABLED` dans `.env` est la **valeur par défaut**, lue seulement tant que
-l'interrupteur n'a jamais été déplacé. Dès qu'il l'est, le choix est rangé dans la base sous la clé
+l'interrupteur n'a jamais été basculé. Dès qu'il l'est, le choix est rangé dans la base sous la clé
 `registration_enabled`, et à partir de là c'est lui qui l'emporte. Donc, sur une instance dont
 l'écran d'administration a été touché, fermer les inscriptions dans `.env` et redémarrer ne change
 rien.
@@ -32,7 +32,7 @@ Fermez-les depuis l'écran, ou vérifiez l'écran après avoir modifié le fichi
 ## Le mode démonstration, l'autre interrupteur de cet onglet
 
 **Mode démonstration** est juste en dessous, et il est rangé de la même façon : la clé
-`demo_enabled` dans la base, avec `DEMO_SEED_ENABLED` pour valeur par défaut. L'activer sème un
+`demo_enabled` dans la base, avec `DEMO_SEED_ENABLED` pour valeur par défaut. L'activer crée un
 compte en lecture seule rempli de données d'exemple, ce qui prend un moment et le dit pendant qu'il
 travaille. Le désactiver laisse la ligne du compte derrière, exprès, pour que le réactiver soit
 instantané.

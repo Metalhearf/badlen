@@ -43,11 +43,11 @@ c'est une promesse plutôt qu'un réglage.
 Trois choses différentes se ressemblent sur une ligne. Un **rafraîchissement demandé deux
 fois** attend un délai de deux minutes et dit combien il en reste. Une **source en panne**
 est nommée, et aucun chiffre n'est inventé à sa place. Un **cours dans une autre devise**
-est enregistré et converti par rien, si bien qu'aucun total ne le lit et que la devise est
-imprimée à côté de la ligne.
+est enregistré et rien ne le convertit, si bien qu'aucun total ne le lit et que la devise
+est affichée à côté de la ligne.
 
 Une ligne sans aucun cours reste une ligne : elle ne vaut rien jusqu'à ce qu'un cours
-arrive, et le compte la compte à part plutôt que de replier un zéro silencieux dans un
+arrive, et le compte la tient à part plutôt que de glisser un zéro silencieux dans un
 total. [Lignes](/fr/docs/your-wealth/holdings/) tient les deux commandes.
 
 ## Deux choses qu'une instance restaurée ne peut pas ouvrir
@@ -62,7 +62,7 @@ l'autre.
 
 Une restauration n'est pas atomique : elle écrit table après table, si bien qu'une
 restauration interrompue laisse certaines tables revenues et d'autres non, sans page
-d'erreur. **Importez le même fichier à nouveau** : chaque rangée est appariée sur une clé
+d'erreur. **Importez le même fichier à nouveau** : chaque ligne est appariée sur une clé
 naturelle, si bien que ce qui a atterri est ignoré et que ce qui ne l'a pas fait est
 écrit. [Restaurer un export](/fr/docs/administration/restore/).
 

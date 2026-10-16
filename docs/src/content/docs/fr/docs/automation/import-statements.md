@@ -38,7 +38,7 @@ L'argent voyage en chaîne décimale, jamais en nombre JSON : un nombre est dev
 le temps que l'API le lise, et une quantité perd ses derniers chiffres en chemin. Un corps qui en
 envoie un est refusé, de même qu'un chiffre qui dépasse ce qu'une colonne monétaire retient.
 
-Un envoi est pris en entier ou pas du tout. Une seule ligne que le schéma refuse refuse l'envoi, et
+Un envoi est pris en entier ou pas du tout. Une seule ligne que le schéma rejette refuse l'envoi, et
 le refus nomme la ligne par son rang dans ce que vous avez envoyé et dit ce qui cloche dans la
 valeur. Rien n'a été écrit, les lignes peuvent donc être corrigées et le même envoi renvoyé.
 

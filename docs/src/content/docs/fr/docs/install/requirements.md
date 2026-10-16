@@ -19,12 +19,12 @@ N'importe quel hôte Linux 64 bits qui fait tourner Docker. Les deux images sur 
 la pile est bâtie, celles de Node et de PostgreSQL, sont toutes deux publiées pour
 `amd64` et `arm64`, si bien qu'un serveur x86 ordinaire et une carte ARM 64 bits (un
 Raspberry Pi sur un système 64 bits, un NAS ARM) conviennent l'un comme l'autre. Un
-système ARM 32 bits ne convient pas : l'image de base de l'application n'a pas de
-compilation pour lui.
+système ARM 32 bits ne convient pas : l'image de base de l'application n'est pas
+publiée pour lui.
 
 La mémoire est demandée par la compilation plutôt que par la pile en marche. Mesuré sur
 une machine à deux cœurs : compiler l'interface a culminé près de 800 Mo dans un seul
-processus et compiler l'API près de 660 Mo, tandis que l'application s'installe ensuite
+processus et compiler l'API près de 660 Mo, tandis que l'application tourne ensuite
 autour de 225 Mo et un PostgreSQL au repos autour de 50 Mo. Ce sont des chiffres d'une
 machine et non un minimum certifié, et ce qu'ils tranchent est l'ordre de grandeur : des
 centaines de mégaoctets pour tourner, près d'un gigaoctet pour compiler. La compilation
@@ -38,7 +38,7 @@ un processus et une adresse à mettre derrière un reverse proxy, sans aucun arr
 CORS à faire, puisque le cookie de session ne traverse jamais d'origine.
 
 L'application applique elle-même ses migrations en attente avant d'accepter la moindre
-requête. Rien d'autre n'a à être lancé contre la base de données, ni au premier démarrage
+requête. Rien d'autre n'a à être lancé sur la base de données, ni au premier démarrage
 ni à aucun suivant.
 
 ## Disque et temps

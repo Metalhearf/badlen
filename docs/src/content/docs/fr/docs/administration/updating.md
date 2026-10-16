@@ -23,8 +23,8 @@ qui se répète.
 
 ## Le coût de la seconde commande
 
-Pas les secondes d'un redémarrage. Le `pull` a changé les sources, donc l'image est bâtie depuis
-elles de nouveau, ce qui sur une petite machine de maison se compte en minutes plutôt qu'en
+Pas les secondes d'un redémarrage. Le `pull` a changé les sources, donc l'image est de nouveau
+bâtie à partir d'elles, ce qui sur une petite machine de maison se compte en minutes plutôt qu'en
 secondes, la compilation de l'interface pour l'essentiel, et Docker affiche la construction au fur
 et à mesure.
 
@@ -63,7 +63,7 @@ toujours chaque migration appliquée en montant.
 Ce suffixe est aussi la limite de la proposition ci-dessus. Le numéro bouge quand une version est
 publiée, si bien que deux reconstructions depuis `main` entre deux publications portent la même
 version et qu'un onglet ouvert n'a rien à comparer : il ne proposera pas le rechargement, et un
-chargement de page sera encore répondu depuis le cache du navigateur lors de cette première visite.
+chargement de page sera encore servi depuis le cache du navigateur lors de cette première visite.
 
 Aujourd'hui c'est le cas de chaque mise à jour. Le dépôt ne porte aucune étiquette et rien n'a
 encore été publié, si bien que construire depuis `main` est la seule façon de se mettre à jour qui

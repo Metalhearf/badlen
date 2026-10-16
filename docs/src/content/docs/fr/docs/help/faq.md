@@ -22,7 +22,7 @@ droit exige et ce que fait chaque logiciel comparable.
 
 **Puis-je tenir un compte en dollars ?** Non. Rien ici ne convertit d'argent, donc un tel
 compte est refusé à la création et un cours étranger n'entre dans aucun total.
-[Limites](/fr/docs/start-here/limits/) détaille ce que cela laisse dehors.
+[Limites](/fr/docs/start-here/limits/) détaille ce que cela laisse de côté.
 
 **Il n'y a pas d'entrée Ajouter dans le menu.** Il y a trois portes vers l'écran d'ajout à
 la place, et deux d'entre elles sont temporaires.
@@ -53,7 +53,7 @@ tableau de bord et l'entrée du menu utilisateur sont un seul interrupteur enreg
 votre compte. [Tableau de bord](/fr/docs/your-wealth/dashboard/) montre où il se trouve.
 
 **La carte FIRE manque dans Projections.** Elle inverse une année de dépenses de compte
-courant, donc sans aucune au dossier elle n'est pas dessinée.
+courant, donc sans aucune enregistrée elle n'est pas dessinée.
 [Indépendance financière](/fr/docs/planning/financial-independence/) dit ce qu'il lui faut.
 
 ## Conserver vos données
