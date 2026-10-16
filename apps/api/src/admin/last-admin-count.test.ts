@@ -39,7 +39,13 @@ function makeService(rows: Row[]) {
       },
     },
   };
-  const service = new AdminService(prisma as never, {} as never, {} as never, {} as never);
+  const service = new AdminService(
+    prisma as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
   return { service, deleted };
 }
 

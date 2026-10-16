@@ -64,6 +64,7 @@ const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
   'goals/dto.ts:CreateGoalDto.horizonMonths': 'How many months to the target date, a count.',
   'goals/dto.ts:PatchGoalDto.horizonMonths':
     'The same count on the repair route, where null clears it.',
+  'mail/dto.ts:SmtpSettingsDto.port': 'A TCP port of the mail server, 1 to 65535.',
   'movements/dto.ts:ListMovementsQueryDto.limit': 'A page size.',
   'profile/dto.ts:SituationDto.dependents': 'A count of people in the household.',
   'transactions/dto.ts:ListTransactionsQueryDto.limit': 'A page size.',

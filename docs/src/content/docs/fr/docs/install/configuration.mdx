@@ -72,3 +72,38 @@ réglages n'a de champ ni pour l'une ni pour l'autre. `REGISTRATION_ENABLED` et
 `DEMO_SEED_ENABLED` sont des recours : les interrupteurs équivalents dans
 **Réglages → Administration** sont enregistrés dans la base et l'emportent sur ces valeurs
 dès que l'un ou l'autre est utilisé une première fois.
+
+## Le serveur de messagerie
+
+Une seule chose dans Badlen envoie un courriel, un mot de passe oublié, et elle ne le
+fait que si vous lui donnez un serveur. Laissez `SMTP_HOST` vide et rien ne change : le
+lien de réinitialisation part dans le journal de l'application, ce que décrit
+[Premier démarrage](/fr/docs/install/first-start/).
+
+| Variable        | Défaut  | Ce qu'elle décide                                                               |
+| --------------- | ------- | ------------------------------------------------------------------------------- |
+| `SMTP_HOST`     | vide    | le serveur par lequel envoyer ; vide signifie que cette instance n'envoie rien  |
+| `SMTP_PORT`     | `587`   | le port sur lequel l'atteindre                                                  |
+| `SMTP_SECURE`   | `false` | TLS dès le premier octet, c'est-à-dire le port 465 ; `false` passe par STARTTLS |
+| `SMTP_USER`     | vide    | le compte avec lequel s'authentifier ; vide envoie sans authentification        |
+| `SMTP_PASSWORD` | vide    | le mot de passe de ce compte                                                    |
+| `SMTP_FROM`     | vide    | l'adresse d'où partent les messages ; à défaut, `SMTP_USER`                     |
+
+Poser `SMTP_HOST` sans `SMTP_FROM` ni `SMTP_USER` refuse le démarrage en nommant la
+variable, parce qu'un message sans expéditeur est sinon refusé par le serveur, ce qui se
+lit comme une instance cassée plutôt que comme une ligne manquante.
+
+Ce sont des recours au même sens que les deux interrupteurs ci-dessus. **Réglages →
+Administration** porte les six mêmes champs, enregistre chiffré ce que vous y sauvegardez,
+et l'emporte sur l'environnement à partir de ce moment, ce qui vous laisse corriger un
+port sans redémarrer le conteneur. L'écran dit duquel des deux endroits viennent les
+valeurs actives, et propose d'abandonner celles qui sont enregistrées pour rendre la
+question à l'environnement. **Envoyer un essai** poste un message vers votre propre
+adresse et affiche le refus du serveur quand il échoue.
+
+Le mot de passe s'écrit et ne se relit pas, ni par l'écran ni par l'API : il est chiffré
+avec `SECRET_ENCRYPTION_KEY`, comme une clé de fournisseur et comme votre secret 2FA,
+si bien que restaurer une base sous une autre clé oblige à le ressaisir. Un serveur
+injoignable, qui refuse la connexion ou qui présente un certificat que rien ne reconnaît
+n'empêche jamais l'application de démarrer et ne fait jamais échouer une demande de
+réinitialisation ; le lien retombe dans le journal.

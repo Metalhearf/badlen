@@ -7,6 +7,7 @@ import { AppThrottlerGuard, THROTTLER_OPTIONS } from './common/throttling';
 import { validateEnv } from './config/configuration';
 import { PrismaModule } from './prisma/prisma.module';
 import { CryptoModule } from './crypto/crypto.module';
+import { MailModule } from './mail/mail.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { ReadOnlyGuard } from './auth/read-only.guard';
@@ -51,6 +52,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     PrismaModule,
     CryptoModule,
+    MailModule,
     AuthModule,
     AccountsModule,
     ImportModule,

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { Logger, GoneException } from '@nestjs/common';
+import { Logger, GoneException, ServiceUnavailableException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { AuthService } from './auth.service';
+import type { MailMessage, MailService } from '../mail/mail.service';
 
 /**
  * In-memory Prisma double covering just the `user` and `refreshToken` methods the
@@ -23,7 +24,27 @@ interface Refresh {
   revokedAt: Date | null;
 }
 
-function makeService(users: User[], refresh: Refresh[] = []) {
+/**
+ * A mail server that is either absent, working, or refusing, which are the three
+ * answers `MailService.send` has and the three the reset path has to survive.
+ */
+function makeMail(mode: 'none' | 'sends' | 'refuses') {
+  const sent: MailMessage[] = [];
+  const mail = {
+    resetMessage: (to: string, url: string) => ({ to, subject: 'reset', text: `link: ${url}` }),
+    send: (message: MailMessage) => {
+      if (mode === 'none') return Promise.resolve(false);
+      if (mode === 'refuses') {
+        return Promise.reject(new ServiceUnavailableException('535 Authentication failed'));
+      }
+      sent.push(message);
+      return Promise.resolve(true);
+    },
+  };
+  return { mail: mail as unknown as MailService, sent };
+}
+
+function makeService(users: User[], refresh: Refresh[] = [], mail?: MailService) {
   const prisma = {
     user: {
       findFirst: ({ where }: { where: Record<string, unknown> }) => {
@@ -75,7 +96,13 @@ function makeService(users: User[], refresh: Refresh[] = []) {
   };
   const config = { get: () => 'https://wealth.example' };
   // jwt and secrets are unused by the reset paths.
-  return new AuthService(prisma as never, {} as never, config as never, {} as never);
+  return new AuthService(
+    prisma as never,
+    {} as never,
+    config as never,
+    {} as never,
+    mail ?? makeMail('none').mail,
+  );
 }
 
 function makeUser(over: Partial<User> = {}): User {
@@ -91,15 +118,28 @@ function makeUser(over: Partial<User> = {}): User {
   };
 }
 
+/**
+ * The handler answers before the message is handed to the server, on purpose, so
+ * anything that reads what the send did has to let those microtasks run first.
+ */
+const settleDelivery = () => new Promise((resolve) => setImmediate(resolve));
+
 /** Run a reset request and pull the one-time token back out of the logged link. */
 async function requestAndCaptureToken(service: AuthService, identifier: string) {
   const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   await service.requestPasswordReset(identifier);
+  await settleDelivery();
   const line = warn.mock.calls.map((c) => String(c[0])).find((m) => m.includes('/reinitialiser?'));
   warn.mockRestore();
+  error.mockRestore();
   if (!line) return null;
   return new URL(line.slice(line.indexOf('https://'))).searchParams.get('token');
 }
+
+/** The token out of whichever string carries the link, logged or emailed. */
+const tokenIn = (text: string) =>
+  new URL(text.slice(text.indexOf('https://')).split(/\s/)[0]!).searchParams.get('token');
 
 describe('password reset', () => {
   beforeEach(() => vi.restoreAllMocks());
@@ -159,6 +199,72 @@ describe('password reset', () => {
     await expect(service.resetPassword('deadbeef', 'a-brand-new-password')).rejects.toBeInstanceOf(
       GoneException,
     );
+  });
+
+  /**
+   * The four facts about handing the link to a mail server, and the one that matters
+   * most is the last: an instance that configures nothing keeps the behaviour it had.
+   */
+  describe('with a mail server', () => {
+    const quietly = async (run: () => Promise<void>) => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      await run();
+      await settleDelivery();
+      const lines = [...warn.mock.calls, ...error.mock.calls].map((c) => String(c[0]));
+      warn.mockRestore();
+      error.mockRestore();
+      return lines;
+    };
+
+    it('emails the link, and keeps it out of the log', async () => {
+      const { mail, sent } = makeMail('sends');
+      const users = [makeUser()];
+      const service = makeService(users, [], mail);
+      const logged = await quietly(() => service.requestPasswordReset('bill'));
+
+      expect(sent).toHaveLength(1);
+      expect(sent[0]!.to).toBe('bill@example.com');
+      expect(tokenIn(sent[0]!.text)).toMatch(/^[0-9a-f]{64}$/);
+      expect(logged.filter((l) => l.includes('/reinitialiser?'))).toEqual([]);
+    });
+
+    it('sends nothing for an unknown address, and answers the same way', async () => {
+      const { mail, sent } = makeMail('sends');
+      const service = makeService([makeUser()], [], mail);
+      await expect(service.requestPasswordReset('ghost@example.com')).resolves.toBeUndefined();
+      await settleDelivery();
+      expect(sent).toEqual([]);
+    });
+
+    it('falls back to the log when the server refuses', async () => {
+      const { mail } = makeMail('refuses');
+      const users = [makeUser()];
+      const service = makeService(users, [], mail);
+      const logged = await quietly(() => service.requestPasswordReset('bill'));
+
+      const link = logged.find((l) => l.includes('/reinitialiser?'));
+      expect(link).toBeDefined();
+      expect(tokenIn(link!)).toMatch(/^[0-9a-f]{64}$/);
+      expect(logged.some((l) => l.includes('535 Authentication failed'))).toBe(true);
+    });
+
+    /**
+     * Not awaited inside the handler, so a server that never answers cannot make a
+     * known address take longer than an unknown one, which is the gap an enumerator
+     * reads. Proved by resolving after the call has already returned.
+     */
+    it('answers before the server does', async () => {
+      let release = () => {};
+      const mail = {
+        resetMessage: (to: string, url: string) => ({ to, subject: 's', text: url }),
+        send: () => new Promise<boolean>((resolve) => (release = () => resolve(true))),
+      } as unknown as MailService;
+      const service = makeService([makeUser()], [], mail);
+
+      await expect(service.requestPasswordReset('bill')).resolves.toBeUndefined();
+      release();
+    });
   });
 
   it('consumes the token so it cannot be reused', async () => {

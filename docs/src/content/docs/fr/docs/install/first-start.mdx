@@ -55,18 +55,33 @@ démarre sans aucun administrateur.
 [Gérer les utilisateurs](/fr/docs/administration/users/) traite ce cas, et ce que fabriquer un
 second administrateur demande vraiment.
 
-## Mot de passe oublié, sans serveur de mail
+## Mot de passe oublié
 
-Badlen n'envoie aucun courriel. Une demande de réinitialisation écrit à la place le lien
-dans le journal de l'application, valable une heure, et un administrateur ayant accès au
-serveur le lit :
+Une demande de réinitialisation forge un lien valable une heure, et où ce lien part dépend
+de l'existence d'un serveur de messagerie sur cette instance. Une instance neuve n'en a
+aucun : le lien va donc dans le journal de l'application, où un administrateur ayant
+accès au serveur le lit :
 
 ```bash
 docker compose logs app | grep "reset link"
 ```
 
-Le lien est construit à partir de `PUBLIC_URL`, si bien qu'une valeur périmée là vous
-envoie à une adresse qui ne répond rien.
+Donnez-lui un serveur et le lien part par courriel vers le compte. Deux endroits en
+configurent un, et ce sont les deux mêmes que pour tout autre réglage de l'instance : les
+variables `SMTP_*` du fichier `.env`, lues au démarrage, et **Réglages →
+Administration**, qui enregistre les siennes et l'emporte dès que vous y sauvegardez.
+L'écran dit duquel des deux viennent les valeurs actives, et **Envoyer un essai** poste un
+message vers votre propre adresse et affiche le refus du serveur quand il y en a un, ce
+qui est là que se lisent un mauvais port ou une mauvaise case de chiffrement.
+[Configuration](/fr/docs/install/configuration/) énumère les variables.
+
+Rien de tout cela n'est obligatoire. Un serveur injoignable, qui refuse vos identifiants
+ou qui présente un certificat que rien ne reconnaît n'empêche jamais l'application de
+démarrer et ne fait jamais échouer la demande de réinitialisation : le lien retombe dans
+le journal, exactement comme ci-dessus.
+
+Le lien est construit à partir de `PUBLIC_URL` dans les deux cas, si bien qu'une valeur
+périmée là vous envoie à une adresse qui ne répond rien.
 
 Ensuite : [Derrière un proxy](/fr/docs/install/behind-a-proxy/) si l'instance doit être
 atteinte depuis l'extérieur de la machine.

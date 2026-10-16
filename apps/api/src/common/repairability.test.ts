@@ -169,13 +169,13 @@ const INVENTORY: Record<string, Surface> = {
     remove: 'DELETE /credentials/:provider',
   },
   AppSetting: {
-    create: 'PUT /admin/settings',
-    edit: 'PUT /admin/settings',
-    remove: {
-      none:
-        'A setting of the instance, not a line: it is overwritten, and its absence and ' +
-        'its default value mean the same thing.',
-    },
+    create: 'PUT /admin/settings, PUT /admin/smtp',
+    edit: 'PUT /admin/settings, PUT /admin/smtp',
+    // The two toggles are overwritten and never deleted, their absence and their default
+    // meaning the same thing. The mail configuration is the one row worth removing: its
+    // absence hands the question back to the environment, which is a different answer
+    // from any value it could hold.
+    remove: 'DELETE /admin/smtp',
   },
 };
 

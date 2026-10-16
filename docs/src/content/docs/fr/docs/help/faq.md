@@ -76,9 +76,11 @@ export. [Simulateurs](/fr/docs/planning/simulators/) dit lequel est lequel.
 `admin`, qui sur une instance neuve est celui qui s'est inscrit le premier.
 [Inscriptions ouvertes](/fr/docs/administration/registration/) porte la règle.
 
-**J'ai oublié mon mot de passe et il n'y a pas de serveur de mail.** Le lien de
-réinitialisation part dans le journal de l'application, où quelqu'un ayant accès au
-serveur le lit. [Premier démarrage](/fr/docs/install/first-start/) montre la commande.
+**J'ai oublié mon mot de passe.** Avec un serveur de messagerie configuré, le lien de
+réinitialisation part par courriel vers le compte ; sans serveur, ce qui est l'état d'une
+instance neuve, il part dans le journal de l'application, où quelqu'un ayant accès au
+serveur le lit. [Premier démarrage](/fr/docs/install/first-start/) montre les deux, et
+[Configuration](/fr/docs/install/configuration/) énumère les variables `SMTP_*`.
 
 **Pourquoi la démo refuse-t-elle tout ?** Elle est en lecture seule pour chaque visiteur :
 tout ce qui n'est pas une lecture répond `403`, hormis se déconnecter et l'export JSON.

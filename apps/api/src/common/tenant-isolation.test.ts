@@ -1027,7 +1027,7 @@ describe('Tenant isolation: /credentials', () => {
 describe('Tenant isolation: /auth/sessions', () => {
   function controller(db: FakePrisma) {
     return new AuthController(
-      new AuthService(db.client(), unreachable, unreachable, secrets),
+      new AuthService(db.client(), unreachable, unreachable, secrets, unreachable),
       unreachable,
       unreachable,
     );
@@ -1134,7 +1134,10 @@ describe('Tenant isolation: DELETE /data/financial', () => {
   // factor, and these readers have none, so it answers by letting them through. The
   // second factor has its own file; what is under test here is whose rows go.
   const service = (db: FakePrisma) =>
-    new WipeService(db.client(), new AuthService(db.client(), unreachable, unreachable, secrets));
+    new WipeService(
+      db.client(),
+      new AuthService(db.client(), unreachable, unreachable, secrets, unreachable),
+    );
   const controller = (db: FakePrisma) =>
     new DataIoController(unreachable, service(db), unreachable, unreachable);
 

@@ -74,7 +74,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       },
     } as unknown as PrismaService;
 
-    const auth = new AuthService(prisma, null as never, null as never, secrets);
+    const auth = new AuthService(prisma, null as never, null as never, secrets, null as never);
     const setup = await auth.setupTotp('u-1');
 
     // The column holds an envelope, not the secret: the base32 string the reader
@@ -129,7 +129,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     expect(db.rows('credential')).toEqual([]);
   });
 
-  it('is reached by four services and no fifth', () => {
+  it('is reached by five services and no sixth', () => {
     const users = sources(
       (file) => file !== 'crypto/secret-crypto.service.ts' && file !== 'crypto/crypto.module.ts',
     )
@@ -142,6 +142,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       'auth/auth.service.ts',
       'credentials/credentials.service.ts',
       'data-io/data-io.service.ts',
+      'mail/mail.service.ts',
     ]);
   });
 

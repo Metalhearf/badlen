@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
 import { AdminSettingsDto } from './dto';
+import { SmtpSettingsDto } from '../mail/dto';
 
 /** Admin-only surface (role === 'admin'), on top of the global JWT auth. */
 @UseGuards(AdminGuard)
@@ -29,5 +30,22 @@ export class AdminController {
   @Put('settings')
   setSettings(@Body() dto: AdminSettingsDto) {
     return this.admin.setSettings(dto);
+  }
+
+  @Put('smtp')
+  setSmtp(@Body() dto: SmtpSettingsDto) {
+    return this.admin.setSmtp(dto);
+  }
+
+  /** Forgets the saved configuration, leaving whatever the environment proposes. */
+  @Delete('smtp')
+  clearSmtp() {
+    return this.admin.clearSmtp();
+  }
+
+  /** Sends one message to the administrator asking, and answers with the refusal if any. */
+  @Post('smtp/test')
+  testSmtp(@CurrentUser() user: AuthUser) {
+    return this.admin.testSmtp(user.id);
   }
 }

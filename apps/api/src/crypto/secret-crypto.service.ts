@@ -10,14 +10,15 @@ export interface EncryptedSecret {
 }
 
 /**
- * AES-256-GCM encryption for the two things this build keeps encrypted at rest.
+ * AES-256-GCM encryption for the three things this build keeps encrypted at rest.
  *
  * The TOTP secret on `User.totpSecret`, written by `AuthService.setupTotp` and opened
- * again on every code check, and the value of a `Credential` row, which today is one
+ * again on every code check; the value of a `Credential` row, which today is one
  * of `CREDENTIAL_PROVIDERS` (moralis alone) or whatever provider name an older build or a
- * restored export happens to carry. That is the whole list, and it is worth keeping
- * exact, because it is also the answer to what a leaked `SECRET_ENCRYPTION_KEY`
- * exposes, and the 2FA secret is the expensive half of it.
+ * restored export happens to carry; and the mail server password inside the one
+ * `AppSetting` row `MailService` writes, opened only to hand it to a transport. That is
+ * the whole list, and it is worth keeping exact, because it is also the answer to what a
+ * leaked `SECRET_ENCRYPTION_KEY` exposes, and the 2FA secret is the expensive half of it.
  *
  * A crypto wallet's chain and address are not on the list. They are written in the
  * clear on `Account.connectorMeta` by `AccountsService.create`, because an address is

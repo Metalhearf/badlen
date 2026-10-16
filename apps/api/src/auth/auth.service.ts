@@ -18,7 +18,10 @@ import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-cryp
 import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
+import type { Locale } from '@badlen/shared';
 import { msg } from '../common/errors';
+import { currentLocale } from '../common/request-locale';
+import { MailService } from '../mail/mail.service';
 import { SESSION_401 } from './jwt-auth.guard';
 
 export interface TokenPair {
@@ -130,6 +133,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly secrets: SecretCryptoService,
+    private readonly mail: MailService,
   ) {}
 
   async register(dto: RegisterDto): Promise<PublicUser> {
@@ -616,9 +620,9 @@ export class AuthService {
   /**
    * Start a password reset: mint a single-use token for the matching account and
    * surface it as a link. Never reveals whether the identifier exists (no
-   * enumeration) and never resets the demo account. Without an email provider
-   * configured (self-host default), the link is written to the server logs so the
-   * admin, who has server access, can retrieve it.
+   * enumeration) and never resets the demo account. With a mail server configured the
+   * link is emailed; without one, which is the self-host default, it is written to the
+   * server logs so the admin, who has server access, can retrieve it.
    */
   async requestPasswordReset(identifier: string): Promise<void> {
     const id = identifier.trim();
@@ -635,8 +639,34 @@ export class AuthService {
     });
     const origin = this.config.get('WEB_ORIGIN', { infer: true });
     const url = `${origin}/reinitialiser?token=${token}`;
-    // TODO: send by email when an SMTP provider is configured. For now, log it.
-    this.logger.warn(`Password reset link for "${user.username}" (valid 1h): ${url}`);
+    this.deliverResetLink(user.username, user.email, url, currentLocale());
+  }
+
+  /**
+   * Not awaited, and that is the point: a known address would otherwise answer as slowly
+   * as the mail server takes while an unknown one answers at once, and that gap tells an
+   * enumerator which addresses exist. It also means no mail failure can take the reset
+   * request down with it, which is the second half of the same decision.
+   *
+   * Whatever the server does, the link survives: with no mail configured, and again
+   * whenever a send is refused, it goes to the log exactly as it always did.
+   */
+  private deliverResetLink(username: string, email: string, url: string, locale: Locale): void {
+    void this.mail
+      .send(this.mail.resetMessage(email, url, locale))
+      .then((sent) => {
+        if (!sent) this.logResetLink(username, url);
+      })
+      .catch((err: unknown) => {
+        this.logger.error(
+          `Password reset mail for "${username}" failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        this.logResetLink(username, url);
+      });
+  }
+
+  private logResetLink(username: string, url: string): void {
+    this.logger.warn(`Password reset link for "${username}" (valid 1h): ${url}`);
   }
 
   /** Complete a password reset with a valid, unexpired token. */

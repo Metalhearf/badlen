@@ -96,6 +96,9 @@ const MODELS = [
   'courseProgress',
   'userAchievement',
   'goal',
+  // Keyed by `key` and not by `id`, which the double handles because every filter it
+  // is given is matched column by column.
+  'appSetting',
 ] as const;
 
 type ModelName = (typeof MODELS)[number];

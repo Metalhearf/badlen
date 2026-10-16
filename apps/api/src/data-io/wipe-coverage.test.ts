@@ -133,7 +133,10 @@ type Model = Parameters<FakePrisma['rows']>[0];
 const rowsOf = (db: FakePrisma, delegate: string) => db.rows(delegate as Model);
 
 const wipe = (db: FakePrisma) =>
-  new WipeService(db.client(), new AuthService(db.client(), unreachable, unreachable, secrets));
+  new WipeService(
+    db.client(),
+    new AuthService(db.client(), unreachable, unreachable, secrets, unreachable),
+  );
 
 describe('what an erasure takes, and what it leaves', () => {
   let hash: string;

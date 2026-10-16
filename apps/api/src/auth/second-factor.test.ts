@@ -149,7 +149,7 @@ function makeWorld(user: Partial<Row> = {}) {
     decrypt: () => secret,
   } as unknown as SecretCryptoService;
 
-  const auth = new AuthService(prisma, {} as never, {} as never, secrets);
+  const auth = new AuthService(prisma, {} as never, {} as never, secrets, {} as never);
   return {
     row,
     auth,

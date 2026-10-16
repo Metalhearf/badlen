@@ -76,7 +76,7 @@ function makeAuth() {
     encrypt: () => ({ ciphertext: 'c', iv: 'i', authTag: 't' }),
     decrypt: () => secret,
   } as unknown as SecretCryptoService;
-  const auth = new AuthService(prisma, {} as never, {} as never, secrets);
+  const auth = new AuthService(prisma, {} as never, {} as never, secrets, {} as never);
   return { auth, row };
 }
 

@@ -71,9 +71,10 @@ which.
 fresh instance is whoever registered first. [Open registration](/docs/administration/registration/)
 holds the rule.
 
-**I forgot my password and there is no mail server.** The reset link goes to the application log,
-where somebody with server access reads it. [First start](/docs/install/first-start/) shows the
-command.
+**I forgot my password.** With a mail server configured the reset link is emailed to the account;
+with none, which is how an instance starts, it goes to the application log, where somebody with
+server access reads it. [First start](/docs/install/first-start/) shows both, and
+[Configuration](/docs/install/configuration/) the `SMTP_*` variables.
 
 **Why does the demo refuse everything?** It is read-only for every visitor: anything but a read
 answers `403`, bar signing out and the JSON export. [The demo account](/docs/administration/try-the-demo/)

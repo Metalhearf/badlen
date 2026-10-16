@@ -41,6 +41,7 @@ function serviceOver(rows: Record<string, unknown>[]) {
     null as never,
     null as never,
     null as never,
+    null as never,
   );
 }
 

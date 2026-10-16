@@ -125,6 +125,8 @@ describe('locale files', () => {
 const IDENTICAL_ON_PURPOSE = new Set(
   [
     'advice:category.diversification',
+    // "Port", the TCP one, on the mail server form. The same word in both languages.
+    'settings:admin.smtp.port',
     'advice:category.crypto',
     // The top of the three levels the advice filter offers. One word in both languages,
     // and the one the reader of either is asked to act on: the level has to say "look at
@@ -340,6 +342,11 @@ const NOT_TRANSLATABLE = new Set([
   // four letters of bank, two of country, two of place, three of branch. It reads as a
   // word to the scanner and is one in no language, exactly like the tickers above.
   'TOUCFR0PXXX',
+  // The two example values in the mail server form, in the reserved example.net of
+  // RFC 2606. A hostname and an address are the same string in either language, and
+  // what they teach is the shape: a bare host and not a URL, an address and not a name.
+  'smtp.example.net',
+  'badlen@example.net',
 ]);
 
 /**

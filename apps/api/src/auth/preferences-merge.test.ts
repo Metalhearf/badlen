@@ -48,7 +48,7 @@ function serviceOver(stored: UserPreferences) {
       },
     },
   } as unknown as PrismaService;
-  return new AuthService(prisma, null as never, null as never, null as never);
+  return new AuthService(prisma, null as never, null as never, null as never, null as never);
 }
 
 describe('the preferences saved one at a time', () => {

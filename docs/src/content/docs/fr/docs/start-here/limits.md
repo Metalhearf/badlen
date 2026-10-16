@@ -1,16 +1,16 @@
 ---
 title: Limites
-description: "Les deux limites de structure dont Badlen ne sortira pas (aucune synchronisation bancaire, avec le droit qui la commande, et des soldes que vous saisissez), et les trois choses qu'il n'a simplement pas encore : une seule devise, aucun import de relevé depuis l'interface, et aucun serveur de mail."
+description: "Les deux limites de structure dont Badlen ne sortira pas (aucune synchronisation bancaire, avec le droit qui la commande, et des soldes que vous saisissez), et les deux choses qu'il n'a simplement pas encore : une seule devise, et aucun import de relevé depuis l'interface."
 ---
 
-Cinq choses que Badlen ne fait pas. Elles ne sont pas de la même nature, et les trier est
+Quatre choses que Badlen ne fait pas. Elles ne sont pas de la même nature, et les trier est
 tout l'objet de cette page.
 
 **Deux sont de structure.** Elles découlent de ce qu'un programme auto-hébergé a le droit
 de faire, pas de la quantité de travail accomplie, et aucun effort sur ce code ne les
 lève. Les connaître avant d'installer est ce qui compte le plus ici.
 
-**Trois sont des manques.** Rien dans la conception ne s'y oppose ; ils ne sont simplement
+**Deux sont des manques.** Rien dans la conception ne s'y oppose ; ils ne sont simplement
 pas construits. Aucune version n'a été promise et aucune date n'est annoncée nulle part :
 un manque nommé ici est un chantier possible, pas un chantier programmé.
 
@@ -273,7 +273,7 @@ qu'elles ne cotent pas, c'est tout le reste de ce que vous détenez : un fonds 
 SCPI, un contrat d'assurance-vie, un bien, un livret, un prêt. Ceux-là ne sont cotés nulle
 part, donc leur valeur est le chiffre que vous énoncez.
 
-## Trois manques
+## Deux manques
 
 ### Une devise, sans conversion
 
@@ -309,21 +309,6 @@ est la moitié qui se tient devant : de quoi lire un fichier CSV, OFX ou QIF te
 banque vous le remet, et un écran où le déposer. C'est la seule façon de faire entrer des
 données qui marche pour tout le monde, partout, sans tiers, et c'est pourquoi la plupart
 des outils de finances libres en font la voie principale.
-
-### Aucun serveur de mail
-
-Badlen n'envoie aucun courriel. Le seul endroit qui en aurait besoin, un mot de passe
-oublié, écrit à la place son lien de réinitialisation dans le journal de l'application, où
-un administrateur ayant accès au serveur le lit :
-
-```bash
-docker compose logs app | grep "reset link"
-```
-
-C'est une conséquence de l'auto-hébergement et non un choix de conception, et c'est la
-raison pour laquelle une instance à un seul lecteur a intérêt à garder son mot de passe
-quelque part où on le retrouve. Un client de messagerie branché à cet endroit unique
-réglerait la question ; rien d'autre dans le produit n'attend un courriel.
 
 ## Votre part, chaque mois
 

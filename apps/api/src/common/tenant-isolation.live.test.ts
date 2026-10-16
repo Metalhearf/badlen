@@ -337,7 +337,7 @@ async function world() {
     apiKeys: new ApiKeysController(new ApiKeysService(db)),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
     auth: new AuthController(
-      new AuthService(db, unreachable, unreachable, secrets),
+      new AuthService(db, unreachable, unreachable, secrets, unreachable),
       unreachable,
       unreachable,
     ),
@@ -722,6 +722,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       const w = await world();
       const admin = new AdminService(
         prisma as unknown as PrismaService,
+        unreachable,
         unreachable,
         unreachable,
         unreachable,
@@ -1115,7 +1116,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
   const controller = (db: PrismaService) =>
     new DataIoController(
       unreachable,
-      new WipeService(db, new AuthService(db, unreachable, unreachable, secrets)),
+      new WipeService(db, new AuthService(db, unreachable, unreachable, secrets, unreachable)),
       unreachable,
       unreachable,
     );
@@ -1184,7 +1185,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
   it('the erased reader can still sign in', async () => {
     const db = prisma as unknown as PrismaService;
     const alice = await lecteur('login', hashAlice);
-    const auth = new AuthService(db, unreachable, unreachable, secrets);
+    const auth = new AuthService(db, unreachable, unreachable, secrets, unreachable);
 
     await controller(db).wipeFinancial({ id: alice.id } as never, { password: PASSWORD_ALICE });
 

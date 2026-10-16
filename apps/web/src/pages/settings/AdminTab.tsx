@@ -8,6 +8,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
 import { Button, Card, DialogShell, Switch } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
+import { SmtpCard, type SmtpStatus } from './SmtpCard';
 
 interface AdminUser {
   id: string;
@@ -40,7 +41,9 @@ export function AdminTab() {
   const { data: settings } = useQuery({
     queryKey: qk.adminSettings(),
     queryFn: () =>
-      api.get<{ registrationEnabled: boolean; demoEnabled: boolean }>('/admin/settings'),
+      api.get<{ registrationEnabled: boolean; demoEnabled: boolean; smtp: SmtpStatus }>(
+        '/admin/settings',
+      ),
   });
 
   const toggleReg = useMutation({
@@ -148,6 +151,15 @@ export function AdminTab() {
           </div>
         </div>
       </Card>
+
+      {/* Mail server. Keyed on what the server answered, so reverting to the
+          environment redraws the fields while an ordinary edit keeps what is typed. */}
+      {settings && (
+        <SmtpCard
+          key={`${settings.smtp.source}-${settings.smtp.settings?.host ?? ''}`}
+          status={settings.smtp}
+        />
+      )}
 
       {/* Users */}
       <Card className="animate-rise overflow-hidden !p-0">

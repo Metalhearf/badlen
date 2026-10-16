@@ -4,6 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { JwtService } from '@nestjs/jwt';
 import type { ConfigService } from '@nestjs/config';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
+import type { MailService } from '../mail/mail.service';
 import type { AppConfig } from '../config/configuration';
 
 // Minimal in-memory Prisma double: only the User row methods the recovery-code
@@ -23,6 +24,7 @@ function makeService(user: { recoveryCodes: string[]; totpEnabled: boolean }): A
     {} as unknown as JwtService,
     {} as unknown as ConfigService<AppConfig, true>,
     {} as unknown as SecretCryptoService,
+    {} as unknown as MailService,
   );
 }
 

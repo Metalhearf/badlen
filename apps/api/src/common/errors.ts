@@ -240,6 +240,32 @@ const FR = {
   'credential.unreadable':
     'La clé enregistrée est illisible\u202f: elle a été chiffrée avec une autre clé de chiffrement que celle de cette instance. Saisissez-la à nouveau dans Réglages > Accès.',
 
+  // The mail server, configured in Settings > Administration or in the environment, and
+  // what it says when it refuses. Each sentence names the kind of failure only: the
+  // server's own words follow it verbatim, and they are the half that says 535 or 550.
+  'mail.notConfigured':
+    "Aucun serveur de messagerie n'est configuré sur cette instance : renseignez-le dans Réglages > Administration.",
+  'mail.unreachable':
+    "Le serveur de messagerie n'a pas répondu. Vérifiez l'hôte et le port, et que cette machine peut l'atteindre.",
+  'mail.authRefused': 'Le serveur a refusé ces identifiants.',
+  'mail.tlsRefused':
+    'La connexion chiffrée a échoué. Le port 465 attend du TLS dès le premier octet (case cochée), le port 587 attend STARTTLS (case décochée), et un certificat auto-signé est refusé.',
+  'mail.sendFailed': "Le message n'a pas pu être envoyé.",
+  // Same situation as credential.unreadable, and said the same way: the stored row was
+  // written under another SECRET_ENCRYPTION_KEY and nothing can open it again.
+  'mail.passwordUnreadable':
+    'Le mot de passe du serveur de messagerie est illisible : il a été chiffré avec une autre clé de chiffrement que celle de cette instance. Saisissez-le à nouveau dans Réglages > Administration.',
+
+  // The two messages this product sends. There are no others.
+  'mail.resetSubject': 'Réinitialiser votre mot de passe Badlen',
+  'mail.resetBodyBefore':
+    'Une réinitialisation de mot de passe a été demandée pour votre compte. Ouvrez ce lien pour en choisir un nouveau :',
+  'mail.resetBodyAfter':
+    "Ce lien est valable une heure et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez ce message : votre mot de passe reste inchangé.",
+  'mail.testSubject': 'Badlen : essai du serveur de messagerie',
+  'mail.testBody':
+    "Si vous lisez ceci, votre instance Badlen sait envoyer un courriel. C'est tout ce que ce message avait à dire.",
+
   // AI extraction
   'ai.unsupportedFileType': 'Type de fichier non supporté (PDF ou image attendus)',
   'ai.noContent': 'Aucun contenu à analyser',
@@ -394,6 +420,14 @@ const FR = {
   // Provider credentials (PUT /credentials/:provider)
   'credential.valueNotText': 'La clé se transmet en texte.',
   'credential.labelNotText': "L'intitulé se transmet en texte.",
+
+  // Mail server (PUT /admin/smtp)
+  'mail.hostNotText': "L'hôte du serveur se transmet en texte.",
+  'mail.portNotWhole': 'Le port se transmet en nombre entier.',
+  'mail.secureNotBoolean': 'Le TLS implicite se transmet en booléen.',
+  'mail.userNotText': "L'identifiant du serveur se transmet en texte.",
+  'mail.fromInvalid': "L'adresse d'expédition n'est pas une adresse email valide.",
+  'mail.passwordNotText': 'Le mot de passe du serveur se transmet en texte.',
 
   // Export and wipe (POST /data/export, DELETE /data/financial)
   'backup.passphraseNotText': 'La phrase de passe se transmet en texte.',
@@ -584,6 +618,26 @@ const EN: Record<keyof typeof FR, string> = {
   'credential.unreadable':
     'The stored key is unreadable: it was encrypted with an encryption key other than the one this instance runs on. Enter it again under Settings > Access.',
 
+  'mail.notConfigured':
+    'No mail server is configured on this instance: set one under Settings > Administration.',
+  'mail.unreachable':
+    'The mail server did not answer. Check the host and the port, and that this machine can reach it.',
+  'mail.authRefused': 'The server refused these credentials.',
+  'mail.tlsRefused':
+    'The encrypted connection failed. Port 465 expects TLS from the first byte (box ticked), port 587 expects STARTTLS (box unticked), and a self-signed certificate is refused.',
+  'mail.sendFailed': 'The message could not be sent.',
+  'mail.passwordUnreadable':
+    'The mail server password is unreadable: it was encrypted with an encryption key other than the one this instance runs on. Enter it again under Settings > Administration.',
+
+  'mail.resetSubject': 'Reset your Badlen password',
+  'mail.resetBodyBefore':
+    'A password reset was requested for your account. Open this link to choose a new one:',
+  'mail.resetBodyAfter':
+    'The link is valid for one hour and works once. If you asked for nothing, ignore this message: your password stays as it is.',
+  'mail.testSubject': 'Badlen: mail server trial',
+  'mail.testBody':
+    'If you are reading this, your Badlen instance can send an email. That is all this message had to say.',
+
   'ai.unsupportedFileType': 'Unsupported file type (a PDF or an image is expected)',
   'ai.noContent': 'Nothing to analyse',
   'ai.invalidKey': 'Invalid Claude key. Check it in Settings.',
@@ -701,6 +755,13 @@ const EN: Record<keyof typeof FR, string> = {
 
   'credential.valueNotText': 'The key travels as text.',
   'credential.labelNotText': 'The label travels as text.',
+
+  'mail.hostNotText': 'The server host travels as text.',
+  'mail.portNotWhole': 'The port travels as a whole number.',
+  'mail.secureNotBoolean': 'Implicit TLS travels as a boolean.',
+  'mail.userNotText': 'The server username travels as text.',
+  'mail.fromInvalid': 'The sender address is not a valid email address.',
+  'mail.passwordNotText': 'The server password travels as text.',
 
   'backup.passphraseNotText': 'The passphrase travels as text.',
   'backup.wipePasswordNotText': 'The password travels as text.',
@@ -1364,6 +1425,32 @@ const PARAMETERIZED = {
   'credential.labelTooLong': {
     fr: (n: string) => `L'intitulé fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The label is ${enChars(n)} at the longest.`,
+  },
+
+  // Mail server bounds.
+  'mail.hostTooShort': {
+    fr: (n: string) => `L'hôte du serveur fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The server host is ${enChars(n)} at the shortest.`,
+  },
+  'mail.hostTooLong': {
+    fr: (n: string) => `L'hôte du serveur fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The server host is ${enChars(n)} at the longest.`,
+  },
+  'mail.portTooSmall': {
+    fr: (n: string) => `Le port vaut ${n} au minimum.`,
+    en: (n: string) => `The port is ${n} at the lowest.`,
+  },
+  'mail.portTooLarge': {
+    fr: (n: string) => `Le port vaut ${n} au maximum.`,
+    en: (n: string) => `The port is ${n} at the highest.`,
+  },
+  'mail.userTooLong': {
+    fr: (n: string) => `L'identifiant du serveur fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The server username is ${enChars(n)} at the longest.`,
+  },
+  'mail.passwordTooLong': {
+    fr: (n: string) => `Le mot de passe du serveur fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The server password is ${enChars(n)} at the longest.`,
   },
 
   // Passphrase-encrypted backup. The two bounds are one sentence when the service

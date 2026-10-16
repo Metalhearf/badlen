@@ -95,6 +95,20 @@ const envSchema = z.object({
   COINGECKO_DEMO_KEY: z.string().optional(),
   // Optional free OpenFIGI key; raises ISIN->ticker mapping rate limits.
   OPENFIGI_API_KEY: z.string().optional(),
+  // The mail server a reset link is sent through, and the fallback half of that
+  // configuration: Settings -> Administration stores its own and wins over these from
+  // the moment it is first saved, the same precedence REGISTRATION_ENABLED and
+  // DEMO_SEED_ENABLED already follow. Leave SMTP_HOST empty and this instance sends
+  // nothing, which is the default: the link goes to the log as it always did.
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  // Implicit TLS from the first byte, which is what port 465 expects. Left false, the
+  // client upgrades with STARTTLS when the server offers it, which is 587.
+  SMTP_SECURE: envBool(false),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  // The From: address. Falls back to SMTP_USER, which on most providers is the mailbox.
+  SMTP_FROM: z.string().optional(),
   // Seed a read-only demonstration account with sample data on boot (public demos).
   // Fallback only: the admin-tunable AppSetting wins once it exists.
   DEMO_SEED_ENABLED: envBool(false),
@@ -105,10 +119,29 @@ const envSchema = z.object({
   DEMO_SEED_LOCALE: z.enum(LOCALES).default('fr'),
 });
 
+const SENDER_MESSAGE =
+  'is empty while SMTP_HOST is set, and so is SMTP_USER. A message needs a sender: ' +
+  'set SMTP_FROM to the address mail leaves from';
+
+/**
+ * The one mail variable that cannot be defaulted. A server with nowhere to send from
+ * refuses every message at RCPT time, which reads as a broken instance rather than as a
+ * missing line, so it is refused here where the variable can be named.
+ */
+const withMailSender = envSchema.superRefine((env, ctx) => {
+  if (env.SMTP_HOST && !env.SMTP_FROM && !env.SMTP_USER) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SMTP_FROM'],
+      message: SENDER_MESSAGE,
+    });
+  }
+});
+
 export type AppConfig = z.infer<typeof envSchema>;
 
 export function validateEnv(raw: Record<string, unknown>): AppConfig {
-  const parsed = envSchema.safeParse(raw);
+  const parsed = withMailSender.safeParse(raw);
   if (!parsed.success) {
     const issues = parsed.error.issues
       .map((i) => `  - ${i.path.join('.') || '(root)'}: ${i.message}`)

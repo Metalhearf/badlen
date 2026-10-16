@@ -1,16 +1,16 @@
 ---
 title: Limitations
-description: 'The two structural limits Badlen will not grow out of (no bank sync, with the law behind it, and balances you type), and the three things it simply does not have yet: one currency, no statement import from the interface, and no mail server.'
+description: 'The two structural limits Badlen will not grow out of (no bank sync, with the law behind it, and balances you type), and the two things it simply does not have yet: one currency, and no statement import from the interface.'
 ---
 
-Five things Badlen does not do. They are not of the same kind, and sorting them is the
+Four things Badlen does not do. They are not of the same kind, and sorting them is the
 point of this page.
 
 **Two are structural.** They follow from what a self-hosted program is allowed to do, not
 from how much of it has been written, and no amount of work on this codebase removes them.
 Knowing them before you install is what matters most here.
 
-**Three are gaps.** Nothing in the design stands in the way of any of them; they are
+**Two are gaps.** Nothing in the design stands in the way of any of them; they are
 simply not built. No version has been promised and no date is announced anywhere: a gap
 named here is a piece of work that is possible, not one that is scheduled.
 
@@ -254,7 +254,7 @@ else you hold: a euro fund, an SCPI (the French unlisted property fund, shares i
 landlord rather than in a building), a life-insurance contract, a property, a savings
 book, a loan. Those have no listing anywhere, so their value is the figure you state.
 
-## Three gaps
+## Two gaps
 
 ### One currency, and no conversion
 
@@ -288,21 +288,6 @@ the half in front of it: something that reads a CSV, OFX or QIF file your bank h
 and a screen to drop it on. That is the one way of getting data in that works for
 everybody, everywhere, with no third party, which is why most open-source finance tools
 treat it as the main road.
-
-### No mail server
-
-Badlen sends no email. The one place that would need to, a forgotten password, writes
-its reset link to the application log instead, where an administrator with server access
-reads it:
-
-```bash
-docker compose logs app | grep "reset link"
-```
-
-That is a self-hosting consequence rather than a design one, and it is the reason a
-single-reader instance should keep its password somewhere it can be found. One mail
-client wired into that one place would settle it; nothing else in the product waits on
-an email.
 
 ## Your part, each month
 

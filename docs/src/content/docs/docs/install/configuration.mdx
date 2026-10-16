@@ -69,3 +69,37 @@ The last two are the operator's and are set here only: the settings screen has n
 for either. `REGISTRATION_ENABLED` and `DEMO_SEED_ENABLED` are fallbacks: the equivalent
 toggles in **Settings → Administration** are stored in the database and win over these
 values from the moment either is first used.
+
+## The mail server
+
+One thing in Badlen sends an email, a forgotten password, and it does it only if you
+give it a server. Leave `SMTP_HOST` empty and nothing changes: the reset link goes to the
+application log, which is what [First start](/docs/install/first-start/) describes.
+
+| Variable        | Default | What it decides                                                            |
+| --------------- | ------- | -------------------------------------------------------------------------- |
+| `SMTP_HOST`     | empty   | the server to send through; empty means this instance sends nothing        |
+| `SMTP_PORT`     | `587`   | the port to reach it on                                                    |
+| `SMTP_SECURE`   | `false` | TLS from the first byte, which is port 465; `false` upgrades with STARTTLS |
+| `SMTP_USER`     | empty   | the account to authenticate as; empty sends without authenticating         |
+| `SMTP_PASSWORD` | empty   | that account's password                                                    |
+| `SMTP_FROM`     | empty   | the address messages leave from; falls back to `SMTP_USER`                 |
+
+Setting `SMTP_HOST` with neither `SMTP_FROM` nor `SMTP_USER` refuses the boot and names
+the variable, because a message with no sender is refused by the server instead, which
+reads as a broken instance rather than as a missing line.
+
+These are fallbacks in the same sense as the two toggles above. **Settings →
+Administration** carries the same six fields, stores what you save there encrypted, and
+wins over the environment from that moment on, which is what lets you correct a port
+without restarting the container. The screen says which of the two places the active
+values came from, and offers to drop the saved ones and hand the question back to the
+environment. **Send a trial** posts one message to your own address and shows the
+server's own refusal when it fails.
+
+The password is written and never read back, by the screen or by the API: it is
+encrypted with `SECRET_ENCRYPTION_KEY`, like a provider key and your 2FA secret, so
+restoring a database under a different key means typing it again. A server that is
+unreachable, refuses the login or presents a certificate nothing trusts never stops the
+application from starting and never fails a reset request; the link falls back to the
+log.

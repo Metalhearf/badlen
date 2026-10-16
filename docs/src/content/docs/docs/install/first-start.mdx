@@ -51,17 +51,31 @@ registration, and the only thing that ever hands it out again is an instance sta
 with no administrator at all. [Managing users](/docs/administration/users/) has that case, and
 what making a second administrator really takes.
 
-## Forgotten password, with no mail server
+## Forgotten password
 
-Badlen sends no email. A reset request writes the link to the application log instead,
-valid one hour, and an administrator with server access reads it:
+A reset request mints a link valid one hour, and where that link goes depends on whether
+this instance has a mail server. A fresh instance has none, so it goes to the application
+log, where an administrator with server access reads it:
 
 ```bash
 docker compose logs app | grep "reset link"
 ```
 
-The link is built from `PUBLIC_URL`, so a stale value there sends you to an address that
-answers nothing.
+Give it a server and the link is emailed to the account instead. Two places configure
+one, and they are the same two for every other setting of the instance: the `SMTP_*`
+variables of `.env`, read at boot, and **Settings → Administration**, which stores
+its own and wins from the moment you save there. The screen says which of the two the
+active values came from, and **Send a trial** posts one message to your own address and
+puts the server's refusal on screen when there is one, which is where a wrong port or a
+wrong encryption box is read. [Configuration](/docs/install/configuration/) lists the
+variables.
+
+Nothing about this is required. A server that is unreachable, refuses your credentials or
+presents a certificate nothing trusts never stops the application from starting and never
+fails the reset request: the link falls back to the log, exactly as above.
+
+The link is built from `PUBLIC_URL` either way, so a stale value there sends you to an
+address that answers nothing.
 
 Next: [Behind a proxy](/docs/install/behind-a-proxy/) if the instance is to be reached from
 outside the machine.

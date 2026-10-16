@@ -10,8 +10,11 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
 import { DemoSeedService } from '../demo/demo-seed.service';
+import { MailService } from '../mail/mail.service';
+import type { SmtpSettingsDto } from '../mail/dto';
 import type { AppConfig } from '../config/configuration';
 import { msg } from '../common/errors';
+import { currentLocale } from '../common/request-locale';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 
 @Injectable()
@@ -23,6 +26,7 @@ export class AdminService implements OnApplicationBootstrap {
     private readonly settings: SettingsService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly demo: DemoSeedService,
+    private readonly mail: MailService,
   ) {}
 
   /**
@@ -148,7 +152,34 @@ export class AdminService implements OnApplicationBootstrap {
         this.config.get('REGISTRATION_ENABLED', { infer: true }),
       ),
       demoEnabled: await this.demo.isEnabled(),
+      smtp: await this.mail.status(),
     };
+  }
+
+  async setSmtp(dto: SmtpSettingsDto) {
+    await this.mail.save(dto);
+    return this.getSettings();
+  }
+
+  async clearSmtp() {
+    await this.mail.clear();
+    return this.getSettings();
+  }
+
+  /**
+   * The try-it button. It answers with the address the message left for, so an
+   * administrator reading "sent" knows which mailbox to go and look in; a server that
+   * refuses throws its own words instead, which is what the screen shows.
+   */
+  async testSmtp(adminId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: adminId },
+      select: { email: true },
+    });
+    if (!user) throw new NotFoundException(msg('user.notFound'));
+    const sent = await this.mail.send(this.mail.testMessage(user.email, currentLocale()));
+    if (!sent) throw new BadRequestException(msg('mail.notConfigured'));
+    return { sent: true, to: user.email };
   }
 
   /**
