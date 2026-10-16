@@ -44,7 +44,12 @@ function makeMail(mode: 'none' | 'sends' | 'refuses') {
   return { mail: mail as unknown as MailService, sent };
 }
 
-function makeService(users: User[], refresh: Refresh[] = [], mail?: MailService) {
+function makeService(
+  users: User[],
+  refresh: Refresh[] = [],
+  mail?: MailService,
+  origin = 'https://wealth.example',
+) {
   const prisma = {
     user: {
       findFirst: ({ where }: { where: Record<string, unknown> }) => {
@@ -94,7 +99,7 @@ function makeService(users: User[], refresh: Refresh[] = [], mail?: MailService)
       },
     },
   };
-  const config = { get: () => 'https://wealth.example' };
+  const config = { get: () => origin };
   // jwt and secrets are unused by the reset paths.
   return new AuthService(
     prisma as never,
@@ -247,6 +252,31 @@ describe('password reset', () => {
       expect(link).toBeDefined();
       expect(tokenIn(link!)).toMatch(/^[0-9a-f]{64}$/);
       expect(logged.some((l) => l.includes('535 Authentication failed'))).toBe(true);
+    });
+
+    /**
+     * PUBLIC_URL carries a default, so an instance that never set it mails links to the
+     * reader's own machine. The reader then spends the one hour the link is valid on an
+     * address that answers nothing, which is worse than the log fallback this product
+     * already has for an instance with no mail server.
+     */
+    it('keeps the link in the log when the address only this machine can open', async () => {
+      const { mail, sent } = makeMail('sends');
+      const service = makeService([makeUser()], [], mail, 'http://localhost:5173');
+      const logged = await quietly(() => service.requestPasswordReset('bill'));
+
+      expect(sent).toEqual([]);
+      expect(logged.some((l) => l.includes('/reinitialiser?'))).toBe(true);
+      expect(logged.some((l) => l.includes('PUBLIC_URL'))).toBe(true);
+    });
+
+    it('emails the link for any other address, a LAN one included', async () => {
+      const { mail, sent } = makeMail('sends');
+      const service = makeService([makeUser()], [], mail, 'http://192.168.1.20:8080');
+      await quietly(() => service.requestPasswordReset('bill'));
+
+      expect(sent).toHaveLength(1);
+      expect(sent[0]!.text).toContain('http://192.168.1.20:8080/reinitialiser?token=');
     });
 
     /**

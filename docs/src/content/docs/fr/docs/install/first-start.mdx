@@ -80,8 +80,14 @@ ou qui présente un certificat que rien ne reconnaît n'empêche jamais l'applic
 démarrer et ne fait jamais échouer la demande de réinitialisation : le lien retombe dans
 le journal, exactement comme ci-dessus.
 
-Le lien est construit à partir de `PUBLIC_URL` dans les deux cas, si bien qu'une valeur
-périmée là vous envoie à une adresse qui ne répond rien.
+Le lien est construit à partir de `PUBLIC_URL` dans les deux cas, et cette variable est
+l'adresse par laquelle le lecteur joint l'instance, pas celle sous laquelle la machine se
+connaît. Laissez-la à sa valeur par défaut et le lien dit `localhost` : rien n'est alors
+envoyé par courriel, parce qu'un lecteur qui dépense l'heure de validité du lien sur une
+adresse que seul le serveur peut ouvrir est plus mal loti qu'un lecteur qui le lit dans le
+journal ; le lien y retombe donc, et une ligne du journal nomme la variable. Toute autre
+valeur est prise telle quelle, si bien qu'une valeur périmée vous envoie toujours à une
+adresse qui ne répond rien.
 
 Ensuite : [Derrière un proxy](/fr/docs/install/behind-a-proxy/) si l'instance doit être
 atteinte depuis l'extérieur de la machine.

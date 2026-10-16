@@ -74,8 +74,13 @@ Nothing about this is required. A server that is unreachable, refuses your crede
 presents a certificate nothing trusts never stops the application from starting and never
 fails the reset request: the link falls back to the log, exactly as above.
 
-The link is built from `PUBLIC_URL` either way, so a stale value there sends you to an
-address that answers nothing.
+The link is built from `PUBLIC_URL` either way, and that variable is the address the
+reader reaches the instance at, not the address the machine knows itself by. Leave it at
+its default and the link says `localhost`: nothing is emailed at all, because a reader
+spending the hour the link is valid on an address only the server can open is worse off
+than one reading it from the log, so the link falls back there and a line of the log
+names the variable. Any other value is taken as written, so a stale one still sends you
+to an address that answers nothing.
 
 Next: [Behind a proxy](/docs/install/behind-a-proxy/) if the instance is to be reached from
 outside the machine.

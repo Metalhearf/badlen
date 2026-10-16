@@ -620,8 +620,8 @@ export class AuthService {
   /**
    * Start a password reset: mint a single-use token for the matching account and
    * surface it as a link. Never reveals whether the identifier exists (no
-   * enumeration) and never resets the demo account. With a mail server configured the
-   * link is emailed; without one, which is the self-host default, it is written to the
+   * enumeration) and never resets the demo account. With a mail server configured, and
+   * an address the reader can reach, the link is emailed; otherwise it is written to the
    * server logs so the admin, who has server access, can retrieve it.
    */
   async requestPasswordReset(identifier: string): Promise<void> {
@@ -639,6 +639,13 @@ export class AuthService {
     });
     const origin = this.config.get('WEB_ORIGIN', { infer: true });
     const url = `${origin}/reinitialiser?token=${token}`;
+    if (!readerCanOpen(origin)) {
+      this.logger.warn(
+        `PUBLIC_URL is "${origin}", which only this machine can open, so the reset link is not being emailed`,
+      );
+      this.logResetLink(user.username, url);
+      return;
+    }
     this.deliverResetLink(user.username, user.email, url, currentLocale());
   }
 
@@ -786,6 +793,22 @@ export function generateRecoveryCodes(count = RECOVERY_CODE_COUNT): string[] {
 export function hashRecoveryCode(code: string): string {
   const normalized = code.toLowerCase().replace(/[^a-z0-9]/g, '');
   return createHash('sha256').update(normalized).digest('hex');
+}
+
+/**
+ * Whether a reset link built on this origin is one the reader can follow.
+ *
+ * The address is `WEB_ORIGIN`, which the container fills from `PUBLIC_URL`, and both
+ * carry a default: an operator who never set it boots with `localhost` and nothing says
+ * so, so every link mailed out points at the reader's own machine. A wrong link is worse
+ * than no link, because the reader spends the one hour it is valid on it, so a loopback
+ * address refuses the send and the link goes to the log the way it does on an instance
+ * with no mail server at all. Any other address is the operator's declaration and is
+ * taken as written; nothing here can tell a LAN address that works from one that does not.
+ */
+function readerCanOpen(origin: string): boolean {
+  const host = URL.parse(origin)?.hostname;
+  return host !== undefined && !/^(localhost|127(\.\d+){1,3}|0\.0\.0\.0|\[::1?\])$/i.test(host);
 }
 
 // Precomputed argon2id hash of a random string, used to equalize timing for unknown users.

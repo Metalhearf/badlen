@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
 import { msg } from '../common/errors';
+import { emailHtml } from './layout';
 
 /** The single AppSetting row holding whatever the administration screen saved. */
 export const SMTP_KEY = 'smtp_config';
@@ -43,7 +44,9 @@ type ActiveSmtp = SmtpFields & { password: string | null; source: SmtpSource };
 export interface MailMessage {
   to: string;
   subject: string;
+  /** Always set: a client that blocks HTML still has to be able to read the message. */
   text: string;
+  html?: string;
 }
 
 /**
@@ -149,6 +152,7 @@ export class MailService {
         to: message.to,
         subject: message.subject,
         text: message.text,
+        html: message.html,
       });
       return true;
     } catch (err) {
@@ -160,16 +164,36 @@ export class MailService {
 
   /** The subject and body of the one message this product sends, in the reader's language. */
   resetMessage(to: string, url: string, locale: Locale): MailMessage {
+    const subject = msg('mail.resetSubject', locale);
+    const before = msg('mail.resetBodyBefore', locale);
+    const after = msg('mail.resetBodyAfter', locale);
     return {
       to,
-      subject: msg('mail.resetSubject', locale),
-      text: `${msg('mail.resetBodyBefore', locale)}\n\n${url}\n\n${msg('mail.resetBodyAfter', locale)}`,
+      subject,
+      text: `${before}\n\n${url}\n\n${after}`,
+      html: emailHtml(locale, subject, {
+        heading: subject,
+        paragraphs: [before],
+        action: {
+          label: msg('mail.resetButton', locale),
+          url,
+          caption: msg('mail.resetFallback', locale),
+        },
+        footer: after,
+      }),
     };
   }
 
   /** The message the administration screen's try-it button sends. */
   testMessage(to: string, locale: Locale): MailMessage {
-    return { to, subject: msg('mail.testSubject', locale), text: msg('mail.testBody', locale) };
+    const subject = msg('mail.testSubject', locale);
+    const body = msg('mail.testBody', locale);
+    return {
+      to,
+      subject,
+      text: body,
+      html: emailHtml(locale, subject, { heading: subject, paragraphs: [body] }),
+    };
   }
 
   private async active(): Promise<ActiveSmtp | null> {

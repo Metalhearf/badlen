@@ -89,6 +89,11 @@ Setting `SMTP_HOST` with neither `SMTP_FROM` nor `SMTP_USER` refuses the boot an
 the variable, because a message with no sender is refused by the server instead, which
 reads as a broken instance rather than as a missing line.
 
+A server is half of it; the other half is `PUBLIC_URL` from the table above, because that
+is what the emailed link is built on. Left at its default it says `localhost`, an address
+only the machine itself can open, and the reset is then not emailed at all: the link goes
+to the log and a line there names the variable. Set it to the address your readers type.
+
 These are fallbacks in the same sense as the two toggles above. **Settings →
 Administration** carries the same six fields, stores what you save there encrypted, and
 wins over the environment from that moment on, which is what lets you correct a port

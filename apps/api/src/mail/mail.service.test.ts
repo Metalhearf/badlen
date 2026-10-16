@@ -22,6 +22,7 @@ import { MailService, SMTP_KEY } from './mail.service';
  */
 
 const USER = 'postmaster@example.test';
+const URL_IN_MAIL = 'https://wealth.example/reinitialiser?token=deadbeef';
 const PASSWORD = 'a-password-no-answer-may-echo';
 
 interface Received {
@@ -194,6 +195,83 @@ describe('MailService over a real SMTP server', () => {
     } finally {
       await new Promise<void>((resolve) => open.close(resolve));
     }
+  });
+});
+
+describe('the HTML half of the message', () => {
+  const resetHtml = () =>
+    makeService().mail.resetMessage('reader@example.test', URL_IN_MAIL, 'fr').html!;
+
+  it('travels in the same message as the plain text', async () => {
+    const { mail } = makeService();
+    await mail.save(working());
+
+    await mail.send(mail.resetMessage('reader@example.test', URL_IN_MAIL, 'en'));
+
+    const body = inbox[0]!.body;
+    expect(body).toContain('multipart/alternative');
+    expect(body).toContain('Content-Type: text/plain');
+    expect(body).toContain('Content-Type: text/html');
+  });
+
+  /**
+   * What makes a dark message unreadable in a client that runs its own dark mode is one
+   * side of a pair being rewritten: a ground turned light under ink left light. Every
+   * cell therefore states its own ground, twice, since Outlook reads the attribute and
+   * the rest read the declaration.
+   */
+  it('states a ground on every cell, as an attribute and as a declaration', () => {
+    const cells = resetHtml()
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .match(/<td[^>]*>/g)!;
+
+    expect(cells.length).toBeGreaterThan(5);
+    for (const cell of cells) {
+      expect(cell).toMatch(/bgcolor="#[0-9a-f]{6}"/);
+      expect(cell).toMatch(/background-color:#[0-9a-f]{6}/);
+    }
+  });
+
+  /**
+   * Outlook for Android is the one client that rewrites a ground and leaves the ink
+   * where it was, which is how a dark message turns unreadable. It marks what it
+   * touched, so every colour travels as a class the head puts back; a class added
+   * without its rule would restore nothing and nothing on screen would say so.
+   */
+  it('can put every colour it writes back, class by class', () => {
+    const html = resetHtml();
+    const head = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+    const used = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1]!.split(' ')));
+
+    expect(used.size).toBeGreaterThan(4);
+    for (const name of used) expect(head).toContain(`[data-ogsc] .${name},`);
+  });
+
+  it('announces itself as already dark', () => {
+    expect(resetHtml()).toContain('<meta name="color-scheme" content="dark">');
+    expect(resetHtml()).toContain('color-scheme:dark');
+  });
+
+  it('carries the link on the button and again in the clear', () => {
+    const html = resetHtml();
+    expect(html.split(`href="${URL_IN_MAIL}"`)).toHaveLength(3);
+    expect(html).toContain('Choisir un nouveau mot de passe');
+  });
+
+  it('escapes what it writes into an attribute', () => {
+    const html = makeService().mail.resetMessage(
+      'r@example.test',
+      'https://x.test/r?t=a&b="c',
+      'en',
+    ).html!;
+    expect(html).toContain('https://x.test/r?t=a&amp;b=&quot;c');
+    expect(html).not.toContain('b="c');
+  });
+
+  it('is absent from no message this product sends', () => {
+    const { mail } = makeService();
+    expect(mail.testMessage('a@b.test', 'en').html).toContain('<!doctype html>');
+    expect(mail.resetMessage('a@b.test', URL_IN_MAIL, 'en').html).toContain('<!doctype html>');
   });
 });
 

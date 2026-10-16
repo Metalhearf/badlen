@@ -93,6 +93,12 @@ Poser `SMTP_HOST` sans `SMTP_FROM` ni `SMTP_USER` refuse le démarrage en nomman
 variable, parce qu'un message sans expéditeur est sinon refusé par le serveur, ce qui se
 lit comme une instance cassée plutôt que comme une ligne manquante.
 
+Un serveur n'en est que la moitié ; l'autre moitié est `PUBLIC_URL`, du tableau ci-dessus,
+parce que c'est sur elle qu'est construit le lien envoyé. Laissée à sa valeur par défaut,
+elle dit `localhost`, une adresse que seule la machine elle-même peut ouvrir, et la
+réinitialisation n'est alors pas envoyée du tout : le lien va dans le journal et une ligne
+y nomme la variable. Posez-la sur l'adresse que vos lecteurs saisissent.
+
 Ce sont des recours au même sens que les deux interrupteurs ci-dessus. **Réglages →
 Administration** porte les six mêmes champs, enregistre chiffré ce que vous y sauvegardez,
 et l'emporte sur l'environnement à partir de ce moment, ce qui vous laisse corriger un

@@ -262,6 +262,9 @@ const FR = {
     'Une réinitialisation de mot de passe a été demandée pour votre compte. Ouvrez ce lien pour en choisir un nouveau :',
   'mail.resetBodyAfter':
     "Ce lien est valable une heure et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez ce message : votre mot de passe reste inchangé.",
+  'mail.resetButton': 'Choisir un nouveau mot de passe',
+  'mail.resetFallback':
+    "Si le bouton ne s'ouvre pas, copiez ce lien dans la barre d'adresse de votre navigateur :",
   'mail.testSubject': 'Badlen : essai du serveur de messagerie',
   'mail.testBody':
     "Si vous lisez ceci, votre instance Badlen sait envoyer un courriel. C'est tout ce que ce message avait à dire.",
@@ -635,6 +638,9 @@ const EN: Record<keyof typeof FR, string> = {
     'A password reset was requested for your account. Open this link to choose a new one:',
   'mail.resetBodyAfter':
     'The link is valid for one hour and works once. If you asked for nothing, ignore this message: your password stays as it is.',
+  'mail.resetButton': 'Choose a new password',
+  'mail.resetFallback':
+    "If the button does not open, copy this link into your browser's address bar:",
   'mail.testSubject': 'Badlen: mail server trial',
   'mail.testBody':
     'If you are reading this, your Badlen instance can send an email. That is all this message had to say.',
