@@ -48,6 +48,8 @@ const DECIMAL_SHAPES = ['AMOUNT', 'POSITIVE_AMOUNT', 'QUANTITY', 'PERCENT', 'LOT
  * an exemption nobody re-examines.
  */
 const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
+  'accounts/dto.ts:AddHoldingDto.occurrence':
+    'Which purchase of a day this call is, a rank starting at 1. A count the key surface uses to tell a second real purchase from the same call arriving twice; nothing computes money from it.',
   'accounts/dto.ts:PatchAccountDto.areaSqm':
     'Square metres of a property. Reported back as it was given; nothing multiplies a price by it.',
   'accounts/dto.ts:PatchAccountDto.builtYear': 'A year, the same kind of integer as a date.',

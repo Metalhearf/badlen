@@ -74,7 +74,7 @@ Add to `claude_desktop_config.json`:
 - `get_positions`: holdings by security.
 - `create_account`: create an account to import into (crypto_wallet: pass chain + address).
 - `set_balance`: set a manual account balance (checking, savings, real-estate value, loan outstanding), dated. One balance per account per day: a second call for the same day replaces the first.
-- `add_holding`: add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis. One line per security per account: a second call for the same ISIN on the same account is refused, naming the line already there, since nothing in it tells a second purchase from a call made again after a dropped connection. A real second entry lot is entered in the application.
+- `add_holding`: add a purchase of an ETF/fund by ISIN (price resolved automatically), with optional cost basis. Buying more of a security the account already holds is written as a further line. Send `entryDate`: a purchase is named by its entry day, quantity, cost and fees, so the same call arriving twice writes one line and answers with the line already there. Without it, on a security the account already holds, the call is refused and names the lines in place. A real second identical purchase on one day is declared with `occurrence: 2`.
 - `reconcile_transactions`: dry run before importing: compares a batch against the account without writing, and returns new/duplicate/relabeled counts, date range, totals, account context and questions to raise with you. It does not echo the batch back.
 - `import_transactions`: import canonical transactions into an account (deduplicated).
 
@@ -83,8 +83,8 @@ Add to `claude_desktop_config.json`:
 In your Claude client: point it at your statement files and ask, for example, "import
 these bank statements into Badlen". Claude reads them, normalizes the operations,
 calls `reconcile_transactions` to preview duplicates and raise any questions with you,
-then calls `import_transactions`. Duplicates are skipped automatically, so re-running is safe —
-for operations; a held line added twice is added twice.
+then calls `import_transactions`. Duplicates are skipped automatically, so re-running is safe,
+for operations and, as long as it carries `entryDate`, for a purchase too.
 
 Send a statement as **one call**. Duplicate detection does not cross calls: two identical
 operations on one day are told apart by their rank inside the batch, so a statement split over

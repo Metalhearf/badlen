@@ -131,6 +131,18 @@ describe('the Badlen MCP server, started and driven over stdio', () => {
     expect(Object.keys(line.properties)).not.toContain('category');
   });
 
+  it('offers the two fields that make a purchase replayable', async () => {
+    const { tools } = await client.listTools();
+    const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
+    // The route names a purchase by its entry day and, for a real second identical one
+    // on that day, by its rank. A schema that omitted either would leave a client
+    // refused on the second call for a security the account already holds, with no way
+    // of its own to say which case it is in.
+    const holding = Object.keys(byName.add_holding.inputSchema.properties);
+    expect(holding).toContain('entryDate');
+    expect(holding).toContain('occurrence');
+  });
+
   it('forwards the call with the bearer key and the reader language', async () => {
     api.received.length = 0;
     await answer(client, 'set_balance', {

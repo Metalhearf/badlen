@@ -110,7 +110,7 @@ passe, `BADLEN_URL` et `BADLEN_API_KEY`, posées là où ce client déclare le s
 | `get_positions`          | Les lignes par titre, avec les plus-values latentes et réalisées                |
 | `create_account`         | Créer un compte où importer                                                     |
 | `set_balance`            | Poser le solde d'un compte manuel sur un jour donné                             |
-| `add_holding`            | Ajouter une ligne de fonds ou d'ETF par son ISIN, cours résolu automatiquement  |
+| `add_holding`            | Enregistrer un achat de fonds ou d'ETF par ISIN, cours résolu automatiquement   |
 | `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire                       |
 | `import_transactions`    | Écrire l'envoi, dédoublonné                                                     |
 
@@ -121,21 +121,24 @@ d'être su avant de laisser un client réessayer :
   même jour remplace le premier, et le chiffre précédent est perdu. Le compte est par
   ailleurs valorisé à son solde daté le plus récent, et c'est pourquoi une date située des
   années en avant est refusée plutôt qu'enregistrée.
-- `add_holding` ne garde **qu'une ligne par titre et par compte**. Appelé de nouveau pour un ISIN
-  que le compte détient déjà, il refuse et n'écrit rien, en nommant la ligne en place avec
-  sa quantité et son jour d'entrée. Rien dans l'appel ne distingue un second achat d'un
-  appel refait après une coupure réseau, et le portefeuille compterait les deux. Si la
-  quantité a changé, corrigez la ligne déjà présente ; un vrai second lot d'entrée se
-  saisit dans Badlen même.
+- `add_holding` écrit **une ligne par achat** : racheter un titre que le compte détient déjà
+  s'écrit comme une ligne de plus, ce qui est le geste d'un portefeuille qui vit. Un achat est
+  nommé par son jour d'entrée, sa quantité, son coût et ses frais, si bien que le même appel
+  arrivé deux fois n'écrit la ligne qu'une fois et répond avec celle qui est là. C'est ce nom
+  qui rend l'appel rejouable, donc **envoyez `entryDate`** : sans lui, sur un titre que le
+  compte détient déjà, l'appel refuse et n'écrit rien, en nommant les lignes en place, car
+  plus rien ne distingue alors un second achat d'un appel refait après une coupure réseau. Un
+  vrai second achat identique le même jour se déclare avec `occurrence: 2`, aussi rejouable
+  que le premier appel.
 
 ## Importer un relevé
 
 Pointez votre client sur les fichiers et demandez-lui, en toutes lettres, de les importer dans
 Badlen. Il normalise les opérations, appelle `reconcile_transactions` pour voir les doublons et vous
 poser ses questions, puis appelle `import_transactions` une fois que vous avez répondu. Rejouer le
-même relevé est sans danger : les doublons sont écartés. Cela ne vaut que pour les opérations.
-Une ligne de titres envoyée deux fois est refusée la seconde fois, comme ci-dessus. Ce que ce second
-appel fait de l'envoi est sur la [page de l'import](/fr/docs/automation/import-statements/).
+même relevé est sans danger : les doublons sont écartés. Il en va de même d'un achat envoyé deux
+fois, pourvu qu'il porte son jour d'entrée, comme ci-dessus. Ce que ce second appel fait de l'envoi
+est sur la [page de l'import](/fr/docs/automation/import-statements/).
 
 **Un relevé, un envoi.** Le dédoublonnage ne franchit pas la frontière d'un envoi : deux opérations
 identiques le même jour (deux paiements par carte chez le même commerçant, du même montant) se

@@ -111,7 +111,7 @@ closes it. Its whole configuration is two environment variables the client hands
 | `get_positions`          | Holdings by security, with latent and realised gains                             |
 | `create_account`         | Create an account to import into                                                 |
 | `set_balance`            | Set a manual account's balance on a given day                                    |
-| `add_holding`            | Add a fund or ETF line by ISIN, price resolved automatically                     |
+| `add_holding`            | Record a purchase of a fund or ETF by ISIN, price resolved automatically         |
 | `reconcile_transactions` | Dry run: compare a batch against the account without writing                     |
 | `import_transactions`    | Write the batch, deduplicated                                                    |
 
@@ -121,21 +121,24 @@ a client is allowed to retry:
 - `set_balance` keeps **one balance per account per day**, so a second call for the same
   day replaces the first and the earlier figure is gone. The account is also valued at its
   newest dated balance, which is why a date years ahead is refused rather than stored.
-- `add_holding` keeps **one line per security per account**. Called again for an ISIN the
-  account already holds, it refuses and writes nothing, naming the line in place with its
-  quantity and entry day. Nothing in the call distinguishes a second purchase from a call
-  made again after a dropped connection, and the portfolio would count both. If the
-  quantity changed, repair the line already there; a real second entry lot is entered in
-  Badlen itself.
+- `add_holding` writes **one line per purchase**, so buying more of a security the account
+  already holds is written as a further line, which is what a portfolio that lives does. A
+  purchase is named by its entry day, quantity, cost and fees, so the same call arriving
+  twice writes the line once and answers with the line already there. That naming is what
+  makes the call safe to retry, so **send `entryDate`**: without it, on a security the
+  account already holds, the call refuses and writes nothing, naming the lines in place,
+  since nothing then tells a second purchase from a call made again after a dropped
+  connection. A real second identical purchase on one day is declared with `occurrence: 2`,
+  which is itself as replayable as the first call.
 
 ## Importing a statement
 
 Point your client at the files and ask it, in plain words, to import them into Badlen. It
 normalises the operations, calls `reconcile_transactions` to see the duplicates and raise
 its questions with you, then calls `import_transactions` once you have answered.
-Re-running the same statement is safe: duplicates are skipped. That covers operations and
-nothing else; a held line sent twice is refused the second time, as above. What that
-second call does with the batch is on the [import page](/docs/automation/import-statements/).
+Re-running the same statement is safe: duplicates are skipped. The same holds for a
+purchase sent twice, as long as it carries its entry day, as above. What that second call
+does with the batch is on the [import page](/docs/automation/import-statements/).
 
 **One statement is one call.** Duplicate detection does not cross calls: two identical
 operations on the same day (two card payments to the same merchant, for the same amount)

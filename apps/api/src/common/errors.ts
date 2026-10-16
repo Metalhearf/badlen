@@ -320,6 +320,7 @@ const FR = {
   'holding.isinNotText': "L'ISIN se transmet en texte.",
   'holding.worthlessNotBoolean': 'La mention « ne vaut plus rien » se transmet en booléen.',
   'holding.entryDateFormat': "La date d'entrée en portefeuille s'écrit au format AAAA-MM-JJ.",
+  'holding.occurrenceNotNumber': "Le rang de l'achat se transmet en nombre.",
 
   // Dated lots (POST /positions/:id/lots, PATCH /positions/:id/lots/:lotId)
   'lot.dateFormat': "La date du lot s'écrit au format AAAA-MM-JJ.",
@@ -673,6 +674,7 @@ const EN: Record<keyof typeof FR, string> = {
   'holding.isinNotText': 'The ISIN travels as text.',
   'holding.worthlessNotBoolean': 'Declaring the line worthless travels as a boolean.',
   'holding.entryDateFormat': 'The day the line entered the portfolio is written YYYY-MM-DD.',
+  'holding.occurrenceNotNumber': 'The rank of the purchase travels as a number.',
 
   'lot.dateFormat': 'The date of the lot is written YYYY-MM-DD.',
 
@@ -1187,6 +1189,10 @@ const PARAMETERIZED = {
     fr: (n: string) => `L'ISIN fait ${frChars(n)} au maximum.`,
     en: (n: string) => `An ISIN is ${enChars(n)} at the longest.`,
   },
+  'holding.occurrenceTooSmall': {
+    fr: (n: string) => `Le rang de l'achat part de ${n}.`,
+    en: (n: string) => `The rank of the purchase starts at ${n}.`,
+  },
 
   // Dated lots.
   'lot.sideUnknown': {
@@ -1528,22 +1534,37 @@ const PARAMETERIZED = {
       `The batch starts on ${from} while the account already holds entries up to ${last}: they may overlap.`,
   },
   /**
-   * Why the key surface turned down a line of a security the account already holds.
+   * Why the key surface turned down a purchase of a security the account already holds,
+   * sent without the day it was bought.
    *
-   * Nothing in the call tells the two cases apart: a client retrying after a dropped
-   * connection and a reader buying the same fund a second time send exactly the same
-   * thing. Merging would hide the first line, and two dated lots of one fund in one
-   * account are an ordinary portfolio, so the refusal names what is there and sends the
-   * decision back to the reader, who has the app's own route for a real second lot. The
-   * caller is a program relaying this to somebody who never saw the account: the lines
-   * are quoted, quantity then entry day, because "already held" alone is not something
-   * they can act on.
+   * With that day the call carries a fingerprint, so the same call arriving twice is
+   * recognised and the purchase is written once. Without it there is only the security,
+   * and a client retrying after a dropped connection sends exactly what a reader buying
+   * the same fund a second time sends. The caller is a program relaying this to somebody
+   * who never saw the account: the lines are quoted, quantity then entry day, because
+   * "already held" alone is not something they can act on, and the remedy is one field
+   * rather than a trip to the application.
    */
   'holding.alreadyOnAccount': {
     fr: (isin: string, lines: string) =>
-      `Ce compte détient déjà ${isin}. Ligne(s) en place, quantité puis jour d'entrée\u202f: ${lines}. Rien n'a été écrit\u202f: un second appel pour le même titre est refusé ici, car rien ne l'y distingue d'un appel refait après une coupure. Corrigez la ligne existante si la quantité a changé, ou saisissez le second lot d'entrée depuis l'application.`,
+      `Ce compte détient déjà ${isin}. Ligne(s) en place, quantité puis jour d'entrée\u202f: ${lines}. Rien n'a été écrit\u202f: sans jour d'entrée, rien ne distingue cet appel d'un appel refait après une coupure. Renvoyez l'achat avec son entryDate\u202f: il sera écrit une fois, quel que soit le nombre d'envois. Pour un second achat identique le même jour, ajoutez occurrence\u202f: 2.`,
     en: (isin: string, lines: string) =>
-      `This account already holds ${isin}. The line(s) in place, quantity then entry day: ${lines}. Nothing was written: a second call for the same security is refused here, since nothing in it tells it from a call made again after a dropped connection. Repair the existing line if the quantity changed, or enter the second lot from the application.`,
+      `This account already holds ${isin}. The line(s) in place, quantity then entry day: ${lines}. Nothing was written: without an entry day, nothing tells this call from a call made again after a dropped connection. Send the purchase again with its entryDate and it is written once, however many times it arrives. For a second identical purchase on the same day, add occurrence: 2.`,
+  },
+  /**
+   * Why a purchase declaring a rank the account cannot place was turned down.
+   *
+   * The rank is what tells a real second purchase of the same thing on the same day from
+   * the same call arriving twice, so it has to name the next one: granted a gap, a client
+   * repeating itself would write one more line on every attempt, which is the accident
+   * this surface exists to stop. Both figures are quoted because the caller cannot see
+   * the account and the difference is the whole of the correction.
+   */
+  'holding.occurrenceAhead': {
+    fr: (rank: string, held: string) =>
+      `Cet appel se déclare comme l'achat numéro ${rank} de ce titre, et le compte en porte ${held} de cette empreinte. Rien n'a été écrit\u202f: un rang au-delà du suivant ne se place pas, et le renvoyer écrirait une ligne de plus à chaque fois. Envoyez le prochain achat sans occurrence, ou lisez d'abord ce que le compte détient.`,
+    en: (rank: string, held: string) =>
+      `This call declares itself purchase number ${rank} of that security, and the account carries ${held} of that fingerprint. Nothing was written: a rank beyond the next one cannot be placed, and sending it again would write one more line every time. Send the next purchase without occurrence, or read what the account holds first.`,
   },
   /**
    * One refused line of an imported batch, named by its rank and by what is wrong with

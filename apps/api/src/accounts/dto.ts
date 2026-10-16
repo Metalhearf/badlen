@@ -402,4 +402,19 @@ export class AddHoldingDto {
   @IsOptional()
   @Matches(ISO_DAY, says('holding.entryDateFormat'))
   entryDate?: string;
+
+  /**
+   * Which purchase this is, among the ones this account already carries with the same
+   * entry day, quantity, cost and fees. 1 by default, and read by the key surface alone.
+   *
+   * The same device as the rank `batchDedupKeys` gives the identical lines of one import:
+   * a fingerprint names a purchase, and the rank is what tells a second real purchase
+   * from the same call arriving twice. A reader splitting an order into two identical
+   * lots on one day declares the second with a 2, and that call stays as replayable as
+   * any other, because the account then already carries 2 of them.
+   */
+  @IsOptional()
+  @IsNumber({}, says('holding.occurrenceNotNumber'))
+  @Min(1, saysLimit('holding.occurrenceTooSmall'))
+  occurrence?: number;
 }

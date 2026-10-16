@@ -11,6 +11,7 @@ import { isRealDay, normalizeBic, normalizeIban, openingDateAllowsFuture } from 
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { readLots } from '../common/lot-quantity';
+import { compositeKey } from '../common/composite-key';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
 import { EthService } from '../integrations/eth.service';
@@ -44,6 +45,22 @@ import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-cur
  */
 function entryDay(value: string | null | undefined): Date | null {
   return value ? startOfUtcDay(new Date(`${value}T00:00:00.000Z`)) : null;
+}
+
+/**
+ * Fingerprint of one entry lot, on the terms the restore fingerprints a trade with: the
+ * figures go through Decimal, so a quantity typed `12.5` and read back from its column as
+ * `12.500000000000000000` is one purchase and not two. The account and the security are
+ * the query's own filter, so they are not in the key.
+ */
+function holdingKey(
+  day: string,
+  ...amounts: (Prisma.Decimal | string | null | undefined)[]
+): string {
+  return compositeKey(
+    day,
+    ...amounts.map((a) => (a == null ? '' : new Decimal(a.toString()).toString())),
+  );
 }
 
 /**
@@ -433,29 +450,53 @@ export class AccountsService {
    * Add an ETF/stock line to an investment account, resolving its price by ISIN.
    *
    * Two lines of one fund on one account are an ordinary portfolio, so the app's own
-   * route creates a second one on demand and `refuseHeld` is how the key door says it
-   * will not. Nothing in a programmatic call tells a second purchase from a call made
-   * again after a dropped connection, and guessing cost a measured portfolio 1 643 EUR
-   * declared shown as 3 604 EUR after four calls. So that door refuses and names the
-   * lines that are there, and the reader decides: repair that line, or enter the lot
-   * from the application.
+   * route creates a second one on demand. Behind an API key nobody is looking at the
+   * account, and the same call arriving twice after a dropped connection used to be
+   * written twice: four of them turned one measured portfolio into more than twice its
+   * declared worth on screen.
+   * `guardReplay` is how that door closes it, and it closes it the way the restore does
+   * for lots and the import does for operations, by counting rather than by refusing.
+   *
+   * A purchase is named by its entry day, its quantity, what it cost and the fees paid on
+   * it, plus `occurrence` for the reader who really did buy the same thing twice on one
+   * day. The account is then brought to as many lines of that fingerprint as the call
+   * claims and no further, so the first call writes the purchase and every repeat of it
+   * writes nothing and answers with the line already there.
+   *
+   * Without `entryDate` there is no fingerprint to count, only the security, and the two
+   * cases are indistinguishable again: that call alone is still refused, naming what the
+   * account holds.
    */
-  async addHolding(userId: string, id: string, dto: AddHoldingDto, refuseHeld = false) {
+  async addHolding(userId: string, id: string, dto: AddHoldingDto, guardReplay = false) {
     await this.ownedAccount(userId, id);
     const asset = await this.resolveEtfAsset(userId, dto.isin).catch((err: unknown) => {
       throw this.asOutage(err);
     });
-    if (refuseHeld) {
+    if (guardReplay) {
+      // Every refusal and every no-op below lands before the TER write and the create,
+      // so a call that writes no line writes nothing at all.
       const held = await this.prisma.holding.findMany({
         where: { accountId: id, assetId: asset.id },
-        select: { quantity: true, entryDate: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
       });
-      if (held.length) {
-        // Before the TER write and the create below, so a refused call leaves nothing.
+      if (held.length && !dto.entryDate) {
         const lines = held
           .map((h) => `${h.quantity} (${ymd(h.entryDate ?? h.createdAt)})`)
           .join(', ');
         throw new ConflictException(msgWith('holding.alreadyOnAccount', [dto.isin, lines]));
+      }
+      const wanted = holdingKey(dto.entryDate ?? '', dto.quantity, dto.costBasis, dto.feesTotal);
+      const same = held.filter(
+        (h) =>
+          holdingKey(h.entryDate ? ymd(h.entryDate) : '', h.quantity, h.costBasis, h.feesTotal) ===
+          wanted,
+      );
+      const rank = dto.occurrence ?? 1;
+      if (same.length >= rank) return same[rank - 1];
+      if (same.length < rank - 1) {
+        throw new ConflictException(
+          msgWith('holding.occurrenceAhead', [String(rank), String(same.length)]),
+        );
       }
     }
     // TER is a property of the fund. Use the user value when given, otherwise try

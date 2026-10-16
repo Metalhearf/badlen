@@ -253,25 +253,96 @@ describe('What the column really receives', () => {
 });
 
 /**
- * A second line of a security the account already holds, which the two doors answer
+ * Buying again a security the account already holds, which the two doors answer
  * differently on purpose.
  *
- * In the application somebody is looking at what they hold, and a second dated entry lot
- * of one fund is an ordinary portfolio, so it is written. Behind an API key nobody is
- * looking: a client that repeats itself after a dropped connection sends exactly what a
- * reader buying twice sends, and four such calls on one measured account turned 1 643 EUR
- * declared into 3 604 EUR displayed. So that door refuses, and says what is already there
- * rather than merging, which would hide the first line.
+ * In the application somebody is looking at what they hold, so a second dated entry lot
+ * of one fund is written without a question. Behind an API key nobody is looking: a
+ * client that repeats itself after a dropped connection sends exactly what a reader
+ * buying twice sends, and four such calls on one measured account turned a declared
+ * amount into more than twice itself on screen. So that door counts instead of trusting,
+ * the way the restore counts lots and the import counts operations: a purchase is named
+ * by its entry day, quantity, cost and fees, and the account is brought to as many lines
+ * of that fingerprint as the call claims.
  */
 describe('A security the account already holds', () => {
   const line = { isin: 'ZZTESTETF018', quantity: '12.5', entryDate: '2026-01-02' };
+  const later = { isin: 'ZZTESTETF018', quantity: '4', entryDate: '2026-03-09' };
 
-  it('is refused on the key surface, named by its quantity and its entry day', async () => {
+  it('writes a further purchase on the key surface', async () => {
     const db = world();
     const { body } = await through(AddHoldingDto, line);
     await service(db).addHolding(me, 'acc-pea', body, true);
 
+    const { body: second } = await through(AddHoldingDto, later);
+    await service(db).addHolding(me, 'acc-pea', second, true);
+    expect(db.rows('holding')).toHaveLength(2);
+  });
+
+  it('writes the same call once, however many times it arrives', async () => {
+    const db = world();
+    const { body } = await through(AddHoldingDto, line);
+    const first = await service(db).addHolding(me, 'acc-pea', body, true);
+    const again = await service(db).addHolding(me, 'acc-pea', body, true);
+    const thrice = await service(db).addHolding(me, 'acc-pea', body, true);
+
+    expect(db.rows('holding')).toHaveLength(1);
+    // The repeat answers with the line that is there rather than with a new id, so a
+    // caller that keeps the answer keeps pointing at the purchase it made.
+    expect(again.id).toBe(first.id);
+    expect(thrice.id).toBe(first.id);
+  });
+
+  it('counts the quantity as it was typed and as the column reads it back', async () => {
+    const db = world();
+    const { body } = await through(AddHoldingDto, { ...line, quantity: '12.5' });
+    await service(db).addHolding(me, 'acc-pea', body, true);
+    // What a column of eighteen decimals hands back for the same purchase. Through
+    // Decimal the two are one fingerprint; compared as text they would be two.
+    db.rows('holding')[0].quantity = '12.500000000000000000';
+
+    await service(db).addHolding(me, 'acc-pea', body, true);
+    expect(db.rows('holding')).toHaveLength(1);
+  });
+
+  it('writes a second identical purchase only when the call declares its rank', async () => {
+    const db = world();
+    const { body } = await through(AddHoldingDto, line);
+    await service(db).addHolding(me, 'acc-pea', body, true);
+
+    const { body: declared } = await through(AddHoldingDto, { ...line, occurrence: 2 });
+    await service(db).addHolding(me, 'acc-pea', declared, true);
+    expect(db.rows('holding')).toHaveLength(2);
+
+    // And that call is itself replayable: the account already carries 2 of them.
+    await service(db).addHolding(me, 'acc-pea', declared, true);
+    expect(db.rows('holding')).toHaveLength(2);
+  });
+
+  it('refuses a rank beyond the next one rather than writing one line per attempt', async () => {
+    const db = world();
+    const { body } = await through(AddHoldingDto, { ...line, occurrence: 3 });
     const refused = service(db).addHolding(me, 'acc-pea', body, true);
+    await expect(refused).rejects.toBeInstanceOf(ConflictException);
+    await expect(refused).rejects.toThrow(/3/);
+    expect(db.rows('holding')).toHaveLength(0);
+  });
+
+  it('refuses a rank below 1 at the door', async () => {
+    expect(await accepted(AddHoldingDto, { ...line, occurrence: 0 })).toEqual(['occurrence']);
+    expect(await accepted(AddHoldingDto, { ...line, occurrence: '2' })).toEqual(['occurrence']);
+  });
+
+  it('still refuses a purchase with no entry day, named by what is there', async () => {
+    const db = world();
+    const { body } = await through(AddHoldingDto, line);
+    await service(db).addHolding(me, 'acc-pea', body, true);
+
+    const { body: dateless } = await through(AddHoldingDto, {
+      isin: 'ZZTESTETF018',
+      quantity: '12.5',
+    });
+    const refused = service(db).addHolding(me, 'acc-pea', dateless, true);
     await expect(refused).rejects.toBeInstanceOf(ConflictException);
     // What the caller has to be able to relay to somebody who never saw the account.
     // Asserted on the figures rather than on the sentence, which is written in the

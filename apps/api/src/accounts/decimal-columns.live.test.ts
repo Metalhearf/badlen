@@ -12,8 +12,10 @@ import { PositionsService } from '../positions/positions.service';
  * the conversion of a number, and the string handed to the Prisma client as it is. The
  * other half is written in the column type and no double can settle it: whether an
  * eighteen-decimal string arrives whole, whether it comes back whole, what one decimal too
- * many becomes, and what happens when an amount is wider than its column. Four decisions
- * rest on those four answers, so all four are measured here rather than assumed.
+ * many becomes, what happens when an amount is wider than its column, and which spelling
+ * the column hands a figure back in, since the key surface recognises a purchase by its
+ * figures. Five decisions rest on those answers, so all five are measured here rather than
+ * assumed.
  *
  * Skipped while `LIVE_DB_URL` is unset. From the repository root, with a free port and a
  * container of your own so the running instance is never touched:
@@ -109,6 +111,38 @@ describe.skipIf(!LIVE_DB_URL)('Ce que la colonne garde vraiment', () => {
       date: '2026-03-02',
     });
     expect(await stored('ManualBalance', 'balance', row.id)).toBe('33.33');
+  });
+
+  it('recognises a purchase the column hands back in another spelling', async () => {
+    const pea = await prisma.account.create({
+      data: { userId, name: 'Titres', type: 'pea', currency: 'EUR' },
+    });
+    await prisma.asset.create({
+      data: { userId, kind: 'etf', isin: 'ZZTESTETF018', name: 'Indice ZZ', currency: 'EUR' },
+    });
+    const call = {
+      isin: 'ZZTESTETF018',
+      quantity: '12.5',
+      costBasis: '1000.00',
+      entryDate: '2026-02-03',
+    };
+    const held = () => prisma.holding.count({ where: { accountId: pea.id } });
+
+    const first = await accounts.addHolding(userId, pea.id, call, true);
+    // Decimal(38,18) hands the quantity back padded, which is the spelling a fake never
+    // produces and the one a fingerprint compared as text would read as a second
+    // purchase. Through Decimal the two are one.
+    expect(await stored('Holding', 'quantity', first.id)).toBe('12.500000000000000000');
+
+    const again = await accounts.addHolding(userId, pea.id, call, true);
+    expect(again.id).toBe(first.id);
+    expect(await held()).toBe(1);
+
+    // And the reader who really did buy the same thing twice that day says so, on a call
+    // as replayable as the first.
+    await accounts.addHolding(userId, pea.id, { ...call, occurrence: 2 }, true);
+    await accounts.addHolding(userId, pea.id, { ...call, occurrence: 2 }, true);
+    expect(await held()).toBe(2);
   });
 
   it('rejects an amount wider than its column, which the shape check catches first', async () => {

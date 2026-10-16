@@ -290,14 +290,16 @@ server.registerTool(
   'add_holding',
   {
     description:
-      'Add an ETF/fund line to an account by ISIN (price resolved automatically). Optional' +
-      ' cost basis and fees.' +
-      ' ONE LINE PER SECURITY PER ACCOUNT: called again for an ISIN this account already' +
-      ' holds, it REFUSES and writes nothing, naming the lines in place with their' +
-      ' quantity and entry day. Nothing in the call can tell a second purchase from a call' +
-      ' made again after a dropped connection, and the portfolio would count both. Relay' +
-      ' the refusal rather than retrying: a wrong quantity is repaired on the line already' +
-      ' there, and a real second entry lot is entered in the application.' +
+      'Add a purchase of an ETF/fund to an account by ISIN (price resolved automatically).' +
+      ' Optional cost basis and fees. Buying more of a security the account already holds' +
+      ' is written as a further line, which is what a portfolio that lives does.' +
+      ' SEND entryDate: a purchase is named by its entry day, quantity, cost and fees, and' +
+      ' that is what makes this call safe to retry, since the same one arriving twice' +
+      ' writes the line once and answers with the line already there. Without entryDate,' +
+      ' on a security the account already holds, it REFUSES and writes nothing, naming the' +
+      ' lines in place: nothing then tells a second purchase from a call made again after' +
+      ' a dropped connection. For a real second identical purchase on one day, send' +
+      ' occurrence: 2 (then 3, and so on), never the same call again.' +
       " It also writes the fund's ongoing charge (TER) onto the security itself, which every" +
       ' line of that fund then reads, in this account and in any other.',
     inputSchema: z.strictObject({
@@ -306,6 +308,16 @@ server.registerTool(
       quantity: z.string().describe(`Units held, up to 18 decimals. ${DECIMAL}`),
       costBasis: z.string().optional().describe(`Total amount invested. ${DECIMAL}`),
       feesTotal: z.string().optional().describe(`Total fees paid on the line. ${DECIMAL}`),
+      entryDate: z
+        .string()
+        .optional()
+        .describe('Day the purchase entered the portfolio, YYYY-MM-DD. Send it.'),
+      occurrence: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe('Rank among identical purchases of that day. 1 by default.'),
     }),
   },
   async ({ accountId, ...body }) =>

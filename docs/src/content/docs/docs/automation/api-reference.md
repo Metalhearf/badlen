@@ -315,6 +315,8 @@ Response:
 
 ### POST /api/v1/accounts/:id/holdings
 
+A purchase of a security this account already holds is written as a further line; a purchase is named by its `entryDate`, `quantity`, `costBasis` and `feesTotal`, so a call carrying an entry day is written once however many times it arrives and answers with the line already there; without one, on a security already held, it is refused instead and names the lines in place; and a second identical purchase on one day is declared by setting `occurrence` to 2, which is as replayable as the first call.
+
 Scope: `accounts:write`
 
 Path parameters: `id`
@@ -329,17 +331,19 @@ Body (`AddHoldingDto`):
   feesTotal?: string
   ter?: string
   entryDate?: string
+  occurrence?: number
 }
 ```
 
-| Field       | Checked with                               |
-| ----------- | ------------------------------------------ |
-| `isin`      | IsString, MinLength(12), MaxLength(12)     |
-| `quantity`  | DecimalString(QUANTITY)                    |
-| `costBasis` | IsOptional, DecimalString(POSITIVE_AMOUNT) |
-| `feesTotal` | IsOptional, DecimalString(POSITIVE_AMOUNT) |
-| `ter`       | IsOptional, DecimalString(PERCENT)         |
-| `entryDate` | IsOptional, Matches(ISO_DAY)               |
+| Field        | Checked with                               |
+| ------------ | ------------------------------------------ |
+| `isin`       | IsString, MinLength(12), MaxLength(12)     |
+| `quantity`   | DecimalString(QUANTITY)                    |
+| `costBasis`  | IsOptional, DecimalString(POSITIVE_AMOUNT) |
+| `feesTotal`  | IsOptional, DecimalString(POSITIVE_AMOUNT) |
+| `ter`        | IsOptional, DecimalString(PERCENT)         |
+| `entryDate`  | IsOptional, Matches(ISO_DAY)               |
+| `occurrence` | IsOptional, IsNumber, Min(1)               |
 
 Response:
 
@@ -350,11 +354,11 @@ Response:
   createdAt: string (ISO 8601)
   updatedAt: string (ISO 8601)
   accountId: string
+  assetId: string
   quantity: string (decimal)
   feesTotal: string (decimal) | null
   worthlessAt: string (ISO 8601) | null
   entryDate: string (ISO 8601) | null
-  assetId: string
 }
 ```
 
