@@ -31,7 +31,7 @@ apps/api         l'API NestJS, avec le schéma Prisma et ses migrations
 apps/web         l'application web React
 packages/shared  les types du domaine, le schéma d'import canonique, la monnaie en Decimal,
                  les fonctions de valorisation et de performance
-packages/mcp     le serveur MCP qu'un client Claude pilote
+packages/mcp     le serveur MCP qu'un client MCP pilote
 docs             ce site de documentation
 ```
 
@@ -491,9 +491,9 @@ fonction sur le même envoi, si bien qu'un appelant qui relit un envoi avant de 
 exactement ce qui sera écrit. Les appelants ne peuvent pas fournir une empreinte à eux.
 
 Rien ici n'analyse un CSV ni n'extrait quoi que ce soit d'un relevé : la lecture est le travail du
-client MCP. Votre client Claude analyse les relevés sur votre propre abonnement et appelle les deux
-routes ci-dessus, aucune clé pour cela n'est donc configurée dans Badlen, et `ImportService` ne
-reçoit rien d'autre que Prisma.
+client MCP. Votre client MCP analyse les relevés avec le modèle que vous payez ou faites déjà
+tourner et appelle les deux routes ci-dessus, aucune clé pour cela n'est donc configurée dans
+Badlen, et `ImportService` ne reçoit rien d'autre que Prisma.
 
 ### L'API /v1
 

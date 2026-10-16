@@ -11,8 +11,8 @@ no OFX or QIF reader, no bank connection, and no screen that takes a statement f
 web app's only operation form writes a single line at a time.
 
 In practice the route is driven by the [MCP server](/docs/automation/mcp-server/), where your
-own Claude does the reading and the extracting. Driving it from a script of your own is the
-same route and the same key.
+own MCP client does the reading and the extracting. Driving it from a script of your own is
+the same route and the same key.
 
 :::note
 **Settings → Data** also says _Import_, and it is a different thing: that one restores a

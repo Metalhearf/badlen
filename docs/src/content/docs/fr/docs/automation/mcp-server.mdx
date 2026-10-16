@@ -1,6 +1,6 @@
 ---
 title: Serveur MCP
-description: Déclarer le serveur MCP de Badlen auprès de Claude Code ou Claude Desktop pour que votre propre Claude lise vos relevés et y pousse les opérations.
+description: Déclarer le serveur MCP de Badlen auprès de votre propre client MCP pour qu'il lise vos relevés et y pousse les opérations.
 sidebar:
   order: 2
 ---
@@ -11,33 +11,40 @@ Badlen livre un serveur MCP qui expose huit outils par-dessus la surface `/api/v
 qu'un relevé entier entre dans le produit d'un seul coup.
 
 ```
-Vos relevés ──▶ Claude Code / Desktop ──▶ outils MCP ──▶ Badlen /api/v1
-                 lit et extrait           import_transactions    dédoublonne, écrit
-                 (votre abonnement)
+Vos relevés ──▶ votre client MCP ──▶ outils MCP ──▶ Badlen /api/v1
+                lit et extrait       import_transactions    dédoublonne, écrit
 ```
 
-Votre client Claude lit les fichiers, sur votre machine, sur votre abonnement. Le serveur est un
-pont stdio et ne porte aucun modèle : Badlen n'appelle donc jamais l'API d'Anthropic, aucune clé de
-modèle n'est jamais stockée sur le serveur, et rien d'un relevé n'atteint Badlen hormis des
-opérations déjà extraites.
+Votre client lit les fichiers, sur votre machine, avec le modèle que vous payez ou faites déjà
+tourner. Le serveur est un pont stdio et ne porte aucun modèle : Badlen n'appelle donc jamais de
+fournisseur de modèle, aucune clé de modèle n'est jamais stockée sur le serveur, et rien d'un relevé
+n'atteint Badlen hormis des opérations déjà extraites.
+
+Il n'y a rien à démarrer ici, et rien à exposer. Le serveur est un script Node que votre client
+lance quand il en a besoin et à qui il parle par l'entrée et la sortie standard : il n'a donc pas
+de port à lui, pas d'adresse où il écoute, et pas d'interrupteur dans Badlen, puisque fermer le
+client le ferme. Toute sa configuration tient en deux variables d'environnement que le client lui
+passe, `BADLEN_URL` et `BADLEN_API_KEY`, posées là où ce client déclare le serveur.
 
 <Aside type="note">
-  Sans client Claude, cette page ne vous apporte rien : les opérations se saisissent alors une à une
+  Sans client MCP, cette page ne vous apporte rien : les opérations se saisissent alors une à une
   depuis le journal d'un compte.
 </Aside>
 
 ## L'installer
 
 <Steps>
-  1. Ayez une instance Badlen en marche, et sachez à quelle adresse vous la joignez. Une instance
-     installée depuis [Docker Compose](/fr/docs/install/docker-compose/) répond sur
-     `http://localhost:8080` : ce numéro est le `WEB_PORT` de votre `.env`, et le changer là change
-     cette adresse. Derrière un proxy inverse, indiquez l'adresse que sert le proxy. Les exemples
-     ci-dessous portent la valeur par défaut, qui est aussi celle que le serveur prend quand
-     `BADLEN_URL` n'est pas renseignée.
+  1. Ayez une instance Badlen en marche, et sachez à quelle adresse vous la joignez, protocole
+     compris. Cette adresse est celle de votre instance à vous, et c'est elle que prend
+     `BADLEN_URL`. Une pile montée depuis [Docker Compose](/fr/docs/install/docker-compose/) et
+     laissée sur ses valeurs par défaut répond sur `http://localhost:8080`, qui est aussi ce que le
+     serveur prend quand `BADLEN_URL` n'est pas renseignée. Déplacez `WEB_PORT`, mettez la pile
+     derrière un proxy inverse ou servez-la sous un domaine à vous, et ce défaut n'est plus votre
+     adresse : indiquez celle que vous tapez dans le navigateur. Les exemples ci-dessous l'écrivent
+     `https://badlen.example.com`.
 
   2. Ayez Node et pnpm sur la machine où tourne le client. Le serveur est un script Node que votre
-     client Claude démarre directement, hors de Docker, si bien qu'une machine qui n'a suivi que
+     client démarre directement, hors de Docker, si bien qu'une machine qui n'a suivi que
      [Installation](/fr/docs/install/requirements/) est à court des deux : `node` 22.12 ou plus récent et
      `pnpm` 12, les versions que le dépôt épingle dans son `package.json` racine.
 
@@ -47,14 +54,16 @@ opérations déjà extraites.
      `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` et
      `transactions:write`.
 
-  5. Déclarez le serveur auprès de votre client. Le chemin vers `server.mjs` doit être absolu : le
-     client ne le démarre pas depuis l'intérieur du dépôt.
+  5. Déclarez le serveur auprès de votre client. N'importe quel client MCP prend les trois mêmes
+     choses, avec sa propre syntaxe : la commande `node`, le chemin absolu vers `server.mjs` et les
+     deux variables. Ce chemin doit être absolu, car le client ne démarre pas le serveur depuis
+     l'intérieur du dépôt. Deux clients en exemple :
 
      <Tabs>
        <TabItem label="Claude Code">
          ```bash
          claude mcp add badlen \
-           -e BADLEN_URL=http://localhost:8080 \
+           -e BADLEN_URL=https://badlen.example.com \
            -e BADLEN_API_KEY=sk_your_key \
            -- node /absolute/path/to/packages/mcp/src/server.mjs
          ```
@@ -68,7 +77,7 @@ opérations déjà extraites.
                "command": "node",
                "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
                "env": {
-                 "BADLEN_URL": "http://localhost:8080",
+                 "BADLEN_URL": "https://badlen.example.com",
                  "BADLEN_API_KEY": "sk_your_key"
                }
              }
@@ -77,26 +86,31 @@ opérations déjà extraites.
          ```
        </TabItem>
      </Tabs>
+
+     Un client qui pilote un modèle que vous faites tourner vous-même, par Ollama par exemple,
+     atteint ces outils de la même façon et prend les deux mêmes variables. Amener un tel client à
+     bien lire un relevé est un usage avancé, qui a sa propre documentation : cette page ne la
+     donne pas.
 </Steps>
 
 <Aside type="caution" title="Une clé à une case près ne se plaint pas tout de suite">
   Une clé à qui il manque un droit est acceptée à la création. L'échec arrive plus tard, sous la forme
-  d'un `403`, la première fois que Claude appelle le seul outil qui en avait besoin, pendant que tous
-  les autres continuent de fonctionner. Cochez les cinq.
+  d'un `403`, la première fois que votre client appelle le seul outil qui en avait besoin, pendant
+  que tous les autres continuent de fonctionner. Cochez les cinq.
 </Aside>
 
 ## Les huit outils
 
-| Outil                    | Ce qu'il fait                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------ |
-| `list_accounts`          | Les comptes, avec id, nom, type et valeur, pour que Claude sache où importer   |
-| `get_net_worth`          | Le patrimoine net et l'allocation par classe d'actifs                          |
-| `get_positions`          | Les lignes par titre, avec les plus-values latentes et réalisées               |
-| `create_account`         | Créer un compte où importer                                                    |
-| `set_balance`            | Poser le solde d'un compte manuel sur un jour donné                            |
-| `add_holding`            | Ajouter une ligne de fonds ou d'ETF par son ISIN, cours résolu automatiquement |
-| `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire                      |
-| `import_transactions`    | Écrire l'envoi, dédoublonné                                                    |
+| Outil                    | Ce qu'il fait                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `list_accounts`          | Les comptes, avec id, nom, type et valeur, pour que le client sache où importer |
+| `get_net_worth`          | Le patrimoine net et l'allocation par classe d'actifs                           |
+| `get_positions`          | Les lignes par titre, avec les plus-values latentes et réalisées                |
+| `create_account`         | Créer un compte où importer                                                     |
+| `set_balance`            | Poser le solde d'un compte manuel sur un jour donné                             |
+| `add_holding`            | Ajouter une ligne de fonds ou d'ETF par son ISIN, cours résolu automatiquement  |
+| `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire                       |
+| `import_transactions`    | Écrire l'envoi, dédoublonné                                                     |
 
 Aucun d'eux ne supprime quoi que ce soit. Ce que fait un second appel identique vaut
 d'être su avant de laisser un client réessayer :

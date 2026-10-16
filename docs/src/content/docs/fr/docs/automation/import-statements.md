@@ -11,8 +11,8 @@ lecteur OFX ou QIF, pas de connexion bancaire, et aucun écran qui prenne un fic
 seul formulaire d'opération de l'application web écrit une ligne à la fois.
 
 En pratique, la route est pilotée par le [serveur MCP](/fr/docs/automation/mcp-server/), où votre propre
-Claude fait la lecture et l'extraction. La piloter depuis un script à vous, c'est la même route et
-la même clé.
+client MCP fait la lecture et l'extraction. La piloter depuis un script à vous, c'est la même route
+et la même clé.
 
 :::note
 **Réglages → Données** dit aussi _Importer_, et c'est autre chose : celui-là restaure un export JSON

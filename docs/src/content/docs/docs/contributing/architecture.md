@@ -30,7 +30,7 @@ apps/api         NestJS API, with the Prisma schema and its migrations
 apps/web         React web app
 packages/shared  domain types, the canonical import schema, Decimal money,
                  valuation and performance helpers
-packages/mcp     the MCP server a Claude client drives
+packages/mcp     the MCP server an MCP client drives
 docs             this documentation site
 ```
 
@@ -455,8 +455,9 @@ caller that reviews a batch before writing it reads back exactly what will be wr
 not get to supply a fingerprint of their own.
 
 Nothing here parses a CSV or extracts anything from a statement: the reading is the MCP client's
-job. Your Claude client parses the statements on your own subscription and calls the two routes
-above, so no key for it is configured in Badlen, and `ImportService` injects nothing but Prisma.
+job. Your MCP client parses the statements under whatever model you already pay for or run, and
+calls the two routes above, so no key for it is configured in Badlen, and `ImportService` injects
+nothing but Prisma.
 
 ### The /v1 API
 
