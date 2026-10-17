@@ -127,9 +127,9 @@ async function assertPreferences(page, storage) {
 
 /** Themes, in the order the settings picker lists them. */
 const SKINS = [
+  ['tokyo-night', 'Tokyo Night'],
   ['badlen', 'Badlen'],
   ['minimal', 'Minimal'],
-  ['tokyo-night', 'Tokyo Night'],
   ['catppuccin-mocha', 'Catppuccin'],
   ['dracula', 'Dracula'],
   ['nord', 'Nord'],

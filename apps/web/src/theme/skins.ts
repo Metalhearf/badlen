@@ -13,6 +13,11 @@ export interface Skin {
 
 export const SKINS = [
   {
+    id: 'tokyo-night',
+    label: 'Tokyo Night',
+    modes: ['light', 'dark'],
+  },
+  {
     // Renamed to Origins when Tokyo Night became the default; the id stays `badlen`
     // because it is already in stored preferences, in index.css and in the tests.
     id: 'badlen',
@@ -22,11 +27,6 @@ export const SKINS = [
   {
     id: 'minimal',
     label: 'Minimal',
-    modes: ['light', 'dark'],
-  },
-  {
-    id: 'tokyo-night',
-    label: 'Tokyo Night',
     modes: ['light', 'dark'],
   },
   {
@@ -77,4 +77,6 @@ export const SKINS = [
 ] as const satisfies readonly Skin[];
 
 export type SkinId = (typeof SKINS)[number]['id'];
-export const DEFAULT_SKIN: SkinId = 'tokyo-night';
+// First in the list is the default: one declaration, so the order a reader sees and
+// the palette they get cannot drift apart.
+export const DEFAULT_SKIN: SkinId = SKINS[0].id;

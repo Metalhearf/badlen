@@ -133,9 +133,9 @@ const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
  * this copy has missed, so the copy going stale costs a printed line and not a blind spot.
  */
 const SKINS = [
+  'tokyo-night',
   'badlen',
   'minimal',
-  'tokyo-night',
   'catppuccin-mocha',
   'dracula',
   'nord',
