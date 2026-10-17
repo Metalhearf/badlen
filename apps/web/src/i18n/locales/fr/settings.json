@@ -186,7 +186,7 @@
   "danger.recapCourse_other": "Cours : {{count}} sections lues sur {{total}}",
   "danger.list.achievements.title": "Réinitialiser les succès",
   "danger.list.achievements.action": "Réinitialiser les succès",
-  "danger.list.achievements.loses": "Ce que vous avez fait dans Badlen (thème, pages, cours, export) redevient à faire.",
+  "danger.list.achievements.loses": "Les succès déjà obtenus dans Badlen (thème, pages, cours, export) seront de nouveau à gagner.",
   "danger.list.achievements.keeps": "les succès calculés depuis vos données, qui se recochent aussitôt.",
   "danger.list.achievements.note": "Voici où vous en êtes. La réinitialisation prend effet tout de suite.",
   "danger.list.achievements.confirmAction": "Réinitialiser maintenant",
