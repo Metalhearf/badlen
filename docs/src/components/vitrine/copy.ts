@@ -216,7 +216,7 @@ const en: Copy = {
     title: 'Badlen keeps your whole estate on your own machine',
     description:
       'A self-hosted personal wealth manager. Accounts, investments, property and loans, ' +
-      'with their history and their performance.',
+      'with their history and their performance, a budget and projections.',
   },
   other: { lang: 'fr', href: '/fr/', code: 'FR', label: 'Français' },
   bar: {
@@ -473,7 +473,7 @@ const fr: Copy = {
     title: 'Badlen garde tout votre patrimoine sur votre machine',
     description:
       'Un gestionnaire de patrimoine personnel auto-hébergé. Comptes, placements, ' +
-      'immobilier et emprunts, avec leur historique et leur performance.',
+      'immobilier et emprunts, avec historique, performance, budget et projections.',
   },
   other: { lang: 'en', href: '/', code: 'EN', label: 'English' },
   bar: {
