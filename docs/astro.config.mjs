@@ -7,6 +7,7 @@ import sitemap from '@astrojs/sitemap';
 import { umamiAttrs } from './src/umami';
 import { errorPages } from './src/errorPages';
 import { llmsTxt } from './src/llmsTxt';
+import { sitemapRoot } from './src/sitemapRoot';
 import { shareCards } from './src/share';
 
 import tailwindcss from '@tailwindcss/vite';
@@ -496,6 +497,9 @@ export default defineConfig({
     // integrations, which Starlight splices in immediately after itself, so the search
     // index and the sitemap are both finished before a file moves.
     errorPages(),
+    // After the sitemap, which is what it is copied from: `src/sitemapRoot.ts` says why
+    // the index cannot simply be named `sitemap.xml` in the first place.
+    sitemapRoot(),
     // After the sitemap, which is what it is written from: `src/llmsTxt.ts` says why that
     // one file and not a list of its own.
     llmsTxt(),
