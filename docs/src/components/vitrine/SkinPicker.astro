@@ -16,8 +16,12 @@
  * screen reader and the phone's own wheel are the browser's, and this page writes a change
  * handler and nothing else. No library, which is also the brief.
  *
- * The palette's name is in the option a reader opens, not beside the glyph: written out,
- * `Catppuccin` is 90 pixels on a bar measured at 278 of the 288 a 320-wide phone leaves.
+ * The palette's name stands beside the glyph wherever the bar has room for it, and the
+ * glyph stands alone where it has not. Measured with a coarse pointer: the longest name,
+ * `High Contrast`, is 82 pixels, and at 320 the bar already fills 283 of the 288 between
+ * its gutters. So the name goes out at the width `TopBar.astro` folds its own furniture
+ * at, where there are 130 pixels to spare. The caret beside the name is drawn here: an
+ * invisible `<select>` draws none of its own, so nothing said the glyph opened a list.
  *
  * ## What it writes
  *
@@ -26,21 +30,37 @@
  * paint, so a reader who crosses to another page of this site stays in the palette they
  * picked. The documentation does not read it: see the note in `skins.ts` and the report.
  */
-import { SKINS } from './skins';
+import { SITE_SKIN, SKINS } from './skins';
 import palette from '../../assets/icons/palette.svg?raw';
 
 interface Props {
   /** The page's own classes for the control, shared with the two switches beside it. */
   class?: string;
-  /** What it is called. It carries a glyph and no word. */
+  /** What it is called. The word beside the glyph is a palette's name, not the control's. */
   label: string;
 }
 
 const { class: className, label } = Astro.props;
+
+// What `Boot.astro` has put on the document unless the reader stored another; the script
+// below corrects it from the control itself before a reader can read it.
+const opened = SKINS.find((skin) => skin.id === SITE_SKIN) ?? SKINS[0];
 ---
 
 <span class:list={['skin', className]}>
   <span class="skin__ico" aria-hidden="true" set:html={palette} />
+  {/* The word and the caret say the same thing the `select` says to a screen reader, so
+      they are hidden from it rather than read out a second time. */}
+  <span class="skin__name" data-skin-name aria-hidden="true">{opened.label}</span>
+  <svg class="skin__caret" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d="m6 9 6 6 6-6"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"></path>
+  </svg>
   <select class="skin__pick" data-skin-pick aria-label={label}>
     {SKINS.map((skin) => <option value={skin.id}>{skin.label}</option>)}
   </select>
@@ -51,12 +71,20 @@ const { class: className, label } = Astro.props;
     const pick = document.querySelector('[data-skin-pick]');
     if (!pick) return;
 
+    const name = document.querySelector('[data-skin-name]');
+    const wear = () => {
+      const chosen = pick.selectedOptions[0];
+      if (name && chosen) name.textContent = chosen.text;
+    };
+
     // `Boot.astro` has already put the stored palette on the document; the control opens
     // showing it rather than showing its own first option.
     pick.value = document.documentElement.dataset.skin ?? pick.value;
+    wear();
 
     pick.addEventListener('change', () => {
       document.documentElement.dataset.skin = pick.value;
+      wear();
       try {
         localStorage.setItem('badlen-vitrine-skin', pick.value);
       } catch {
@@ -67,8 +95,37 @@ const { class: className, label } = Astro.props;
 </script>
 
 <style>
+  /* The page lays it out as a disc beside two others; what it adds here is a second and a
+     third thing to stand in that box, side by side. */
   .skin {
     position: relative;
+    grid-auto-flow: column;
+    gap: 0.35rem;
+  }
+
+  /* Set like `Docs` on the same bar and not like the two-letter code beside it: this is a
+     name, and `.bar__ctl` dresses the whole control as that code. */
+  .skin__name {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: normal;
+  }
+
+  .skin__caret {
+    display: block;
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  /* The step `TopBar.astro` folds its own furniture at. Below it the control is the disc it
+     has always been, and the name is in the list a reader opens. */
+  @media (width < 34rem) {
+    .skin__name,
+    .skin__caret {
+      display: none;
+    }
   }
 
   .skin__ico :global(svg) {

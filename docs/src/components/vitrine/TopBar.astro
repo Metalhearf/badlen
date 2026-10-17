@@ -159,11 +159,11 @@ const b = c.bar;
       <ThemeToggle class="bar__ctl" label={b.theme} />
       {/*
         Last, after the colour mode, because that is the order of the two questions: a
-        reader turns the page to daylight first and picks a palette second. It is the same
-        disc as its two neighbours and `SkinPicker.astro` says why the menu under it is a
-        plain `<select>`.
+        reader turns the page to daylight first and picks a palette second. It is the disc
+        its two neighbours are, with the palette's name in it wherever the bar has room,
+        and `SkinPicker.astro` says why the menu under it is a plain `<select>`.
       */}
-      <SkinPicker class="bar__ctl" label={b.skin} />
+      <SkinPicker class="bar__ctl bar__ctl--word" label={b.skin} />
     </div>
   </div>
 </header>
@@ -454,6 +454,20 @@ const b = c.bar;
     }
   }
 
+  /* The one control that carries a word: the disc's height, ink and hover, and a pill's
+     width. After the floor above so that floor is still the floor under a finger. */
+  .bar__ctl--word {
+    width: auto;
+    min-width: 1.9rem;
+    padding-inline: 0.5rem;
+  }
+
+  @media (pointer: coarse) {
+    .bar__ctl--word {
+      min-width: 2.75rem;
+    }
+  }
+
   /*
      The phone, where the nine pages measured all fold their links behind a tap and this one
      does not: two links do not need a menu, they need less furniture around them. So the
@@ -483,6 +497,12 @@ const b = c.bar;
 
     .bar__rule {
       display: none;
+    }
+
+    /* `SkinPicker.astro` takes its word out at this same step; without the word there is
+       nothing to pad, and the control is a disc beside two discs again. */
+    .bar__ctl--word {
+      padding-inline: 0;
     }
   }
 
