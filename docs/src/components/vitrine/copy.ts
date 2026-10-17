@@ -353,20 +353,22 @@ const en: Copy = {
         head: 'Ask, instead of typing',
         body: [
           [
-            'Badlen ships an MCP server for Claude Code and Claude Desktop. Point your own ' +
-              'Claude at the statement your bank gave you and ask for it to go in: it reads the ' +
-              'file where it already sits, pulls the operations out, shows you what is new ' +
-              'against what the account already holds, then writes the batch. A statement sent ' +
-              'twice lands once.',
+            'Badlen ships an MCP server, and any MCP client registers it: Claude Code and ' +
+              'Claude Desktop are two. Point your client at the statement your bank gave you ' +
+              'and ask for it to go in: it reads the file where it already sits, pulls the ' +
+              'operations out, shows you what is new against what the account already holds, ' +
+              'then writes the batch. A statement sent twice lands once.',
           ],
           [
             'Badlen calls no model and stores no model key. The reading happens on your machine, ' +
-              'on your own subscription, and nothing of the file reaches the database except the ' +
-              'operations.',
+              'under the model you already pay for or run, and nothing of the file reaches the ' +
+              'database except the operations. A client driving a model you run yourself, ' +
+              'through Ollama for instance, reaches the same tools, though teaching it to read ' +
+              'a statement well is advanced work.',
           ],
           [
             'It is the one way here that asks for more than the ordinary install: the server ' +
-              'is a Node script your client starts outside Docker, so the machine your Claude ' +
+              'is a Node script your client starts outside Docker, so the machine that client ' +
               'runs on wants Node, pnpm and a clone of the repository.',
           ],
         ],
@@ -612,21 +614,25 @@ const fr: Copy = {
         head: 'Demander, plutôt que saisir',
         body: [
           [
-            'Badlen fournit un serveur MCP pour Claude Code et Claude Desktop. Pointez votre ' +
-              'propre Claude sur le relevé que votre banque vous a donné et demandez-lui de le ' +
-              'faire entrer : il lit le fichier là où il se trouve déjà, en extrait les ' +
-              'opérations, vous montre ce qui est nouveau par rapport à ce que le compte ' +
-              'contient déjà, puis écrit l’envoi. Un relevé envoyé deux fois n’entre qu’une.',
+            'Badlen fournit un serveur MCP, et n’importe quel client MCP le déclare : Claude ' +
+              'Code et Claude Desktop en sont deux. Pointez votre client sur le relevé que ' +
+              'votre banque vous a donné et demandez-lui de le faire entrer : il lit le ' +
+              'fichier là où il se trouve déjà, en extrait les opérations, vous montre ce qui ' +
+              'est nouveau par rapport à ce que le compte contient déjà, puis écrit l’envoi. ' +
+              'Un relevé envoyé deux fois n’entre qu’une.',
           ],
           [
             'Badlen n’appelle aucun modèle et ne stocke aucune clé de modèle. La lecture se ' +
-              'fait sur votre machine, sur votre propre abonnement, et rien du fichier ' +
-              'n’atteint la base de données en dehors des opérations.',
+              'fait sur votre machine, avec le modèle que vous payez ou faites déjà tourner, ' +
+              'et rien du fichier n’atteint la base de données en dehors des opérations. Un ' +
+              'client qui pilote un modèle que vous faites tourner vous-même, par Ollama par ' +
+              'exemple, atteint les mêmes outils, même si l’amener à bien lire un relevé est ' +
+              'un usage avancé.',
           ],
           [
             'C’est la seule voie d’ici qui demande plus que l’installation ordinaire : le ' +
               'serveur est un script Node que votre client démarre hors de Docker, si bien ' +
-              'que la machine où tourne votre Claude veut Node, pnpm et un clone du dépôt.',
+              'que la machine où tourne ce client veut Node, pnpm et un clone du dépôt.',
           ],
         ],
       },
