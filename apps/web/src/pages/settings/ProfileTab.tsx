@@ -1,19 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { Trans, useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
-import {
-  Button,
-  Card,
-  TextField,
-  DateField,
-  Select,
-  CardSkeleton,
-  LinkPill,
-} from '../../components/ui';
+import { Button, Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
@@ -82,10 +75,16 @@ const sameForm = (a: Form, b: Form) =>
  * `usageMarks.test.ts` holds the colour, the shapes and the size.
  */
 const FIGURES = {
-  cushion: { shape: 'rounded-full', to: '/objectifs#matelas', screen: 'common:nav.goals' },
-  debt: { shape: '', to: '/', screen: 'common:nav.dashboard' },
+  cushion: { shape: 'rounded-full' },
+  debt: { shape: '' },
 } as const;
 type Figure = keyof typeof FIGURES;
+
+/** Where a legend sentence leads, keyed by the tag it wraps the screen's name in. */
+const SCREENS = {
+  dashboard: { to: '/', name: 'common:nav.dashboard' },
+  goals: { to: '/objectifs#matelas', name: 'common:nav.goals' },
+} as const;
 const MARK = 'inline-block h-2.5 w-2.5 bg-brand';
 
 function UsageMarks({ figures }: { figures: Figure[] }) {
@@ -241,6 +240,22 @@ export function ProfileTab() {
   // Said on the field rather than once over the card: a single sentence covering eight
   // boxes was what the employment status quietly contradicted.
   const optional = <span className="ml-auto shrink-0">{t('situation.optional')}</span>;
+  /* A screen's name inside a sentence says nothing about what opens it once it is read
+     out alone, so each link's accessible name carries the figure too, as LearnLink does. */
+  const screenLinks = (f: Figure) =>
+    Object.fromEntries(
+      Object.entries(SCREENS).map(([tag, screen]) => [
+        tag,
+        <Link
+          to={screen.to}
+          className="font-medium text-brand underline underline-offset-2"
+          aria-label={t('situation.uses.open', {
+            figure: t(`situation.uses.${f}`),
+            screen: t(screen.name),
+          })}
+        />,
+      ]),
+    );
 
   return (
     <Card>
@@ -373,31 +388,20 @@ export function ProfileTab() {
       </DemoLock>
       <div className="mt-5 border-t border-line pt-4 text-xs text-ink-soft">
         <p className="font-medium text-ink">{t('situation.uses.title')}</p>
-        {/* Each entry names its figure and then opens the screen that reads it: a reader
-            asking what an answer is for gets to go and see it rather than be told. */}
+        {/* Each entry names its figure, and the screen names already written in the
+            sentence are what opens them: a reader asking what an answer is for gets to go
+            and see it rather than be told, and a figure read on two screens says so
+            twice. Underlined and not only tinted, so the link is a link without colour. */}
         <ul className="mt-2 flex flex-col gap-2">
           {(Object.keys(FIGURES) as Figure[]).map((f) => (
             <li key={f} className="flex gap-2">
               <span aria-hidden="true" className={clsx(MARK, 'mt-1 shrink-0', FIGURES[f].shape)} />
               <span>
-                {t(`situation.uses.${f}Why`)}{' '}
-                <LinkPill
-                  to={FIGURES[f].to}
-                  className="align-middle"
-                  /* The name of a screen says nothing about what opens it when it is read
-                     out on its own, so the accessible name carries both ends. */
-                  aria-label={t('situation.uses.open', {
-                    figure: t(`situation.uses.${f}`),
-                    screen: t(FIGURES[f].screen),
-                  })}
-                >
-                  {t(FIGURES[f].screen)}
-                </LinkPill>
+                <Trans t={t} i18nKey={`situation.uses.${f}Why`} components={screenLinks(f)} />
               </span>
             </li>
           ))}
         </ul>
-        <p className="mt-2">{t('situation.uses.optional')}</p>
       </div>
     </Card>
   );

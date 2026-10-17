@@ -273,10 +273,11 @@ describe('the personal situation on the demonstration account', () => {
       String(PROFILE.situation.salary),
     );
     expect(screen.getByText(i18n.t('demoLock.note'))).toBeTruthy();
-    // And unreachable, the save button with them. The legend's two doors are outside the
-    // veil with the title and the sentences, for the reason they are: a visitor reading
-    // what a field feeds is not editing the demonstration's figures.
+    // And unreachable, the save button with them. The legend's three doors are outside
+    // the veil with the title and the sentences, for the reason they are: a visitor
+    // reading what a field feeds is not editing the demonstration's figures.
     expect(reachable(container).map((el) => el.getAttribute('href'))).toEqual([
+      '/',
       '/objectifs#matelas',
       '/',
     ]);
@@ -316,18 +317,28 @@ describe('ProfileTab, what each field is for', () => {
     // Eight fields, each one answered: no field is left saying nothing.
     expect(grid.querySelectorAll('[role="img"]')).toHaveLength(5);
     expect(document.body.textContent).not.toContain('Tout est facultatif');
+    // The legend used to gloss "Facultatif", which the word says on its own where it is
+    // posted, so the gloss was a line of the card explaining a line of the card.
+    expect(document.body.textContent).not.toContain('marque un champ');
   });
 
-  it('opens the screen that reads each figure', async () => {
+  it('lays each link on the screen name the sentence already wrote', async () => {
     mount();
     await screen.findByLabelText('Personnes à charge');
-    const pills = [...document.querySelectorAll('a')];
+    const links = [...document.querySelectorAll('a')];
 
-    expect(pills.map((a) => a.getAttribute('href'))).toEqual(['/objectifs#matelas', '/']);
-    // A pill reading "Objectifs" out of context says nothing about what opens it, so the
+    // The cushion is read on two screens and its sentence names both, so it carries two
+    // links where the single pill before it opened one of them and ignored the other.
+    expect(links.map((a) => a.textContent)).toEqual(['Synthèse', 'Objectifs', 'Synthèse']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/objectifs#matelas', '/']);
+    // Underlined and not only tinted: a word mid-sentence that differs from the text
+    // beside it by its colour alone is not a link to a reader who cannot see the colour.
+    for (const a of links) expect(a.className).toContain('underline');
+    // A word reading "Objectifs" out of context says nothing about what opens it, so the
     // accessible name carries the figure as well. Read back through i18n rather than
     // retyped: the separator before the colon is a narrow no-break space.
-    expect(pills.map((a) => a.getAttribute('aria-label'))).toEqual([
+    expect(links.map((a) => a.getAttribute('aria-label'))).toEqual([
+      i18n.t('profile:situation.uses.open', { figure: 'Matelas', screen: 'Synthèse' }),
       i18n.t('profile:situation.uses.open', { figure: 'Matelas', screen: 'Objectifs' }),
       i18n.t('profile:situation.uses.open', { figure: 'Endettement', screen: 'Synthèse' }),
     ]);
