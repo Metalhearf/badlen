@@ -175,7 +175,7 @@ describe('the name of the line opens a reading of the line', () => {
     await openPanel();
 
     await act(async () => {
-      screen.getByRole('button', { name: 'Annuler' }).click();
+      screen.getByRole('button', { name: 'Fermer' }).click();
     });
 
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -187,7 +187,7 @@ describe('the name of the line opens a reading of the line', () => {
     serve();
     await openPanel();
 
-    const classes = screen.getByRole('button', { name: 'Annuler' }).className.split(/\s+/);
+    const classes = screen.getByRole('button', { name: 'Fermer' }).className.split(/\s+/);
     expect(classes).toContain('pointer-coarse:min-h-11');
     expect(classes).toContain('pointer-coarse:min-w-11');
   });

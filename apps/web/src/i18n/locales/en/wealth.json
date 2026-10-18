@@ -357,7 +357,7 @@
       "colCategory": "Category",
       "colPerf": "Since",
       "lotDialogHint": "The dated lots decide what the line holds, what it cost and the fees it paid. Correcting it recomputes those three figures and the curves that read them.",
-      "deleteLotConfirm": "Delete this order for good?",
+      "deleteLotConfirm": "Delete the order of {{date}}, {{amount}}? This is permanent.",
       "order": {
         "open": "Record an order",
         "title": "Record a dated order",
@@ -623,7 +623,7 @@
       "actions": "Actions",
       "editTitle": "Correct this lot",
       "delete": "Delete",
-      "deleteYes": "Confirm",
+      "deleteYes": "Delete",
       "badDate": "This date was not understood. The year is written in full",
       "badQuantity": "A quantity is expected, strictly positive, 8 decimals at most",
       "badUnitPrice": "A unit price is expected, 8 decimals at most",

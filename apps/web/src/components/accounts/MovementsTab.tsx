@@ -304,6 +304,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           holdingId={editingLot.holdingId}
           lotId={editingLot.id}
           name={editingLot.label ?? t('accounts.movements.unnamedLot')}
+          amount={editingLot.amount}
           draft={lotDraft(editingLot)}
           onClose={() => setEditingLot(null)}
         />

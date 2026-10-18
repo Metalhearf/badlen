@@ -614,12 +614,16 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     await click(screen.getByLabelText(/Corriger l'ordre du .* sur MSCI World/));
 
     const dialog = document.querySelector('[role=dialog]')!;
-    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!);
-    expect(dialog.textContent).toContain('Supprimer cet ordre définitivement ?');
+    const deleteButton = () =>
+      [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!;
+    await click(deleteButton());
+    // The date and the amount, because a line carries several orders of the same name and
+    // the heading above names only the security.
+    expect(plain(dialog.textContent)).toContain("Supprimer l'ordre du 01 août 2026, 250,00 € ?");
     // Nothing is sent while the question is on screen.
     expect(del).not.toHaveBeenCalled();
 
-    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Confirmer')!);
+    await click(deleteButton());
     expect(del).toHaveBeenCalledWith('/positions/line-1/lots/lot-1');
   });
 

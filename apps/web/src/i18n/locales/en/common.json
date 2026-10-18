@@ -22,6 +22,7 @@
   "menu.collapse": "Collapse menu",
   "menu.expand": "Expand menu",
   "loading": "Loading…",
+  "close": "Close",
   "unreachable": "Server unreachable, retrying…",
   "menu.admin": "Administration",
   "menu.hideAmounts": "Hide amounts",

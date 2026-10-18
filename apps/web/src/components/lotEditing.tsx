@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { formatEur } from '../lib/format';
+import { formatDate } from '../lib/preferences';
 import { invalidateLots } from '../lib/invalidate';
 import { Button, DateField, DialogShell, Select, TextField } from './ui';
 import { InfoDot } from './HoverCard';
@@ -174,6 +176,7 @@ export function LotDialog({
   holdingId,
   lotId,
   name,
+  amount,
   draft: initial,
   onClose,
 }: {
@@ -181,6 +184,8 @@ export function LotDialog({
   lotId: string;
   /** The security, named, so the reader corrects an order and not a form. */
   name: string;
+  /** Gross and as stored, for the confirmation: a line carries several orders of one name. */
+  amount: string;
   draft: LotDraft;
   onClose: () => void;
 }) {
@@ -255,7 +260,10 @@ export function LotDialog({
           {confirming ? (
             <>
               <span className="mr-auto text-sm text-ink-soft">
-                {t('accounts.movements.deleteLotConfirm')}
+                {t('accounts.movements.deleteLotConfirm', {
+                  date: formatDate(initial.date),
+                  amount: formatEur(amount),
+                })}
               </span>
               <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
                 {t('cancel')}

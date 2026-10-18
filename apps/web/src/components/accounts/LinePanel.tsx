@@ -69,7 +69,7 @@ export function LinePanel({
           <button
             type="button"
             onClick={onClose}
-            aria-label={t('cancel')}
+            aria-label={t('common:close')}
             className="-mr-1 inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           >
             <IconClose width={18} height={18} />

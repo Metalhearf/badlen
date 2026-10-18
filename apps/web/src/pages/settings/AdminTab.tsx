@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -6,6 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 import { Button, Card, DialogShell, Switch } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 import { SmtpCard, type SmtpStatus } from './SmtpCard';
@@ -33,6 +34,8 @@ export function AdminTab() {
   const qc = useQueryClient();
   const [toDelete, setToDelete] = useState<AdminUser | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const titleId = useId();
+  const panel = useDialogFocus<HTMLDivElement>(() => setToDelete(null));
 
   const { data: users } = useQuery({
     queryKey: qk.adminUsers(),
@@ -296,10 +299,14 @@ export function AdminTab() {
       {toDelete && (
         <DialogShell onClose={() => setToDelete(null)}>
           <div
+            ref={panel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
             className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="font-display text-lg tracking-tight text-negative">
+            <h2 id={titleId} className="font-display text-lg tracking-tight text-negative">
               {t('admin.deleteTitle')}
             </h2>
             <p className="mt-2 text-sm text-ink-soft">

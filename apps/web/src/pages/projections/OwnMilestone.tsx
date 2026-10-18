@@ -126,6 +126,11 @@ export function OwnMilestone({
             {t('projections.own.clear')}
           </Button>
         )}
+        {/* The trigger above still says "add" while this is open, so the way out at the
+            mouse is here, where the three sibling panels put theirs. */}
+        <Button type="button" variant="ghost" onClick={onClose}>
+          {t('common:close')}
+        </Button>
       </div>
 
       {refused && (

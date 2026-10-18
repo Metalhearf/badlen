@@ -357,7 +357,7 @@
       "colCategory": "Catégorie",
       "colPerf": "Depuis",
       "lotDialogHint": "Les lots datés décident de ce que la ligne détient, de ce qu'elle a coûté et des frais payés. La corriger recalcule ces trois figures et les courbes qui en dépendent.",
-      "deleteLotConfirm": "Supprimer cet ordre définitivement ?",
+      "deleteLotConfirm": "Supprimer l'ordre du {{date}}, {{amount}} ? C'est définitif.",
       "order": {
         "open": "Enregistrer un ordre",
         "title": "Enregistrer un ordre daté",
@@ -623,7 +623,7 @@
       "actions": "Actions",
       "editTitle": "Corriger ce lot",
       "delete": "Supprimer",
-      "deleteYes": "Confirmer",
+      "deleteYes": "Supprimer",
       "badDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres",
       "badQuantity": "Quantité attendue, strictement positive, 8 décimales au plus",
       "badUnitPrice": "Prix unitaire attendu, 8 décimales au plus",

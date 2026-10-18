@@ -9,6 +9,7 @@ import { useDialogFocus } from '../../lib/useDialogFocus';
 import { formatQty, type PositionRow } from '../../lib/positions';
 import { Button, DialogShell, Select } from '../ui';
 import { InfoDot } from '../HoverCard';
+import { IconClose } from '../icons';
 import { EMPTY_LOT, LotFields, lotBody, type LotDraft } from '../lotEditing';
 import { invalidateLots } from '../../lib/invalidate';
 
@@ -113,10 +114,22 @@ export function AddLotDialog({
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id={titleId} className="font-display text-lg tracking-tight">
-          {t('accounts.movements.order.title')}
-        </h2>
-        <p className="mt-1 text-sm text-ink-soft">{t('accounts.movements.order.hint')}</p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id={titleId} className="font-display text-lg tracking-tight">
+              {t('accounts.movements.order.title')}
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">{t('accounts.movements.order.hint')}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('common:close')}
+            className="-mr-1 inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          >
+            <IconClose width={18} height={18} />
+          </button>
+        </div>
 
         {line === null && loading ? (
           <p className="mt-4 text-sm text-ink-faint">{t('loading')}</p>
@@ -220,8 +233,10 @@ export function AddLotDialog({
             )}
 
             <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+              {/* Close and not Cancel: it undoes nothing, and the orders already recorded
+                  in this dialog stay recorded. */}
               <Button variant="outline" onClick={onClose} disabled={write.isPending}>
-                {t('cancel')}
+                {t('common:close')}
               </Button>
               <Button onClick={submit} disabled={write.isPending}>
                 {t('accounts.movements.order.save')}

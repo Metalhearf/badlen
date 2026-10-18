@@ -207,7 +207,7 @@ describe('closing a panel of a held line', () => {
         onDone={() => {}}
       />,
     );
-    expectFloor(screen.getByRole('button', { name: 'Annuler' }), { square: true });
+    expectFloor(screen.getByRole('button', { name: 'Fermer' }), { square: true });
     cleanup();
   });
 });
