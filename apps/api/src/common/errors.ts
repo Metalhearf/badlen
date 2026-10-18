@@ -181,6 +181,10 @@ const FR = {
     "Fichier non chiffré\u202f: il ne porte donc aucune clé d'API de fournisseur. Un export chiffré " +
     'par phrase de passe les porte, et lui seul. Vos adresses de portefeuille, elles, ne sont ' +
     'pas des secrets stockés\u202f: elles voyagent en clair avec vos comptes, dans les deux fichiers.',
+  'restore.secretsInPlainFile':
+    "Ce fichier n'est pas chiffré et porte pourtant un bloc de secrets\u202f: aucune clé n'en a " +
+    'été écrite. Un export de cette application ne met les clés que dans un fichier scellé, ' +
+    "donc celles-ci viennent d'ailleurs, et les restaurer remplacerait les vôtres.",
   'restore.secondFactor':
     'Un export ne porte jamais le second facteur\u202f: ni son secret, ni les codes de secours, dans ' +
     "un fichier chiffré comme dans un fichier nu. Le compte restauré n'a donc pas de double " +
@@ -572,6 +576,10 @@ const EN: Record<keyof typeof FR, string> = {
     'An unencrypted file, so it carries no provider API key. A passphrase-encrypted export ' +
     'carries them, and nothing else does. Your wallet addresses are not stored secrets: they ' +
     'travel in the clear with your accounts, in both files.',
+  'restore.secretsInPlainFile':
+    'This file is not encrypted and carries a secrets block all the same: no key was ' +
+    'written from it. An export of this application only ever puts keys in a sealed file, ' +
+    'so these came from somewhere else, and restoring them would replace your own.',
   'restore.secondFactor':
     'An export never carries the second factor: neither its secret nor the recovery codes, in ' +
     'an encrypted file as much as in a plain one. The restored account therefore has no ' +

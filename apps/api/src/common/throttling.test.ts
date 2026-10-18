@@ -461,6 +461,12 @@ class ProxiedProbeController {
   bare() {
     return { ok: true };
   }
+
+  @ThrottleCredentials()
+  @Post('range')
+  range() {
+    return { ok: true };
+  }
 }
 
 describe('behind a declared reverse proxy', () => {
@@ -567,6 +573,30 @@ describe('behind a declared reverse proxy', () => {
       behindProxy('a, b, c, 203.0.113.7'),
     );
     expect(padded.status).toBe(429);
+  });
+
+  it('charges one IPv6 range one budget, however the address moves inside it', async () => {
+    // A reader with a routed /64 assigns themselves as many addresses as they like, and
+    // the proxy writes each one down. The stock tracker keys that range as one caller;
+    // the forwarded reading has to say the same, or the tier refuses nothing.
+    const inRange = (n: number) => behindProxy(`2001:db8:1:1::${n.toString(16)}`);
+
+    const spending: number[] = [];
+    for (let i = 1; i <= CREDENTIAL_LIMIT; i++) {
+      const res = await fetch(`${proxiedBase}/api/proxied/range`, inRange(i));
+      spending.push(res.status);
+    }
+    expect(spending).toEqual(Array(CREDENTIAL_LIMIT).fill(201));
+
+    const moved = await fetch(`${proxiedBase}/api/proxied/range`, inRange(0x1f));
+    expect(moved.status).toBe(429);
+
+    // The next range along is a caller of its own, which is what the collapse is for.
+    const elsewhere = await fetch(
+      `${proxiedBase}/api/proxied/range`,
+      behindProxy('2001:db8:1:2::1'),
+    );
+    expect(elsewhere.status).toBe(201);
   });
 
   it('falls back to the connecting address when the header is absent, and says so', async () => {

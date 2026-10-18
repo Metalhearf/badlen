@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, Optional, SetMetadata, applyDecorators } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle, ThrottlerGuard, normalizeIp } from '@nestjs/throttler';
 import type { ThrottlerLimitDetail, ThrottlerModuleOptions } from '@nestjs/throttler';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { AppConfig } from '../config/configuration';
@@ -178,7 +178,11 @@ export class AppThrottlerGuard extends ThrottlerGuard {
 
     const header = (req.headers as IncomingHttpHeaders | undefined)?.['x-forwarded-for'];
     const forwarded = trustedForwardedIp(header, hops);
-    if (forwarded) return forwarded;
+    // Through the same collapse the branch above inherits: the stock tracker keys one
+    // IPv6 /64 as one caller, and a forwarded address left whole would hand a reader as
+    // many budgets as they have addresses. The sessions screen still shows the whole
+    // address, through `trustedRequestIp`, which this does not touch.
+    if (forwarded) return normalizeIp(forwarded, this.ipv6SubnetPrefix);
 
     const connecting = await super.getTracker(req);
     this.warnUntrustedChain(hops, header, connecting);

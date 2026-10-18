@@ -2293,6 +2293,43 @@ describe('DataIoService, the sealed backup', () => {
     expect(line.reason).toMatch(/in the clear with your accounts/i);
   });
 
+  it('writes no key out of a plain file that carries one, and says the file carried it', async () => {
+    const db = fakeDb();
+    // The one the reader pasted themselves, through PUT /credentials/:provider.
+    db.rows.credential.push({
+      id: 'cred-own',
+      userId: MINE,
+      provider: 'moralis',
+      label: 'mine',
+      ciphertext: 'enc(the-reader-own-key-1111)',
+      iv: 'iv',
+      authTag: 'tag',
+      meta: { hint: '1111' },
+    });
+
+    const report = await restore(db.service, {
+      ...(await exportedFile('personal')),
+      secrets: {
+        credentials: [
+          { provider: 'moralis', secret: 'a-key-from-the-file-2222', meta: { hint: '1111' } },
+          { provider: 'not-on-the-allow-list', secret: 'another-one-3333' },
+        ],
+      },
+    });
+
+    expect(report.encryption).toBe('none');
+    expect(report.restored.credentials).toBe(0);
+    // The key the reader holds is the key they pasted, and no second provider appeared.
+    expect(db.rows.credential).toHaveLength(1);
+    expect(db.rows.credential[0]!.ciphertext).toBe('enc(the-reader-own-key-1111)');
+    // And the report names what it refused rather than printing a count of 0 beside a
+    // sentence saying the file carried no key at all.
+    const credentials = report.skipped.filter((s) => s.what === 'credentials');
+    expect(credentials).toHaveLength(1);
+    expect(credentials[0]!.count).toBe(2);
+    expect(credentials[0]!.reason).toMatch(/carries a secrets block/);
+  });
+
   /**
    * The plain file carries the wallet addresses, and no sentence anywhere may say
    * otherwise.

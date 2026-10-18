@@ -670,10 +670,13 @@ export class DataIoService {
     note('secondFactor', 0, msg('restore.secondFactor'));
     // And the third one, which is now a property of the file rather than of the format:
     // a plain file carries no secret, and the reader hears why here rather than when a
-    // connector goes quiet a week later.
-    if (encryption === 'none') note('credentials', 0, msg('restore.plainFileNoSecrets'));
+    // connector goes quiet a week later. Only when the file is what it says: one that
+    // arrived plain and carries a secrets block all the same is named by `restoreSecrets`.
+    if (encryption === 'none' && !file.secrets) {
+      note('credentials', 0, msg('restore.plainFileNoSecrets'));
+    }
 
-    await this.restoreSecrets(userId, file, report, note);
+    await this.restoreSecrets(userId, file, encryption, report, note);
     await this.restoreUser(userId, file, report, note);
     // Before the accounts, so an asset the file carries exists whether or not a holding
     // or a trade reaches it. A version 3 file has no such list and nothing happens here.
@@ -728,11 +731,19 @@ export class DataIoService {
   private async restoreSecrets(
     userId: string,
     file: ImportableExport,
+    encryption: ImportEncryption,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
   ): Promise<void> {
     const secrets = file.secrets;
     if (!secrets || typeof secrets !== 'object') return;
+    // An export writes this block into a sealed file and nowhere else, so a plain file
+    // carrying one did not come out of here. Writing it would replace a key the reader
+    // pasted themselves while the line above says the file carries none.
+    if (encryption !== 'passphrase') {
+      note('credentials', (secrets.credentials ?? []).length, msg('restore.secretsInPlainFile'));
+      return;
+    }
     if (typeof secrets.unreadable === 'number' && secrets.unreadable > 0) {
       note('credentials', secrets.unreadable, msg('restore.secretUnreadableAtExport'));
     }

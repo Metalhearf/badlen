@@ -273,6 +273,10 @@ export class AuthService {
   /** Generate a fresh secret, store it encrypted as PENDING (not yet enabled), return the setup. */
   async setupTotp(userId: string): Promise<TotpSetup> {
     const user = await this.requireUser(userId);
+    // Same refusal as `enableTotp`, for the same reason: turning a live second factor
+    // off goes through `disableTotp`, which asks for a code. Without it a session alone
+    // overwrites the secret, clears the flag and re-points the factor.
+    if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     const secret = generateTotpSecret();
     const enc = this.secrets.encrypt(secret);
     await this.prisma.user.update({
