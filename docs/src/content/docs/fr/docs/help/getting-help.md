@@ -1,12 +1,12 @@
 ---
 title: Obtenir de l'aide
-description: Les deux portes qu'un signalement peut prendre, les cinq choses qui le rendent exploitable, et le seul type de problème qui ne doit jamais être public du tout.
+description: Les deux endroits où adresser un signalement, les cinq choses qui le rendent exploitable, et le seul type de problème qui ne doit jamais être public du tout.
 sidebar:
   order: 3
 ---
 
-Le dépôt a deux portes, et ce que vous tenez décide de celle que vous prenez. Un défaut que
-vous savez reproduire et une fonctionnalité que vous voulez vont au
+Le dépôt reçoit les signalements à deux endroits, et ce que vous tenez décide lequel vous prenez.
+Un défaut que vous savez reproduire et une fonctionnalité que vous voulez vont au
 [gestionnaire d'issues](https://github.com/Metalhearf/badlen/issues), sous l'un des deux
 modèles. Une question, un problème que vous ne savez pas encore nommer et une demande d'aide
 à l'installation vont aux [Discussions](https://github.com/Metalhearf/badlen/discussions).

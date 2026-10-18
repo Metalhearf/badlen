@@ -35,7 +35,7 @@ This is not a gap, and it is not particular to this product. Four facts carry th
 - the gate on a European bank's interface is **not a price, it is an identity**. A
   registered entity reaches an account, never a piece of software;
 - **no self-hosted open-source project holds that registration.** Not one;
-- the projects that do synchronise **hand the compliance to you**, and the free door that
+- the projects that do synchronise **hand the compliance to you**, and the free tier that
   made this practical in Europe stopped taking new sign-ups;
 - and the one thing this product is built not to do is ask you to put your bank access
   in the hands of a company you have never heard of: your credentials with some
@@ -66,8 +66,8 @@ the national supervisor, which in France is the ACPR, under
 [article L. 522-11-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035410415)
 of the monetary and financial code.
 
-So far this reads like paperwork and an insurance premium. The part that closes the door
-is the next one, and it is technical.
+So far this reads like paperwork and an insurance premium. The part that makes it
+impossible is the next one, and it is technical.
 
 Regulation (EU) [2018/389](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32018R0389),
 the technical standards that go with PSD2, says what a bank checks when something calls
@@ -270,7 +270,7 @@ is refused at creation rather than added one for one.
 
 What is missing is a rate source and the reading that would go with it, not a redesign.
 Every table that carries money already carries its own currency beside it, so there is
-nothing to undo first. The door was left open on purpose. Walking through it is still real
+nothing to undo first. The possibility was left open on purpose. Taking it up is still real
 work (every converted figure in the history would have to say which rate it rests on), and
 it is not started.
 

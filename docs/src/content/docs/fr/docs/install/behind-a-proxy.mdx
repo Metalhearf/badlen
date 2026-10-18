@@ -88,8 +88,8 @@ docker compose logs app | grep TRUSTED_PROXY_HOPS
   Elle dit qu'un proxy est devant **et** que rien n'atteint l'application en le contournant. Si
   l'application est aussi atteignable directement, quiconque l'atteint ainsi écrit cet en-tête
   lui-même : une limite de débit neuve à chaque requête, et une connexion qu'il peut faire lister à
-  l'adresse de son choix. `BIND_ADDRESS=127.0.0.1` ferme cette porte pour un proxy sur l'hôte ; un
-  proxy dans un conteneur sur le réseau de la pile n'a besoin d'aucune publication.
+  l'adresse de son choix. `BIND_ADDRESS=127.0.0.1` supprime cet accès direct pour un proxy sur
+  l'hôte ; un proxy dans un conteneur sur le réseau de la pile n'a besoin d'aucune publication.
 </Aside>
 
 ## La boucle de connexion

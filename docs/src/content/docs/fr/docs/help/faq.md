@@ -24,8 +24,8 @@ droit exige et ce que fait chaque logiciel comparable.
 compte est refusé à la création et un cours étranger n'entre dans aucun total.
 [Limites](/fr/docs/start-here/limits/) détaille ce que cela laisse de côté.
 
-**Il n'y a pas d'entrée Ajouter dans le menu.** Il y a trois portes vers l'écran d'ajout à
-la place, et deux d'entre elles sont temporaires.
+**Il n'y a pas d'entrée Ajouter dans le menu.** À la place, trois commandes mènent à l'écran
+d'ajout, et deux d'entre elles sont temporaires.
 [Votre premier compte](/fr/docs/first-steps/your-first-account/) vous fait passer par la
 première.
 

@@ -84,8 +84,8 @@ docker compose logs app | grep TRUSTED_PROXY_HOPS
   It says a proxy is in front **and** that nothing reaches the app around it. If the app is also
   reachable directly, whoever reaches it that way writes that header themselves: a fresh rate limit
   on every request, and a sign-in they can list at any address they like. `BIND_ADDRESS=127.0.0.1`
-  closes that door for a proxy on the host; a proxy in a container on the stack's network needs
-  nothing published at all.
+  removes that direct access for a proxy on the host; a proxy in a container on the stack's
+  network needs nothing published at all.
 </Aside>
 
 ## The sign-in loop

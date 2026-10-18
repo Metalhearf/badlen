@@ -1,11 +1,11 @@
 ---
 title: Getting help
-description: The two doors a report can take, the five things that make one actionable, and the one kind of problem that must never be public at all.
+description: The two places to send a report, the five things that make one actionable, and the one kind of problem that must never be public at all.
 sidebar:
   order: 3
 ---
 
-The repository has two doors, and what you hold decides which one you take. A defect you can
+The repository takes reports in two places, and what you hold decides which one you use. A defect you can
 reproduce and a feature you want go to the
 [issue tracker](https://github.com/Metalhearf/badlen/issues), under one of two templates. A
 question, a problem you cannot name yet and help getting an installation up go to

@@ -23,7 +23,7 @@ every comparable project does about it.
 refused at creation and a foreign quote enters no total. [Limitations](/docs/start-here/limits/)
 spells out what that leaves out.
 
-**There is no Add entry in the menu.** There are three doors to the add screen instead, and two of
+**There is no Add entry in the menu.** Three controls lead to the add screen instead, and two of
 them are temporary. [Your first account](/docs/first-steps/your-first-account/) walks you through the
 first one.
 

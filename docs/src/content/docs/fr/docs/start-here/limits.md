@@ -37,7 +37,7 @@ réponse :
 - la serrure posée sur l'interface d'une banque européenne **n'est pas un prix, c'est une
   identité**. C'est une entité enregistrée qui accède à un compte, jamais un logiciel ;
 - **aucun logiciel libre auto-hébergé ne détient cet enregistrement.** Pas un seul ;
-- ceux qui synchronisent **délèguent la conformité à leur lecteur**, et la porte gratuite
+- ceux qui synchronisent **délèguent la conformité à leur lecteur**, et le palier gratuit
   qui rendait cela praticable en Europe a cessé d'accepter des inscriptions ;
 - et la seule chose que ce produit est fait pour ne pas faire est de demander à quelqu'un
   de remettre l'accès à ses comptes entre les mains d'une société dont il découvre le nom
@@ -71,8 +71,8 @@ national, qui est en France l'ACPR, au titre de
 l'[article L. 522-11-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035410415)
 du code monétaire et financier.
 
-Jusqu'ici cela ressemble à de la paperasse et à une prime d'assurance. Ce qui ferme la
-porte vient ensuite, et c'est technique.
+Jusqu'ici cela ressemble à de la paperasse et à une prime d'assurance. Ce qui rend la chose
+impossible vient ensuite, et c'est technique.
 
 Le règlement délégué (UE) [2018/389](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32018R0389),
 les normes techniques qui accompagnent la DSP2, dit ce qu'une banque vérifie quand on
@@ -291,7 +291,7 @@ unité pour une.
 
 Ce qui manque est une source de taux et la lecture qui irait avec, pas une refonte. Chaque
 table qui porte de l'argent porte déjà sa devise à côté, il n'y a donc rien à défaire
-d'abord. La porte a été laissée ouverte exprès. La franchir reste un vrai chantier (chaque
+d'abord. La possibilité a été ménagée exprès. La saisir reste un vrai chantier (chaque
 chiffre converti de l'historique devrait dire sur quel taux il repose), et il n'est pas
 commencé.
 
