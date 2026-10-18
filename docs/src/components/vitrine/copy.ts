@@ -202,10 +202,29 @@ export interface Copy {
     body: Piece[][];
     jump: Jump;
   };
+  /**
+   * The last thing on the page, between the limits and the footer: the first screen's two
+   * buttons offered again to a reader who has read the whole argument down to here. Only
+   * the question and the line under it are written -- the buttons lead where that screen's
+   * do, and are read out of `hero.install` and `bar.source` rather than spelled a second
+   * time.
+   */
+  close: { title: string; lead: string };
+  /**
+   * The foot of the page: titled groups of links, and one line under them.
+   *
+   * The groups are what a reader is here for -- try it, understand it, or look at the
+   * project -- and the title over each is a real heading, so a reader listing the page's
+   * headings reaches the foot the same way a reader scrolling does. The mark beside them
+   * writes no sentence of its own: it is the product's name and `hero.category` under it.
+   *
+   * `note` is one sentence and the only place on this page that names the licence; the
+   * group that lists the project no longer repeats it. It is a sentence rather than a
+   * composed claim exactly so it can be swapped for another one.
+   */
   footer: {
-    licence: string;
-    body: Piece[];
-    links: Jump[];
+    groups: { title: string; links: Jump[] }[];
+    note: Piece[];
   };
 }
 
@@ -251,7 +270,7 @@ const en: Copy = {
       'crypto, crowdlending, property and the loans against it. Badlen values what it can, ' +
       'keeps the history of the whole, and runs on a machine of your own with nothing else ' +
       'to install.',
-    install: { label: 'Get started', href: '/docs/install/requirements/' },
+    install: { label: 'Get started', href: '/docs/introduction/' },
     screens: { label: 'See the screens', href: '#tour' },
   },
   panel: {
@@ -451,19 +470,46 @@ const en: Copy = {
     ],
     jump: { label: 'Read the limits in full', href: '/docs/start-here/limits/' },
   },
+  close: {
+    title: 'Ready to install it?',
+    lead: 'One machine, Docker, and your figures never leave it.',
+  },
   footer: {
-    licence: 'AGPL-3.0',
-    body: [
-      ', a free software licence, and actively maintained. It keeps the code readable: you ' +
-        'can read what the software does with your figures, and so can anyone who receives a ' +
-        'modified version.',
+    groups: [
+      {
+        title: 'Try it',
+        links: [
+          { label: 'Get started', href: '/docs/introduction/' },
+          { label: 'The demo account', href: '/docs/administration/try-the-demo/' },
+        ],
+      },
+      {
+        title: 'Understand',
+        links: [
+          { label: 'Docs', href: '/docs/introduction/' },
+          { label: 'Roadmap', href: '/docs/start-here/roadmap/' },
+          { label: 'Changelog', href: '/docs/start-here/changelog/' },
+        ],
+      },
+      {
+        title: 'The project',
+        links: [
+          { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
+          {
+            label: 'Discussions',
+            href: 'https://github.com/Metalhearf/badlen/discussions',
+          },
+          { label: 'Privacy', href: '/privacy/' },
+        ],
+      },
     ],
-    links: [
-      { label: 'The screens', href: '/docs/screens/' },
-      { label: 'Install guide', href: '/docs/install/requirements/' },
-      { label: 'Docs', href: '/docs/introduction/' },
-      { label: 'Source on GitHub', href: 'https://github.com/Metalhearf/badlen' },
-      { label: 'Privacy', href: '/privacy/' },
+    note: [
+      'Free under ',
+      {
+        link: 'AGPL-3.0',
+        href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
+      },
+      '. Your figures stay with you.',
     ],
   },
 };
@@ -510,7 +556,7 @@ const fr: Copy = {
       'crowdlending, immobilier et les emprunts qui le financent. Badlen valorise ce qu’il ' +
       'peut, garde l’historique de l’ensemble, et tourne sur votre machine sans rien ' +
       'd’autre à installer.',
-    install: { label: 'Commencer', href: '/fr/docs/install/requirements/' },
+    install: { label: 'Commencer', href: '/fr/docs/introduction/' },
     screens: { label: 'Voir les écrans', href: '#tour' },
   },
   panel: {
@@ -723,19 +769,49 @@ const fr: Copy = {
       href: '/fr/docs/start-here/limits/',
     },
   },
+  close: {
+    title: 'Prêt à l’installer ?',
+    lead: 'Une machine, Docker, et vos chiffres n’en sortent pas.',
+  },
   footer: {
-    licence: 'AGPL-3.0',
-    body: [
-      ', une licence de logiciel libre, et activement maintenu. Elle garde le code ' +
-        'lisible : vous pouvez lire ce que le logiciel fait de vos chiffres, et toute ' +
-        'personne qui reçoit une version modifiée le peut aussi.',
+    groups: [
+      {
+        title: 'Essayer',
+        links: [
+          { label: 'Commencer', href: '/fr/docs/introduction/' },
+          {
+            label: 'La démonstration',
+            href: '/fr/docs/administration/try-the-demo/',
+          },
+        ],
+      },
+      {
+        title: 'Comprendre',
+        links: [
+          { label: 'Docs', href: '/fr/docs/introduction/' },
+          { label: 'Feuille de route', href: '/fr/docs/start-here/roadmap/' },
+          { label: 'Journal des versions', href: '/fr/docs/start-here/changelog/' },
+        ],
+      },
+      {
+        title: 'Le projet',
+        links: [
+          { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
+          {
+            label: 'Discussions',
+            href: 'https://github.com/Metalhearf/badlen/discussions',
+          },
+          { label: 'Confidentialité', href: '/fr/privacy/' },
+        ],
+      },
     ],
-    links: [
-      { label: 'Les écrans', href: '/fr/docs/screens/' },
-      { label: 'Guide d’installation', href: '/fr/docs/install/requirements/' },
-      { label: 'Docs', href: '/fr/docs/introduction/' },
-      { label: 'Le code sur GitHub', href: 'https://github.com/Metalhearf/badlen' },
-      { label: 'Confidentialité', href: '/fr/privacy/' },
+    note: [
+      'Libre sous ',
+      {
+        link: 'AGPL-3.0',
+        href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
+      },
+      '. Vos chiffres restent chez vous.',
     ],
   },
 };

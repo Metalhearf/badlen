@@ -67,6 +67,7 @@ import { SKIN_CSS } from './skins';
 import { copy, type Lang, type Piece } from './copy';
 import { shareCard } from '../../share';
 import { softwareApplication } from '../../structuredData';
+import { github, terminal } from './icons';
 import '../../styles/verre.css';
 
 interface Props {
@@ -367,13 +368,70 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
     </div>
   </section>
 
+  {/* ---- The last step, and the foot under it -------------------------------- */}
+  {/*
+    The two buttons of the first screen, offered again where the argument ends: a reader
+    who reaches here has scrolled past them for nine screens. They are the same two
+    destinations and the same two drawings as `Hero.astro`, which is the point -- a third
+    name for the same page is the thing this page was just cleaned of.
+  */}
+  <section class="mx-auto max-w-[82rem] px-6 pb-20" aria-labelledby="close-title">
+    <div
+      class="flex flex-wrap items-center justify-between gap-x-10 gap-y-7 border-t border-line pt-12"
+      data-reveal
+    >
+      <div>
+        <h2 id="close-title" class="text-h3 font-semibold text-balance text-ink">{c.close.title}</h2>
+        <p class="mt-2.5 max-w-[30rem] text-sm text-ink-soft">{c.close.lead}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          class="inline-flex items-center gap-2.5 rounded-lg bg-accent px-6 py-3.5 text-label font-semibold tracking-wide text-accent-ink transition-transform duration-150 hover:-translate-y-px"
+          href={c.hero.install.href}
+        >
+          <span class="ico" aria-hidden="true" set:html={terminal} />
+          {c.hero.install.label}
+        </a>
+        <a
+          class="inline-flex items-center gap-2.5 rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-accent hover:ring-accent"
+          href={c.bar.source.href}
+        >
+          <span class="ico" aria-hidden="true" set:html={github} />
+          {c.bar.source.label}
+        </a>
+      </div>
+    </div>
+  </section>
+
   <footer class="mx-auto max-w-[82rem] px-6 pb-24 text-sm text-ink-soft" data-reveal>
     <div class="border-t border-line pt-10">
-      <p class="max-w-[46rem]">
-        <a class="text-accent hover:underline" href="https://github.com/Metalhearf/badlen/blob/main/LICENSE"
-          >{c.footer.licence}</a
-        >{
-          c.footer.body.map((piece) =>
+      <div class="grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div>
+          <p class="text-h3 font-semibold text-ink">Badlen</p>
+          <p class="mt-2 max-w-[22rem]">{c.hero.category}</p>
+        </div>
+        {
+          c.footer.groups.map((g) => (
+            <nav aria-label={g.title}>
+              <h2 class="text-micro font-semibold tracking-[0.16em] text-ink-faint uppercase">
+                {g.title}
+              </h2>
+              <ul class="mt-4 space-y-2.5 text-label font-semibold">
+                {g.links.map((l) => (
+                  <li>
+                    <a class="text-accent hover:underline" href={l.href}>
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))
+        }
+      </div>
+      <p class="mt-12 border-t border-line pt-6 text-label text-ink-faint">
+        {
+          c.footer.note.map((piece) =>
             isCode(piece) ? (
               <code class="font-mono text-ink">{piece.code}</code>
             ) : isStrong(piece) ? (
@@ -388,15 +446,6 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
           )
         }
       </p>
-      <p class="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-label font-semibold">
-        {
-          c.footer.links.map((l) => (
-            <a class="text-accent hover:underline" href={l.href}>
-              {l.label}
-            </a>
-          ))
-        }
-      </p>
     </div>
   </footer>
 
@@ -405,6 +454,17 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 </Site>
 
 <style>
+  /* The glyph in a button, sized and kept from taking the label's wrap. See `Hero.astro`. */
+  .ico {
+    flex: none;
+  }
+
+  .ico :global(svg) {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+
   /*
      The walk alternates sides, because six identical rows read as a list and this is meant
      to read as a walk. The columns swap with the order rather than the pane doing it alone:
