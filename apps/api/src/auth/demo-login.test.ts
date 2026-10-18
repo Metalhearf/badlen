@@ -24,6 +24,14 @@ function makeController(opts: { envEnabled: boolean; persisted?: Record<string, 
   const issued: string[] = [];
   const auth = {
     findDemoUser: () => Promise.resolve({ id: 'demo-1', username: 'demo' }),
+    // What the sign-in route gets once the password checks out: the account it belongs
+    // to, demonstration or not.
+    validateUser: ({ identifier }: { identifier: string }) =>
+      Promise.resolve(
+        identifier === 'demo'
+          ? { id: 'demo-1', username: 'demo', isDemo: true }
+          : { id: 'u-1', username: 'ada', isDemo: false },
+      ),
     issueTokens: (userId: string) => {
       issued.push(userId);
       return Promise.resolve({
@@ -56,6 +64,37 @@ describe('demo sign-in gate', () => {
   it('stops advertising the demo on the sign-in screen when it is off', async () => {
     const { ctrl } = makeController({ envEnabled: true, persisted: { [DEMO_KEY]: 'false' } });
     await expect(ctrl.authConfig()).resolves.toMatchObject({ demoAvailable: false });
+  });
+
+  it('refuses the demo account on the ordinary sign-in route when demo mode is off', async () => {
+    // The credentials are published in the project's own documentation, so a route that
+    // checks nothing else hands out the account the administrator just closed.
+    const { ctrl, req, res, issued } = makeController({
+      envEnabled: true,
+      persisted: { [DEMO_KEY]: 'false' },
+    });
+    await expect(
+      ctrl.login({ identifier: 'demo', password: 'demo' }, req, res),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(issued).toEqual([]);
+  });
+
+  it('lets an ordinary account sign in while demo mode is off', async () => {
+    const { ctrl, req, res, issued } = makeController({
+      envEnabled: true,
+      persisted: { [DEMO_KEY]: 'false' },
+    });
+    await ctrl.login({ identifier: 'ada', password: 'correct horse' }, req, res);
+    expect(issued).toEqual(['u-1']);
+  });
+
+  it('signs the demo account in through either route while demo mode is on', async () => {
+    const { ctrl, req, res, issued } = makeController({
+      envEnabled: false,
+      persisted: { [DEMO_KEY]: 'true' },
+    });
+    await ctrl.login({ identifier: 'demo', password: 'demo' }, req, res);
+    expect(issued).toEqual(['demo-1']);
   });
 
   it('signs in and advertises the demo when demo mode is on', async () => {

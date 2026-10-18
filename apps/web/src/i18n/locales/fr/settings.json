@@ -125,7 +125,7 @@
   "sessions.description": "Sessions actives. Révoquez celles que vous ne reconnaissez pas.",
   "sessions.revokeOthers": "Déconnecter les autres ({{count}})",
   "sessions.current": "session actuelle",
-  "sessions.since": "Depuis le {{created}} · expire le {{expires}}",
+  "sessions.since": "Depuis le {{created}} · activité le {{seen}} · expire le {{expires}}",
   "sessions.revoke": "Révoquer",
   "sessions.empty": "Aucune autre session active.",
   "sessions.loading": "Chargement de vos appareils connectés…",

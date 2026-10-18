@@ -57,7 +57,9 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
   count each reader instead of counting the proxy for all of them, and so each session is listed at
   the address it was opened from rather than all of them at the proxy's. Set it only while nothing can
   reach the app around the proxy: a positive value trusts the `X-Forwarded-For` the proxy writes, and
-  a request that arrives directly writes that header itself.
+  a request that arrives directly writes that header itself. Count the proxies on your own network
+  and no further: a count that reaches past them lands in the part of the header a client writes,
+  which the app refuses, falling back to the connecting address and saying so in the log.
   `docs/src/content/docs/docs/install/behind-a-proxy.mdx` has the rest;
 - set `REGISTRATION_ENABLED=false` once your account exists;
 - the application container publishes its port on every interface (`BIND_ADDRESS=0.0.0.0`), because

@@ -181,11 +181,20 @@ export class AuthService {
     return this.toPublic(user);
   }
 
-  async issueTokens(userId: string, userAgent?: string, ip?: string): Promise<TokenPair> {
+  /**
+   * `openedAt` is for a renewal, which continues the session it replaces rather than
+   * starting one: the row it writes keeps the day that session was opened, and this
+   * instant becomes the last time it was used.
+   */
+  async issueTokens(
+    userId: string,
+    userAgent?: string,
+    ip?: string,
+    openedAt?: Date,
+  ): Promise<TokenPair> {
+    const now = new Date();
     const refreshToken = randomBytes(48).toString('hex');
-    const refreshExpiresAt = new Date(
-      Date.now() + this.config.get('REFRESH_TOKEN_TTL_DAYS', { infer: true }) * 86_400_000,
-    );
+    const refreshExpiresAt = this.refreshExpiry(now);
     const session = await this.prisma.refreshToken.create({
       data: {
         userId,
@@ -193,6 +202,8 @@ export class AuthService {
         expiresAt: refreshExpiresAt,
         userAgent: userAgent?.slice(0, 300) ?? null,
         ip: ip?.slice(0, 60) ?? null,
+        createdAt: openedAt ?? now,
+        lastUsedAt: openedAt ? now : null,
       },
       select: { id: true },
     });
@@ -213,6 +224,7 @@ export class AuthService {
         userAgent: true,
         ip: true,
         createdAt: true,
+        lastUsedAt: true,
         expiresAt: true,
         tokenHash: true,
       },
@@ -222,6 +234,8 @@ export class AuthService {
       userAgent: r.userAgent,
       ip: r.ip,
       createdAt: r.createdAt,
+      // Never renewed yet, so the session was last seen when it was opened.
+      lastUsedAt: r.lastUsedAt ?? r.createdAt,
       expiresAt: r.expiresAt,
       current: currentHash !== null && r.tokenHash === currentHash,
     }));
@@ -249,19 +263,40 @@ export class AuthService {
     });
   }
 
-  /** Validate a refresh token, revoke it, and issue a rotated pair. */
+  /** When a refresh token issued now stops working. */
+  private refreshExpiry(from: Date = new Date()): Date {
+    const days = this.config.get('REFRESH_TOKEN_TTL_DAYS', { infer: true });
+    return new Date(from.getTime() + days * 86_400_000);
+  }
+
+  /**
+   * Spend a refresh token and hand back a rotated pair.
+   *
+   * The spending is one conditional write, so of several requests carrying the same
+   * token exactly one finds it unspent and the rest are refused rather than each opening
+   * a session of its own. The pair that comes back continues the session rather than
+   * starting one, which is why the day it was opened travels with it.
+   */
   async rotate(refreshToken: string): Promise<TokenPair> {
+    const now = new Date();
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: hashToken(refreshToken) },
     });
-    if (!record || record.revokedAt || record.expiresAt < new Date()) {
+    const spent = record
+      ? await this.prisma.refreshToken.updateMany({
+          where: { id: record.id, revokedAt: null, expiresAt: { gt: now } },
+          data: { revokedAt: now },
+        })
+      : { count: 0 };
+    if (!record || spent.count === 0) {
       throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
-    await this.prisma.refreshToken.update({
-      where: { id: record.id },
-      data: { revokedAt: new Date() },
-    });
-    return this.issueTokens(record.userId, record.userAgent ?? undefined, record.ip ?? undefined);
+    return this.issueTokens(
+      record.userId,
+      record.userAgent ?? undefined,
+      record.ip ?? undefined,
+      record.createdAt,
+    );
   }
 
   async revoke(refreshToken: string): Promise<void> {

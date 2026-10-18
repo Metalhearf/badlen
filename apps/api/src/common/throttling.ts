@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { Throttle, ThrottlerGuard, normalizeIp } from '@nestjs/throttler';
 import type { ThrottlerLimitDetail, ThrottlerModuleOptions } from '@nestjs/throttler';
 import type { IncomingHttpHeaders } from 'node:http';
+import { BlockList, isIP } from 'node:net';
 import type { AppConfig } from '../config/configuration';
 import { formatRetryDelay, msgWith } from './errors';
 
@@ -72,9 +73,16 @@ export const CREDENTIAL_ROUTE = 'badlen:credential-route';
  * client wrote. Reading the first entry, which is the usual reflex, is precisely the
  * reading a client controls.
  *
- * A chain shorter than the declaration leaves no address to trust, so the counter falls
- * back to the connecting address and says so in the log: falling back is safe, falling
- * back invisibly leaves a household sharing one budget with nothing to explain why.
+ * The chain's length says nothing about how many proxies are really in front, since a
+ * client can write entries of its own before the first one sees the request: a
+ * declaration of two with a single nginx would read the entry the client wrote. What a
+ * client cannot forge is the entries to the right of the one read, which each proxy
+ * writes about the proxy before it. So a declaration above one is believed only while
+ * those are addresses of this instance's own network. A chain shorter than the
+ * declaration, or a stranger standing where a proxy of yours should, leaves no address
+ * to trust, so the counter falls back to the connecting address and says so in the log:
+ * falling back is safe, falling back invisibly leaves a household sharing one budget
+ * with nothing to explain why.
  */
 
 /**
@@ -87,8 +95,35 @@ export function trustedForwardedIp(
 ): string | undefined {
   if (hops < 1) return undefined;
   const chain = forwardedChain(header);
-  return chain.length < hops ? undefined : chain[chain.length - hops];
+  const depth = chain.length - hops;
+  if (depth < 0 || !chain.slice(depth + 1).every(isOwnProxy)) return undefined;
+  return chain[depth];
 }
+
+/**
+ * Whether an address is one a proxy of this instance plausibly has: a private or loopback
+ * network, which is where a Docker stack or an nginx on the host puts one. Anything else
+ * standing in a proxy's place is a client's invention, since that is the only other thing
+ * that writes into this header.
+ */
+function isOwnProxy(address: string): boolean {
+  const family = isIP(address);
+  return family !== 0 && OWN_NETWORKS.check(address, family === 4 ? 'ipv4' : 'ipv6');
+}
+
+/** The networks above, once: RFC 1918 and its IPv6 and loopback equivalents. */
+const OWN_NETWORKS = (() => {
+  const list = new BlockList();
+  list.addSubnet('10.0.0.0', 8);
+  list.addSubnet('172.16.0.0', 12);
+  list.addSubnet('192.168.0.0', 16);
+  list.addSubnet('127.0.0.0', 8);
+  list.addSubnet('169.254.0.0', 16);
+  list.addSubnet('fc00::', 7, 'ipv6');
+  list.addSubnet('fe80::', 10, 'ipv6');
+  list.addAddress('::1', 'ipv6');
+  return list;
+})();
 
 /**
  * The same answer for a whole request, which is what a caller outside this file wants: it
@@ -201,10 +236,18 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     const covered = this.unforwardedSinceWarning;
     this.lastForwardedWarningAt = now;
     this.unforwardedSinceWarning = 0;
-    const seen = forwardedChain(header).length;
+    const chain = forwardedChain(header);
+    const seen = chain.length;
+    // Which of the two refusals this was: too few entries, or a stranger standing where
+    // one of this instance's own proxies should be.
+    const stranger = chain.slice(Math.max(seen - hops + 1, 0)).find((ip) => !isOwnProxy(ip));
+    const disagreement = stranger
+      ? `but ${stranger} stands between it and this process where a proxy of yours should, ` +
+        `so the declaration reaches past them into what a client writes`
+      : `but the request carried ${seen} X-Forwarded-For ` +
+        `${seen === 1 ? 'address' : 'addresses'}`;
     this.logger.warn(
-      `TRUSTED_PROXY_HOPS is ${hops}, but the request carried ${seen} X-Forwarded-For ` +
-        `${seen === 1 ? 'address' : 'addresses'}: rate limits charged to the connecting ` +
+      `TRUSTED_PROXY_HOPS is ${hops}, ${disagreement}: rate limits charged to the connecting ` +
         `address ${connecting} instead, which every reader behind one proxy shares. This ` +
         `line covers ${covered} ${covered === 1 ? 'request' : 'requests'} and repeats at ` +
         `most once a minute. Check that every proxy in front adds the header, and that ` +

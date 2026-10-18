@@ -403,6 +403,18 @@ describe('the address the count is charged to', () => {
     expect(trustedForwardedIp('203.0.113.7, 10.1.0.2, 10.1.0.3', 3)).toBe('203.0.113.7');
   });
 
+  it('has no answer when the declaration reaches past the proxies in front', () => {
+    // One nginx, two declared, and a client that wrote one entry of its own: the chain
+    // is two long, so counting alone would read back the client's invention. What gives
+    // it away is the hop between the entry read and this process: a second proxy of
+    // yours would be on your own network, and 203.0.113.7 is the address that proxy saw.
+    expect(trustedForwardedIp('9.9.9.1, 203.0.113.7', 2)).toBeUndefined();
+    expect(trustedForwardedIp('9.9.9.1, 9.9.9.2, 203.0.113.7', 2)).toBeUndefined();
+    // Three declared, two of them real: the far hop is a proxy of yours, the near one
+    // is not, and one stranger anywhere in that stretch is enough to refuse the chain.
+    expect(trustedForwardedIp('9.9.9.1, 203.0.113.7, 10.1.0.2', 3)).toBeUndefined();
+  });
+
   it('has no answer when the chain is shorter than the declaration', () => {
     expect(trustedForwardedIp(undefined, 1)).toBeUndefined();
     expect(trustedForwardedIp('', 1)).toBeUndefined();
@@ -421,7 +433,7 @@ describe('the address the count is charged to', () => {
   it('takes repeated header lines in the order the proxies appended them', () => {
     // Node joins repeated lines itself; an array is the same chain, same order.
     expect(trustedForwardedIp(['9.9.9.9', '203.0.113.7'], 1)).toBe('203.0.113.7');
-    expect(trustedForwardedIp(['9.9.9.9', '203.0.113.7'], 2)).toBe('9.9.9.9');
+    expect(trustedForwardedIp(['9.9.9.9', '10.1.0.2'], 2)).toBe('9.9.9.9');
     expect(trustedForwardedIp(' 203.0.113.7 ,  10.1.0.2 ', 2)).toBe('203.0.113.7');
   });
 
@@ -623,6 +635,98 @@ describe('behind a declared reverse proxy', () => {
     // misconfiguration then reads as lasting instead of as a single odd request.
     expect(line).toContain('covers 1 request');
     expect(line).toContain('repeats at most once a minute');
+  });
+});
+
+/**
+ * The same application, told there are two proxies in front when there is one. The
+ * mistake the install page used to call harmless: the client then writes the entry the
+ * declaration reaches, so the only thing that still tells the two apart is what stands
+ * between that entry and this process.
+ */
+@Controller('overdeclared')
+class OverDeclaredProbeController {
+  @ThrottleCredentials()
+  @Post('padded')
+  padded() {
+    return { ok: true };
+  }
+}
+
+describe('with more proxies declared than are in front', () => {
+  let app: NestExpressApplication;
+  let base: string;
+  let warn: MockInstance<typeof Logger.prototype.warn>;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () =>
+              validateEnv({
+                DATABASE_URL: 'postgresql://badlen:secret@db:5432/badlen?schema=public',
+                JWT_ACCESS_SECRET: 'x'.repeat(32),
+                SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+                // One nginx in front, two declared.
+                TRUSTED_PROXY_HOPS: '2',
+              }),
+          ],
+        }),
+        ThrottlerModule.forRoot(THROTTLER_OPTIONS),
+      ],
+      controllers: [OverDeclaredProbeController],
+      providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
+    }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+    app.use(localeContext());
+    app.setGlobalPrefix('api');
+    await app.listen(0);
+    base = `http://127.0.0.1:${listeningPort(app)}`;
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(() => {
+    warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+  });
+
+  it('refuses the entry the client wrote, so the tier still counts', async () => {
+    // What a single nginx produces from a client that sent one address of its own: the
+    // invention first, the address the proxy saw last. Reading two hops in lands on the
+    // invention, and a fresh one per request would be a fresh budget per request.
+    const padded = (n: number) => ({
+      method: 'POST',
+      headers: { 'X-Forwarded-For': `9.9.9.${n}, 203.0.113.7` },
+    });
+
+    const spending: number[] = [];
+    for (let i = 1; i <= CREDENTIAL_LIMIT; i++) {
+      const res = await fetch(`${base}/api/overdeclared/padded`, padded(i));
+      spending.push(res.status);
+    }
+    expect(spending).toEqual(Array(CREDENTIAL_LIMIT).fill(201));
+
+    // The eleventh, under an eleventh invention: the connecting address is what paid for
+    // all of them, so the tier refuses this one.
+    const blocked = await fetch(`${base}/api/overdeclared/padded`, padded(99));
+    expect(blocked.status).toBe(429);
+
+    // And the operator hears about it, which is what the install page tells them to grep
+    // for: the mistake is theirs to correct, and nothing else in the log says so.
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = warn.mock.calls[0]?.[0] as string;
+    expect(line).toContain('TRUSTED_PROXY_HOPS is 2');
+    expect(line).toContain('203.0.113.7');
+    expect(line).toMatch(/charged to the connecting address/);
   });
 });
 

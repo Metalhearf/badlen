@@ -197,3 +197,35 @@ describe('behind one declared proxy', () => {
     expect(stack.recorded).toEqual([OWNERS_LAPTOP]);
   });
 });
+
+describe('behind two declared proxies with one in front', () => {
+  let stack: Stack;
+
+  beforeAll(async () => {
+    stack = await startStack(2);
+  });
+  afterAll(() => stack.close());
+  beforeEach(() => {
+    stack.recorded.length = 0;
+  });
+
+  /**
+   * The operator miscounted, and the client is the one who profits: it writes an entry
+   * of its own, the single nginx appends what it saw, and the declaration reaches two
+   * hops in, which is the client's entry. The address between the two is what refuses
+   * it: a second proxy of this instance would be on its own network, and this one is
+   * the reader as nginx saw them.
+   */
+  it('records the connection rather than the address the client chose', async () => {
+    await signIn(stack, proxyAppends(`${OWNERS_LAPTOP}, ${READER_AS_SEEN_BY_NGINX}`));
+    expect(stack.recorded).toEqual(['::ffff:127.0.0.1']);
+    expect(stack.recorded).not.toContain(OWNERS_LAPTOP);
+  });
+
+  it('still reads the reader when both declared proxies are really there', async () => {
+    // The same declaration on the stack it describes: an outer proxy on the instance's
+    // own network appended the inner one's address, so two hops in is the reader.
+    await signIn(stack, proxyAppends(`${READER_AS_SEEN_BY_NGINX}, 172.18.0.5`));
+    expect(stack.recorded).toEqual([READER_AS_SEEN_BY_NGINX]);
+  });
+});

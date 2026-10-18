@@ -105,6 +105,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       revokedAt: 'Follows the session above.',
       userAgent: 'Follows the session above.',
       ip: 'Follows the session above.',
+      lastUsedAt: 'Follows the session above.',
       createdAt: CLOCK,
     },
   },

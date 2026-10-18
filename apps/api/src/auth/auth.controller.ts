@@ -147,6 +147,12 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const user = await this.auth.validateUser(dto);
+    // The same refusal `demoLogin` gives, since the demonstration account is reachable
+    // here too and its credentials are in the documentation: turning the mode off has to
+    // close both doors, not just the one-click one.
+    if (user.isDemo && !(await this.demoEnabled())) {
+      throw new ForbiddenException(msg('auth.demoDisabled'));
+    }
     const tokens = await this.auth.issueTokens(
       user.id,
       req.headers['user-agent'],

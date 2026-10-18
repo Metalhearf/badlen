@@ -125,7 +125,7 @@
   "sessions.description": "Active sessions. Revoke the ones you do not recognize.",
   "sessions.revokeOthers": "Sign out the others ({{count}})",
   "sessions.current": "current session",
-  "sessions.since": "Since {{created}} · expires on {{expires}}",
+  "sessions.since": "Since {{created}} · last used {{seen}} · expires on {{expires}}",
   "sessions.revoke": "Revoke",
   "sessions.empty": "No other active session.",
   "sessions.loading": "Loading your connected devices…",

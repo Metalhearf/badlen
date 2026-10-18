@@ -5,6 +5,7 @@ import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
 import { asRead } from '../../test/text';
 import { reachable } from '../../test/inert';
+import { formatDate } from '../../lib/preferences';
 
 installLocalStorage();
 
@@ -463,6 +464,7 @@ describe('the sessions on the demonstration account', () => {
       userAgent: 'Mozilla/5.0 (Macintosh) Chrome/1',
       ip: '10.0.0.1',
       createdAt: '2026-01-01T00:00:00.000Z',
+      lastUsedAt: '2026-01-20T00:00:00.000Z',
       expiresAt: '2026-02-01T00:00:00.000Z',
       current: true,
     },
@@ -471,6 +473,7 @@ describe('the sessions on the demonstration account', () => {
       userAgent: 'Mozilla/5.0 (X11; Linux) Firefox/1',
       ip: '10.0.0.2',
       createdAt: '2026-01-02T00:00:00.000Z',
+      lastUsedAt: '2026-01-02T00:00:00.000Z',
       expiresAt: '2026-02-02T00:00:00.000Z',
       current: false,
     },
@@ -523,5 +526,61 @@ describe('the sessions on the demonstration account', () => {
         name: i18n.t('settings:sessions.revokeOthers', { count: 1 }),
       }),
     );
+  });
+});
+
+/**
+ * What the line under a device says.
+ *
+ * The screen is where a reader goes to find a sign-in that is not theirs, and until the
+ * renewal stopped re-dating the session every row read as opened minutes ago. So the row
+ * has to carry the two dates apart: the day the session was opened, and the day it was
+ * last used.
+ */
+describe('the dates on a session', () => {
+  const RENEWED = {
+    id: 'a',
+    userAgent: 'Mozilla/5.0 (X11; Linux) Firefox/1',
+    ip: '10.0.0.1',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    lastUsedAt: '2026-01-20T00:00:00.000Z',
+    expiresAt: '2026-02-01T00:00:00.000Z',
+    current: true,
+  };
+
+  beforeEach(async () => {
+    enabled = false;
+    secretReadable = true;
+    isDemo = false;
+    get.mockReset();
+    post.mockReset();
+    get.mockImplementation((path: string) =>
+      path === '/auth/sessions'
+        ? Promise.resolve([RENEWED])
+        : Promise.resolve({ enabled, recoveryCodesLeft: 0, secretReadable }),
+    );
+    await act(() => i18n.changeLanguage('fr'));
+  });
+
+  afterEach(cleanup);
+
+  it('names the day it was opened and the day it was last used', async () => {
+    mount();
+    await screen.findByText(/Firefox/);
+    const line = screen.getByText(
+      asRead(
+        i18n.t('settings:sessions.since', {
+          created: formatDate(RENEWED.createdAt),
+          seen: formatDate(RENEWED.lastUsedAt),
+          expires: formatDate(RENEWED.expiresAt),
+        }),
+      ),
+      { exact: false },
+    );
+    // The three dates are three different days, so a line that read the opening date
+    // for all of them would not match.
+    expect(line.textContent).toContain(formatDate(RENEWED.createdAt));
+    expect(line.textContent).toContain(formatDate(RENEWED.lastUsedAt));
+    expect(line.textContent).toContain(formatDate(RENEWED.expiresAt));
   });
 });

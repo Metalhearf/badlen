@@ -39,6 +39,7 @@ interface Session {
   userAgent: string | null;
   ip: string | null;
   createdAt: string;
+  lastUsedAt: string;
   expiresAt: string;
   current: boolean;
 }
@@ -207,6 +208,7 @@ export function SecurityTab() {
                             {s.ip ? `${s.ip} · ` : ''}
                             {t('sessions.since', {
                               created: formatDate(s.createdAt),
+                              seen: formatDate(s.lastUsedAt),
                               expires: formatDate(s.expiresAt),
                             })}
                           </p>

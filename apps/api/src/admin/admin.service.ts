@@ -81,7 +81,7 @@ export class AdminService implements OnApplicationBootstrap {
     // expired one no longer counts as a session.
     const now = new Date();
     const tokens = await this.prisma.refreshToken.findMany({
-      select: { userId: true, createdAt: true, revokedAt: true, expiresAt: true },
+      select: { userId: true, createdAt: true, lastUsedAt: true, revokedAt: true, expiresAt: true },
     });
     const sessions = new Map<string, number>();
     const lastSeen = new Map<string, Date>();
@@ -89,8 +89,11 @@ export class AdminService implements OnApplicationBootstrap {
       if (!tk.revokedAt && tk.expiresAt > now) {
         sessions.set(tk.userId, (sessions.get(tk.userId) ?? 0) + 1);
       }
+      // A session is renewed every quarter of an hour it is used, and the row is renewed
+      // with it; one never renewed was last seen when it was opened.
+      const at = tk.lastUsedAt ?? tk.createdAt;
       const seen = lastSeen.get(tk.userId);
-      if (!seen || tk.createdAt > seen) lastSeen.set(tk.userId, tk.createdAt);
+      if (!seen || at > seen) lastSeen.set(tk.userId, at);
     }
     const keys = await this.prisma.apiKey.groupBy({
       by: ['userId'],

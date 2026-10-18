@@ -55,17 +55,30 @@ is shown at the address it was opened from, so every device in the house is list
 same one.
 
 `TRUSTED_PROXY_HOPS=1` gives both the reader again. The number is one for a single nginx
-or Caddy, two if something like a CDN sits in front of that. It is read as a count from
+or Caddy, one more for each further proxy of yours behind it. It is read as a count from
 the end of the `X-Forwarded-For` header, because each proxy appends the address it
 received the request from: with one proxy in front, the last address in that header is
 the one your proxy wrote. A client inventing a header of its own only pushes that
 invention further left, which is the whole reason the count comes from you and not from
-the header. Too low and the outer proxy is what gets counted; too high and there is no
-such address, so both fall back to the connecting one and the log says so, once a minute:
+the header.
+
+Too low and the outer proxy is what gets counted. Too high and the count would reach
+past your proxies into the part of the chain a client writes, so the number alone is not
+believed: every hop between the address read and the app has to be on your own network,
+which is where a Docker stack or an nginx on the host puts one. A count that reaches
+further than that, like one that reaches further than the header, falls back to the
+connecting address and the log says so, once a minute:
 
 ```bash
 docker compose logs app | grep TRUSTED_PROXY_HOPS
 ```
+
+<Aside type="note" title="A proxy at a public address is not counted">
+  A proxy of yours on the open internet, a CDN or a provider's load balancer, is written into the
+  chain exactly as a client's invention is, and nothing tells the two apart. Count only the proxies
+  on your own network: the address then read is the one your outermost proxy wrote, which is the
+  CDN's edge rather than the reader, and the limits are counted per edge.
+</Aside>
 
 <Aside type="caution" title="A positive value is a promise">
   It says a proxy is in front **and** that nothing reaches the app around it. If the app is also

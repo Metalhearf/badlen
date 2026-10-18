@@ -106,6 +106,9 @@ type ModelName = (typeof MODELS)[number];
 function sameValue(a: unknown, b: unknown): boolean {
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
   if (a instanceof Date && typeof b === 'string') return a.toISOString() === b;
+  // A column a `create` left out is NULL in the database, so `{ revokedAt: null }`
+  // finds the row it just wrote there as well as one seeded with the column spelled out.
+  if (b === null) return a === null || a === undefined;
   return a === b;
 }
 
