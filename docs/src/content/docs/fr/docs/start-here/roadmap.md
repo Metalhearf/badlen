@@ -3,37 +3,33 @@ title: Feuille de route
 description: Ce qui a été écarté et pourquoi, la différence entre un refus et un manque qui n'est simplement pas encore comblé, et pourquoi rien ne figure à l'étude aujourd'hui.
 ---
 
-Deux listes. La première porte ce que le mainteneur a l'intention de construire, et elle est
-vide aujourd'hui ; la seconde porte ce qui a été écarté, avec la raison à côté. Aucune des
-deux ne porte de date ni de numéro de version, et la première n'est pas un engagement : elle
-dit ce que quelqu'un a l'intention de faire, ce qui n'est pas la même chose que ce que
-quelqu'un a promis.
+« À l'étude » réunit les idées que le mainteneur aimerait mettre en place, et elle est vide
+aujourd'hui. « Écarté, et pourquoi » liste ce qui a été refusé, avec la raison à côté. Ni
+l'une ni l'autre n'indique de date ou de numéro de version.
 
-La seconde est la plus ferme des deux, et c'est celle qui vaut d'être lue avant d'installer.
-Un refus qui y figure est une décision et non un oubli, et dans tous les cas il est là pour
-que personne ne bâtisse un plan sur une capacité qui n'arrivera jamais.
+Cette page est la vision que le mainteneur tient du projet : rien n'y est confirmé ni
+obligatoire, et une entrée peut en être retirée ou changée.
 
-Quand un sujet a été discuté au grand jour, l'entrée se termine par un lien vers le fil, pour
-que l'argument se lise au lieu d'être résumé.
+Lisez les refus avant d'installer. Chacun a été pesé et tranché, donc la capacité n'arrivera
+pas. Quand un sujet a été discuté au grand jour, l'entrée se termine par un lien vers le
+fil.
 
 ## À l'étude
 
-Cette section portera ce que le mainteneur a l'intention de construire. Elle est vide
-aujourd'hui, et c'est là son information : rien n'est décidé pour la suite, donc il n'y a
-rien ici à lire comme un plan.
+La liste est vide aujourd'hui : rien n'est décidé pour la suite. Une entrée s'y posera quand
+le mainteneur prendra une intention.
 
-Une entrée s'y posera quand une intention sera prise, pas avant. Demander ce qui ne figure
-pas sur cette page a sa propre section, à la fin.
+Demander ce qui ne figure pas sur cette page a sa propre section, à la fin.
 
 ## Écarté, et pourquoi
 
 ### Aucune synchronisation bancaire
 
 Rien dans Badlen ne se connecte à une banque, et rien ne s'y connectera. Lire les comptes de
-paiement de quelqu'un est une activité réglementée dans l'Union européenne, et la serrure
-est une identité plutôt qu'un prix : une banque répond à une entité enregistrée, assurée et
-supervisée, et vérifie cet enregistrement par la cryptographie à chaque appel. Un programme
-que mille personnes installent sur mille machines n'a aucune entité derrière lui.
+paiement de quelqu'un est une activité réglementée dans l'Union européenne : une banque
+répond à une entité enregistrée, assurée et supervisée, et vérifie cet enregistrement par la
+cryptographie à chaque appel. Un programme que mille personnes installent sur mille machines
+n'a aucune entité derrière lui.
 
 L'autre voie, celle que prennent les projets comparables, consiste à vous demander les
 identifiants d'un agrégateur chez qui vous vous êtes inscrit vous-même. Elle est refusée pour
@@ -43,16 +39,16 @@ soit exactement ce que l'installation de ce logiciel sur votre propre machine se
 
 [Limites](/fr/docs/start-here/limits/#aucune-synchronisation-bancaire) porte l'argument
 entier, avec les textes et les sources derrière lui. Un portefeuille crypto est la seule
-exception, et uniquement parce qu'une adresse publique n'est pas un identifiant.
+exception, parce qu'une adresse publique n'est pas un identifiant.
 
 ### Aucune source derrière un contrat payant
 
 Une source de cours n'est embarquée que si un auto-hébergeur peut l'atteindre sans rien
-signer. Un fournisseur derrière un contrat payant, ou qui n'active une application qu'après
-avoir vérifié une société, est une demande qui ne peut pas être prise quels que soient ses
-mérites : elle ferait marcher pour qui paie une capacité annoncée à tous, et échouer pour
-tous les autres. Une clé facultative qui ne fait que relever une limite de débit gratuite est
-autre chose, et le produit en accepte.
+signer. Une demande qui vise un fournisseur derrière un contrat payant, ou un fournisseur
+qui n'active une application qu'après avoir vérifié une société, ne peut pas être satisfaite
+quels que soient ses mérites : elle ferait marcher pour qui paie une capacité annoncée à
+tous, et échouer pour tous les autres. Une clé facultative qui ne fait que relever une limite
+de débit gratuite est autre chose, et le produit en accepte.
 
 ### Aucun conseil en investissement
 
@@ -67,29 +63,28 @@ taux de réussite se lirait le plus facilement comme une promesse.
 
 Une instance installée ne contacte aucun serveur de ce projet et n'envoie de mesure nulle
 part. Il n'y a aucun réglage de télémétrie à trouver, parce qu'il n'y a rien à éteindre : un
-lecteur qui regarde son propre patrimoine n'est pas une audience à compter. Le site de
-documentation, lui, est mesuré, ce qui est autre chose sur une autre machine, et la
-[page de confidentialité](/fr/privacy/) dit exactement ce qu'une visite y laisse.
-
-### Aucune instance hébergée
-
-Il n'existe pas de Badlen public où s'inscrire, et le compte de démonstration que la
-documentation décrit est porté par votre propre instance. Une instance hébergée voudrait dire
-tenir les chiffres d'autrui sur une machine du projet, ce qui contredit la seule promesse que
-le produit fait sur l'endroit où vivent ses données.
+lecteur qui regarde son propre patrimoine n'est pas une audience à compter. Le site que vous
+lisez est servi en ligne et mesuré, ce qui est autre chose ; la
+[page de confidentialité](/fr/privacy/) dit ce qu'une visite y laisse.
 
 ## Pas refusé, seulement pas construit
 
-Les deux listes ci-dessus ne couvrent pas tout, et l'écart entre elles compte. Une capacité
-absente aujourd'hui n'est pas refusée par cette absence :
-[Limites](/fr/docs/start-here/limits/) trie ce que Badlen ne fait pas entre les limites de
-structure dont il ne sortira pas et les manques qui ne sont simplement pas construits, et
-c'est la page à lire avant de conclure que quelque chose est hors de portée.
+Les deux listes ci-dessus ne couvrent pas tout, et une capacité absente aujourd'hui n'est
+pas refusée par cette absence. [Limites](/fr/docs/start-here/limits/) trie ce que Badlen ne
+fait pas entre les limites de structure dont il ne sortira pas et les manques qui ne sont
+simplement pas construits ; lisez-la avant de conclure que quelque chose est hors de portée.
+
+## Aucune instance hébergée aujourd'hui
+
+Il n'existe pas de Badlen public où s'inscrire aujourd'hui, et le compte de démonstration que
+la documentation décrit est porté par votre propre instance. Le mainteneur ne propose rien
+d'officiel, donc une offre qui se présenterait comme un Badlen hébergé officiel n'en est pas
+une, et mérite votre méfiance. Cette page serait mise à jour si cela venait à changer.
 
 ## Demander ce qui ne figure pas ici
 
-[Obtenir de l'aide](/fr/docs/help/getting-help/) nomme les deux portes. Une capacité que vous
-voulez va au suivi des tickets, sous le modèle de demande de capacité, qui réclame le besoin
-plutôt que la mise en œuvre ; ce que vous ne savez pas encore énoncer ainsi va dans les
+[Obtenir de l'aide](/fr/docs/help/getting-help/) dit où va chaque demande. Une capacité que
+vous voulez va au suivi des tickets, sous le modèle de demande de capacité, qui demande à
+quoi elle vous servirait ; ce que vous ne savez pas encore énoncer ainsi va dans les
 Discussions. Ce qui sort d'une discussion comme une décision se pose sur cette page, avec un
 lien de retour vers le fil.
