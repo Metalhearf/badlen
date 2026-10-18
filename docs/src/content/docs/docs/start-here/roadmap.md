@@ -1,12 +1,12 @@
 ---
 title: Roadmap
-description: What the maintainer is interested in building, what has been decided against and why, and the difference between a refusal and a gap that is simply not built yet.
+description: What has been decided against and why, the difference between a refusal and a gap that is simply not built yet, and why nothing is listed as under consideration today.
 ---
 
-Two lists. The first holds what the maintainer is interested in building, the second what
-has been decided against, with the reason beside it. Neither carries a date or a version
-number, and the first is not a commitment: it says what somebody is interested in, which is
-not the same as what somebody has promised.
+Two lists. The first holds what the maintainer intends to build and is empty today; the
+second holds what has been decided against, with the reason beside it. Neither carries a
+date or a version number, and the first is not a commitment: it says what somebody intends,
+which is not the same as what somebody has promised.
 
 The second list is the firmer of the two, and it is the one worth reading before you
 install. A refusal here is a decision, not an oversight, and in every case it exists so that
@@ -17,33 +17,12 @@ that the argument is readable rather than summarised.
 
 ## Under consideration
 
-:::caution[Three examples, not a plan]
-The entries below show the shape an entry takes. They are examples, and the maintainer
-replaces or removes them. Nothing in this section is promised, scheduled or started.
-:::
+This section will hold what the maintainer intends to build. It is empty today, and that is
+the information it carries: nothing has been decided for what comes next, so there is
+nothing here to read as a plan.
 
-### Example: importing a statement from the interface
-
-Operations get in one at a time from the register, or in batches through the public API. The
-missing half is the one in front of it: something that reads the CSV, OFX or QIF file a bank
-hands you, and a screen to drop it on.
-[Limitations](/docs/start-here/limits/#no-statement-import-from-the-interface) states what
-exists today.
-
-Discussion: none opened yet.
-
-### Example: a second currency
-
-Every total is in euros and nothing converts money, so an account declared in another
-currency is refused at creation and a quote that comes back in one is counted apart. Every table
-that carries an amount already carries its currency beside it, so what is missing is a rate
-source and the reading that goes with it, not a redesign.
-
-### Example: an account type the product does not cover
-
-The account types already cover the ordinary shapes of a French household. A new one is
-worth an entry here when it brings a behaviour of its own rather than a label, which is what
-a [feature request](/docs/help/getting-help/) is asked to describe.
+An entry lands here once an intention is taken, and not before. Asking for something that
+is not on this page has its own section at the end.
 
 ## Decided against, and why
 

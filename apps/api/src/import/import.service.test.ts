@@ -663,12 +663,6 @@ describe('the import surface, against the prose that describes it', () => {
       // reader who takes "files are the way" for an offer would go looking for the drop
       // zone the two reader-facing pages above deny.
       'docs/src/content/docs/docs/start-here/limits.md',
-      // The site's roadmap, whose half for what is only under consideration names
-      // statement import as the capability that is missing: naming the CSV, OFX or QIF
-      // file a bank hands a reader is how it says which files nothing here reads, and it
-      // sends them to the Limitations page above for what exists today. A want written
-      // down with no date on it is the opposite of the claim this inventory hunts.
-      'docs/src/content/docs/docs/start-here/roadmap.md',
       // The French half of the four denials above. The denial is the first thing a
       // francophone reader looks for too, so it is carried in both languages rather than
       // left to the English page: a translation that dropped it would leave the reader of
@@ -677,10 +671,6 @@ describe('the import surface, against the prose that describes it', () => {
       'docs/src/content/docs/fr/docs/contributing/architecture.md',
       'docs/src/content/docs/fr/docs/help/faq.md',
       'docs/src/content/docs/fr/docs/start-here/limits.md',
-      // The French roadmap, which carries the same want: a capability named as missing in
-      // one language only would leave the francophone reader a shorter future than the
-      // English one, and this entry is what notices if the translation drops it.
-      'docs/src/content/docs/fr/docs/start-here/roadmap.md',
       'packages/shared/src/canonical.ts', // whose job the normalising is
     ]);
   });

@@ -1,12 +1,13 @@
 ---
 title: Feuille de route
-description: Ce que le mainteneur a envie de construire, ce qui a été écarté et pourquoi, et la différence entre un refus et un manque qui n'est simplement pas encore comblé.
+description: Ce qui a été écarté et pourquoi, la différence entre un refus et un manque qui n'est simplement pas encore comblé, et pourquoi rien ne figure à l'étude aujourd'hui.
 ---
 
-Deux listes. La première porte ce que le mainteneur a envie de construire, la seconde ce qui
-a été écarté, avec la raison à côté. Aucune des deux ne porte de date ni de numéro de
-version, et la première n'est pas un engagement : elle dit ce dont quelqu'un a envie, ce qui
-n'est pas la même chose que ce que quelqu'un a promis.
+Deux listes. La première porte ce que le mainteneur a l'intention de construire, et elle est
+vide aujourd'hui ; la seconde porte ce qui a été écarté, avec la raison à côté. Aucune des
+deux ne porte de date ni de numéro de version, et la première n'est pas un engagement : elle
+dit ce que quelqu'un a l'intention de faire, ce qui n'est pas la même chose que ce que
+quelqu'un a promis.
 
 La seconde est la plus ferme des deux, et c'est celle qui vaut d'être lue avant d'installer.
 Un refus qui y figure est une décision et non un oubli, et dans tous les cas il est là pour
@@ -17,35 +18,12 @@ que l'argument se lise au lieu d'être résumé.
 
 ## À l'étude
 
-:::caution[Trois exemples, pas un plan]
-Les entrées ci-dessous montrent la forme qu'une entrée prend. Ce sont des exemples, que le
-mainteneur remplace ou retire. Rien dans cette section n'est promis, programmé ni commencé.
-:::
+Cette section portera ce que le mainteneur a l'intention de construire. Elle est vide
+aujourd'hui, et c'est là son information : rien n'est décidé pour la suite, donc il n'y a
+rien ici à lire comme un plan.
 
-### Exemple : importer un relevé depuis l'interface
-
-Les opérations entrent une par une depuis le registre, ou par envois sur l'API publique. La
-moitié qui manque est celle d'avant : de quoi lire le fichier CSV, OFX ou QIF que votre
-banque vous remet, et un écran où le déposer.
-[Limites](/fr/docs/start-here/limits/#aucun-import-de-relevé-depuis-linterface) énonce ce qui
-existe aujourd'hui.
-
-Discussion : aucune ouverte à ce jour.
-
-### Exemple : une seconde devise
-
-Tous les totaux sont en euros et rien ne convertit de monnaie, donc un compte déclaré dans
-une autre devise est refusé à la création et un cours qui revient dans une autre devise est
-compté à part.
-Chaque tableau qui porte un montant porte déjà sa devise à côté : ce qui manque est une
-source de taux et la lecture qui va avec, pas une refonte.
-
-### Exemple : une famille de comptes que le produit ne couvre pas
-
-Les familles de comptes couvrent déjà les formes ordinaires d'un foyer français. Une
-nouvelle vaut une entrée ici quand elle apporte un comportement propre plutôt qu'une
-étiquette, ce qu'une [demande de capacité](/fr/docs/help/getting-help/) doit justement
-décrire.
+Une entrée s'y posera quand une intention sera prise, pas avant. Demander ce qui ne figure
+pas sur cette page a sa propre section, à la fin.
 
 ## Écarté, et pourquoi
 
