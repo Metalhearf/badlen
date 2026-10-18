@@ -146,6 +146,20 @@ const TRANSACTION_TYPES = [
 const DECIMAL = 'Decimal string, dot decimal separator, no thousands separator';
 
 /**
+ * An account id, as the API writes them: a cuid, so letters and digits.
+ *
+ * A shape and not a bare string because the two balance and holding tools interpolate it
+ * into the request path, and the value comes from a model this server exists to point at
+ * untrusted statements. `../../auth/demo#` resolved the path to POST /api/auth/demo and
+ * answered with the demonstration profile, so an argument was choosing the route the key
+ * was sent to. Held twice: refused here, and percent-encoded where it is interpolated, so
+ * no accepted value can carry a path separator into the URL either.
+ */
+const ACCOUNT_ID = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{1,64}$/, 'accountId must be a plain account id: letters, digits, - and _');
+
+/**
  * Every schema here is strict: a key this server does not declare is an error handed back
  * to the model rather than a key quietly dropped.
  *
@@ -279,13 +293,18 @@ server.registerTool(
       ' unless it is a day of the calendar between 1900 and tomorrow: a balance dated years' +
       ' ahead would stay the newest for ever and the account would show that figure.',
     inputSchema: z.strictObject({
-      accountId: z.string(),
+      accountId: ACCOUNT_ID,
       balance: z.string().describe(`Balance in euros (a loan outstanding is positive). ${DECIMAL}`),
       date: z.string().optional().describe('ISO date YYYY-MM-DD, defaults to today'),
     }),
   },
   async ({ accountId, balance, date }) =>
-    ok(await call('POST', `/v1/accounts/${accountId}/balance`, { balance, date })),
+    ok(
+      await call('POST', `/v1/accounts/${encodeURIComponent(accountId)}/balance`, {
+        balance,
+        date,
+      }),
+    ),
 );
 
 server.registerTool(
@@ -305,7 +324,7 @@ server.registerTool(
       " It also writes the fund's ongoing charge (TER) onto the security itself, which every" +
       ' line of that fund then reads, in this account and in any other.',
     inputSchema: z.strictObject({
-      accountId: z.string(),
+      accountId: ACCOUNT_ID,
       isin: z.string().length(12),
       quantity: z.string().describe(`Units held, up to 18 decimals. ${DECIMAL}`),
       costBasis: z.string().optional().describe(`Total amount invested. ${DECIMAL}`),
@@ -323,7 +342,7 @@ server.registerTool(
     }),
   },
   async ({ accountId, ...body }) =>
-    ok(await call('POST', `/v1/accounts/${accountId}/holdings`, body)),
+    ok(await call('POST', `/v1/accounts/${encodeURIComponent(accountId)}/holdings`, body)),
 );
 
 server.registerTool(
@@ -332,16 +351,16 @@ server.registerTool(
     description:
       'Dry run before importing: compares a batch of canonical transactions against the' +
       ' account WITHOUT writing. Returns new/duplicate/deleted/relabeled counts, date range,' +
-      ' inflow/outflow totals, the account context (existing count, last date) and suggested' +
-      ' questions to ask the user. Call this first, resolve the questions with the user, then' +
-      ' call import_transactions.' +
-      ' It does not echo the batch back: `flagged` names at most 20 of the lines this account' +
-      ' already holds or holds a gravestone for, and `fuzzy` at most 20 that match an' +
-      ' existing entry on date and amount under a different label. The counters beside them' +
-      ' are the totals.' +
+      ' inflow/outflow totals and suggested questions to ask the user. Call this first,' +
+      ' resolve the questions with the user, then call import_transactions.' +
+      ' It answers about the batch you sent and never about what the account already holds:' +
+      ' no stored label, no stored amount, no count of what is in there. `flagged` names at' +
+      ' most 20 of YOUR lines this account already holds or holds a gravestone for, and' +
+      ' `fuzzy` at most 20 of YOUR lines matching an existing entry on date and amount under' +
+      ' a different label. The counters beside them are the totals.' +
       BATCH,
     inputSchema: z.strictObject({
-      accountId: z.string(),
+      accountId: ACCOUNT_ID,
       transactions: z.array(transactionSchema),
     }),
   },
@@ -362,7 +381,7 @@ server.registerTool(
       ' `fuzzy`.' +
       BATCH,
     inputSchema: z.strictObject({
-      accountId: z.string(),
+      accountId: ACCOUNT_ID,
       transactions: z.array(transactionSchema),
     }),
   },

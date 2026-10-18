@@ -45,6 +45,12 @@ Chacun ouvre un ensemble fixe de routes et rien d'autre. La requête et la répo
 chaque route sont dans la [référence de l'API REST](/fr/docs/automation/api-reference/), qui
 énumère les treize routes qu'une clé atteint et la portée que chacune exige.
 
+Un droit borne aussi ce que les réponses portent, et pas seulement les routes qui s'ouvrent. Une
+figure que nomme un autre droit ne voyage qu'avec ce droit : une clé cochée pour les seules
+cartes de succès reçoit les cartes dont ce droit couvre les figures, et ni le patrimoine net ni
+les libellés de vos plus grosses dépenses, et le compte où se trouve une opération ou une ligne
+détenue n'est nommé qu'avec `accounts:read`.
+
 | Droit                | Ce qu'il ouvre                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------- |
 | `accounts:read`      | Les comptes, avec leur valeur, leur plus-value et leur classe d'actifs                 |

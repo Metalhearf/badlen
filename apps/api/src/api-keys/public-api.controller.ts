@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import type { ApiKeyScope } from '@badlen/shared';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
@@ -12,7 +13,7 @@ import { ImportService } from '../import/import.service';
 import { CreateAccountDto, AddBalanceDto, AddHoldingDto } from '../accounts/dto';
 import { ApiKeyGuard } from './api-key.guard';
 import { ReadOnlyGuard } from '../auth/read-only.guard';
-import { Scopes } from './scopes.decorator';
+import { KeyScopes, Scopes } from './scopes.decorator';
 import { V1ImportDto } from './dto';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { ymd } from '../common/date-utc';
@@ -29,6 +30,14 @@ import { ymd } from '../common/date-utc';
  *
  * The writes are behind write scopes of their own, so a key issued for reading cannot
  * reach them, and `public-api.controller.test.ts` holds that route by route.
+ *
+ * A scope gates a URL, and that is not the whole of what the settings screen promises: a
+ * reader ticking one scope there is withholding the figures the others name. So the reads
+ * below also size their answer against the scopes the key really carries, read off the
+ * guard with `@KeyScopes`. The cards rest on the whole valuation, a held line names the
+ * account it sits in, an operation names its account: each of those is another scope's
+ * subject, and it travels only with that scope. The generated REST reference prints the
+ * shape with those fields optional, which is what they are.
  *
  * Each route is `@Public()`, so the global JwtAuthGuard skips it and no JWT cookie is
  * ever consulted; ApiKeyGuard is the only authenticator, verifying the bearer key,
@@ -121,22 +130,43 @@ export class PublicApiController {
     return { netWorth: v.netWorth, allocation: v.allocation, pricing: v.pricing };
   }
 
+  /**
+   * The valued accounts, without the three fields that locate one rather than value it:
+   * `iban`, `bic` and a property's postal address. "Comptes" is ticked to let a program
+   * read figures, and a banking identifier is not one of them.
+   */
   @Get('accounts')
   @Scopes('accounts:read')
   async accounts(@CurrentUser() user: AuthUser) {
     const v = await this.valuation.computeForUser(user.id);
-    return { accounts: v.accounts, pricing: v.pricing };
+    return {
+      accounts: v.accounts.map(({ iban: _iban, bic: _bic, address: _address, ...rest }) => rest),
+      pricing: v.pricing,
+    };
   }
 
   /**
-   * `?lang=` still picks the language, and `Accept-Language` now picks it too: a key
-   * holder scripting against this route sets a header far more readily than they
-   * remember a parameter, and the cards were coming back in French for them.
+   * The cards, each served only to a key carrying the scope that names the figure it
+   * rests on, in the language `?lang=` or `Accept-Language` asks for.
+   *
+   * They are built from the valuation the other routes answer from, so a key ticked for
+   * "Réalisations" alone was answered the exact net worth, the dominant asset class with
+   * its value and the three biggest expense labels with their amounts, in the session
+   * where it was refused GET /v1/net-worth and GET /v1/transactions. `CARD_SCOPE`, at
+   * the foot of this file, is where each card's figure is placed.
    */
   @Get('insights')
   @Scopes('insights:read')
-  insightsCards(@CurrentUser() user: AuthUser) {
-    return this.insights.build(user.id, currentLocale());
+  async insightsCards(@CurrentUser() user: AuthUser, @KeyScopes() held: ApiKeyScope[]) {
+    const built = await this.insights.build(user.id, currentLocale());
+    return {
+      ...built,
+      cards: built.cards.filter((card) => {
+        if (!(card.id in CARD_SCOPE)) return false;
+        const reserved = CARD_SCOPE[card.id];
+        return reserved === null || held.includes(reserved);
+      }),
+    };
   }
 
   /**
@@ -147,14 +177,17 @@ export class PublicApiController {
    */
   @Get('transactions')
   @Scopes('transactions:read')
-  recentTransactions(
+  async recentTransactions(
     @CurrentUser() user: AuthUser,
+    @KeyScopes() held: ApiKeyScope[],
     @Query('accountId') accountId?: string,
     @Query('limit') limit?: string,
   ) {
     const parsed = limit ? Number.parseInt(limit, 10) : undefined;
     const take = parsed && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
-    return this.transactions.list(user.id, accountId, take);
+    const rows = await this.transactions.list(user.id, accountId, take);
+    const named = held.includes('accounts:read');
+    return rows.map(({ accountName, ...row }) => ({ ...row, ...(named ? { accountName } : {}) }));
   }
 
   @Get('prices')
@@ -190,10 +223,27 @@ export class PublicApiController {
     return { prices: latest };
   }
 
+  /**
+   * The held lines, with the account each sits in named only to a key that may read the
+   * accounts: `accountId` is what tells two lines of one security apart, and the name,
+   * the type and the opening day of the account are `accounts:read`'s subject.
+   */
   @Get('positions')
   @Scopes('positions:read')
-  positionsList(@CurrentUser() user: AuthUser) {
-    return this.positions.computeForUser(user.id);
+  async positionsList(@CurrentUser() user: AuthUser, @KeyScopes() held: ApiKeyScope[]) {
+    const { positions, movements, ...rest } = await this.positions.computeForUser(user.id);
+    const named = held.includes('accounts:read');
+    return {
+      ...rest,
+      positions: positions.map(({ accountName, accountType, accountOpenedAt, ...line }) => ({
+        ...line,
+        ...(named ? { accountName, accountType, accountOpenedAt } : {}),
+      })),
+      movements: movements.map(({ accountName, ...movement }) => ({
+        ...movement,
+        ...(named ? { accountName } : {}),
+      })),
+    };
   }
 
   @Get('performance')
@@ -208,6 +258,26 @@ export class PublicApiController {
     return this.analytics.build(user.id, parseRate(rate));
   }
 }
+
+/**
+ * Which scope's name reserves each insights card, `null` where the figure is the insights
+ * scope's own: the net worth, its year's change and the allocation are "Synthèse", the
+ * unrealised gain is the accounts' `gainAbs` summed, the biggest expenses and the main
+ * categories are operations, and what is left is how much of the history is filed.
+ *
+ * A card this map does not name is served to nobody, so one added upstream is withheld
+ * until somebody places it rather than handed to every key. The test file holds the map
+ * against the cards the service really builds.
+ */
+const CARD_SCOPE: Record<string, ApiKeyScope | null> = {
+  'net-worth': 'dashboard:read',
+  'year-change': 'dashboard:read',
+  allocation: 'dashboard:read',
+  'investment-gain': 'accounts:read',
+  'top-expense': 'transactions:read',
+  'top-category': 'transactions:read',
+  completeness: null,
+};
 
 /**
  * Parse an optional rate query param to a finite number, the way this controller parses

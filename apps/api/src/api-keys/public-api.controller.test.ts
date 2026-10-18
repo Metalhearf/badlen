@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import 'reflect-metadata';
 import { BadRequestException, RequestMethod, ValidationPipe } from '@nestjs/common';
-import { API_KEY_SCOPES } from '@badlen/shared';
+import { API_KEY_SCOPES, type ApiKeyScope } from '@badlen/shared';
 import { PublicApiController } from './public-api.controller';
 import { SCOPES_KEY } from './scopes.decorator';
 import { V1ImportDto } from './dto';
+import { readSource } from '../common/sources';
 
 /**
  * Guards the /v1 surface: every route must delegate to the existing services scoped
@@ -40,7 +41,13 @@ function makeController() {
       calls.push({ name, args });
       return { name, args };
     };
-  const positions = { computeForUser: record('positions.computeForUser') };
+  // Records like the others, and answers the shape the route destructures.
+  const positions = {
+    computeForUser: (...args: unknown[]) => {
+      calls.push({ name: 'positions.computeForUser', args });
+      return { positions: [], movements: [] };
+    },
+  };
   const analytics = {
     performance: record('analytics.performance'),
     build: record('analytics.build'),
@@ -110,6 +117,129 @@ describe('PublicApiController write surface', () => {
   });
 });
 
+/**
+ * What a key is answered, as against what it may call.
+ *
+ * A scope opens a URL, and the settings screen promises more than that: ticking one scope
+ * and leaving the rest is a reader withholding the figures those others name. These
+ * routes compose their answer from the whole valuation, so the promise only holds if the
+ * answer is sized against the key. A key carrying `insights:read` alone was being told
+ * the exact net worth, the dominant asset class with its value and the three biggest
+ * expense labels with their amounts, in the same session in which it was refused GET
+ * /v1/net-worth and GET /v1/transactions.
+ */
+describe('PublicApiController answers sized to the key', () => {
+  /** The cards the service really builds, named by the source that pushes them. */
+  const builtCards = [
+    ...readSource('insights/insights.service.ts').matchAll(/^ +id: '([a-z-]+)',$/gm),
+  ].map((m) => m[1]!);
+
+  /** A controller whose read services answer one fixture each. */
+  function shaped() {
+    const cards = [...builtCards, 'a-card-nobody-placed'].map((id) => ({ id, title: id }));
+    const insights = { build: () => Promise.resolve({ smicNetMonthly: 1400, cards }) };
+    const valuation = {
+      computeForUser: () =>
+        Promise.resolve({
+          accounts: [
+            {
+              id: 'a1',
+              name: 'Compte courant',
+              valueEur: '422345.67',
+              iban: 'FR7630001007941234567890185',
+              bic: 'BNPAFRPPXXX',
+              address: '12 rue des Lilas, Paris',
+            },
+          ],
+          pricing: { unpricedHoldings: 0 },
+        }),
+    };
+    const transactions = {
+      list: () =>
+        Promise.resolve([
+          { id: 't1', label: 'Boulangerie', accountId: 'a1', accountName: 'Compte courant' },
+        ]),
+    };
+    const positions = {
+      computeForUser: () =>
+        Promise.resolve({
+          summary: { unrealized: '0.00', realized: null, total: null },
+          positions: [
+            {
+              id: 'h1',
+              accountId: 'a1',
+              accountName: 'PEA Boursorama',
+              accountType: 'pea',
+              accountOpenedAt: '2019-04-02',
+            },
+          ],
+          movements: [{ date: '2026-01-02', accountName: 'PEA Boursorama' }],
+          pricing: { unpricedHoldings: 0 },
+        }),
+    };
+    return new PublicApiController(
+      valuation as never,
+      insights as never,
+      transactions as never,
+      positions as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+  }
+
+  const idsFor = async (held: ApiKeyScope[]) =>
+    (await shaped().insightsCards(user, held)).cards.map((c) => c.id);
+
+  it('serves an insights card only to a key carrying the scope of the figure it rests on', async () => {
+    expect(await idsFor(['insights:read'])).toEqual(['completeness']);
+    expect(await idsFor(['insights:read', 'dashboard:read'])).toEqual([
+      'net-worth',
+      'year-change',
+      'allocation',
+      'completeness',
+    ]);
+    expect(await idsFor(['insights:read', 'transactions:read'])).toEqual([
+      'top-expense',
+      'top-category',
+      'completeness',
+    ]);
+    expect(await idsFor(['insights:read', 'accounts:read'])).toEqual([
+      'investment-gain',
+      'completeness',
+    ]);
+  });
+
+  it('places every card the service builds, and withholds one nobody placed', async () => {
+    // A card added upstream and left unplaced is served to nobody rather than to
+    // everybody, and this is what says so out loud: the fixture carries one.
+    expect(builtCards.length).toBeGreaterThan(5);
+    expect(await idsFor([...API_KEY_SCOPES])).toEqual(builtCards);
+  });
+
+  it('answers the valued accounts without the identifiers that scope never names', async () => {
+    const { accounts } = await shaped().accounts(user);
+    expect(accounts[0]).toEqual({ id: 'a1', name: 'Compte courant', valueEur: '422345.67' });
+  });
+
+  it('names the account of an operation and of a held line only with accounts:read', async () => {
+    const ctrl = shaped();
+    const [row] = await ctrl.recentTransactions(user, ['transactions:read']);
+    expect(row).not.toHaveProperty('accountName');
+    expect(row!.accountId).toBe('a1');
+    const [named] = await ctrl.recentTransactions(user, ['transactions:read', 'accounts:read']);
+    expect(named).toHaveProperty('accountName', 'Compte courant');
+
+    const bare = await ctrl.positionsList(user, ['positions:read']);
+    expect(bare.positions[0]).toEqual({ id: 'h1', accountId: 'a1' });
+    expect(bare.movements[0]).toEqual({ date: '2026-01-02' });
+    const full = await ctrl.positionsList(user, ['positions:read', 'accounts:read']);
+    expect(full.positions[0]).toHaveProperty('accountType', 'pea');
+    expect(full.movements[0]).toHaveProperty('accountName', 'PEA Boursorama');
+  });
+});
+
 describe('PublicApiController phase-2 routes', () => {
   it('scopes positions/performance/evolution to their read scopes', () => {
     expect(scopesOf('positionsList')).toEqual(['positions:read']);
@@ -117,9 +247,9 @@ describe('PublicApiController phase-2 routes', () => {
     expect(scopesOf('evolution')).toEqual(['analytics:read']);
   });
 
-  it('delegates positions to PositionsService scoped by userId', () => {
+  it('delegates positions to PositionsService scoped by userId', async () => {
     const { ctrl, calls } = makeController();
-    ctrl.positionsList(user);
+    await ctrl.positionsList(user, []);
     expect(calls).toEqual([{ name: 'positions.computeForUser', args: ['u1'] }]);
   });
 

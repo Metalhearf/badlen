@@ -145,12 +145,18 @@ export class ImportService {
   /**
    * Dry run: compare a batch of canonical transactions against the account without
    * writing anything, and return a reconciliation report (new vs duplicate vs
-   * relabeled near-duplicate, totals, date range, existing-account context and
-   * suggested clarifying questions). Lets an MCP client review and ask the user
-   * before committing with importCanonical.
+   * relabeled near-duplicate, totals, date range and suggested clarifying questions).
+   * Lets an MCP client review and ask the user before committing with importCanonical.
+   *
+   * It answers about the batch it was sent and not about the ledger it compared it
+   * against: a key carrying `transactions:write` alone is refused every read route, and
+   * this one used to hand it the account's name, how many operations it holds, the day
+   * of the newest, and the stored label of every line matching a day and an amount the
+   * caller had guessed. What the caller needs is which of ITS OWN lines would be
+   * written, skipped or questioned, and that is the whole of what comes back.
    */
   async reconcile(userId: string, accountId: string, transactions: unknown) {
-    const account = await this.ownedAccount(userId, accountId);
+    await this.ownedAccount(userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
     // The same refusal the real import answers, from the same schema: a batch the dry run
     // takes is a batch the import takes, and a batch it turns down is turned down with
@@ -178,7 +184,6 @@ export class ImportService {
       else outflow = outflow.plus(a);
     }
 
-    const existingCount = await this.prisma.transaction.count({ where: { accountId } });
     const last = await this.prisma.transaction.findFirst({
       where: { accountId },
       orderBy: { date: 'desc' },
@@ -186,28 +191,26 @@ export class ImportService {
     });
 
     // Relabeled near-duplicates: an existing entry with the same date and amount
-    // but a different label (so a different dedup hash) as a would-be-new item.
+    // but a different label (so a different dedup hash) as a would-be-new item. The
+    // stored label is not read: the caller is told which of its own lines is in
+    // question, which is what it has to put to its reader, and the label it would be
+    // shown is one the same key is refused on GET /v1/transactions.
     const rangeExisting =
       from && to
         ? await this.prisma.transaction.findMany({
             where: { accountId, date: { gte: new Date(from), lte: new Date(to) } },
-            select: { date: true, amount: true, label: true },
+            select: { date: true, amount: true },
           })
         : [];
-    const byDateAmount = new Map<string, string[]>();
-    for (const e of rangeExisting) {
-      const key = compositeKey(ymd(e.date), String(Number(e.amount)));
-      const arr = byDateAmount.get(key);
-      if (arr) arr.push(e.label);
-      else byDateAmount.set(key, [e.label]);
-    }
-    const fuzzy: { date: string; amount: string; label: string; existingLabels: string[] }[] = [];
+    const byDateAmount = new Set(
+      rangeExisting.map((e) => compositeKey(ymd(e.date), String(Number(e.amount)))),
+    );
+    const fuzzy: { date: string; amount: string; label: string }[] = [];
     for (const it of items) {
       // Nothing to warn about on a line that will not be written either way.
       if (it.isDuplicate || it.isDeleted) continue;
-      const matches = byDateAmount.get(compositeKey(it.date, String(Number(it.amount))));
-      if (matches?.length) {
-        fuzzy.push({ date: it.date, amount: it.amount, label: it.label, existingLabels: matches });
+      if (byDateAmount.has(compositeKey(it.date, String(Number(it.amount))))) {
+        fuzzy.push({ date: it.date, amount: it.amount, label: it.label });
       }
     }
 
@@ -220,12 +223,11 @@ export class ImportService {
     if (deleted) questions.push(msgWith('reconcile.deletedSkipped', String(deleted)));
     if (fuzzy.length) questions.push(msgWith('reconcile.relabeledAsk', String(fuzzy.length)));
     if (last && from && new Date(from) <= last.date) {
-      questions.push(msgWith('reconcile.overlap', [from, ymd(last.date)]));
+      questions.push(msgWith('reconcile.overlap', from));
     }
 
     return {
       accountId,
-      account: account.name,
       total: items.length,
       new: fresh,
       duplicates,
@@ -235,10 +237,6 @@ export class ImportService {
         inflow: inflow.toFixed(2),
         outflow: outflow.toFixed(2),
         net: inflow.plus(outflow).toFixed(2),
-      },
-      existing: {
-        count: existingCount,
-        lastDate: last ? ymd(last.date) : null,
       },
       relabeled: fuzzy.length,
       fuzzy: fuzzy.slice(0, NAMED_LINES),

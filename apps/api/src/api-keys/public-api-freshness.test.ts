@@ -36,9 +36,15 @@ type Carries =
   /** Rests on prices, does not say so yet, with the reason it is not done here. */
   | 'gap';
 
-/** A handler this test can call: one that answers from the authenticated user alone. */
+/**
+ * A handler this test can call: one that answers from the authenticated user and the
+ * scopes the key carries, both of which the guard resolves rather than the caller.
+ */
 type ReadHandler = {
-  [K in keyof PublicApiController]: PublicApiController[K] extends (user: never) => unknown
+  [K in keyof PublicApiController]: PublicApiController[K] extends (
+    user: never,
+    held: never,
+  ) => unknown
     ? K
     : never;
 }[keyof PublicApiController];
@@ -102,6 +108,15 @@ const V1_READ_ROUTES: RouteDecision[] = [
 const user = { id: 'u1', email: 'a@b.c', username: 'u' } as never;
 
 const PRICING = { pricedHoldings: 3, unpricedHoldings: 2, asOf: '2026-03-02' };
+
+/** A handler as the guard reaches it: the key's owner, and a key carrying no read scope. */
+function answerOf(
+  ctrl: PublicApiController,
+  handler: ReadHandler,
+): Promise<Record<string, unknown>> {
+  const fn = ctrl[handler] as (user: never, held: never) => Promise<Record<string, unknown>>;
+  return fn.call(ctrl, user, [] as never);
+}
 const SERIES_GAP = { incompletePoints: 2, firstDate: '2026-03-01', lastDate: '2026-03-02' };
 const ASSUMPTION = { assumedPoints: 4, firstDate: '2019-01-31', lastDate: '2019-04-30' };
 
@@ -120,6 +135,7 @@ function makeController() {
       Promise.resolve({
         summary: { unrealized: 0, realized: 0, total: 0 },
         positions: [],
+        movements: [],
         pricing: PRICING,
       }),
   };
@@ -156,7 +172,7 @@ describe('the /v1 surface says what its figures rest on', () => {
   for (const decision of V1_READ_ROUTES.filter((r) => r.carries === 'pricing')) {
     it(`${decision.route} answers the pricing block`, async () => {
       const ctrl = makeController();
-      const payload = (await ctrl[decision.handler!](user)) as { pricing?: unknown };
+      const payload = await answerOf(ctrl, decision.handler!);
       expect(payload.pricing, decision.route).toEqual(PRICING);
     });
   }
@@ -164,7 +180,7 @@ describe('the /v1 surface says what its figures rest on', () => {
   for (const decision of V1_READ_ROUTES.filter((r) => r.carries === 'series-gap')) {
     it(`${decision.route} answers the seriesGap block`, async () => {
       const ctrl = makeController();
-      const payload = (await ctrl[decision.handler!](user)) as { seriesGap?: unknown };
+      const payload = await answerOf(ctrl, decision.handler!);
       expect(payload.seriesGap, decision.route).toEqual(SERIES_GAP);
     });
 
@@ -173,7 +189,7 @@ describe('the /v1 surface says what its figures rest on', () => {
       // it was rebuilt at the quantity held today for want of a dated lot. A caller
       // that restates a 2019 net worth as a fact has no other way of knowing.
       const ctrl = makeController();
-      const payload = (await ctrl[decision.handler!](user)) as { seriesAssumption?: unknown };
+      const payload = await answerOf(ctrl, decision.handler!);
       expect(payload.seriesAssumption, decision.route).toEqual(ASSUMPTION);
     });
   }

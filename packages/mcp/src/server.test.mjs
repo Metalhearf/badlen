@@ -161,6 +161,42 @@ describe('the Badlen MCP server, started and driven over stdio', () => {
     expect(JSON.parse(req.body)).toEqual({ balance: '1234.56', date: '2026-01-02' });
   });
 
+  /**
+   * The argument that used to choose the route.
+   *
+   * `accountId` is interpolated into the path, and it comes from a model this server
+   * exists to point at untrusted statements: with `../../auth/demo#` the request left for
+   * POST /api/auth/demo, which is public, ignored the key entirely and answered with the
+   * demonstration profile and a session. The four payloads below are the ones that were
+   * reproduced; what the case really holds is that nothing left this process at all.
+   */
+  it('refuses an accountId that would pick the route, before anything is sent', async () => {
+    api.received.length = 0;
+    const reshapes = [
+      '../../auth/demo#',
+      '../..',
+      '../../import#',
+      '../../../../internal/metrics#',
+    ];
+    for (const accountId of reshapes) {
+      const balance = await answer(client, 'set_balance', { accountId, balance: '1.00' });
+      expect(balance.isError, accountId).toBe(true);
+      expect(balance.text, accountId).toContain('accountId');
+      const holding = await answer(client, 'add_holding', {
+        accountId,
+        isin: 'ZZTESTETF018',
+        quantity: '1',
+      });
+      expect(holding.isError, accountId).toBe(true);
+      // The two import tools carry the id in the body rather than in the path, and are
+      // held to the same shape: a value no route can be built from is not a value to
+      // send on either.
+      const batch = await answer(client, 'reconcile_transactions', { accountId, transactions: [] });
+      expect(batch.isError, accountId).toBe(true);
+    }
+    expect(api.received).toHaveLength(0);
+  });
+
   it('refuses an argument it does not declare, in words the model can act on', async () => {
     api.received.length = 0;
     const refusal = await answer(client, 'create_account', {

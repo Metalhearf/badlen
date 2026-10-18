@@ -1549,11 +1549,13 @@ const PARAMETERIZED = {
     en: (n: string) =>
       `${n} transaction(s) carry the same date and amount as an existing entry under a different label (a possible relabeled duplicate). Import anyway?`,
   },
+  // The day the stored entries reach is not named: it is the ledger's and not the
+  // batch's, and the caller is a key that is refused every read route.
   'reconcile.overlap': {
-    fr: (from: string, last: string) =>
-      `Le lot démarre le ${from} alors que le compte a déjà des écritures jusqu'au ${last} : risque de chevauchement.`,
-    en: (from: string, last: string) =>
-      `The batch starts on ${from} while the account already holds entries up to ${last}: they may overlap.`,
+    fr: (from: string) =>
+      `Le lot démarre le ${from} alors que le compte a déjà des écritures sur cette période\u202f: risque de chevauchement.`,
+    en: (from: string) =>
+      `The batch starts on ${from} while the account already holds entries over that period: they may overlap.`,
   },
   /**
    * Why the key surface turned down a purchase of a security the account already holds,

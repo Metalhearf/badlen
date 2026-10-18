@@ -28,7 +28,7 @@ In scope, on a default install:
 - authorization: any path that lets one user read or write another user's data, or that bypasses the
   global `JwtAuthGuard`, the admin guard or the read-only demo guard;
 - the scoped `/api/v1` surface, its reads and its four writing routes alike: key verification, scope
-  enforcement, key leakage;
+  enforcement (which routes a key opens, and which figures the answers it gets carry), key leakage;
 - the static file serving the API does for the compiled app: path traversal out of the served
   directory, or a request under `/api` answered with the app shell instead of reaching the API;
 - secrets at rest: the AES-256-GCM encrypted credentials and TOTP secrets;
@@ -72,6 +72,9 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
   TOTP secrets unrecoverable. A JSON export taken with a passphrase carries those provider keys
   independently of that key, since it is sealed with a key derived from the passphrase alone; the
   passphrase then becomes the thing that must not be lost, and losing it loses that file;
-- revoke API keys you no longer use. A key issued with only read scopes still exposes your figures,
-  and one carrying `accounts:write` or `transactions:write` can create accounts and push operations
-  into them.
+- revoke API keys you no longer use. A scope bounds the data and not only the route: an answer
+  carries a figure another scope names only when the key carries that scope too, so the account an
+  operation or a held line sits in is named only with `accounts:read`, and an insights card is
+  served only to a key carrying the scope of the figure it rests on. Within its own name a scope
+  holds nothing back, so a read key still exposes the figures it is for, and one carrying
+  `accounts:write` or `transactions:write` can create accounts and push operations into them.

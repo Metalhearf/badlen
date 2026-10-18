@@ -15,6 +15,17 @@ application's own routes are not here, because a key does not open them. Generat
 the scope, its DTO classes for the body, the compiler's own return type for the answer.
 [API keys](/docs/automation/api-keys/) is the page that says how a key is issued.
 
+A scope opens a route, and it also sizes the answer. A field another scope's name reserves
+is served only to a key carrying that scope, which is why the shapes below mark such fields
+optional: the account an operation or a held line sits in is named by `accounts:read`, and
+an insights card is served only to a key carrying the scope of the figure it rests on
+(`dashboard:read` for the net worth, its change over the year and the allocation,
+`accounts:read` for the unrealised gain, `transactions:read` for the biggest expenses and
+the main categories). Two things are deliberate rather than oversights: `analytics:read`
+answers the value series and the drift the settings screen names under it, which is the net
+worth over time, and `GET /api/v1/accounts` answers what each account is worth without its
+`iban`, its `bic` or a property's address, which that scope names nowhere.
+
 Every route is authenticated by a bearer key and by nothing else. No cookie is consulted,
 so a signed-in browser session reaches none of this without one:
 
@@ -243,7 +254,6 @@ Response:
 ```
 {
   accountId: string
-  account: string
   total: number
   new: number
   duplicates: number
@@ -257,16 +267,11 @@ Response:
     outflow: string
     net: string
   }
-  existing: {
-    count: number
-    lastDate: string | null
-  }
   relabeled: number
   fuzzy: {
     date: string
     amount: string
     label: string
-    existingLabels: string[]
   }[]
   questions: string[]
   flagged: {
@@ -396,6 +401,8 @@ Response:
 
 ### GET /api/v1/accounts
 
+The valued accounts, without the three fields that locate one rather than value it: `iban`, `bic` and a property's postal address.
+
 Scope: `accounts:read`
 
 Response:
@@ -408,8 +415,6 @@ Response:
     type: string
     institution: string | null
     currency: string
-    iban: string | null
-    bic: string | null
     assetClass: "real_estate" | "other" | "cash" | "bonds" | "equities" | "crypto" | "collectible"
     valueEur: string
     gainAbs: string | null
@@ -419,7 +424,6 @@ Response:
     openedAt: string | null
     realEstateKind: string | null
     areaSqm: number | null
-    address: string | null
     builtYear: number | null
     priceAsOf: string | null
     priceAsOfByKind: { [key: string]: string }
@@ -449,7 +453,7 @@ Response:
 
 ### GET /api/v1/insights
 
-`?lang=` still picks the language, and `Accept-Language` now picks it too: a key holder scripting against this route sets a header far more readily than they remember a parameter, and the cards were coming back in French for them.
+The cards, each served only to a key carrying the scope that names the figure it rests on, in the language `?lang=` or `Accept-Language` asks for.
 
 Scope: `insights:read`
 
@@ -457,7 +461,6 @@ Response:
 
 ```
 {
-  smicNetMonthly: number
   cards: {
     id: string
     title: string
@@ -472,6 +475,7 @@ Response:
       noteHint?: string
     }[]
   }[]
+  smicNetMonthly: number
 }
 ```
 
@@ -487,6 +491,7 @@ Response:
 
 ```
 {
+  accountName?: string
   id: string
   date: string
   amount: string
@@ -496,7 +501,6 @@ Response:
   fee: string | null
   tax: string | null
   accountId: string
-  accountName: string
   categoryId: string | null
   categoryName: string | null
   note: string | null
@@ -525,27 +529,24 @@ Response:
 
 ### GET /api/v1/positions
 
+The held lines, with the account each sits in named only to a key that may read the accounts: `accountId` is what tells two lines of one security apart, and the name, the type and the opening day of the account are `accounts:read`'s subject.
+
 Scope: `positions:read`
 
 Response:
 
 ```
 {
-  summary: {
-    unrealized: string
-    realized: string | null
-    total: string | null
-  }
   positions: {
+    accountName?: string
+    accountType?: string
+    accountOpenedAt?: string | null
     id: string
     name: string
     ticker: string | null
     isin: string | null
     kind: string
     accountId: string
-    accountName: string
-    accountType: string
-    accountOpenedAt: string | null
     ter: number | null
     quantity: string
     quantityFromLots: boolean
@@ -571,14 +572,19 @@ Response:
     }
   }[]
   movements: {
+    accountName?: string
     date: string
     side: "buy" | "sell"
     name: string | null
-    accountName: string
     quantity: string
     unitPrice: string
     amount: string
   }[]
+  summary: {
+    unrealized: string
+    realized: string | null
+    total: string | null
+  }
   pricing: {
     pricedHoldings: number
     unpricedHoldings: number

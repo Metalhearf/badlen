@@ -88,7 +88,18 @@ const PAGES = [
 application's own routes are not here, because a key does not open them. Generated from
 \`apps/api/src/api-keys/public-api.controller.ts\`: its decorators for the verb, the path and
 the scope, its DTO classes for the body, the compiler's own return type for the answer.
-[API keys](/docs/automation/api-keys/) is the page that says how a key is issued.`,
+[API keys](/docs/automation/api-keys/) is the page that says how a key is issued.
+
+A scope opens a route, and it also sizes the answer. A field another scope's name reserves
+is served only to a key carrying that scope, which is why the shapes below mark such fields
+optional: the account an operation or a held line sits in is named by \`accounts:read\`, and
+an insights card is served only to a key carrying the scope of the figure it rests on
+(\`dashboard:read\` for the net worth, its change over the year and the allocation,
+\`accounts:read\` for the unrealised gain, \`transactions:read\` for the biggest expenses and
+the main categories). Two things are deliberate rather than oversights: \`analytics:read\`
+answers the value series and the drift the settings screen names under it, which is the net
+worth over time, and \`GET /api/v1/accounts\` answers what each account is worth without its
+\`iban\`, its \`bic\` or a property's address, which that scope names nowhere.`,
     note: '',
   },
   {
@@ -103,7 +114,19 @@ Les routes propres à l'application ne sont pas ici, parce qu'une clé ne les ou
 depuis \`apps/api/src/api-keys/public-api.controller.ts\`${NBSP}: ses décorateurs pour le verbe, le
 chemin et la portée, ses classes DTO pour le corps, le type de retour du compilateur lui-même
 pour la réponse. [Clés API](/fr/docs/automation/api-keys/) est la page qui dit comment une clé
-est émise.`,
+est émise.
+
+Une portée ouvre une route, et elle taille aussi la réponse. Un champ que le nom d'une autre
+portée réserve n'est servi qu'à une clé portant cette portée, et c'est pourquoi les formes
+ci-dessous le marquent optionnel${NBSP}: le compte où se trouve une opération ou une ligne
+détenue est nommé par \`accounts:read\`, et une carte de réalisations n'est servie qu'à une clé
+portant la portée de la figure sur laquelle elle repose (\`dashboard:read\` pour le patrimoine
+net, son évolution sur un an et la répartition, \`accounts:read\` pour la plus-value latente,
+\`transactions:read\` pour les plus grosses dépenses et les principales catégories). Deux
+choses sont assumées plutôt qu'oubliées${NBSP}: \`analytics:read\` répond les séries de valeur et
+la dérive que l'écran des réglages nomme sous elle, c'est-à-dire le patrimoine net dans le
+temps, et \`GET /api/v1/accounts\` répond ce que vaut chaque compte sans son \`iban\`, son
+\`bic\` ni l'adresse d'un bien, que cette portée ne nomme nulle part.`,
     // The one sentence on this page that is addressed to a French reader rather than
     // describing the API. It is here and not on the English page because it answers a
     // question only a French reader asks.
@@ -523,7 +546,10 @@ function parameters(method, checker) {
         out.pathParams.push(stringLiteral(args[0] ?? ''));
       } else if (name === 'Query') {
         out.query.push(stringLiteral(args[0] ?? ''));
-      } else if (name !== 'CurrentUser') {
+      } else if (name !== 'CurrentUser' && name !== 'KeyScopes') {
+        // The two that read the verified key rather than the request: its owner, and the
+        // scopes it carries. Neither is a parameter a caller sends, so neither is printed
+        // here; what the second does to an answer shows in that answer's own shape.
         fail(`unknown parameter decorator @${name} on ${method.name.getText()}`);
       }
     }

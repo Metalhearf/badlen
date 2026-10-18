@@ -334,7 +334,6 @@ describe('ImportService.reconcile: the review before writing', () => {
     const res = await svc.reconcile('u1', 'acc-1', [...deja, tx('2026-07-05', '-9.00', 'Cafe')]);
     expect(res.duplicates).toBe(1);
     expect(res.new).toBe(1);
-    expect(res.existing.count).toBe(1);
     expect(res.questions.some((q) => q.includes('doublons exacts'))).toBe(true);
   });
 
@@ -347,7 +346,41 @@ describe('ImportService.reconcile: the review before writing', () => {
     ]);
     expect(res.duplicates).toBe(0);
     expect(res.fuzzy).toHaveLength(1);
-    expect(res.fuzzy[0]!.existingLabels).toEqual(['Boulangerie']);
+    // The caller's own line, named so it can put it to its reader. The stored label it
+    // collides with is not here, and is not even read: see the case below.
+    expect(res.fuzzy[0]).toEqual({
+      date: '2026-07-01',
+      amount: '-42.50',
+      label: 'BOULANGERIE PAUL',
+    });
+  });
+
+  /**
+   * What the dry run is allowed to know out loud.
+   *
+   * It is reached with `transactions:write` and that key is refused every read route, so
+   * an answer carrying the account's name, how many operations it holds, the day of the
+   * newest and the stored label of a line matching a guessed day and amount was the read
+   * surface by another door. A day and an amount to the cent were the whole of the guess,
+   * and twenty labels came back per request.
+   */
+  it('answers about the batch it was sent, never about the ledger it compared it to', async () => {
+    const { svc, prisma } = makeService();
+    await svc.importCanonical('u1', 'acc-1', [tx('2026-07-01', '-42.50', 'Taxe fonciere Paris')]);
+    prisma.transaction.findMany.mockClear();
+
+    const res = await svc.reconcile('u1', 'acc-1', [tx('2026-07-01', '-42.50', 'Impots')]);
+    expect(res.relabeled).toBe(1);
+    expect(JSON.stringify(res)).not.toContain('Taxe fonciere Paris');
+    expect(JSON.stringify(res)).not.toContain('Compte courant');
+    expect(Object.keys(res)).not.toContain('account');
+    expect(Object.keys(res)).not.toContain('existing');
+    // And the label never left the database either: a column not selected is a column no
+    // later rewrite of this answer can put back in by accident.
+    const selected = prisma.transaction.findMany.mock.calls.map(
+      ([args]: [{ select?: Record<string, unknown> }]) => Object.keys(args.select ?? {}),
+    );
+    expect(selected.every((columns: string[]) => !columns.includes('label'))).toBe(true);
   });
 
   /**
