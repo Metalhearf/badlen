@@ -154,6 +154,7 @@
   "twoFactor.recoveryTitle": "Recovery codes",
   "twoFactor.recoveryLeft": "Codes left: {{count}}. Use one if you lose access to your app.",
   "twoFactor.regenerate": "Regenerate the codes",
+  "twoFactor.regenerateWhy": "A fresh set is itself a second factor, so a current code is asked for before one is minted.",
   "twoFactor.enableConfirmed": "Code verified: two-factor authentication is on.",
   "twoFactor.enableConfirmedNext": "One last step: put your recovery codes somewhere safe, below.",
   "twoFactor.disableConfirmed": "Code verified: two-factor authentication is off.",

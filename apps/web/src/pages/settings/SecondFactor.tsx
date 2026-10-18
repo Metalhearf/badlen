@@ -105,7 +105,16 @@ export function useSecondFactor(needed = true): SecondFactorState {
  * `CodeField` and not an input of its own, that component owning the normalising, strip
  * before slice, so a code pasted with a space in it arrives whole.
  */
-export function SecondFactorFields({ id, state }: { id: string; state: SecondFactorState }) {
+export function SecondFactorFields({
+  id,
+  state,
+  why,
+}: {
+  id: string;
+  state: SecondFactorState;
+  /** The sentence above the field, for a caller whose act is not a deletion. */
+  why?: string;
+}) {
   const { t } = useTranslation('settings');
   if (!state.enabled) return null;
 
@@ -114,7 +123,7 @@ export function SecondFactorFields({ id, state }: { id: string; state: SecondFac
       {/* The dialog around this says "confirm with your password", which is not the whole
           truth once this field is drawn. Said here rather than by rewriting that sentence,
           which is only untrue for the accounts that see this block at all. */}
-      <p className="mb-2 text-sm text-ink-soft">{t('secondFactor.why')}</p>
+      <p className="mb-2 text-sm text-ink-soft">{why ?? t('secondFactor.why')}</p>
       {state.mode === 'app' ? (
         <CodeField
           id={`${id}-2fa-code`}

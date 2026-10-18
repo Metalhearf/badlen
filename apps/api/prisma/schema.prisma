@@ -49,8 +49,10 @@ model User {
   // (JSON: ciphertext/iv/authTag), null when 2FA has never been set up.
   totpSecret   String?
   totpEnabled  Boolean  @default(false)
-  // 2FA recovery codes: SHA-256 hashes of one-time backup codes. Consumed (removed)
-  // on use. Empty until the user generates a set.
+  // 2FA recovery codes: argon2id hashes of one-time backup codes, each carrying its
+  // own salt. Consumed (removed) on use. Empty until the user generates a set. Sets
+  // minted before the move off SHA-256 keep their bare digests and are still accepted;
+  // see `recoveryCodeMatches` in auth/auth.service.ts.
   recoveryCodes String[] @default([])
   // Replay watermark for the second factor: the TOTP time step of the last code accepted.
   // A code at or below this step is refused, so an authenticator code is one-time in fact

@@ -47,6 +47,17 @@ const prisma = {
     findUnique: ({ where }: { where: { id: string } }) =>
       Promise.resolve({ isDemo: where.id === DEMO }),
   },
+  // The session the access token names, which `JwtAuthGuard` resolves before anything
+  // here is reached. Live for whoever holds it: what this file is about is the demo
+  // account, not revocation.
+  refreshToken: {
+    findUnique: ({ where }: { where: { id: string } }) =>
+      Promise.resolve({
+        userId: where.id,
+        revokedAt: null,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      }),
+  },
 };
 
 /** The request as Express hands it over: the global `api` prefix is on the path. */
@@ -237,10 +248,11 @@ beforeAll(async () => {
       // is the first of the three there and is left out: it decides nothing here.
       { provide: APP_GUARD, useClass: JwtAuthGuard },
       { provide: APP_GUARD, useClass: ReadOnlyGuard },
-      // The session token is the reader's own id, so a request says who it is.
+      // The session token is the reader's own id, so a request says who it is, and it
+      // names a session of that same id so the guard's lookup above answers live.
       {
         provide: JwtService,
-        useValue: { verifyAsync: (t: string) => Promise.resolve({ sub: t }) },
+        useValue: { verifyAsync: (t: string) => Promise.resolve({ sub: t, sid: t }) },
       },
       {
         provide: ApiKeysService,

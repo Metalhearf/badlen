@@ -162,11 +162,11 @@ routes par défaut et une route s'en exclut avec un décorateur `@Public()`, pui
 global tient le compte de démonstration en lecture. La limite de débit vient en trois paliers, les
 deux plus stricts surchargeant le budget global sur les routes d'authentification :
 
-| Palier             | Budget               | Sur                                                                                    |
-| ------------------ | -------------------- | -------------------------------------------------------------------------------------- |
-| Global             | 300 par minute       | toutes les routes, comptées par route et par IP                                        |
-| Identifiants       | 10 par minute        | les cinq routes qui vérifient un mot de passe, un code TOTP ou un code de récupération |
-| Demandes de compte | 10 par quart d'heure | l'inscription et les deux bouts d'une réinitialisation                                 |
+| Palier             | Budget               | Sur                                                                                   |
+| ------------------ | -------------------- | ------------------------------------------------------------------------------------- |
+| Global             | 300 par minute       | toutes les routes, comptées par route et par IP                                       |
+| Identifiants       | 10 par minute        | les six routes qui vérifient un mot de passe, un code TOTP ou un code de récupération |
+| Demandes de compte | 10 par quart d'heure | l'inscription et les deux bouts d'une réinitialisation                                |
 
 Le budget global est généreux exprès, compté par route et par IP plutôt qu'à l'échelle de l'API
 entière, ce qui convient à l'auto-hébergement et se resserre facilement en cas d'exposition

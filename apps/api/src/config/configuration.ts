@@ -30,6 +30,17 @@ const HOPS_MESSAGE =
   'single nginx or Caddy';
 
 /**
+ * The shape of a value written to be replaced, which is not a secret however long it is.
+ *
+ * `apps/api/.env.example` shipped `JWT_ACCESS_SECRET=change-me-access-secret` for a
+ * while: 23 characters, so the length floor below passed it. An operator who filled in
+ * the one variable the first refusal named then signed every session of their instance
+ * with a value anyone can read off the repository, and a token forged with it names
+ * whichever account it likes. A floor that accepts a published value is not a floor.
+ */
+const PLACEHOLDER = /^(change[-_ ]?me|replace[-_ ]?with|your[-_ ]|example|placeholder|todo)/i;
+
+/**
  * Environment schema. Validated at boot so the app fails fast on misconfiguration.
  * SECRET_ENCRYPTION_KEY must be 32 bytes, base64-encoded (AES-256-GCM key).
  *
@@ -60,7 +71,12 @@ const envSchema = z.object({
     ),
   JWT_ACCESS_SECRET: z
     .string()
-    .min(16, 'is empty or shorter than 16 characters. Set it in .env with `openssl rand -hex 32`'),
+    .min(16, 'is empty or shorter than 16 characters. Set it in .env with `openssl rand -hex 32`')
+    .refine(
+      (v) => !PLACEHOLDER.test(v),
+      'is a placeholder this repository publishes, so it is public rather than secret. ' +
+        'Set it in .env with `openssl rand -hex 32`',
+    ),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(7),
   SECRET_ENCRYPTION_KEY: z

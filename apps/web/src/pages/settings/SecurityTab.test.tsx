@@ -245,6 +245,88 @@ describe('SecurityTab two-factor flow', () => {
 
     expect(post).toHaveBeenCalledWith('/auth/2fa/disable', { code: '123456' });
   });
+
+  /**
+   * A fresh set of recovery codes is a complete second-factor proof: it signs in, and it
+   * stands in front of the account deletion and the erasure. So the server asks for the
+   * current second factor before minting one, and the card has to ask the reader for it:
+   * a button that posted an empty body minted that proof from the session alone.
+   */
+  describe('regenerating the recovery codes', () => {
+    beforeEach(() => {
+      enabled = true;
+    });
+
+    const openRegenerate = async () => {
+      mount();
+      const button = await screen.findByRole('button', {
+        name: i18n.t('settings:twoFactor.regenerate'),
+      });
+      await act(async () => button.click());
+    };
+
+    const type = async (field: Element, value: string) => {
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(field, value);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    };
+
+    it('mints nothing until a code is typed, and sends it', async () => {
+      post.mockImplementation(() => Promise.resolve({ recoveryCodes: CODES }));
+      await openRegenerate();
+
+      const confirm = screen.getByRole('button', {
+        name: i18n.t('settings:twoFactor.confirm'),
+      }) as HTMLButtonElement;
+      expect(confirm.disabled).toBe(true);
+      expect(post).not.toHaveBeenCalled();
+
+      await type(screen.getByLabelText(i18n.t('settings:secondFactor.codeLabel')), '123456');
+      await act(async () => confirm.click());
+
+      expect(post).toHaveBeenCalledWith('/auth/2fa/recovery-codes', { code: '123456' });
+      expect(await screen.findByText(FIRST_CODE)).toBeTruthy();
+    });
+
+    /**
+     * The reader whose phone is the thing that is gone: a recovery code is a second
+     * factor too, and spending one to refill the set is what the documentation tells
+     * them to do. The same way out the irreversible confirmations offer.
+     */
+    it('takes a recovery code from a reader who has no authenticator to hand', async () => {
+      post.mockImplementation(() => Promise.resolve({ recoveryCodes: CODES }));
+      await openRegenerate();
+
+      await act(async () => {
+        screen.getByRole('button', { name: i18n.t('settings:secondFactor.useRecovery') }).click();
+      });
+      await type(screen.getByLabelText(i18n.t('settings:secondFactor.recoveryLabel')), 'wxyz-8888');
+      await act(async () => {
+        screen.getByRole('button', { name: i18n.t('settings:twoFactor.confirm') }).click();
+      });
+
+      expect(post).toHaveBeenCalledWith('/auth/2fa/recovery-codes', {
+        recoveryCode: 'wxyz-8888',
+      });
+    });
+
+    it('says so when the server refuses the code, and mints nothing', async () => {
+      post.mockImplementation(() => Promise.reject(new ApiError(401, 'Code invalide')));
+      await openRegenerate();
+
+      await type(screen.getByLabelText(i18n.t('settings:secondFactor.codeLabel')), '123456');
+      await act(async () => {
+        screen.getByRole('button', { name: i18n.t('settings:twoFactor.confirm') }).click();
+      });
+
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('Code invalide');
+      // Nothing was minted, so the one-time box must not be on screen.
+      expect(screen.queryByText(FIRST_CODE)).toBeNull();
+    });
+  });
 });
 
 /**

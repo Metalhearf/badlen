@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { validateEnv } from './configuration';
+import { API_SRC } from '../common/sources';
 
 /**
  * The environment is the only thing a self-hoster writes by hand before the first
@@ -44,6 +47,53 @@ describe('validateEnv', () => {
     const message = thrown instanceof Error ? thrown.message : String(thrown);
     expect(message).toContain(key);
     expect(message).toContain(command);
+  });
+
+  /**
+   * A length floor that passes a value printed in the repository is not a floor. The
+   * development example shipped `JWT_ACCESS_SECRET=change-me-access-secret` for a while,
+   * 23 characters, so the only refusal a first start produced named the encryption key;
+   * an operator who filled in that one line booted an instance signing every session
+   * with a public value, and a token forged with it names whichever account it likes.
+   */
+  it.each([
+    ['change-me-access-secret'],
+    ['CHANGE_ME_PLEASE_this_is_long_enough'],
+    ['replace-with-your-own-secret'],
+    ['your-secret-goes-here-and-is-long'],
+    ['example-secret-value-long-enough'],
+  ])('refuses %s, which is a placeholder and not a secret', (value) => {
+    let thrown: unknown;
+    try {
+      validateEnv({ ...base, JWT_ACCESS_SECRET: value });
+    } catch (e) {
+      thrown = e;
+    }
+    const message = thrown instanceof Error ? thrown.message : String(thrown);
+    expect(message).toContain('JWT_ACCESS_SECRET');
+    expect(message).toContain('openssl rand -hex 32');
+  });
+
+  /**
+   * And the file CONTRIBUTING tells a contributor to copy, read as a contributor fills
+   * it in: the one refusal that stands first must not be the only one they ever see.
+   */
+  it('refuses the development example until every secret in it is filled', () => {
+    const example = readFileSync(join(API_SRC, '..', '.env.example'), 'utf8');
+    const env = Object.fromEntries(
+      example
+        .split('\n')
+        .filter((line) => /^[A-Z][A-Z0-9_]*=/.test(line))
+        .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
+    );
+    expect(env.JWT_ACCESS_SECRET).toBeDefined();
+
+    expect(() => validateEnv(env)).toThrow(/JWT_ACCESS_SECRET/);
+    // The encryption key filled in and nothing else: the next refusal is the one that
+    // used to be missing.
+    expect(() =>
+      validateEnv({ ...env, SECRET_ENCRYPTION_KEY: base.SECRET_ENCRYPTION_KEY }),
+    ).toThrow(/JWT_ACCESS_SECRET/);
   });
 
   it('refuses an encryption key that does not decode to 32 bytes', () => {

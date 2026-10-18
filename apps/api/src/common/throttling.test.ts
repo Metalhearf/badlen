@@ -271,6 +271,9 @@ describe('the real authentication routes carry the strict limits', () => {
     ['disableTotp', CREDENTIAL_LIMIT, CREDENTIAL_TTL_MS],
     ['changePassword', CREDENTIAL_LIMIT, CREDENTIAL_TTL_MS],
     ['deleteAccount', CREDENTIAL_LIMIT, CREDENTIAL_TTL_MS],
+    // A fresh set of recovery codes is itself a second-factor proof, so the route that
+    // mints one checks a code like the five above.
+    ['regenerateRecoveryCodes', CREDENTIAL_LIMIT, CREDENTIAL_TTL_MS],
     ['register', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
     ['forgotPassword', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
     ['resetPassword', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
@@ -286,12 +289,12 @@ describe('the real authentication routes carry the strict limits', () => {
     });
   }
 
-  it('splits them five and three, with no ninth route on either', () => {
+  it('splits them six and three, with no tenth route on either', () => {
     // The counts app.module.ts and the architecture page of the documentation site
-    // (docs/src/content/docs/docs/contributing/architecture.md) quote. The list above
-    // names eight routes but would not notice a ninth joining; this reads every handler
-    // of the controller instead, so a new decorated route fails here until both prose
-    // sites are corrected, and an undecorated one fails too.
+    // (docs/src/content/docs/docs/contributing/architecture.md, and its French twin)
+    // quote. The list above names nine routes but would not notice a tenth joining;
+    // this reads every handler of the controller instead, so a new decorated route
+    // fails here until the prose sites are corrected, and an undecorated one fails too.
     //
     // The window, not the limit, is what tells the two tiers apart: both allow 10, and
     // it is only ACCOUNT_TTL_MS being fifteen times longer that makes the second one a
@@ -314,9 +317,10 @@ describe('the real authentication routes carry the strict limits', () => {
       'disableTotp',
       'enableTotp',
       'login',
+      'regenerateRecoveryCodes',
     ]);
     expect(named(ACCOUNT_TTL_MS)).toEqual(['forgotPassword', 'register', 'resetPassword']);
-    // Eight in total, so a route given some third window would not slip between the
+    // Nine in total, so a route given some third window would not slip between the
     // two lists above unnoticed.
     expect(overridden).toHaveLength(cases.length);
   });

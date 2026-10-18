@@ -154,6 +154,7 @@
   "twoFactor.recoveryTitle": "Codes de récupération",
   "twoFactor.recoveryLeft": "Codes restants : {{count}}. Utilisez-en un si vous perdez votre application.",
   "twoFactor.regenerate": "Régénérer les codes",
+  "twoFactor.regenerateWhy": "Un jeu neuf est lui-même un second facteur : un code du moment est demandé avant de le créer.",
   "twoFactor.enableConfirmed": "Code vérifié : la double authentification est activée.",
   "twoFactor.enableConfirmedNext": "Dernière étape : mettez vos codes de récupération à l'abri ci-dessous.",
   "twoFactor.disableConfirmed": "Code vérifié : la double authentification est désactivée.",

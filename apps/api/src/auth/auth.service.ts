@@ -182,13 +182,11 @@ export class AuthService {
   }
 
   async issueTokens(userId: string, userAgent?: string, ip?: string): Promise<TokenPair> {
-    const accessToken = await this.jwt.signAsync({ sub: userId });
-
     const refreshToken = randomBytes(48).toString('hex');
     const refreshExpiresAt = new Date(
       Date.now() + this.config.get('REFRESH_TOKEN_TTL_DAYS', { infer: true }) * 86_400_000,
     );
-    await this.prisma.refreshToken.create({
+    const session = await this.prisma.refreshToken.create({
       data: {
         userId,
         tokenHash: hashToken(refreshToken),
@@ -196,7 +194,12 @@ export class AuthService {
         userAgent: userAgent?.slice(0, 300) ?? null,
         ip: ip?.slice(0, 60) ?? null,
       },
+      select: { id: true },
     });
+    // `sid` names the session row this token was minted beside, which is what every
+    // revocation below writes on: without it the access token outlived the act that
+    // ended its session. `JwtAuthGuard` is what reads it back.
+    const accessToken = await this.jwt.signAsync({ sub: userId, sid: session.id });
     return { accessToken, refreshToken, refreshExpiresAt };
   }
 
@@ -302,7 +305,7 @@ export class AuthService {
     const recoveryCodes = generateRecoveryCodes();
     await this.prisma.user.update({
       where: { id: userId },
-      data: { totpEnabled: true, recoveryCodes: recoveryCodes.map(hashRecoveryCode) },
+      data: { totpEnabled: true, recoveryCodes: await hashRecoveryCodes(recoveryCodes) },
     });
     return { recoveryCodes };
   }
@@ -362,14 +365,26 @@ export class AuthService {
     };
   }
 
-  /** Mint a fresh set of recovery codes for an enabled account, invalidating the old set. */
-  async regenerateRecoveryCodes(userId: string): Promise<{ recoveryCodes: string[] }> {
+  /**
+   * Mint a fresh set of recovery codes for an enabled account, invalidating the old set.
+   *
+   * Proved by the current second factor, like `disableTotp` next door and for the same
+   * reason: a recovery code is a complete second-factor proof, accepted at sign-in and
+   * in front of the account deletion and the erasure, so a session alone minting one
+   * produces the very proof the session is held to, and voids the holder's standing set
+   * on the way.
+   */
+  async regenerateRecoveryCodes(
+    userId: string,
+    proof: SecondFactorProof,
+  ): Promise<{ recoveryCodes: string[] }> {
     const user = await this.requireUser(userId);
     if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
+    await this.requireSecondFactor(user, proof);
     const recoveryCodes = generateRecoveryCodes();
     await this.prisma.user.update({
       where: { id: userId },
-      data: { recoveryCodes: recoveryCodes.map(hashRecoveryCode) },
+      data: { recoveryCodes: await hashRecoveryCodes(recoveryCodes) },
     });
     return { recoveryCodes };
   }
@@ -380,9 +395,15 @@ export class AuthService {
    */
   async consumeRecoveryCode(userId: string, code: string): Promise<boolean> {
     const user = await this.requireUser(userId);
-    const target = hashRecoveryCode(code);
-    const remaining = user.recoveryCodes.filter((h) => h !== target);
-    if (remaining.length === user.recoveryCodes.length) return false;
+    const remaining: string[] = [];
+    let spent = false;
+    // Each stored form carries its own salt, so the supplied code is checked against
+    // every entry rather than hashed once and looked up.
+    for (const stored of user.recoveryCodes) {
+      if (!spent && (await recoveryCodeMatches(stored, code))) spent = true;
+      else remaining.push(stored);
+    }
+    if (!spent) return false;
     await this.prisma.user.update({
       where: { id: userId },
       data: { recoveryCodes: remaining },
@@ -613,7 +634,14 @@ export class AuthService {
     // and whoever has not proved they are the account cannot be allowed to spend it.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      // A reset link is the other way into this account, so the change that ends the
+      // old password ends it too: a link minted an hour ago would otherwise outlive the
+      // very act taken to shut that access down. `resetPassword` already clears both
+      // columns in the other direction.
+      data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null },
+    });
     // Revoke every other session so a compromised password can't linger.
     await this.prisma.refreshToken.updateMany({
       where: { userId, revokedAt: null },
@@ -776,6 +804,11 @@ const RECOVERY_CODE_COUNT = 10;
 const RECOVERY_GROUP_LEN = 4;
 const RECOVERY_GROUPS = 2;
 
+/** The stored forms of a whole set, hashed together rather than one after the other. */
+function hashRecoveryCodes(codes: string[]): Promise<string[]> {
+  return Promise.all(codes.map((c) => hashRecoveryCode(c)));
+}
+
 /** Generate a set of readable one-time recovery codes like "abcd-2345". */
 export function generateRecoveryCodes(count = RECOVERY_CODE_COUNT): string[] {
   const codes = new Set<string>();
@@ -793,10 +826,41 @@ export function generateRecoveryCodes(count = RECOVERY_CODE_COUNT): string[] {
   return [...codes];
 }
 
-/** Normalize (drop dashes/whitespace, lowercase) then SHA-256 a recovery code for storage/lookup. */
-export function hashRecoveryCode(code: string): string {
-  const normalized = code.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return createHash('sha256').update(normalized).digest('hex');
+function normalizeRecoveryCode(code: string): string {
+  return code.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * The stored form of a recovery code: the same argon2id the password gets.
+ *
+ * A code is eight characters over a 31-letter alphabet, which is 2^39.6 and about a
+ * minute of one ordinary GPU. Under the bare SHA-256 this used to be, that single
+ * sweep inverted every stored code of every account of every instance at once, since
+ * nothing bound the digest to the row or to the deployment; argon2id carries its own
+ * salt and its own cost, so the work has to be paid again for each code and is out of
+ * reach even then. Deliberately not keyed by `SECRET_ENCRYPTION_KEY`, which would also
+ * resist a database copy: a recovery code is the one way into an account whose stored
+ * TOTP secret no longer opens, the state `disableTotp` above is written for, and a
+ * stored form needing the lost key would close that door too.
+ */
+export async function hashRecoveryCode(code: string): Promise<string> {
+  return argon2.hash(normalizeRecoveryCode(code), { type: argon2.argon2id });
+}
+
+/**
+ * Whether `stored` is the stored form of `code`.
+ *
+ * Sets written before the change above are a bare SHA-256 of the code and are still
+ * honoured, so nobody is locked out of their own account by a deploy; a holder leaves
+ * that weaker form behind by regenerating their set, which the security card offers and
+ * `totpStatus` already counts for them.
+ */
+export async function recoveryCodeMatches(stored: string, code: string): Promise<boolean> {
+  const normalized = normalizeRecoveryCode(code);
+  if (!stored.startsWith('$argon2')) {
+    return stored === createHash('sha256').update(normalized).digest('hex');
+  }
+  return argon2.verify(stored, normalized).catch(() => false);
 }
 
 /**

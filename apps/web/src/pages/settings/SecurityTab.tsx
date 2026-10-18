@@ -9,6 +9,7 @@ import { formatDate } from '../../lib/preferences';
 import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
 import { Button, Card, CodeField, PendingRows, TextField } from '../../components/ui';
+import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { IconTrash } from '../../components/icons';
@@ -284,8 +285,14 @@ function TwoFactorCard() {
   // what turns the second factor off in the code's place.
   const [password, setPassword] = useState('');
   const [disabling, setDisabling] = useState(false);
-  // `error` covers the card-level failures (setup, regeneration). The code
-  // checks get their own messages, rendered against the input they are about.
+  const [regenerating, setRegenerating] = useState(false);
+  // The proof a fresh set of recovery codes now costs: a current code, or one of the
+  // codes being replaced for the reader whose authenticator is the thing that is gone.
+  // The same pair of fields the irreversible confirmations ask with, and the same
+  // cached status query, so nothing is asked twice.
+  const regenerateProof = useSecondFactor();
+  // `error` covers the card-level failures (setup). The code checks get their own
+  // messages, rendered against the input they are about.
   const [error, setError] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   // Freshly minted recovery codes, shown exactly once until dismissed.
@@ -348,19 +355,26 @@ function TwoFactorCard() {
   });
 
   const regenerate = useMutation({
-    mutationFn: () => api.post<RecoveryCodesResponse>('/auth/2fa/recovery-codes'),
+    // A fresh set is a second-factor proof of its own, so the server asks for the
+    // current one before minting it, exactly as it does to turn the factor off.
+    mutationFn: () =>
+      api.post<RecoveryCodesResponse>('/auth/2fa/recovery-codes', regenerateProof.proof),
     onSuccess: (r) => {
+      setRegenerating(false);
+      regenerateProof.reset();
       setError(null);
       setConfirmed(null);
       setFreshCodes(r.recoveryCodes);
       void invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode')),
   });
 
   function cancel() {
     setSetup(null);
     setDisabling(false);
+    setRegenerating(false);
+    regenerateProof.reset();
     setCode('');
     setPassword('');
     setError(null);
@@ -602,21 +616,44 @@ function TwoFactorCard() {
 
       {/* Recovery codes management, visible once 2FA is on. */}
       {enabled && !disabling && !freshCodes && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-          <div>
-            <p className="text-sm font-medium">{t('twoFactor.recoveryTitle')}</p>
-            <p className="text-xs text-ink-faint">
-              {t('twoFactor.recoveryLeft', { count: status?.recoveryCodesLeft ?? 0 })}
-            </p>
+        <div className="mt-5 border-t border-line pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">{t('twoFactor.recoveryTitle')}</p>
+              <p className="text-xs text-ink-faint">
+                {t('twoFactor.recoveryLeft', { count: status?.recoveryCodesLeft ?? 0 })}
+              </p>
+            </div>
+            {!regenerating && (
+              <Button className="ml-auto" variant="outline" onClick={() => setRegenerating(true)}>
+                {t('twoFactor.regenerate')}
+              </Button>
+            )}
           </div>
-          <Button
-            className="ml-auto"
-            variant="outline"
-            onClick={() => regenerate.mutate()}
-            disabled={regenerate.isPending}
-          >
-            {regenerate.isPending ? '…' : t('twoFactor.regenerate')}
-          </Button>
+          {/* The reader whose stored secret no longer opens is not stuck here: the link
+              under the field swaps it for a recovery code, which is the proof that
+              still works on that account. */}
+          {regenerating && (
+            <>
+              <SecondFactorFields
+                id="totp-regenerate"
+                state={regenerateProof}
+                why={t('twoFactor.regenerateWhy')}
+              />
+              <div className="mt-3 flex items-center justify-end gap-3">
+                <Button variant="ghost" onClick={cancel}>
+                  {t('twoFactor.cancel')}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => regenerate.mutate()}
+                  disabled={!regenerateProof.ready || regenerate.isPending}
+                >
+                  {regenerate.isPending ? '…' : t('twoFactor.confirm')}
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       )}
 

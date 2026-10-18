@@ -74,6 +74,8 @@ function makeService(
         }
         return Promise.resolve(null);
       },
+      findUnique: ({ where }: { where: { id: string } }) =>
+        Promise.resolve(users.find((x) => x.id === where.id) ?? null),
       update: ({ where, data }: { where: { id: string }; data: Partial<User> }) => {
         const u = users.find((x) => x.id === where.id)!;
         Object.assign(u, data);
@@ -191,6 +193,36 @@ describe('password reset', () => {
     expect(await argon2.verify(users[0]!.passwordHash, 'a-brand-new-password')).toBe(true);
     expect(users[0]!.resetTokenHash).toBeNull();
     expect(refresh.every((r) => r.revokedAt !== null)).toBe(true);
+  });
+
+  /**
+   * The other standing credential on the row.
+   *
+   * The authenticated change revokes every session so a compromised password cannot
+   * linger; a reset link is the second way in, needs no session at all to be spent, and
+   * used to survive the change untouched. An actor holding one could therefore take the
+   * account over moments after the owner, noticing something, had changed their
+   * password — and the reset would revoke the owner's own sessions on the way through.
+   */
+  it('ends an outstanding reset link when the password is changed', async () => {
+    const users = [
+      makeUser({
+        passwordHash: await argon2.hash('le-mot-de-passe-actuel', { type: argon2.argon2id }),
+      }),
+    ];
+    const refresh: Refresh[] = [{ id: 'r1', userId: 'u1', revokedAt: null }];
+    const service = makeService(users, refresh);
+    const token = await requestAndCaptureToken(service, 'bill');
+
+    await service.changePassword('u1', 'le-mot-de-passe-actuel', 'a-brand-new-password');
+
+    expect(users[0]!.resetTokenHash).toBeNull();
+    expect(users[0]!.resetTokenExpiresAt).toBeNull();
+    await expect(service.resetPassword(token!, 'yet-another-password')).rejects.toBeInstanceOf(
+      GoneException,
+    );
+    // And the password the owner chose is the one still standing.
+    expect(await argon2.verify(users[0]!.passwordHash, 'a-brand-new-password')).toBe(true);
   });
 
   /**

@@ -4,6 +4,7 @@ import type { Reflector } from '@nestjs/core';
 import type { JwtService } from '@nestjs/jwt';
 import { JwtAuthGuard, SESSION_401 } from './jwt-auth.guard';
 import { msg } from '../common/errors';
+import type { PrismaService } from '../prisma/prisma.service';
 
 /**
  * A 401 from this guard says "the session", and it has to say so out loud.
@@ -15,12 +16,23 @@ import { msg } from '../common/errors';
  * constant in apps/web/src/lib/api.ts.
  */
 
-const guard = (verify: () => Promise<{ sub: string }>) =>
+/** A guard whose one session row is live, since what is under test here is the 401. */
+const guard = (verify: () => Promise<{ sub: string; sid?: string }>) =>
   new JwtAuthGuard(
     { verifyAsync: verify } as unknown as JwtService,
     {
       getAllAndOverride: () => false,
     } as unknown as Reflector,
+    {
+      refreshToken: {
+        findUnique: () =>
+          Promise.resolve({
+            userId: 'u1',
+            revokedAt: null,
+            expiresAt: new Date(Date.now() + 86_400_000),
+          }),
+      },
+    } as unknown as PrismaService,
   );
 
 const contextWith = (cookies: Record<string, string>) =>
@@ -30,7 +42,10 @@ const contextWith = (cookies: Record<string, string>) =>
     getClass: () => undefined,
   }) as unknown as ExecutionContext;
 
-async function refusalOf(cookies: Record<string, string>, verify: () => Promise<{ sub: string }>) {
+async function refusalOf(
+  cookies: Record<string, string>,
+  verify: () => Promise<{ sub: string; sid?: string }>,
+) {
   try {
     await guard(verify).canActivate(contextWith(cookies));
   } catch (err) {
@@ -62,7 +77,9 @@ describe('the guard 401', () => {
       getClass: () => undefined,
     } as unknown as ExecutionContext;
 
-    await expect(guard(() => Promise.resolve({ sub: 'u1' })).canActivate(ctx)).resolves.toBe(true);
+    await expect(
+      guard(() => Promise.resolve({ sub: 'u1', sid: 's1' })).canActivate(ctx),
+    ).resolves.toBe(true);
     expect((req as typeof req & { user: { id: string } }).user).toEqual({ id: 'u1' });
   });
 });

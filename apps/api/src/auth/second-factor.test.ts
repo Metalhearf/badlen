@@ -177,10 +177,10 @@ function makeWorld(user: Partial<Row> = {}) {
 }
 
 /** An account with 2FA on, one authenticator secret and one recovery code left. */
-const withTwoFactor = () => ({
+const withTwoFactor = async () => ({
   totpEnabled: true,
   totpSecret: JSON.stringify({ ciphertext: 'c', iv: 'i', authTag: 't' }),
-  recoveryCodes: [hashRecoveryCode(RECOVERY)],
+  recoveryCodes: [await hashRecoveryCode(RECOVERY)],
 });
 
 describe('DELETE /data/financial, second factor', () => {
@@ -197,14 +197,14 @@ describe('DELETE /data/financial, second factor', () => {
   });
 
   it('accepts a live authenticator code when the reader has 2FA', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     const report = await w.wipe.wipeFinancialData('u1', PASSWORD, { code: liveCode() });
     expect(report.deleted.accounts).toBe(3);
     expect(w.counts().account).toBe(0);
   });
 
   it('refuses a wrong code, says which one was wrong, and destroys nothing', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     await expect(
       w.wipe.wipeFinancialData('u1', PASSWORD, { code: staleCode() }),
     ).rejects.toMatchObject({ message: 'Code invalide' });
@@ -217,7 +217,7 @@ describe('DELETE /data/financial, second factor', () => {
   });
 
   it('refuses with no code at all, and destroys nothing', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     await expect(w.wipe.wipeFinancialData('u1', PASSWORD)).rejects.toMatchObject({
       message: 'Code requis',
     });
@@ -225,7 +225,7 @@ describe('DELETE /data/financial, second factor', () => {
   });
 
   it('accepts a recovery code, and spends it', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     expect(w.row.recoveryCodes).toHaveLength(1);
     await w.wipe.wipeFinancialData('u1', PASSWORD, { recoveryCode: RECOVERY });
     expect(w.counts().account).toBe(0);
@@ -234,7 +234,7 @@ describe('DELETE /data/financial, second factor', () => {
   });
 
   it('refuses a recovery code that has already been spent, with its own message', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     await w.wipe.wipeFinancialData('u1', PASSWORD, { recoveryCode: RECOVERY });
     await expect(
       w.wipe.wipeFinancialData('u1', PASSWORD, { recoveryCode: RECOVERY }),
@@ -242,7 +242,7 @@ describe('DELETE /data/financial, second factor', () => {
   });
 
   it('refuses a wrong password before looking at the code, so no recovery code is spent', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     await expect(
       w.wipe.wipeFinancialData('u1', OTHER_PASSWORD, { recoveryCode: RECOVERY }),
     ).rejects.toMatchObject({ message: 'Mot de passe incorrect' });
@@ -259,13 +259,13 @@ describe('DELETE /auth/me, second factor', () => {
   });
 
   it('accepts a live authenticator code when the reader has 2FA', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     await w.auth.deleteAccount('u1', PASSWORD, { code: liveCode() });
     expect(w.userDeleted()).toBe(true);
   });
 
   it('refuses a wrong code and leaves the account standing', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     await expect(w.auth.deleteAccount('u1', PASSWORD, { code: staleCode() })).rejects.toThrow(
       UnauthorizedException,
     );
@@ -273,7 +273,7 @@ describe('DELETE /auth/me, second factor', () => {
   });
 
   it('refuses with no code at all and leaves the account standing', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     await expect(w.auth.deleteAccount('u1', PASSWORD)).rejects.toMatchObject({
       message: 'Code requis',
     });
@@ -281,7 +281,7 @@ describe('DELETE /auth/me, second factor', () => {
   });
 
   it('accepts a recovery code, and spends it', async () => {
-    const w = makeWorld(withTwoFactor());
+    const w = makeWorld(await withTwoFactor());
     await w.auth.deleteAccount('u1', PASSWORD, { recoveryCode: RECOVERY });
     expect(w.userDeleted()).toBe(true);
     expect(w.row.recoveryCodes).toHaveLength(0);

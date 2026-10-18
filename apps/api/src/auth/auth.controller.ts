@@ -22,6 +22,7 @@ import {
   ChangePasswordDto,
   TotpCodeDto,
   DisableTotpDto,
+  SecondFactorDto,
   DeleteAccountDto,
   ForgotPasswordDto,
   ResetPasswordDto,
@@ -228,10 +229,16 @@ export class AuthController {
     return { ok: true };
   }
 
+  // A fresh set is itself a second-factor proof, so one has to be shown to get it:
+  // same strict limit as the routes beside it, a code being checked here too.
+  @ThrottleCredentials()
   @Post('2fa/recovery-codes')
-  regenerateRecoveryCodes(@CurrentUser() user: AuthUser) {
+  regenerateRecoveryCodes(@CurrentUser() user: AuthUser, @Body() dto: SecondFactorDto) {
     // Fresh set, shown once; the previous set is invalidated.
-    return this.auth.regenerateRecoveryCodes(user.id);
+    return this.auth.regenerateRecoveryCodes(user.id, {
+      code: dto.code,
+      recoveryCode: dto.recoveryCode,
+    });
   }
 
   @Patch('me')

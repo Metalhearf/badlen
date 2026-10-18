@@ -156,11 +156,11 @@ default and routes opt out with a `@Public()` decorator, then a global `ReadOnly
 demonstration account to reads. The rate limit comes in three tiers, the two tighter ones
 overriding the global budget on the authentication routes:
 
-| Tier             | Budget                  | Over                                                                  |
-| ---------------- | ----------------------- | --------------------------------------------------------------------- |
-| Global           | 300 a minute            | every route, counted per route per IP                                 |
-| Credentials      | 10 a minute             | the five routes that check a password, a TOTP code or a recovery code |
-| Account requests | 10 a quarter of an hour | sign-up and the two ends of a password reset                          |
+| Tier             | Budget                  | Over                                                                 |
+| ---------------- | ----------------------- | -------------------------------------------------------------------- |
+| Global           | 300 a minute            | every route, counted per route per IP                                |
+| Credentials      | 10 a minute             | the six routes that check a password, a TOTP code or a recovery code |
+| Account requests | 10 a quarter of an hour | sign-up and the two ends of a password reset                         |
 
 The global budget is generous on purpose, counted per route per IP rather than across the whole
 API, suitable for self-hosting and easy to tighten if exposed publicly. Which IP that is behind a
