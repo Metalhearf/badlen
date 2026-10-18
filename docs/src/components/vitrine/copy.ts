@@ -488,7 +488,6 @@ const en: Copy = {
         links: [
           { label: 'Docs', href: '/docs/introduction/' },
           { label: 'Roadmap', href: '/docs/start-here/roadmap/' },
-          { label: 'Changelog', href: '/docs/start-here/changelog/' },
         ],
       },
       {
@@ -790,7 +789,6 @@ const fr: Copy = {
         links: [
           { label: 'Docs', href: '/fr/docs/introduction/' },
           { label: 'Feuille de route', href: '/fr/docs/start-here/roadmap/' },
-          { label: 'Journal des versions', href: '/fr/docs/start-here/changelog/' },
         ],
       },
       {
