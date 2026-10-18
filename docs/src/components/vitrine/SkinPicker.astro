@@ -16,12 +16,23 @@
  * screen reader and the phone's own wheel are the browser's, and this page writes a change
  * handler and nothing else. No library, which is also the brief.
  *
- * The palette's name stands beside the glyph wherever the bar has room for it, and the
- * glyph stands alone where it has not. Measured with a coarse pointer: the longest name,
- * `High Contrast`, is 82 pixels, and at 320 the bar already fills 283 of the 288 between
- * its gutters. So the name goes out at the width `TopBar.astro` folds its own furniture
- * at, where there are 130 pixels to spare. The caret beside the name is drawn here: an
- * invisible `<select>` draws none of its own, so nothing said the glyph opened a list.
+ * The palette's name is in the option a reader opens, not beside the glyph: written out,
+ * `Catppuccin` is 90 pixels on a bar measured at 278 of the 288 a 320-wide phone leaves.
+ *
+ * ## The list, where the browser lends it
+ *
+ * That choice used to cost the list: a browser drew it in the operating system's colours,
+ * twelve palette names in a grey rectangle. `appearance: base-select` ends the trade --
+ * the control stays a `<select>`, keeping every behaviour above, and its list becomes a box
+ * this page draws. It is set on the element and on its picker, both, and the whole of the
+ * drawing sits behind `@supports`, so a browser without it keeps the list it has always
+ * drawn rather than an unstyled one. Chromium carries it from 135, Safari from 27; Firefox
+ * does not, which was two readers in three on the day this was written.
+ *
+ * What the open list is worth drawing for: the palette under each name, since a name is
+ * what a reader cannot picture, and the entry they are on, since twelve names look alike.
+ * The swatch is two of the palette's own tokens and no copy of them -- `skins.ts` says how
+ * they reach it, and why not through the block the front page already carries.
  *
  * ## What it writes
  *
@@ -30,61 +41,48 @@
  * paint, so a reader who crosses to another page of this site stays in the palette they
  * picked. The documentation does not read it: see the note in `skins.ts` and the report.
  */
-import { SITE_SKIN, SKINS } from './skins';
+import { SKINS, SKIN_SWATCH_CSS, SWATCH_SCOPE } from './skins';
 import palette from '../../assets/icons/palette.svg?raw';
 
 interface Props {
   /** The page's own classes for the control, shared with the two switches beside it. */
   class?: string;
-  /** What it is called. The word beside the glyph is a palette's name, not the control's. */
+  /** What it is called. It carries a glyph and no word. */
   label: string;
 }
 
 const { class: className, label } = Astro.props;
-
-// What `Boot.astro` has put on the document unless the reader stored another; the script
-// below corrects it from the control itself before a reader can read it.
-const opened = SKINS.find((skin) => skin.id === SITE_SKIN) ?? SKINS[0];
 ---
 
 <span class:list={['skin', className]}>
   <span class="skin__ico" aria-hidden="true" set:html={palette} />
-  {/* The word and the caret say the same thing the `select` says to a screen reader, so
-      they are hidden from it rather than read out a second time. */}
-  <span class="skin__name" data-skin-name aria-hidden="true">{opened.label}</span>
-  <svg class="skin__caret" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path
-      d="m6 9 6 6 6-6"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"></path>
-  </svg>
   <select class="skin__pick" data-skin-pick aria-label={label}>
-    {SKINS.map((skin) => <option value={skin.id}>{skin.label}</option>)}
+    {
+      SKINS.map((skin) => (
+        <option value={skin.id}>
+          {/* Dropped by a browser that parses the old `<select>`, which is the one that
+              would have had nowhere to draw it. */}
+          <span class={SWATCH_SCOPE} data-skin={skin.id} />
+          {skin.label}
+        </option>
+      ))
+    }
   </select>
 </span>
+
+<style is:inline set:html={SKIN_SWATCH_CSS}></style>
 
 <script is:inline>
   (() => {
     const pick = document.querySelector('[data-skin-pick]');
     if (!pick) return;
 
-    const name = document.querySelector('[data-skin-name]');
-    const wear = () => {
-      const chosen = pick.selectedOptions[0];
-      if (name && chosen) name.textContent = chosen.text;
-    };
-
     // `Boot.astro` has already put the stored palette on the document; the control opens
     // showing it rather than showing its own first option.
     pick.value = document.documentElement.dataset.skin ?? pick.value;
-    wear();
 
     pick.addEventListener('change', () => {
       document.documentElement.dataset.skin = pick.value;
-      wear();
       try {
         localStorage.setItem('badlen-vitrine-skin', pick.value);
       } catch {
@@ -95,37 +93,8 @@ const opened = SKINS.find((skin) => skin.id === SITE_SKIN) ?? SKINS[0];
 </script>
 
 <style>
-  /* The page lays it out as a disc beside two others; what it adds here is a second and a
-     third thing to stand in that box, side by side. */
   .skin {
     position: relative;
-    grid-auto-flow: column;
-    gap: 0.35rem;
-  }
-
-  /* Set like `Docs` on the same bar and not like the two-letter code beside it: this is a
-     name, and `.bar__ctl` dresses the whole control as that code. */
-  .skin__name {
-    font-family: var(--font-sans);
-    font-size: var(--text-label);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: normal;
-  }
-
-  .skin__caret {
-    display: block;
-    width: 0.85rem;
-    height: 0.85rem;
-  }
-
-  /* The step `TopBar.astro` folds its own furniture at. Below it the control is the disc it
-     has always been, and the name is in the list a reader opens. */
-  @media (width < 34rem) {
-    .skin__name,
-    .skin__caret {
-      display: none;
-    }
   }
 
   .skin__ico :global(svg) {
@@ -157,5 +126,84 @@ const opened = SKINS.find((skin) => skin.id === SITE_SKIN) ?? SKINS[0];
     outline: 2px solid var(--accent);
     outline-offset: 3px;
     border-radius: 999px;
+  }
+
+  @supports (appearance: base-select) {
+    /* Both, or the list stays the operating system's. The button keeps the `opacity: 0`
+       above and goes on being the disc's invisible lining; the picker is drawn in the top
+       layer, which is what lets it be visible under an invisible control. */
+    .skin__pick,
+    .skin__pick::picker(select) {
+      appearance: base-select;
+    }
+
+    /* Hung from the control's inner end, because the control is the last thing on the bar
+       and a list growing outward from it leaves the window. */
+    .skin__pick::picker(select) {
+      position-area: block-end span-inline-start;
+      max-height: 70vh;
+      margin-block-start: 0.4rem;
+      overflow-y: auto;
+      padding: 0.25rem;
+      border: 1px solid var(--line);
+      border-radius: 0.7rem;
+      background: var(--ground-2);
+      box-shadow:
+        0 1px 2px var(--shade-near),
+        0 18px 44px -22px var(--shade-far);
+    }
+
+    .skin__pick option {
+      display: flex;
+      gap: 0.55rem;
+      align-items: center;
+      min-height: 2.1rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.45rem;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: var(--text-label);
+      font-weight: 500;
+      letter-spacing: normal;
+      white-space: nowrap;
+    }
+
+    .skin__pick option:hover,
+    .skin__pick option:focus {
+      background: var(--ground-3);
+      color: var(--ink);
+    }
+
+    /* The one a reader is in, told twice: the weight, and the tick the browser already
+       draws for a chosen option, moved to the end of the row. The accent is the tick's and
+       not the name's -- on the ground a focused row carries it measures 4.5:1 in daylight,
+       which is the floor and no more than the floor. */
+    .skin__pick option:checked {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .skin__pick option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      color: var(--accent);
+    }
+
+    .skin-swatch {
+      flex: none;
+      width: 0.85rem;
+      height: 0.85rem;
+      border: 1px solid var(--edge);
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--paper) 50%, var(--brand) 50%);
+    }
+
+    /* The product's own floor, the one the disc holds itself to in `TopBar.astro`. */
+    @media (pointer: coarse) {
+      .skin__pick option {
+        min-height: 2.75rem;
+      }
+    }
   }
 </style>

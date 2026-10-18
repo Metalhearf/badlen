@@ -50,6 +50,12 @@ const UNTIL = '@theme inline {';
 export const SKIN_SCOPE = 'badlen-ui';
 
 /**
+ * The class one entry's swatch carries, painted by `SKIN_SWATCH_CSS` at the foot of this
+ * file. `SkinPicker.astro` draws it.
+ */
+export const SWATCH_SCOPE = 'skin-swatch';
+
+/**
  * Which palette the front page opens on, and the one word to change to open on another.
  *
  * The application's own default, so the page shows what a reader meeting Badlen for the
@@ -90,3 +96,38 @@ export const SKIN_CSS = palettes()
   .replace(/^[ \t]+$/gm, '')
   .replace(/\n{2,}/g, '\n')
   .trim();
+
+/**
+ * The same palettes once more, reduced to the two colours one entry of the picker's list
+ * shows, and attached to the swatch rather than to a ground around it.
+ *
+ * `SKIN_CSS` above cannot do this job. Its selectors are the stylesheet's own, so a swatch
+ * painted by them needs an ancestor carrying `data-skin` and, for the night half of a
+ * palette, that same ancestor carrying `data-theme` too -- which inside an `<option>` is
+ * nobody. And it is 17 kB, injected by the front page alone, while the bar that opens the
+ * list stands on three pages.
+ *
+ * So the skin moves onto the swatch and the appearance stays on the document: a selector
+ * rewrite, not a table of hex values, and the slice is still read from
+ * `apps/web/src/index.css`. The order of the four kinds of block is the stylesheet's and
+ * so are their weights -- base, the generic night, a palette, a palette's own night --
+ * which is why a recoloured palette still reaches this list on the next build.
+ */
+export const SKIN_SWATCH_CSS = [...palettes().matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  .map(([, selectors, body]) => {
+    const shown = [...body!.matchAll(/(--(?:brand|paper))\s*:\s*([^;]+);/g)]
+      .map(([, name, value]) => `${name}: ${value!.trim()}`)
+      .join('; ');
+    if (!shown) return '';
+    const where = selectors!
+      .split(',')
+      .map((one) => {
+        const skin = /\[data-skin='[^']+'\]/.exec(one)?.[0] ?? '';
+        const mode = /\[data-theme='[^']+'\]/.exec(one)?.[0] ?? '';
+        return `${mode && `${mode} `}.${SWATCH_SCOPE}${skin}`;
+      })
+      .join(', ');
+    return `${where} { ${shown} }`;
+  })
+  .filter(Boolean)
+  .join('\n');
