@@ -396,9 +396,20 @@ export default defineConfig({
           //
           // `sidebar.order` is gone from the frontmatters it stood in: the order below is
           // the order, and a number left in a page would be read by nobody.
+          // `Roadmap` comes straight after `Limitations` because it continues that
+          // conversation: the page sorts what will never be built from what is only
+          // missing, and its refusals are the permanent half of what the limits page
+          // states for today. `Changelog` closes the section rather than opening it: it
+          // is the one page here a returning reader comes back to, and the one a reader
+          // deciding whether to install needs last.
           label: 'Start here',
           translations: { fr: 'Pour commencer' },
-          items: ['docs/introduction', 'docs/start-here/limits'],
+          items: [
+            'docs/introduction',
+            'docs/start-here/limits',
+            'docs/start-here/roadmap',
+            'docs/start-here/changelog',
+          ],
         },
         {
           label: 'Install',
