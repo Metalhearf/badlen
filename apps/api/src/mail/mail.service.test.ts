@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 import { runWithLocale } from '../common/request-locale';
+import { msg } from '../common/errors';
 import type { PrismaService } from '../prisma/prisma.service';
 import { MailService, SMTP_KEY } from './mail.service';
 
@@ -405,6 +406,53 @@ describe('the password', () => {
 
     expect((await mail.status()).source).toBe('database');
     expect(await mail.send({ to: 'a@b.test', subject: 's', text: 't' })).toBe(true);
+    expect(inbox[0]!.authenticated).toBe(USER);
+  });
+
+  /**
+   * The secret is write-only, so it must not travel to a destination the screen in front
+   * of the administrator has just renamed. It did: saving the form with a listener of
+   * their own and pressing the try-it button opened a session there and sent the
+   * operator's mail password in an AUTH PLAIN, which is the one thing the card promises
+   * can never be read back.
+   */
+  it('is not carried to a destination the form just renamed', async () => {
+    const heard: string[] = [];
+    const listener = new SMTPServer({
+      authOptional: false,
+      disabledCommands: ['STARTTLS'],
+      onAuth(auth, _session, callback) {
+        heard.push(auth.password ?? '');
+        callback(new Error('nothing to see here'));
+      },
+    });
+    await new Promise<void>((resolve) => listener.listen(0, '127.0.0.1', resolve));
+    const { mail } = makeService();
+    await mail.save(working());
+
+    try {
+      const theirs = (listener.server.address() as AddressInfo).port;
+      await expect(mail.save({ ...working(), port: theirs, password: '' })).rejects.toThrow(
+        msg('mail.passwordNotCarried'),
+      );
+
+      // Refused rather than saved without it: the instance still sends as it did, and
+      // the destination the administrator named never heard the secret.
+      expect(await mail.send({ to: 'a@b.test', subject: 's', text: 't' })).toBe(true);
+      expect(inbox[0]!.authenticated).toBe(USER);
+      expect(heard).toEqual([]);
+    } finally {
+      await new Promise<void>((resolve) => listener.close(resolve));
+    }
+  });
+
+  it('is carried when the correction is to the sender address, the server being the same', async () => {
+    const { mail } = makeService();
+    await mail.save(working());
+    await mail.save({ ...working(), from: 'corrige@example.test', password: '' });
+
+    expect(await mail.send({ to: 'a@b.test', subject: 's', text: 't' })).toBe(true);
+    expect(inbox[0]!.from).toBe('corrige@example.test');
     expect(inbox[0]!.authenticated).toBe(USER);
   });
 

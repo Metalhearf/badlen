@@ -12,8 +12,10 @@
  * check, it is the throw. Nothing below ever propagates: a refused store means the
  * default value, not a blank page.
  *
- * What is stored is the reader's convenience and never their data: every figure comes
- * from the server, and these keys only decide which of them is shown first.
+ * Most of what is stored is the reader's convenience: which figure is shown first, which
+ * palette, which fold. Not all of it. The calculators under Outils keep what the reader
+ * typed into them, a gross salary or a loan amount the server never sees, which is why
+ * `clearStored` below sweeps the prefix rather than a list.
  */
 
 function store(session: boolean): Storage | null {
@@ -50,6 +52,34 @@ export function removeStored(key: string, { session = false } = {}): void {
   } catch {
     // Nothing was stored, so there is nothing to forget.
   }
+}
+
+/** Every key this application writes starts with it, whether it goes on with `:` or `-`. */
+const PREFIX = 'badlen';
+
+/**
+ * Forgets every local key this application wrote, except the ones named.
+ *
+ * Naming what survives rather than what goes is the whole point: an inventory of what to
+ * remove is a list somebody has to remember to add to, and the one `preferences.ts` kept
+ * named its eleven keys while a reader's typed salary sat two keys away. A key added
+ * tomorrow is forgotten on sign-out without anyone thinking of it.
+ */
+export function clearStored(keep: readonly string[]): void {
+  const doomed: string[] = [];
+  try {
+    const target = store(false);
+    if (!target) return;
+    // Read the names before removing any: `key(i)` indexes a list that shifts under a
+    // removal, so removing as we walk skips every other key.
+    for (let i = 0; i < target.length; i++) {
+      const key = target.key(i);
+      if (key !== null && key.startsWith(PREFIX) && !keep.includes(key)) doomed.push(key);
+    }
+  } catch {
+    // A refused store holds nothing to forget.
+  }
+  for (const key of doomed) removeStored(key);
 }
 
 /**

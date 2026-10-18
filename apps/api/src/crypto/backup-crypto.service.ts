@@ -49,15 +49,23 @@ export const BACKUP_PASSPHRASE_MAX = 400;
 /**
  * The derivation parameters a file is allowed to ask for.
  *
- * They are read from the file rather than assumed, so a file written by an older or a
- * newer build still opens. That makes them attacker-controlled input on the restore
- * path: a file claiming 8 GiB of memory would be a way to take the instance down with
- * an upload, so anything outside these bounds is refused before argon2 sees it.
+ * They are read from the file rather than assumed, so a file written with a lighter
+ * derivation than today's still opens. That makes them attacker-controlled input on the
+ * restore path: a file claiming 8 GiB of memory would be a way to take the instance down
+ * with an upload, so anything outside these bounds is refused before argon2 sees it.
+ *
+ * The ceiling is what `seal()` writes, because `seal()` is the only thing that ever
+ * writes one of these files, and the three constants above are its whole history: no
+ * genuine backup has ever declared anything heavier. Set at 16 times the memory and 3
+ * times the passes, the bound let a 329-byte body cost 3135 ms and 1075 MiB before its
+ * refusal, against 150 ms and 114 MiB for a real file, on the libuv pool of 4 that every
+ * fs, crypto, dns and zlib call in the process shares. Raising the cost of an export
+ * raises this with it, in the same edit.
  */
 const LIMITS = {
-  memoryCost: { min: 8_192, max: 1_048_576 },
-  timeCost: { min: 1, max: 10 },
-  parallelism: { min: 1, max: 8 },
+  memoryCost: { min: 8_192, max: MEMORY_COST },
+  timeCost: { min: 1, max: TIME_COST },
+  parallelism: { min: 1, max: PARALLELISM },
 } as const;
 
 /** How the key was derived, written into the file so it can be derived again. */
@@ -103,8 +111,20 @@ export function isEncryptedBackup(file: unknown): file is EncryptedBackup {
 }
 
 function positiveInt(v: unknown, bounds: { min: number; max: number }): number {
-  if (typeof v !== 'number' || !Number.isInteger(v) || v < bounds.min || v > bounds.max) {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < bounds.min) {
     throw new BadRequestException(msg('backup.unreadableEnvelope'));
+  }
+  // Said apart from the envelope being unreadable, because this one is readable and the
+  // reader can act on it: the file asks for more than this build spends on an export, so
+  // it is the build that wrote it which opens it.
+  if (v > bounds.max) {
+    throw new BadRequestException(
+      msgWith('backup.derivationTooCostly', [
+        String(MEMORY_COST),
+        String(TIME_COST),
+        String(PARALLELISM),
+      ]),
+    );
   }
   return v;
 }

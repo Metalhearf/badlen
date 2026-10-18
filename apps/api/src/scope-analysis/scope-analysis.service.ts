@@ -162,6 +162,7 @@ export class ScopeAnalysisService {
         asset: {
           select: {
             id: true,
+            userId: true,
             kind: true,
             ticker: true,
             composition: true,

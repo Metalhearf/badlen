@@ -175,6 +175,53 @@ describe('the preferences store: writing', () => {
     expect((await import('./preferences')).getPreferences()).toEqual({});
   });
 
+  /**
+   * The residue the eleven-key inventory left for the next account on the browser.
+   *
+   * The calculators under Outils and the held-lines tables write through
+   * `usePersistentState`, outside the preferences table, and they hold figures the
+   * reader typed and the server never saw. The clear named what it wrote, so all of it
+   * survived a sign-out and was seeded straight back into the forms.
+   */
+  it('forgets what the reader typed into the calculators and the tables', async () => {
+    const store = await freshStore({
+      'badlen:outils:salaire:brutMensuel': '9999',
+      'badlen:outils:pret:amount': '250000',
+      'badlen:accounts:assets:account:filter': '{"search":"secret-search"}',
+      'badlen:nav:sections': '{"patrimoine":true}',
+      'badlen:course:read': '{"les-bases":[0,1]}',
+      'badlen-skin': 'nord',
+    });
+
+    store.clearPreferences();
+
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('keeps the short list that survives a sign-out on purpose', async () => {
+    // Device state rather than the reader's: the next person is served the same build,
+    // and showing them a notice somebody already waved away says nothing about who was
+    // here. Anything not on that list goes, which is the direction of the default.
+    const store = await freshStore({
+      'badlen:update:dismissed': '1.4.0',
+      'badlen:outils:salaire:brutMensuel': '9999',
+    });
+
+    store.clearPreferences();
+
+    expect(localStorage.getItem('badlen:update:dismissed')).toBe('1.4.0');
+    expect(localStorage.getItem('badlen:outils:salaire:brutMensuel')).toBeNull();
+  });
+
+  it('leaves alone what this application did not write', async () => {
+    const store = await freshStore({ 'autre-app:token': 'pas-le-notre', 'badlen-skin': 'nord' });
+
+    store.clearPreferences();
+
+    expect(localStorage.getItem('autre-app:token')).toBe('pas-le-notre');
+    expect(localStorage.getItem('badlen-skin')).toBeNull();
+  });
+
   it('forgets no key: what it clears is what the module writes', async () => {
     // The guard against drift. Every preference is written through the module's own setter,
     // so a key added to Preferences and to CACHE_KEY without being cleared fails here

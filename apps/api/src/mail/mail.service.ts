@@ -1,4 +1,9 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport } from 'nodemailer';
 import type { Locale } from '@badlen/shared';
@@ -37,6 +42,12 @@ export interface SmtpStatus {
 interface StoredSmtp extends SmtpFields {
   password: EncryptedSecret | null;
 }
+
+/**
+ * The session a password opens, which is not the envelope it fills: `from` is left out
+ * on purpose, so correcting a typo in the sender address asks for nothing to be retyped.
+ */
+type SmtpDestination = Pick<SmtpFields, 'host' | 'port' | 'secure' | 'user'>;
 
 /** The configuration a send runs on: the fields plus the password in the clear. */
 type ActiveSmtp = SmtpFields & { password: string | null; source: SmtpSource };
@@ -105,16 +116,19 @@ export class MailService {
   ): Promise<void> {
     const user = input.user?.trim() || null;
     const typed = input.password?.trim();
-    const password = !user
-      ? null
-      : typed
-        ? this.secrets.encrypt(typed)
-        : await this.carriedPassword();
-    const value = JSON.stringify({
+    const to: SmtpDestination = {
       host: input.host.trim(),
       port: input.port,
       secure: input.secure,
       user,
+    };
+    const password = !user
+      ? null
+      : typed
+        ? this.secrets.encrypt(typed)
+        : await this.carriedPassword(to);
+    const value = JSON.stringify({
+      ...to,
       from: input.from.trim(),
       password,
     } satisfies StoredSmtp);
@@ -228,12 +242,19 @@ export class MailService {
    * the environment's when nothing is saved yet. Saving a form nobody retyped has to
    * leave the instance sending exactly as it was sending a moment earlier, and the
    * screen offers no way to read the secret back and put it in again.
+   *
+   * It is carried to that destination and to no other. A secret this screen promises
+   * never to read back was otherwise handed to whatever host the same screen named
+   * next: save the form with another host, press the try-it button, and the instance
+   * opened a session there and sent the operator's mail password in an AUTH PLAIN.
    */
-  private async carriedPassword(): Promise<EncryptedSecret | null> {
-    const row = await this.stored();
-    if (row) return row.password;
-    const fromEnv = this.fromEnvironment()?.password;
-    return fromEnv ? this.secrets.encrypt(fromEnv) : null;
+  private async carriedPassword(to: SmtpDestination): Promise<EncryptedSecret | null> {
+    const from = (await this.stored()) ?? this.fromEnvironment();
+    if (!from?.password) return null;
+    if (!sameDestination(from, to)) {
+      throw new BadRequestException(msg('mail.passwordNotCarried'));
+    }
+    return typeof from.password === 'string' ? this.secrets.encrypt(from.password) : from.password;
   }
 
   private async stored(): Promise<StoredSmtp | null> {
@@ -279,6 +300,10 @@ export class MailService {
 
 function fieldsOf(row: SmtpFields): SmtpFields {
   return { host: row.host, port: row.port, secure: row.secure, user: row.user, from: row.from };
+}
+
+function sameDestination(a: SmtpDestination, b: SmtpDestination): boolean {
+  return a.host === b.host && a.port === b.port && a.secure === b.secure && a.user === b.user;
 }
 
 /**

@@ -429,3 +429,72 @@ describe('the two fee figures of a position row', () => {
     expect(row.value).toBe('30000.00');
   });
 });
+
+/**
+ * The one refresh this product performs while serving a GET, and the account it may not
+ * perform it for.
+ *
+ * `ReadOnlyGuard` lets a safe method through on its verb alone, so nothing above this
+ * method sees a demonstration visitor: `GET /positions/:id/composition`,
+ * `GET /analysis/category/:key` and `GET /analysis/account/:id` all land here and, on a
+ * cache older than a week, called the price provider and wrote `composition` on the
+ * Asset row of the account the product says nothing can be changed on.
+ */
+describe('PositionsService.compositionForAsset, on the shared demonstration account', () => {
+  const FETCHED = { sectors: [{ key: 'tech', pct: 40 }], holdings: [], source: 'yahoo' };
+
+  function makeComposition(isDemo: boolean, cached?: { at: Date }) {
+    const prisma = {
+      user: { findUnique: vi.fn().mockResolvedValue({ isDemo }) },
+      asset: { update: vi.fn().mockResolvedValue({}) },
+    };
+    const composition = { fetch: vi.fn().mockResolvedValue(FETCHED) };
+    const asset = {
+      id: 'a-etf',
+      userId: isDemo ? 'demo-user' : 'u1',
+      kind: 'etf',
+      ticker: 'CW8',
+      composition: cached
+        ? { sectors: [{ key: 'sante', pct: 10 }], holdings: [], source: 'y' }
+        : null,
+      compositionFetchedAt: cached?.at ?? null,
+    };
+    return {
+      svc: new PositionsService(prisma as never, composition as never),
+      prisma,
+      composition,
+      asset,
+    };
+  }
+
+  /** Older than the week the cache lasts, so the refresh is the branch under test. */
+  const lastYear = () => ({ at: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000) });
+
+  it('writes nothing and asks no provider for it', async () => {
+    const { svc, prisma, composition, asset } = makeComposition(true, lastYear());
+
+    const answer = await svc.compositionForAsset(asset);
+
+    expect(prisma.asset.update).not.toHaveBeenCalled();
+    expect(composition.fetch).not.toHaveBeenCalled();
+    // And the screen keeps showing what the row holds, unrefreshed, rather than nothing.
+    expect(answer!.sectors).toEqual([{ key: 'sante', pct: 10 }]);
+  });
+
+  it('answers nothing at all when that account has no cache to show', async () => {
+    const { svc, prisma, asset } = makeComposition(true);
+
+    expect(await svc.compositionForAsset(asset)).toBeNull();
+    expect(prisma.asset.update).not.toHaveBeenCalled();
+  });
+
+  it('still refreshes it for an ordinary reader, which is what the cache is for', async () => {
+    const { svc, prisma, composition, asset } = makeComposition(false, lastYear());
+
+    const answer = await svc.compositionForAsset(asset);
+
+    expect(composition.fetch).toHaveBeenCalledWith('CW8');
+    expect(prisma.asset.update).toHaveBeenCalledTimes(1);
+    expect(answer!.sectors).toEqual(FETCHED.sectors);
+  });
+});

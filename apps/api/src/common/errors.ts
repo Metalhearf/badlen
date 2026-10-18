@@ -259,6 +259,11 @@ const FR = {
   // written under another SECRET_ENCRYPTION_KEY and nothing can open it again.
   'mail.passwordUnreadable':
     'Le mot de passe du serveur de messagerie est illisible : il a été chiffré avec une autre clé de chiffrement que celle de cette instance. Saisissez-le à nouveau dans Réglages > Administration.',
+  // Read by an administrator who changed the server and left the password field empty.
+  // The stored secret is never read back, so it cannot be shown to be sent again: it
+  // opens the one destination it was typed for and travels to no other.
+  'mail.passwordNotCarried':
+    'Le mot de passe enregistré vaut pour le serveur précédent : saisissez celui de ce serveur, de son port et de son identifiant pour enregistrer.',
 
   // The two messages this product sends. There are no others.
   'mail.resetSubject': 'Réinitialiser votre mot de passe Badlen',
@@ -640,6 +645,8 @@ const EN: Record<keyof typeof FR, string> = {
   'mail.sendFailed': 'The message could not be sent.',
   'mail.passwordUnreadable':
     'The mail server password is unreadable: it was encrypted with an encryption key other than the one this instance runs on. Enter it again under Settings > Administration.',
+  'mail.passwordNotCarried':
+    'The stored password belongs to the previous server: type the one for this host, port and username to save.',
 
   'mail.resetSubject': 'Reset your Badlen password',
   'mail.resetBodyBefore':
@@ -1499,6 +1506,21 @@ const PARAMETERIZED = {
   'backup.passphraseTooLong': {
     fr: (n: string) => `La phrase de passe fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The passphrase is ${enChars(n)} at the longest.`,
+  },
+  /**
+   * A file asking for a heavier derivation than this build ever writes. It names the
+   * three figures rather than saying no, because the reader holding such a file has
+   * exactly one thing to do with it: open it on the build that sealed it.
+   */
+  'backup.derivationTooCostly': {
+    fr: (memory: string, time: string, parallelism: string) =>
+      `Cette sauvegarde demande une dérivation plus coûteuse que celle de cette version\u202f: ` +
+      `au plus ${memory} Kio de mémoire, ${time} passes et ${parallelism} fil. Ouvrez-la avec ` +
+      `la version de Badlen qui l'a écrite.`,
+    en: (memory: string, time: string, parallelism: string) =>
+      `This backup asks for a costlier derivation than this build writes: at most ${memory} ` +
+      `KiB of memory, ${time} passes and ${parallelism} thread. Open it with the build of ` +
+      `Badlen that wrote it.`,
   },
   'backup.passphraseLength': {
     fr: (min: string, max: string) =>

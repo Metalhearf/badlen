@@ -241,7 +241,7 @@
   "admin.smtp.userHelp": "Leave empty if the server asks for none: the password is then cleared with it.",
   "admin.smtp.password": "Password",
   "admin.smtp.passwordKept": "Unchanged",
-  "admin.smtp.passwordHelp": "It is encrypted and never shown again. Leave empty to keep the one that is stored.",
+  "admin.smtp.passwordHelp": "It is encrypted and never shown again. Leave empty to keep the one that is stored, as long as the server, the port and the username stay the same.",
   "admin.smtp.secure": "Implicit TLS",
   "admin.smtp.secureHelp": "Tick it for port 465. Port 587 uses STARTTLS and needs it unticked.",
   "admin.smtp.save": "Save",

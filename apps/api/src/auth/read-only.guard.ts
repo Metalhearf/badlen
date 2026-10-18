@@ -36,7 +36,13 @@ function routeOf(req: Request): string {
 }
 
 /**
- * Blocks every mutation performed by a read-only demo account.
+ * Blocks the mutations a read-only demo account performs with a verb that declares one.
+ *
+ * A safe method is let through on its verb alone, above `req.user` and above the `isDemo`
+ * column, and a verb is a declaration rather than a reading: one GET path refreshes a
+ * week-long cache on an Asset row, and nothing here saw it. So a handler that writes
+ * while serving a safe method asks `isDemo` for itself, as `AchievementsService.record`
+ * and `PositionsService.compositionForAsset` do, and this guard is not what holds it.
  *
  * Declared twice, and both declarations are load-bearing. As a global guard in
  * `app.module.ts` it covers the session surface, running after JwtAuthGuard so `req.user`

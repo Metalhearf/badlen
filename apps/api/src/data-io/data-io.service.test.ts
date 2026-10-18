@@ -2391,7 +2391,7 @@ describe('DataIoService, the sealed backup', () => {
     expect(db.rows.account).toHaveLength(0);
   });
 
-  it('refuses an envelope whose derivation asks for more than a machine has', async () => {
+  it('refuses an envelope whose derivation asks for more than an export writes', async () => {
     const { service } = makeService();
     const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
     if (!isEncryptedBackup(sealed)) throw new Error('expected a sealed file');
@@ -2403,7 +2403,7 @@ describe('DataIoService, the sealed backup', () => {
     };
 
     const db = fakeDb();
-    await expect(restore(db.service, greedy as never)).rejects.toThrow(/envelope/i);
+    await expect(restore(db.service, greedy as never)).rejects.toThrow(/costlier derivation/i);
   });
 
   it('refuses a passphrase too short to be worth deriving from', async () => {

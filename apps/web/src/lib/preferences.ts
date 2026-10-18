@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toLocale, BCP47, type Locale, type TimeWindow, TIME_WINDOWS } from '@badlen/shared';
-import { readStored, removeStored, unquote, writeStored } from './storage';
+import { clearStored, readStored, unquote, writeStored } from './storage';
 
 /**
  * Display preferences that follow the account: what is stored, how it is read back, and
@@ -127,10 +127,6 @@ function writeCache<K extends keyof Preferences>(key: K, value: Preferences[K]):
   }
 }
 
-function removeCache(key: keyof Preferences): void {
-  removeStored(CACHE_KEY[key]);
-}
-
 function seedFromCache(): Preferences {
   const seeded: Preferences = {};
   for (const key of Object.keys(CACHE_KEY) as (keyof Preferences)[]) {
@@ -176,19 +172,29 @@ export function adoptServerPreferences(fromServer: Preferences | undefined): voi
 }
 
 /**
+ * What a sign-out leaves behind on purpose: state of this browser rather than of whoever
+ * was signed in. A notice waved away names the build this machine is served, so showing
+ * it again to the next person says nothing about who was here before them.
+ */
+const SURVIVES_SIGN_OUT = ['badlen:update:dismissed'];
+
+/**
  * Forget everything, on sign-out: the next reader on this browser starts clean.
  *
  * The cache goes with the store, or the synchronous seed above would hand the previous
- * reader's palette and privacy mode straight back to the next one. The keys come from
- * `CACHE_KEY`, the one list of what this module writes.
+ * reader's palette and privacy mode straight back to the next one.
  *
- * What it does not touch is what it never wrote: the calculators, the nav folds and the
- * accounts grouping keep their own storage, which is scratch input and device state rather
- * than anything that follows an account.
+ * Everything the application wrote, and not the eleven keys of `CACHE_KEY` alone. Those
+ * eleven were an inventory of what to remove, and what it left behind was called scratch
+ * input: a monthly gross salary, two household incomes, a declared debt, a loan amount, a
+ * declared wealth and a table's search string, all typed by the reader, none of them ever
+ * sent anywhere, and all seeded back into the forms by `usePersistentState` for whoever
+ * signed in next on the same browser. Naming what survives instead is what makes the key
+ * somebody adds tomorrow go without their having to think of it.
  */
 export function clearPreferences(): void {
   current = {};
-  for (const key of Object.keys(CACHE_KEY) as (keyof Preferences)[]) removeCache(key);
+  clearStored(SURVIVES_SIGN_OUT);
   announce();
 }
 

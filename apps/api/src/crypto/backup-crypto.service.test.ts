@@ -70,19 +70,47 @@ describe('BackupCryptoService.open, what the refusal is able to say', () => {
       { ...sealed, kdf: { ...sealed.kdf, name: 'scrypt' } } as unknown as EncryptedBackup,
       PASSPHRASE,
     );
-    // The bound LIMITS puts on an attacker-supplied derivation, refused before argon2
-    // is asked for 8 GiB of memory.
-    const greedy = await refusal(
-      { ...sealed, kdf: { ...sealed.kdf, memoryCost: 8_589_934_592 } },
+    // A derivation below the floor: a shape no build ever wrote, so it is the envelope
+    // that cannot be read rather than a cost this one declines to pay.
+    const underfloor = await refusal(
+      { ...sealed, kdf: { ...sealed.kdf, memoryCost: 1_024 } },
       PASSPHRASE,
     );
 
     expect(noPassphrase).toMatch(/its passphrase is needed/);
     expect(emptyPassphrase).toBe(noPassphrase);
-    for (const message of [otherCipher, otherKdf, greedy]) {
+    for (const message of [otherCipher, otherKdf, underfloor]) {
       expect(message).toMatch(/encrypted envelope of this file cannot be read/);
     }
     expect(new Set([tag, noPassphrase, otherCipher]).size).toBe(3);
+  });
+
+  /**
+   * The cost a file may declare, against the cost the only writer of such files writes.
+   *
+   * `seal()` has always written 64 MiB, 3 passes and 1 thread, and the ceiling used to
+   * stand at 16 times the memory and 3 times the passes. A 329-byte body declaring the
+   * ceiling spent 3135 ms and 1075 MiB inside this method before being refused, against
+   * 150 ms and 114 MiB for a genuine file, on a libuv pool of 4 that every fs, crypto,
+   * dns and zlib call in the process shares.
+   */
+  it('refuses a derivation heavier than an export writes, and refuses it before paying for it', async () => {
+    const started = Date.now();
+    const greedy = await refusal(
+      { ...sealed, kdf: { ...sealed.kdf, memoryCost: sealed.kdf.memoryCost * 16 } },
+      PASSPHRASE,
+    );
+    const refused = Date.now() - started;
+
+    // The sentence names the cost this build accepts: the reader holding such a file has
+    // one thing to do with it, which is to open it where it was written.
+    expect(greedy).toMatch(/at most 65536 KiB of memory, 3 passes and 1 thread/);
+
+    // And the refusal lands before the derivation, which is the whole point: opening the
+    // same file for real pays for one, and that is the figure this is measured against.
+    const opened = Date.now();
+    await service.open(sealed, PASSPHRASE);
+    expect(refused).toBeLessThan(Date.now() - opened);
   });
 
   it('sends a plaintext that verified but is not JSON to the envelope sentence, not to the tag one', async () => {

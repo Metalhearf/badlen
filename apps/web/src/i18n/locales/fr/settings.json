@@ -241,7 +241,7 @@
   "admin.smtp.userHelp": "Laissez vide si le serveur n'en demande pas : le mot de passe est alors effacé lui aussi.",
   "admin.smtp.password": "Mot de passe",
   "admin.smtp.passwordKept": "Inchangé",
-  "admin.smtp.passwordHelp": "Il est chiffré et jamais réaffiché. Laissez vide pour conserver celui qui est enregistré.",
+  "admin.smtp.passwordHelp": "Il est chiffré et jamais réaffiché. Laissez vide pour conserver celui qui est enregistré, tant que le serveur, le port et l'identifiant ne changent pas.",
   "admin.smtp.secure": "TLS implicite",
   "admin.smtp.secureHelp": "À cocher pour le port 465. Le port 587 utilise STARTTLS et se passe de cette case.",
   "admin.smtp.save": "Enregistrer",

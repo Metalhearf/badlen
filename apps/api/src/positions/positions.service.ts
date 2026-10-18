@@ -33,6 +33,7 @@ export interface CompositionResponse extends EtfComposition {
 /** The columns of an Asset the composition lookup reads, and no more. */
 export interface CompositionAsset {
   id: string;
+  userId: string;
   kind: string;
   ticker: string | null;
   composition: unknown;
@@ -286,24 +287,27 @@ export class PositionsService {
   async compositionForAsset(asset: CompositionAsset): Promise<CompositionResponse | null> {
     if (!['etf', 'fund', 'stock'].includes(asset.kind) || !asset.ticker) return null;
 
-    const fresh =
-      asset.composition &&
-      asset.compositionFetchedAt &&
-      Date.now() - asset.compositionFetchedAt.getTime() < COMPOSITION_TTL_MS;
-    if (fresh) {
-      const c = asset.composition as unknown as EtfComposition;
-      return { ...c, fetchedAt: asset.compositionFetchedAt!.toISOString() };
-    }
+    const cachedAt = asset.composition ? asset.compositionFetchedAt : null;
+    // Whatever the row holds, stale or not: the answer to fall back to every time the
+    // refresh below does not happen.
+    const stored = cachedAt
+      ? { ...(asset.composition as unknown as EtfComposition), fetchedAt: cachedAt.toISOString() }
+      : null;
+    if (cachedAt && Date.now() - cachedAt.getTime() < COMPOSITION_TTL_MS) return stored;
+
+    // The refresh is a write and an outbound call made while serving a GET, and
+    // `ReadOnlyGuard` exempts GET on the verb alone, so this is the only place that can
+    // hold the demonstration account to what the product promises about it: nothing on
+    // that shared account changes. Its screens keep the cache they have, unrefreshed.
+    const owner = await this.prisma.user.findUnique({
+      where: { id: asset.userId },
+      select: { isDemo: true },
+    });
+    if (owner?.isDemo) return stored;
 
     const data = await this.composition.fetch(asset.ticker);
-    if (!data) {
-      // Fall back to any stale cache rather than showing nothing.
-      if (asset.composition && asset.compositionFetchedAt) {
-        const c = asset.composition as unknown as EtfComposition;
-        return { ...c, fetchedAt: asset.compositionFetchedAt.toISOString() };
-      }
-      return null;
-    }
+    if (!data) return stored;
+
     const now = new Date();
     await this.prisma.asset.update({
       where: { id: asset.id },
