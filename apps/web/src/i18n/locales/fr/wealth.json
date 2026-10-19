@@ -13,7 +13,7 @@
       "help": "La valeur de tout ce que vous détenez, sa répartition, et où va votre argent."
     },
     "categoryFilter": "Catégories affichées",
-    "someCategories": "{{count}} catégories",
+    "categoryFilterActive": "Catégories affichées : {{names}}",
     "splitLabel": "Partage de la rangée entre la courbe et la répartition"
   },
   "perf": {

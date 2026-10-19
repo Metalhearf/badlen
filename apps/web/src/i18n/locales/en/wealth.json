@@ -13,7 +13,7 @@
       "help": "The value of everything you hold, how it splits, and where your money went."
     },
     "categoryFilter": "Categories shown",
-    "someCategories": "{{count}} categories",
+    "categoryFilterActive": "Categories shown: {{names}}",
     "splitLabel": "Row split between the curve and the breakdown"
   },
   "perf": {

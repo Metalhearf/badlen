@@ -90,14 +90,13 @@ describe('the category filter: the checkbox picker', () => {
         options={OPTIONS}
         ariaLabel="Catégories affichées"
         emptyLabel="Toutes les catégories"
-        summarize={(p) =>
-          p.length <= 2 ? p.map((o) => o.label).join(', ') : `${p.length} catégories`
-        }
+        summarize={(p) => `Catégories affichées\u202f: ${p.map((o) => o.label).join(', ')}`}
       />
     );
   }
 
-  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Catégories affichées' }));
+  const trigger = () => screen.getByRole('button', { name: /^Catégories affichées/ });
+  const open = () => fireEvent.click(trigger());
   const tick = (label: string) =>
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: label }));
 
@@ -119,12 +118,27 @@ describe('the category filter: the checkbox picker', () => {
     ]);
   });
 
+  // The trigger shows no words, so what is ticked reaches a reader who cannot see the
+  // badge through the accessible name alone. A button that stayed "Catégories affichées"
+  // while two of them were ticked would be the trap this control is one click from.
   it('gives the choice back on a reload, without asking for it again', () => {
     localStorage.setItem(PREF_DASHBOARD_CATEGORIES_KEY, JSON.stringify(['livret', 'crypto']));
     render(<Harness />);
-    expect(screen.getByRole('button', { name: 'Catégories affichées' }).textContent).toContain(
-      'Livrets, Crypto',
+    expect(trigger().getAttribute('aria-label')).toBe(
+      'Catégories affichées\u202f: Livrets, Crypto',
     );
+    // The same sentence to a mouse, which has no other way to ask what this button is.
+    expect(trigger().getAttribute('title')).toBe('Catégories affichées\u202f: Livrets, Crypto');
+    // And the count, which is all the eye gets.
+    expect(trigger().textContent).toBe('2');
+    expect(trigger().querySelector('svg')).toBeTruthy();
+  });
+
+  it('says nothing but its own name, and shows no count, when nothing is ticked', () => {
+    render(<Harness />);
+    expect(trigger().getAttribute('aria-label')).toBe('Catégories affichées');
+    expect(trigger().textContent).toBe('');
+    expect(trigger().querySelector('svg')).toBeTruthy();
   });
 
   it('falls back to every category when the last box is unticked', () => {
@@ -133,9 +147,19 @@ describe('the category filter: the checkbox picker', () => {
     open();
     tick('Livrets');
     expect(JSON.parse(localStorage.getItem(PREF_DASHBOARD_CATEGORIES_KEY)!)).toEqual([]);
-    expect(screen.getByRole('button', { name: 'Catégories affichées' }).textContent).toContain(
-      'Toutes les catégories',
-    );
+    expect(trigger().getAttribute('aria-label')).toBe('Catégories affichées');
+    expect(trigger().textContent).toBe('');
+  });
+
+  // The popover itself, unchanged by the trigger losing its words: a set is built one
+  // box at a time, so the list stays open on a click and Escape is what closes it.
+  it('opens on a click, stays open on a tick, and closes on Escape', () => {
+    render(<Harness />);
+    open();
+    tick('Livrets');
+    expect(screen.queryByRole('listbox')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 
   // The first entry is one of the answers and not a "clear" link: ticking nothing and

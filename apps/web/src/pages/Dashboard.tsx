@@ -128,13 +128,12 @@ export function Dashboard() {
                    competing with the ten. */
                   options={categoryOptions()}
                   emptyLabel={t('dashboard.allCategories')}
-                  // Two names fit the header at every width this card is drawn at; past that
-                  // the count is what a trigger 11rem wide can say without truncating the
-                  // second word of a label the reader picked.
+                  // The trigger shows a funnel and a count, so this is heard and never
+                  // read: no width to fit, and every ticked name is worth saying.
                   summarize={(p) =>
-                    p.length <= 2
-                      ? p.map((o) => o.label).join(', ')
-                      : t('dashboard.someCategories', { count: p.length })
+                    t('dashboard.categoryFilterActive', {
+                      names: p.map((o) => o.label).join(', '),
+                    })
                   }
                 />
               }

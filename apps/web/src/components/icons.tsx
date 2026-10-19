@@ -54,6 +54,7 @@ import {
   ShieldOff,
   StickyNote,
   Search,
+  Funnel,
   Telescope,
   Dices,
   ChartCandlestick,
@@ -176,6 +177,9 @@ export const IconNote = make(StickyNote);
 
 /** The search over the operations. Decoration inside the box, never a target. */
 export const IconSearch = make(Search);
+
+/** The category filter of the dashboard. Decoration: the button carries the name. */
+export const IconFunnel = make(Funnel);
 
 /**
  * What a table of icons hands out: a drawing, at whatever size and colour the caller

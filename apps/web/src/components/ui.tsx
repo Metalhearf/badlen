@@ -24,7 +24,7 @@ import {
 import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { useEscapeLayer } from '../lib/useDialogFocus';
-import { IconArrowRight, IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
+import { IconArrowRight, IconCaretUp, IconCheck, IconEye, IconEyeOff, IconFunnel } from './icons';
 import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
 
@@ -1258,11 +1258,19 @@ export function Select<T extends string>({
  * not a list of chips laid out in the open, because the header already wraps onto a
  * second row on a phone and eight always-visible boxes would take a third.
  *
- * `emptyLabel` is what the trigger reads when nothing is ticked, and that state is a
- * real answer rather than a blank: the caller decides what no restriction means (for
- * the wealth filter, all of them) and the first entry of the list is the way back to
- * it. An empty selection that showed an empty screen would be a control whose one
- * clumsy click loses the page.
+ * The trigger carries no words: a funnel, and beside it the number of ticked boxes as
+ * soon as there is one. "Toutes les catégories" took more room to say it filtered
+ * nothing than the two other controls of that header together, and its width moved on
+ * every click because it followed the names. `emptyLabel` is still what the first entry
+ * of the list reads, and that state is a real answer rather than a blank: the caller
+ * decides what no restriction means (for the wealth filter, all of them) and that entry
+ * is the way back to it. An empty selection that showed an empty screen would be a
+ * control whose one clumsy click loses the page.
+ *
+ * With the words gone, `summarize` is the whole of what a reader who cannot see the
+ * badge is told, so it writes the accessible name rather than a label: it names the
+ * control and what is ticked in one sentence, and `ariaLabel` is what is left when
+ * nothing is.
  *
  * The a11y contract is `Select`'s, with the one difference the role asks for:
  * `aria-multiselectable` on the listbox, so a reader is told the options are not
@@ -1282,9 +1290,9 @@ export function MultiSelect<T extends string>({
   value: T[];
   onChange: (v: T[]) => void;
   options: SelectOption<T>[];
-  /** The trigger's label, and the first entry's, when nothing is ticked. */
+  /** The first entry's label, and the way back to no restriction. */
   emptyLabel: string;
-  /** The trigger's label when something is. Given the ticked options, in list order. */
+  /** The accessible name once something is ticked. Given the ticked options, in list order. */
   summarize: (picked: SelectOption<T>[]) => string;
   ariaLabel?: string;
   align?: 'left' | 'right';
@@ -1293,6 +1301,7 @@ export function MultiSelect<T extends string>({
   const trigger = useRef<HTMLButtonElement | null>(null);
   const triggerId = useId();
   const picked = options.filter((o) => value.includes(o.value));
+  const name = picked.length === 0 ? ariaLabel : summarize(picked);
   const toggle = (v: T) =>
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
   // The same stack, for the same reason as `Select` above.
@@ -1311,15 +1320,27 @@ export function MultiSelect<T extends string>({
         type="button"
         ref={trigger}
         id={triggerId}
-        aria-label={ariaLabel}
+        aria-label={name}
+        title={name}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         // `Select`'s inline trigger, utility for utility and for the reasons given there.
         className="field-border pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink"
       >
-        <span className="min-w-0 truncate">
-          {picked.length === 0 ? emptyLabel : summarize(picked)}
+        {/* The strut that keeps this trigger the height of its neighbours. `py-1.5` and
+            `text-sm` give the other controls of that header 34px off a 20px line box;
+            a 16px glyph alone would make this one 30px. */}
+        <span className="flex h-5 items-center gap-1.5">
+          <IconFunnel aria-hidden width={16} height={16} className="shrink-0" />
+          {picked.length > 0 && (
+            <span
+              aria-hidden
+              className="rounded-full bg-brand px-1.5 text-xs font-semibold tabular-nums text-paper"
+            >
+              {picked.length}
+            </span>
+          )}
         </span>
         <IconCaretUp
           width={13}
