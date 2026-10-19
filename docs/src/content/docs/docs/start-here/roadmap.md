@@ -1,6 +1,6 @@
 ---
 title: Roadmap
-description: The ideas under consideration today, what has been decided against and why, and the difference between a refusal and a gap that is simply not built yet.
+description: The ideas under consideration today, and what has been decided against, with the reason beside it.
 ---
 
 "Under consideration" gathers the ideas the maintainer would like to build. "Decided
@@ -17,11 +17,16 @@ the thread.
 ## Under consideration
 
 - A video presentation of the product, for whoever would rather watch than read.
-- A complete redesign of the logo, carried through everywhere it appears.
+- A complete redesign of the logo, carried through everywhere it appears: an SVG mark that
+  introduces Badlen, most likely a woollen sock (the French _bas de laine_, where savings are
+  kept) with a coin going in or out. It would come in black and white, square, round and on a
+  transparent background, as a small reusable set.
 - Reading the statement your bank hands you, from the interface, for whoever does not go
   through the MCP server. [Limitations](/docs/start-here/limits/#no-statement-import-from-the-interface)
   describes the gap.
 - A first tagged release.
+- A public demonstration that rebuilds itself at a regular interval, so that whatever a visitor
+  damages there disappears on its own.
 
 Asking for something that is not on this page has its own section at the end.
 
@@ -67,19 +72,12 @@ reader looking at their own wealth is not an audience to count. The site you are
 served online and measured, which is a different thing; the [privacy page](/privacy/) says
 what a visit to it leaves behind.
 
-## Not refused, only unbuilt
+### No official hosted Badlen
 
-The two lists above do not cover everything, and a capability absent today is not refused by
-that absence. [Limitations](/docs/start-here/limits/) sorts what Badlen does not do into the
-structural limits it will not grow out of and the gaps that are simply not built; read it
-before deciding that something is off the table.
-
-## No hosted instance today
-
-There is no public Badlen to sign up to today, and the demonstration account the
-documentation describes is one your own instance carries. The maintainer offers nothing
-official, so anything presenting itself as an official hosted Badlen is not, and deserves
-your suspicion. This page would be updated if that changed.
+There is no public Badlen to sign up to, and the demonstration account the documentation
+describes is one your own instance carries. The maintainer offers nothing official, so
+anything presenting itself as an official hosted Badlen is not, and deserves your suspicion.
+This page would be updated if that changed.
 
 ## Asking for something that is not on this page
 

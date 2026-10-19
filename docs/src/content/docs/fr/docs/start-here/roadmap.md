@@ -1,6 +1,6 @@
 ---
 title: Feuille de route
-description: Les idées à l'étude aujourd'hui, ce qui a été écarté et pourquoi, et la différence entre un refus et un manque qui n'est simplement pas encore comblé.
+description: Les idées à l'étude aujourd'hui, et ce qui a été écarté, avec la raison à côté.
 ---
 
 « À l'étude » réunit les idées que le mainteneur aimerait mettre en place. « Écarté, et
@@ -17,11 +17,15 @@ fil.
 ## À l'étude
 
 - Une présentation du produit en images, pour qui préfère voir avant de lire.
-- Une refonte complète du logo, déclinée partout où il apparaît.
+- Une refonte complète du logo, déclinée partout où il apparaît : un dessin en SVG qui
+  présente Badlen, sans doute un bas de laine d'où une pièce entre ou sort. Il viendrait en
+  noir et blanc, en carré, en rond et sur fond transparent, dans un petit ensemble réutilisable.
 - Lire le relevé que votre banque remet, depuis l'interface, pour qui ne passe pas par le
   serveur MCP. [Limites](/fr/docs/start-here/limits/#aucun-import-de-relevé-depuis-linterface)
   décrit le manque.
 - Une première version étiquetée.
+- Une démonstration publique qui se reconstruit d'elle-même à intervalle régulier, pour que ce
+  qu'un visiteur y abîme disparaisse tout seul.
 
 Demander ce qui ne figure pas sur cette page a sa propre section, à la fin.
 
@@ -71,17 +75,10 @@ lecteur qui regarde son propre patrimoine n'est pas une audience à compter. Le 
 lisez est servi en ligne et mesuré, ce qui est autre chose ; la
 [page de confidentialité](/fr/privacy/) dit ce qu'une visite y laisse.
 
-## Pas refusé, seulement pas construit
+### Aucun Badlen hébergé officiel
 
-Les deux listes ci-dessus ne couvrent pas tout, et une capacité absente aujourd'hui n'est
-pas refusée par cette absence. [Limites](/fr/docs/start-here/limits/) trie ce que Badlen ne
-fait pas entre les limites de structure dont il ne sortira pas et les manques qui ne sont
-simplement pas construits ; lisez-la avant de conclure que quelque chose est hors de portée.
-
-## Aucune instance hébergée aujourd'hui
-
-Il n'existe pas de Badlen public où s'inscrire aujourd'hui, et le compte de démonstration que
-la documentation décrit est porté par votre propre instance. Le mainteneur ne propose rien
+Il n'existe pas de Badlen public où s'inscrire, et le compte de démonstration que la
+documentation décrit est porté par votre propre instance. Le mainteneur ne propose rien
 d'officiel, donc une offre qui se présenterait comme un Badlen hébergé officiel n'en est pas
 une, et mérite votre méfiance. Cette page serait mise à jour si cela venait à changer.
 
