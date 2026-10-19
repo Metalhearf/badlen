@@ -34,35 +34,55 @@ Asking for something that is not on this page has its own section at the end.
 
 ### No bank synchronisation
 
-Nothing in Badlen signs in to a bank, and nothing will. Reading somebody's payment accounts
-is a regulated activity in the European Union: a bank answers a registered, insured,
-supervised entity, and verifies that registration cryptographically on every call. A program
-a thousand people install on a thousand machines has no such entity behind it.
+Nothing in Badlen signs in to a bank, and nothing will. A crypto wallet is the single
+exception, because a public address is not a credential.
+
+<details>
+<summary>Why a bank will not answer software installed on your own machine</summary>
+
+Reading somebody's payment accounts is a regulated activity in the European Union: a bank
+answers a registered, insured, supervised entity, and verifies that registration
+cryptographically on every call. A program a thousand people install on a thousand machines has
+no such entity behind it.
 
 The other route, the one comparable projects take, is to ask you for the credentials of an
 aggregator you signed up with yourself. That is refused for a different reason: it would put
 a copy of your accounts on a company's servers, which is the one thing installing this
 software on your own machine was meant to avoid.
 
-[Limitations](/docs/start-here/limits/#no-bank-sync) carries the whole argument, with the
-texts and the sources behind it. A crypto wallet is the single exception, because a public
-address is not a credential.
+[Limitations](/docs/start-here/limits/#no-bank-sync) carries the whole argument, with the texts
+and the sources behind it.
+
+</details>
 
 ### No source that needs a paid contract
 
-A price source ships only if a self-hoster can reach it without signing anything. A request
-for a provider behind a paid contract, or for one that activates an application only after
-verifying a company, cannot be granted whatever its merits: it would make a published
-feature work for whoever pays and fail for everybody else. Optional keys that merely raise a
-free rate limit are a different thing, and the product takes those.
+A price source ships only if a self-hoster can reach it without signing anything. Optional keys
+that merely raise a free rate limit are a different thing, and the product takes those.
+
+<details>
+<summary>Why a paid source would make a published feature fail for everybody else</summary>
+
+A request for a provider behind a paid contract, or for one that activates an application only
+after verifying a company, cannot be granted whatever its merits: it would make a published
+feature work for whoever pays and fail for everybody else.
+
+</details>
 
 ### No investment advice
 
 Advice reads rules over the figures you entered and tells you what they say. It will not
 recommend a product, a purchase or a sale, and no screen will ever rank one investment above
-another. The product is not a regulated adviser and knows nothing about you beyond what you
-typed into it; the course says the same thing above its own chapters, and the simulators
-repeat it on the page where a success rate could most easily be read as a promise.
+another.
+
+<details>
+<summary>Why this is not an adviser, and where the product says so again</summary>
+
+The product is not a regulated adviser and knows nothing about you beyond what you typed into
+it; the course says the same thing above its own chapters, and the simulators repeat it on the
+page where a success rate could most easily be read as a promise.
+
+</details>
 
 ### No measurement inside the application
 

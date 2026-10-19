@@ -33,11 +33,16 @@ Demander ce qui ne figure pas sur cette page a sa propre section, à la fin.
 
 ### Aucune synchronisation bancaire
 
-Rien dans Badlen ne se connecte à une banque, et rien ne s'y connectera. Lire les comptes de
-paiement de quelqu'un est une activité réglementée dans l'Union européenne : une banque
-répond à une entité enregistrée, assurée et supervisée, et vérifie cet enregistrement par la
-cryptographie à chaque appel. Un programme que mille personnes installent sur mille machines
-n'a aucune entité derrière lui.
+Rien dans Badlen ne se connecte à une banque, et rien ne s'y connectera. Un portefeuille crypto
+est la seule exception, parce qu'une adresse publique n'est pas un identifiant.
+
+<details>
+<summary>Pourquoi une banque ne répond pas à un logiciel installé chez vous</summary>
+
+Lire les comptes de paiement de quelqu'un est une activité réglementée dans l'Union
+européenne : une banque répond à une entité enregistrée, assurée et supervisée, et vérifie cet
+enregistrement par la cryptographie à chaque appel. Un programme que mille personnes installent
+sur mille machines n'a aucune entité derrière lui.
 
 L'autre voie, celle que prennent les projets comparables, consiste à vous demander les
 identifiants d'un agrégateur chez qui vous vous êtes inscrit vous-même. Elle est refusée pour
@@ -45,27 +50,41 @@ une autre raison : elle poserait une copie de vos comptes sur les serveurs d'un
 soit exactement ce que l'installation de ce logiciel sur votre propre machine servait à
 éviter.
 
-[Limites](/fr/docs/start-here/limits/#aucune-synchronisation-bancaire) porte l'argument
-entier, avec les textes et les sources derrière lui. Un portefeuille crypto est la seule
-exception, parce qu'une adresse publique n'est pas un identifiant.
+[Limites](/fr/docs/start-here/limits/#aucune-synchronisation-bancaire) porte l'argument entier,
+avec les textes et les sources derrière lui.
+
+</details>
 
 ### Aucune source derrière un contrat payant
 
-Une source de cours n'est embarquée que si un auto-hébergeur peut l'atteindre sans rien
-signer. Une demande qui vise un fournisseur derrière un contrat payant, ou un fournisseur
-qui n'active une application qu'après avoir vérifié une société, ne peut pas être satisfaite
-quels que soient ses mérites : elle ferait marcher pour qui paie une capacité annoncée à
-tous, et échouer pour tous les autres. Une clé facultative qui ne fait que relever une limite
-de débit gratuite est autre chose, et le produit en accepte.
+Une source de cours n'est embarquée que si un auto-hébergeur peut l'atteindre sans rien signer.
+Une clé facultative qui ne fait que relever une limite de débit gratuite est autre chose, et le
+produit en accepte.
+
+<details>
+<summary>Pourquoi un fournisseur payant ferait échouer une capacité annoncée à tous</summary>
+
+Une demande qui vise un fournisseur derrière un contrat payant, ou un fournisseur qui n'active
+une application qu'après avoir vérifié une société, ne peut pas être satisfaite quels que
+soient ses mérites : elle ferait marcher pour qui paie une capacité annoncée à tous, et échouer
+pour tous les autres.
+
+</details>
 
 ### Aucun conseil en investissement
 
-Conseils lit des règles sur les chiffres que vous avez saisis et vous dit ce qu'elles
-disent. Il ne recommandera ni un produit, ni un achat, ni une vente, et aucun écran ne
-classera jamais un placement au-dessus d'un autre. Le produit n'est pas un conseiller
-réglementé et ne sait rien de vous au-delà de ce que vous y avez tapé ; le cours dit la même
-chose au-dessus de ses propres chapitres, et les simulateurs la répètent sur la page où un
-taux de réussite se lirait le plus facilement comme une promesse.
+Conseils lit des règles sur les chiffres que vous avez saisis et vous dit ce qu'elles disent.
+Il ne recommandera ni un produit, ni un achat, ni une vente, et aucun écran ne classera jamais
+un placement au-dessus d'un autre.
+
+<details>
+<summary>Pourquoi ce n'est pas un conseiller, et où le produit le redit</summary>
+
+Le produit n'est pas un conseiller réglementé et ne sait rien de vous au-delà de ce que vous y
+avez tapé ; le cours dit la même chose au-dessus de ses propres chapitres, et les simulateurs
+la répètent sur la page où un taux de réussite se lirait le plus facilement comme une promesse.
+
+</details>
 
 ### Aucune mesure dans l'application
 
