@@ -1,11 +1,11 @@
 ---
 title: Roadmap
-description: What has been decided against and why, the difference between a refusal and a gap that is simply not built yet, and why nothing is listed as under consideration today.
+description: The ideas under consideration today, what has been decided against and why, and the difference between a refusal and a gap that is simply not built yet.
 ---
 
-"Under consideration" gathers the ideas the maintainer would like to build, and it is empty
-today. "Decided against, and why" lists what has been refused, with the reason beside it.
-Neither carries a date or a version number.
+"Under consideration" gathers the ideas the maintainer would like to build. "Decided
+against, and why" lists what has been refused, with the reason beside it. Neither carries a
+date or a version number.
 
 This page is the maintainer's vision of the project: nothing on it is confirmed or binding,
 and an entry can be withdrawn or changed.
@@ -16,8 +16,12 @@ the thread.
 
 ## Under consideration
 
-The list is empty today: nothing has been decided for what comes next. An entry lands here
-once the maintainer takes an intention.
+- A video presentation of the product, for whoever would rather watch than read.
+- A complete redesign of the logo, carried through everywhere it appears.
+- Reading the statement your bank hands you, from the interface, for whoever does not go
+  through the MCP server. [Limitations](/docs/start-here/limits/#no-statement-import-from-the-interface)
+  describes the gap.
+- A first tagged release.
 
 Asking for something that is not on this page has its own section at the end.
 

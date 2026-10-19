@@ -1,11 +1,11 @@
 ---
 title: Feuille de route
-description: Ce qui a été écarté et pourquoi, la différence entre un refus et un manque qui n'est simplement pas encore comblé, et pourquoi rien ne figure à l'étude aujourd'hui.
+description: Les idées à l'étude aujourd'hui, ce qui a été écarté et pourquoi, et la différence entre un refus et un manque qui n'est simplement pas encore comblé.
 ---
 
-« À l'étude » réunit les idées que le mainteneur aimerait mettre en place, et elle est vide
-aujourd'hui. « Écarté, et pourquoi » liste ce qui a été refusé, avec la raison à côté. Ni
-l'une ni l'autre n'indique de date ou de numéro de version.
+« À l'étude » réunit les idées que le mainteneur aimerait mettre en place. « Écarté, et
+pourquoi » liste ce qui a été refusé, avec la raison à côté. Ni l'une ni l'autre n'indique
+de date ou de numéro de version.
 
 Cette page est la vision que le mainteneur tient du projet : rien n'y est confirmé ni
 obligatoire, et une entrée peut en être retirée ou changée.
@@ -16,8 +16,12 @@ fil.
 
 ## À l'étude
 
-La liste est vide aujourd'hui : rien n'est décidé pour la suite. Une entrée s'y posera quand
-le mainteneur prendra une intention.
+- Une présentation du produit en images, pour qui préfère voir avant de lire.
+- Une refonte complète du logo, déclinée partout où il apparaît.
+- Lire le relevé que votre banque remet, depuis l'interface, pour qui ne passe pas par le
+  serveur MCP. [Limites](/fr/docs/start-here/limits/#aucun-import-de-relevé-depuis-linterface)
+  décrit le manque.
+- Une première version étiquetée.
 
 Demander ce qui ne figure pas sur cette page a sa propre section, à la fin.
 
