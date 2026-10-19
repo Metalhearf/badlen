@@ -1,10 +1,9 @@
 import { chartNumber, formatEur } from './format';
 
 /**
- * The one card every hover bubble in this app is drawn in. There is no `contentStyle`
- * spelling of it: recharts' own renderer writes each item with the colour of its series,
- * past the reach of any wrapper style, so every chart draws its bubble through
- * `components/ChartTooltip.tsx`.
+ * The one card every hover bubble in this app is drawn in, through
+ * `components/ChartTooltip.tsx`. `contentStyle` cannot spell it: recharts' own renderer
+ * writes each item with the colour of its series, past the reach of any wrapper style.
  */
 export const TOOLTIP_CARD =
   'rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]';
@@ -24,10 +23,8 @@ export const AXIS = { tickLine: false, axisLine: false, tick: AXIS_TICK };
 /** Horizontal rules only, in the theme's hairline colour. */
 export const GRID = { vertical: false, stroke: 'var(--line)' };
 
-/**
- * The euro y-axis of the simulators: compact amounts, no privacy masking, because a
- * simulated future is not the holder's money and blanking it would empty the chart.
- */
+/** The euro y-axis of the simulators: compact amounts, and no privacy masking since a
+ * simulated future is not the holder's money. */
 export const EUR_TICK = (v: number) => formatEur(v, { compact: true });
 
 /**
@@ -47,14 +44,11 @@ function compactResolves([min, max]: [number, number]): boolean {
 
 /**
  * The euro y-axis of the screens that read real holdings: the same compact amounts,
- * blanked by the privacy switch like the figures above the chart.
+ * blanked by the privacy switch.
  *
- * The gutter is a parameter because the labels do not all need the same room, and an axis
- * that has had to drop compact notation takes the wider of its own number and what a full
- * amount needs, the caller's number being about the compact form.
- *
- * `domain` is optional and only the curves framed on their own data pass it: an axis
- * anchored at zero always spans enough to resolve.
+ * `width` is about the compact form, so an axis that has had to drop compact notation
+ * widens to fit a full amount. Only the curves framed on their own data pass `domain`: an
+ * axis anchored at zero always spans enough to resolve.
  */
 export const eurAxis = (
   pf: { axis: (formatted: string) => string },
@@ -71,9 +65,8 @@ export const eurAxis = (
 
 /**
  * The body of the tooltip of a chart that draws one euro series: the hovered amount, then
- * the name of the series. The privacy switch is `TooltipCard`'s business, not a
- * formatter's, and the name arrives already translated because it is the only part these
- * charts do not share.
+ * the name of the series, already translated. The privacy switch is `TooltipCard`'s
+ * business, not a formatter's.
  */
 export const eurTooltip =
   (label: string) =>

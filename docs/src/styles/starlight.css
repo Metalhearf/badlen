@@ -5,106 +5,45 @@
 /*
  * The documentation, dressed in "Verre".
  *
- * The front page and the 110 documentation pages are one site on one domain, and until
- * this file they were two drawings: night, one light of the product's own and a grotesque
- * at the root; Starlight's own default under `/docs/`. A reader who followed a link from
- * one to the other changed product on the way.
+ * Every colour below resolves to a token of `tokens.css`, the front page's own palette,
+ * imported here rather than copied. Nothing here writes a hex value. Starlight keeps its
+ * own components, the search, the sidebar, the asides, the code frames and their syntax
+ * colouring; what changes is the custom properties they are drawn from.
  *
- * ## What this is, and what it is not
+ * The mechanism is the one Starlight documents
+ * (https://starlight.astro.build/guides/css-and-tailwind/): `astro.config.mjs` names this
+ * file in `customCss`, and the `verre` layer declared above is the guide's `my-overrides`,
+ * last so every declaration here wins without one `!important`.
  *
- * It is not a second palette. Every colour below resolves to a token of `tokens.css`,
- * which is the front page's own palette and is imported here rather than copied: change
- * `--accent` once and both halves of the site change with it. Nothing here writes a hex
- * value, and a new one would be the defect this file exists to prevent.
+ * Unlayered CSS would also win, and that is the wrong road: Starlight's `print.css` is
+ * unlayered too, so unlayered CSS loads after it and a reader printing in night mode gets
+ * a sheet of the night ground. In a layer, print wins back.
  *
- * It is also not a replacement for Starlight's styles. The search, the sidebar, the
- * language picker, the colour-mode picker, the asides, the tabs, the steps, the code
- * frames and their syntax colouring are Starlight's, and they stay Starlight's: what
- * changes is the value of the custom properties they are drawn from.
+ * Every `--sl-*` set below is declared in Starlight's `props.css`
+ * (`node_modules/@astrojs/starlight/dist/style/props.css`, read at version 0.42.5), so a
+ * property that disappears upstream leaves a dead declaration here rather than a broken
+ * one.
  *
- * ## The mechanism, and where it is documented
+ * Starlight's palette is an ordered ramp and "Verre" is three grounds and three inks, so
+ * the two are matched job by job and the missing steps are mixed from the tokens that
+ * exist: move `--ink` and every border below moves with it. The three grounds keep their
+ * order in both modes, reversed as the mode is.
  *
- * Starlight's own guide, "CSS & Styling"
- * (https://starlight.astro.build/guides/css-and-tailwind/), documents exactly two things
- * and this file uses both:
- *
- *  - a stylesheet named in the `customCss` array of the Starlight options is loaded on
- *    every documentation page. `astro.config.mjs` names this one;
- *  - "If you are using cascade layers, you can use `@layer` in your custom CSS to define
- *    the order of precedence for different layers relative to styles from the `starlight`
- *    layer", with `@layer my-reset, starlight, my-overrides;` as the example. The layer
- *    below is that `my-overrides`, named `verre`, and being last is what makes every
- *    declaration here win over Starlight's own without one `!important` and without one
- *    selector written more specific than it needs to be.
- *
- * The guide also offers the shorter road -- "Any custom unlayered CSS will override the
- * default Starlight styles" -- and this file took it for an afternoon and had to come
- * back. Unlayered CSS beats every layer, and Starlight has exactly one stylesheet that is
- * not in a layer either: `print.css`, whose whole job is to force the light palette onto
- * paper. Unlayered, this file loaded after it and won, and a reader printing a page in
- * night mode got a sheet of the night ground. In a layer, print wins back, which is the correct
- * answer and upstream's own.
- *
- * The property names are the ones that guide points at: "You can see all the CSS custom
- * properties used by Starlight that you can set to customize your site in the `props.css`
- * file on GitHub" -- `packages/starlight/src/style/props.css`, which is installed here as
- * `node_modules/@astrojs/starlight/dist/style/props.css` and was read at version 0.42.5.
- * Every `--sl-*` set below is declared there, which is what keeps this from being a
- * guess: a property that disappears upstream disappears from that file first, and a
- * declaration here for a property that no longer exists is dead rather than broken.
- *
- * The other documented route -- `@astrojs/starlight-tailwind` and a `@theme` block of
- * `--color-accent-*` and `--color-gray-*` -- is deliberately not taken. It exists to let
- * a Tailwind theme drive Starlight, and this site's source of colour is not a Tailwind
- * theme: it is ten custom properties that the front page reads through Tailwind and the
- * documentation reads directly. Taking that route would put Tailwind's preflight on 110
- * pages that currently carry none (see the note on the Vite plugin in `astro.config.mjs`)
- * to buy an indirection this file does not need.
- *
- * ## How the greys were assigned
- *
- * Starlight's palette is an ordered ramp: `--sl-color-white` is the strongest ink,
- * `--sl-color-black` the page itself, and `gray-1` to `gray-7` the steps between. "Verre"
- * is not a ramp -- it is three grounds and three inks, each with a job -- so the two are
- * matched job by job rather than step by step, and the steps the drawing has no token for
- * are mixed from the tokens it does have. A `color-mix` of two tokens is still those two
- * tokens: move `--ink` and every border below moves with it.
- *
- * The three grounds keep their order in both modes, reversed as the mode is. At night the
- * page is the deepest (`--ground`), the header and the sidebar sit one step up
- * (`--ground-2`) and a code block one step above that (`--ground-3`). In daylight the page
- * is the lightest (`--ground-2`), the chrome the furthest from it (`--ground-3`) and an
- * inline code span the grey the front page uses for its own ground (`--ground`), which
- * falls between the two. Long documentation is read for minutes rather than seconds, which
- * is why the day page is the lightest ground here and the middle one on the front page:
- * the front page's grey exists to let panes float on it, and the documentation hangs
- * none.
- *
- * ## What is NOT taken from the front page
- *
- * The type scale. `verre.css` sets a display face at `clamp(2.5rem, 6.2vw, 4.5rem)` with
- * the letters pulled together, which is right above the fold of a page a reader meets for
- * ten seconds and wrong on a page of procedure. Starlight's scale is kept whole; only the
- * family changes, and the headings take the drawing's tracking.
- *
- * The glow. On the front page it is a radial light behind the panes. Behind a paragraph it
- * would be a colour under text that no measurement composites -- a background image has no
- * single colour -- so the one light in this half is in the chrome: a sheen of the accent
- * across the header, and the accent itself on every link, every current item and the
- * selection.
+ * The type scale stays Starlight's; only the family changes, and the headings take the
+ * drawing's tracking. The front page's glow stays on the front page: behind a paragraph it
+ * would be a colour under text that no measurement composites, so this half's one light is
+ * a sheen of the accent across the header.
  */
 
-/* The palette itself, shared with the front page. Left outside the layer on purpose:
-   it declares the `--ground`/`--ink`/`--accent` family and nothing else declares those,
-   so there is nothing for it to win against -- and inside the layer it would be a
-   second thing to think about the day `verre.css` imports it beside Tailwind. */
+/* The palette itself, shared with the front page. Outside the layer: nothing else
+   declares the `--ground`/`--ink`/`--accent` family, so there is nothing to win against. */
 @import './tokens.css';
 
 /*
- * The width of the fade marking a table with a column off the side of the screen; the
- * rule that animates it is in the layer below and says why. Declared out here because a
- * registered property belongs to the document rather than to a layer, and `0px` as its
- * initial value is what makes a table that fits draw no fade at all.
+ * The width of the fade marking a table with a column off the side of the screen; the rule
+ * that animates it is in the layer below. Out here because a registered property belongs to
+ * the document rather than to a layer, and `0px` as its initial value is what makes a table
+ * that fits draw no fade at all.
  */
 @property --verre-table-fade {
   syntax: '<length>';
@@ -123,28 +62,23 @@
   :root,
   ::backdrop {
     /* The ink, strongest first. `white` is every heading, every `<th>` and every piece of
-       strong text; `gray-2` is what `--sl-color-text` resolves to and so is the body of
-       every page; `gray-3` is the table of contents and the dimmer labels. The front page
-       sets its paragraphs in `--ink-soft` and its emphasis in `--ink`, and this is the same
-       decision applied to a longer text. */
+       strong text; `gray-2` is what `--sl-color-text` resolves to; `gray-3` is the table of
+       contents and the dimmer labels. */
     --sl-color-white: var(--ink);
     --sl-color-gray-1: var(--ink);
     --sl-color-gray-2: var(--ink-soft);
     --sl-color-gray-3: var(--ink-faint);
 
-    /* The two steps the drawing has no token for, mixed from the ones it has. `gray-4` is
-       the faintest thing still meant to be read as ink; `gray-5` is every rule the
-       documentation draws -- a table row, a card, a tab bar, the frame of a code block --
-       and the ground of an inline code span in Starlight's own defaults, which is why it is
-       mixed from `--ink` rather than taken from `--line`: a rule can be translucent, a
-       ground cannot sit on whatever happens to be behind it. */
+    /* The two steps the drawing has no token for. `gray-4` is the faintest thing still
+       meant to be read as ink; `gray-5` is every rule the documentation draws and also the
+       ground of an inline code span upstream, so it is mixed from `--ink` rather than taken
+       from `--line`: a ground cannot be translucent. */
     --sl-color-gray-4: color-mix(in oklab, var(--ink-faint) 70%, var(--ground));
     --sl-color-gray-5: color-mix(in oklab, var(--ink) 17%, var(--ground));
 
-    /* The raised ground: a code frame, the number of a step, a file tree, the panel the
-       search opens into. `gray-7` is deliberately left undeclared, exactly as upstream
-       leaves it at night -- `LinkCard` asks for it with `gray-6` as its fallback, and the
-       night drawing has no eighth step to give it. */
+    /* The raised ground: a code frame, the number of a step, a file tree, the search
+       panel. `gray-7` is left undeclared as upstream leaves it at night; `LinkCard` asks
+       for it with `gray-6` as its fallback. */
     --sl-color-gray-6: var(--ground-3);
 
     --sl-color-black: var(--ground);
@@ -164,17 +98,17 @@
     --sl-color-bg-sidebar: var(--ground-2);
     --sl-color-bg-inline-code: var(--ground-3);
 
-    /* The hairlines, which at night are the whole drawing: a blurred shadow over a
-       near-black ground composites to nothing, so what separates two surfaces here is a
-       line and not a shade. `--edge` and `--line` are the front page's own two weights. */
+    /* At night a blurred shadow over a near-black ground composites to nothing, so what
+       separates two surfaces here is a line. `--edge` and `--line` are the front page's
+       own two weights. */
     --sl-color-hairline-light: var(--edge);
     --sl-color-hairline: var(--line);
     --sl-color-hairline-shade: var(--line);
 
     --sl-color-backdrop-overlay: color-mix(in oklab, var(--ground) 72%, transparent);
 
-    /* The shadows, from the drawing's own two depths. They do little at night and that is
-       correct -- see the hairlines above -- and they do the work in daylight. */
+    /* The drawing's own two depths. They do little at night, by the note above, and do
+       the work in daylight. */
     --sl-shadow-sm: 0 1px 2px var(--shade-near);
     --sl-shadow-md:
       0 2px 6px var(--shade-near), 0 8px 24px var(--shade-far);
@@ -192,18 +126,15 @@
     --sl-color-gray-4: color-mix(in oklab, var(--ink-faint) 62%, var(--ground-2));
     --sl-color-gray-5: color-mix(in oklab, var(--ink) 24%, var(--ground-2));
 
-    /* Reversed: the page is the lightest ground and the chrome the darkest of the three.
-       `gray-6` and `gray-7` land on the same token because Starlight asks for one in
-       daylight where it asks for the other at night -- an inline code span is `gray-6`, a
-       code frame is `gray-7` -- and here both are the grey the front page grounds itself
-       in, which in daylight falls between the page and the chrome. */
+    /* Reversed: the page is the lightest ground and the chrome the darkest. `gray-6` and
+       `gray-7` land on the same token because Starlight asks for one in daylight where it
+       asks for the other at night. */
     --sl-color-gray-6: var(--ground);
     --sl-color-gray-7: var(--ground);
     --sl-color-black: var(--ground-2);
 
     /* In daylight Starlight draws links from `--sl-color-accent` rather than from
-       `accent-high`, so the accent goes there; `accent-high` is the darker blue the search
-       outlines a result with, and `accent-low` the pale wash under a badge. */
+       `accent-high`, so the accent goes there. */
     --sl-color-accent-low: color-mix(in oklab, var(--accent) 14%, var(--ground-2));
     --sl-color-accent: var(--accent);
     --sl-color-accent-high: color-mix(in oklab, var(--accent) 80%, var(--ink));
@@ -226,45 +157,29 @@
 
   /* ---- What both modes share -------------------------------------------------------
    *
-   * Everything below is written once because it is written as a mix of tokens that flip on
-   * their own: `--ink` is pale at night and near-black in daylight, `--sl-color-bg` is the
-   * page in both, so one formula gives the right answer twice. A value repeated in the two
-   * blocks above would be the beginning of the second palette this file refuses to have.
+   * Written once because written as a mix of tokens that flip on their own: `--ink` is pale
+   * at night and near-black in daylight, `--sl-color-bg` is the page in both, so one
+   * formula gives the right answer twice.
    */
   :root {
-    /* The text on a ground of the accent -- the skip link, a badge, the current page in the sidebar.
-       Starlight derives it from the accent ramp, which is right when the accent is a blue
-       with ten steps and wrong here: the drawing states the ink its accent carries, in both
-       modes, and that token is `--accent-ink`. */
+    /* The text on a ground of the accent: the skip link, a badge, the current page in the
+       sidebar. The drawing states the ink its accent carries, so it is read from
+       `--accent-ink` rather than derived from Starlight's accent ramp. */
     --sl-color-text-invert: var(--accent-ink);
     --sl-color-bg-accent: var(--sl-color-text-accent);
 
     /*
-     * The four asides keep their hues, and only their hues.
+     * The four asides keep their hues: `--sl-color-{blue,purple,orange,red}` are left
+     * exactly as Starlight ships them, since the hue is what tells a note from a danger.
+     * What changes is the ground and the title around each, written against
+     * `--sl-color-bg` and `--sl-color-white` so one formula covers both modes.
      *
-     * A note, a tip, a caution and a danger have to be told apart before they are read, and
-     * four shades of the product's accent would be a drawing that lies. So
-     * `--sl-color-{blue,purple,orange,red}` are left exactly as Starlight ships them -- that
-     * is the signal -- and what changes is the two colours around each: upstream grounds an
-     * aside in `hsl(h, 39%, 22%)`, a solid slab that is the loudest thing on a page whose
-     * ground is `#1a1b26`.
-     *
-     * Here the ground is a wash of the hue over the page itself, so an aside reads as a pane
-     * of the same room with a coloured rule down its edge, and the title over that wash is
-     * the hue pulled towards the page's own ink until it carries. Both formulas are written
-     * against `--sl-color-bg` and `--sl-color-white`, which are the page and the ink in
-     * whichever mode is on, so one line covers both drawings.
-     *
-     * How far towards the ink is the one thing the two modes do not share, and
-     * `--aside-ink` holds it. How far is enough depends on how far the ink itself is from
-     * the page, and this palette's ink is nowhere near white or black: `#c0caf5` at night
-     * and `#343b58` in daylight, where the drawing before it had `#e9efec` and `#0e1513`.
-     * Both shares went up for that reason. At night Starlight's note blue is the binding
-     * hue -- `hsl(234, 100%, 60%)`, the one fully saturated colour in the set -- and it
-     * measured 4.02:1 on its own wash at the old 30 %; at 55 % it is 5.62:1 and no hue is
-     * under 5.6. In daylight it is the caution orange and the tip green, both 3.6:1 at the
-     * old 52 % and 4.97:1 at 72 %. One token and two values, rather than ten formulas
-     * written twice.
+     * `--aside-ink` is how far the title is pulled towards the page's ink, and it is the
+     * one thing the two modes do not share, because this palette's ink is nowhere near
+     * white or black (`#c0caf5` at night, `#343b58` in daylight). Night binds on the note
+     * blue, `hsl(234, 100%, 60%)`: 4.02:1 on its own wash at 30 %, 5.62:1 at 55 %, no hue
+     * under 5.6. Daylight binds on the caution orange and the tip green, both 3.6:1 at
+     * 52 % and 4.97:1 at 72 %.
      */
     --aside-ink: 55%;
     --sl-color-blue-low: color-mix(in oklab, var(--sl-color-blue) 13%, var(--sl-color-bg));
@@ -279,40 +194,31 @@
     --sl-color-green-high: color-mix(in oklab, var(--sl-color-green), var(--sl-color-white) var(--aside-ink));
 
     /*
-     * The type.
-     *
-     * Two families for both halves, and they are the application's: IBM Plex Sans for every
-     * word and JetBrains Mono for every code span, downloaded at build time by Astro's
-     * fonts API and served from this site and nowhere else -- which is the promise the
-     * product is about, kept on the way to making it. The site shows the product, so it is
-     * set in the product's type. What the documentation does not borrow is the way the
-     * front page sets it: the sizes stay Starlight's.
+     * The application's two families, downloaded at build time by Astro's fonts API and
+     * served from this site alone. The sizes stay Starlight's.
      *
      * `--sl-font` and `--sl-font-mono` are the documented names, and each is read through a
      * `--__sl-font*` that appends the system stack after it, so a reader whose download
-     * failed still gets type rather than a blank page. `components/docs/Head.astro` is what
-     * declares the family; this only names it.
+     * failed still gets type. `components/docs/Head.astro` declares the family; this only
+     * names it.
      */
     --sl-font: var(--font-plex-sans);
     --sl-font-mono: var(--mono);
   }
 
   /*
-   * The header, as the front page draws its controls: the ground at a little less than
-   * opaque, blurred behind, with a hairline rather than a shade under it.
+   * The header, as the front page draws its controls: the ground a little less than opaque,
+   * blurred behind, with a hairline rather than a shade under it.
    *
    * `header.header` and not `.header`: `PageFrame.astro` puts the class on the `<header>`
-   * element and `Header.astro` puts the same class on the `<div>` inside it, and the pane is
-   * the outer one.
+   * and `Header.astro` puts the same class on the `<div>` inside it; the pane is the outer
+   * one.
    *
-   * The sheen is this half's one light, and it is in the chrome rather than behind the
-   * prose on purpose -- see the head of this file. `--header-sheen` is what it is made of,
-   * and the two modes make it of different things because a light has to be lighter than
-   * what it falls on: at night the accent is a pale blue over a near-black chrome and seven
-   * per cent of it moves the ink by less than a tenth of a ratio point, while in daylight
-   * the same accent is a deep blue and a wash of it is a shadow -- measured at 4.17:1 under
-   * the search control, against 4.95:1 with no wash at all. So daylight takes the highlight
-   * the panes take instead, which is `--sheen`.
+   * The two modes make `--header-sheen` of different things because a light has to be
+   * lighter than what it falls on. At night 7 % of the pale accent moves the ink by less
+   * than a tenth of a ratio point; in daylight the same accent is deep and a wash of it is
+   * a shadow, measured at 4.17:1 under the search control against 4.95:1 with no wash. So
+   * daylight takes `--sheen` instead.
    */
   header.header {
     background-color: color-mix(in oklab, var(--sl-color-bg-nav) 88%, transparent);
@@ -323,25 +229,14 @@
   /*
    * The language picker in the header is given room for the word it holds.
    *
-   * `Select.astro` sizes it with a width written in `em` -- `7em` -- and carries a TODO
-   * above it asking the question that number cannot answer: "Can we give this select a
-   * width that works well for each language's strings?".
+   * `Select.astro` sizes it at `7em`. `Français` set 53.7 px in the system stack and
+   * 56.0 px in the face this page takes, against the 56 px the box gives it: a tenth of a
+   * pixel of overflow, and upstream's `text-overflow: ellipsis` turns it into `Franç...`.
+   * The face can change again, so the answer is a measurement with upstream's number kept
+   * as the floor.
    *
-   * Changing the face made it bite. `Français` set 53.7 px in the system stack and
-   * 56.0 px in the face this page took instead, and the box gives it 56: a tenth of a
-   * pixel of overflow, and the `text-overflow: ellipsis` upstream puts on every select
-   * turns it into `Franç...`. The face has changed again since, which is exactly why the
-   * answer below is a measurement rather than a number.
-   *
-   * So the box is sized by what is in it, with upstream's number kept as the floor rather
-   * than as the answer: no language can outgrow it, and none of them collapses either. The
-   * widest option is what a `<select>` at `width: auto` measures itself against, which is
-   * the whole list and not the one on screen -- so switching to French does not resize the
-   * header.
-   *
-   * The colour-mode picker was the other half of this rule and drew `Sombre` as `Somb...`.
-   * It is a button with a glyph now -- see `components/docs/ThemeSelect.astro` -- and a
-   * glyph is the same width in every language.
+   * A `<select>` at `width: auto` measures itself against the whole option list and not the
+   * option on screen, so switching language does not resize the header.
    */
   starlight-lang-select select {
     width: auto;
@@ -359,8 +254,7 @@
   }
 
   /*
-   * The selection and the focus ring, from the front page, because they are the two places
-   * a reader sees the product's colour without having asked for it.
+   * The selection and the focus ring, from the front page.
    *
    * The ring sets no `outline-offset`: Starlight pulls the ring inside the element in the
    * three places where an outside one would be clipped (`--sl-outline-offset-inside`), and
@@ -379,40 +273,29 @@
    * Tell the reader when a table has a column hidden off the side of the screen.
    *
    * Measured at 360 px: 13 of the 48 tables are wider than the column holding them, 5 of
-   * them still at 414 px, none at 768 px. The content is never lost -- Starlight draws a
-   * table as `display: block; overflow: auto`, so the table itself scrolls and the page
-   * does not move with it -- but nothing on screen said so. The worst is the configuration
-   * table of `install/configuration`, 525 px inside 328 px, and the column that falls off
-   * the edge is the last one: the one saying what each environment variable is for. A
-   * reader had to guess it could be dragged.
+   * them still at 414 px, none at 768 px. The worst is the configuration table of
+   * `install/configuration`, 525 px inside 328 px, losing the column that says what each
+   * environment variable is for.
    *
-   * The mark is a fade along the right edge, drawn over the text rather than behind it --
-   * a mask and not a background, because a table's cells carry their own text right up to
-   * that edge and anything painted underneath would be hidden by it.
+   * The mark is a mask and not a background: a table's cells carry their own text right up
+   * to that edge, so anything painted underneath would be hidden by it.
    *
-   * It has to tell the truth or it is worse than nothing, which is what the scroll
-   * timeline buys. `scroll(self inline)` is inactive on an element with no horizontal
-   * scroll range, and an inactive timeline applies none of its animation, so a table that
-   * fits keeps `--verre-table-fade` at its initial `0px` and is drawn untouched. A table
-   * that overflows runs the animation across its own scroll range: the fade stands while
-   * anything is left to the right and is gone once the reader reaches the end. No width is
-   * special-cased -- the question asked is whether this table, at this window size, in
-   * this language, really has something hidden. Measured in the page on the configuration
-   * table: 40 px of fade at rest at 360 px, 0 px once scrolled to the end, and 0 px at
-   * 768 px where it no longer overflows.
+   * `scroll(self inline)` is inactive on an element with no horizontal scroll range, and an
+   * inactive timeline applies none of its animation, so a table that fits keeps
+   * `--verre-table-fade` at its initial `0px`. A table that overflows runs the animation
+   * across its own scroll range, so the fade stands while anything is left to the right.
+   * Measured on the configuration table: 40 px of fade at rest at 360 px, 0 px once
+   * scrolled to the end, 0 px at 768 px where it no longer overflows.
    *
-   * Where scroll-driven animations are not implemented the `@supports` test fails, no
-   * animation is declared, the property stays at `0px`, and the tables are drawn as they
-   * were. A missing mark is the thing this replaces; a mark that lies would be a new
-   * defect.
+   * Where scroll-driven animations are not implemented the `@supports` test fails and the
+   * property stays at `0px`, so the tables are drawn as they were.
    */
   @supports (animation-timeline: scroll(self inline)) {
     @keyframes verre-table-fade {
       /*
-       * Held at full width for the first 92 % of the scroll and closed over the last 8 %,
-       * rather than thinned out all the way across. The mark answers one question -- is
-       * there more to the right -- and that answer is yes until nearly the end, so a fade
-       * shrinking steadily would read as a progress bar instead.
+       * Held at full width for the first 92 % of the scroll and closed over the last 8 %.
+       * The mark answers whether there is more to the right, which stays yes until nearly
+       * the end; a fade shrinking steadily would read as a progress bar.
        */
       0%,
       92% {
@@ -436,17 +319,15 @@
        */
       mask-image: linear-gradient(to left, transparent 0px, black var(--verre-table-fade));
       /*
-       * Written one property at a time, and never as the `animation` shorthand, which is a
-       * correctness matter rather than taste. `animation-timeline` is not part of that
-       * shorthand: the minifier folds the two together into
+       * One property at a time, never the `animation` shorthand. `animation-timeline` is
+       * not part of that shorthand: the minifier folds the two into
        * `animation: linear both verre-table-fade scroll(self inline)`, which the browser
-       * rejects whole, leaving `animation-name: none` and no mark at all. Measured that
-       * way once -- the mask applied, the `@supports` test passing, every table reporting
-       * the same `0px` a table that fits reports, and nothing looking wrong.
+       * rejects whole, leaving `animation-name: none` and no mark at all, with the
+       * `@supports` test still passing and nothing looking wrong.
        *
-       * `animation-duration` is deliberately absent. Its initial value is `auto`, which is
-       * what maps an animation onto the full scroll range; the shorthand would default it
-       * to `0s` and pin the animation at its last keyframe -- the fade closed, everywhere.
+       * `animation-duration` is absent on purpose. Its initial `auto` is what maps the
+       * animation onto the full scroll range; the shorthand would default it to `0s` and
+       * pin the fade closed everywhere.
        */
       animation-name: verre-table-fade;
       animation-fill-mode: both;
@@ -458,13 +339,10 @@
   /*
    * On paper.
    *
-   * `print.css` is the one Starlight stylesheet outside every layer, which is how it wins
-   * over this one and forces its own light ramp onto the page -- the right answer, and the
-   * reason the layer above exists. What it does not set, it leaves here, and one of those
-   * would be wrong on paper: `--sl-color-hairline` resolves to `--line`, which is a ground
-   * of the palette the reader is in rather than a grey for a sheet -- at night a near-black
-   * rule on white paper. Handed back to the ramp, which print has just filled with its own
-   * greys.
+   * `print.css` is outside every layer, so it wins over this one and forces its own light
+   * ramp onto the page. What it does not set, it leaves here, and `--sl-color-hairline`
+   * would be wrong on paper: it resolves to `--line`, a near-black rule on white paper at
+   * night. Handed back to the ramp, which print has just filled with its own greys.
    */
   @media print {
     :root {

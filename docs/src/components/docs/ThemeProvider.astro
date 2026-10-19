@@ -1,36 +1,12 @@
 ---
 /**
- * One colour mode for one site, across the two halves that each have a switch for it.
+ * Starlight's `ThemeProvider`, overridden (https://starlight.astro.build/reference/overrides/,
+ * wired in `astro.config.mjs`) so the documentation reads the front page's storage key
+ * instead of `starlight-theme`. With two keys, a reader who turned the front page to
+ * daylight walked into a documentation still at night.
  *
- * The front page and the documentation are served by one program and now drawn in one
- * palette, but each remembered the reader's choice in its own way: `vitrine/Boot.astro`
- * reads `badlen-vitrine-theme`, Starlight's own `ThemeProvider` read `starlight-theme`.
- * Two keys, so a reader who turned the front page to daylight walked into a documentation
- * still at night, and back.
- *
- * This is the documented fix: Starlight names `ThemeProvider` in its list of overridable
- * components (https://starlight.astro.build/guides/overriding-components/ and
- * https://starlight.astro.build/reference/overrides/), `astro.config.mjs` points the
- * `components.ThemeProvider` entry here, and what is below is upstream's own component
- * with the key it reads swapped for the front page's. The front page is untouched: it
- * keeps its key, and the documentation comes to it.
- *
- * ## What is not here any more
- *
- * Upstream's `StarlightThemeProvider.updatePickers` went with the picker it redrew.
- * `docs/ThemeSelect.astro` now draws the front page's button instead of Starlight's menu,
- * and that button writes the shared key itself, so nothing on this side has to be told
- * about a change. `starlight-theme` is written nowhere and read by nothing.
- *
- * ## Two positions, and the mode nobody stores
- *
- * Starlight offered `dark`, `light` and `auto`; both halves now offer two. `auto` is not
- * lost: it was never a word in storage, it is the absence of one, and that is what both
- * halves fall back from. So a reader who has chosen nothing is served by their operating
- * system, and nothing is written until they press.
- *
- * `is:inline`, as upstream: a bundled script is a file to fetch, and a file that arrives
- * after the first paint is a white flash for a reader who chose night.
+ * `is:inline`, as upstream: a bundled script arrives after the first paint, which is a
+ * white flash for a reader who chose night.
  */
 ---
 
@@ -44,16 +20,15 @@
     try {
       stored = localStorage.getItem(KEY);
     } catch {
-      // A private window with site data blocked throws on read. The system preference
-      // below is a perfectly good answer, so there is nothing to do about it.
+      // A private window with site data blocked throws on read; the system preference
+      // below answers for it.
     }
 
     /*
-     * Upstream asked `(prefers-color-scheme: light)` and fell back to dark; the front page
-     * asks `(prefers-color-scheme: dark)` and falls back to light. The two disagree for
-     * exactly one reader -- the one whose browser answers neither -- and that reader would
-     * cross between the halves and watch the site change mode. The front page's question
-     * is the one asked here, so both halves answer the same.
+     * Upstream asked `(prefers-color-scheme: light)` and fell back to dark; this asks the
+     * front page's question so both halves answer the same for a browser that prefers
+     * neither. Nothing is stored until the reader presses, so no stored word means the
+     * operating system decides.
      */
     const theme =
       stored === 'light' || stored === 'dark'
@@ -63,8 +38,7 @@
           : 'light';
 
     root.dataset.theme = theme;
-    // So the scrollbar, the form controls and the browser's own chrome agree with the
-    // page rather than contradicting it. The front page does the same.
+    // So the scrollbar, the form controls and the browser's own chrome agree with the page.
     root.style.colorScheme = theme;
   })();
 </script>

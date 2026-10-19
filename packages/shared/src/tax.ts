@@ -15,12 +15,10 @@ import { round2 } from './money.js';
  * 150 000 EUR of total premiums, counted across every contract the reader holds anywhere.
  * A reader in one of those cases corrects the rate on the account instead.
  *
- * The ceiling on payments into an envelope is `CONTRIBUTION_CAP_EUR` in `domain.ts`: it
- * is not a rate and belongs to the envelope rather than to the gain.
+ * The ceiling on payments into an envelope is `CONTRIBUTION_CAP_EUR` in `domain.ts`.
  *
- * The teaching material spells these figures out on purpose, because a paragraph stitched
- * out of interpolated numbers stops being prose. The two glossary entries that recite
- * them with no history around them are pinned against this table by
+ * The teaching material spells these figures out rather than interpolating them; the two
+ * glossary entries that recite them are pinned against this table by
  * `apps/web/src/i18n/taxRates.test.ts`.
  */
 export interface TaxRates {
@@ -78,7 +76,7 @@ export function defaultTaxRates(type: string): TaxRates {
  * way it is asked.
  *
  * Not overridable per account, unlike the rates: the law's own count is the same for
- * every reader, so a screen letting it be edited would offer to make maturity wrong.
+ * every reader.
  */
 const TAX_MATURITY_YEARS: Partial<Record<AccountType, number>> = { pea: 5, av: 8 };
 
@@ -109,11 +107,8 @@ function stated(value: string | null | undefined, fallback: number): number {
   return Number.isFinite(rate) ? rate : fallback;
 }
 
-/**
- * The rates that actually apply to one account: this type's defaults, with whatever the
- * reader corrected put over them. Both ends call it, so a screen and a sentence cannot
- * part company.
- */
+/** The rates that actually apply to one account: this type's defaults, with whatever the
+ * reader corrected put over them. Both ends call it. */
 export function taxRatesFor(type: string, overrides?: StatedTaxRates | null): TaxRates {
   const base = defaultTaxRates(type);
   if (!overrides) return base;

@@ -3,13 +3,12 @@
  * model and the two simulators cannot quote one loan two different payments.
  *
  * The borrower's insurance is a named but unsupplied input: no column carries it on a
- * loan account, so the API passes nothing and the simulators pass a rate. The day the
- * column exists, one call site gains one argument and every screen agrees.
+ * loan account, so the API passes nothing and the simulators pass a rate.
  *
- * `number` rather than `Decimal`, against the house rule, because nothing here is a
- * stored amount: it is a schedule projected over hundreds of months, read off a chart and
- * rounded before it is shown. Making it exact means making `real-estate.service` exact,
- * which reads its balances through `Number(b.balance.toString())`.
+ * `number` rather than `Decimal`, against the house rule, because nothing here is a stored
+ * amount: it is a schedule projected over hundreds of months, read off a chart and rounded
+ * before it is shown. Making it exact means making `real-estate.service` exact, which
+ * reads its balances through `Number(b.balance.toString())`.
  */
 
 /** The terms of a fixed-rate amortizing loan. */
@@ -33,11 +32,7 @@ export interface LoanInstalment {
   payment: number;
   /** The insurance premium per month. Zero when no rate was stated. */
   insurance: number;
-  /**
-   * `payment + insurance`, which is what the borrower actually pays. Stated here so no
-   * screen adds the two halves back together itself. Callers with no insurance read
-   * `payment`.
-   */
+  /** `payment + insurance`, so no screen adds the two halves back together itself. */
   monthly: number;
 }
 
@@ -63,9 +58,8 @@ export function loanInstalment(terms: LoanTerms): LoanInstalment {
  * The other direction: how much a given monthly capacity borrows. The present value of
  * the same annuity, asserted to be the inverse of `loanInstalment`.
  *
- * No insurance here: a lender caps the whole instalment, so the capacity a monthly figure
- * buys is the capacity of its capital half, and subtracting the premium is the caller's
- * business since it depends on a principal this function has not computed yet.
+ * No insurance here: the premium depends on a principal this function has not computed
+ * yet, so subtracting it from the capacity is the caller's business.
  */
 export function loanFromInstalment(monthly: number, ratePct: number, termMonths: number): number {
   if (monthly <= 0 || termMonths <= 0) return 0;
