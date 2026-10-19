@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import type { DashboardData } from './NetWorthOverviewCard';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
+import { overWindow } from '../lib/period';
 
 /**
  * What the reader is told the wealth curve is.
@@ -116,7 +117,12 @@ const DEBTS_ONLY: DashboardData = {
 };
 
 const block = (data: DashboardData) => (
-  <NetWorthOverviewCard data={data} window="1y" onWindowChange={() => {}} chartHeightClass="h-72" />
+  <NetWorthOverviewCard
+    data={data}
+    period={overWindow('1y')}
+    onPeriodChange={() => {}}
+    chartHeightClass="h-72"
+  />
 );
 const card = (data: DashboardData) => render(block(data));
 

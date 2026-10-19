@@ -131,7 +131,7 @@ const FR = {
   // reads as "you hold nothing of the kind" when it means the request makes no sense.
   'transaction.categoryFilterConflict':
     'Choisissez une catégorie ou les opérations sans catégorie, pas les deux',
-  'transaction.periodReversed': 'La fin de la période précède son début',
+  'period.reversed': 'La fin de la période précède son début',
 
   // Categories and rules
   'category.invalid': 'Catégorie invalide',
@@ -347,8 +347,13 @@ const FR = {
   'transaction.noteNotText': 'La note se transmet en texte.',
   'transaction.searchNotText': 'Le terme recherché se transmet en texte.',
   'transaction.uncategorizedNotBoolean': 'Le filtre « sans catégorie » se transmet en booléen.',
-  'transaction.fromFormat': "Le début de la période s'écrit au format AAAA-MM-JJ.",
-  'transaction.toFormat': "La fin de la période s'écrit au format AAAA-MM-JJ.",
+  'period.fromFormat': "Le début de la période s'écrit au format AAAA-MM-JJ.",
+  'period.toFormat': "La fin de la période s'écrit au format AAAA-MM-JJ.",
+  // A period is one question with two shapes, and naming both is two questions. Refused
+  // rather than resolved by precedence, for the reason `windowAsked` is refused on.
+  'period.windowAndRange':
+    'Une période se donne par une fenêtre ou par deux jours, jamais par les deux.',
+  'period.halfRange': 'Une période donnée en jours porte ses deux bornes, « from » et « to ».',
   'transaction.limitNotInteger': "Le nombre d'opérations par page se transmet en nombre entier.",
   'transaction.afterNotText': 'Le curseur de pagination se transmet en texte.',
   'transaction.overwriteNotBoolean':
@@ -543,7 +548,7 @@ const EN: Record<keyof typeof FR, string> = {
   'balance.dateTaken': 'This account already carries a balance on that date',
   'transaction.notFound': 'Operation not found',
   'transaction.categoryFilterConflict': 'Pick a category or the uncategorized operations, not both',
-  'transaction.periodReversed': 'The end of the period comes before its start',
+  'period.reversed': 'The end of the period comes before its start',
 
   'category.invalid': 'Invalid category',
   'category.notFound': 'Category not found',
@@ -708,8 +713,10 @@ const EN: Record<keyof typeof FR, string> = {
   'transaction.noteNotText': 'The note travels as text.',
   'transaction.searchNotText': 'The search term travels as text.',
   'transaction.uncategorizedNotBoolean': 'The "uncategorized" filter travels as a boolean.',
-  'transaction.fromFormat': 'The start of the period is written YYYY-MM-DD.',
-  'transaction.toFormat': 'The end of the period is written YYYY-MM-DD.',
+  'period.fromFormat': 'The start of the period is written YYYY-MM-DD.',
+  'period.toFormat': 'The end of the period is written YYYY-MM-DD.',
+  'period.windowAndRange': 'A period is given as a window or as two days, never as both.',
+  'period.halfRange': 'A period given as days carries both its bounds, "from" and "to".',
   'transaction.limitNotInteger': 'The page size travels as a whole number.',
   'transaction.afterNotText': 'The paging cursor travels as text.',
   'transaction.overwriteNotBoolean':

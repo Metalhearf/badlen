@@ -3,7 +3,12 @@ import { ymd } from './day.js';
 import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
 import { pctChange } from './money.js';
 
-/** Time windows offered on the dashboard. */
+/**
+ * Time windows offered on the dashboard.
+ *
+ * The keys are stored: `'24h'` is what a reader's saved default period reads, so it keeps
+ * its spelling although the label above it now says one day.
+ */
 export const TIME_WINDOWS = [
   '24h',
   '7d',
@@ -21,7 +26,7 @@ export type TimeWindow = (typeof TIME_WINDOWS)[number];
 /** Chip labels for the window selector, kept as short as the chip is narrow. */
 const WINDOW_SHORT: Localized<Record<TimeWindow, string>> = {
   fr: {
-    '24h': '24h',
+    '24h': '1J',
     '7d': '7J',
     '1m': '1M',
     '3m': '3M',
@@ -33,7 +38,7 @@ const WINDOW_SHORT: Localized<Record<TimeWindow, string>> = {
     all: 'Tout',
   },
   en: {
-    '24h': '24h',
+    '24h': '1D',
     '7d': '7D',
     '1m': '1M',
     '3m': '3M',
@@ -49,7 +54,7 @@ const WINDOW_SHORT: Localized<Record<TimeWindow, string>> = {
 /** Spelt-out labels, for the preference picker where there is room. */
 const WINDOW_LONG: Localized<Record<TimeWindow, string>> = {
   fr: {
-    '24h': '24 heures',
+    '24h': '1 jour',
     '7d': '7 jours',
     '1m': '1 mois',
     '3m': '3 mois',
@@ -61,7 +66,7 @@ const WINDOW_LONG: Localized<Record<TimeWindow, string>> = {
     all: 'Tout',
   },
   en: {
-    '24h': '24 hours',
+    '24h': '1 day',
     '7d': '7 days',
     '1m': '1 month',
     '3m': '3 months',
@@ -216,17 +221,22 @@ export interface WindowChange {
  *
  * The denominator's sign is dropped (`pctChange` divides by `|base|`), so a net worth in
  * the red climbing towards zero reads as the gain it is.
+ *
+ * `w` is the shortcut to measure from, or the instant itself for a period the reader gave
+ * two days for, where there is no window to derive one from. Null is everything on file.
+ * The upper end is the last point handed in either way, so a period that ends in the past
+ * is a series already clipped to it.
  */
 export function computeWindowChange(
   points: SeriesPoint[],
-  w: TimeWindow,
+  w: TimeWindow | Date | null,
   now: Date,
   flows: PeriodFlow[] = [],
 ): WindowChange | null {
   if (points.length === 0) return null;
   const sorted = [...points].sort((a, b) => asTime(a.date) - asTime(b.date));
   const end = sorted[sorted.length - 1]!;
-  const start = windowStart(now, w);
+  const start = w instanceof Date || w === null ? w : windowStart(now, w);
 
   let baseline = sorted[0]!;
   if (start) {

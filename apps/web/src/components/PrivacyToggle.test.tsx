@@ -7,6 +7,7 @@ import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
 import { reloadModuleGraph } from '../test/modules';
+import { overWindow } from '../lib/period';
 
 /**
  * Two controls, one truth.
@@ -75,7 +76,7 @@ async function mountBoth() {
       netWorthValue="123456.78"
       changeAbs={0}
       changePct={0}
-      window="1y"
+      period={overWindow('1y')}
       chartData={[]}
       gradientId="t"
       chartHeightClass="h-0"

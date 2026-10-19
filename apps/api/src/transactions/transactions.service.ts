@@ -333,7 +333,7 @@ export class TransactionsService {
       throw new BadRequestException(msg('transaction.categoryFilterConflict'));
     }
     if (query.from && query.to && query.from > query.to) {
-      throw new BadRequestException(msg('transaction.periodReversed'));
+      throw new BadRequestException(msg('period.reversed'));
     }
     const and: Prisma.TransactionWhereInput[] = [{ account: { userId } }];
     if (query.accountId) and.push({ accountId: query.accountId });

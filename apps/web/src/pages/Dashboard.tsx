@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ACCOUNT_CATEGORIES, type TimeWindow } from '@badlen/shared';
+import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 import { Button, EmptyState, MultiSelect } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { readDefaultWindow } from '../lib/preferences';
+import { overWindow, type Period } from '../lib/period';
 import { usePersistentState } from '../lib/usePersistentState';
 import { categoryOptions } from '../lib/wealthScreen';
 import { AllocationCard } from '../components/AllocationCard';
@@ -43,7 +44,7 @@ export function categoryParam(picked: string[]): string {
 
 export function Dashboard() {
   const { t } = useTranslation('wealth');
-  const [win, setWin] = useState<TimeWindow>(readDefaultWindow);
+  const [period, setPeriod] = useState<Period>(() => overWindow(readDefaultWindow()));
   const [categories, setCategories] = usePersistentState<string[]>(
     PREF_DASHBOARD_CATEGORIES_KEY,
     [],
@@ -53,7 +54,7 @@ export function Dashboard() {
   const picked = categories.filter((c) => ACCOUNT_CATEGORIES.includes(c));
 
   const { data, isError, isFetching, isLoading, refetch } = useDashboardData(
-    win,
+    period,
     categoryParam(picked),
   );
 
@@ -111,8 +112,8 @@ export function Dashboard() {
           left={
             <NetWorthOverviewCard
               data={data}
-              window={win}
-              onWindowChange={setWin}
+              period={period}
+              onPeriodChange={setPeriod}
               /* The chart is what gives, so the row can keep one height whatever the
                  reader sets the rule to: a base of 10rem that grows into whatever the
                  header and the legend leave it. */
@@ -149,7 +150,7 @@ export function Dashboard() {
           its own rather than a third card beside the allocation: the two rings answer
           different questions on different denominators, one a stock and the other a flow,
           and side by side they read as two halves of one split. */}
-        <ExpensesDonutCard window={win} />
+        <ExpensesDonutCard period={period} />
 
         {/* Investor profile + headline figures (one personalizable grid) */}
         <InsightsGrid title={t('dashboard.insightsTitle')} />

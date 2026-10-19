@@ -11,6 +11,7 @@ import { ValuationService } from '../accounts/valuation.service';
 import { AccountPerformanceService } from '../accounts/account-performance.service';
 import { DashboardService } from '../accounts/dashboard.service';
 import { DemoSeedService } from './demo-seed.service';
+import { overWindow } from '../accounts/period-param';
 
 /**
  * What every category page of the demonstration says about its own decomposition, on each
@@ -118,7 +119,7 @@ describe.skipIf(!LIVE_DB_URL)('the demonstration, taken apart by account', () =>
     let decomposed = 0;
     for (const category of categories) {
       for (const window of TIME_WINDOWS as readonly TimeWindow[]) {
-        const built = await dashboard.build(userId, window, [category], true);
+        const built = await dashboard.build(userId, overWindow(window), [category], true);
         const bands = built.stackAccounts?.length ?? 0;
         if (bands > 0) decomposed++;
         const verdict = built.stackMismatch

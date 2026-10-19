@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { TimeWindow } from '@badlen/shared';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
+import { overWindow, type Period } from '../lib/period';
 
 installLocalStorage();
 // jsdom lays nothing out and recharts draws no arc into a box of zero, so the cases
@@ -43,18 +44,20 @@ const settle = () =>
     await new Promise((r) => setTimeout(r, 0));
   });
 
-async function renderCard(win: TimeWindow, rows: Row[] = []) {
+async function renderOver(period: Period, rows: Row[] = []) {
   get.mockResolvedValue(rows);
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { container } = render(
     <QueryClientProvider client={client}>
-      <ExpensesDonutCard window={win} />
+      <ExpensesDonutCard period={period} />
     </QueryClientProvider>,
   );
   await settle();
   return container;
 }
+
+const renderCard = (win: TimeWindow, rows: Row[] = []) => renderOver(overWindow(win), rows);
 
 /**
  * The hover bubble of the arc at `index`, opened the way the pointer opens it.
@@ -109,6 +112,26 @@ describe("the expenses card, on the page's own window", () => {
     await renderCard('all');
 
     expect(get.mock.calls[0]![0]).toBe('/categories/summary');
+  });
+
+  /**
+   * The card has no selector of its own and never will: it reads whatever period the page
+   * above it is set to, and that can now be two days the reader typed. Both ends travel,
+   * and the last day is inside the period, or a ring headed "12 mars – 4 août" would be
+   * missing the whole of 4 August.
+   */
+  it('asks for both ends of a period given as two days, last day included', async () => {
+    await renderOver({ kind: 'range', from: '2026-03-12', to: '2026-08-04' });
+
+    const asked = new URL(get.mock.calls[0]![0] as string, 'http://x').searchParams;
+    expect(asked.get('from')).toBe('2026-03-12T00:00:00.000Z');
+    expect(asked.get('to')).toBe('2026-08-04T23:59:59.999Z');
+  });
+
+  it('names that period over the ring, in place of a window', async () => {
+    await renderOver({ kind: 'range', from: '2026-03-12', to: '2026-08-04' });
+
+    expect(screen.getByText('12 mars 2026 – 04 août 2026')).toBeTruthy();
   });
 
   it('says nothing happened rather than drawing an empty ring', async () => {

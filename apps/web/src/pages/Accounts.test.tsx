@@ -537,7 +537,7 @@ describe('the wealth screen', () => {
 
     // The gross/net switch and the seven windows are what identified that card.
     expect(screen.queryByRole('button', { name: /Patrimoine net/ })).toBeNull();
-    for (const label of ['24h', '7J', '1M', '3M', 'YTD', '1A', 'Tout']) {
+    for (const label of ['1J', '7J', '1M', '3M', 'YTD', '1A', 'Tout']) {
       expect(screen.queryByRole('button', { name: label })).toBeNull();
     }
     // And the answer it was drawn from is not asked for at all: this screen's home reads
@@ -1163,7 +1163,7 @@ describe('the Performance tab of the wealth screen', () => {
     const list = await open();
     const options = [...list.querySelectorAll('[role="option"]')];
     expect(options.map((o) => o.firstElementChild?.textContent)).toEqual([
-      '24 heures',
+      '1 jour',
       '7 jours',
       '1 mois',
       '3 mois',
@@ -1187,6 +1187,32 @@ describe('the Performance tab of the wealth screen', () => {
     await open();
     await click(screen.getByRole('option', { name: /5 ans/ }));
     expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=5y');
+  });
+
+  /**
+   * And the eleventh answer, which is not one of the ten: two days typed at the foot of
+   * the same list. The route is asked for the pair rather than for a window, which is
+   * what makes this tab honour a period no shortcut can express.
+   */
+  it('measures the account over two days typed at the foot of the list', async () => {
+    renderAt(`${PEA}/performance`);
+    await settle();
+
+    await click(screen.getByRole('button', { name: 'Période mesurée' }));
+    await click(screen.getByRole('button', { name: 'Choisir les dates…' }));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Du'), { target: { value: '12/03/2026' } });
+      fireEvent.change(screen.getByLabelText('Au'), { target: { value: '04/08/2026' } });
+    });
+    await click(screen.getByRole('button', { name: 'Appliquer' }));
+
+    expect(get.mock.calls.map((c) => c[0])).toContain(
+      '/accounts/acc-1/performance?from=2026-03-12&to=2026-08-04',
+    );
+    // And the trigger reads the period rather than the shortcut it replaced.
+    expect(screen.getByRole('button', { name: 'Période mesurée' }).textContent).toContain(
+      '12 mars 2026 – 04 août 2026',
+    );
   });
 });
 

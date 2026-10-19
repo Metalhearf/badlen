@@ -1,12 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
-import {
-  isLiabilityAccount,
-  isLiabilityCategory,
-  STACK_FOLD_KEY,
-  type TimeWindow,
-} from '@badlen/shared';
+import { isLiabilityAccount, isLiabilityCategory, STACK_FOLD_KEY } from '@badlen/shared';
 import { Card, Loading } from '../ui';
 import { GhostBlock, useGhostBlock } from '../ghost/GhostPage';
 import { InfoDot } from '../HoverCard';
@@ -31,6 +26,7 @@ import { SignedEur, SignedPct } from '../SignedFigure';
 import { MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/preferences';
 import { useScopePerformance, type PerformanceScope } from './performance';
+import { overWindow, type Period } from '../../lib/period';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 
@@ -95,8 +91,8 @@ function useCompositionBands(accounts: StackAccount[] | null): StackBand[] | nul
  */
 export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
   const { t } = useTranslation('wealth');
-  const [win, setWin] = useState<TimeWindow>(readDefaultWindow);
-  const { data, isLoading } = useScopePerformance(scope, win);
+  const [period, setPeriod] = useState<Period>(() => overWindow(readDefaultWindow()));
+  const { data, isLoading } = useScopePerformance(scope, period);
   const level = scope.kind === 'category' ? 'category' : 'account';
   /* The wealth card's pattern (`PREF_NW_VIEW_KEY`) under a key of its own, and with that
      card's imposition deliberately absent: there, ticking a second category *is* the
@@ -148,7 +144,11 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
               stackLabel={t('accounts.perf.view.stack')}
             />
           )}
-          <WindowSelect window={win} onChange={setWin} label={t('accounts.perf.windowLabel')} />
+          <WindowSelect
+            period={period}
+            onChange={setPeriod}
+            label={t('accounts.perf.windowLabel')}
+          />
         </div>
       </div>
 
@@ -165,7 +165,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
           data={data}
           level={level}
           nature={nature}
-          window={win}
+          period={period}
           bands={stacked ? bands : null}
         />
       )}
@@ -180,19 +180,20 @@ function PerformanceBody({
   data,
   level,
   nature,
-  window: win,
+  period,
   bands,
 }: {
   data: NonNullable<ReturnType<typeof useScopePerformance>['data']>;
   level: 'category' | 'account';
   nature: NoReturnNature;
-  window: TimeWindow;
+  period: Period;
   /** The bands to draw instead of the curve, and null to draw the curve. */
   bands: StackBand[] | null;
 }) {
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
   const dateFmt = readDateFormat();
+  const wholeHistory = period.kind === 'window' && period.window === 'all';
   const { change, flowsKnown } = data;
   // The gain when the flows are known, and the plain move of the value when they are
   // not. Same arithmetic either way: `computeWindowChange` subtracts a contribution of
@@ -255,10 +256,10 @@ function PerformanceBody({
               })
             : t(
                 flowsKnown
-                  ? win === 'all'
+                  ? wholeHistory
                     ? 'accounts.perf.gainSinceStart'
                     : 'accounts.perf.gainOverPeriod'
-                  : win === 'all'
+                  : wholeHistory
                     ? 'accounts.perf.moveSinceStart'
                     : 'accounts.perf.moveOverPeriod',
               )}

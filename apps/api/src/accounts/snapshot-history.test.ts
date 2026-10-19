@@ -10,6 +10,7 @@ import { DashboardService } from './dashboard.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { fakePriceHistory } from '../common/fake-prices';
 import { sources } from '../common/sources';
+import { overWindow } from './period-param';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
 const unusedPerformance = null as never;
@@ -156,7 +157,7 @@ describe('the dashboard curve says which of its points were understated', () => 
       point('2026-03-02', 60, 2),
       point('2026-03-03', 100, 0),
     ]);
-    const res = await svc.build('u1', 'all', null);
+    const res = await svc.build('u1', overWindow('all'), null);
     expect(res.seriesGap).toEqual({
       incompletePoints: 1,
       firstDate: '2026-03-02',
@@ -167,7 +168,7 @@ describe('the dashboard curve says which of its points were understated', () => 
 
   it('is silent when the drawn points were all complete', async () => {
     const svc = makeDashboard([point('2026-03-01', 100, 0), point('2026-03-02', 101, 0)]);
-    expect((await svc.build('u1', 'all', null)).seriesGap).toBeNull();
+    expect((await svc.build('u1', overWindow('all'), null)).seriesGap).toBeNull();
   });
 
   it('ignores a hole that fell outside the selected window', async () => {
@@ -179,8 +180,8 @@ describe('the dashboard curve says which of its points were understated', () => 
       point('2026-03-01', 100, 0),
       point('2026-03-04', 101, 0),
     ]);
-    expect((await svc.build('u1', '1m', null)).seriesGap).toBeNull();
-    expect((await svc.build('u1', 'all', null)).seriesGap).toEqual({
+    expect((await svc.build('u1', overWindow('1m'), null)).seriesGap).toBeNull();
+    expect((await svc.build('u1', overWindow('all'), null)).seriesGap).toEqual({
       incompletePoints: 1,
       firstDate: '2024-01-10',
       lastDate: '2024-01-10',
@@ -253,7 +254,7 @@ describe('each drawn point says whether its own figure was complete', () => {
       point('2026-03-02', 60, 2),
       point('2026-03-03', 100, 0),
     ]);
-    const res = await svc.build('u1', 'all', null);
+    const res = await svc.build('u1', overWindow('all'), null);
     expect(res.series.map((s) => [s.date, s.incomplete])).toEqual([
       ['2026-03-01', false],
       ['2026-03-02', true],
@@ -265,7 +266,7 @@ describe('each drawn point says whether its own figure was complete', () => {
   it('marks it on a filtered category too, whose curve is the one on screen', async () => {
     vi.setSystemTime(day('2026-03-05'));
     const svc = makeDashboard([point('2026-03-01', 100, 0), point('2026-03-02', 60, 2)]);
-    const res = await svc.build('u1', 'all', ['investissement']);
+    const res = await svc.build('u1', overWindow('all'), ['investissement']);
     expect(res.series.map((s) => s.incomplete)).toEqual([false, true]);
     vi.useRealTimers();
   });
@@ -278,7 +279,7 @@ describe('each drawn point says whether its own figure was complete', () => {
       point('2026-03-01', 100, null),
       { ...rebuilt('2026-03-02', 90, 1) },
     ]);
-    const res = await svc.build('u1', 'all', null);
+    const res = await svc.build('u1', overWindow('all'), null);
     expect(res.series.map((s) => s.incomplete)).toEqual([false, false]);
     vi.useRealTimers();
   });
@@ -406,7 +407,7 @@ describe('the dashboard curve says which of its points were never held', () => {
       rebuilt('2026-02-10', 900, 1),
       point('2026-03-04', 1000, 0),
     ]);
-    const res = await svc.build('u1', '1y', null);
+    const res = await svc.build('u1', overWindow('1y'), null);
     expect(res.change?.pct).toBe(100);
     expect(res.seriesAssumption).toEqual({
       assumedPoints: 2,
@@ -425,8 +426,8 @@ describe('the dashboard curve says which of its points were never held', () => {
       point('2026-03-01', 990, 0),
       point('2026-03-04', 1000, 0),
     ]);
-    expect((await svc.build('u1', '1m', null)).seriesAssumption).toBeNull();
-    expect((await svc.build('u1', 'all', null)).seriesAssumption).not.toBeNull();
+    expect((await svc.build('u1', overWindow('1m'), null)).seriesAssumption).toBeNull();
+    expect((await svc.build('u1', overWindow('all'), null)).seriesAssumption).not.toBeNull();
     vi.useRealTimers();
   });
 });

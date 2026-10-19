@@ -6,6 +6,7 @@ import { installLocalStorage } from '../test/localStorage';
 import { PREF_LANG_KEY } from '../lib/preferences';
 import type { DashboardData } from '../components/NetWorthOverviewCard';
 import { stubElementRect } from '../test/rect';
+import { overWindow } from '../lib/period';
 
 installLocalStorage();
 
@@ -131,8 +132,8 @@ function wealthCard(data: DashboardData) {
   renderIn(
     <NetWorthOverviewCard
       data={data}
-      window="all"
-      onWindowChange={() => {}}
+      period={overWindow('all')}
+      onPeriodChange={() => {}}
       chartHeightClass="h-72"
     />,
   );

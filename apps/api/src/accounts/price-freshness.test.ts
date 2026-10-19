@@ -5,6 +5,7 @@ import { DashboardService } from './dashboard.service';
 import { PositionsService } from '../positions/positions.service';
 import { FeesService } from '../fees/fees.service';
 import { fakePriceHistory } from '../common/fake-prices';
+import { overWindow } from './period-param';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
 const unusedPerformance = null as never;
@@ -354,7 +355,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
   }
 
   it("with no filter, the freshness is the whole portfolio's", async () => {
-    const res = await dashboard().build('u1', 'all', null);
+    const res = await dashboard().build('u1', overWindow('all'), null);
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
       unpricedHoldings: 1,
@@ -367,7 +368,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
   it('filtered to a category with no priced line: nothing left to report', async () => {
     // The current account is shown alone: its 500 EUR rests on no price at all,
     // so carrying the portfolio's stale warning here would be a false alarm.
-    const res = await dashboard().build('u1', 'all', ['courant']);
+    const res = await dashboard().build('u1', overWindow('all'), ['courant']);
     expect(res.pricing).toEqual({
       pricedHoldings: 0,
       unpricedHoldings: 0,
@@ -379,7 +380,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
   });
 
   it('filtered to the category concerned: the warning follows', async () => {
-    const res = await dashboard().build('u1', 'all', ['investissement']);
+    const res = await dashboard().build('u1', overWindow('all'), ['investissement']);
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
       unpricedHoldings: 1,

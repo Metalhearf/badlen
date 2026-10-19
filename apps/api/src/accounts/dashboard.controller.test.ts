@@ -23,13 +23,15 @@ function makeController() {
   const controller = new DashboardController(dashboard as never);
   const user = { id: 'u1' } as never;
   const call = async (window?: string, category?: string, composition?: string) => {
-    await controller.get(user, window, category, composition);
+    await controller.get(user, window, undefined, undefined, category, composition);
     return dashboard.build.mock.calls.at(-1)!;
   };
+  /** The shortcut the route resolved, off the period it handed the service. */
+  const windowOf = (args: unknown[]) => (args[1] as { window: string | null }).window;
   /** What the route refuses, as the sentence it refuses with. */
   const refusal = async (window?: string, category?: string, composition?: string) => {
     const thrown = await controller
-      .get(user, window, category, composition)
+      .get(user, window, undefined, undefined, category, composition)
       .then(() => null)
       .catch((e: unknown) => e);
     expect(thrown).toBeInstanceOf(BadRequestException);
@@ -38,7 +40,7 @@ function makeController() {
     expect(before).toBe(0);
     return (thrown as BadRequestException).message;
   };
-  return { call, refusal, dashboard };
+  return { call, refusal, windowOf, dashboard };
 }
 
 describe('DashboardController: filtering the parameters', () => {
@@ -130,12 +132,12 @@ describe('DashboardController: filtering the parameters', () => {
   });
 
   it('filters the window with 1y by default, and refuses an unknown word', async () => {
-    const { call } = makeController();
-    expect((await call('7d'))[1]).toBe('7d');
+    const { call, windowOf } = makeController();
+    expect(windowOf(await call('7d'))).toBe('7d');
     // Absent is not unknown: naming no window asks for this route's default.
-    expect((await call())[1]).toBe('1y');
-    expect((await call(''))[1]).toBe('1y');
-    for (const w of TIME_WINDOWS) expect((await call(w))[1], w).toBe(w);
+    expect(windowOf(await call())).toBe('1y');
+    expect(windowOf(await call(''))).toBe('1y');
+    for (const w of TIME_WINDOWS) expect(windowOf(await call(w)), w).toBe(w);
 
     const message = await makeController().refusal('nimportequoi');
     expect(message).toContain('nimportequoi');

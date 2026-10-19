@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
+import { overWindow } from '../lib/period';
 
 installLocalStorage();
 
@@ -47,7 +48,7 @@ function card(
       netWorthValue="218669.67"
       changeAbs={9573.03}
       changePct={12.3714}
-      window="1y"
+      period={overWindow('1y')}
       chartData={POINTS}
       stackCategories={stackCategories}
       selectedCategories={selectedCategories}

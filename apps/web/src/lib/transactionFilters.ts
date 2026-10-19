@@ -44,8 +44,11 @@ export const NO_FILTERS: TransactionFilters = {
  * A window whose end precedes its start, which is a question with no answer rather than a
  * question with no result. The route refuses it; naming it here is what lets the bar say
  * so and the page decline to ask.
+ *
+ * Any pair of days and not only a filter's, so the period selector refuses a plage by the
+ * same rule it is already refused by here, under the same sentence.
  */
-export function periodReversed(f: TransactionFilters): boolean {
+export function periodReversed(f: { from: string; to: string }): boolean {
   return f.from !== '' && f.to !== '' && f.from > f.to;
 }
 

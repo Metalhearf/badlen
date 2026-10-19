@@ -3,10 +3,8 @@ import {
   accountCategoryOf,
   computeWindowChange,
   storedHistoryFits,
-  windowStart,
   categoryRecordsDatedFlows,
   type PeriodFlow,
-  type TimeWindow,
 } from '@badlen/shared';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,8 +14,9 @@ import { assetsByCat, categoriesHoldingAssets, sumOfCategories } from './snapsho
 import { readLots, signedAmount } from '../common/lot-quantity';
 import { AccountPerformanceService } from './account-performance.service';
 import { ymd } from '../common/date-utc';
+import type { AskedPeriod } from './period-param';
 
-/** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
+/** Builds the dashboard payload: valuation plus the net-worth series for the selected period/category. */
 @Injectable()
 export class DashboardService {
   constructor(
@@ -35,7 +34,7 @@ export class DashboardService {
    */
   async build(
     userId: string,
-    window: TimeWindow,
+    period: AskedPeriod,
     categories: string[] | null,
     composition = false,
   ) {
@@ -96,20 +95,25 @@ export class DashboardService {
     const flows = await this.contributions(userId, categories, accounts);
 
     // One change per curve, so the pill matches the curve the header is showing.
+    //
+    // Measured over a series already cut at the period's upper end, because that is what
+    // `computeWindowChange` reads the end of the period off: a plage ending in March must
+    // not be measured to today's point.
+    const endStr = period.end ? ymd(period.end) : null;
+    const measured = endStr ? series.filter((s) => s.date <= endStr) : series;
     const now = new Date();
-    const changeOver = (pick: (p: (typeof series)[number]) => string) =>
+    const changeOver = (pick: (p: (typeof measured)[number]) => string) =>
       computeWindowChange(
-        series.map((s) => ({ date: s.date, value: pick(s) })),
-        window,
+        measured.map((s) => ({ date: s.date, value: pick(s) })),
+        period.start,
         now,
         flows,
       );
     const change = changeOver((s) => s.net);
     const changeGross = changeOver((s) => s.gross);
 
-    const start = windowStart(new Date(), window);
-    const startStr = start ? ymd(start) : null;
-    const visibleSeries = startStr ? series.filter((s) => s.date >= startStr) : series;
+    const startStr = period.start ? ymd(period.start) : null;
+    const visibleSeries = startStr ? measured.filter((s) => s.date >= startStr) : measured;
 
     // What the drawn curve rests on, read back from the freshness each point
     // recorded on the day it was taken. Scoped to the visible window, like the
@@ -211,7 +215,7 @@ export class DashboardService {
       : valuation.netWorth;
 
     return {
-      window,
+      window: period.window,
       // What was asked for, in the shape it was asked in. `all` is the empty filter and
       // not a category, so it stays the one word it always was rather than becoming a
       // list of eight the caller would have to recognise.

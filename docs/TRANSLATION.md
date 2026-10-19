@@ -296,7 +296,7 @@ données, pas des libellés d'interface : elles sont écrites une fois dans
 lecteur anglophone. Le site anglais les cite déjà en français. Reprenez-les au caractère
 près, y compris dans une phrase française.
 
-**Les puces de période.** `24h`, `7J`, `1M`, `3M`, `6M`, `YTD`, `1A`, `Tout` sont codées en
+**Les puces de période.** `1J`, `7J`, `1M`, `3M`, `6M`, `YTD`, `1A`, `Tout` sont codées en
 dur dans les composants, hors des fichiers de langue, et ne changent pas avec la langue
 choisie. Seule `Custom` est traduite, en **Perso** (`pages.json` `budget.window.custom`).
 

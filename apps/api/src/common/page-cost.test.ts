@@ -5,6 +5,7 @@ import { DashboardService } from '../accounts/dashboard.service';
 import { SnapshotsService } from '../accounts/snapshots.service';
 import { PositionsService } from '../positions/positions.service';
 import { fakePriceHistory } from './fake-prices';
+import { overWindow } from '../accounts/period-param';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
 const unusedPerformance = null as never;
@@ -211,7 +212,7 @@ describe('the heavy pages send a fixed number of statements', () => {
       const valuation = new ValuationService(prisma as never);
       await new DashboardService(valuation, prisma as never, unusedPerformance).build(
         'u1',
-        '1y',
+        overWindow('1y'),
         null,
       );
     });

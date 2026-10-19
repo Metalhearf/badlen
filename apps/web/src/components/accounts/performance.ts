@@ -3,6 +3,7 @@ import { categoryRecordsDatedFlows, type TimeWindow } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useDashboardData, type StackAccount, type WindowChange } from '../NetWorthOverviewCard';
+import { periodKey, periodQuery, type Period } from '../../lib/period';
 import type { SeriesAssumption, SeriesGap } from '../../lib/provenance';
 
 /** Which of the two levels of the accounts screen is asking. */
@@ -107,23 +108,26 @@ export interface ScopePerformance {
  */
 export function useScopePerformance(
   scope: PerformanceScope,
-  window: TimeWindow,
+  period: Period,
 ): { data: ScopePerformance | undefined; isLoading: boolean } {
   const isCategory = scope.kind === 'category';
   // The per-account decomposition is asked for with the curve, in the one request, and
   // only by this level: it costs four table reads and a valuation walk the curve itself
   // does not need, and an account has no accounts to divide into.
   const category = useDashboardData(
-    window,
+    period,
     isCategory ? scope.categoryKey : 'all',
     isCategory,
     isCategory,
   );
   const account = useQuery({
-    queryKey: qk.accountPerformance(scope.kind === 'account' ? scope.accountId : '', window),
+    queryKey: qk.accountPerformance(
+      scope.kind === 'account' ? scope.accountId : '',
+      periodKey(period),
+    ),
     queryFn: () =>
       api.get<AccountPerformanceData>(
-        `/accounts/${scope.kind === 'account' ? scope.accountId : ''}/performance?window=${window}`,
+        `/accounts/${scope.kind === 'account' ? scope.accountId : ''}/performance?${periodQuery(period)}`,
       ),
     enabled: !isCategory,
     // Without it, `data` drops to undefined on every chip the reader presses and the

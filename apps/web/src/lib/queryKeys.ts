@@ -13,7 +13,10 @@ import type { TransactionFilters } from './transactionFilters';
  */
 export const qk = {
   accountDeletion: () => ['account-deletion'] as const,
-  accountPerformance: (...rest: [] | [accountId: string, window: TimeWindow]) =>
+  // A string and not a `TimeWindow` on the three families below: the period these
+  // screens are set to can also be two days the reader typed, which `periodKey` spells
+  // (`lib/period.ts`).
+  accountPerformance: (...rest: [] | [accountId: string, period: string]) =>
     ['accountPerformance', ...rest] as const,
   accountVariations: (...rest: [] | [window: TimeWindow]) =>
     ['accountVariations', ...rest] as const,
@@ -47,14 +50,13 @@ export const qk = {
       | ['series', months: number, accountId: string]
       | ['1y', 'all', 'projections']
   ) => ['budget', ...rest] as const,
-  categories: (...rest: [] | ['rules'] | ['summary', window: TimeWindow]) =>
+  categories: (...rest: [] | ['rules'] | ['summary', period: string]) =>
     ['categories', ...rest] as const,
   contributionsEstimate: (...rest: [] | [accountId: string]) =>
     ['contributions-estimate', ...rest] as const,
   credentials: () => ['credentials'] as const,
   dashboard: (
-    ...rest:
-      [] | [window: TimeWindow, category: string, composition: boolean] | [window: '7d', 'all']
+    ...rest: [] | [period: string, category: string, composition: boolean] | [window: '7d', 'all']
   ) => ['dashboard', ...rest] as const,
   fees: () => ['fees'] as const,
   goals: () => ['goals'] as const,

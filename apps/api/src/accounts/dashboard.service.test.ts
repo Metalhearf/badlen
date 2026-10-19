@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { DashboardService } from './dashboard.service';
+import { overWindow } from './period-param';
 
 /**
  * Faux dependencies: the service reads netWorthSnapshot.findMany and the current
@@ -112,7 +113,7 @@ describe('DashboardService.build', () => {
   // to "gross" change the headline to a number the curve underneath never reaches, while
   // the curve does not move a pixel.
   it('serves the stored gross column, not a second copy of the net one', async () => {
-    const res = await makeService(history()).build('user-1', 'all', null);
+    const res = await makeService(history()).build('user-1', overWindow('all'), null);
 
     expect(res.series.map((s) => s.net)).toEqual(['124000', '134400', '137176.13']);
     expect(res.series.map((s) => s.gross)).toEqual(['252000', '258800', '260500']);
@@ -123,7 +124,7 @@ describe('DashboardService.build', () => {
   // The other half of the same shape: a change pill computed on the net series whatever
   // the header is showing.
   it('computes one change per curve so the pill matches what is drawn', async () => {
-    const res = await makeService(history()).build('user-1', 'all', null);
+    const res = await makeService(history()).build('user-1', overWindow('all'), null);
 
     expect(res.change).toMatchObject({ startValue: '124000', endValue: '137176.13' });
     expect(res.change!.pct).toBeCloseTo(10.63, 2);
@@ -132,7 +133,7 @@ describe('DashboardService.build', () => {
   });
 
   it('reads a selected category off the breakdown, where gross and net are one number', async () => {
-    const res = await makeService(history()).build('user-1', 'all', ['immobilier']);
+    const res = await makeService(history()).build('user-1', overWindow('all'), ['immobilier']);
 
     expect(res.series.map((s) => s.net)).toEqual(['234000.00', '238800.00', '240000.00']);
     expect(res.series.map((s) => s.gross)).toEqual(['234000.00', '238800.00', '240000.00']);
@@ -144,7 +145,7 @@ describe('DashboardService.build', () => {
   });
 
   it('returns a null change when there is no history yet', async () => {
-    const res = await makeService([]).build('user-1', '1y', null);
+    const res = await makeService([]).build('user-1', overWindow('1y'), null);
     expect(res.change).toBeNull();
     expect(res.changeGross).toBeNull();
   });
@@ -155,7 +156,7 @@ describe('DashboardService.build', () => {
   // offer this category, but the API takes any string, so the columns have to hold
   // up on their own.
   it('puts the debt category in the liabilities column, not in a negative gross', async () => {
-    const res = await makeService(history()).build('user-1', 'all', ['passif']);
+    const res = await makeService(history()).build('user-1', overWindow('all'), ['passif']);
     expect(res.netWorth).toEqual({
       gross: '0.00',
       liabilities: '123323.87',
@@ -202,19 +203,19 @@ describe('DashboardService.build', () => {
     };
     const svc = new DashboardService(valuation as never, prisma as never, composition() as never);
 
-    const res = await svc.build('user-1', 'all', ['courant']);
+    const res = await svc.build('user-1', overWindow('all'), ['courant']);
     expect(res.netWorth).toEqual({
       gross: '20500.00',
       liabilities: '500.00',
       net: '20000.00',
     });
     // The same three numbers the whole-portfolio valuation reports for these two.
-    const whole = await svc.build('user-1', 'all', null);
+    const whole = await svc.build('user-1', overWindow('all'), null);
     expect(res.netWorth).toEqual(whole.netWorth);
   });
 
   it('reads zero for a category absent from a stored point', async () => {
-    const res = await makeService(history()).build('user-1', 'all', ['crypto']);
+    const res = await makeService(history()).build('user-1', overWindow('all'), ['crypto']);
     // Two decimals because the figure is now summed rather than copied out of the
     // stored map: a set of one is still a set. The reader is unaffected: the chart
     // reads it as a number and the pill's own `startValue` still prints `0`, and the
@@ -247,7 +248,7 @@ describe("DashboardService: the variation does not count the reader's own deposi
 
   it("takes the period's buys out of the gain shown on equities", async () => {
     const svc = makeService(ytd(), [buy('2026-02-05', '4220.50'), buy('2026-05-20', '3979.62')]);
-    const res = await svc.build('user-1', 'ytd', ['investissement']);
+    const res = await svc.build('user-1', overWindow('ytd'), ['investissement']);
 
     expect(res.change!.contributions).toBe('8200.12');
     // 90 183,40 - 72 410,25 - 8 200,12, and not the 17 773,15 that was on screen.
@@ -261,7 +262,7 @@ describe("DashboardService: the variation does not count the reader's own deposi
 
   it("reads the lots of the requested category's accounts alone", async () => {
     const svc = makeService(ytd(), []);
-    await svc.build('user-1', 'ytd', ['investissement']);
+    await svc.build('user-1', overWindow('ytd'), ['investissement']);
     const where = (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade
       .findMany.mock.calls[0]![0].where;
     expect(where.userId).toBe('user-1');
@@ -279,7 +280,7 @@ describe("DashboardService: the variation does not count the reader's own deposi
   // page is where that split is named.
   it('subtracts nothing from the whole portfolio, where a buy is an internal transfer', async () => {
     const svc = makeService(ytd(), [buy('2026-02-05', '4220.50')]);
-    const res = await svc.build('user-1', 'ytd', null);
+    const res = await svc.build('user-1', overWindow('ytd'), null);
 
     expect(res.change!.contributions).toBe('0');
     expect(res.change!.abs).toBe('23664.25');
@@ -291,7 +292,7 @@ describe("DashboardService: the variation does not count the reader's own deposi
   // With no flow at all, Dietz is the plain variation: a category nothing was paid into
   // reads exactly what it read before.
   it('leaves a category with no movement exactly where it was', async () => {
-    const res = await makeService(ytd(), []).build('user-1', 'ytd', ['investissement']);
+    const res = await makeService(ytd(), []).build('user-1', overWindow('ytd'), ['investissement']);
     expect(res.change!.contributions).toBe('0');
     expect(res.change!.abs).toBe('17773.15');
     expect(res.change!.pct).toBeCloseTo(24.5451, 4);
@@ -299,9 +300,11 @@ describe("DashboardService: the variation does not count the reader's own deposi
 
   // A sale is money out, so the market made more than the value shows, not less.
   it('counts a sale with the opposite sign', async () => {
-    const res = await makeService(ytd(), [sell('2026-05-20', '3000.00')]).build('user-1', 'ytd', [
-      'investissement',
-    ]);
+    const res = await makeService(ytd(), [sell('2026-05-20', '3000.00')]).build(
+      'user-1',
+      overWindow('ytd'),
+      ['investissement'],
+    );
     expect(res.change!.contributions).toBe('-3000');
     expect(res.change!.abs).toBe('20773.15');
   });
@@ -313,7 +316,7 @@ describe("DashboardService: the variation does not count the reader's own deposi
  */
 describe('DashboardService.build: the breakdown by category', () => {
   it('gives each drawn point what it is made of, and the sum is the gross', async () => {
-    const res = await makeService(history()).build('user-1', 'all', null);
+    const res = await makeService(history()).build('user-1', overWindow('all'), null);
 
     expect(res.stackCategories).toEqual(['courant', 'immobilier']);
     for (const point of res.series) {
@@ -325,7 +328,7 @@ describe('DashboardService.build: the breakdown by category', () => {
   // The gap between the top of the stack and the net line is the debts, and it is the
   // one place a liability shows up on a chart of what is owned.
   it('leaves the debts out of the bands, as the gap between the stack and the line', async () => {
-    const res = await makeService(history()).build('user-1', 'all', null);
+    const res = await makeService(history()).build('user-1', overWindow('all'), null);
     const last = res.series[res.series.length - 1]!;
 
     expect(Object.keys(last.byCat!)).not.toContain('passif');
@@ -336,7 +339,7 @@ describe('DashboardService.build: the breakdown by category', () => {
   // A curve already filtered to one category has nothing to be taken apart into, and
   // the header reads this null as "do not offer the control at all".
   it('offers no breakdown of a curve already filtered to one category', async () => {
-    const res = await makeService(history()).build('user-1', 'all', ['immobilier']);
+    const res = await makeService(history()).build('user-1', overWindow('all'), ['immobilier']);
 
     expect(res.stackCategories).toBeNull();
     expect(res.series.every((s) => s.byCat === undefined)).toBe(true);
@@ -345,10 +348,36 @@ describe('DashboardService.build: the breakdown by category', () => {
   // Payload, not correctness: the whole history is thousands of points and only the
   // drawn ones are ever stacked.
   it('carries the breakdown only on the points of the displayed window', async () => {
-    const res = await makeService(history()).build('user-1', '3m', null);
+    const res = await makeService(history()).build('user-1', overWindow('3m'), null);
 
     expect(res.series.length).toBeLessThan(history().length);
     expect(res.series.every((s) => s.byCat !== undefined)).toBe(true);
+  });
+
+  /**
+   * A period given as two days, which a shortcut cannot express: it has an upper end,
+   * and that end is what the figures beside the curve are measured to.
+   *
+   * Measuring to the last stored point instead would describe a month the reader did not
+   * ask about, under a heading naming the one they did.
+   */
+  it('cuts the curve at both ends of a period given as two days', async () => {
+    const res = await makeService(history()).build(
+      'user-1',
+      {
+        window: null,
+        start: new Date('2026-03-01T00:00:00.000Z'),
+        end: new Date('2026-06-30T23:59:59.999Z'),
+      },
+      null,
+    );
+
+    expect(res.series.map((s) => s.date)).toEqual(['2026-06-30']);
+    // The shortcut is null rather than invented, because no shortcut was asked for.
+    expect(res.window).toBeNull();
+    // From the last point at or before 1 March, which is the best reading of what the
+    // wealth was on that day, to the end of the period and not to 29 July.
+    expect(res.change).toMatchObject({ startValue: '124000', endValue: '134400' });
   });
 });
 
@@ -361,9 +390,9 @@ describe('DashboardService.build: the breakdown by category', () => {
 describe('DashboardService.build: several categories at once', () => {
   it('draws the sum of the ticked categories, and nothing else', async () => {
     const svc = makeService(history());
-    const pair = await svc.build('user-1', 'all', ['courant', 'immobilier']);
-    const courant = await svc.build('user-1', 'all', ['courant']);
-    const immobilier = await svc.build('user-1', 'all', ['immobilier']);
+    const pair = await svc.build('user-1', overWindow('all'), ['courant', 'immobilier']);
+    const courant = await svc.build('user-1', overWindow('all'), ['courant']);
+    const immobilier = await svc.build('user-1', overWindow('all'), ['immobilier']);
 
     // Point by point, the sum of the two curves drawn on their own.
     expect(pair.series.map((s) => s.net)).toEqual(
@@ -375,7 +404,10 @@ describe('DashboardService.build: several categories at once', () => {
   });
 
   it('cuts the subset into its categories, and the bands rebuild the gross', async () => {
-    const res = await makeService(history()).build('user-1', 'all', ['courant', 'immobilier']);
+    const res = await makeService(history()).build('user-1', overWindow('all'), [
+      'courant',
+      'immobilier',
+    ]);
 
     expect(res.stackCategories).toEqual(['courant', 'immobilier']);
     for (const point of res.series) {
@@ -388,7 +420,10 @@ describe('DashboardService.build: several categories at once', () => {
   // even when the reader ticked it, and with one band left there is nothing to take
   // apart, which is the null the header reads as "do not offer the control".
   it('offers no breakdown when only one ticked category carries anything', async () => {
-    const res = await makeService(history()).build('user-1', 'all', ['courant', 'crypto']);
+    const res = await makeService(history()).build('user-1', overWindow('all'), [
+      'courant',
+      'crypto',
+    ]);
 
     expect(res.stackCategories).toBeNull();
     expect(res.series.every((s) => s.byCat === undefined)).toBe(true);
@@ -397,7 +432,10 @@ describe('DashboardService.build: several categories at once', () => {
   });
 
   it('bounds the pill, the heading and the accounts to the subset', async () => {
-    const res = await makeService(history()).build('user-1', 'all', ['courant', 'immobilier']);
+    const res = await makeService(history()).build('user-1', overWindow('all'), [
+      'courant',
+      'immobilier',
+    ]);
 
     // The pill is measured on the curve that is drawn, both ends of it.
     expect(res.change).toMatchObject({ startValue: '252000', endValue: '260500' });
@@ -420,7 +458,10 @@ describe('DashboardService.build: several categories at once', () => {
         passif: '-123323.87',
       }),
     ];
-    const res = await makeService(withDebt).build('user-1', 'all', ['courant', 'passif']);
+    const res = await makeService(withDebt).build('user-1', overWindow('all'), [
+      'courant',
+      'passif',
+    ]);
 
     expect(res.series[0]!.gross).toBe('20500.00');
     expect(res.series[0]!.net).toBe('-102823.87');
@@ -455,7 +496,7 @@ describe('DashboardService: a mixed set subtracts no deposit', () => {
   // that only half is.
   it('does not even ask for the lots when a passbook is in the set', async () => {
     const svc = makeService(mixed(), [buy('2026-03-01', '4000.00')]);
-    const res = await svc.build('user-1', 'ytd', ['crypto', 'livret']);
+    const res = await svc.build('user-1', overWindow('ytd'), ['crypto', 'livret']);
 
     expect(res.flowsKnown).toBe(false);
     expect(res.change!.contributions).toBe('0');
@@ -470,7 +511,7 @@ describe('DashboardService: a mixed set subtracts no deposit', () => {
   // and the lots of both are what it talks about it with.
   it('subtracts the deposits when every category of the set dates them', async () => {
     const svc = makeService(mixed(), [buy('2026-03-01', '4000.00')]);
-    const res = await svc.build('user-1', 'ytd', ['crypto', 'investissement']);
+    const res = await svc.build('user-1', overWindow('ytd'), ['crypto', 'investissement']);
 
     expect(res.flowsKnown).toBe(true);
     expect(res.change!.contributions).toBe('4000');
@@ -488,7 +529,7 @@ describe('DashboardService: a mixed set subtracts no deposit', () => {
   // netted out, which is why nothing is subtracted there either, and why the card
   // says nothing about it. See `contributions`.
   it('leaves the whole portfolio out of this question', async () => {
-    const res = await makeService(mixed(), []).build('user-1', 'ytd', null);
+    const res = await makeService(mixed(), []).build('user-1', overWindow('ytd'), null);
     expect(res.flowsKnown).toBe(false);
     expect(res.categories).toBeNull();
   });
@@ -536,7 +577,7 @@ describe('DashboardService.build, the composition by account', () => {
   it('asks for nothing and serves nothing when no screen asks for it', async () => {
     const { svc, spy } = withComposition({});
 
-    const res = await svc.build('user-1', 'all', ['courant']);
+    const res = await svc.build('user-1', overWindow('all'), ['courant']);
 
     expect(res.stackAccounts).toBeNull();
     expect(spy).not.toHaveBeenCalled();
@@ -548,7 +589,7 @@ describe('DashboardService.build, the composition by account', () => {
   it('asks the composition about exactly the drawn days', async () => {
     const { svc, spy } = withComposition({});
 
-    await svc.build('user-1', 'all', ['courant'], true);
+    await svc.build('user-1', overWindow('all'), ['courant'], true);
 
     // The three stored points of `history()`, in the order they are drawn in. Not the
     // valuer's own grid and not the whole history: a band belongs under a point.
@@ -566,7 +607,7 @@ describe('DashboardService.build, the composition by account', () => {
       '2026-07-29': { 'acc-1': '19000.00', 'acc-2': '1500.00' },
     });
 
-    const res = await svc.build('user-1', 'all', ['courant'], true);
+    const res = await svc.build('user-1', overWindow('all'), ['courant'], true);
 
     expect(res.stackAccounts).toEqual(bands);
     expect(res.series.map((s) => s.byAccount)).toEqual([
@@ -582,7 +623,7 @@ describe('DashboardService.build, the composition by account', () => {
     // point before it. So a day the answer says nothing about is an empty day.
     const { svc } = withComposition({ '2026-06-30': { 'acc-1': '18500.00' } });
 
-    const res = await svc.build('user-1', 'all', ['courant'], true);
+    const res = await svc.build('user-1', overWindow('all'), ['courant'], true);
 
     expect(res.series.map((s) => s.byAccount)).toEqual([{}, { 'acc-1': '18500.00' }, {}]);
   });
@@ -592,7 +633,7 @@ describe('DashboardService.build, the composition by account', () => {
 
     // Fourteen accounts across eight categories is not a composition anybody asked for,
     // and the wealth curve already comes apart by category without a walk.
-    const res = await svc.build('user-1', 'all', null, true);
+    const res = await svc.build('user-1', overWindow('all'), null, true);
 
     expect(res.stackAccounts).toBeNull();
     expect(spy).not.toHaveBeenCalled();
@@ -642,7 +683,7 @@ describe('DashboardService.build, when the bands do not land on the curve', () =
 
   /** The reading the category page makes: the curve of `courant`, decomposed. */
   const read = (points: ReturnType<typeof curve>, valueAt: (i: number) => string) =>
-    withBands(bands(points, valueAt), points).build('user-1', 'all', ['courant'], true);
+    withBands(bands(points, valueAt), points).build('user-1', overWindow('all'), ['courant'], true);
 
   it('stays silent when the bands land on the curve', async () => {
     const res = await read(curve(12), () => '20000.00');
@@ -705,7 +746,7 @@ describe('DashboardService.build, when the bands do not land on the curve', () =
     const res = await withBands(
       bands(points, () => '0.00'),
       points,
-    ).build('user-1', 'all', ['courant']);
+    ).build('user-1', overWindow('all'), ['courant']);
 
     expect(res.stackMismatch).toBeNull();
   });
@@ -796,8 +837,8 @@ describe('DashboardService.build: a share of paper real estate is not a wall', (
 
   it("serves the reader's category and not their whole portfolio", async () => {
     const { service } = makeMixed();
-    const papier = await service.build('user-1', 'all', ['papier']);
-    const everything = await service.build('user-1', 'all', null);
+    const papier = await service.build('user-1', overWindow('all'), ['papier']);
+    const everything = await service.build('user-1', overWindow('all'), null);
 
     // The condition: the two answered the same thing, to the cent.
     expect(papier.netWorth.net).not.toBe(everything.netWorth.net);
@@ -809,7 +850,7 @@ describe('DashboardService.build: a share of paper real estate is not a wall', (
 
   it('values the days instead of reading them, where the stored points say otherwise', async () => {
     const { service, performance } = makeMixed();
-    const papier = await service.build('user-1', 'all', ['papier']);
+    const papier = await service.build('user-1', overWindow('all'), ['papier']);
 
     // Read off the stored breakdown this would be a flat zero: `byCat` has never carried
     // the key. The days are asked of the valuer, on exactly the days of the history, and
@@ -828,7 +869,7 @@ describe('DashboardService.build: a share of paper real estate is not a wall', (
   it('takes the share out of the walls, whose curve is valued too', async () => {
     const walls = [{ date: '2026-01-01', gross: '220000.00', net: '220000.00', incomplete: false }];
     const { service, performance } = makeMixed(walls);
-    const res = await service.build('user-1', 'all', ['immobilier']);
+    const res = await service.build('user-1', overWindow('all'), ['immobilier']);
 
     expect(res.accounts.map((a) => a.id)).toEqual(['walls']);
     expect(res.netWorth.net).toBe('220000.00');
@@ -841,7 +882,7 @@ describe('DashboardService.build: a share of paper real estate is not a wall', (
 
   it('leaves every other category on the stored points, valuing nothing', async () => {
     const { service, performance } = makeMixed();
-    const livret = await service.build('user-1', 'all', ['livret']);
+    const livret = await service.build('user-1', overWindow('all'), ['livret']);
 
     // The share is in neither of the words asked for, so the stored breakdown answers
     // exactly as it always has. Valuing it again would be a second arithmetic for one
@@ -853,7 +894,7 @@ describe('DashboardService.build: a share of paper real estate is not a wall', (
 
   it('leaves the whole portfolio read off its points, shares counted with the walls', async () => {
     const { service, performance } = makeMixed();
-    const everything = await service.build('user-1', 'all', null);
+    const everything = await service.build('user-1', overWindow('all'), null);
 
     expect(performance.curveOfCategories).not.toHaveBeenCalled();
     expect(everything.series[0]!.net).toBe('239000');

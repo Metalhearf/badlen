@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_STACK_BANDS } from '@badlen/shared';
 import { FakePrisma } from '../common/fake-prisma';
 import { AccountPerformanceService } from './account-performance.service';
+import { overWindow } from './period-param';
 
 /**
  * A category's curve taken apart into the accounts filed under it.
@@ -173,7 +174,7 @@ describe("A category's bands", () => {
 
     let compared = 0;
     for (const band of res!.bands) {
-      const own = await svc.forAccount('alice', band.key, 'all');
+      const own = await svc.forAccount('alice', band.key, overWindow('all'));
       for (const point of own.series) {
         // The account's own curve is drawn on its own days, the days it has anything to
         // say about, and the bands on the days the category's curve is drawn on. Where

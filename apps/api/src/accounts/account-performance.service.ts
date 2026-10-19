@@ -21,6 +21,7 @@ import {
 } from '../common/history-valuation';
 import { type LotRow, readLots, signedAmount } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
+import type { AskedPeriod } from './period-param';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import {
   seriesAssumptionOf,
@@ -55,9 +56,10 @@ export interface AccountVariations {
   accounts: AccountVariation[];
 }
 
-/** What one account answers about its own performance over a window. */
+/** What one account answers about its own performance over a period. */
 export interface AccountPerformance {
-  window: TimeWindow;
+  /** The shortcut that was asked for, and null when two days were named instead. */
+  window: TimeWindow | null;
   accountId: string;
   /**
    * Whether the money the reader moved in and out of this account is on file with dates,
@@ -158,7 +160,7 @@ export class AccountPerformanceService {
   async forAccount(
     userId: string,
     accountId: string,
-    window: TimeWindow,
+    period: AskedPeriod,
   ): Promise<AccountPerformance> {
     // Scoped by user on the way in, like every other route that takes an identifier:
     // an account id is guessable and belongs to exactly one reader.
@@ -170,16 +172,20 @@ export class AccountPerformanceService {
 
     const [facts] = await this.factsOf([account]);
     const { series, records } = curveOf(facts!);
-    const { flowsKnown, change } = variationOf(facts!, series, window);
+    // Cut at the period's upper end before anything is measured: the change reads the
+    // end of the period off the last point it is handed, so a plage ending in March must
+    // not be measured to today's.
+    const endStr = period.end ? ymd(period.end) : null;
+    const measured = endStr ? series.filter((s) => s.date <= endStr) : series;
+    const { flowsKnown, change } = variationOf(facts!, measured, period.start);
 
-    const start = windowStart(new Date(), window);
-    const startStr = start ? ymd(start) : null;
-    const visible = startStr ? series.filter((s) => s.date >= startStr) : series;
+    const startStr = period.start ? ymd(period.start) : null;
+    const visible = startStr ? measured.filter((s) => s.date >= startStr) : measured;
     const visibleDates = new Set(visible.map((s) => s.date));
     const visibleRecords = records.filter((r) => visibleDates.has(r.date));
 
     return {
-      window,
+      window: period.window,
       accountId: account.id,
       flowsKnown,
       series: visible,
@@ -204,12 +210,13 @@ export class AccountPerformanceService {
       select: { id: true, type: true },
     });
     const facts = await this.factsOf(accounts);
+    const start = windowStart(new Date(), window);
 
     return {
       window,
       accounts: facts.map((it) => {
         const { series } = curveOf(it);
-        const { flowsKnown, change } = variationOf(it, series, window);
+        const { flowsKnown, change } = variationOf(it, series, start);
         return { accountId: it.id, flowsKnown, change };
       }),
     };
@@ -591,7 +598,7 @@ function curveOf(facts: AccountFacts): {
 function variationOf(
   facts: AccountFacts,
   series: AccountSeriesPoint[],
-  window: TimeWindow,
+  start: Date | null,
 ): { flowsKnown: boolean; change: WindowChange | null } {
   const flowsKnown = recordsDatedFlows(facts.type);
   // An account carrying a typed balance has none on file. Handing in an empty list
@@ -602,5 +609,5 @@ function variationOf(
     ? facts.lots.map((t) => ({ date: t.date, amount: signedAmount(t).toString() }))
     : [];
 
-  return { flowsKnown, change: computeWindowChange(series, window, new Date(), flows) };
+  return { flowsKnown, change: computeWindowChange(series, start, new Date(), flows) };
 }

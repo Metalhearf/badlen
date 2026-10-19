@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { TimeWindow } from '@badlen/shared';
 import { installLocalStorage } from '../test/localStorage';
+import { overWindow } from '../lib/period';
 
 installLocalStorage();
 
@@ -29,7 +30,7 @@ function card(changeContributions: number) {
       changeAbs={9573.03}
       changePct={12.3714}
       changeContributions={changeContributions}
-      window="ytd"
+      period={overWindow('ytd')}
       chartData={[{ date: '2026-01-01', value: 72410.25, incomplete: false }]}
       gradientId="t"
       chartHeightClass="h-72"
@@ -119,7 +120,7 @@ describe('NetWorthChartCard: which period the figures answer on', () => {
         changeAbs={Number(change.abs)}
         changePct={change.pct}
         changeFrom={change.from}
-        window={w}
+        period={overWindow(w)}
         chartData={history.map((p) => ({
           date: p.date,
           value: Number(p.value),

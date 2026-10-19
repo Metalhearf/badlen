@@ -5,6 +5,7 @@ import { AccountsService } from './accounts.service';
 import { AccountPerformanceService } from './account-performance.service';
 import { ValuationService } from './valuation.service';
 import { SnapshotsService } from './snapshots.service';
+import { periodAsked } from './period-param';
 import { windowAsked } from './window-param';
 import {
   CreateAccountDto,
@@ -64,20 +65,26 @@ export class AccountsController {
     return this.performance.forAllAccounts(user.id, window);
   }
 
-  // One account's own value curve and its Modified Dietz return over a window, for the
+  // One account's own value curve and its Modified Dietz return over a period, for the
   // Performance tab of the accounts screen. A category answers the same question from
   // the dashboard route, which already reads the stored per-category history; an account
   // has no stored history of its own and is valued instead, by the rule that history is
-  // written with. The window is read exactly as the route above reads it, and as the
-  // dashboard reads it; see the note there.
+  // written with. The period is a shortcut or two days the reader typed, read exactly as
+  // the dashboard reads it (`periodAsked`); the route above serves a table of one figure
+  // per row, which no plage drives, and takes the shortcut alone.
   @Get(':id/performance')
   accountPerformance(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Query('window') windowParam?: string,
+    @Query('from') fromParam?: string,
+    @Query('to') toParam?: string,
   ) {
-    const window: TimeWindow = windowAsked(windowParam, '1y');
-    return this.performance.forAccount(user.id, id, window);
+    return this.performance.forAccount(
+      user.id,
+      id,
+      periodAsked({ window: windowParam, from: fromParam, to: toParam }, '1y'),
+    );
   }
 
   @Post(':id/sync')

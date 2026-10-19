@@ -9,6 +9,7 @@ import { transactionSearchText } from '@badlen/shared';
 import { FeesService } from '../fees/fees.service';
 import { PositionsService } from '../positions/positions.service';
 import { EtfCompositionService } from '../integrations/etf-composition.service';
+import { overWindow } from './period-param';
 
 /**
  * What a category page shows for a category the stored history was not written under.
@@ -76,7 +77,7 @@ let ids: Record<'livret' | 'walls' | 'paper', string>;
 
 /** What one filter answers, in the four figures a reader of that page looks at. */
 async function shown(categories: string[] | null) {
-  const built = await dashboard.build(userId, 'all', categories);
+  const built = await dashboard.build(userId, overWindow('all'), categories);
   return {
     net: built.netWorth.net,
     accounts: built.accounts.map((a) => a.name).sort(),
@@ -250,7 +251,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     // asserted above, read back as the category each one answers for.
     const onWealth = new Map<string, string>();
     for (const key of ['papier', 'immobilier', 'livret']) {
-      for (const a of (await dashboard.build(userId, 'all', [key])).accounts) {
+      for (const a of (await dashboard.build(userId, overWindow('all'), [key])).accounts) {
         onWealth.set(a.id, key);
       }
     }
@@ -296,7 +297,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
    * them back to say so.
    */
   it('rewrites no stored point, and the wealth stack keeps the shares with the walls', async () => {
-    const built = await dashboard.build(userId, 'all', null);
+    const built = await dashboard.build(userId, overWindow('all'), null);
     expect(built.stackCategories).toEqual(['livret', 'immobilier']);
     const last = built.series[built.series.length - 1]!;
     expect(last.byCat).toEqual({

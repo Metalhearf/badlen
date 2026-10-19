@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { DashboardData } from '../components/NetWorthOverviewCard';
 import { installLocalStorage } from '../test/localStorage';
+import { overWindow } from '../lib/period';
 
 installLocalStorage();
 
@@ -244,8 +245,8 @@ describe('the card under a filter: what it shows and what it withholds', () => {
     render(
       <NetWorthOverviewCard
         data={data}
-        window="1y"
-        onWindowChange={() => {}}
+        period={overWindow('1y')}
+        onPeriodChange={() => {}}
         chartHeightClass="h-72"
       />,
     );
@@ -365,8 +366,8 @@ describe('the card under a filter: what the selection decides about the drawing'
     render(
       <NetWorthOverviewCard
         data={data}
-        window="1y"
-        onWindowChange={() => {}}
+        period={overWindow('1y')}
+        onPeriodChange={() => {}}
         chartHeightClass="h-72"
       />,
     );

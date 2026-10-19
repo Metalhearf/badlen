@@ -661,6 +661,11 @@
     "windowLabel": "Période affichée",
     "windowSince": "depuis le {{date}}",
     "windowAll": "tout l'historique",
+    "windowCustom": "Choisir les dates…",
+    "windowShortcuts": "Les raccourcis",
+    "windowFrom": "Du",
+    "windowTo": "Au",
+    "windowApply": "Appliquer",
     "view": {
       "label": "Lecture du graphique",
       "line": "Courbe du total",

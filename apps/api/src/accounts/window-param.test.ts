@@ -78,12 +78,12 @@ describe('The three routes that take ?window=', () => {
     return {
       service,
       served: async (window?: string) => {
-        await controller.get({ id: 'u1' } as never, window, 'all');
-        return service.build.mock.calls.at(-1)![1] as string;
+        await controller.get({ id: 'u1' } as never, window, undefined, undefined, 'all');
+        return (service.build.mock.calls.at(-1)![1] as { window: string | null }).window;
       },
       refused: async (window: string) => {
         const thrown = await controller
-          .get({ id: 'u1' } as never, window, 'all')
+          .get({ id: 'u1' } as never, window, undefined, undefined, 'all')
           .then(() => null)
           .catch((e: unknown) => e);
         expect(thrown).toBeInstanceOf(BadRequestException);
@@ -117,7 +117,11 @@ describe('The three routes that take ?window=', () => {
 
       const one = accounts();
       await one.controller.accountPerformance({ id: 'u1' } as never, 'acc-1', w);
-      expect(one.performance.forAccount).toHaveBeenCalledWith('u1', 'acc-1', w);
+      expect(one.performance.forAccount).toHaveBeenCalledWith(
+        'u1',
+        'acc-1',
+        expect.objectContaining({ window: w }),
+      );
     }
 
     expect(await dashboard().served()).toBe('1y');
@@ -126,7 +130,11 @@ describe('The three routes that take ?window=', () => {
     expect(variations.performance.forAllAccounts).toHaveBeenCalledWith('u1', '1y');
     const one = accounts();
     await one.controller.accountPerformance({ id: 'u1' } as never, 'acc-1', undefined);
-    expect(one.performance.forAccount).toHaveBeenCalledWith('u1', 'acc-1', '1y');
+    expect(one.performance.forAccount).toHaveBeenCalledWith(
+      'u1',
+      'acc-1',
+      expect.objectContaining({ window: '1y' }),
+    );
   });
 
   it('refuses an invented window on all three, computing nothing', async () => {

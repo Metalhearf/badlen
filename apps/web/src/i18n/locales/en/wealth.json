@@ -661,6 +661,11 @@
     "windowLabel": "Period shown",
     "windowSince": "since {{date}}",
     "windowAll": "the whole history",
+    "windowCustom": "Pick dates…",
+    "windowShortcuts": "The shortcuts",
+    "windowFrom": "From",
+    "windowTo": "To",
+    "windowApply": "Apply",
     "view": {
       "label": "Chart reading",
       "line": "Total as a curve",

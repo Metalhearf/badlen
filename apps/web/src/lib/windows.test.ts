@@ -19,7 +19,7 @@ describe('windowLabelsShort', () => {
   it('labels the chips in French', () => {
     setLang('fr');
     const l = windowLabelsShort();
-    expect(l['24h']).toBe('24h');
+    expect(l['24h']).toBe('1J');
     expect(l['7d']).toBe('7J');
     expect(l['1y']).toBe('1A');
     expect(l.all).toBe('Tout');
@@ -28,6 +28,7 @@ describe('windowLabelsShort', () => {
   it('labels the chips in English', () => {
     setLang('en');
     const l = windowLabelsShort();
+    expect(l['24h']).toBe('1D');
     expect(l['7d']).toBe('7D');
     expect(l['1y']).toBe('1Y');
     expect(l.all).toBe('All');

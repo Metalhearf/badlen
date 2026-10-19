@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { AssetClass, TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
+import { periodKey, periodQuery, type Period } from '../lib/period';
 import { WindowSelect } from './WindowSelect';
 import { NetWorthChartCard, readingsOf, type Reading } from './NetWorthChartCard';
 import { PriceFreshnessNote, SeriesGapNote } from './PriceFreshness';
@@ -12,7 +13,8 @@ import type { Pricing, SeriesAssumption, SeriesGap } from '../lib/provenance';
 
 /** What GET /dashboard answers. Read by every page that draws the wealth curve. */
 export interface DashboardData {
-  window: TimeWindow;
+  /** The shortcut that was asked for, and null when two days were named instead. */
+  window: TimeWindow | null;
   /** The filter as it was asked for: the ticked categories joined, or `all`. */
   category: string;
   /**
@@ -149,19 +151,19 @@ export interface WindowChange {
  * conditionally, so the one that is not wanted is declared and left idle.
  */
 export function useDashboardData(
-  window: TimeWindow,
+  period: Period,
   category = 'all',
   enabled = true,
   /** Ask for the per-account decomposition of the drawn points as well. See `stackAccounts`. */
   composition = false,
 ) {
   return useQuery({
-    // The flag is part of the key: two callers asking the same window and category for
+    // The flag is part of the key: two callers asking the same period and category for
     // two different answers must not share one cache entry.
-    queryKey: qk.dashboard(window, category, composition),
+    queryKey: qk.dashboard(periodKey(period), category, composition),
     queryFn: () =>
       api.get<DashboardData>(
-        `/dashboard?window=${window}&category=${category}${composition ? '&composition=accounts' : ''}`,
+        `/dashboard?${periodQuery(period)}&category=${category}${composition ? '&composition=accounts' : ''}`,
       ),
     placeholderData: keepPreviousData,
     enabled,
@@ -183,15 +185,15 @@ export function useDashboardData(
  */
 export function NetWorthOverviewCard({
   data,
-  window,
-  onWindowChange,
+  period,
+  onPeriodChange,
   chartHeightClass,
   className,
   controls,
 }: {
   data: DashboardData;
-  window: TimeWindow;
-  onWindowChange: (w: TimeWindow) => void;
+  period: Period;
+  onPeriodChange: (p: Period) => void;
   chartHeightClass: string;
   className?: string;
   controls?: ReactNode;
@@ -242,7 +244,7 @@ export function NetWorthOverviewCard({
       changePct={change && Number(change.invested) !== 0 ? change.pct : null}
       changeContributions={Number(change?.contributions ?? 0)}
       changeFrom={change?.from ?? null}
-      window={window}
+      period={period}
       chartData={chartData}
       stackCategories={data.stackCategories}
       /* The filter, handed over whole for the card to draw its own conclusion from. Read
@@ -265,7 +267,7 @@ export function NetWorthOverviewCard({
       controls={
         <>
           {controls}
-          <WindowSelect window={window} onChange={onWindowChange} />
+          <WindowSelect period={period} onChange={onPeriodChange} />
         </>
       }
       note={

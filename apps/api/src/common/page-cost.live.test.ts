@@ -11,6 +11,7 @@ import { PositionsService } from '../positions/positions.service';
 import type { EtfCompositionService } from '../integrations/etf-composition.service';
 import type { PriceService } from '../integrations/price.service';
 import type { EtfPriceService } from '../integrations/etf-price.service';
+import { overWindow } from '../accounts/period-param';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
 const unusedPerformance = null as never;
@@ -171,7 +172,9 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
       prisma as unknown as PrismaService,
       unusedPerformance,
     );
-    const out = await measure('GET /dashboard', () => dashboard.build(userId, '1y', null));
+    const out = await measure('GET /dashboard', () =>
+      dashboard.build(userId, overWindow('1y'), null),
+    );
     expect(out.accounts).toHaveLength(SHAPE.accounts);
     const last = measures.at(-1)!;
     // Accounts (+ their holdings, assets and last balance), the latest prices, the

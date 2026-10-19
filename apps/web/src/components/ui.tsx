@@ -24,7 +24,15 @@ import {
 import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { useEscapeLayer } from '../lib/useDialogFocus';
-import { IconArrowRight, IconCaretUp, IconCheck, IconEye, IconEyeOff, IconFunnel } from './icons';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCaretUp,
+  IconCheck,
+  IconEye,
+  IconEyeOff,
+  IconFunnel,
+} from './icons';
 import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
 
@@ -711,6 +719,7 @@ export function DateField({
   info,
   mark,
   dense,
+  autoFocus,
 }: {
   id?: string;
   label: string;
@@ -718,6 +727,8 @@ export function DateField({
   onChange: (iso: string, typed: string) => void;
   onBlur?: () => void;
   placeholder?: string;
+  /** For a box a panel opens on: see `more` on `Select`. */
+  autoFocus?: boolean;
   /** See `TextField`. */
   dense?: boolean;
   /** What the date is used for, behind the mark. See `TextField`. */
@@ -758,6 +769,7 @@ export function DateField({
         info={info}
         mark={mark}
         dense={dense}
+        autoFocus={autoFocus}
         // Digits are all the box ever needs, whatever notation it writes back in.
         inputMode="numeric"
         placeholder={placeholder ?? pattern}
@@ -1012,6 +1024,12 @@ export interface SelectOption<T extends string> {
  *    so a caller that passes no `ariaLabel` would open a list announced as "list box"
  *    and nothing else (WCAG 4.1.2). It falls back to being labelled by its own
  *    trigger, which is what a visitor reads to know what the list is for.
+ *
+ * `more` adds a second screen to the panel and owes the same four. The listbox is a box
+ * of its own inside the panel rather than the panel itself, so the entry that opens that
+ * screen is a sibling of the options and not a child the role forbids; the screen is
+ * announced when it replaces the list, and the caller places the focus on its first
+ * field.
  */
 export function Select<T extends string>({
   value,
@@ -1023,6 +1041,7 @@ export function Select<T extends string>({
   fullWidth = false,
   dense = false,
   hintBeside = false,
+  more,
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -1055,8 +1074,32 @@ export function Select<T extends string>({
    * clause each, and a clause beside a name is a line nobody finishes reading.
    */
   hintBeside?: boolean;
+  /**
+   * A last entry under a separator that puts something else in the panel, for the one
+   * answer a list cannot hold: a period given as two days among ten shortcuts.
+   *
+   * It is not an option and does not sit inside the listbox. It picks no value, it
+   * changes what the panel shows, and the first thing on that screen is the way back.
+   * Here rather than in the caller because the panel is here: Escape, the focus leaving,
+   * the placement against the card's edge and the listbox's own name are written once,
+   * and a second panel drawn beside this one would be a second set of all four.
+   */
+  more?: {
+    /** The entry at the foot of the list. */
+    label: string;
+    /** The way back to the shortcuts, at the head of the other screen. */
+    back: string;
+    /** That screen. `done` closes the whole control and gives the trigger its focus. */
+    panel: (done: () => void) => ReactNode;
+  };
 }) {
   const [open, setOpen] = useState(false);
+  // Which of the two screens the panel is showing. Reset on the way out, so reopening
+  // lands on the list whatever was last on screen.
+  const [onMore, setOnMore] = useState(false);
+  useEffect(() => {
+    if (!open) setOnMore(false);
+  }, [open]);
   const current = options.find((o) => o.value === value);
   // Whether this list defines its entries, which decides how wide it opens. Asked of the
   // options rather than passed in, so a caller that writes one definition cannot forget
@@ -1171,17 +1214,7 @@ export function Select<T extends string>({
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div
             ref={setList}
-            role="listbox"
             style={{ transform: `translateX(${shift}px)`, maxHeight: tallest }}
-            aria-label={ariaLabel}
-            // `listbox` takes its name from the author and from nothing else: with no
-            // `ariaLabel`, sixteen of this app's twenty-six lists opened as "list box"
-            // and nothing else (WCAG 4.1.2), which is what the overlay run of
-            // `tools/a11y.mjs` found. The trigger is the fallback because it is the one
-            // thing on screen that says what the list is for: it carries the current
-            // value, and when the control sits inside a `<label>` (which a `<button>` is
-            // labelable by) it carries that field's label too.
-            aria-labelledby={ariaLabel ? undefined : triggerId}
             className={clsx(
               // `max-h-72` until the layout effect below has measured the room there
               // actually is under the trigger, which is the height that then applies.
@@ -1195,62 +1228,110 @@ export function Select<T extends string>({
               align === 'right' ? 'right-0' : 'left-0',
             )}
           >
-            {options.map((o, i) => (
-              <button
-                key={o.value}
-                type="button"
-                role="option"
-                aria-selected={o.value === value}
-                // Announced as refused and still reachable, which is the whole point of
-                // the entry: the sentence under its name is why it is refused, and a
-                // `disabled` attribute would take it out of the tab order and read it to
-                // nobody.
-                aria-disabled={o.disabled || undefined}
-                // The one the list opens on, so focus goes into the list rather than
-                // staying on the trigger with the list floating unreachable above. The
-                // first one it can offer when the current value is not among the options,
-                // which is what a placeholder is: otherwise that list opens focused on
-                // nothing, or on the one entry it is about to refuse.
-                autoFocus={current ? o.value === value : i === firstOffered}
-                onClick={() => {
-                  if (o.disabled) return;
-                  onChange(o.value);
-                  close(true);
-                }}
-                className={clsx(
-                  // The floor rides with the entry and not with the list: an entry is
-                  // 32px tall on `py-1.5`, which is what a mouse needs and eight pixels
-                  // short of what a finger does. Measured at 166 by 32 in every list of
-                  // the app by the overlay run of `tools/touch.mjs`, which is the only
-                  // sweep that opens one.
-                  'flex w-full rounded-[var(--radius-sm)] px-3 text-left text-sm transition-colors pointer-coarse:min-h-9',
-                  // A defined entry is two lines and stacks them; the rest keep the one
-                  // row every other list in the app draws.
-                  o.hint && !hintBeside
-                    ? 'flex-col items-start gap-0.5 py-2'
-                    : 'items-center gap-4 py-1.5',
-                  o.hint && hintBeside && 'justify-between',
-                  o.disabled
-                    ? 'cursor-not-allowed text-ink-faint'
-                    : o.value === value
-                      ? 'bg-surface-2 font-medium text-ink'
-                      : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+            {onMore && more ? (
+              <div role="group" aria-label={more.label}>
+                {/* The panel's content has just been replaced under a reader who cannot
+                    see it happen; the focus landing in the first field says which field
+                    it is and nothing about the list being gone. */}
+                <span role="status" className="sr-only">
+                  {more.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOnMore(false)}
+                  className="pointer-coarse:min-h-9 mb-1 flex w-full items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+                >
+                  <IconArrowLeft width={13} height={13} className="shrink-0" />
+                  {more.back}
+                </button>
+                {more.panel(() => close(true))}
+              </div>
+            ) : (
+              <>
+                <div
+                  role="listbox"
+                  // `listbox` takes its name from the author and from nothing else: with
+                  // no `ariaLabel`, sixteen of this app's twenty-six lists opened as
+                  // "list box" and nothing else (WCAG 4.1.2), which is what the overlay
+                  // run of `tools/a11y.mjs` found. The trigger is the fallback because it
+                  // is the one thing on screen that says what the list is for: it carries
+                  // the current value, and when the control sits inside a `<label>`
+                  // (which a `<button>` is labelable by) it carries that field's label
+                  // too.
+                  aria-label={ariaLabel}
+                  aria-labelledby={ariaLabel ? undefined : triggerId}
+                >
+                  {options.map((o, i) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="option"
+                      aria-selected={o.value === value}
+                      // Announced as refused and still reachable, which is the whole point of
+                      // the entry: the sentence under its name is why it is refused, and a
+                      // `disabled` attribute would take it out of the tab order and read it to
+                      // nobody.
+                      aria-disabled={o.disabled || undefined}
+                      // The one the list opens on, so focus goes into the list rather than
+                      // staying on the trigger with the list floating unreachable above. The
+                      // first one it can offer when the current value is not among the options,
+                      // which is what a placeholder is: otherwise that list opens focused on
+                      // nothing, or on the one entry it is about to refuse.
+                      autoFocus={current ? o.value === value : i === firstOffered}
+                      onClick={() => {
+                        if (o.disabled) return;
+                        onChange(o.value);
+                        close(true);
+                      }}
+                      className={clsx(
+                        // The floor rides with the entry and not with the list: an entry is
+                        // 32px tall on `py-1.5`, which is what a mouse needs and eight pixels
+                        // short of what a finger does. Measured at 166 by 32 in every list of
+                        // the app by the overlay run of `tools/touch.mjs`, which is the only
+                        // sweep that opens one.
+                        'flex w-full rounded-[var(--radius-sm)] px-3 text-left text-sm transition-colors pointer-coarse:min-h-9',
+                        // A defined entry is two lines and stacks them; the rest keep the one
+                        // row every other list in the app draws.
+                        o.hint && !hintBeside
+                          ? 'flex-col items-start gap-0.5 py-2'
+                          : 'items-center gap-4 py-1.5',
+                        o.hint && hintBeside && 'justify-between',
+                        o.disabled
+                          ? 'cursor-not-allowed text-ink-faint'
+                          : o.value === value
+                            ? 'bg-surface-2 font-medium text-ink'
+                            : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                      )}
+                    >
+                      <span>{o.label}</span>
+                      {o.hint && (
+                        <span
+                          className={clsx(
+                            'text-xs font-normal text-ink-faint',
+                            // A fact fits on its line or the row it shares stops being one row.
+                            hintBeside && 'whitespace-nowrap',
+                          )}
+                        >
+                          {o.hint}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                {more && (
+                  <>
+                    <div role="separator" className="my-1 h-px bg-line" />
+                    <button
+                      type="button"
+                      onClick={() => setOnMore(true)}
+                      className="pointer-coarse:min-h-9 flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+                    >
+                      {more.label}
+                    </button>
+                  </>
                 )}
-              >
-                <span>{o.label}</span>
-                {o.hint && (
-                  <span
-                    className={clsx(
-                      'text-xs font-normal text-ink-faint',
-                      // A fact fits on its line or the row it shares stops being one row.
-                      hintBeside && 'whitespace-nowrap',
-                    )}
-                  >
-                    {o.hint}
-                  </span>
-                )}
-              </button>
-            ))}
+              </>
+            )}
           </div>
         </>
       )}

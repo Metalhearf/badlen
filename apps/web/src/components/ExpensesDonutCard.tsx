@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
-import { windowStart, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { DonutTooltip, type DonutShare } from './DonutTooltip';
@@ -12,7 +11,7 @@ import { formatEur, formatPercent } from '../lib/format';
 import { PALETTE } from '../lib/assetClasses';
 import { Money } from '../lib/privacy';
 import { useActiveSegment } from '../lib/useActiveSegment';
-import { windowLabelsLong } from '../lib/windows';
+import { periodBounds, periodKey, periodLabel, type Period } from '../lib/period';
 import { ChartFrame } from './ChartFrame';
 import { GhostBlock, useGhostBlock } from './ghost/GhostPage';
 
@@ -49,34 +48,29 @@ interface ExpenseShare extends DonutShare {
 }
 
 /**
- * Where the reader's money went, over the window the page is already set to.
+ * Where the reader's money went, over the period the page is already set to.
  *
- * The window is a prop and the page owns it: a period selector of its own would be two
- * selectors disagreeing on one screen. That hands the ring windows as short as 24h, where
- * the honest answer is often "not enough happened to divide", so a window with nothing in
- * it says so in words and one with a handful of operations draws its ring under a note.
+ * The period is a prop and the page owns it: a selector of its own would be two controls
+ * disagreeing on one screen. That hands the ring periods as short as a day, where the
+ * honest answer is often "not enough happened to divide", so a period with nothing in it
+ * says so in words and one with a handful of operations draws its ring under a note.
  */
-export function ExpensesDonutCard({
-  window,
-  className,
-}: {
-  window: TimeWindow;
-  className?: string;
-}) {
+export function ExpensesDonutCard({ period, className }: { period: Period; className?: string }) {
   const { t } = useTranslation('wealth');
-  const windowLabel = windowLabelsLong()[window];
   const { active, dim, highlight } = useActiveSegment();
 
-  // The lower bound as an instant, not a day: `24h` is a number of hours before now,
-  // and a date-only bound would round it to somewhere between 0 and 24 hours wide.
-  const from = useMemo(() => windowStart(new Date(), window)?.toISOString() ?? null, [window]);
-
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: qk.categories('summary', window),
-    queryFn: () =>
-      api.get<SummaryRow[]>(
-        `/categories/summary${from ? `?from=${encodeURIComponent(from)}` : ''}`,
-      ),
+    queryKey: qk.categories('summary', periodKey(period)),
+    queryFn: () => {
+      // Instants and not days: `1 jour` is a number of hours before now, and a date-only
+      // bound would round it to somewhere between 0 and 24 hours wide.
+      const { from, to } = periodBounds(period);
+      const q = [
+        from && `from=${encodeURIComponent(from.toISOString())}`,
+        to && `to=${encodeURIComponent(to.toISOString())}`,
+      ].filter(Boolean);
+      return api.get<SummaryRow[]>(`/categories/summary${q.length ? `?${q.join('&')}` : ''}`);
+    },
     // The window is a control the reader works, so without this the rows drop to
     // undefined on every chip and the card unmounts back to its loading line.
     placeholderData: keepPreviousData,
@@ -126,7 +120,7 @@ export function ExpensesDonutCard({
   if (asGhost)
     return (
       <GhostBlock label={t('expenses.loading')}>
-        <ExpensesDonutCard window={window} className={className} />
+        <ExpensesDonutCard period={period} className={className} />
       </GhostBlock>
     );
 
@@ -140,8 +134,8 @@ export function ExpensesDonutCard({
               two are connected. */}
           <p className="text-xs text-ink-faint">
             {rows.length === 0
-              ? windowLabel
-              : t('expenses.over', { window: windowLabel, count: operations })}
+              ? periodLabel(period)
+              : t('expenses.over', { window: periodLabel(period), count: operations })}
           </p>
         </div>
         {rows.length > 0 && (

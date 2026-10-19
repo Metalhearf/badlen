@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakePrisma } from '../common/fake-prisma';
 import { AccountPerformanceService } from './account-performance.service';
+import { overWindow } from './period-param';
 
 /**
  * The variation of every account, read in one pass instead of one request per row.
@@ -112,7 +113,7 @@ describe("Every account's variation, read in one pass", () => {
 
     expect(batch.window).toBe('ytd');
     for (const row of batch.accounts) {
-      const alone = await svc.forAccount('alice', row.accountId, 'ytd');
+      const alone = await svc.forAccount('alice', row.accountId, overWindow('ytd'));
       expect(row.flowsKnown).toBe(alone.flowsKnown);
       expect(row.change).toEqual(alone.change);
     }

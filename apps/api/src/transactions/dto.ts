@@ -102,11 +102,11 @@ export class ListTransactionsQueryDto {
 
   /** Both ends of the period, inclusive, and either one alone is a half-open window. */
   @IsOptional()
-  @Matches(ISO_DAY, says('transaction.fromFormat'))
+  @Matches(ISO_DAY, says('period.fromFormat'))
   from?: string;
 
   @IsOptional()
-  @Matches(ISO_DAY, says('transaction.toFormat'))
+  @Matches(ISO_DAY, says('period.toFormat'))
   to?: string;
 
   /** Money in or money out, read off the sign of the amount. */

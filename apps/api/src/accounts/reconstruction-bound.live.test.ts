@@ -8,6 +8,7 @@ import { DashboardService } from './dashboard.service';
 import { SnapshotsService } from './snapshots.service';
 import type { PriceService } from '../integrations/price.service';
 import type { EtfPriceService } from '../integrations/etf-price.service';
+import { overWindow } from './period-param';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
 const unusedPerformance = null as never;
@@ -75,7 +76,7 @@ async function rebuild(): Promise<Curve> {
     snapshots as unknown as { reconstruct: (u: string) => Promise<{ points: number }> }
   ).reconstruct.bind(snapshots);
   const { points } = await reconstruct(userId);
-  const built = await dashboard.build(userId, 'all', null);
+  const built = await dashboard.build(userId, overWindow('all'), null);
   const first = built.series[0]!;
   const last = built.series[built.series.length - 1]!;
   return {

@@ -1,7 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
-import type { TimeWindow } from '@badlen/shared';
 import { Card, Chip, Select, type SelectOption } from './ui';
 import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
 import { IconChartArea, IconLineChart } from './icons';
@@ -14,6 +13,7 @@ import { SignedEur, SignedPct } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/preferences';
 import { usePersistentState } from '../lib/usePersistentState';
+import type { Period } from '../lib/period';
 import { ChartFrame } from './ChartFrame';
 import { ChartTooltip } from './ChartTooltip';
 
@@ -110,7 +110,7 @@ export function NetWorthChartCard({
   changePct,
   changeContributions = 0,
   changeFrom = null,
-  window,
+  period,
   chartData,
   stackCategories,
   selectedCategories = null,
@@ -161,7 +161,7 @@ export function NetWorthChartCard({
    * under them names that day rather than the window. See `from` on `WindowChange`.
    */
   changeFrom?: string | null;
-  window: TimeWindow;
+  period: Period;
   /**
    * `incomplete` says the point was taken while at least one line had no price, so its
    * figure is understated for good. The curve draws such a point apart instead of
@@ -360,7 +360,7 @@ export function NetWorthChartCard({
         <span className="text-ink-faint">
           {changeFrom
             ? t('netWorth.variationSince', { date: formatDate(changeFrom) })
-            : window === 'all'
+            : period.kind === 'window' && period.window === 'all'
               ? t('netWorth.variationSinceStart')
               : t('netWorth.variationOverPeriod')}
         </span>

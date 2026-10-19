@@ -1,9 +1,9 @@
 import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
-import { ACCOUNT_CATEGORIES, isAccountCategory, type TimeWindow } from '@badlen/shared';
+import { ACCOUNT_CATEGORIES, isAccountCategory } from '@badlen/shared';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { msgWith } from '../common/errors';
 import { DashboardService } from './dashboard.service';
-import { windowAsked } from './window-param';
+import { periodAsked } from './period-param';
 
 /**
  * The word that names the absence of a filter, and the one value of `category` that is not
@@ -30,21 +30,25 @@ export class DashboardController {
    * (`ACCOUNT_CATEGORIES`, derived from `accountCategoryOf`), and anything else is a 400
    * naming the value and what was expected.
    *
-   * Absent is not unknown: a request naming no window asks for this route's default, and
+   * Absent is not unknown: a request naming no period asks for this route's default, and
    * one naming no category asks for no filter. Only a value that was typed and is not
    * understood is refused.
+   *
+   * The period is `?window=` or the pair `?from=&to=`, never both: see `periodAsked`.
    */
   @Get()
   async get(
     @CurrentUser() user: AuthUser,
     @Query('window') windowParam?: string,
+    @Query('from') fromParam?: string,
+    @Query('to') toParam?: string,
     @Query('category') categoryParam?: string,
     @Query('composition') compositionParam?: string,
   ) {
-    // A year when none is named, and a refusal on a word this application has no window
-    // for. Read by the same function the two `/accounts` routes read it with, which is
-    // where that decision and the reason for it are written.
-    const window: TimeWindow = windowAsked(windowParam, '1y');
+    // A shortcut or two days, a year when neither is named, and a refusal on anything
+    // else. Read by the same function the `/accounts/:id/performance` route reads it
+    // with, which is where that decision and the reason for it are written.
+    const period = periodAsked({ window: windowParam, from: fromParam, to: toParam }, '1y');
 
     // One name or several, comma-separated, because the reader can tick more than one
     // box. Order and repeats are dropped: the answer is a set, and two spellings of one
@@ -76,7 +80,7 @@ export class DashboardController {
 
     return this.dashboard.build(
       user.id,
-      window,
+      period,
       categories,
       compositionParam === COMPOSITION_ACCOUNTS,
     );

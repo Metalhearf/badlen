@@ -8,6 +8,7 @@ import { ValuationService } from './valuation.service';
 import { SnapshotsService } from './snapshots.service';
 import { DashboardService } from './dashboard.service';
 import type { AuthUser } from '../auth/decorators';
+import { overWindow } from './period-param';
 
 /**
  * The rule: a write that moves the figure takes a point of the curve before it answers.
@@ -119,7 +120,7 @@ function stack(db: FakePrisma, quote: () => Promise<{ price: number; currency: s
 
 /** What the wealth screen draws: the headline, the end of the curve and the pill. */
 async function screen(dashboard: DashboardService) {
-  const data = (await dashboard.build(ALICE, '1m', null)) as {
+  const data = (await dashboard.build(ALICE, overWindow('1m'), null)) as {
     netWorth: { net: string };
     series: Array<{ date: string; net: string }>;
     change: { abs: string; pct: number; from: string | null } | null;

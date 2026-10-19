@@ -26,6 +26,7 @@ import {
   signedPctText,
 } from '../components/SignedFigure';
 import { useDashboardData, type WindowChange } from '../components/NetWorthOverviewCard';
+import { overWindow } from '../lib/period';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/preferences';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
@@ -110,7 +111,7 @@ export function Evolution() {
 
      The same query key as /patrimoine's own (`['dashboard', 'all', 'all', false]`), so a
      reader walking between the two screens pays for one answer and both read it. */
-  const wealth = useDashboardData('all');
+  const wealth = useDashboardData(overWindow('all'));
 
   const formatTick = useMonthTick();
 
