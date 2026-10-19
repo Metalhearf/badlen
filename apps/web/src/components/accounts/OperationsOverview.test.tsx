@@ -735,7 +735,7 @@ describe('the filters', () => {
     await renderPage();
 
     await act(async () => {
-      screen.getByRole('checkbox', { name: 'Sans catégorie' }).click();
+      screen.getByRole('switch', { name: 'Sans catégorie' }).click();
     });
 
     await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?uncategorized=true'));
@@ -743,14 +743,14 @@ describe('the filters', () => {
   });
 
   /** The route refuses the pair, so the screen never builds it. */
-  it('never ticks the uncategorised box at the same time as a category', async () => {
+  it('never turns the uncategorised switch on at the same time as a category', async () => {
     statement();
     await renderPage();
     await pick('Catégorie', 'Logement');
     await waitFor(() => expect(results()).toBe('3 résultats'));
 
     await act(async () => {
-      screen.getByRole('checkbox', { name: 'Sans catégorie' }).click();
+      screen.getByRole('switch', { name: 'Sans catégorie' }).click();
     });
 
     await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?uncategorized=true'));
@@ -901,15 +901,15 @@ describe('the state of the search in the address', () => {
     expect(searchBox()).toHaveProperty('value', 'plombier');
   });
 
-  it('reads the checkbox out of the address', async () => {
+  it('reads the switch out of the address', async () => {
     statement();
 
     await renderPage('/operations?sans-categorie=1');
 
     await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?uncategorized=true'));
-    expect(screen.getByRole('checkbox', { name: 'Sans catégorie' })).toHaveProperty(
-      'checked',
-      true,
+    expect(screen.getByRole('switch', { name: 'Sans catégorie' })).toHaveProperty(
+      'ariaChecked',
+      'true',
     );
   });
 

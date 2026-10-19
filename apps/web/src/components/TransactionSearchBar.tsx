@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Chip, DateField, Select } from './ui';
-import { IconClose, IconSearch } from './icons';
+import { Card, Chip, DateField, Select, Switch } from './ui';
+import { IconArrowDown, IconArrowUp, IconClose, IconSearch } from './icons';
 import { groupCategories, type CategoryNode } from '../lib/categoryTree';
 import {
   hasFilters,
@@ -16,12 +16,16 @@ export interface AccountChoice {
 }
 
 /**
- * The trigger of a dropdown, drawn as the date boxes beside it are drawn. `Select` defaults
- * to a smaller trigger, which is right in a page header and wrong in a row of form
- * controls, where the shorter control leaves its label riding above the others.
+ * The trigger of a dropdown, 34px tall: the one height a filter control is drawn at in
+ * this app, which is `Select`'s own default and the dashboard's whole header row. The
+ * date boxes beside it take the same height through `dense`.
+ *
+ * The minimum width is what `Select`'s default has not got: these two triggers carry an
+ * account name and a category path, and a trigger sized by its value moves the controls
+ * after it on every pick.
  */
 const CONTROL =
-  'flex min-w-[11rem] items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink pointer-coarse:min-h-9';
+  'flex min-w-[11rem] items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink pointer-coarse:min-h-9';
 
 /** How long a reader stops typing before the search leaves for the server. */
 const TYPING_PAUSE_MS = 300;
@@ -54,6 +58,7 @@ export function TransactionSearchBar({
 }) {
   const { t } = useTranslation('pages');
   const set = (patch: Partial<TransactionFilters>) => onChange({ ...filters, ...patch });
+  const uncategorizedId = useId();
 
   /**
    * The text as it is being typed, which is not yet the search: each keystroke would
@@ -216,7 +221,7 @@ export function TransactionSearchBar({
                 set({ q: '' });
               }
             }}
-            className="no-native-clear w-full rounded-[var(--radius-sm)] border bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-9"
+            className="no-native-clear w-full rounded-[var(--radius-sm)] border bg-surface py-1.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-9"
           />
           {typed && (
             <button
@@ -247,18 +252,34 @@ export function TransactionSearchBar({
             </Field>
           )}
           <Field label={t('transactions.filters.category')}>
-            <Select
-              ariaLabel={t('transactions.filters.category')}
-              value={filters.categoryId}
-              // Picking a category puts the "sans catégorie" box down: the two are the same
-              // question and the route refuses to be asked both at once.
-              onChange={(v) => set({ categoryId: v, uncategorized: false })}
-              options={categoryOptions}
-              buttonClassName={CONTROL}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <Select
+                ariaLabel={t('transactions.filters.category')}
+                value={filters.categoryId}
+                // Picking a category puts "sans catégorie" down: the two are the same
+                // question and the route refuses to be asked both at once.
+                onChange={(v) => set({ categoryId: v, uncategorized: false })}
+                options={categoryOptions}
+                buttonClassName={CONTROL}
+              />
+              {/* The only filter that asks for an absence, and the other half of the
+                picker beside it rather than a third answer to "sens": the operations
+                nothing files are exactly the ones a reader opens this page to file. */}
+              <span className="flex items-center gap-2">
+                <span id={uncategorizedId} className="text-sm text-ink-soft">
+                  {t('transactions.filters.uncategorized')}
+                </span>
+                <Switch
+                  checked={filters.uncategorized}
+                  onChange={(on) => set({ uncategorized: on, categoryId: '' })}
+                  labelledBy={uncategorizedId}
+                />
+              </span>
+            </div>
           </Field>
           <div className="w-36">
             <DateField
+              dense
               label={t('transactions.filters.from')}
               value={filters.from}
               onChange={(iso) => set({ from: iso })}
@@ -266,6 +287,7 @@ export function TransactionSearchBar({
           </div>
           <div className="w-36">
             <DateField
+              dense
               label={t('transactions.filters.to')}
               value={filters.to}
               onChange={(iso) => set({ to: iso })}
@@ -273,36 +295,36 @@ export function TransactionSearchBar({
           </div>
           <Field label={t('transactions.filters.direction')}>
             {/* Two buttons rather than a third dropdown: the question has two answers and
-              both fit on screen, and clicking the one already on takes it back off. */}
+              both fit on screen, and clicking the one already on takes it back off. A
+              glyph each, as `ViewToggle` is drawn: two words in two boxes was the widest
+              control of the row for a question of two answers. The name is on
+              `aria-label` and on `title`, and the pressed one is named by its box rather
+              than by a hue. The frame goes under a coarse pointer, where the chips take
+              the 36px floor and its border would put the group six over its neighbours. */}
             <div
               role="group"
               aria-label={t('transactions.filters.direction')}
-              className="inline-flex gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5"
+              className="inline-flex gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
             >
-              {(['in', 'out'] as const).map((way) => (
-                <Chip
-                  key={way}
-                  type="button"
-                  active={filters.direction === way}
-                  aria-pressed={filters.direction === way}
-                  onClick={() => set({ direction: filters.direction === way ? '' : way })}
-                >
-                  {t(`transactions.filters.${way}`)}
-                </Chip>
-              ))}
+              {(['in', 'out'] as const).map((way) => {
+                const Glyph = way === 'in' ? IconArrowDown : IconArrowUp;
+                return (
+                  <Chip
+                    key={way}
+                    icon
+                    type="button"
+                    active={filters.direction === way}
+                    aria-pressed={filters.direction === way}
+                    aria-label={t(`transactions.filters.${way}`)}
+                    title={t(`transactions.filters.${way}`)}
+                    onClick={() => set({ direction: filters.direction === way ? '' : way })}
+                  >
+                    <Glyph aria-hidden width={16} height={16} />
+                  </Chip>
+                );
+              })}
             </div>
           </Field>
-          {/* The one box to tick, and the only filter that asks for an absence: the
-            operations nothing files are exactly the ones a reader opens this page to file. */}
-          <label className="flex h-[2.625rem] items-center gap-2 text-sm text-ink-soft">
-            <input
-              type="checkbox"
-              checked={filters.uncategorized}
-              onChange={(e) => set({ uncategorized: e.target.checked, categoryId: '' })}
-              className="size-4 rounded accent-[var(--brand)]"
-            />
-            {t('transactions.filters.uncategorized')}
-          </label>
         </div>
 
         {periodReversed(filters) && (

@@ -38,6 +38,9 @@ const WINDOW_LABEL: Record<Exclude<Window, 'custom'>, string> = {
   '1y': '1A',
 };
 
+/** The box a chip of this row sits in, drawn at the 34px of the pickers beside it. */
+const FRAME = 'flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-1';
+
 // How many months of history the trend block draws for each period chip.
 //
 // It follows the selector, but only down to a floor: a handful of points does not read as
@@ -176,7 +179,11 @@ export function Budget() {
           narrow down a set that does not exist yet. */}
       {!blank && (
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5">
+          {/* `p-1` and not the `p-0.5` a chip frame usually takes: a word chip is 24px
+              where `ViewToggle`'s glyph chip is 28, and the four extra pixels are what
+              put this group at the 34px every other filter control on this screen and on
+              the dashboard is drawn at. */}
+          <div className={FRAME}>
             {(['1m', '3m', '6m', '1y', 'custom'] as Window[]).map((w) => (
               <Chip key={w} active={w === win} onClick={() => setWin(w)}>
                 {w === 'custom' ? t('budget.window.custom') : WINDOW_LABEL[w]}
@@ -184,19 +191,34 @@ export function Budget() {
             ))}
           </div>
           <Select value={accountId} onChange={setAccountId} options={accountOptions} />
-          <Chip active={monthAligned} onClick={() => setMonthAligned((v) => !v)}>
-            {t('budget.monthAligned')}
-          </Chip>
+          {/* The same frame, for the height and because this one is a switch rather than
+              one answer of five: `aria-pressed` is what says so out loud. */}
+          <div className={FRAME}>
+            <Chip
+              active={monthAligned}
+              aria-pressed={monthAligned}
+              onClick={() => setMonthAligned((v) => !v)}
+            >
+              {t('budget.monthAligned')}
+            </Chip>
+          </div>
           {custom && (
             <div className="flex items-end gap-2">
               <DateField
+                dense
                 id="budget-start"
                 label={t('budget.start')}
                 value={start}
                 onChange={setStart}
               />
-              <span className="pb-2.5 text-ink-faint">→</span>
-              <DateField id="budget-end" label={t('budget.end')} value={end} onChange={setEnd} />
+              <span className="pb-2 text-ink-faint">→</span>
+              <DateField
+                dense
+                id="budget-end"
+                label={t('budget.end')}
+                value={end}
+                onChange={setEnd}
+              />
             </div>
           )}
         </div>

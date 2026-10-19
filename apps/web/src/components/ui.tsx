@@ -419,9 +419,12 @@ export function TextField({
   trailing,
   info,
   mark,
+  dense = false,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
+  /** The 34px of a filter control rather than the 42px of a form field. See `CONTROL`. */
+  dense?: boolean;
   /**
    * Decoration pinned inside the trailing edge of the field, alongside the
    * reveal toggle and the stepper below. It never takes the pointer, so it can
@@ -487,8 +490,10 @@ export function TextField({
           ref={ref}
           id={fieldId}
           className={clsx(
-            'w-full rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink',
-            // 42px, two short of the floor, on every form in the app.
+            'w-full rounded-[var(--radius-sm)] border bg-surface text-sm text-ink',
+            // 42px, two short of the floor, on every form in the app; 34px where the box
+            // stands in a row of filter controls rather than in a form.
+            dense ? 'px-3 py-1.5' : 'px-3.5 py-2.5',
             'pointer-coarse:min-h-9',
             'placeholder:text-ink-faint',
             isNumber && 'no-spinner pr-9',
@@ -705,6 +710,7 @@ export function DateField({
   placeholder,
   info,
   mark,
+  dense,
 }: {
   id?: string;
   label: string;
@@ -712,6 +718,8 @@ export function DateField({
   onChange: (iso: string, typed: string) => void;
   onBlur?: () => void;
   placeholder?: string;
+  /** See `TextField`. */
+  dense?: boolean;
   /** What the date is used for, behind the mark. See `TextField`. */
   info?: string;
   /** See `TextField`. */
@@ -749,6 +757,7 @@ export function DateField({
         label={label}
         info={info}
         mark={mark}
+        dense={dense}
         // Digits are all the box ever needs, whatever notation it writes back in.
         inputMode="numeric"
         placeholder={placeholder ?? pattern}
