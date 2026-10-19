@@ -1,16 +1,8 @@
-# Self-hosted stack: PostgreSQL, and one application container serving both the
-# interface and its API. The app is reached on the published WEB_PORT. Copy
-# .env.example to .env first.
+# Self-hosted stack: PostgreSQL and one application container serving both the interface
+# and its API on the published WEB_PORT. Copy .env.example to .env first.
 #
-# The project name is pinned here rather than taken from the directory this file sits
-# in, so the container and volume names are the same on every machine. The dev stack in
-# docker-compose.dev.yml carries its own, `badlen-dev`, so both can be up at once: compose
-# identifies a container by project plus service, and both files declare a service `db`.
-#
-# No service pins a `container_name`. That name is global to the Docker daemon rather than
-# scoped to the project, so one pinned here caps the machine at a single stack under it
-# whatever `-p` says. On the stack's own network the services answer to `db` and `app`, which
-# is what the proxy and dump recipes under docs/src/content/docs/ use.
+# The project name is pinned so the container and volume names are the same on every
+# machine. docker-compose.dev.yml carries its own, so both stacks can be up at once.
 name: badlen
 
 services:
@@ -21,9 +13,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-badlen}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?empty in .env; fill it with openssl rand -hex 24}
       POSTGRES_DB: ${POSTGRES_DB:-badlen}
-    # The mount is the whole data home, not `data` inside it: since 18 the official
-    # image puts the cluster in a per-major subdirectory (18/docker) of this path.
-    # An existing volume written by an earlier major is refused rather than ignored.
+    # The whole data home, not `data` inside it: since 18 the image puts the cluster in a
+    # per-major subdirectory (18/docker) and refuses a volume written by an earlier major.
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -32,20 +23,16 @@ services:
       timeout: 5s
       retries: 5
 
-  # The application: the API plus the compiled SPA it serves from /app/public. One
-  # container, one origin, so the session cookie needs no CORS or proxy arrangement.
-  # It applies the pending migrations itself before it starts serving; the image's
-  # CMD is what enforces that order.
+  # The API plus the compiled SPA it serves from /app/public: one container, one origin.
+  # It applies the pending migrations itself before it starts serving.
   app:
     build:
       context: .
       dockerfile: Dockerfile.api
       target: runtime
     restart: unless-stopped
-    # WEB_PORT is the port you reach the app on. BIND_ADDRESS is which host interfaces
-    # it is published on: all of them by default, since a self-hosted instance is
-    # usually reached from another device on the LAN. When a reverse proxy on the same
-    # host is the only thing that should reach it, set BIND_ADDRESS=127.0.0.1 in .env.
+    # WEB_PORT is the port you reach the app on, BIND_ADDRESS which host interfaces it is
+    # published on. Set BIND_ADDRESS=127.0.0.1 when only a local reverse proxy should reach it.
     ports:
       - '${BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-8080}:3001'
     depends_on:
@@ -54,10 +41,6 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
-      # Same `:?` as the db service above rather than a default: a password that
-      # falls back to something here while the database was created with another
-      # one produces an authentication failure at every start, which reads as a
-      # broken image rather than as a missing line in .env.
       DATABASE_URL: postgresql://${POSTGRES_USER:-badlen}:${POSTGRES_PASSWORD:?empty in .env; fill it with openssl rand -hex 24}@db:5432/${POSTGRES_DB:-badlen}?schema=public
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?empty in .env; fill it with openssl rand -hex 32}
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:?empty in .env; fill it with openssl rand -base64 32}
@@ -77,11 +60,8 @@ services:
       COINGECKO_DEMO_KEY: ${COINGECKO_DEMO_KEY:-}
       OPENFIGI_API_KEY: ${OPENFIGI_API_KEY:-}
     healthcheck:
-      # Node's global fetch against the public /api/health route, which answers 503
-      # rather than 200 when the database does not answer. Only `r.ok` is read here,
-      # so that route's status code is what `healthy` means: the application is
-      # serving *and* it can reach its database. It used to answer 200 either way,
-      # which reported this container `healthy` right through a database outage.
+      # /api/health answers 503 when the database does not answer, so `healthy` here means
+      # the application is serving and can reach its database.
       test:
         - CMD
         - node

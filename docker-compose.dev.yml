@@ -1,41 +1,22 @@
 # Dev convenience: just PostgreSQL. Run the apps with `pnpm dev` on the host.
-#
-# Its own project name, so this stack and the production one run side by side. Compose
-# identifies a container by project plus service, not by `container_name`, and both files
-# declare a service called `db`: under the single `badlen` name they used to share, bringing
-# either one up replaced the other's database container. Dropping `name:` here instead would
-# have changed nothing, since both files sit in the same directory and would derive the same
-# name from it.
-#
-# The volume is pinned to `badlen_pgdata-dev` below rather than left to take the project prefix.
-# Renaming the project would otherwise have moved the database with it, and a developer whose
-# data predates the rename would have come back to an empty one.
 name: badlen-dev
 
 services:
   db:
     image: postgres:18-alpine
-    # No `container_name`: a pinned one is global to the daemon rather than scoped to the
-    # project, which is this same collision one level up. Compose names it `badlen-dev-db-1`.
     restart: unless-stopped
     environment:
       POSTGRES_USER: badlen
       POSTGRES_PASSWORD: badlen
       POSTGRES_DB: badlen
-    # Published on the loopback only: a developer machine is on somebody's network, and
-    # this database answers to `badlen`/`badlen`. `DEV_DB_BIND` opens it wider for whoever
-    # needs it (a container on another host, a colleague on the LAN), and `DEV_DB_PORT`
-    # moves it off 5432 for a second instance.
+    # Loopback only, since this database answers to `badlen`/`badlen`. `DEV_DB_BIND` opens
+    # it wider, `DEV_DB_PORT` moves it off 5432 for a second instance.
     ports:
       - '${DEV_DB_BIND:-127.0.0.1}:${DEV_DB_PORT:-5432}:5432'
-    # Same mount point as the production stack, and for the same reason: since 18 the
-    # official image owns /var/lib/postgresql and writes the cluster into 18/ under it.
+    # The whole data home, not `data` inside it, as in docker-compose.yml.
     volumes:
       - pgdata-dev:/var/lib/postgresql
 
 volumes:
   pgdata-dev:
-    # Explicit rather than `external: true`, which would not create it and would stop a fresh
-    # clone on `external volume not found`. Compose creates this one where it is missing and
-    # reuses it where it is not, which is what keeps an existing database in place.
     name: badlen_pgdata-dev
