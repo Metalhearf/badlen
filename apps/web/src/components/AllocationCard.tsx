@@ -169,7 +169,7 @@ export function AllocationCard({
             }))}
           />
           {/* 28px square each, and the two of them 4px apart: the smallest pair of
-              targets on Synthèse. Same 44px floor as the rest of the shell, for a
+              targets on Synthèse. Same 36px floor as the rest of the shell, for a
               coarse pointer only, so the pair keeps its compact look beside the
               grouping select wherever a pointer is the tool.
 
@@ -178,9 +178,13 @@ export function AllocationCard({
               one screen asking the same kind of question, and drawing each by hand makes
               three drawings of it. A hand-written pair names its choice with a
               `--surface-2` fill, which is 1.06:1 against the card it sits on and so says
-              nothing at all; `Chip` says what it does instead and why. */}
+              nothing at all; `Chip` says what it does instead and why.
+
+              The frame goes under a coarse pointer, as `ViewToggle`'s does and for the
+              same reason: its border and its `p-0.5` sit outside the chips' floor and
+              would make this pair six taller than the select it shares a row with. */}
           <div
-            className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+            className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
             role="group"
             aria-label={t('allocation.viewLabel')}
           >

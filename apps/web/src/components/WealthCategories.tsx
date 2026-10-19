@@ -45,7 +45,7 @@ export function WealthCategories({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               clsx(
-                'flex items-center gap-2 rounded-[var(--radius-sm)] px-3 py-1.5 text-[0.8rem] transition-colors pointer-coarse:min-h-11',
+                'flex items-center gap-2 rounded-[var(--radius-sm)] px-3 py-1.5 text-[0.8rem] transition-colors pointer-coarse:min-h-9',
                 isActive
                   ? 'bg-brand-soft font-medium text-brand'
                   : 'text-ink-soft hover:bg-surface-2 hover:text-ink',

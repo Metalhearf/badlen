@@ -82,14 +82,14 @@ export function UpdateNotice() {
               setDismissed(served);
               rememberDismissedVersion(served);
             }}
-            className="rounded-[var(--radius-sm)] px-3 py-1.5 text-sm text-ink-soft hover:text-ink pointer-coarse:min-h-11"
+            className="rounded-[var(--radius-sm)] px-3 py-1.5 text-sm text-ink-soft hover:text-ink pointer-coarse:min-h-9"
           >
             {t('update.later')}
           </button>
           <button
             type="button"
             onClick={() => void reloadToLatest()}
-            className="rounded-[var(--radius-sm)] border px-3 py-1.5 text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
+            className="rounded-[var(--radius-sm)] border px-3 py-1.5 text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-9"
           >
             {t('update.reload')}
           </button>

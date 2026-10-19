@@ -115,7 +115,7 @@ export function OwnMilestone({
             value={draft}
             placeholder={t('projections.own.placeholder')}
             onChange={(e) => setDraft(e.target.value)}
-            className="no-spinner w-40 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
+            className="no-spinner w-40 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
           />
         </label>
         <Button type="submit" variant="outline">

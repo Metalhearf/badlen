@@ -135,7 +135,7 @@ export function SecurityTab() {
       <button
         onClick={() => revokeOthers.mutate()}
         disabled={revokeOthers.isPending}
-        className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+        className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
       >
         {t('sessions.revokeOthers', { count: others })}
       </button>
@@ -219,7 +219,7 @@ export function SecurityTab() {
                           onClick={() => revoke.mutate(s.id)}
                           disabled={revoke.isPending}
                           aria-label={t('sessions.revoke')}
-                          className="inline-flex shrink-0 items-center justify-center rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                          className="inline-flex shrink-0 items-center justify-center rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative pointer-coarse:min-h-9 pointer-coarse:min-w-9"
                         >
                           <IconTrash width={16} height={16} />
                         </button>
@@ -234,7 +234,7 @@ export function SecurityTab() {
                   // 41px on `py-3` around a line of `text-xs`, three short of the floor.
                   // It is only drawn once there are more sessions than the card shows,
                   // which is why no earlier sweep had it in view.
-                  className="w-full border-t border-line px-5 py-3 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+                  className="w-full border-t border-line px-5 py-3 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
                 >
                   {showAll ? t('sessions.showLess') : t('sessions.showAll', { count: all.length })}
                 </button>

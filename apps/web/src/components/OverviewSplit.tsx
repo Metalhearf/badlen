@@ -206,7 +206,7 @@ export function OverviewSplit({ left, right }: { left: ReactNode; right: ReactNo
             setStored(DEFAULT_SPLIT);
           }}
           style={{ left: `${split}%` }}
-          className="group absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center focus-visible:outline-none pointer-coarse:w-11"
+          className="group absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center focus-visible:outline-none pointer-coarse:w-9"
         >
           {/* The house ring, on the marks rather than on the column the hand works:
               ringing the whole 24 by 640 painted 2 700px² of `--brand` for a resting

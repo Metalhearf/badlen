@@ -263,7 +263,7 @@ export function NetSalary() {
                 nothing they could not learn by pressing the button, and which stayed on
                 screen naming the four fields once the panel was open and labelling
                 them. The gap is wider than this app's usual one: under a coarse pointer
-                the mark stretches an invisible 44px square well past its own 14px, and at
+                the mark stretches an invisible 46px square well past its own 14px, and at
                 6px that square would take the last pixels of the button beside it. */}
             <span className="flex items-center gap-3">
               <Button
@@ -565,7 +565,7 @@ export function NetSalary() {
             `LinkPill` is the house affordance for a door out of the page: the bordered
             pill with an arrow the Learn area draws its cross references with, so a
             reader who has met one anywhere in the application knows this one leads
-            somewhere rather than doing something here. The 44px floor under a thumb
+            somewhere rather than doing something here. The 36px floor under a thumb
             comes with it, where the text link this replaces had to ask for it by hand
             and say why. */}
         <div className="mt-3 flex justify-center">

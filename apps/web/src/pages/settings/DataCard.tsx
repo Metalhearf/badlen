@@ -415,7 +415,7 @@ export function DataCard() {
     // `inline-flex` gives it the span's box, which is what makes it the right place for
     // the ring the one-pixel input cannot draw, and the floor goes on the span.
     <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
-      <span className="inline-flex items-center rounded-[var(--radius-sm)] border px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-11">
+      <span className="inline-flex items-center rounded-[var(--radius-sm)] border px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-9">
         {importMut.isPending ? t('data.importing') : t('data.import')}
       </span>
       <input type="file" accept=".json" onChange={onFile} className="sr-only" />

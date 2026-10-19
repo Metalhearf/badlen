@@ -11,14 +11,14 @@ measurements are not an audit.
 
 What is measured is narrower, and you can replay it: four tools in the repository's
 `tools/` directory walk every one of the 54 pages of a running instance and state facts.
-One run of them, on 16 August 2026:
+One run of them, on 16 August 2026, with `pnpm touch` replayed on 19 October 2026:
 
 | Command         | What it walks on every page                                                                                                                   | What that run reported                                          |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `pnpm contrast` | every piece of text, every field border and every meaningful icon, against the colour actually painted behind it, on all twenty-four palettes | nothing under the WCAG AA floors                                |
 | `pnpm keyboard` | 2 753 stops reached with real `Tab` presses                                                                                                   | none without a focus indicator that changes pixels, and no trap |
 | `pnpm a11y`     | 3 403 controls and images, read off the tree the browser hands to assistive technology                                                        | none without an accessible name                                 |
-| `pnpm touch`    | 4 653 tap targets, on a phone and on a tablet                                                                                                 | none under the 44 px floor                                      |
+| `pnpm touch`    | 7 876 tap targets, on a phone and on a tablet                                                                                                 | none under the 36 px floor                                      |
 
 The twenty-four palettes are the twelve themes of
 [Appearance](/docs/settings-and-security/appearance/), each in its light and its dark

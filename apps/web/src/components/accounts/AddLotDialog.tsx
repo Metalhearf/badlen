@@ -125,7 +125,7 @@ export function AddLotDialog({
             type="button"
             onClick={onClose}
             aria-label={t('common:close')}
-            className="-mr-1 inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            className="-mr-1 inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
           >
             <IconClose width={18} height={18} />
           </button>
@@ -144,7 +144,7 @@ export function AddLotDialog({
                 <li key={home.id}>
                   <Link
                     to={home.path}
-                    className="inline-flex items-center rounded-[var(--radius-sm)] text-sm font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:min-h-11"
+                    className="inline-flex items-center rounded-[var(--radius-sm)] text-sm font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:min-h-9"
                   >
                     {t('accounts.movements.order.addLineTo', { account: home.name })}
                   </Link>

@@ -142,7 +142,7 @@ export function CushionDialog({
               step={1}
               value={months}
               onChange={(e) => setMonths(Number(e.target.value))}
-              className="w-full pointer-coarse:min-h-11"
+              className="w-full pointer-coarse:min-h-9"
               style={{ accentColor: BAND_COLOR[band] }}
             />
             <div className="mt-1 flex items-baseline justify-between gap-3">

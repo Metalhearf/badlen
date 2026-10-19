@@ -87,18 +87,18 @@ export function NumberField(props: NumberFieldProps) {
             if (props.optional && e.target.value === '') return props.onChange(null);
             onChange(clamp(Number(e.target.value)));
           }}
-          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-ink-faint pointer-coarse:min-h-11"
+          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-ink-faint pointer-coarse:min-h-9"
         />
         {unit && <span className="shrink-0 text-sm text-ink-soft">{unit}</span>}
         {/* 12 by 12 each, stacked: two of them at the touch floor would be 88px of column
-            beside a field 44px tall, on every simulator. They are exempt instead, and by
+            beside a field 36px tall, on every simulator. They are exempt instead, and by
             the criterion's own words: WCAG 2.5.5 excuses a small control whose function
             another control on the same page offers at full size, which here is the number
-            field they step, carrying `pointer-coarse:min-h-11` right beside them. The
+            field they step, carrying `pointer-coarse:min-h-9` right beside them. The
             claim is on the element so `tools/touch.mjs` prints it in its own section
             rather than the app going quiet on 136 targets across seven pages. */}
         <div
-          data-touch-exempt="equivalent: the number field beside them, 44px under a coarse pointer, takes the same figure typed"
+          data-touch-exempt="equivalent: the number field beside them, 36px under a coarse pointer, takes the same figure typed"
           className="flex shrink-0 flex-col"
         >
           <button
@@ -130,7 +130,7 @@ export function NumberField(props: NumberFieldProps) {
  * question is "since when" would be asking for a precision the index does not have, the
  * consumer price index being monthly. Two `Select`s instead of a `<input type="month">`,
  * because that control is Chrome's and Firefox's in two different shapes and neither is
- * this app's; `Select` already carries the 44px floor on its trigger and on every entry.
+ * this app's; `Select` already carries the 36px floor on its trigger and on every entry.
  *
  * `min` and `max` are months too, and they are the whole answer to "what happens when the
  * reader asks for a month the series does not reach": the month is not offered. The years
@@ -292,7 +292,7 @@ export function SplitSlider({
         // them in this app read 308 by 16 under a finger. The floor grows the box, and
         // the track and the thumb stay where and how big they were: the extra height is
         // room around them, on a coarse pointer only.
-        className="w-full accent-[var(--brand)] pointer-coarse:min-h-11"
+        className="w-full accent-[var(--brand)] pointer-coarse:min-h-9"
       />
       <div className="mt-1 flex justify-between text-sm text-ink-soft">
         <span>

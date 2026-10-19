@@ -157,7 +157,10 @@ export function Add() {
     if (!form || !tile) return <Navigate to="/ajouter" replace />;
     return (
       <div className="flex w-full flex-col gap-5">
-        <Link to="/ajouter" className="text-sm text-ink-faint hover:text-ink">
+        <Link
+          to="/ajouter"
+          className="inline-flex items-center self-start text-sm text-ink-faint hover:text-ink pointer-coarse:min-h-9"
+        >
           {t('add.backToHub')}
         </Link>
         <div>

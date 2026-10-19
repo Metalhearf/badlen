@@ -290,17 +290,17 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
   });
 
   /**
-   * 44px for a thumb, and 28px square for a pointer, which is what the allocation
+   * 36px for a thumb, and 28px square for a pointer, which is what the allocation
    * card's view pair is drawn at. Asked for unconditionally, the floor made this the
    * tallest control in a header a mouse reads, so the variant is the assertion: a bare
-   * `min-h-11` also contains the string a looser check looks for.
+   * `min-h-9` also contains the string a looser check looks for.
    */
-  it('asks the pointer for its 44px, and stays square at 28px without it', () => {
+  it('asks the pointer for its 36px, and stays square at 28px without it', () => {
     render(card(['courant', 'investissement', 'immobilier']));
     for (const name of ['Courbe du total', 'Composition par catégorie']) {
       const className = screen.getByRole('button', { name }).className;
-      expect(className).toContain('pointer-coarse:min-h-11');
-      expect(className).toContain('pointer-coarse:min-w-11');
+      expect(className).toContain('pointer-coarse:min-h-9');
+      expect(className).toContain('pointer-coarse:min-w-9');
       expect(className).not.toMatch(/(?<![\w:-])min-[hw]-11/);
       expect(className).toContain('p-1.5');
     }
@@ -421,13 +421,13 @@ describe('NetWorthChartCard: filtering the stack from its legend', () => {
     expect(showAll()).toBeNull();
   });
 
-  // A row a thumb has to hit, so it asks the pointer for its 44px and never a width.
-  it('asks the pointer for the 44px floor on the rows it made pressable', () => {
+  // A row a thumb has to hit, so it asks the pointer for its 36px and never a width.
+  it('asks the pointer for the 36px floor on the rows it made pressable', () => {
     render(card(THREE));
 
     const className = row('Immobilier').className;
-    expect(className).toContain('pointer-coarse:min-h-11');
-    expect(className).not.toMatch(/(?<![\w:-])min-h-11/);
+    expect(className).toContain('pointer-coarse:min-h-9');
+    expect(className).not.toMatch(/(?<![\w:-])min-h-9/);
   });
 });
 

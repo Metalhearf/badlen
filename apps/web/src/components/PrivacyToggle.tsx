@@ -45,7 +45,7 @@ export function PrivacyToggleButton({ className }: { className?: string }) {
         className={clsx(
           // 28px beside a figure a reader wants to hide in a hurry. The eye keeps its
           // size; only the circle around it grows, and only for a thumb.
-          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:h-11 pointer-coarse:w-11',
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:h-9 pointer-coarse:w-9',
           className,
         )}
       >

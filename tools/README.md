@@ -803,9 +803,10 @@ two-row table that has its `<th>`.
 ## `touch.mjs` — how big every target is, under a finger
 
 Opens every page of a running Badlen on a touch device and measures the region a finger can
-land on for each tappable thing, on a phone and on a tablet. The floor is 44 px in both
-directions, which is this app's own rule (`pointer-coarse:min-h-11`, spelt out in
-`components/ui.tsx`) and WCAG 2.5.5.
+land on for each tappable thing, on a phone and on a tablet. The floor is 36 px in both
+directions, which is this project's own choice (`pointer-coarse:min-h-9`, spelt out in
+`components/ui.tsx`): above the 24 px WCAG 2.2 asks at level AA (SC 2.5.8), below the 44 px
+it asks at AAA (SC 2.5.5), and still clear of the ~34 px a 9 mm fingertip covers.
 
 It exists because `apps/web/src/test/touchFloor.test.ts` reads the sources. That test proves
 the floor is _spelt_ right and cannot prove it is _reached_: jsdom resolves no media query,
@@ -827,7 +828,7 @@ docker run --rm --network host \
 Without Docker, `BASE=http://localhost:5173 pnpm touch`. Two page loads per route, one per
 screen, so the whole app takes about a quarter of an hour. `BASE`, `ROUTES`, `OUT_DIR`,
 `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and `BADLEN_PASSWORD` mean what they mean
-in the sweeps above. Two more are its own: `FLOOR` (44) and `VIEWPORTS`
+in the sweeps above. Two more are its own: `FLOOR` (36) and `VIEWPORTS`
 (`390x844,820x1180` — a phone and a tablet, because half of this app's coarse-pointer rules
 are written `max-lg:` and the two sides of that line are different markup). Four belong to
 the overlay mode below: `OVERLAYS` (unset; `1` presses instead of reading), `OPEN_WAIT`
@@ -846,7 +847,7 @@ Not the element's box: the region a tap reaches it from. Three things separate t
 all three are in this app.
 
 - **An overlay or a pseudo-element** stretching past the box, which is how a 14 px mark is
-  given 44 px of tap without moving a pixel of the line it sits in.
+  given 36 px of tap without moving a pixel of the line it sits in.
 - **A `<label>`**, which activates its control from anywhere on itself: the control can be a
   1 px `sr-only` input and the target is the whole label.
 - **Something on top of it**, which takes the tap instead.
@@ -868,9 +869,9 @@ a measurement this tool can take: what a tap does has to be tried. Tried on thos
 nothing opens, nothing navigates, no text changes, and the whole of the effect is a
 `recharts-active-dot` of 4 px carrying nothing, since they carry no `Tooltip`. They therefore
 carry `pointer-events-none`, which stops them accepting a pointer and leaves focus and the
-accessible name alone, rather than being grown to 44 px.
+accessible name alone, rather than being grown to 36 px.
 
-The page is walked down **twice**, and the first pass asks for 44 px of room on every side of
+The page is walked down **twice**, and the first pass asks for 36 px of room on every side of
 the box rather than for the box alone. Outside the viewport `elementFromPoint` answers
 `null`, which the walk cannot tell apart from "something else is there", so a mark measured
 two pixels below the top of the screen reads 45 × 36 and comes back a defect where the same
@@ -890,7 +891,7 @@ either way.
 **`PAGES NEVER MEASURED`** first, as always: the only section that says what the run does
 not know.
 
-**`TARGETS UNDER 44px`** is the finding, grouped by component, with the smallest reading of
+**`TARGETS UNDER 36px`** is the finding, grouped by component, with the smallest reading of
 each and the distance to its nearest neighbour. That distance is not decoration: WCAG 2.5.8
 lets an undersized target pass when nothing else is within a finger of it, and a lone control
 in a corner and one in a row of five are not the same risk under any floor.
@@ -898,7 +899,7 @@ in a corner and one in a row of five are not the same risk under any floor.
 **`TARGETS SOMETHING ELSE TAKES THE TAP FOR`** is the other half of "everything that can be
 clicked can be reached": a target of the right size whose own centre answers with another
 element is as unusable as one too small, and no size measurement says so. It is also the
-check that keeps the pseudo-element trick honest — a 44 px square of tap around a 14 px mark
+check that keeps the pseudo-element trick honest — a 36 px square of tap around a 14 px mark
 is only free if it takes nothing from the control beside it.
 
 A control **scrolled out of an inner scroller** is not in this section, and getting that

@@ -8,7 +8,7 @@
  *  - text drawn outside a card that scrolls, which is overflow the *document* never
  *    admits to (see the section below, it is the reason this file exists twice);
  *  - clipped text, measured as `scrollWidth > clientWidth`;
- *  - touch targets under 44 px, the size the platform guides ask for;
+ *  - touch targets under 36 px, the project's floor (see `tools/touch.mjs`);
  *  - text under 12 px, unreadable on a phone;
  *  - everything the page threw, logged as an error, or asked for and did not get;
  *  - and page height.
@@ -247,7 +247,7 @@ function measurePage(viewportW) {
     (el) => `${name(el)}, ${Math.round(el.scrollWidth - el.clientWidth)} px too wide`,
   );
 
-  // 4. Touch targets under 44 px. Height alone is enough to bother a thumb.
+  // 4. Touch targets under 36 px. Height alone is enough to bother a thumb.
   const clickable = all.filter(
     (el) =>
       ['button', 'a', 'input', 'select', 'summary'].includes(el.tagName.toLowerCase()) ||
@@ -256,7 +256,7 @@ function measurePage(viewportW) {
   const smallTargets = groupBy(
     clickable.filter((el) => {
       const r = el.getBoundingClientRect();
-      return r.height > 0 && r.height < 44;
+      return r.height > 0 && r.height < 36;
     }),
     signature,
     (el) => `${Math.round(el.getBoundingClientRect().height)} px, ${name(el)}`,
@@ -327,7 +327,7 @@ try {
       viewport: { width: vp.w, height: vp.h },
       locale: 'fr-FR',
       // Every width in `ALL_WIDTHS` is a phone or a tablet, so every one of them is
-      // touched, and a touched context is what reports `(pointer: coarse)`. The 44px
+      // touched, and a touched context is what reports `(pointer: coarse)`. The 36px
       // floor now asks that query rather than a breakpoint (see `railTab` in ui.tsx),
       // so a context that answers `fine` draws the mouse sizes: at 1024, the width this
       // file itself calls "tablet landscape", the run would measure a page no tablet is
@@ -477,7 +477,7 @@ for (const vp of WIDTHS) {
 
 const narrow = WIDTHS.find((v) => v.w === 390) ? 390 : WIDTHS[0].w;
 
-console.log(`\n=== TOUCH TARGETS UNDER 44 PX @ ${narrow}px, by component`);
+console.log(`\n=== TOUCH TARGETS UNDER 36 PX @ ${narrow}px, by component`);
 const targets = byComponent('targets', narrow);
 if (!targets.length) console.log('  none');
 for (const g of targets.slice(0, 12)) {

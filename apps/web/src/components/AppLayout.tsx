@@ -145,7 +145,7 @@ function NavList({
                 // The text floor is `max-md:` and not a mobile-first pair because
                 // `text-xs` carries a line-height *ratio*: `text-xs md:text-[0.65rem]`
                 // would restore the desktop size while leaving that ratio behind it.
-                className="flex w-full items-center justify-between gap-1 pl-3 pr-1 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-11 max-md:text-xs"
+                className="flex w-full items-center justify-between gap-1 pl-3 pr-1 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-9 max-md:text-xs"
               >
                 {t(section.titleKey)}
                 <FoldCaret folded={!isOpen} />
@@ -178,7 +178,7 @@ function NavList({
  * The one drawing a fold has in this sidebar, on a section header and on a nested entry
  * alike. Both sit 4px in from the right edge of the list, the `pr-1` of the header, the
  * `justify-end` plus `p-1` of the handle, and measured at 1280px the two carets end on
- * the same pixel under a fine pointer and under a coarse one, where the 44px floor widens
+ * the same pixel under a fine pointer and under a coarse one, where the 36px floor widens
  * the handle's box without moving its caret.
  */
 function FoldCaret({ folded }: { folded: boolean }) {
@@ -233,7 +233,7 @@ function NavItem({
       className={() =>
         clsx(
           'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
-          'pointer-coarse:min-h-11',
+          'pointer-coarse:min-h-9',
           // Folded, the entry sits inside `RailTip`'s wrapper, which lays its child out
           // in a row; without `w-full` the target and the active pill shrink to the width
           // of the 18px icon.
@@ -264,10 +264,10 @@ function NavItem({
             onClick={() => setFolded((p) => ({ ...p, [nested.foldKey]: !p[nested.foldKey] }))}
             aria-expanded={!shut}
             aria-label={t(shut ? nested.expandLabelKey : nested.collapseLabelKey)}
-            /* `justify-end` because the coarse-pointer floor widens this box to 44px, and
+            /* `justify-end` because the coarse-pointer floor widens this box to 36px, and
                left to itself the caret sat at its left edge rather than against the
                sidebar's. */
-            className="inline-flex shrink-0 items-center justify-end rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            className="inline-flex shrink-0 items-center justify-end rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
           >
             <FoldCaret folded={shut} />
           </button>
@@ -304,7 +304,7 @@ function UserMenu({
       // account; same reason as the navigation entries above.
       aria-label={collapsed ? name : undefined}
       className={clsx(
-        'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+        'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9',
         collapsed ? 'w-full justify-center px-1.5' : 'min-w-0 flex-1 px-2',
         menuOpen && 'bg-surface-2',
       )}
@@ -351,7 +351,7 @@ function UserMenu({
               onClick={() => {
                 toggle();
               }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
             >
               {theme === 'dark' ? (
                 <IconSun width={16} height={16} />
@@ -362,7 +362,7 @@ function UserMenu({
             </button>
             <button
               onClick={togglePrivacy}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
             >
               {amountsHidden ? (
                 <IconEye width={16} height={16} />
@@ -380,7 +380,7 @@ function UserMenu({
                   setMenuOpen(false);
                   onNavigate?.();
                 }}
-                className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+                className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
               >
                 <IconShieldCheck width={16} height={16} />
                 {t('menu.admin')}
@@ -392,7 +392,7 @@ function UserMenu({
                 setMenuOpen(false);
                 onNavigate?.();
               }}
-              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
             >
               <IconSettings width={16} height={16} /> {t('menu.settings')}
             </NavLink>
@@ -401,7 +401,7 @@ function UserMenu({
                 setMenuOpen(false);
                 void logout();
               }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-surface-2 pointer-coarse:min-h-11"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-surface-2 pointer-coarse:min-h-9"
             >
               <IconLogout width={16} height={16} /> {t('menu.logout')}
             </button>
@@ -483,7 +483,7 @@ export function AppLayout() {
           aria-label={collapsed ? t('menu.expand') : t('menu.collapse')}
           // The offset moves with the size so the circle stays centred on the sidebar
           // edge whichever floor applies.
-          className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border bg-surface text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 pointer-coarse:-right-[22px] pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:opacity-100"
+          className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border bg-surface text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 pointer-coarse:-right-[22px] pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-100"
         >
           <IconChevronLeft
             width={14}
@@ -498,7 +498,7 @@ export function AppLayout() {
           <Link
             to="/"
             aria-label="Badlen"
-            className="inline-block pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center"
+            className="inline-block pointer-coarse:inline-flex pointer-coarse:min-h-9 pointer-coarse:min-w-9 pointer-coarse:items-center pointer-coarse:justify-center"
           >
             {collapsed ? (
               <span className="font-display text-2xl font-semibold text-brand">B</span>
@@ -536,13 +536,13 @@ export function AppLayout() {
         >
           <div className="mb-1 flex items-center justify-between gap-2">
             {/* The baseline that sets the brand dot against the word lives on an inner
-                span so the link itself can be a 44px box: aligning to the baseline
+                span so the link itself can be a 36px box: aligning to the baseline
                 inside a taller box pins the pair to its top edge. */}
             <Link
               to="/"
               aria-label="Badlen"
               onClick={() => setDrawerOpen(false)}
-              className="flex min-h-11 items-center"
+              className="flex min-h-9 items-center"
             >
               <span className="flex items-baseline gap-2">
                 <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
@@ -552,7 +552,7 @@ export function AppLayout() {
             <button
               onClick={() => setDrawerOpen(false)}
               aria-label={t('menu.closeMenu')}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
               <IconClose width={20} height={20} />
             </button>
@@ -571,18 +571,18 @@ export function AppLayout() {
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:hidden">
           {/* Hamburger on the left, where the drawer slides in from. The bar is
               `md:hidden`, so everything in it is a thumb target by construction and takes
-              the 44px floor outright rather than under a pointer query. */}
+              the 36px floor outright rather than under a pointer query. */}
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label={t('menu.openMenu')}
-            className="-ml-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+            className="-ml-1 inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
           >
             <IconMenu width={22} height={22} />
           </button>
           <Link
             to="/"
             aria-label="Badlen"
-            className="flex min-h-11 items-center font-display text-xl font-semibold tracking-tight"
+            className="flex min-h-9 items-center font-display text-xl font-semibold tracking-tight"
           >
             Badlen
           </Link>

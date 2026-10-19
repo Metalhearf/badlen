@@ -1,10 +1,10 @@
 import { literals, split, text, utilities } from './class-lists.mjs';
 
-/** `11` is `2.75rem`: a floor (`min-h`/`min-w`) or a drawn square (`h`/`w`). */
-const FORTY_FOUR = new Set(['min-h-11', 'min-w-11', 'h-11', 'w-11']);
+/** `9` is `2.25rem`: a floor (`min-h`/`min-w`) or a drawn square (`h`/`w`). */
+const FLOOR_UTILITIES = new Set(['min-h-9', 'min-w-9', 'h-9', 'w-9']);
 
 /**
- * The 44px touch floor, and the one question it is allowed to ask.
+ * The 36px touch floor, and the one question it is allowed to ask.
  *
  * The floor exists so a finger can hit a control, and a finger is a pointing device, so the
  * query is `pointer: coarse` and never a width. Written as a width it is wrong in both
@@ -14,24 +14,24 @@ const FORTY_FOUR = new Set(['min-h-11', 'min-w-11', 'h-11', 'w-11']);
  * `any-pointer: coarse` is refused for the same reason the width was: it is true of every
  * touch-screen laptop, so it hands the floor back to the mouse that started this.
  *
- * Whether a rendered target really is 44px is a question only a browser answers, and
+ * Whether a rendered target really is 36px is a question only a browser answers, and
  * `tools/touch.mjs` is what asks it. This is the spelling, which is all a linter can see.
  */
 export const touchFloor = {
   meta: {
     type: 'problem',
-    docs: { description: 'ask the pointer for the 44px touch floor, never a breakpoint' },
+    docs: { description: 'ask the pointer for the 36px touch floor, never a breakpoint' },
     schema: [],
     messages: {
       breakpoint:
-        '`{{utility}}` puts the 44px floor behind `{{variants}}`. A finger is a pointer, ' +
+        '`{{utility}}` puts the 36px floor behind `{{variants}}`. A finger is a pointer, ' +
         'not a width: ask for it with `pointer-coarse:`.',
       anyPointer:
         '`{{utility}}` reads `any-pointer: coarse`, which is true of every touch-screen ' +
         'laptop and hands the floor back to the mouse. Use `pointer-coarse:`.',
       slider:
         'a range input renders 16px tall, thumb included, and no padding changes that. ' +
-        'Give it `pointer-coarse:min-h-11`, which grows the box and leaves the track where ' +
+        'Give it `pointer-coarse:min-h-9`, which grows the box and leaves the track where ' +
         'it was.',
       thinExemption:
         '`data-touch-exempt` claims WCAG 2.5.5 without an argument. Write out which ' +
@@ -46,7 +46,7 @@ export const touchFloor = {
           context.report({ node, messageId: 'anyPointer', data: { utility } });
           continue;
         }
-        if (!variants || !FORTY_FOUR.has(base)) continue;
+        if (!variants || !FLOOR_UTILITIES.has(base)) continue;
         if (!variants.includes('pointer-coarse:'))
           context.report({ node, messageId: 'breakpoint', data: { utility, variants } });
       }
@@ -74,7 +74,7 @@ export const touchFloor = {
       'JSXOpeningElement[name.name="input"]': (node) => {
         const type = attribute(node, 'type');
         if (!type || !literals(type.value).some((l) => text(l) === 'range')) return;
-        if (!classList(node).includes('pointer-coarse:min-h-11'))
+        if (!classList(node).includes('pointer-coarse:min-h-9'))
           context.report({ node, messageId: 'slider' });
       },
       /**

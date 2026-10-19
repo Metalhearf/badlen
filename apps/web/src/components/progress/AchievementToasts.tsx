@@ -137,7 +137,7 @@ export function AchievementToasts() {
             </p>
             <Link
               to="/progression"
-              className="text-xs font-medium text-brand hover:underline"
+              className="inline-flex items-center text-xs font-medium text-brand hover:underline pointer-coarse:min-h-9"
               onClick={() => dismiss(id)}
             >
               {t('toast.cta')}
@@ -147,7 +147,7 @@ export function AchievementToasts() {
             type="button"
             aria-label={t('toast.close')}
             onClick={() => dismiss(id)}
-            className="shrink-0 text-ink-faint hover:text-ink"
+            className="inline-flex shrink-0 items-center justify-center text-ink-faint hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
           >
             <IconClose width={15} height={15} />
           </button>

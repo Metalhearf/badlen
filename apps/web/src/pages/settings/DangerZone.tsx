@@ -270,7 +270,7 @@ function DangerConfirm({
       {action.offersBackup && (
         <button
           onClick={downloadBackup}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm text-ink-soft hover:bg-surface hover:text-ink pointer-coarse:min-h-11"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm text-ink-soft hover:bg-surface hover:text-ink pointer-coarse:min-h-9"
         >
           {backedUp ? t('danger.backedUp') : t('danger.backup')}
         </button>
@@ -319,7 +319,7 @@ function DangerConfirm({
         <button
           onClick={() => run.mutate()}
           disabled={!ready || run.isPending}
-          className="rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-40 pointer-coarse:min-h-11"
+          className="rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-40 pointer-coarse:min-h-9"
         >
           {run.isPending ? '…' : action.confirmAction}
         </button>

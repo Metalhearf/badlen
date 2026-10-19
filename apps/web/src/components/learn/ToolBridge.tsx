@@ -37,7 +37,7 @@ export function ToolBridge({ bridge, className }: { bridge?: Bridge; className?:
             // here: out of context, "Compound interest" does not say it is a link
             // to a tool.
             aria-label={t('learn:bridge.openTool', { tool: label })}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
           >
             <Icon width={14} height={14} />
             {label}

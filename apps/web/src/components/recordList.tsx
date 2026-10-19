@@ -127,20 +127,20 @@ export function SortMenu<K extends string>({
       <span className="shrink-0 text-xs uppercase tracking-wider text-ink-faint">
         {t('sort.by')}
       </span>
-      {/* Both 44px tall: this bar only exists on a screen driven by a thumb. */}
+      {/* Both 36px tall: this bar only exists on a screen driven by a thumb. */}
       <Select
         value={value}
         onChange={onChange}
         options={options}
         ariaLabel={t('sort.by')}
-        buttonClassName="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink"
+        buttonClassName="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink"
       />
       <button
         type="button"
         onClick={onToggleDir}
         aria-label={dir === 'asc' ? t('sort.toDescending') : t('sort.toAscending')}
         title={dir === 'asc' ? t('sort.ascending') : t('sort.descending')}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border text-ink-soft hover:bg-surface-2 hover:text-ink"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border text-ink-soft hover:bg-surface-2 hover:text-ink"
       >
         {dir === 'asc' ? (
           <IconArrowUp width={16} height={16} />

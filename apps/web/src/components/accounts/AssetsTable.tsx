@@ -480,7 +480,7 @@ function ColumnHead({
           // A header is 16px of capitals: the whole sort control is the words, and a
           // thumb has nothing else to aim at. The floor goes on the button rather than
           // on the cell, since the cell is not what takes the tap.
-          'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+          'pointer-coarse:min-h-9 pointer-coarse:min-w-9',
           active && 'text-ink',
         )}
       >
@@ -925,12 +925,12 @@ function AssetName({
       {row.subtitle && <span className="block text-xs text-ink-faint">{row.subtitle}</span>}
     </>
   );
-  // 44px tall under a coarse pointer, which is what a thumb is given everywhere else on
+  // 36px tall under a coarse pointer, which is what a thumb is given everywhere else on
   // this screen. `flex-col` and not padding: the padding would move the name away from
   // the amount it shares a line with in the record shape. The three layout utilities are
   // what centres the name in that taller box, so they ride with the floor, not beside it.
   const reach =
-    'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:flex-col pointer-coarse:justify-center';
+    'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:flex pointer-coarse:min-h-9 pointer-coarse:flex-col pointer-coarse:justify-center';
 
   // An account is a place and is led to; a held line is a thing to act on and is opened
   // where it is read. Same box either way, so a reader learns one target.

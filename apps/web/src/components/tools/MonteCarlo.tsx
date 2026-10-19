@@ -806,7 +806,7 @@ function Slider({
         value={value}
         aria-valuetext={display}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-1.5 w-full accent-[var(--brand)] pointer-coarse:min-h-11"
+        className="mt-1.5 w-full accent-[var(--brand)] pointer-coarse:min-h-9"
       />
       {sub && (
         <span className="block text-xs tnum text-ink-faint">

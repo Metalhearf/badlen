@@ -57,7 +57,7 @@ export function FilterChip({
           to reopen the list, or the only way back to it is to clear the filter first. */}
       <span
         className={clsx(
-          'inline-flex items-center rounded-full border text-xs font-medium pointer-coarse:min-h-11',
+          'inline-flex items-center rounded-full border text-xs font-medium pointer-coarse:min-h-9',
           active ? 'bg-brand-soft text-brand' : 'border-dashed',
         )}
       >
@@ -71,7 +71,7 @@ export function FilterChip({
           aria-controls={open ? id : undefined}
           onClick={() => setOpen((it) => !it)}
           className={clsx(
-            'inline-flex items-center gap-1.5 rounded-full py-2 pl-3 pointer-coarse:min-h-11',
+            'inline-flex items-center gap-1.5 rounded-full py-2 pl-3 pointer-coarse:min-h-9',
             active ? 'pr-1.5' : 'pr-3 text-ink-soft hover:text-ink',
           )}
         >
@@ -146,7 +146,7 @@ export function AssetSearch({ value, onChange }: { value: string; onChange: (v: 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('accounts.assets.search')}
-        className="w-full rounded-full border bg-surface py-2 pr-3 pl-8 text-sm text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-11"
+        className="w-full rounded-full border bg-surface py-2 pr-3 pl-8 text-sm text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-9"
       />
     </div>
   );

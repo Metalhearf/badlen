@@ -87,7 +87,7 @@ export function IconPicker({
           // another. A disclosure closes from its own button.
           // 42 square on `p-2.5` around an 18px glyph, which is two pixels short of the
           // floor. The square stays square: the minimum applies to both sides.
-          'relative z-20 flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+          'relative z-20 flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors pointer-coarse:min-h-9 pointer-coarse:min-w-9',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           chosen ? 'bg-brand-soft text-brand' : 'bg-surface text-ink-soft hover:bg-surface-2',
         )}

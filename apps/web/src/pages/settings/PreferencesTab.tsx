@@ -84,7 +84,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
               // No width of its own: a native select is already as wide as its widest
               // option, the hugging the triggers under it do. `min-w-0`, or that
               // intrinsic width outranks `max-w-full`.
-              className="min-w-0 max-w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink pointer-coarse:min-h-11"
+              className="min-w-0 max-w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink pointer-coarse:min-h-9"
             >
               {SKINS.map((s) => (
                 // `label` is a proper noun the app never translates, in either locale, so

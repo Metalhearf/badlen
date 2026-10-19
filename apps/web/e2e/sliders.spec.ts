@@ -2,7 +2,7 @@
  * Every range slider in the app, dragged by a finger, asserting the value moved.
  *
  * It exists because nothing asked that question. `src/test/touchFloor.test.tsx` reads the
- * sources and proves the 44px floor is spelt right; `tools/touch.mjs` opens the app on a
+ * sources and proves the 36px floor is spelt right; `tools/touch.mjs` opens the app on a
  * touch device and proves the target is big enough to hit. A control that is spelt right,
  * is big enough, and does nothing under a finger passes both of them. That is exactly the
  * shape of the report these tests were written for: the thumb teleports to a tap and does
@@ -47,7 +47,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { goalsFr, loginDemo } from './helpers';
 
 /**
- * A tablet, with the coarse pointer that turns the 44px floor on.
+ * A tablet, with the coarse pointer that turns the 36px floor on.
  *
  * `hasTouch` is what makes `(pointer: coarse)` match, and it is asked of the browser below
  * rather than assumed. The width is the tablet rather than a phone because the sidebar

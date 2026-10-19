@@ -74,7 +74,7 @@ export function DialogShell({
  * `size` is a prop rather than a padding class passed through `className`, because the
  * two would land in the same Tailwind utility layer and the winner would be whichever the
  * stylesheet emits last, not the caller's. `sm` is for a control that must read as
- * secondary next to a full-size button; both sizes take the 44px floor under a coarse
+ * secondary next to a full-size button; both sizes take the 36px floor under a coarse
  * pointer and neither changes under a fine one, so the pair still reads as primary and
  * secondary on a desktop.
  */
@@ -97,7 +97,7 @@ export function Button({
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium pointer-coarse:min-h-11',
+        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium pointer-coarse:min-h-9',
         size === 'md' && 'gap-2 px-4 py-2.5 text-sm',
         size === 'sm' && 'gap-1.5 px-3 py-2 text-xs',
         'transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
@@ -165,7 +165,7 @@ export interface TabItem<T extends string> {
 const railTab = (isActive: boolean) =>
   clsx(
     'flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
-    // `pointer-coarse:` is what turns the 44px floor on, here and at every other target
+    // `pointer-coarse:` is what turns the 36px floor on, here and at every other target
     // of the app: the floor protects a finger, and a finger is a pointing device, not a
     // width, so a breakpoint gets it wrong in both directions, a narrow laptop window is
     // handed the thumb size, and a 1366px tablet in landscape keeps the pointer sizes.
@@ -173,7 +173,7 @@ const railTab = (isActive: boolean) =>
     // `pointer: coarse` and not `any-pointer: coarse`, which is true of every touch-screen
     // laptop and would hand the floor back to the mouse. The cost is a convertible held as
     // a tablet with its mouse still attached; the trade favours the common reading.
-    'pointer-coarse:min-h-11',
+    'pointer-coarse:min-h-9',
     isActive ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-surface-2',
   );
 /**
@@ -489,7 +489,7 @@ export function TextField({
           className={clsx(
             'w-full rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink',
             // 42px, two short of the floor, on every form in the app.
-            'pointer-coarse:min-h-11',
+            'pointer-coarse:min-h-9',
             'placeholder:text-ink-faint',
             isNumber && 'no-spinner pr-9',
             isPassword && 'pr-10',
@@ -516,9 +516,9 @@ export function TextField({
             tabIndex={-1}
             aria-label={reveal ? t('password.hide') : t('password.show')}
             onClick={() => setReveal((v) => !v)}
-            // 28px, and it fits: the field it sits in is 44px under a coarse pointer,
+            // 28px, and it fits: the field it sits in is 36px under a coarse pointer,
             // and the `pr-10` that reserves its lane is wider than the eye either way.
-            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:h-11 pointer-coarse:w-11"
+            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:h-9 pointer-coarse:w-9"
           >
             {reveal ? <IconEyeOff width={16} height={16} /> : <IconEye width={16} height={16} />}
           </button>
@@ -529,16 +529,16 @@ export function TextField({
           </span>
         )}
         {isNumber && (
-          /* 14 by 20 each, stacked inside a 44px field: the pair cannot both reach the
+          /* 14 by 20 each, stacked inside a 36px field: the pair cannot both reach the
              touch floor and stay inside the box they sit in. They do not have to.
              WCAG 2.5.5 exempts a small control whose function another control on the same
              page offers at full size, and that control is the field itself, one pixel to
              the left: typing the figure and stepping it are the same act, and the field
-             carries `pointer-coarse:min-h-11` above. Written on the element rather than
+             carries `pointer-coarse:min-h-9` above. Written on the element rather than
              kept in someone's head, because `tools/touch.mjs` prints every claim of this
              attribute in its own section of the report, where it can be argued with. */
           <div
-            data-touch-exempt="equivalent: the number field beside them, 44px under a coarse pointer, takes the same figure typed"
+            data-touch-exempt="equivalent: the number field beside them, 36px under a coarse pointer, takes the same figure typed"
             className="absolute right-1.5 top-1/2 flex -translate-y-1/2 flex-col"
           >
             <button
@@ -1027,7 +1027,7 @@ export function Select<T extends string>({
    * shares a line with two others instead of owning one.
    *
    * It takes eight pixels off each side and two off the top and bottom, and nothing else
-   * changes -- the border, the type size, the list and the 44px floor are the ones every
+   * changes -- the border, the type size, the list and the 36px floor are the ones every
    * other `Select` draws, because a denser control is still a control a finger has to
    * hit. Sixteen pixels is what a month name and a year need to stay readable beside an
    * amount in a 315px column; see the history rows of `SalaryInflation`.
@@ -1116,13 +1116,13 @@ export function Select<T extends string>({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
-          // The 44px floor rides with the default trigger only. A caller passing
+          // The 36px floor rides with the default trigger only. A caller passing
           // `buttonClassName` is drawing its own control (the large net/gross
           // display), and inheriting a minimum it never asked for is how a
           // deliberate size quietly stops being one.
           buttonClassName ??
             clsx(
-              'pointer-coarse:min-h-11',
+              'pointer-coarse:min-h-9',
               // `field-border` rather than a border-colour utility. This trigger draws
               // a field box and stands beside native fields in the same form, and
               // index.css gives that class the one border colour with a contrast floor
@@ -1136,11 +1136,10 @@ export function Select<T extends string>({
                   )
                 : // 34px tall under a fine pointer, which is the height of the chip
                   // groups this trigger shares a card header with (`ViewToggle`, and
-                  // the window chips before it). It was 38px on `py-2`, four short of
-                  // nothing and six short of the 44px floor a thumb puts under it, so a
-                  // row read with a mouse was drawn at very nearly the size a thumb
-                  // asks for. The floor above is untouched: 44px is still what a coarse
-                  // pointer gets, at every width.
+                  // the window chips before it). It was 38px on `py-2`, past the 36px
+                  // floor a thumb puts under it, so a row read with a mouse was drawn at
+                  // the size a thumb asks for. The floor above is untouched: 36px is
+                  // still what a coarse pointer gets, at every width.
                   //
                   // `max-w-full` is what makes the `truncate` below mean anything: an
                   // inline-flex box takes its own content's width, so the trigger kept
@@ -1215,7 +1214,7 @@ export function Select<T extends string>({
                   // short of what a finger does. Measured at 166 by 32 in every list of
                   // the app by the overlay run of `tools/touch.mjs`, which is the only
                   // sweep that opens one.
-                  'flex w-full rounded-[var(--radius-sm)] px-3 text-left text-sm transition-colors pointer-coarse:min-h-11',
+                  'flex w-full rounded-[var(--radius-sm)] px-3 text-left text-sm transition-colors pointer-coarse:min-h-9',
                   // A defined entry is two lines and stacks them; the rest keep the one
                   // row every other list in the app draws.
                   o.hint && !hintBeside
@@ -1326,7 +1325,7 @@ export function MultiSelect<T extends string>({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         // `Select`'s inline trigger, utility for utility and for the reasons given there.
-        className="field-border pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink"
+        className="field-border pointer-coarse:min-h-9 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink"
       >
         {/* The strut that keeps this trigger the height of its neighbours. `py-1.5` and
             `text-sm` give the other controls of that header 34px off a 20px line box;
@@ -1371,7 +1370,7 @@ export function MultiSelect<T extends string>({
               autoFocus
               onClick={() => onChange([])}
               className={clsx(
-                'pointer-coarse:min-h-11 flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
+                'pointer-coarse:min-h-9 flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
                 picked.length === 0
                   ? 'bg-surface-2 font-medium text-ink'
                   : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
@@ -1390,7 +1389,7 @@ export function MultiSelect<T extends string>({
                   aria-selected={on}
                   onClick={() => toggle(o.value)}
                   className={clsx(
-                    'pointer-coarse:min-h-11 flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
+                    'pointer-coarse:min-h-9 flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
                     on
                       ? 'bg-surface-2 font-medium text-ink'
                       : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
@@ -1501,7 +1500,7 @@ export function Switch({
       className={clsx(
         'relative inline-flex h-[25px] w-[44px] shrink-0 cursor-pointer items-center rounded-full',
         // The track is 44 by 25, so it is two thirds of a target: a switch is drawn flat
-        // and cannot be grown to 44 tall without becoming another control. What a finger
+        // and cannot be grown to 36 tall without becoming another control. What a finger
         // needs is the tap, not the drawing, so an empty `::after` takes the missing
         // pixels above and below and nothing on screen moves. Only on a coarse pointer.
         'pointer-coarse:after:absolute pointer-coarse:after:-inset-x-[1px] pointer-coarse:after:-inset-y-[10px]',
@@ -1565,7 +1564,7 @@ export function Switch({
  * needs nothing to keep the row from shifting when the answer moves.
  *
  * 24px tall as drawn, which is a pointer's target and not a thumb's. The floor takes
- * the height to 44px under a coarse pointer and leaves it alone under a fine one, so
+ * the height to 36px under a coarse pointer and leaves it alone under a fine one, so
  * the row keeps the density it was drawn with wherever a pointer is the tool, at
  * every width. The box grows, the pill does not: same type step, same padding, same
  * radius. A `<button>`
@@ -1575,8 +1574,8 @@ export function Switch({
  *
  * The width takes the minimum too, and every row of chips in the app has room for
  * it: three modes in Preferences, two on Performance, two in the Sankey, five plus
- * a sixth in Budget, which comes to 244px of the 308px a 390px card offers. A chip
- * that is given no room to reach 44px shrinks as it always did, which is the honest
+ * a sixth in Budget, whose row measures 239px of the 308px a 390px card offers. A chip
+ * that is given no room to reach 36px shrinks as it always did, which is the honest
  * failure mode.
  *
  * `icon` is for the chip whose whole label is a glyph. The horizontal padding a word
@@ -1584,7 +1583,7 @@ export function Switch({
  * same padding on all four sides and comes out 28px square: the size the allocation
  * card's view pair is drawn at, which is the app's other icon-only pair. It is a
  * padding switch and nothing else, so the pill keeps its radius, its type step, its
- * colours and the same 44px floor under a thumb. Pass the glyph at 16px.
+ * colours and the same 36px floor under a thumb. Pass the glyph at 16px.
  */
 export function Chip({
   active,
@@ -1597,7 +1596,7 @@ export function Chip({
       className={clsx(
         'inline-flex items-center justify-center rounded text-xs font-medium tabular-nums transition-[color,box-shadow]',
         icon ? 'p-1.5' : 'px-3 py-1',
-        'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+        'pointer-coarse:min-h-9 pointer-coarse:min-w-9',
         // `hover` moves the ink and never the ground, for the reason the chosen state
         // has: the only fill a hover could paint is the one that does not show itself.
         // `--ink-soft` on `--surface-2` clears the label's floor by three thousandths
@@ -1629,8 +1628,8 @@ export function Chip({
  * calculator's name - so every caller passes an `aria-label` naming the kind of
  * destination, in its own words.
  *
- * `pointer-coarse:min-h-11` and `inline-flex`, not `inline`: an inline box takes the
- * height of its line and the 44px floor cannot grow it, which left one of these links
+ * `pointer-coarse:min-h-9` and `inline-flex`, not `inline`: an inline box takes the
+ * height of its line and the 36px floor cannot grow it, which left one of these links
  * 15px tall under a finger.
  */
 export function LinkPill({
@@ -1648,7 +1647,7 @@ export function LinkPill({
     <Link
       to={to}
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11',
+        'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9',
         className,
       )}
       {...props}

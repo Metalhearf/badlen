@@ -11,14 +11,15 @@ application, et quatre mesures automatiques ne font pas un audit.
 
 Ce qui est mesuré est plus étroit, et vous pouvez le rejouer : quatre outils du répertoire
 `tools/` du dépôt parcourent chacune des 54 pages d'une instance en marche et énoncent des
-faits. Une exécution de ces quatre outils, le 16 août 2026 :
+faits. Une exécution de ces quatre outils, le 16 août 2026, `pnpm touch` étant rejoué le
+19 octobre 2026 :
 
 | Commande        | Ce qu'elle parcourt sur chaque page                                                                                                                      | Ce que cette exécution a rapporté                                    |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `pnpm contrast` | chaque texte, chaque bordure de champ et chaque icône porteuse de sens, face à la couleur réellement peinte derrière elle, sur les vingt-quatre palettes | rien en dessous des seuils WCAG AA                                   |
 | `pnpm keyboard` | 2 753 arrêts atteints par de vraies pressions sur `Tab`                                                                                                  | aucun sans indicateur de focus qui change des pixels, et aucun piège |
 | `pnpm a11y`     | 3 403 contrôles et images, lus dans l'arbre que le navigateur remet aux technologies d'assistance                                                        | aucun sans nom accessible                                            |
-| `pnpm touch`    | 4 653 cibles tactiles, sur un téléphone et sur une tablette                                                                                              | aucune sous le plancher de 44 px                                     |
+| `pnpm touch`    | 7 876 cibles tactiles, sur un téléphone et sur une tablette                                                                                              | aucune sous le plancher de 36 px                                     |
 
 Les vingt-quatre palettes sont les douze thèmes de la page
 [Apparence](/fr/docs/settings-and-security/appearance/), chacun dans son dessin clair et

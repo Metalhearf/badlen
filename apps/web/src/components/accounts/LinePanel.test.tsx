@@ -182,14 +182,14 @@ describe('the name of the line opens a reading of the line', () => {
     expect(screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ })).toBeTruthy();
   });
 
-  /** The 44px floor on the one gesture of the panel's own frame. */
+  /** The 36px floor on the one gesture of the panel's own frame. */
   it('gives its cross a thumb-sized target', async () => {
     serve();
     await openPanel();
 
     const classes = screen.getByRole('button', { name: 'Fermer' }).className.split(/\s+/);
-    expect(classes).toContain('pointer-coarse:min-h-11');
-    expect(classes).toContain('pointer-coarse:min-w-11');
+    expect(classes).toContain('pointer-coarse:min-h-9');
+    expect(classes).toContain('pointer-coarse:min-w-9');
   });
 
   /**

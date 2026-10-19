@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 
 /**
  * One gesture on one row, drawn as an icon: a 16px glyph, the surface it lifts onto under
- * the pointer, and 44 square wherever a thumb is the pointer.
+ * the pointer, and 36 square wherever a thumb is the pointer.
  *
  * `label` is what a screen reader announces, and it names the row rather than only the
  * gesture: ten identical "Corriger" buttons down a list name nothing to tell them apart.
@@ -40,7 +40,7 @@ export function RowIconButton({
       title={title ?? label}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center justify-center rounded p-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-ink-soft transition-colors disabled:opacity-40 ${
+      className={`inline-flex items-center justify-center rounded p-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 text-ink-soft transition-colors disabled:opacity-40 ${
         hoverFill === 'surface' ? 'hover:bg-surface' : 'hover:bg-surface-2'
       } ${danger ? 'hover:text-negative' : 'hover:text-ink'}`}
     >

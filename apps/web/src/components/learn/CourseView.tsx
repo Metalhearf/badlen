@@ -124,7 +124,7 @@ export function CourseIndex() {
         {nextChapter ? (
           <Link
             to={`/apprendre/cours/${nextChapter.slug}`}
-            className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 pointer-coarse:min-h-11"
+            className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 pointer-coarse:min-h-9"
           >
             {pct === 0 ? t('start') : t('resume')}
             <IconArrowRight className="h-4 w-4" />
@@ -388,7 +388,7 @@ export function CourseChapterView() {
         <div className="flex items-center gap-4">
           <Link
             to="/apprendre"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-3 py-1.5 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-3 py-1.5 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
           >
             <IconChevronLeft className="h-4 w-4" />
             {t('back')}
@@ -410,7 +410,7 @@ export function CourseChapterView() {
                 to={`/apprendre/cours/${prev.slug}`}
                 aria-label={t('prev')}
                 title={prev.title}
-                className="rounded-[var(--radius-sm)] border border-line p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+                className="inline-flex items-center justify-center rounded-[var(--radius-sm)] border border-line p-2 text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
               >
                 <IconArrowLeft className="h-4 w-4" />
               </Link>
@@ -420,7 +420,7 @@ export function CourseChapterView() {
                 to={`/apprendre/cours/${next.slug}`}
                 aria-label={t('next')}
                 title={next.title}
-                className="rounded-[var(--radius-sm)] border border-line p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+                className="inline-flex items-center justify-center rounded-[var(--radius-sm)] border border-line p-2 text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
               >
                 <IconArrowRight className="h-4 w-4" />
               </Link>

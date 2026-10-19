@@ -251,12 +251,13 @@ export function InfoDot({
         {...(repeatsVisibleText
           ? { tabIndex: -1, 'aria-hidden': true }
           : { tabIndex: 0, role: 'img' as const, 'aria-label': text })}
-        /* The mark sits inside a line of text, so it cannot be grown to 44px without
-           pushing that line apart. What a finger needs is 44 square of *tap*, which an
+        /* The mark sits inside a line of text, so it cannot be grown to 36px without
+           pushing that line apart. What a finger needs is 36 square of *tap*, which an
            empty `::after` stretched past every edge gives: drawn nowhere, hit-tested
            everywhere. Only under `pointer-coarse:`, so a mouse keeps aiming at what it can
-           see. 16px and not 15, because a square whose edge lands exactly on the floor is
-           a measurement that fails on a fractional box. */
+           see. The inset is 16px, which makes the square 46 rather than the floor's 36
+           exactly: a square whose edge lands on the floor is a measurement that fails on
+           a fractional box, and the overhang costs nothing a reader can see. */
         className="relative inline-grid cursor-help place-items-center rounded-full text-ink-faint outline-none focus-visible:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:after:absolute pointer-coarse:after:-inset-[16px]"
       >
         {/* Passed as `size` rather than as width/height: `absoluteStrokeWidth` (see
@@ -284,7 +285,7 @@ export function HintText({
     <HoverCard title={title} body={text} align={align}>
       <span
         tabIndex={0}
-        /* The target is the phrase, so it is as tall as the line it is set in and a 44px
+        /* The target is the phrase, so it is as tall as the line it is set in and a 36px
            floor would space the sentence apart: the WCAG 2.5.5 inline exception. The claim
            is on the element because `tools/touch.mjs` cannot always see the sentence --
            where the phrase is the whole of its block it finds no other text. */

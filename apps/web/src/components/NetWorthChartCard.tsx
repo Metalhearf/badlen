@@ -316,12 +316,12 @@ export function NetWorthChartCard({
           value={mode}
           onChange={onModeChange}
           options={readingOptions}
-          buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink pointer-coarse:min-h-11"
+          buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink pointer-coarse:min-h-9"
         />
         {/* One wrapping row for every control of this header, the page's own included,
             rather than a row of its own per control. On a phone the window chips take
             the full width and push whatever follows onto another line, so a toggle in
-            a box of its own would cost a third 44px row before the reader reaches the
+            a box of its own would cost a third 36px row before the reader reaches the
             figure; sharing the row lets it sit beside the category filter instead. */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Left of whatever the page adds, and left of the window chips, because
@@ -511,11 +511,16 @@ export function NetWorthChartCard({
  * "on" state of the other: both are the same figure, drawn to answer a different
  * question.
  *
- * 28px square under a pointer and 44px under a thumb, which is the allocation card's
+ * 28px square under a pointer and 36px under a thumb, which is the allocation card's
  * view pair exactly, and puts this group at the 34px the window chips beside it have
  * always been. It asked for 44px at every width before, chips or not, which made it
  * the tallest thing in the header by 20px and set the height of the whole row: the
  * one control in it drawn for a thumb, on a row a mouse was reading.
+ *
+ * The frame itself goes under a coarse pointer. Its border and its `p-0.5` sit outside
+ * the chips' floor and add six pixels to it, which is what left this group six taller
+ * than the filter and the period select it shares a row with. Without them the three
+ * are the one height, and the pressed chip still says which view is on.
  */
 export function ViewToggle({
   view,
@@ -552,7 +557,7 @@ export function ViewToggle({
   const options = stackFirst ? [stack, line] : [line, stack];
   return (
     <div
-      className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+      className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
       role="group"
       aria-label={t('netWorth.view.label')}
     >

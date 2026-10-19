@@ -115,7 +115,7 @@ function OpenSubject({ subject, category }: { subject: RecoSubject; category: st
   return (
     <Link
       to={to}
-      className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline pointer-coarse:min-h-11"
+      className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline pointer-coarse:min-h-9"
     >
       {t(labelKey, { name: label })}
       <span aria-hidden>&rarr;</span>

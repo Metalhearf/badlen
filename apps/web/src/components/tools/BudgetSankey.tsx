@@ -231,7 +231,7 @@ export function BudgetSankey() {
       <div className="mt-5 flex justify-center">
         <button
           onClick={() => exportChart(chartRef.current)}
-          className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+          className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
         >
           <IconDownload width={16} height={16} /> {t('budget.export')}
         </button>
@@ -258,20 +258,20 @@ function Row({
         value={item.name}
         aria-label={t('budget.aria.itemName')}
         onChange={(e) => onChange({ ...item, name: e.target.value })}
-        className="flex-1 bg-transparent text-sm text-ink pointer-coarse:min-h-11"
+        className="flex-1 bg-transparent text-sm text-ink pointer-coarse:min-h-9"
       />
       <input
         type="number"
         value={item.amount}
         aria-label={t('budget.aria.amount', { name: item.name })}
         onChange={(e) => onChange({ ...item, amount: Math.max(0, Number(e.target.value)) })}
-        className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink pointer-coarse:min-h-11"
+        className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink pointer-coarse:min-h-9"
       />
       <span className="text-sm text-ink-faint">€</span>
       <button
         onClick={onDelete}
         aria-label={t('budget.aria.delete')}
-        className="inline-flex items-center justify-center text-ink-faint hover:text-negative pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+        className="inline-flex items-center justify-center text-ink-faint hover:text-negative pointer-coarse:min-h-9 pointer-coarse:min-w-9"
       >
         <IconTrash width={15} height={15} />
       </button>
@@ -283,7 +283,7 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand hover:underline pointer-coarse:min-h-11"
+      className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand hover:underline pointer-coarse:min-h-9"
     >
       <IconPlus width={15} height={15} /> {label}
     </button>

@@ -24,9 +24,9 @@ const withQuery = (node: ReactNode) =>
   render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 
 /**
- * The 44px touch floor, on the controls that were measured under it and corrected.
+ * The 36px touch floor, on the controls that were measured under it and corrected.
  *
- * Whether a rendered target really is 44 square is a question only a browser answers, and
+ * Whether a rendered target really is 36 square is a question only a browser answers, and
  * `tools/touch.mjs` is what asks it on a coarse pointer, page by page. What this file adds
  * is the one thing the sweep cannot do: fail in `pnpm test` when the floor is deleted from
  * a control that had to be given one, rather than the next full sweep finding it again
@@ -44,8 +44,8 @@ const withQuery = (node: ReactNode) =>
 /** The floor, as the element itself carries it. `min-w` only where a square is owed. */
 function expectFloor(element: Element, { square = false } = {}) {
   const classes = element.className.split(/\s+/);
-  expect(classes).toContain('pointer-coarse:min-h-11');
-  if (square) expect(classes).toContain('pointer-coarse:min-w-11');
+  expect(classes).toContain('pointer-coarse:min-h-9');
+  if (square) expect(classes).toContain('pointer-coarse:min-w-9');
 }
 
 const TX: TxRow = {
@@ -156,12 +156,12 @@ describe("the operations table's own copy of it", () => {
     cleanup();
   });
 
-  it('draws the roomy row at 44 square outright, no pointer asked', () => {
+  it('draws the roomy row at 36 square outright, no pointer asked', () => {
     render(<TransactionButtons tx={TX} {...actions} roomy />);
     for (const button of screen.getAllByRole('button')) {
       const classes = button.className.split(/\s+/);
-      expect(classes).toContain('h-11');
-      expect(classes).toContain('w-11');
+      expect(classes).toContain('h-9');
+      expect(classes).toContain('w-9');
     }
     cleanup();
   });

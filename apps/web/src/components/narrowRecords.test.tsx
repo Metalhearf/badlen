@@ -180,8 +180,8 @@ describe('the accounts on a screen too narrow for the table', () => {
     expect(headers.length).toBeGreaterThan(1);
     for (const header of headers) {
       const classes = header.className.split(/\s+/);
-      expect(classes).toContain('pointer-coarse:min-h-11');
-      expect(classes).toContain('pointer-coarse:min-w-11');
+      expect(classes).toContain('pointer-coarse:min-h-9');
+      expect(classes).toContain('pointer-coarse:min-w-9');
     }
   });
 

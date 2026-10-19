@@ -9,7 +9,7 @@ import { Line, LineChart, ResponsiveContainer } from 'recharts';
  * name and never its contents.
  *
  * `pointer-events-none` is the answer to the touch-target question: the trend is under the
- * 44px floor and is the height of the row it is drawn in, so growing it grows every row.
+ * 36px floor and is the height of the row it is drawn in, so growing it grows every row.
  * It opens nothing, navigates nowhere and changes no text, no `Tooltip`, no `onClick`,
  * so a region that accepts no pointer action is not a target, and the press falls through
  * to the record card the reader was aiming at. `pointer-events` says nothing about focus,

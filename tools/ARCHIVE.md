@@ -202,8 +202,8 @@ there so an empty finding can be told from a card nobody looked inside.
 `clientWidth`, with how many pixels do not fit. Reported per width, since a defect at
 768 px is usually not one at 390 px.
 
-**`TOUCH TARGETS UNDER 44 PX`** and **`TEXT UNDER 12 PX`** are measured at the narrowest
-width of the run: height under 44 px is enough to bother a thumb, and a computed font size
+**`TOUCH TARGETS UNDER 36 PX`** and **`TEXT UNDER 12 PX`** are measured at the narrowest
+width of the run: height under 36 px is enough to bother a thumb, and a computed font size
 under 12 px is not readable on a phone.
 
 **`WHAT THE PAGES COMPLAINED ABOUT`** is four things collected together: exceptions the page

@@ -56,7 +56,7 @@ export const chartBox = {
       for (const utility of utilities(classList)) {
         const { variants, base } = split(utility);
         if (FLEX.has(base)) flex = base;
-        // A floor behind a variant is the 44px touch target, which answers for itself,
+        // A floor behind a variant is the 36px touch target, which answers for itself,
         // and `min-h-0` is the opposite of a floor: it lets a flex child shrink.
         else if (!variants && FLOOR.exec(base)?.[1] !== undefined && base !== 'min-h-0')
           floor = base;

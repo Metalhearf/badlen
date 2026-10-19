@@ -134,7 +134,7 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
           aria-label={t('projections.fire.openTool', {
             title: crossRefLabel(MONTE_CARLO, i18n.language),
           })}
-          className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+          className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
         >
           {crossRefLabel(MONTE_CARLO, i18n.language)}
           <IconArrowRight width={12} height={12} className="text-ink-faint" />

@@ -341,7 +341,7 @@ export function SalaryInflation() {
                               amount: stored(Number(e.target.value)),
                             })
                           }
-                          className="no-spinner tnum w-full min-w-0 bg-transparent text-sm text-ink pointer-coarse:min-h-11"
+                          className="no-spinner tnum w-full min-w-0 bg-transparent text-sm text-ink pointer-coarse:min-h-9"
                         />
                         <span className="shrink-0 text-sm text-ink-soft">€</span>
                       </label>
@@ -352,7 +352,7 @@ export function SalaryInflation() {
                         })}
                         disabled={sorted.length <= 1}
                         onClick={() => setHistory(sorted.filter((_, j) => j !== i))}
-                        className="flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-1.5 text-ink-faint hover:text-ink disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                        className="flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-1.5 text-ink-faint hover:text-ink disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
                       >
                         <IconClose width={15} height={15} />
                       </button>
@@ -367,7 +367,7 @@ export function SalaryInflation() {
               onClick={() =>
                 setHistory([...sorted, { month: maxMonth, amount: current?.amount ?? 2000 }])
               }
-              className="mt-3 inline-flex items-center gap-1.5 text-sm text-brand hover:underline pointer-coarse:min-h-11"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm text-brand hover:underline pointer-coarse:min-h-9"
             >
               <IconPlus width={14} height={14} />
               {t('salaryInflation.history.add')}
@@ -379,7 +379,7 @@ export function SalaryInflation() {
             <button
               type="button"
               onClick={() => setHistory(DEFAULT_HISTORY)}
-              className="mt-2 text-xs text-ink-soft underline hover:text-ink pointer-coarse:min-h-11"
+              className="mt-2 text-xs text-ink-soft underline hover:text-ink pointer-coarse:min-h-9"
             >
               {t('salaryInflation.history.clear')}
             </button>

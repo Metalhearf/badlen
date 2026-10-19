@@ -125,7 +125,7 @@ export function MovementsFrame({
                 { ...NO_FILTERS, accountId: onlyAccount },
                 new URLSearchParams(),
               )}`}
-              className="inline-flex w-fit items-center gap-1.5 text-sm text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11"
+              className="inline-flex w-fit items-center gap-1.5 text-sm text-brand underline-offset-2 hover:underline pointer-coarse:min-h-9"
             >
               <IconList aria-hidden width={16} height={16} className="shrink-0" />
               {t('accounts.movements.allOperations')}

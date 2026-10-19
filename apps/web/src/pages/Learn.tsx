@@ -189,7 +189,7 @@ function ConceptsView() {
             }}
             aria-label={t('concepts.search.label')}
             placeholder={t('concepts.search.placeholder')}
-            className="no-native-clear w-full rounded-[var(--radius-sm)] border bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-11"
+            className="no-native-clear w-full rounded-[var(--radius-sm)] border bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-9"
           />
           {query && (
             <button
@@ -285,7 +285,7 @@ function ConceptCard({
           onClick={() => onToggle(!open)}
           aria-expanded={open}
           aria-controls={region}
-          className="flex w-full items-center gap-2 py-1 text-left text-sm text-ink-soft transition-colors hover:text-ink pointer-coarse:min-h-11"
+          className="flex w-full items-center gap-2 py-1 text-left text-sm text-ink-soft transition-colors hover:text-ink pointer-coarse:min-h-9"
         >
           <IconChevronLeft
             width={14}

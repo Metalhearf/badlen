@@ -113,7 +113,7 @@ export function GoalRow({
           icon={goal.icon}
           size={18}
           tone={trajectory ? TRAJECTORY_TOKEN[trajectory] : STANDING_TOKEN[standing]}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2"
         />
 
         <div className="min-w-0 flex-1">

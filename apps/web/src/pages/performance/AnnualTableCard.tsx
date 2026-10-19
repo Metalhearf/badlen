@@ -280,11 +280,11 @@ function AnnualRecordLine({
        square of tap, and two of these lines sitting 22px apart put the second mark's
        square over the first one's right-hand half, where it takes the tap for it. The
        mark measures 28px wide there, on the phone, once per year of the record. Two marks
-       cannot both have 44px of tap in 44px of column; the space has to exist first.
+       cannot both have 46px of tap in 36px of column; the space has to exist first.
        Under `pointer-coarse:` only, so a mouse reads the same four lines,
        and `items-center` with it so the line sits in the middle of the room it gained
        rather than at the top of it. */
-    <div className="flex items-baseline justify-between gap-3 pointer-coarse:min-h-11 pointer-coarse:items-center">
+    <div className="flex items-baseline justify-between gap-3 pointer-coarse:min-h-9 pointer-coarse:items-center">
       <span className="inline-flex min-w-0 items-center gap-1 text-ink-faint">
         <span className="break-words">{label}</span>
         <InfoDot text={info} title={label} />

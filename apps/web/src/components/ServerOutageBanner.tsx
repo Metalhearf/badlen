@@ -95,7 +95,7 @@ export function ServerOutageBanner() {
         // the one the reader has since navigated away from, and leaving it errored is
         // what keeps this banner up over an app that is answering again.
         onClick={() => void client.refetchQueries({ type: 'all' })}
-        className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-1.5 text-sm text-ink hover:bg-surface pointer-coarse:min-h-11"
+        className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-1.5 text-sm text-ink hover:bg-surface pointer-coarse:min-h-9"
       >
         {t('outage.retry')}
       </button>

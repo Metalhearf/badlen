@@ -118,7 +118,7 @@ export function ForwardCurveCard({
               max={1000}
               step={0.5}
               onChange={(e) => onRateChange(Number(e.target.value))}
-              className="no-spinner w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
+              className="no-spinner w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
             />
             <span>{t('projections.perYear')}</span>
           </label>

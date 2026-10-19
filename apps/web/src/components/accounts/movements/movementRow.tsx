@@ -256,10 +256,10 @@ export function QualifyButtons({
               onClick={() => actions.onQualify(row, on ? null : kind)}
               className={clsx(
                 // The small outline button of `ui.tsx`, spelled out here because this one
-                // also has a pressed state. The 44px floor is asked of the pointer and not
+                // also has a pressed state. The 36px floor is asked of the pointer and not
                 // of the window: see `railTab` in ui.tsx for why, and `touchFloor.test.tsx`
                 // for what holds it there.
-                'inline-flex items-center justify-center rounded-[var(--radius-sm)] border px-3 py-2 pointer-coarse:min-h-11 text-xs font-medium whitespace-nowrap transition-colors disabled:opacity-40',
+                'inline-flex items-center justify-center rounded-[var(--radius-sm)] border px-3 py-2 pointer-coarse:min-h-9 text-xs font-medium whitespace-nowrap transition-colors disabled:opacity-40',
                 on
                   ? 'bg-brand-soft text-brand'
                   : // The fill it lifts onto has to differ from the row's own, which is

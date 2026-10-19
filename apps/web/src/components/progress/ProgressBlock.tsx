@@ -43,7 +43,7 @@ export function ProgressBlock({
       aria-label={collapsed ? t('title') : undefined}
       className={clsx(
         // Folded, ring and padding come to 42px square, two short of the floor.
-        'flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-line transition-colors hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+        'flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-line transition-colors hover:bg-surface-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9',
         // `w-full` folded because the chip is no longer a block-level child of the
         // sidebar's column: it sits inside `RailTip`'s wrapper, whose items are as
         // wide as their contents, and the chip was as wide as the rail.

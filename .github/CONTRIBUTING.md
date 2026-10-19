@@ -85,7 +85,7 @@ of them is part of `pnpm test`, and each has a script at the root:
 - `pnpm a11y` reports the tab stops that announce nothing and the controls with no accessible name,
   read off the browser's own accessibility tree rather than computed by hand;
 - `pnpm touch` measures the region a finger can land on for every tappable thing, on a phone and on
-  a tablet, against the 44 px floor;
+  a tablet, against the 36 px floor;
 - `pnpm keyboard` walks each route with real `Tab` presses and reports the stops with no visible
   focus, the ones drawn where nobody can see them, and the walks that cannot get out;
 - `pnpm privacy` walks every page with the amounts switch armed and reports what is still drawn

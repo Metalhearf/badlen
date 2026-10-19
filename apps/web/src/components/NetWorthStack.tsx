@@ -449,7 +449,7 @@ function StackLegend({
                 // padding the background needs given back as negative margin, so a card
                 // nobody is pointing at looks exactly as it did; four pixels each side
                 // against a 16px column gap, so two columns never bleed into one another.
-                className={`-mx-1 flex min-w-0 flex-1 items-center gap-2 rounded px-1 text-left transition-colors pointer-coarse:min-h-11 ${
+                className={`-mx-1 flex min-w-0 flex-1 items-center gap-2 rounded px-1 text-left transition-colors pointer-coarse:min-h-9 ${
                   active === band.key ? 'bg-surface-2' : ''
                 }`}
                 style={{ opacity: dim(band.key) }}
@@ -468,7 +468,7 @@ function StackLegend({
                 />
                 {/* `flex-auto` on the name and nothing after it allowed to shrink, so the
                     fold happens exactly when the column cannot hold both and never sooner.
-                    It is free: two lines are 40px inside the 44px the thumb is owed. */}
+                    It costs four pixels: two lines are 40px against the 36px owed a thumb. */}
                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
                   <span
                     className={`min-w-0 flex-auto truncate ${on ? 'text-ink-soft' : 'text-ink-faint'}`}

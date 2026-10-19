@@ -60,7 +60,7 @@ export function TabbedDetail({
     <div className="flex flex-col gap-6">
       {/* The way back, above the heading and reachable from the keyboard: a reader who
           opened this from the list must not need the browser's own button to leave it. The
-          padding is what makes it 44px tall for a thumb, and the negative margins put the
+          padding is what makes it 36px tall for a thumb, and the negative margins put the
           text back where it would sit without it. */}
       {back && (
         <Link

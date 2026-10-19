@@ -137,7 +137,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('accounts.perf.title')}</h2>
         {/* One wrapping row for both controls rather than a row each, which would cost a
-            second 44px row before the reader reaches the figure. Left of the chips,
+            second 36px row before the reader reaches the figure. Left of the chips,
             because this is the only control that changes what the drawing *is*. */}
         <div className="flex flex-wrap items-center gap-2">
           {bands !== null && (

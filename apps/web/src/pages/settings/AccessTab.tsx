@@ -207,7 +207,7 @@ function ApiKeysCard() {
   const scopeBox = (s: ApiKeyScope) => (
     <label
       key={s}
-      className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-line px-3 py-2 hover:bg-surface-2 pointer-coarse:min-h-11"
+      className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-line px-3 py-2 hover:bg-surface-2 pointer-coarse:min-h-9"
     >
       <input
         type="checkbox"

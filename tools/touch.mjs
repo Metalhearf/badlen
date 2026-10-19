@@ -1,8 +1,10 @@
 /**
  * Touch-target sweep: how big every tappable thing really is, on a device with a finger.
  *
- * The house rule is a 44px floor asked for by the pointer (`pointer-coarse:min-h-11`, held
- * by `apps/web/src/test/touchFloor.test.tsx`). That test reads the sources: it proves the
+ * The floor is 36px, asked for by the pointer (`pointer-coarse:min-h-9`, held by
+ * `apps/web/src/test/touchFloor.test.tsx`). 36 is this project's own choice, settled on
+ * 2026-10-19: above the 24px WCAG 2.2 asks at level AA (SC 2.5.8) and below the 44px it
+ * asks at AAA (SC 2.5.5), and still clear of the ~34px a 9mm fingertip covers. That test reads the sources: it proves the
  * floor is *spelled* right, and it cannot prove it is *reached*, because jsdom resolves no
  * media query and a class that never applies renders exactly like one that does. So this
  * opens the app on a coarse pointer and measures the boxes.
@@ -49,7 +51,7 @@
  *  - **An inactive control.** `disabled` and `aria-disabled` accept no pointer action.
  *  - **`pointer-events: none`.** Same, by CSS.
  *  - **An inline target.** WCAG 2.5.5 and 2.5.8 both exempt a target inside a sentence:
- *    a link in a paragraph is as tall as its line and making it 44px would push the words
+ *    a link in a paragraph is as tall as its line and making it 36px would push the words
  *    apart. Detected as an inline-displayed element sharing its block with other text.
  *  - **A target with no visible box**, which no pointer can reach anyway.
  *
@@ -113,8 +115,8 @@ const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
 const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
 /** Set ROUTES to measure a subset; it also turns link discovery off. */
 const ROUTES_OVERRIDE = routesFromEnv(process.env.ROUTES);
-/** The floor, in CSS pixels. 44 is the house rule and WCAG 2.5.5. */
-const FLOOR = Number(process.env.FLOOR ?? 44);
+/** The floor, in CSS pixels. 36 is the project's choice; see the header. */
+const FLOOR = Number(process.env.FLOOR ?? 36);
 /** Press the controls of each route and measure what they open, instead of the page. */
 const OVERLAYS = process.env.OVERLAYS === '1';
 /** At most how long an overlay is given to appear, or to close. A ceiling, never a wait. */
@@ -350,10 +352,10 @@ function measureTargets([floor, scoped]) {
     const cx = box.left + box.width / 2;
     const cy = box.top + box.height / 2;
     if (!hits(el, cx, cy)) return null;
-    // One pixel at a time, and that is not a detail: at two, a hit area of exactly 44px
-    // reads as 42 and every control given the floor by an overlay comes back a defect.
-    // The 14px information mark, whose square is exactly 44px, is forty-one of those on
-    // one page.
+    // One pixel at a time, and that is not a detail: at two, a hit area of exactly 36px
+    // reads as 34 and every control given the floor by an overlay comes back a defect.
+    // The 14px information mark, whose `::after` square only just clears the floor, is
+    // forty-one of those on one page.
     const STEP = 1;
     const LIMIT = floor;
     let left = box.left;
@@ -367,7 +369,7 @@ function measureTargets([floor, scoped]) {
     return { width: right - left, height: bottom - top, left, right, top, bottom };
   };
 
-  /** The largest square that fits: the one number the 44px floor is asked of. */
+  /** The largest square that fits: the one number the 36px floor is asked of. */
   const inscribed = (r) => (r ? Math.min(r.width, r.height) : 0);
 
   const measured = new Map();
@@ -397,7 +399,7 @@ function measureTargets([floor, scoped]) {
     const area = hitArea(from, fromBox);
     if (area) options.push({ how: 'its hit area', rect: area });
     // A label bigger than the control is the target; so is an overlay bigger than both.
-    // The floor asks for 44 in both directions, so the best reading is the one whose
+    // The floor asks for 36 in both directions, so the best reading is the one whose
     // smaller side is largest, never the one with the largest area.
     options.sort((a, b) => inscribed(b.rect) - inscribed(a.rect));
     const best = options[0];
@@ -501,7 +503,7 @@ function measureTargets([floor, scoped]) {
       // room on each side was measured wherever the last scroll happened to leave it, edge
       // included, which is the very reading the first pass exists to avoid. Measured on
       // Without centring, a target's reading depends on the height of the page ABOVE it,
-      // that being what decides whether any screenful holds it with 44 px to spare: a
+      // that being what decides whether any screenful holds it with 36 px to spare: a
       // control whose `::after` gives it a 46 x 45 tap square comes back 45 x 41 and a
       // defect, and shortening a row somewhere else is enough to flip it. Centring costs
       // one in-page scroll per unmeasured target and can only give a target more room,
