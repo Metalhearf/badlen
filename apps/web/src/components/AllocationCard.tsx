@@ -480,8 +480,17 @@ interface CellProps {
   payload?: Segment;
 }
 
-// Recharts passes node fields at the top level; `dim` comes from our closure element.
-function TreeCell(props: CellProps) {
+/**
+ * One block of a treemap, wherever the app draws one.
+ *
+ * Shared rather than copied because what is hard here is the label: the hue under it is
+ * whichever `--c-*` the reader's own holdings land on, and no ink clears 4.5:1 against
+ * all of them. The halo below is the answer, and `treemapLabel.test.ts` measures it; a
+ * second drawing of a block would be a second answer nobody measured.
+ *
+ * Recharts passes node fields at the top level; `dim` comes from our closure element.
+ */
+export function TreeCell(props: CellProps) {
   const { x = 0, y = 0, width = 0, height = 0, dim } = props;
   const seg = props as unknown as Segment & { segKey?: string };
   const clip = useId();
@@ -509,7 +518,11 @@ function TreeCell(props: CellProps) {
       <clipPath id={clip}>
         <rect x={box.x} y={box.y} width={box.width} height={box.height} rx={4} />
       </clipPath>
-      <rect {...box} rx={4} fill={seg.color} fillOpacity={opacity} />
+      {/* `'none'` and not the missing fill: recharts draws the root of the tree through
+          this same element and that node carries no colour, so an absent `fill` left a
+          black rectangle the whole size of the chart under every block. Opaque blocks hid
+          it; a block painted in a tint of its hue composited over it and came out dark. */}
+      <rect {...box} rx={4} fill={seg.color ?? 'none'} fillOpacity={opacity} />
       {label && (
         // Left under the 12px floor, with the chart axes and for the same reason: these
         // lines are drawn inside a treemap cell, and `cellLabel` above only lets them

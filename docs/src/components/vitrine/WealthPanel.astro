@@ -43,11 +43,18 @@ const ICON: Record<string, string> = {
 };
 
 const columns = wealth.columns[lang];
-/* The band, as the application draws it: the three pockets on one scale, in the order of
-   the statement under it, each segment writing its own name and share inside itself once
-   it is wide enough to hold the line whole, and the legend naming them in every case. */
+/* The band, as the application draws it: the three pockets on one scale, heaviest first,
+   each segment writing its own name and share inside itself once it is wide enough to
+   hold the line whole.
+
+   One thing here cannot follow. The application names in its legend only the segments
+   that could not name themselves, which it decides by measuring the band; this panel
+   carries no script, so it names all three. The screen also offers two other drawings of
+   the same families now, behind a group of chips; what a visitor is shown is the one it
+   opens on. */
 const share = (pocket: (typeof wealth.pockets)[number]) =>
   pocket.families.reduce((sum, family) => sum + family.share, 0);
+const band = [...wealth.pockets].sort((x, y) => share(y) - share(x));
 ---
 
 <div class:list={['wp', SKIN_SCOPE]}>
@@ -56,7 +63,7 @@ const share = (pocket: (typeof wealth.pockets)[number]) =>
     <p class="wp__leadfig">{wealth.net.amount[lang]}</p>
     <span class="wp__band" aria-hidden="true">
       {
-        wealth.pockets.map((p) => (
+        band.map((p) => (
           <span class="wp__seg" style={`flex-grow:${share(p)};background:${p.ground}`}>
             <span>{p.label[lang]} · {p.pct[lang]}</span>
           </span>
@@ -65,7 +72,7 @@ const share = (pocket: (typeof wealth.pockets)[number]) =>
     </span>
     <p class="wp__legend">
       {
-        wealth.pockets.map((p) => (
+        band.map((p) => (
           <span>
             <span class="wp__swatch" style={`background:${p.ground}`} />
             {p.label[lang]} · {p.pct[lang]}
@@ -171,7 +178,7 @@ const share = (pocket: (typeof wealth.pockets)[number]) =>
     display: flex;
     gap: 4px;
     width: 100%;
-    height: 30px;
+    height: 44px;
     margin-top: 0.75rem;
   }
 

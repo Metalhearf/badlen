@@ -353,6 +353,9 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // The store is one Map for the whole file, so a test that picks a drawing would open
+  // every test after it on that drawing instead of on the band.
+  localStorage.removeItem('badlen:pref:wealthShape');
 });
 
 /**
@@ -649,33 +652,101 @@ describe('the wealth screen', () => {
    * it cut itself into twenty segments with a floor at one lit, so everything under 2,5 %
    * came out the same length. These two are a third and two thirds, drawn as a third and
    * two thirds, and each writes what it is inside itself.
+   *
+   * The band is the card's own direct child, which is what tells it from the chips above
+   * it: their glyphs are hidden from the reading order too, several levels further down.
    */
   it('draws the band on one scale, each segment carrying its own name and share', async () => {
     renderAt('/patrimoine');
     await settle();
 
     const lead = screen.getByText('Patrimoine net').parentElement!;
-    const segments = [...lead.querySelector('[aria-hidden]')!.children] as HTMLElement[];
-    // Available first: the band reads left to right in the order of the statement.
+    const segments = [...lead.querySelector(':scope > [aria-hidden]')!.children] as HTMLElement[];
+    // Heaviest first, which the maintainer asked for: the band is read as a ranking, and the
+    // statement under it is what keeps the fixed order.
     expect(segments.map((s) => Number.parseFloat(s.style.flexGrow).toFixed(2))).toEqual([
-      '0.33',
       '0.67',
+      '0.33',
     ]);
-    expect(segments.map((s) => s.textContent)).toEqual(['Disponible · 33 %', 'Investi · 67 %']);
+    expect(segments.map((s) => s.textContent)).toEqual(['Investi · 67 %', 'Disponible · 33 %']);
   });
 
   /**
-   * And the legend under it, which is what the band says when a segment is too narrow to
-   * say it itself: it names every pocket whatever the widths turn out to be, and it is the
-   * one of the two that is in the reading order.
+   * And the legend under it, which carries exactly what the band could not say.
+   *
+   * At 640px both segments hold their own line and the legend is not drawn at all; at
+   * 360px a third of the band is 119px, under the 128 a line needs, and that one pocket
+   * and no other drops into the legend. A legend repeating what is already written inside
+   * the drawing is the noise it was cut down to remove.
    */
-  it('names every pocket under the band, in every case', async () => {
+  it('names under the band the pockets too narrow to name themselves, and only those', async () => {
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        width: 360,
+        height: 288,
+        top: 0,
+        left: 0,
+        right: 360,
+        bottom: 288,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
     renderAt('/patrimoine');
     await settle();
 
     const lead = screen.getByText('Patrimoine net').parentElement!;
-    const legend = lead.querySelector('[aria-hidden] + p')!;
-    expect(legend.textContent).toBe('Disponible · 33 %Investi · 67 %');
+    const band = lead.querySelector(':scope > [aria-hidden]')!;
+    expect([...band.children].map((s) => s.textContent)).toEqual(['Investi · 67 %', '']);
+    expect(band.nextElementSibling!.textContent).toBe('Disponible · 33 %');
+  });
+
+  /** The same band at a width where nothing is missing: no legend under it at all. */
+  it('draws no legend when every segment holds its own name', async () => {
+    renderAt('/patrimoine');
+    await settle();
+
+    const lead = screen.getByText('Patrimoine net').parentElement!;
+    const band = lead.querySelector(':scope > [aria-hidden]')!;
+    expect(band.nextElementSibling!.className).toContain('measure-line');
+  });
+
+  /**
+   * Three drawings of the same assets, and one chip each. The band leads because it is
+   * the pocket view, where no share is minuscule; the wall is the one that keeps a family
+   * worth a quarter of a percent visible, and the reader asks for it.
+   */
+  it('swaps the drawing for the one the chips name, and remembers the pick', async () => {
+    renderAt('/patrimoine');
+    await settle();
+
+    const drawing = () =>
+      screen.getByText('Patrimoine net').parentElement!.querySelector(':scope > [aria-hidden]')!;
+    // Two pockets held, so two segments.
+    expect(drawing().children).toHaveLength(2);
+
+    await click(screen.getByRole('button', { name: /Le mur/ }));
+
+    // One square per percent of the whole, whatever the families weigh.
+    expect(drawing().children).toHaveLength(100);
+    expect(localStorage.getItem('badlen:pref:wealthShape')).toBe('"wall"');
+  });
+
+  /**
+   * And a pick naming a drawing this build no longer offers costs the reader the default
+   * and never an empty card: that is what makes withdrawing one of the three an entry
+   * removed from a list rather than a migration.
+   */
+  it('falls back on the band when the stored drawing is gone', async () => {
+    localStorage.setItem('badlen:pref:wealthShape', '"camembert"');
+    renderAt('/patrimoine');
+    await settle();
+
+    const lead = screen.getByText('Patrimoine net').parentElement!;
+    const band = lead.querySelector(':scope > [aria-hidden]')!;
+    expect([...band.children].map((s) => s.textContent)).toEqual([
+      'Investi · 67 %',
+      'Disponible · 33 %',
+    ]);
   });
 
   it('opens the category on a click and lists its accounts with their amounts', async () => {

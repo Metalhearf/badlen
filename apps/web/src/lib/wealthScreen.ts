@@ -8,7 +8,18 @@ import {
   sumAmounts,
 } from '@badlen/shared';
 import { holdsLines, type AccountRow } from './accounts';
-import { categoryLabel } from './assetClasses';
+import { categoryLabel, CATEGORY_COLOR } from './assetClasses';
+import { formatPercent } from './format';
+
+/**
+ * A share of the assets, in whole percent, except when whole percent would call it
+ * nothing: "0 % des actifs" against a family the reader can see named tells them it
+ * weighs nothing while showing them that it does.
+ */
+export function sharePercent(ratio: number): string {
+  const pct = ratio * 100;
+  return formatPercent(pct, pct < 1 ? 1 : 0);
+}
 
 /**
  * Every category, labelled, in the order every surface shows them. What a reader is
@@ -432,6 +443,22 @@ const BAND_TINT = 0.77;
  */
 export function pocketGround(pocket: WealthPocket): string {
   return `color-mix(in srgb, ${POCKET_HUE[pocket]} calc(var(--tint-max) * ${BAND_TINT}), transparent)`;
+}
+
+/**
+ * The colour a family wears wherever this screen paints one: its mark in the statement,
+ * its tile in the mosaic, its run of squares in the wall.
+ *
+ * The chart hue taken down to the weight this screen draws colour at, and one expression
+ * for the three, so a family cannot be one shade in the drawing and another in the row
+ * under it. A mix with `transparent` and not with a surface token, so the same expression
+ * works on the card and on its hover.
+ *
+ * The fallback is the one a category the API grew and the web app has not been told about
+ * yet takes everywhere else on this screen.
+ */
+export function familyGround(categoryKey: string): string {
+  return `color-mix(in oklab, ${CATEGORY_COLOR[categoryKey] ?? 'var(--c-other)'} 62%, transparent)`;
 }
 
 /** One pocket, with the categories filed in it. */

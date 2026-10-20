@@ -15,7 +15,7 @@ import {
 } from '../OutageMark';
 import { SeriesGapNote } from '../PriceFreshness';
 import { SeriesAssumptionNote } from '../SeriesAssumptionNote';
-import { ViewToggle } from '../NetWorthChartCard';
+import { curveViews, ViewToggle } from '../NetWorthChartCard';
 import { NetWorthStack, type StackBand, type StackPoint } from '../NetWorthStack';
 import type { StackAccount } from '../NetWorthOverviewCard';
 import { PALETTE } from '../../lib/assetClasses';
@@ -140,8 +140,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
             <ViewToggle
               view={view}
               onChange={setView}
-              lineLabel={t('accounts.perf.view.line')}
-              stackLabel={t('accounts.perf.view.stack')}
+              options={curveViews(t('accounts.perf.view.line'), t('accounts.perf.view.stack'))}
             />
           )}
           <WindowSelect

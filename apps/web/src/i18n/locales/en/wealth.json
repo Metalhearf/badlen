@@ -88,6 +88,12 @@
       "immobilise": "Tied up",
       "immobiliseHint": "not sold in a single move"
     },
+    "shape": {
+      "label": "Representation",
+      "band": "The band · by pocket",
+      "mosaic": "The mosaic · by family",
+      "wall": "The wall · by family, trail included"
+    },
     "ledger": {
       "total": "Total assets",
       "colFamily": "Family",

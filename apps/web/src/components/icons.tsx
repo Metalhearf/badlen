@@ -68,6 +68,8 @@ import {
   Shapes,
   Lock,
   ReceiptEuro,
+  Columns3,
+  Grid3x3,
   type LucideProps,
 } from 'lucide-react';
 
@@ -142,6 +144,19 @@ export const IconArrowUpRight = make(ArrowUpRight);
  * zigzag of `IconLineChart` beside it: one is a line, the other a surface.
  */
 export const IconChartArea = make(ChartArea);
+
+/**
+ * The wealth drawn as one band cut into its pockets: a rectangle with two dividers, which
+ * is the drawing itself at glyph size.
+ */
+export const IconBand = make(Columns3);
+
+/**
+ * The wealth drawn as a hundred squares, against `IconGrid`'s four: the pair has to say
+ * which of the two tilings is which at 16px, and the count is the only difference between
+ * them that survives that size.
+ */
+export const IconFineGrid = make(Grid3x3);
 
 /**
  * The Monte Carlo simulator. Dice rather than another chart glyph: every neighbour in

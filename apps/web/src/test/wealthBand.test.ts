@@ -48,8 +48,8 @@ describe("the wealth screen's pocket band", () => {
     expect(new Set(HUES).size).toBe(3);
     expect(SHARE).toBeGreaterThan(0);
     // Without this the arithmetic below measures a ground nothing is painted with.
-    expect(readSource('components/accounts/WealthOverview.tsx')).toContain(
-      'backgroundColor: pocketGround(p.key)',
+    expect(readSource('components/accounts/shapes/PocketBand.tsx')).toContain(
+      'backgroundColor: pocketGround(pocket.key)',
     );
   });
 

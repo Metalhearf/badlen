@@ -4,128 +4,36 @@ import { clsx } from 'clsx';
 import { compareAmounts, progressRatio } from '@badlen/shared';
 import { formatEur, formatPercent } from '../../lib/format';
 import { Money, MoneyText } from '../../lib/privacy';
-import { CATEGORY_COLOR } from '../../lib/assetClasses';
 import { CATEGORY_ICON, IconPlus } from '../icons';
 import { Button, Card } from '../ui';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
+import { WealthShapes } from './shapes/WealthShapes';
 import {
   categoryTabPath,
   categoryTabs,
+  familyGround,
   netWorthOf,
-  pocketGround,
+  sharePercent,
   splitIntoPockets,
   type AccountCategoryGroup,
   type CategorySplit,
   type PocketGroup,
-  type WealthPocket,
 } from '../../lib/wealthScreen';
-
-/**
- * A share of the assets, in whole percent, except when whole percent would call it
- * nothing: "0 % des actifs" against a family the reader can see named tells them it
- * weighs nothing while showing them that it does.
- */
-function sharePercent(ratio: number): string {
-  const pct = ratio * 100;
-  return formatPercent(pct, pct < 1 ? 1 : 0);
-}
-
-/**
- * A category's hue, taken down to the weight this screen draws colour at.
- *
- * Every band and every mark here is a tint of the chart hue rather than the hue itself:
- * what the page is for is the figures, and a full-strength colour behind every one of
- * them is the noise this redraw set out to remove. A mix with `transparent` and not with
- * a surface token, so the same expression works on the card and on its hover.
- */
-function tint(colour: string): string {
-  return `color-mix(in oklab, ${colour} 62%, transparent)`;
-}
-
-/** A category's hue, with the fallback a category the API grew and the web app has not
-    been told about yet falls back to everywhere else on this screen. */
-function colourOf(key: string): string {
-  return CATEGORY_COLOR[key] ?? 'var(--c-other)';
-}
-
-/**
- * The shape of the whole, as a band of the three pockets carrying what they say.
- *
- * A band of colour alone is decoration, and was rejected as such; a band that writes its
- * own figures inside itself is the chart this screen leads with. Which is why the height
- * is the one that holds a line of text and not a hairline: the reader has the share of
- * what they can spend, what they have placed and what is tied up before reading a row.
- *
- * Three segments and not eight families: eight lengths side by side compare to nothing,
- * and the statement under this is where a family is read.
- *
- * A segment names itself only once it is wide enough to hold the whole line — never a cut
- * word, never a smaller type. Below that it keeps its length and its colour, and the
- * legend under the band, which is there in every case, is what names it.
- *
- * The threshold is the text and not a share of the total, because a tenth of the assets is
- * wide on a desk and narrow in a hand: measured in the browser, the longest of the six
- * lines the two languages spell is « Immobilisé · 73 % » at 100,7 px, and 128 px is that
- * plus the segment's own padding and the digit a hundred percent would add.
- *
- * Out of the reading order: the legend under it carries the same words, and the shares
- * are in the statement besides.
- */
-function PocketBand({ parts }: { parts: { key: WealthPocket; share: number }[] }) {
-  const { t } = useTranslation('wealth');
-  const line = (p: { key: WealthPocket; share: number }) =>
-    `${t(`accounts.pocket.${p.key}`)} · ${sharePercent(p.share)}`;
-
-  return (
-    <>
-      <span aria-hidden className="mt-3 flex h-[30px] gap-1">
-        {parts.map((p) => (
-          <span
-            key={p.key}
-            className="@container flex items-center overflow-hidden rounded-[3px] px-[9px]"
-            // `overflow-hidden` is what lets a segment shrink under its own label rather
-            // than push the band wider than the card.
-            style={{ flexGrow: p.share, flexBasis: 0, backgroundColor: pocketGround(p.key) }}
-          >
-            <span className="invisible text-xs font-medium whitespace-nowrap @[8rem]:visible">
-              {line(p)}
-            </span>
-          </span>
-        ))}
-      </span>
-      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-soft">
-        {parts.map((p) => (
-          <span key={p.key} className="flex items-center gap-1.5 whitespace-nowrap">
-            <span
-              aria-hidden
-              className="size-2 shrink-0 rounded-[2px]"
-              style={{ backgroundColor: pocketGround(p.key) }}
-            />
-            {line(p)}
-          </span>
-        ))}
-      </p>
-    </>
-  );
-}
 
 /**
  * What the screen answers first: what the reader is worth, and the sum it comes from.
  *
  * Masked amounts leave it standing, because the mask is on the figures and not on the
- * shares: the band and the percentages are what the rest of the app keeps visible in
- * that mode (`usePrivacyFormat`), and a proportion tells nobody what a total is.
+ * shares: the drawing and the percentages are what the rest of the app keeps visible in
+ * that mode (`usePrivacyFormat`), and a proportion tells nobody what a total is. Every
+ * amount a drawing writes goes through `Money` like any other, so the shape of the wealth
+ * survives the switch and the size of it does not.
  */
 function NetWorthCard({ split }: { split: CategorySplit }) {
   const { t } = useTranslation('wealth');
   const worth = netWorthOf(split);
   const owes = compareAmounts(worth.liabilities, '0') > 0;
-  // The statement's order, so the band reads left to right as the list under it reads
-  // top to bottom.
-  const parts = splitIntoPockets(split.assets)
-    .map((p) => ({ key: p.key, share: progressRatio(p.total, split.assetTotal) ?? 0 }))
-    .filter((p) => p.share > 0);
 
   return (
     <Card>
@@ -138,7 +46,7 @@ function NetWorthCard({ split }: { split: CategorySplit }) {
       >
         <Money>{formatEur(worth.net)}</Money>
       </p>
-      {parts.length > 0 && <PocketBand parts={parts} />}
+      {split.assets.length > 0 && <WealthShapes split={split} />}
       <p className="measure-line mt-3 text-sm text-ink-soft">
         <MoneyText>
           {owes
@@ -174,7 +82,7 @@ function FamilyName({ group }: { group: AccountCategoryGroup }) {
         <span
           aria-hidden
           className="size-2 shrink-0 rounded-[2px]"
-          style={{ backgroundColor: tint(colourOf(group.key)) }}
+          style={{ backgroundColor: familyGround(group.key) }}
         />
         <Icon width={17} height={17} className="shrink-0 text-ink-soft" />
         <span className="min-w-0 truncate font-medium">{group.label}</span>

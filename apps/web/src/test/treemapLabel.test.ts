@@ -6,7 +6,8 @@ import { contrast, PALETTES } from './paletteContrast';
 import { readSource } from './sources';
 
 /**
- * The two lines written inside a block of the Blocs view of `AllocationCard`.
+ * The two lines written inside a block of a treemap: the Blocs view of `AllocationCard`,
+ * and the mosaic of the wealth screen, which draws its families with the same cell.
  *
  * The block's hue is not this file's to choose: it is whichever `--c-*` the reader's
  * allocation lands on, and no ink saves a label laid straight on it: a palette's hues
@@ -56,6 +57,20 @@ describe('the label written inside a block of the Blocs view', () => {
     expect(/const HALO_WIDTH = (\d+(?:\.\d+)?);/.exec(SOURCE)?.[1]).toBeDefined();
     expect(Number(/const HALO_WIDTH = (\d+(?:\.\d+)?);/.exec(SOURCE)![1])).toBeGreaterThanOrEqual(
       3,
+    );
+  });
+
+  /**
+   * And every treemap of the app is that drawing, not one of its own.
+   *
+   * The second one arrived with the wealth screen's mosaic. A block drawn by hand there
+   * would be a second answer to the question above, measured by nothing, on hues the
+   * reader's own holdings pick.
+   */
+  it('is the cell every treemap of the app draws its blocks with', () => {
+    expect(SOURCE).toContain('export function TreeCell');
+    expect(readSource('components/accounts/shapes/FamilyMosaic.tsx')).toContain(
+      "import { TreeCell } from '../../AllocationCard'",
     );
   });
 });

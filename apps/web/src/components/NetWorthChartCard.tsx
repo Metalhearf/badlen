@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, Chip, Select, type SelectOption } from './ui';
 import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
-import { IconChartArea, IconLineChart } from './icons';
+import { IconChartArea, IconLineChart, type AppIcon } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
@@ -328,7 +328,13 @@ export function NetWorthChartCard({
               this is the only control that changes what the drawing *is* rather than
               which stretch of it is on screen. Hidden outright when the curve cannot
               be taken apart: a control that would do nothing is worse than none. */}
-          {decomposable && <ViewToggle view={view} onChange={setView} stackFirst />}
+          {decomposable && (
+            <ViewToggle
+              view={view}
+              onChange={setView}
+              options={curveViews(t('netWorth.view.line'), t('netWorth.view.stack'), true)}
+            />
+          )}
           {controls}
         </div>
       </div>
@@ -503,13 +509,44 @@ export function NetWorthChartCard({
   );
 }
 
+/** One drawing the group offers: what it stands for, what it is called, its glyph. */
+export interface ToggleView<T extends string> {
+  value: T;
+  label: string;
+  Icon: AppIcon;
+}
+
 /**
- * The two views of one curve: the wealth as a line, and the wealth as the stack
- * of asset categories that makes it up.
+ * The two views of one curve, in the order the caller draws them.
  *
- * A pair of pressed buttons rather than a switch, because neither view is the
- * "on" state of the other: both are the same figure, drawn to answer a different
- * question.
+ * The words are the caller's, because the same pair of buttons offers two different
+ * decompositions: the wealth divides into categories and a category into its accounts,
+ * and a control labelled "composition par catégorie" on a category page would name the
+ * level the reader has already left. The drawing, the accessible name and this label
+ * therefore all come from one call site rather than from three.
+ *
+ * `stackFirst` puts the default view first. The wealth card opens on the composition, so
+ * its first button is the one already pressed; a category page opens on the line and
+ * keeps it first.
+ */
+export function curveViews(
+  lineLabel: string,
+  stackLabel: string,
+  stackFirst = false,
+): ToggleView<'line' | 'stack'>[] {
+  const line = { value: 'line' as const, label: lineLabel, Icon: IconLineChart };
+  const stack = { value: 'stack' as const, label: stackLabel, Icon: IconChartArea };
+  return stackFirst ? [stack, line] : [line, stack];
+}
+
+/**
+ * One drawing out of several of the same figures: the wealth as a line against the stack
+ * of asset categories that makes it up, or the three shapes the wealth screen offers.
+ *
+ * Pressed buttons rather than a switch, because no view is the "on" state of another:
+ * they are the same figures, drawn to answer a different question. Which is also why the
+ * entries come from a list rather than from a fixed pair, so a view added or withdrawn is
+ * an entry and nothing else.
  *
  * 28px square under a pointer and 36px under a thumb, which is the allocation card's
  * view pair exactly, and puts this group at the 34px the window chips beside it have
@@ -522,56 +559,36 @@ export function NetWorthChartCard({
  * than the filter and the period select it shares a row with. Without them the three
  * are the one height, and the pressed chip still says which view is on.
  */
-export function ViewToggle({
+export function ViewToggle<T extends string>({
   view,
   onChange,
-  lineLabel,
-  stackLabel,
-  stackFirst = false,
+  options,
+  label,
 }: {
-  view: 'line' | 'stack';
-  onChange: (v: 'line' | 'stack') => void;
-  /* The words are the caller's, because the same pair of buttons offers two different
-     decompositions: the wealth divides into categories and a category into its accounts,
-     and a control labelled "composition par catégorie" on a category page would name the
-     level the reader has already left. The drawing, the accessible name and this label
-     therefore all come from one call site rather than from three. */
-  lineLabel?: string;
-  stackLabel?: string;
-  /* The default view goes first. The wealth card opens on the composition, so its first
-     button is the one already pressed; a category page opens on the line and keeps it
-     first. */
-  stackFirst?: boolean;
+  view: T;
+  onChange: (v: T) => void;
+  options: ToggleView<T>[];
+  /** What the group as a whole is asking; the curve's own question when unsaid. */
+  label?: string;
 }) {
   const { t } = useTranslation('wealth');
-  const line = {
-    value: 'line' as const,
-    label: lineLabel ?? t('netWorth.view.line'),
-    Icon: IconLineChart,
-  };
-  const stack = {
-    value: 'stack' as const,
-    label: stackLabel ?? t('netWorth.view.stack'),
-    Icon: IconChartArea,
-  };
-  const options = stackFirst ? [stack, line] : [line, stack];
   return (
     <div
       className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
       role="group"
-      aria-label={t('netWorth.view.label')}
+      aria-label={label ?? t('netWorth.view.label')}
     >
-      {options.map(({ value, label, Icon }) => (
+      {options.map((option) => (
         <Chip
-          key={value}
+          key={option.value}
           icon
-          active={view === value}
-          onClick={() => onChange(value)}
-          aria-pressed={view === value}
-          aria-label={label}
-          title={label}
+          active={view === option.value}
+          onClick={() => onChange(option.value)}
+          aria-pressed={view === option.value}
+          aria-label={option.label}
+          title={option.label}
         >
-          <Icon aria-hidden width={16} height={16} />
+          <option.Icon aria-hidden width={16} height={16} />
         </Chip>
       ))}
     </div>
