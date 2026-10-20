@@ -645,21 +645,37 @@ describe('the wealth screen', () => {
   });
 
   /**
-   * One scale for every family, which is the whole of what the old rail could not do: it
-   * cut itself into twenty segments with a floor at one lit, so everything under 2,5 %
+   * One scale for the three pockets, which is the whole of what the old rail could not do:
+   * it cut itself into twenty segments with a floor at one lit, so everything under 2,5 %
    * came out the same length. These two are a third and two thirds, drawn as a third and
-   * two thirds.
+   * two thirds, and each writes what it is inside itself.
    */
-  it('draws the filet on one scale, with no floor under a small family', async () => {
+  it('draws the band on one scale, each segment carrying its own name and share', async () => {
     renderAt('/patrimoine');
     await settle();
 
     const lead = screen.getByText('Patrimoine net').parentElement!;
-    const bands = [...lead.querySelector('[aria-hidden]')!.children];
-    // Passbooks first: the filet reads left to right in the order of the statement.
-    expect(bands.map((b) => Math.round(Number.parseFloat((b as HTMLElement).style.width)))).toEqual(
-      [33, 67],
-    );
+    const segments = [...lead.querySelector('[aria-hidden]')!.children] as HTMLElement[];
+    // Available first: the band reads left to right in the order of the statement.
+    expect(segments.map((s) => Number.parseFloat(s.style.flexGrow).toFixed(2))).toEqual([
+      '0.33',
+      '0.67',
+    ]);
+    expect(segments.map((s) => s.textContent)).toEqual(['Disponible · 33 %', 'Investi · 67 %']);
+  });
+
+  /**
+   * And the legend under it, which is what the band says when a segment is too narrow to
+   * say it itself: it names every pocket whatever the widths turn out to be, and it is the
+   * one of the two that is in the reading order.
+   */
+  it('names every pocket under the band, in every case', async () => {
+    renderAt('/patrimoine');
+    await settle();
+
+    const lead = screen.getByText('Patrimoine net').parentElement!;
+    const legend = lead.querySelector('[aria-hidden] + p')!;
+    expect(legend.textContent).toBe('Disponible · 33 %Investi · 67 %');
   });
 
   it('opens the category on a click and lists its accounts with their amounts', async () => {

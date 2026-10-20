@@ -408,6 +408,32 @@ export function pocketOf(categoryKey: string): WealthPocket {
   return POCKET_OF[categoryKey] ?? 'immobilise';
 }
 
+/**
+ * The hue a pocket wears: the one of the family that defines it, so the band at the top of
+ * the screen reads in the swatches of the statement under it and invents no colour.
+ */
+const POCKET_HUE: Record<WealthPocket, string> = {
+  disponible: 'var(--c-cash)',
+  investi: 'var(--c-equities)',
+  immobilise: 'var(--c-real-estate)',
+};
+
+/** The share of `--tint-max` a segment's ground takes; `wealthBand.test.ts` measures it. */
+const BAND_TINT = 0.77;
+
+/**
+ * The ground a pocket's segment of the band is painted with, carrying `--ink`.
+ *
+ * Never the hue itself: measured over the twenty-four palettes, the better of `--ink` and
+ * `--paper` laid on one of these three reaches 2.52:1, so no ink saves a label written
+ * straight on them. The answer is the one the investment pyramid already takes for a
+ * shape in a chart hue that carries its own name — a share of the `--tint-max` each
+ * palette declares, which is what keeps `--ink` above 4.5:1 on all of them.
+ */
+export function pocketGround(pocket: WealthPocket): string {
+  return `color-mix(in srgb, ${POCKET_HUE[pocket]} calc(var(--tint-max) * ${BAND_TINT}), transparent)`;
+}
+
 /** One pocket, with the categories filed in it. */
 export interface PocketGroup {
   key: WealthPocket;

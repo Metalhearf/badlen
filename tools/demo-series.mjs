@@ -80,8 +80,11 @@ const { categoriesHoldingAssets } = await import(
 const { CATEGORY_COLOR, colourNodes } = await import(
   join(ROOT, 'apps/web/src/lib/assetClasses.ts')
 );
-// The pockets of the wealth screen, read from the application rather than restated here.
-const { POCKET_OF, WEALTH_POCKETS } = await import(join(ROOT, 'apps/web/src/lib/wealthScreen.ts'));
+// The pockets of the wealth screen, read from the application rather than restated here,
+// the ground each segment of the band is painted with included.
+const { POCKET_OF, WEALTH_POCKETS, pocketGround } = await import(
+  join(ROOT, 'apps/web/src/lib/wealthScreen.ts')
+);
 const { PEA_CASH_NOW, SCPI_NOW } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
 // The arithmetic of the performance page, in the module it was lifted into so this script
 // and the Nest service could share it rather than each hold a copy of a Modified Dietz.
@@ -435,8 +438,8 @@ function demoAccounts() {
 }
 
 /**
- * The wealth screen, as `WealthOverview.tsx` draws it: the net worth, the filet under it,
- * and the statement of the families in their pockets.
+ * The wealth screen, as `WealthOverview.tsx` draws it: the net worth, the band of the
+ * pockets under it, and the statement of the families in those pockets.
  *
  * The totals are the last snapshot's, and this screen splits them with
  * `accountCategoryOf` where the history stores them under `storedCategoryOf`. The SCPI
@@ -484,6 +487,7 @@ function wealthPanel() {
     const total = own.reduce((sum, [, value]) => sum + value, 0);
     return {
       key,
+      ground: pocketGround(key),
       label: both((lang) => say('wealth', `accounts.pocket.${key}`, lang)),
       hint: both((lang) => say('wealth', `accounts.pocket.${key}Hint`, lang)),
       amount: both((lang) => formatEur(total, { locale: lang })),

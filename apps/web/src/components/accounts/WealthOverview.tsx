@@ -13,10 +13,12 @@ import {
   categoryTabPath,
   categoryTabs,
   netWorthOf,
+  pocketGround,
   splitIntoPockets,
   type AccountCategoryGroup,
   type CategorySplit,
   type PocketGroup,
+  type WealthPocket,
 } from '../../lib/wealthScreen';
 
 /**
@@ -48,31 +50,63 @@ function colourOf(key: string): string {
 }
 
 /**
- * The shape of the whole, as a hairline under the figure rather than a band across it.
+ * The shape of the whole, as a band of the three pockets carrying what they say.
  *
- * One scale for every family, so they compare to each other instead of each filling a
- * rail of its own — which is the defect this screen was redrawn for: twenty segments
- * with a floor at one lit drew five families of 1 000 to 18 000 EUR at the same length.
- * Three pixels and a tint is as much as that comparison needs; the exact figure is on
- * the row below, where it can be read rather than measured.
+ * A band of colour alone is decoration, and was rejected as such; a band that writes its
+ * own figures inside itself is the chart this screen leads with. Which is why the height
+ * is the one that holds a line of text and not a hairline: the reader has the share of
+ * what they can spend, what they have placed and what is tied up before reading a row.
  *
- * Nothing is rounded up to stay visible. A family worth two tenths of a percent is a
- * band the reader cannot see, which is what two tenths of a percent looks like.
+ * Three segments and not eight families: eight lengths side by side compare to nothing,
+ * and the statement under this is where a family is read.
  *
- * Decorative: every band is a figure written out underneath, so it is out of the reading
- * order rather than announced a second time.
+ * A segment names itself only once it is wide enough to hold the whole line — never a cut
+ * word, never a smaller type. Below that it keeps its length and its colour, and the
+ * legend under the band, which is there in every case, is what names it.
+ *
+ * The threshold is the text and not a share of the total, because a tenth of the assets is
+ * wide on a desk and narrow in a hand: measured in the browser, the longest of the six
+ * lines the two languages spell is « Immobilisé · 73 % » at 100,7 px, and 128 px is that
+ * plus the segment's own padding and the digit a hundred percent would add.
+ *
+ * Out of the reading order: the legend under it carries the same words, and the shares
+ * are in the statement besides.
  */
-function Filet({ bands }: { bands: { key: string; share: number }[] }) {
+function PocketBand({ parts }: { parts: { key: WealthPocket; share: number }[] }) {
+  const { t } = useTranslation('wealth');
+  const line = (p: { key: WealthPocket; share: number }) =>
+    `${t(`accounts.pocket.${p.key}`)} · ${sharePercent(p.share)}`;
+
   return (
-    <span aria-hidden className="mt-3 flex h-[3px] overflow-hidden rounded-full bg-surface-2">
-      {bands.map((b) => (
-        <span
-          key={b.key}
-          className="h-full"
-          style={{ width: `${b.share * 100}%`, backgroundColor: tint(colourOf(b.key)) }}
-        />
-      ))}
-    </span>
+    <>
+      <span aria-hidden className="mt-3 flex h-[30px] gap-1">
+        {parts.map((p) => (
+          <span
+            key={p.key}
+            className="@container flex items-center overflow-hidden rounded-[3px] px-[9px]"
+            // `overflow-hidden` is what lets a segment shrink under its own label rather
+            // than push the band wider than the card.
+            style={{ flexGrow: p.share, flexBasis: 0, backgroundColor: pocketGround(p.key) }}
+          >
+            <span className="invisible text-xs font-medium whitespace-nowrap @[8rem]:visible">
+              {line(p)}
+            </span>
+          </span>
+        ))}
+      </span>
+      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-soft">
+        {parts.map((p) => (
+          <span key={p.key} className="flex items-center gap-1.5 whitespace-nowrap">
+            <span
+              aria-hidden
+              className="size-2 shrink-0 rounded-[2px]"
+              style={{ backgroundColor: pocketGround(p.key) }}
+            />
+            {line(p)}
+          </span>
+        ))}
+      </p>
+    </>
   );
 }
 
@@ -80,19 +114,18 @@ function Filet({ bands }: { bands: { key: string; share: number }[] }) {
  * What the screen answers first: what the reader is worth, and the sum it comes from.
  *
  * Masked amounts leave it standing, because the mask is on the figures and not on the
- * shares: the filet and the percentages are what the rest of the app keeps visible in
+ * shares: the band and the percentages are what the rest of the app keeps visible in
  * that mode (`usePrivacyFormat`), and a proportion tells nobody what a total is.
  */
 function NetWorthCard({ split }: { split: CategorySplit }) {
   const { t } = useTranslation('wealth');
   const worth = netWorthOf(split);
   const owes = compareAmounts(worth.liabilities, '0') > 0;
-  // In the statement's order and not the shared one, so the filet reads left to right as
-  // the list under it reads top to bottom, each pocket a run of neighbouring bands.
-  const bands = splitIntoPockets(split.assets)
-    .flatMap((p) => p.groups)
-    .map((g) => ({ key: g.key, share: progressRatio(g.total, split.assetTotal) ?? 0 }))
-    .filter((b) => b.share > 0);
+  // The statement's order, so the band reads left to right as the list under it reads
+  // top to bottom.
+  const parts = splitIntoPockets(split.assets)
+    .map((p) => ({ key: p.key, share: progressRatio(p.total, split.assetTotal) ?? 0 }))
+    .filter((p) => p.share > 0);
 
   return (
     <Card>
@@ -105,7 +138,7 @@ function NetWorthCard({ split }: { split: CategorySplit }) {
       >
         <Money>{formatEur(worth.net)}</Money>
       </p>
-      <Filet bands={bands} />
+      {parts.length > 0 && <PocketBand parts={parts} />}
       <p className="measure-line mt-3 text-sm text-ink-soft">
         <MoneyText>
           {owes

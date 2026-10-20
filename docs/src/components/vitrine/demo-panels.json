@@ -35,6 +35,7 @@
     "pockets": [
       {
         "key": "disponible",
+        "ground": "color-mix(in srgb, var(--c-cash) calc(var(--tint-max) * 0.77), transparent)",
         "label": { "en": "Available", "fr": "Disponible" },
         "hint": { "en": "spendable within days", "fr": "mobilisable en quelques jours" },
         "amount": { "en": "€20,500.00", "fr": "20 500,00 €" },
@@ -64,6 +65,7 @@
       },
       {
         "key": "investi",
+        "ground": "color-mix(in srgb, var(--c-equities) calc(var(--tint-max) * 0.77), transparent)",
         "label": { "en": "Invested", "fr": "Investi" },
         "hint": { "en": "on a market, sellable", "fr": "placé sur un marché, vendable" },
         "amount": { "en": "€87,795.92", "fr": "87 795,92 €" },
@@ -93,6 +95,7 @@
       },
       {
         "key": "immobilise",
+        "ground": "color-mix(in srgb, var(--c-real-estate) calc(var(--tint-max) * 0.77), transparent)",
         "label": { "en": "Tied up", "fr": "Immobilisé" },
         "hint": { "en": "not sold in a single move", "fr": "ne se vend pas d'un geste" },
         "amount": { "en": "€289,300.00", "fr": "289 300,00 €" },

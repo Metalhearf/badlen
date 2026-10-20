@@ -6,7 +6,7 @@
  * `NetWorthPanel.astro` says why a panel beats a picture, and all of it holds here: this
  * follows the day/night switch, it follows the palette the bar sets, and its figures are
  * the model's rather than a photograph's. What it adds is nothing -- no chart, no script,
- * a net worth, a hairline and a table of text.
+ * a net worth, a band of three segments and a table of text.
  *
  * The figures are `demo-panels.json`, written by `tools/demo-series.mjs`: the
  * demonstration household's families in the pockets the application files them under,
@@ -43,23 +43,36 @@ const ICON: Record<string, string> = {
 };
 
 const columns = wealth.columns[lang];
-/* The filet, as the application draws it: every family on one scale, in the order of the
-   statement under it, each band a tint of its own hue and nothing rounded up to stay
-   visible. */
-const filet = wealth.pockets.flatMap((pocket) => pocket.families);
+/* The band, as the application draws it: the three pockets on one scale, in the order of
+   the statement under it, each segment writing its own name and share inside itself once
+   it is wide enough to hold the line whole, and the legend naming them in every case. */
+const share = (pocket: (typeof wealth.pockets)[number]) =>
+  pocket.families.reduce((sum, family) => sum + family.share, 0);
 ---
 
 <div class:list={['wp', SKIN_SCOPE]}>
   <div class="wp__lead">
     <p class="wp__leadlabel">{wealth.net.label[lang]}</p>
     <p class="wp__leadfig">{wealth.net.amount[lang]}</p>
-    <span class="wp__filet" aria-hidden="true">
+    <span class="wp__band" aria-hidden="true">
       {
-        filet.map((f) => (
-          <span style={`width:${f.share}%;background:color-mix(in oklab, ${f.color} 62%, transparent)`} />
+        wealth.pockets.map((p) => (
+          <span class="wp__seg" style={`flex-grow:${share(p)};background:${p.ground}`}>
+            <span>{p.label[lang]} · {p.pct[lang]}</span>
+          </span>
         ))
       }
     </span>
+    <p class="wp__legend">
+      {
+        wealth.pockets.map((p) => (
+          <span>
+            <span class="wp__swatch" style={`background:${p.ground}`} />
+            {p.label[lang]} · {p.pct[lang]}
+          </span>
+        ))
+      }
+    </p>
     <p class="wp__leadnote">{wealth.net.note[lang]}</p>
   </div>
 
@@ -152,20 +165,56 @@ const filet = wealth.pockets.flatMap((pocket) => pocket.families);
     white-space: nowrap;
   }
 
-  /* Three pixels: the proportion of every family on one scale, under the figure like an
-     underline. A band too thin to see is what that family's share looks like. */
-  .wp__filet {
+  /* A band carries information inside itself or it is decoration: tall enough for a line
+     of text, and each segment writes what it is and what it weighs. */
+  .wp__band {
     display: flex;
-    overflow: hidden;
+    gap: 4px;
     width: 100%;
-    height: 3px;
+    height: 30px;
     margin-top: 0.75rem;
-    border-radius: 999px;
-    background: var(--surface-2);
   }
 
-  .wp__filet > span {
-    height: 100%;
+  .wp__seg {
+    container-type: inline-size;
+    display: flex;
+    flex-basis: 0;
+    align-items: center;
+    overflow: hidden;
+    padding: 0 9px;
+    border-radius: 3px;
+  }
+
+  /* Hidden rather than cut: a segment too narrow for the whole line says nothing, and the
+     legend under the band is what names it. The width is the longest of the six labels the
+     two languages spell, 100.7px, and the padding around it. */
+  .wp__seg > span {
+    visibility: hidden;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  @container (min-width: 8rem) {
+    .wp__seg > span {
+      visibility: visible;
+    }
+  }
+
+  .wp__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin: 0.5rem 0 0;
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+  }
+
+  .wp__legend > span {
+    display: inline-flex;
+    gap: 0.375rem;
+    align-items: center;
+    white-space: nowrap;
   }
 
   .wp__leadnote {
