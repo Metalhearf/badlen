@@ -10,7 +10,7 @@
   control that carries its own label. A glyph that is ever the only content of a control
   does not belong here -- it needs a name, not hiding.
 */
-import arrowRightRaw from '../../assets/icons/arrow-right.svg?raw';
+import bitcoinRaw from '../../assets/icons/bitcoin.svg?raw';
 import bookOpenRaw from '../../assets/icons/book-open.svg?raw';
 import buildingComplexRaw from '../../assets/icons/building-complex.svg?raw';
 import calculatorRaw from '../../assets/icons/calculator.svg?raw';
@@ -20,6 +20,7 @@ import creditCardRaw from '../../assets/icons/credit-card.svg?raw';
 import dicesRaw from '../../assets/icons/dices.svg?raw';
 import galleryThumbnailsRaw from '../../assets/icons/gallery-thumbnails.svg?raw';
 import githubRaw from '../../assets/icons/github.svg?raw';
+import handCoinsRaw from '../../assets/icons/hand-coins.svg?raw';
 import houseRaw from '../../assets/icons/house.svg?raw';
 import landmarkRaw from '../../assets/icons/landmark.svg?raw';
 import notebookRaw from '../../assets/icons/notebook.svg?raw';
@@ -37,7 +38,7 @@ import logoRaw from '../../assets/logo.svg?raw';
 const decorative = (svg: string) =>
   svg.replace('<svg', '<svg aria-hidden="true" focusable="false"');
 
-export const arrowRight = decorative(arrowRightRaw);
+export const bitcoin = decorative(bitcoinRaw);
 export const bookOpen = decorative(bookOpenRaw);
 export const buildingComplex = decorative(buildingComplexRaw);
 export const calculator = decorative(calculatorRaw);
@@ -47,6 +48,7 @@ export const creditCard = decorative(creditCardRaw);
 export const dices = decorative(dicesRaw);
 export const galleryThumbnails = decorative(galleryThumbnailsRaw);
 export const github = decorative(githubRaw);
+export const handCoins = decorative(handCoinsRaw);
 export const house = decorative(houseRaw);
 export const landmark = decorative(landmarkRaw);
 export const notebook = decorative(notebookRaw);

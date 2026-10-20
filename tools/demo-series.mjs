@@ -80,6 +80,8 @@ const { categoriesHoldingAssets } = await import(
 const { CATEGORY_COLOR, colourNodes } = await import(
   join(ROOT, 'apps/web/src/lib/assetClasses.ts')
 );
+// The pockets of the wealth screen, read from the application rather than restated here.
+const { POCKET_OF, WEALTH_POCKETS } = await import(join(ROOT, 'apps/web/src/lib/wealthScreen.ts'));
 const { PEA_CASH_NOW, SCPI_NOW } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
 // The arithmetic of the performance page, in the module it was lifted into so this script
 // and the Nest service could share it rather than each hold a copy of a Modified Dietz.
@@ -433,13 +435,18 @@ function demoAccounts() {
 }
 
 /**
- * The category cards of the wealth screen, as `CategoryCard.tsx` draws one.
+ * The wealth screen, as `WealthOverview.tsx` draws it: the net worth, the filet under it,
+ * and the statement of the families in their pockets.
  *
  * The totals are the last snapshot's, and this screen splits them with
  * `accountCategoryOf` where the history stores them under `storedCategoryOf`. The SCPI
  * was the one holding the two filed apart, and `dropScpi` has taken it out of this set.
+ *
+ * The pockets are read from the application's own table rather than copied: it is a
+ * product decision, and a second copy of it on the marketing site would drift the day
+ * somebody moves a line of the first.
  */
-function wealthCards() {
+function wealthPanel() {
   const byCategory = { ...last.byCat };
   const counts = {};
   for (const account of demoAccounts())
@@ -453,24 +460,71 @@ function wealthCards() {
     throw new Error('the categories of the wealth screen do not add up to the gross wealth.');
   }
 
-  return assets.slice(0, 4).map(([key, total]) => {
-    const share = (total / assetTotal) * 100;
+  const family = (key, total) => ({
+    key,
+    color: CATEGORY_COLOR[key] ?? 'var(--c-other)',
+    share: cents((total / assetTotal) * 100),
+    label: both((lang) => categoryLabel(key, lang)),
+    amount: both((lang) => formatEur(total, { locale: lang })),
+    accounts: both((lang) => plural('wealth', 'accounts.accountCount', lang, counts[key] ?? 0)),
+    // Whole percent except under one, where a whole percent would call a family nothing.
+    pct: both((lang) =>
+      formatPct((total / assetTotal) * 100, {
+        decimals: (total / assetTotal) * 100 < 1 ? 1 : 0,
+        locale: lang,
+      }),
+    ),
+  });
+
+  let seen = 0;
+  const pockets = WEALTH_POCKETS.map((key) => {
+    const own = assets
+      .filter(([category]) => POCKET_OF[category] === key)
+      .sort(([, a], [, b]) => b - a);
+    const total = own.reduce((sum, [, value]) => sum + value, 0);
     return {
       key,
-      color: CATEGORY_COLOR[key] ?? 'var(--c-other)',
-      // What the bar is a length of. `CategoryCard` writes it to the decimal only when a
-      // whole percent would round the category down to nothing.
-      share: cents(share),
-      label: both((lang) => categoryLabel(key, lang)),
+      label: both((lang) => say('wealth', `accounts.pocket.${key}`, lang)),
+      hint: both((lang) => say('wealth', `accounts.pocket.${key}Hint`, lang)),
       amount: both((lang) => formatEur(total, { locale: lang })),
-      accounts: both((lang) => plural('wealth', 'accounts.accountCount', lang, counts[key] ?? 0)),
-      shareOfAssets: both((lang) =>
-        say('wealth', 'accounts.shareOfAssets', lang, {
-          pct: formatPct(share, { decimals: share < 1 ? 1 : 0, locale: lang }),
+      pct: both((lang) => formatPct((total / assetTotal) * 100, { decimals: 0, locale: lang })),
+      families: own.map(([category, value]) => {
+        seen += (value / assetTotal) * 100;
+        const cumulative = seen;
+        return {
+          ...family(category, value),
+          cumulative: both((lang) => formatPct(cumulative, { decimals: 1, locale: lang })),
+        };
+      }),
+    };
+  }).filter((pocket) => pocket.families.length > 0);
+
+  const debts = last.gross - last.net;
+  return {
+    net: {
+      label: both((lang) => say('wealth', 'accounts.net.title', lang)),
+      amount: both((lang) => formatEur(last.net, { locale: lang })),
+      note: both((lang) =>
+        say('wealth', 'accounts.net.note', lang, {
+          gross: formatEur(last.gross, { locale: lang }),
+          debt: formatEur(debts, { locale: lang }),
         }),
       ),
-    };
-  });
+    },
+    columns: both((lang) => ({
+      family: say('wealth', 'accounts.ledger.colFamily', lang),
+      accounts: say('wealth', 'accounts.ledger.colAccounts', lang),
+      value: say('wealth', 'accounts.ledger.colValue', lang),
+      share: say('wealth', 'accounts.ledger.colShare', lang),
+      cumulative: say('wealth', 'accounts.ledger.colCumulative', lang),
+    })),
+    total: {
+      label: both((lang) => say('wealth', 'accounts.ledger.total', lang)),
+      amount: both((lang) => formatEur(assetTotal, { locale: lang })),
+      pct: both((lang) => formatPct(100, { decimals: 0, locale: lang })),
+    },
+    pockets,
+  };
 }
 
 /**
@@ -908,7 +962,7 @@ const panels = {
   anchor: ymd(anchor),
   generator: 'tools/demo-series.mjs',
   bcp47: data.bcp47,
-  wealth: { cards: wealthCards() },
+  wealth: wealthPanel(),
   tools: compoundInterest(),
   learn: { chapters: courseChapters() },
   projections: projections(),

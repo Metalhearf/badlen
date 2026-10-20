@@ -62,7 +62,7 @@
   },
   "accounts": {
     "title": "Wealth",
-    "subtitle": "Your wealth by category: what each one weighs, and the accounts it holds.",
+    "subtitle": "What you own, what you owe, and what each family weighs.",
     "complete": "Complete your wealth",
     "assetsTitle": "Assets",
     "liabilitiesTitle": "Liabilities",
@@ -75,6 +75,29 @@
     "backToCategory": "Back to {{category}}",
     "empty": "No account yet.",
     "categoryEmpty": "No account in this category.",
+    "net": {
+      "title": "Net worth",
+      "note": "{{gross}} in assets less {{debt}} owed.",
+      "noDebt": "{{gross}} in assets, nothing owed."
+    },
+    "pocket": {
+      "disponible": "Available",
+      "disponibleHint": "spendable within days",
+      "investi": "Invested",
+      "investiHint": "on a market, sellable",
+      "immobilise": "Tied up",
+      "immobiliseHint": "not sold in a single move"
+    },
+    "ledger": {
+      "total": "Total assets",
+      "colFamily": "Family",
+      "colAccounts": "Accounts",
+      "colValue": "Value",
+      "colShare": "Share",
+      "colCumulative": "Running total",
+      "cumulative": "running total {{pct}}"
+    },
+    "owed": "owed",
     "tab": {
       "accounts": "Accounts",
       "lines": "Lines",

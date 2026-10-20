@@ -42,10 +42,13 @@ export const CATEGORY_COLOR: Record<string, string> = {
   crypto: 'var(--c-crypto)',
   crowdlending: 'var(--c-bonds)',
   immobilier: 'var(--c-real-estate)',
-  /* Paper real estate shares the collectible hue rather than the real-estate one: two
-     categories in the same colour cannot be told apart in a ring, and these two sit side
-     by side in every one this app draws. */
-  papier: 'var(--c-collectible)',
+  /* Paper real estate is real estate, so its hue is a turn off that one rather than a
+     tenth palette token: nine asset categories against nine chart hues leaves none free,
+     and the `--c-collectible` it used to borrow is the hue `objets` already wore, which
+     made the two indistinguishable in every chart that draws both. Measured across the
+     24 palettes, this turn sits ΔOklab 0.117 from the nearest other chart hue or ground,
+     twice the 0.058 `--c-cash` and `--c-other` already sit at on nord light. */
+  papier: 'oklch(from var(--c-real-estate) calc(l - 0.14) c calc(h + 170))',
   objets: 'var(--c-collectible)',
   // Its own hue, not --negative: this is a series in the allocation-drift chart,
   // and the loss colour sat a ΔE 2 from crypto under simulated colour blindness.

@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Nothing here renders: these are the rules the screen is built on, read straight.
 import { describe, expect, it } from 'vitest';
+import { ACCOUNT_CATEGORIES, isLiabilityCategory } from '@badlen/shared';
 import type { AccountRow } from './accounts';
 import {
   accountTabPath,
@@ -8,7 +9,11 @@ import {
   categoryTabPath,
   categoryTabs,
   isDefaultCategoryTab,
+  netWorthOf,
+  POCKET_OF,
+  pocketOf,
   splitAccountsByCategory,
+  splitIntoPockets,
 } from './wealthScreen';
 
 /**
@@ -20,7 +25,7 @@ import {
  * second is why an address can be one segment shorter than the tab it opens.
  *
  * They are asserted here rather than through a rendered screen because they are decided
- * here: `Accounts`, `RealEstate`, `CategoryCard` and `AccountDetail` all read this file,
+ * here: `Accounts`, `RealEstate`, `WealthOverview` and `AccountDetail` all read this file,
  * and a change made for one of them lands on the other three.
  */
 
@@ -140,5 +145,64 @@ describe('where a share of paper real estate is filed', () => {
       split.assets.find((g) => g.key === key)!.accounts.map((a) => a.id);
     expect(under('papier')).toEqual(['acc-paper']);
     expect(under('immobilier')).toEqual(['acc-walls']);
+  });
+});
+
+/**
+ * The pockets, which are a product decision and not a reading of the data: nothing on an
+ * account says how fast it turns back into money, so `POCKET_OF` says it for every
+ * category at once.
+ */
+describe('which pocket a category falls in', () => {
+  it('names one for every category the shared package has, debts aside', () => {
+    // A category added there must be filed by hand. The fallback keeps the screen
+    // standing meanwhile; this is what makes somebody choose rather than inherit it.
+    const unfiled = ACCOUNT_CATEGORIES.filter(
+      (key) => !isLiabilityCategory(key) && POCKET_OF[key] === undefined,
+    );
+    expect(unfiled).toEqual([]);
+  });
+
+  it('files a category it does not know with the tied-up, which promises nothing', () => {
+    expect(pocketOf('un-truc-que-personne-na-encore-invente')).toBe('immobilise');
+  });
+
+  it('orders the pockets nearest to hand first, and the families inside by weight', () => {
+    const split = splitAccountsByCategory([
+      account({ id: 'a', type: 'pea', valueEur: '1000.00' }),
+      account({ id: 'b', type: 'crypto_wallet', assetClass: 'crypto', valueEur: '4000.00' }),
+      account({ id: 'c', type: 'savings', assetClass: 'cash', valueEur: '500.00' }),
+    ]);
+    const pockets = splitIntoPockets(split.assets);
+    expect(pockets.map((p) => p.key)).toEqual(['disponible', 'investi']);
+    // The crypto outweighs the PEA, so it leads its pocket even though the shared order
+    // puts investments first everywhere else.
+    expect(pockets[1]!.groups.map((g) => g.key)).toEqual(['crypto', 'investissement']);
+    expect(pockets[1]!.total).toBe('5000.00');
+  });
+});
+
+/**
+ * The three figures the home leads with. The debts are stated positively there, so the
+ * page writes its own minus sign, and they are never taken off a share of the assets.
+ */
+describe('the net worth of the screen', () => {
+  it('states what is owed positively, and takes it off the gross', () => {
+    const split = splitAccountsByCategory([
+      account({ id: 'a', type: 'pea', valueEur: '8000.00' }),
+      account({ id: 'b', type: 'loan', assetClass: 'other', valueEur: '-3000.00' }),
+    ]);
+    expect(netWorthOf(split)).toEqual({
+      gross: '8000.00',
+      liabilities: '3000.00',
+      net: '5000.00',
+    });
+    // And the debt is still outside the denominator every share divides by.
+    expect(split.assetTotal).toBe('8000.00');
+  });
+
+  it('gives a reader who owes nothing a net equal to the gross', () => {
+    const split = splitAccountsByCategory([account({ id: 'a', type: 'pea', valueEur: '8000.00' })]);
+    expect(netWorthOf(split)).toEqual({ gross: '8000.00', liabilities: '0.00', net: '8000.00' });
   });
 });

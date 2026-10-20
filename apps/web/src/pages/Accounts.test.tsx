@@ -568,37 +568,98 @@ describe('the wealth screen', () => {
   });
 
   /**
-   * The order of the cards, and where it comes from.
+   * The order of the statement, and where it comes from.
    *
-   * Sorted by weight with the heaviest first, the order changes the day a value changes,
-   * and the sidebar reading the same list changes with it. They come out in the shared
-   * order instead, from the most common to the rarest, which is the order every surface
-   * listing the categories uses. The amount is on the card.
+   * Two orders, one inside the other. The pockets run from the money nearest to hand to
+   * the money furthest from it and never by their weight, so a reader finds the same
+   * pocket in the same place whatever a figure has done. Inside one, the heaviest family
+   * leads, which is what makes the running share beside it a ranking.
    */
-  it('orders the cards from the commonest to the rarest, and not by their weight', async () => {
+  it('groups the families in pockets, nearest to hand first', async () => {
     renderAt('/patrimoine');
     await settle();
 
     const assets = screen.getByRole('heading', { name: 'Actifs', level: 2 });
-    const drawn = [...assets.parentElement!.querySelectorAll('a')].map(
-      (a) => a.textContent?.split('\n')[0] ?? '',
-    );
-    // The passbooks weigh 5 000 against the equities' 10 000, and still come first.
-    expect(drawn.findIndex((c) => c.includes('Livrets'))).toBeLessThan(
-      drawn.findIndex((c) => c.includes('Actions & fonds')),
-    );
+    const read = assets.parentElement!.textContent ?? '';
+    // The passbooks weigh 5 000 against the equities' 10 000, and still come first: they
+    // are the pocket the reader can spend this week.
+    expect(read.indexOf('Disponible')).toBeLessThan(read.indexOf('Investi'));
+    expect(read.indexOf('Livrets')).toBeLessThan(read.indexOf('Actions & fonds'));
   });
 
-  it('says on the card, before any click, what the category weighs and how many it holds', async () => {
+  it('says on the row, before any click, what the family weighs and how many it holds', async () => {
     renderAt('/patrimoine');
     await settle();
 
-    const card = screen.getByRole('link', { name: /Actions & fonds/ });
+    const row = screen.getByRole('link', { name: /Actions & fonds/ }).closest('tr')!;
     // 8 000 + 2 000, and the two accounts that make it up.
-    expect(card.textContent).toContain('10\u202f000,00');
-    expect(card.textContent).toContain('2 comptes');
-    // Its share of the assets, which the debt is not part of: 10 000 / 15 000.
-    expect(card.textContent).toMatch(/67\s%\sdes actifs/);
+    expect(row.textContent).toContain('10\u202f000,00');
+    expect(row.textContent).toContain('2 comptes');
+    // Its share of the assets, which the debt is not part of: 10 000 / 15 000. And the
+    // running share, which has reached everything by the last row of the statement.
+    expect(row.textContent).toMatch(/67\s%/);
+    expect(row.textContent).toMatch(/100,0\s%/);
+  });
+
+  /**
+   * The same five figures on a phone, where five columns do not fit: the record shape of
+   * `recordList.tsx`, each figure carrying the name of the column it came from. Measured
+   * on the card and not on the window, so this is a narrow card and not a narrow screen.
+   */
+  it('stacks the same figures when the card is too narrow for columns', async () => {
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        width: 360,
+        height: 288,
+        top: 0,
+        left: 0,
+        right: 360,
+        bottom: 288,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
+    renderAt('/patrimoine');
+    await settle();
+
+    expect(document.querySelector('table')).toBeNull();
+    const row = screen.getByRole('link', { name: /Actions & fonds/ }).closest('li')!;
+    expect(row.textContent).toContain('10\u202f000,00');
+    expect(row.textContent).toContain('2 comptes');
+    expect(row.textContent).toMatch(/cumul\s100,0\s%/);
+  });
+
+  /**
+   * The figure the screen never used to give at all: eight cards, and the reader adding
+   * them up in their head. Gross, debts and net, derived from the same accounts as the
+   * rows under them rather than from `/dashboard`, so the lead cannot disagree with them.
+   */
+  it('leads with the net worth, and says what it is made of', async () => {
+    renderAt('/patrimoine');
+    await settle();
+
+    const lead = screen.getByText('Patrimoine net').parentElement!;
+    // 15 000 of assets against 40 000 owed: this household is 25 000 in the red.
+    expect(lead.textContent).toContain('-25\u202f000,00');
+    expect(lead.textContent).toContain('15\u202f000,00');
+    expect(lead.textContent).toContain('40\u202f000,00');
+  });
+
+  /**
+   * One scale for every family, which is the whole of what the old rail could not do: it
+   * cut itself into twenty segments with a floor at one lit, so everything under 2,5 %
+   * came out the same length. These two are a third and two thirds, drawn as a third and
+   * two thirds.
+   */
+  it('draws the filet on one scale, with no floor under a small family', async () => {
+    renderAt('/patrimoine');
+    await settle();
+
+    const lead = screen.getByText('Patrimoine net').parentElement!;
+    const bands = [...lead.querySelector('[aria-hidden]')!.children];
+    // Passbooks first: the filet reads left to right in the order of the statement.
+    expect(bands.map((b) => Math.round(Number.parseFloat((b as HTMLElement).style.width)))).toEqual(
+      [33, 67],
+    );
   });
 
   it('opens the category on a click and lists its accounts with their amounts', async () => {

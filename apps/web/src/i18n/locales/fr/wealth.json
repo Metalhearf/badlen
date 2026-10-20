@@ -62,7 +62,7 @@
   },
   "accounts": {
     "title": "Patrimoine",
-    "subtitle": "Votre patrimoine par catégorie : ce que chacune pèse, et les comptes qu'elle contient.",
+    "subtitle": "Ce que vous possédez, ce que vous devez, et ce que chaque famille pèse.",
     "complete": "Compléter votre patrimoine",
     "assetsTitle": "Actifs",
     "liabilitiesTitle": "Passifs",
@@ -75,6 +75,29 @@
     "backToCategory": "Retour à {{category}}",
     "empty": "Aucun compte pour l'instant.",
     "categoryEmpty": "Aucun compte dans cette catégorie.",
+    "net": {
+      "title": "Patrimoine net",
+      "note": "{{gross}} d'actifs moins {{debt}} de dettes.",
+      "noDebt": "{{gross}} d'actifs, aucune dette."
+    },
+    "pocket": {
+      "disponible": "Disponible",
+      "disponibleHint": "mobilisable en quelques jours",
+      "investi": "Investi",
+      "investiHint": "placé sur un marché, vendable",
+      "immobilise": "Immobilisé",
+      "immobiliseHint": "ne se vend pas d'un geste"
+    },
+    "ledger": {
+      "total": "Total des actifs",
+      "colFamily": "Famille",
+      "colAccounts": "Comptes",
+      "colValue": "Valeur",
+      "colShare": "Part",
+      "colCumulative": "Cumul",
+      "cumulative": "cumul {{pct}}"
+    },
+    "owed": "dû",
     "tab": {
       "accounts": "Comptes",
       "lines": "Lignes",

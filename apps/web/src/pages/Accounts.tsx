@@ -18,7 +18,7 @@ import ghostFixture from '../components/ghost/fixtures/wealth.json';
 import operationsGhostFixture from '../components/ghost/fixtures/transactions.json';
 import linesGhostFixture from '../components/ghost/fixtures/lines.json';
 import { IconPlus } from '../components/icons';
-import { CategoryCard } from '../components/accounts/CategoryCard';
+import { WealthOverview } from '../components/accounts/WealthOverview';
 import { CategoryDetail } from '../components/accounts/CategoryDetail';
 import { AccountDetail } from '../components/accounts/AccountDetail';
 import { HeldLinesOverview } from '../components/accounts/HeldLinesOverview';
@@ -258,60 +258,5 @@ export function Accounts({
     return frame(group.key, <CategoryDetail group={group} tab={known.key} />);
   }
 
-  return frame(
-    ACCOUNTS_HOME_KEY,
-    <div className="flex flex-col gap-6">
-      {/* The way to add something sits on the one screen the reader opens to look at what
-          they own, rather than in the sidebar, which is for going places.
-
-          The header pattern is the app's own: title and subtitle on the left, the one
-          primary action on the right, `flex-wrap` so the phone stacks them rather than
-          squeezing the label. `items-start` is what keeps the button level with the title
-          rather than centred against the two lines under it. */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        {/* `basis-80` is what decides which line the button lands on: given that base the
-            block asks for less than it can have, stays level with the button, and `grow`
-            hands it back every pixel the button does not use. On a phone the base no
-            longer fits beside the button and `flex-wrap` stacks them. */}
-        <div className="min-w-0 grow basis-80">
-          <h1 className="font-display text-3xl tracking-tight">{t('accounts.title')}</h1>
-          <p className="measure-line mt-1 text-sm text-ink-soft">{t('accounts.subtitle')}</p>
-        </div>
-        <Link to="/ajouter">
-          <Button>
-            <IconPlus width={16} height={16} />
-            {t('accounts.complete')}
-          </Button>
-        </Link>
-      </div>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-xl tracking-tight">{t('accounts.assetsTitle')}</h2>
-        {split.assets.length === 0 ? (
-          <p className="text-sm text-ink-soft">{t('accounts.empty')}</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {split.assets.map((group) => (
-              <CategoryCard key={group.key} group={group} assetTotal={split.assetTotal} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Under a heading of their own, and never under "Actifs": a debt is not something
-          owned, and adding one into a total of assets would understate every share drawn
-          above it. The dashboard is where the two meet, on one curve. */}
-      {split.liabilities.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-xl tracking-tight">{t('accounts.liabilitiesTitle')}</h2>
-          <p className="measure-line text-sm text-ink-soft">{t('accounts.liabilitiesNote')}</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {split.liabilities.map((group) => (
-              <CategoryCard key={group.key} group={group} assetTotal={split.assetTotal} />
-            ))}
-          </div>
-        </section>
-      )}
-    </div>,
-  );
+  return frame(ACCOUNTS_HOME_KEY, <WealthOverview split={split} />);
 }

@@ -1,24 +1,28 @@
 ---
 /**
- * The second panel of the product on this page: the category cards of the wealth screen,
- * drawn here rather than photographed.
+ * The second panel of the product on this page: the wealth screen, drawn here rather
+ * than photographed.
  *
  * `NetWorthPanel.astro` says why a panel beats a picture, and all of it holds here: this
  * follows the day/night switch, it follows the palette the bar sets, and its figures are
  * the model's rather than a photograph's. What it adds is nothing -- no chart, no script,
- * four cards of text and a rail.
+ * a net worth, a hairline and a table of text.
  *
- * The figures are `demo-panels.json`, written by `tools/demo-series.mjs`: the four first
- * categories of the demonstration household in the application's own order, each already
- * formatted in both languages by the product's own formatters.
- *
- * Four of the six the household holds, because the frame it replaces showed four and the
- * row it sits in is as wide as a frame. The two left out are the smallest.
+ * The figures are `demo-panels.json`, written by `tools/demo-series.mjs`: the
+ * demonstration household's families in the pockets the application files them under,
+ * each already formatted in both languages by the product's own formatters.
  */
 import panels from './demo-panels.json';
 import { SKIN_SCOPE } from './skins';
 import type { Lang } from './copy';
-import { arrowRight, buildingComplex, chartCandlestick, creditCard, notebook } from './icons';
+import {
+  bitcoin,
+  buildingComplex,
+  chartCandlestick,
+  creditCard,
+  handCoins,
+  notebook,
+} from './icons';
 
 interface Props {
   /** Which half of the site this is: it picks the words, the figures are one set. */
@@ -26,71 +30,89 @@ interface Props {
 }
 
 const { lang } = Astro.props;
+const wealth = panels.wealth;
 
 /** The glyph the application files each category under (`components/icons.tsx`). */
 const ICON: Record<string, string> = {
   courant: creditCard,
   livret: notebook,
   investissement: chartCandlestick,
+  crypto: bitcoin,
   immobilier: buildingComplex,
+  crowdlending: handCoins,
 };
 
-/*
-  The rail, as `SegmentedBar.tsx` cuts it: twenty segments, a gutter a quarter of a
-  segment wide, and a drawn length quantised to whole segments so a reader can count them.
-  The figure beside it is the exact share; the rail is the share as a length.
-*/
-const SEGMENTS = 20;
-const lit = (share: number) => Math.max(1, Math.round((Math.min(100, share) / 100) * SEGMENTS));
-
-const cards = panels.wealth.cards.map((card) => ({
-  ...card,
-  icon: ICON[card.key],
-  width: `${(lit(card.share) * 100) / SEGMENTS}%`,
-}));
+const columns = wealth.columns[lang];
+/* The filet, as the application draws it: every family on one scale, in the order of the
+   statement under it, each band a tint of its own hue and nothing rounded up to stay
+   visible. */
+const filet = wealth.pockets.flatMap((pocket) => pocket.families);
 ---
 
-<ul class:list={['wp', SKIN_SCOPE]}>
-  {
-    cards.map((card) => (
-      <li class="wp__card">
-        <div class="wp__head">
-          <span class="wp__name">
-            <span class="wp__ico" aria-hidden="true" set:html={card.icon} />
-            {card.label[lang]}
-          </span>
-          <span class="wp__go" aria-hidden="true" set:html={arrowRight} />
-        </div>
+<div class:list={['wp', SKIN_SCOPE]}>
+  <div class="wp__lead">
+    <p class="wp__leadlabel">{wealth.net.label[lang]}</p>
+    <p class="wp__leadfig">{wealth.net.amount[lang]}</p>
+    <span class="wp__filet" aria-hidden="true">
+      {
+        filet.map((f) => (
+          <span style={`width:${f.share}%;background:color-mix(in oklab, ${f.color} 62%, transparent)`} />
+        ))
+      }
+    </span>
+    <p class="wp__leadnote">{wealth.net.note[lang]}</p>
+  </div>
 
-        <p class="wp__amount">{card.amount[lang]}</p>
-
-        <div class="wp__meta">
-          <span>{card.accounts[lang]}</span>
-          <span class="wp__share">{card.shareOfAssets[lang]}</span>
-        </div>
-
-        {/* Decorative: it draws the share written out on the line above it, and a screen
-            reader handed it twice would be read the same figure twice. */}
-        <span class="wp__rail" style={`--c:${card.color}`} aria-hidden="true">
-          <span class="wp__lit" style={`width:${card.width}`} />
-        </span>
-      </li>
-    ))
-  }
-</ul>
+  <table class="wp__table">
+    <thead>
+      <tr>
+        <th class="wp__l">{columns.family}</th>
+        <th class="wp__l">{columns.accounts}</th>
+        <th class="wp__r">{columns.value}</th>
+        <th class="wp__r">{columns.share}</th>
+        <th class="wp__r">{columns.cumulative}</th>
+      </tr>
+    </thead>
+    {
+      wealth.pockets.map((pocket) => (
+        <tbody>
+          <tr class="wp__pocket">
+            <th colspan="2" class="wp__l">
+              {pocket.label[lang]} <span class="wp__hint">{pocket.hint[lang]}</span>
+            </th>
+            <td class="wp__r wp__num">{pocket.amount[lang]}</td>
+            <td class="wp__r wp__num wp__faint">{pocket.pct[lang]}</td>
+            <td />
+          </tr>
+          {pocket.families.map((f) => (
+            <tr>
+              <td class="wp__l wp__name">
+                <span class="wp__swatch" style={`background:color-mix(in oklab, ${f.color} 62%, transparent)`} />
+                <span class="wp__ico" aria-hidden="true" set:html={ICON[f.key]} />
+                {f.label[lang]}
+              </td>
+              <td class="wp__l wp__faint">{f.accounts[lang]}</td>
+              <td class="wp__r wp__num">{f.amount[lang]}</td>
+              <td class="wp__r wp__num">{f.pct[lang]}</td>
+              <td class="wp__r wp__num wp__faint">{f.cumulative[lang]}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))
+    }
+    <tfoot>
+      <tr>
+        <th colspan="2" class="wp__l">{wealth.total.label[lang]}</th>
+        <td class="wp__r wp__num wp__strong">{wealth.total.amount[lang]}</td>
+        <td class="wp__r wp__num">{wealth.total.pct[lang]}</td>
+        <td />
+      </tr>
+    </tfoot>
+  </table>
+</div>
 
 <style>
-  /* Two columns where the pane is a pane and one where it is the page, as the application
-     steps from `sm:grid-cols-2` to one column. Asked of the pane and not of the window:
-     this one is seven tenths of the page beside a paragraph and the whole of it on a
-     phone. */
   .wp {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
     container-type: inline-size;
     color: var(--ink);
     font-size: 0.875rem;
@@ -98,33 +120,141 @@ const cards = panels.wealth.cards.map((card) => ({
 
   /* The card, as `components/ui.tsx` draws one. Every colour, radius and shadow is a token
      of `apps/web/src/index.css`, which is why these turn with the palette the bar sets. */
-  .wp__card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem;
+  .wp__lead,
+  .wp__table {
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--shadow-card);
   }
 
-  .wp__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.5rem;
+  .wp__lead {
+    margin-bottom: 0.875rem;
+    padding: 1.25rem;
   }
 
+  .wp__leadlabel {
+    margin: 0;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .wp__leadfig {
+    margin: 0.25rem 0 0;
+    overflow: hidden;
+    font-family: var(--mono);
+    font-size: clamp(1.75rem, 6cqi, 2.25rem);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Three pixels: the proportion of every family on one scale, under the figure like an
+     underline. A band too thin to see is what that family's share looks like. */
+  .wp__filet {
+    display: flex;
+    overflow: hidden;
+    width: 100%;
+    height: 3px;
+    margin-top: 0.75rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
+  .wp__filet > span {
+    height: 100%;
+  }
+
+  .wp__leadnote {
+    margin: 0.75rem 0 0;
+    color: var(--ink-soft);
+  }
+
+  .wp__table {
+    width: 100%;
+    border-collapse: collapse;
+    overflow: hidden;
+  }
+
+  .wp__table th,
+  .wp__table td {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .wp__table thead th {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .wp__table tbody tr {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .wp__table tfoot th,
+  .wp__table tfoot td {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-top: 1px solid var(--line);
+    font-weight: 500;
+  }
+
+  .wp__pocket th {
+    font-weight: 500;
+  }
+
+  .wp__hint {
+    margin-left: 0.5rem;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  .wp__l {
+    text-align: left;
+  }
+
+  .wp__r {
+    text-align: right;
+  }
+
+  .wp__num {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wp__faint {
+    color: var(--ink-faint);
+  }
+
+  .wp__strong {
+    font-weight: 600;
+  }
+
+  /* A family sits under its pocket, the way the application indents it. */
   .wp__name {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-width: 0;
-    font-weight: 500;
+    padding-left: 1.75rem;
   }
 
-  /* Uncoloured, as the application leaves it: the hue is the rail's, and an icon tinted
+  .wp__swatch {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+
+  /* Uncoloured, as the application leaves it: the hue is the swatch's, and an icon tinted
      with it would spend the colour twice. */
   .wp__ico :global(svg) {
     display: block;
@@ -134,64 +264,21 @@ const cards = panels.wealth.cards.map((card) => ({
     color: var(--ink-soft);
   }
 
-  .wp__go :global(svg) {
-    display: block;
-    flex: none;
-    width: 16px;
-    height: 16px;
-    margin-top: 0.125rem;
-    color: var(--ink-faint);
-  }
+  /* Under 28rem the running total is the first thing to go: it is the one column that
+     says nothing a reader cannot work out from the one beside it. */
+  @container (max-width: 28rem) {
+    .wp__table th:last-child,
+    .wp__table td:last-child {
+      display: none;
+    }
 
-  .wp__amount {
-    margin: 0;
-    overflow: hidden;
-    color: var(--ink);
-    font-family: var(--mono);
-    font-size: 1.5rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.025em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+    .wp__table th,
+    .wp__table td {
+      padding-inline: 0.5rem;
+    }
 
-  .wp__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    color: var(--ink-faint);
-    font-size: 0.75rem;
-  }
-
-  .wp__share {
-    font-family: var(--mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* The rail and its grid. The mask is on the rail rather than on the lit part, so the
-     two are cut by one gradient and cannot drift apart -- `SegmentedBar.tsx` says what
-     that buys. No radius anywhere: one would clip the end segments into crescents. */
-  .wp__rail {
-    display: block;
-    width: 100%;
-    height: 10px;
-    background: color-mix(in oklab, var(--c) 20%, transparent);
-    -webkit-mask-image: repeating-linear-gradient(to right, #000 0 3.8%, transparent 3.8% 5%);
-    mask-image: repeating-linear-gradient(to right, #000 0 3.8%, transparent 3.8% 5%);
-  }
-
-  /* `background-color` under the gradient, so a browser that cannot parse the relative
-     colour drops the gradient alone and still draws the segments. */
-  .wp__lit {
-    display: block;
-    height: 100%;
-    background-color: var(--c);
-    background-image: linear-gradient(
-      to right,
-      var(--c),
-      oklch(from var(--c) calc(l + 0.08) c calc(h + 42))
-    );
+    .wp__name {
+      padding-left: 1rem;
+    }
   }
 </style>

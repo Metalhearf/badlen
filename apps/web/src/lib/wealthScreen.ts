@@ -4,6 +4,7 @@ import {
   compareAmounts,
   compareCategories,
   isLiabilityCategory,
+  subtractAmounts,
   sumAmounts,
 } from '@badlen/shared';
 import { holdsLines, type AccountRow } from './accounts';
@@ -358,4 +359,93 @@ export function splitAccountsByCategory(accounts: AccountRow[]): CategorySplit {
     .sort((x, y) => compareCategories(x.key, y.key));
 
   return { assets, liabilities, assetTotal: sumAmounts(assets.map((g) => g.total)) };
+}
+
+/**
+ * The three pockets the home groups its categories into, in the order it reads them:
+ * what can be spent this week, what is placed on a market, what is tied up.
+ *
+ * The order is the meaning and never the weight: it runs from the money nearest to hand
+ * to the money furthest from it, so a reader finds the same pocket in the same place
+ * whatever a figure has done since last month.
+ *
+ * @contract The set this module accepts; `splitIntoPockets` below walks it, and
+ * `tools/demo-series.mjs` reads it through an import knip cannot follow.
+ */
+export const WEALTH_POCKETS = ['disponible', 'investi', 'immobilise'] as const;
+
+export type WealthPocket = (typeof WEALTH_POCKETS)[number];
+
+/**
+ * Which pocket a category falls in.
+ *
+ * A product decision rather than a property of the domain: `assetClass` says what an
+ * asset is, nothing in the data says how fast it turns back into money, so this table
+ * says it instead — one place to read it and one line to move.
+ *
+ * Crowdlending sits with the immobilised and not with the invested: the money is lent
+ * until maturity and there is no market to sell it on before then. Paper real estate
+ * does have one, slow as it is, so it stays with the invested.
+ */
+export const POCKET_OF: Readonly<Record<string, WealthPocket>> = {
+  courant: 'disponible',
+  livret: 'disponible',
+  investissement: 'investi',
+  crypto: 'investi',
+  papier: 'investi',
+  immobilier: 'immobilise',
+  crowdlending: 'immobilise',
+  objets: 'immobilise',
+  autre: 'immobilise',
+};
+
+/**
+ * A category this table does not name is immobilised, which is the answer that promises
+ * the reader nothing. `wealthScreen.test.ts` holds every category to a named pocket, so
+ * a category added to the shared package asks for the decision rather than inheriting it.
+ */
+export function pocketOf(categoryKey: string): WealthPocket {
+  return POCKET_OF[categoryKey] ?? 'immobilise';
+}
+
+/** One pocket, with the categories filed in it. */
+export interface PocketGroup {
+  key: WealthPocket;
+  /** Heaviest first: inside a pocket the order is the ranking the running total reads. */
+  groups: AccountCategoryGroup[];
+  total: string;
+}
+
+/** The asset categories in their pockets, a pocket nobody holds anything in left out. */
+export function splitIntoPockets(assets: AccountCategoryGroup[]): PocketGroup[] {
+  return WEALTH_POCKETS.map((key) => {
+    const groups = assets
+      .filter((g) => pocketOf(g.key) === key)
+      .sort((x, y) => compareAmounts(y.total, x.total));
+    return { key, groups, total: sumAmounts(groups.map((g) => g.total)) };
+  }).filter((p) => p.groups.length > 0);
+}
+
+/** What the screen owns, what it owes, and the difference. */
+export interface NetWorth {
+  /** What the asset categories add up to; the denominator of every share on the screen. */
+  gross: string;
+  /** What is owed, as a positive amount, so the page can write the minus sign itself. */
+  liabilities: string;
+  net: string;
+}
+
+/**
+ * The three figures the home leads with, read off the same accounts as the list under
+ * them rather than off `/dashboard`, which computes the same sum from the same
+ * valuation: one request fewer, and a total that cannot disagree with its own rows.
+ */
+export function netWorthOf(split: CategorySplit): NetWorth {
+  // Liability groups carry their debt negatively, the way the API states the account.
+  const owed = sumAmounts(split.liabilities.map((g) => g.total));
+  return {
+    gross: split.assetTotal,
+    liabilities: subtractAmounts('0', owed),
+    net: sumAmounts([split.assetTotal, owed]),
+  };
 }
