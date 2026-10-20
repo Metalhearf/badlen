@@ -81,11 +81,11 @@ function NavList({
 }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  // Per-section open/closed state, persisted. Only affects the expanded sidebar. The
-  // fold of a nested entry is written into the same map, under its own key.
+  // Per-section open/closed state, persisted, keyed by the section's title key. Only
+  // affects the expanded sidebar.
   const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
-  // The list hides its scrollbar and ends on a section divider, so on a short window it
-  // reads as finished rather than as cut. The fade is what says it is cut.
+  // The list hides its scrollbar, so on a short window it reads as finished rather than
+  // as cut. The fade is what says it is cut.
   const { ref: navRef, fade } = useScrollFade();
   const itemActive = (item: NavEntry) => {
     if (item.matches) return item.matches(pathname);
@@ -121,23 +121,26 @@ function NavList({
     >
       {SECTIONS.map((section) => {
         const hasActive = section.items.some(itemActive);
-        // Collapsible only when the sidebar is expanded. A section holding the
-        // active route is always shown so the current page never hides.
-        const foldable = Boolean(section.collapsible) && !collapsed && Boolean(section.titleKey);
-        const key = section.titleKey ?? section.items[0]!.to;
-        const isOpen =
-          !foldable ||
-          hasActive ||
-          (section.titleKey ? (open[section.titleKey] ?? !section.defaultCollapsed) : true);
+        // The fold belongs to the expanded sidebar alone, and a section holding the
+        // active route is always drawn open, so the current page never hides.
+        const isOpen = collapsed || hasActive || (open[section.titleKey] ?? true);
+        /* And while that override holds, the title is a word and not a control: pressing
+           it would write "folded" and move nothing on screen, and the group would then
+           shut by itself on the way out. */
+        const foldable = !collapsed && !hasActive;
         return (
-          <div key={key} className="flex flex-col gap-0.5">
-            {section.separator && !collapsed && <div className="mx-3 mb-3 h-px bg-line" />}
+          <div key={section.titleKey} className="flex flex-col gap-0.5">
             {collapsed ? (
               <div className="mx-auto my-1 h-px w-6 bg-line" />
-            ) : !section.titleKey ? null : foldable ? (
+            ) : !foldable ? (
+              <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint max-md:text-xs">
+                {t(section.titleKey)}
+              </span>
+            ) : (
               <button
                 type="button"
-                onClick={() => setOpen((p) => ({ ...p, [section.titleKey!]: !isOpen }))}
+                onClick={() => setOpen((p) => ({ ...p, [section.titleKey]: !isOpen }))}
+                aria-expanded={isOpen}
                 // The two floors ask different questions on purpose. A target is about
                 // reaching the control, so it asks what is doing the reaching; the type
                 // step is about reading it, so it stays a width.
@@ -150,10 +153,6 @@ function NavList({
                 {t(section.titleKey)}
                 <FoldCaret folded={!isOpen} />
               </button>
-            ) : (
-              <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint max-md:text-xs">
-                {t(section.titleKey)}
-              </span>
             )}
             {isOpen &&
               section.items.map((item) => (
@@ -163,8 +162,6 @@ function NavList({
                   active={itemActive(item)}
                   collapsed={collapsed}
                   onNavigate={onNavigate}
-                  folded={open}
-                  setFolded={setOpen}
                 />
               ))}
           </div>
@@ -174,13 +171,7 @@ function NavList({
   );
 }
 
-/**
- * The one drawing a fold has in this sidebar, on a section header and on a nested entry
- * alike. Both sit 4px in from the right edge of the list, the `pr-1` of the header, the
- * `justify-end` plus `p-1` of the handle, and measured at 1280px the two carets end on
- * the same pixel under a fine pointer and under a coarse one, where the 36px floor widens
- * the handle's box without moving its caret.
- */
+/** The one drawing a fold has in this sidebar, on the section headers that carry it. */
 function FoldCaret({ folded }: { folded: boolean }) {
   return (
     <IconCaretUp
@@ -191,33 +182,20 @@ function FoldCaret({ folded }: { folded: boolean }) {
   );
 }
 
-/**
- * One entry of the list, in the one shape every entry takes. An entry that opens a level
- * of its own says so in its own data (`nested`) rather than by being recognised here.
- *
- * `folded` is what the reader decided and what persists; `active` is an override drawn on
- * top while the route is in this section, so a reader who folded the list still sees where
- * they are inside it. The override must not become the choice, which is why no handle is
- * drawn while it holds: pressing it would write "folded" and move nothing on screen, and
- * the list would then shut by itself on the way out.
- */
+/** One entry of the list, in the one shape every entry takes: it leads somewhere. */
 function NavItem({
   item,
   active,
   collapsed,
   onNavigate,
-  folded,
-  setFolded,
 }: {
   item: NavEntry;
   active: boolean;
   collapsed: boolean;
   onNavigate?: () => void;
-  folded: Record<string, boolean>;
-  setFolded: (next: (previous: Record<string, boolean>) => Record<string, boolean>) => void;
 }) {
   const { t } = useTranslation();
-  const { icon: Icon, nested } = item;
+  const { icon: Icon } = item;
   const text = item.labelKey ? t(item.labelKey) : (item.label ?? '');
   const link = (
     <NavLink
@@ -251,31 +229,7 @@ function NavItem({
   // Only folded: open, the entry spells its own name out, and a card repeating a label
   // the reader is already looking at is noise.
   if (collapsed) return <RailTip label={text}>{link}</RailTip>;
-  if (!nested) return link;
-
-  const shut = (folded[nested.foldKey] ?? false) && !active;
-  return (
-    <div className="flex flex-col gap-0.5">
-      <div className="flex items-center gap-1">
-        <div className="min-w-0 flex-1">{link}</div>
-        {!active && (
-          <button
-            type="button"
-            onClick={() => setFolded((p) => ({ ...p, [nested.foldKey]: !p[nested.foldKey] }))}
-            aria-expanded={!shut}
-            aria-label={t(shut ? nested.expandLabelKey : nested.collapseLabelKey)}
-            /* `justify-end` because the coarse-pointer floor widens this box to 36px, and
-               left to itself the caret sat at its left edge rather than against the
-               sidebar's. */
-            className="inline-flex shrink-0 items-center justify-end rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
-          >
-            <FoldCaret folded={shut} />
-          </button>
-        )}
-      </div>
-      {!shut && <nested.List onNavigate={onNavigate} />}
-    </div>
-  );
+  return link;
 }
 
 /**

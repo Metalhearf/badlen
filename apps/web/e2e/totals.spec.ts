@@ -131,19 +131,16 @@ async function addManualAccount(
   name: string,
   balance: string,
 ): Promise<void> {
-  // The wealth entry, which is what the sidebar carries: the three it replaced --
-  // Comptes, Positions, Immobilier, are a screen, two of its tabs and one of its
-  // categories now.
-  await page
-    .getByRole('link', { name: fromLocale(commonFr, 'nav.section.wealth'), exact: true })
-    .click();
+  // The wealth entry, which is what the sidebar carries: Positions and Immobilier are a
+  // tab and a category of the screen it opens.
+  await page.getByRole('link', { name: fromLocale(commonFr, 'nav.accounts'), exact: true }).click();
   await page
     .getByRole('link', { name: wealthFr.accounts.complete, exact: true })
     .or(page.getByRole('link', { name: wealthFr.accounts.blank.action, exact: true }))
     .click();
   await expect(page.getByRole('heading', { name: wealthFr.add.title })).toBeVisible();
-  // Scoped to the page: a tile of this hub and a category entry of the sidebar carry the
-  // same name, the categories hanging off the wealth entry.
+  // Scoped to the page: a tile of this hub and a family of the statement carry the same
+  // name.
   await page
     .getByRole('main')
     .getByRole('link', { name: fromLocale(wealthFr.add.tiles, tile).title })

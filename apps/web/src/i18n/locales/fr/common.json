@@ -1,7 +1,9 @@
 {
   "app.tagline": "Votre bas-de-laine numérique",
-  "nav.section.current": "État actuel",
-  "nav.section.wealth": "Patrimoine",
+  "nav.section.manage": "Gérer",
+  "nav.section.analyse": "Analyser",
+  "nav.section.understand": "Comprendre",
+  "nav.accounts": "Comptes",
   "nav.dashboard": "Synthèse",
   "nav.advice": "Conseils",
   "nav.goals": "Objectifs",
@@ -44,7 +46,6 @@
   "language.switchFailed": "Le changement de langue n'a pas abouti. Vérifiez votre connexion, puis réessayez.",
   "nav.fees": "Frais",
   "nav.tools": "Simulateurs",
-  "nav.section.analysis": "Analyse",
   "nav.concepts": "Concepts",
   "nav.learn": "Apprendre",
   "date.day": "JJ",
@@ -72,7 +73,5 @@
   "update.later": "Plus tard",
   "update.reload": "Recharger",
   "password.rule": "{{min}} caractères au minimum, {{max}} au maximum. Tous les caractères sont acceptés.",
-  "password.echo": "« {{fragment}} » se devine : c'est ce qu'on essaie en premier. Vous pouvez le garder.",
-  "menu.expandWealth": "Déplier les catégories",
-  "menu.collapseWealth": "Replier les catégories"
+  "password.echo": "« {{fragment}} » se devine : c'est ce qu'on essaie en premier. Vous pouvez le garder."
 }

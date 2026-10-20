@@ -41,9 +41,7 @@ test.describe('routing', () => {
 
   test('the back button walks the history back', async ({ page }) => {
     await loginDemo(page);
-    // `exact`, so this stays pinned to the nav entry itself and never reaches one of
-    // the categories nested under it.
-    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
     await expect(page).toHaveURL('/patrimoine');
     await page.getByRole('link', { name: 'Budget' }).click();
     await expect(page).toHaveURL('/budget');
@@ -227,8 +225,8 @@ test.describe('routing', () => {
     await loginDemo(page);
 
     await page.goto('/patrimoine');
-    // The categories are nested under the sidebar entry that opens this screen, so they
-    // are links in that list and no longer a rail of tabs beside the panel.
+    // A category is reached by its name on the statement, and no longer by a rail of
+    // tabs beside the panel.
     const category = page.getByRole('link', { name: 'Actions & fonds', exact: true });
     await expect(category).toHaveAttribute('href', '/investissement');
     await category.click();

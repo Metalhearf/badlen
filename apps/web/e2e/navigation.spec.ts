@@ -9,16 +9,15 @@ test.beforeEach(async ({ page }) => {
 
 // Each sidebar entry navigates to its route and becomes the active link. Exact
 // name matching avoids clashing with simulator entries whose labels contain
-// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). PATRIMOINE is
-// one entry now and no longer a header over three: Comptes, Positions and
-// Transactions were three addresses of one section, and what they held is under
-// the Patrimoine entry as its categories and its two cross-cutting tabs. Progression has no
-// entry: the progress block covers it, see below. Catégories has none either: the
-// page was taken apart, its donut went to the dashboard and its tree to a settings
-// tab, so what is left of /categories is a redirect, asserted with the other ones
-// in routing.spec.ts.
+// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). COMPTES is one
+// entry leading to the wealth screen, whose address stays /patrimoine: Positions and
+// Transactions are two of its tabs and the categories are read off the screen itself.
+// Progression has no entry: the progress block covers it, see below. Catégories has
+// none either: the page was taken apart, its donut went to the dashboard and its tree
+// to a settings tab, so what is left of /categories is a redirect, asserted with the
+// other ones in routing.spec.ts.
 const NAV: { label: string; path: RegExp }[] = [
-  { label: 'Patrimoine', path: /\/patrimoine$/ },
+  { label: 'Comptes', path: /\/patrimoine$/ },
   { label: 'Frais', path: /\/frais$/ },
   { label: 'Conseils', path: /\/conseils$/ },
   { label: 'Budget', path: /\/budget$/ },
@@ -39,11 +38,10 @@ test('the dismantled Catégories entry is gone from the sidebar', async ({ page 
   await expect(page.getByRole('link', { name: 'Catégories', exact: true })).toHaveCount(0);
 });
 
-// The three entries that became one. Positions and Transactions are tabs of the wealth
-// screen, Immobilier is one of its categories, and none of the three is a sibling of
-// Patrimoine any more.
-test('the three old wealth entries are gone from the sidebar', async ({ page }) => {
-  for (const gone of ['Comptes', 'Positions', 'Transactions']) {
+// The entries that became one. Positions and Transactions are tabs of the wealth
+// screen now, and neither is a sidebar entry any more.
+test('the old wealth entries are gone from the sidebar', async ({ page }) => {
+  for (const gone of ['Positions', 'Transactions']) {
     await expect(page.getByRole('link', { name: gone, exact: true })).toHaveCount(0);
   }
 });
@@ -59,10 +57,10 @@ for (const { label, path } of NAV) {
   });
 }
 
-// The categories hang under that one entry, real estate among them, and each is a link
-// straight onto its own screen: one navigation instead of a sidebar entry and a rail.
-test('the categories are nested under Patrimoine, real estate included', async ({ page }) => {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+// The categories are read off the wealth screen itself, real estate among them, each
+// name a link straight onto its own screen.
+test('the categories are read off the wealth screen, real estate included', async ({ page }) => {
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Patrimoine', level: 1 })).toBeVisible();
 
   const property = page.getByRole('link', { name: 'Immobilier', exact: true });
@@ -74,7 +72,7 @@ test('the categories are nested under Patrimoine, real estate included', async (
 // Every held line at once, and every operation at once: two readings that cross the
 // envelopes, and a bar of tabs over the section's home rather than two sidebar entries.
 test('the two cross-cutting readings are tabs of the wealth screen', async ({ page }) => {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
 
   await page.getByRole('tab', { name: 'Vos lignes', exact: true }).click();
   await expect(page).toHaveURL(/\/lignes$/);
@@ -90,6 +88,7 @@ test('the two cross-cutting readings are tabs of the wealth screen', async ({ pa
 // from and the address it lands on have moved before, and a name tied to either goes
 // stale without the walk changing.
 test('a category opens on the accounts it holds', async ({ page }) => {
+  await page.goto('/patrimoine');
   await page.getByRole('link', { name: 'Actions & fonds', exact: true }).click();
   await expect(page).toHaveURL(/\/investissement$/);
   await expect(page.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeVisible();
@@ -188,8 +187,6 @@ test('the add hub separates accounts from lines', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '2. Garnir un compte' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Biens détenus en direct' })).toBeVisible();
 
-  // Scoped to the page: the sidebar now carries a category link of the same name, and
-  // the two are a navigation entry and a tile of this hub.
   await page.getByRole('main').getByRole('link', { name: 'Actions & fonds' }).click();
   await expect(page).toHaveURL(/\/ajouter\/titres$/);
   await expect(page.getByText('Compte de destination')).toBeVisible();

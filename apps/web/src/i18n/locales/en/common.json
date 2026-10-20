@@ -1,7 +1,9 @@
 {
   "app.tagline": "Your digital nest egg",
-  "nav.section.current": "Current",
-  "nav.section.wealth": "Wealth",
+  "nav.section.manage": "Manage",
+  "nav.section.analyse": "Analyse",
+  "nav.section.understand": "Understand",
+  "nav.accounts": "Accounts",
   "nav.dashboard": "Overview",
   "nav.advice": "Advice",
   "nav.goals": "Goals",
@@ -44,7 +46,6 @@
   "language.switchFailed": "The language could not be changed. Check your connection, then try again.",
   "nav.fees": "Fees",
   "nav.tools": "Simulators",
-  "nav.section.analysis": "Analysis",
   "nav.concepts": "Concepts",
   "nav.learn": "Learn",
   "date.day": "DD",
@@ -72,7 +73,5 @@
   "update.later": "Later",
   "update.reload": "Reload",
   "password.rule": "{{min}} characters at the shortest, {{max}} at the longest. Every character is accepted.",
-  "password.echo": "\"{{fragment}}\" is what gets tried first. You can keep it.",
-  "menu.expandWealth": "Expand the categories",
-  "menu.collapseWealth": "Collapse the categories"
+  "password.echo": "\"{{fragment}}\" is what gets tried first. You can keep it."
 }

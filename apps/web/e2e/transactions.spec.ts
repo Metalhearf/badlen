@@ -19,7 +19,7 @@ import { fromLocale, hasDevCredentials, login, pagesFr } from './helpers';
  * page of its own: /transactions is not an address any more.
  */
 async function openLedger(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   await page.getByRole('tab', { name: 'Vos opérations', exact: true }).click();
   await expect(page).toHaveURL(/\/operations$/);
 }
