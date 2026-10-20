@@ -4,8 +4,9 @@ import { ChartFrame } from '../../ChartFrame';
 import { DonutTooltip } from '../../DonutTooltip';
 import { formatEur } from '../../../lib/format';
 import { usePrivacyFormat } from '../../../lib/privacy';
+import { useLabelInk } from '../../../lib/labelInk';
 import { useActiveSegment } from '../../../lib/useActiveSegment';
-import type { CategorySplit } from '../../../lib/wealthScreen';
+import { familyHue, FAMILY_WEIGHT, type CategorySplit } from '../../../lib/wealthScreen';
 import { familySegments, FamilyLegend } from './families';
 
 /**
@@ -33,6 +34,7 @@ const SQUARENESS = 1;
 export function FamilyMosaic({ split }: { split: CategorySplit }) {
   const pf = usePrivacyFormat();
   const { dim, highlight } = useActiveSegment();
+  const labelInk = useLabelInk();
   const segments = familySegments(split);
 
   return (
@@ -50,7 +52,13 @@ export function FamilyMosaic({ split }: { split: CategorySplit }) {
           dataKey="size"
           aspectRatio={SQUARENESS}
           isAnimationActive={false}
-          content={<TreeCell dim={dim} money={(v) => pf.amount(formatEur(v, { compact: true }))} />}
+          content={
+            <TreeCell
+              dim={dim}
+              money={(v) => pf.amount(formatEur(v, { compact: true }))}
+              ink={(key) => labelInk(familyHue(key), FAMILY_WEIGHT)}
+            />
+          }
         >
           <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
         </Treemap>

@@ -1,6 +1,7 @@
 import { useActiveSegment } from '../../../lib/useActiveSegment';
 import type { CategorySplit } from '../../../lib/wealthScreen';
-import { familySegments, FamilyLegend, type FamilySegment } from './families';
+import { HoverCard } from '../../HoverCard';
+import { familySegments, FamilyDetail, FamilyLegend, type FamilySegment } from './families';
 
 /** One square per percent of the whole, four rows of twenty-five. */
 const TILES = 100;
@@ -54,8 +55,19 @@ export function wallTiles(segments: FamilySegment[], tiles: number): WallSlice[]
  * a phone's width, because a square has a size of its own where a proportional length has
  * none. It is also the shortest: four rows are seventy pixels on a phone.
  *
- * Pointing at a family lights it and dims the rest rather than brightening its own
- * squares, which would move the colour the reader is trying to recognise.
+ * The squares touch. Two neighbours of one family then read as one shape and the whole
+ * reads as what it is, a ribbon folded into four rows rather than four stacked bars, and
+ * the seam between two rows carries a family across it. Only the ribbon's own four
+ * corners are rounded, which closes it without cutting it anywhere inside. Nothing
+ * separates two families but the change of colour: measured over the twenty-four
+ * palettes, the closest two family grounds ever come is 0,034 of oklab distance
+ * (ayu light, Livrets against Immobilier), which is above the step a large flat area
+ * makes visible, so no border is drawn.
+ *
+ * Pointing at a family lights it, dims the rest rather than brightening its own squares,
+ * which would move the colour the reader is trying to recognise, and opens the bubble the
+ * band opens on a pocket. On a square two families share it is the half under the pointer
+ * that answers, and the bubble is titled with that family's name.
  *
  * Hidden from the reading order and from the tab ring, like the two shapes beside it: a
  * hundred squares would be a hundred stops, and the legend under it names every family.
@@ -64,28 +76,42 @@ export function FamilyWall({ split }: { split: CategorySplit }) {
   const { dim, highlight } = useActiveSegment();
   const segments = familySegments(split);
   const tiles = wallTiles(segments, TILES);
+  const named = new Map(segments.map((segment) => [segment.key, segment]));
 
   return (
     <>
+      {/* `overflow-hidden` is what makes the four corners round a ribbon drawn by a
+          hundred opaque children; it is also why every bubble below is detached, since
+          it would otherwise be cut off at this edge and never seen. */}
       <span
         aria-hidden
-        className="mt-3 grid gap-[2px]"
+        className="mt-3 grid overflow-hidden rounded-[3px]"
         style={{ gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))` }}
       >
         {tiles.map((slices, index) => (
-          <span key={index} className="flex aspect-square overflow-hidden rounded-[2px]">
+          <span key={index} className="flex aspect-square">
             {slices.map((slice) => (
               <span
                 key={slice.key}
-                {...highlight(slice.key)}
-                className="h-full transition-opacity"
-                style={{
-                  flexGrow: slice.share,
-                  flexBasis: 0,
-                  backgroundColor: slice.color,
-                  opacity: dim(slice.key),
-                }}
-              />
+                className="flex"
+                // `flexBasis: 0` is what makes the share the whole of the division; on
+                // `auto` the two halves of a shared square would start at their content.
+                style={{ flexGrow: slice.share, flexBasis: 0 }}
+              >
+                <HoverCard
+                  className="w-full"
+                  detached
+                  title={named.get(slice.key)?.label}
+                  body={<FamilyDetail segment={named.get(slice.key)!} />}
+                  cardClassName="w-56"
+                >
+                  <span
+                    {...highlight(slice.key)}
+                    className="h-full w-full transition-opacity"
+                    style={{ backgroundColor: slice.color, opacity: dim(slice.key) }}
+                  />
+                </HoverCard>
+              </span>
             ))}
           </span>
         ))}

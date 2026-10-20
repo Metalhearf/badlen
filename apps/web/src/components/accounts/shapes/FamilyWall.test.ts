@@ -7,7 +7,7 @@ import type { FamilySegment } from './families';
 const TILES = 100;
 
 function family(key: string, pct: number): FamilySegment {
-  return { key, label: key, color: `var(--c-${key})`, value: pct, pct };
+  return { key, label: key, color: `var(--c-${key})`, value: pct, pct, accounts: 1 };
 }
 
 /** The demonstration account's own imbalance: 71 % in one family, two at a quarter. */

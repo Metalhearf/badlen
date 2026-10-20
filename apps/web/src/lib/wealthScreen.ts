@@ -458,7 +458,21 @@ export function pocketGround(pocket: WealthPocket): string {
  * yet takes everywhere else on this screen.
  */
 export function familyGround(categoryKey: string): string {
-  return `color-mix(in oklab, ${CATEGORY_COLOR[categoryKey] ?? 'var(--c-other)'} 62%, transparent)`;
+  return `color-mix(in oklab, ${familyHue(categoryKey)} ${FAMILY_WEIGHT * 100}%, transparent)`;
+}
+
+/**
+ * The share of its own hue a family's ground carries; the card under it is the rest.
+ *
+ * Exported because a label written inside that ground has to know what it is written on,
+ * and the ground is a mix the browser hands back in a colour space nothing can read
+ * (`useLabelInk`): it composites these two instead.
+ */
+export const FAMILY_WEIGHT = 0.62;
+
+/** The chart hue of a family, before the ground tints it down. */
+export function familyHue(categoryKey: string): string {
+  return CATEGORY_COLOR[categoryKey] ?? 'var(--c-other)';
 }
 
 /** One pocket, with the categories filed in it. */

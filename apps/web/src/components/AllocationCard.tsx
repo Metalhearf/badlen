@@ -13,6 +13,7 @@ import { DonutTooltip } from './DonutTooltip';
 import { InfoDot } from './HoverCard';
 import { IconPie, IconGrid } from './icons';
 import { formatEur, formatPercent } from '../lib/format';
+import { useLabelInk, type LabelInk } from '../lib/labelInk';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import {
@@ -128,6 +129,7 @@ export function AllocationCard({
   const [group, setGroup] = useState<Grouping>('classe');
   const [view, setView] = useState<'pie' | 'treemap'>('pie');
   const { active, dim, highlight } = useActiveSegment();
+  const labelInk = useLabelInk();
 
   const { grossAssets, segments, overdrawn } = useMemo(
     () => buildSegments(accounts, group),
@@ -135,6 +137,8 @@ export function AllocationCard({
   );
   // The gap the ring does not show: everything net worth deducts from the assets.
   const gap = netWorth ? Number(netWorth.gross) - Number(netWorth.net) : 0;
+  // The blocks are painted in the hue itself, so the label is written on the hue itself.
+  const hueOf = new Map(segments.map((s) => [s.key, s.color]));
 
   return (
     <Card className={`animate-rise ${className ?? ''}`}>
@@ -270,7 +274,11 @@ export function AllocationCard({
                  nothing at all. `CELL_GAP` is the separation now, and it is a gap
                  rather than a line, so it holds on any ground. */
               content={
-                <TreeCell dim={dim} money={(v) => pf.amount(formatEur(v, { compact: true }))} />
+                <TreeCell
+                  dim={dim}
+                  money={(v) => pf.amount(formatEur(v, { compact: true }))}
+                  ink={(key) => labelInk(hueOf.get(key) ?? '', 1)}
+                />
               }
             >
               <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
@@ -364,9 +372,8 @@ const FIGURES_SIZE = 10;
 /**
  * Baselines from the top of the block, for an ascent of about 0.78 of the size.
  *
- * Fifteen apart rather than the twelve a line of this size would take: each line wears
- * a halo that reaches 1.5px past its own glyphs, and at twelve the two halos met and
- * the pair read as one block of ink.
+ * Fifteen apart rather than the twelve a line of this size would take: the pair is read
+ * over a colour, where two lines set solid run together.
  */
 const NAME_BASELINE = 15;
 const FIGURES_BASELINE = 30;
@@ -375,26 +382,17 @@ const NAME_MIN_HEIGHT = 21;
 const FIGURES_MIN_HEIGHT = 36;
 
 /**
- * The halo, which is what makes a label on a block legible at all.
+ * The air kept around a label, which is also the padding of the veil under it.
  *
- * `--paper` laid straight on the block's own hue is a hue the reader's allocation picks
- * and not one this file can choose: six of badlen light's nine hues and two of
- * tokyo-night dark's put the name under 4.5:1, the worst at 1.97:1 and 2.76:1. No ink
- * fixes that, because no
- * single ink clears 4.5:1 against all nine hues of a palette: badlen light's hues run
- * from 0.14 to 0.48 of relative luminance, and the two ends want opposite inks.
- *
- * So the ground under the glyph stops being the hue. `paint-order: stroke` paints this
- * stroke first and the fill over it, so a stroke wider than the stems is a ring of
- * `--ink` around every letter and the counters filled with it, the label's real
- * background, and one that comes with the palette rather than with the reader's
- * allocation. What the pair has to hold is then `--paper` on `--ink`, which
- * `treemapLabel.test.ts` measures on the twenty-four palettes.
- *
- * 3px is the width the owner picked; at 11px semibold the stems are near 1.3px, so the
- * ring is about as wide as the stem it surrounds.
+ * It was a halo until 2026-10-20: a stroke of `--ink` painted under every glyph, which
+ * gave the pair a ground the palette owned but read as an outline rather than as a
+ * label. The ink is chosen against the block instead (`useLabelInk`), and this is what
+ * is left of it.
  */
-const HALO_WIDTH = 3;
+const LABEL_PAD = 3;
+
+/** The top of the veil, just above the name's ascender at `NAME_BASELINE`. */
+const VEIL_TOP = 4;
 
 /**
  * How wide a glyph of IBM Plex Sans is, as a share of its type size.
@@ -413,7 +411,7 @@ const GLYPH_WIDTH = 0.58;
 /** Under this many kept glyphs an ellipsis is all there is left to read, so nothing is drawn. */
 const MIN_GLYPHS = 4;
 
-const textWidth = (text: string, size: number) => text.length * size * GLYPH_WIDTH + HALO_WIDTH;
+const textWidth = (text: string, size: number) => text.length * size * GLYPH_WIDTH + LABEL_PAD;
 
 /**
  * The name as it fits in `room` pixels: whole, cut with an ellipsis, or not at all.
@@ -477,6 +475,8 @@ interface CellProps {
   dim?: (key: string) => number;
   /** The amount as the reader is allowed to see it, handed down for the same reason. */
   money?: (value: number) => string;
+  /** What to write the label with on this block's own hue; see `useLabelInk`. */
+  ink?: (key: string) => LabelInk;
   payload?: Segment;
 }
 
@@ -484,9 +484,9 @@ interface CellProps {
  * One block of a treemap, wherever the app draws one.
  *
  * Shared rather than copied because what is hard here is the label: the hue under it is
- * whichever `--c-*` the reader's own holdings land on, and no ink clears 4.5:1 against
- * all of them. The halo below is the answer, and `treemapLabel.test.ts` measures it; a
- * second drawing of a block would be a second answer nobody measured.
+ * whichever `--c-*` the reader's own holdings land on, and no fixed ink clears 4.5:1
+ * against all of them. The caller's `ink` is the answer, and `treemapLabel.test.ts`
+ * measures it; a second drawing of a block would be a second answer nobody measured.
  *
  * Recharts passes node fields at the top level; `dim` comes from our closure element.
  */
@@ -510,6 +510,7 @@ export function TreeCell(props: CellProps) {
       ? null
       : `${props.money?.(seg.value) ?? ''} · ${formatPercent(props.pct, 0)}`;
   const label = cellLabel(box, seg.label, figures);
+  const written = props.ink?.(seg.segKey ?? '') ?? { fill: 'var(--ink)', veil: true };
   return (
     <g>
       {/* The block clips its own label. The fit above cuts a name to an estimate of its
@@ -531,14 +532,24 @@ export function TreeCell(props: CellProps) {
         // enlarging them, and that is a decision about the chart, not about the text
         // floor. Figures in the sans rather than the mono, as every axis tick of the app
         // already is.
-        <g
-          clipPath={`url(#${clip})`}
-          fill="var(--paper)"
-          stroke="var(--ink)"
-          strokeWidth={HALO_WIDTH}
-          strokeLinejoin="round"
-          paintOrder="stroke"
-        >
+        <g clipPath={`url(#${clip})`} fill={written.fill}>
+          {/* Only where the hue leaves neither ink above 4.5:1, which is a mid-luminance
+              block: there the label is given a ground of its own rather than an outline. */}
+          {written.veil && (
+            <rect
+              x={box.x + CELL_PAD - LABEL_PAD}
+              y={box.y + VEIL_TOP}
+              width={
+                Math.max(
+                  textWidth(label.name, NAME_SIZE),
+                  label.figures ? textWidth(label.figures, FIGURES_SIZE) : 0,
+                ) + LABEL_PAD
+              }
+              height={(label.figures ? FIGURES_BASELINE : NAME_BASELINE) + LABEL_PAD - VEIL_TOP}
+              rx={3}
+              fill="var(--surface)"
+            />
+          )}
           <text
             x={box.x + CELL_PAD}
             y={box.y + NAME_BASELINE}
