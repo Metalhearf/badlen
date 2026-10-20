@@ -29,11 +29,6 @@ function contrastRatio(a: Rgb, b: Rgb): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/** `hue` at `weight` of itself over `under`, which is the sum the browser does. */
-export function composite(hue: Rgb, under: Rgb, weight: number): Rgb {
-  return hue.map((c, i) => Math.round(c * weight + under[i]! * (1 - weight))) as Rgb;
-}
-
 /**
  * The better of the two inks on a ground, and whether even that one misses the floor.
  *
@@ -85,30 +80,22 @@ const palette = {
 };
 
 /**
- * The ink for a label written on a hue tinted over the card under it.
+ * The ink for a label written on a block painted in a hue of its own.
  *
  * Watching the attributes rather than `useTheme` so that a colour picked here can never
  * be the last palette's: the two are written by that provider but also by the contrast
  * sweep, which changes palette without going through React at all.
  */
-export function useLabelInk(): (hue: string, weight: number) => LabelInk {
+export function useLabelInk(): (hue: string) => LabelInk {
   const worn = useSyncExternalStore(palette.subscribe, palette.read, () => '');
   return useMemo(() => {
     const cache = new Map<string, LabelInk>();
-    return (hue, weight) => {
-      const seen = cache.get(`${hue}|${weight}`);
+    return (hue) => {
+      const seen = cache.get(hue);
       if (seen) return seen;
-      const [painted, surface, ink, paper] = [
-        hue,
-        'var(--surface)',
-        'var(--ink)',
-        'var(--paper)',
-      ].map(resolve);
-      const answer =
-        painted && surface && ink && paper
-          ? pickInk(composite(painted, surface, weight), ink, paper)
-          : UNKNOWN;
-      cache.set(`${hue}|${weight}`, answer);
+      const [painted, ink, paper] = [hue, 'var(--ink)', 'var(--paper)'].map(resolve);
+      const answer = painted && ink && paper ? pickInk(painted, ink, paper) : UNKNOWN;
+      cache.set(hue, answer);
       return answer;
     };
     // The palette is the whole of what these colours depend on.

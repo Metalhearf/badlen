@@ -1,20 +1,15 @@
-import { useTranslation } from 'react-i18next';
 import { progressRatio } from '@badlen/shared';
-import { formatEur } from '../../../lib/format';
-import { Money } from '../../../lib/privacy';
-import { familyGround, sharePercent, type CategorySplit } from '../../../lib/wealthScreen';
+import { familyHue, sharePercent, type CategorySplit } from '../../../lib/wealthScreen';
 
 /** One family, as a drawing needs it: what to paint, how much of the whole, what to call it. */
 export interface FamilySegment {
   key: string;
   label: string;
-  /** The family's mark, the one the statement under the drawing wears too. */
+  /** The family's own colour, the one the statement under the drawing wears too. */
   color: string;
   value: number;
-  /** Out of a hundred, unrounded: the wall cuts its squares on this. */
+  /** Out of a hundred, unrounded. */
   pct: number;
-  /** How many envelopes the family adds up, which only the hover bubble says. */
-  accounts: number;
 }
 
 /**
@@ -30,10 +25,9 @@ export function familySegments(split: CategorySplit): FamilySegment[] {
     .map((group) => ({
       key: group.key,
       label: group.label,
-      color: familyGround(group.key),
+      color: familyHue(group.key),
       value: Number(group.total),
       pct: (progressRatio(group.total, split.assetTotal) ?? 0) * 100,
-      accounts: group.accounts.length,
     }))
     .filter((segment) => segment.pct > 0)
     .sort((x, y) => y.pct - x.pct);
@@ -43,9 +37,11 @@ export function familySegments(split: CategorySplit): FamilySegment[] {
  * What the two family drawings are read with: every family named, in its own colour.
  *
  * Every one, where the band's legend names only what it could not write: a mosaic tile
- * too small for a name and a square of the wall carry no words at all, so a legend that
- * left families out would leave colours nobody can put a name to. The amounts are in the
- * statement below, and the mosaic puts them in its own bubble.
+ * too small for a name carries no words at all, so a legend that left families out would
+ * leave colours nobody can put a name to. The mark is the family's own colour and never
+ * the tint its tile is filled with, which is where seven families stopped telling each
+ * other apart. The amounts are in the statement below, and the mosaic puts them in its
+ * own bubble.
  *
  * Hovering a row lights its family in the drawing and the other way round, the one link
  * `useActiveSegment` holds for every chart of the app.
@@ -77,27 +73,5 @@ export function FamilyLegend({
         </span>
       ))}
     </p>
-  );
-}
-
-/**
- * What a family is, under the pointer: the bubble the band already opens on a pocket,
- * carrying the figures a square of the wall has no room to write.
- *
- * The name is the title rather than a line of the body, which is what tells the reader
- * which of the two families a shared square was pointing at.
- */
-export function FamilyDetail({ segment }: { segment: FamilySegment }) {
-  const { t } = useTranslation('wealth');
-  return (
-    <>
-      <span className="tnum text-ink">
-        <Money>{formatEur(segment.value)}</Money>
-      </span>
-      {'\n'}
-      {sharePercent(segment.pct / 100)}
-      {'\n'}
-      {t('accounts.accountCount', { count: segment.accounts })}
-    </>
   );
 }

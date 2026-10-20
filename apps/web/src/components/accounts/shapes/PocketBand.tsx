@@ -29,8 +29,8 @@ const BAND_HEIGHT = 'h-11';
  *
  * Three segments and not eight families: at a phone's width the two lightest families of
  * the demonstration account measure 0,95 px, which the browser rounds away or folds into
- * a neighbour. The wall beside this takes the families, where a square has a floor a
- * proportional length never has.
+ * a neighbour. The mosaic beside this takes the families, where a share has two
+ * dimensions to be spent in rather than one.
  *
  * The heaviest leads, which the maintainer asked for and which costs this: the order follows
  * the amounts, so the day the placed money passes the tied-up money the colours change

@@ -12,7 +12,7 @@ import { WealthShapes } from './shapes/WealthShapes';
 import {
   categoryTabPath,
   categoryTabs,
-  familyGround,
+  familyHue,
   netWorthOf,
   sharePercent,
   splitIntoPockets,
@@ -82,7 +82,7 @@ function FamilyName({ group }: { group: AccountCategoryGroup }) {
         <span
           aria-hidden
           className="size-2 shrink-0 rounded-[2px]"
-          style={{ backgroundColor: familyGround(group.key) }}
+          style={{ backgroundColor: familyHue(group.key) }}
         />
         <Icon width={17} height={17} className="shrink-0 text-ink-soft" />
         <span className="min-w-0 truncate font-medium">{group.label}</span>

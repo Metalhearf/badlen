@@ -91,8 +91,7 @@
     "shape": {
       "label": "Représentation",
       "band": "La bande · par poche",
-      "mosaic": "La mosaïque · par famille",
-      "wall": "Le mur · par famille, traîne comprise"
+      "mosaic": "La mosaïque · par famille"
     },
     "ledger": {
       "total": "Total des actifs",

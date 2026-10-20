@@ -711,9 +711,9 @@ describe('the wealth screen', () => {
   });
 
   /**
-   * Three drawings of the same assets, and one chip each. The band leads because it is
-   * the pocket view, where no share is minuscule; the wall is the one that keeps a family
-   * worth a quarter of a percent visible, and the reader asks for it.
+   * Two drawings of the same assets, and one chip each. The band leads because it is the
+   * pocket view, where no share is minuscule; the mosaic is the one that gives every
+   * family an area to the euro, and the reader asks for it.
    */
   it('swaps the drawing for the one the chips name, and remembers the pick', async () => {
     renderAt('/patrimoine');
@@ -723,18 +723,22 @@ describe('the wealth screen', () => {
       screen.getByText('Patrimoine net').parentElement!.querySelector(':scope > [aria-hidden]')!;
     // Two pockets held, so two segments.
     expect(drawing().children).toHaveLength(2);
+    expect(drawing().nextElementSibling!.className).toContain('measure-line');
 
-    await click(screen.getByRole('button', { name: /Le mur/ }));
+    await click(screen.getByRole('button', { name: /La mosaïque/ }));
 
-    // One square per percent of the whole, whatever the families weigh.
-    expect(drawing().children).toHaveLength(100);
-    expect(localStorage.getItem('badlen:pref:wealthShape')).toBe('"wall"');
+    // recharts measures a box of zero here and draws no tile, so what says the drawing
+    // changed is the frame it draws into and the legend of every family under it.
+    expect(drawing().className).toContain('h-44');
+    expect(drawing().nextElementSibling!.textContent).toContain('Actions & fonds');
+    expect(localStorage.getItem('badlen:pref:wealthShape')).toBe('"mosaic"');
   });
 
   /**
    * And a pick naming a drawing this build no longer offers costs the reader the default
-   * and never an empty card: that is what makes withdrawing one of the three an entry
-   * removed from a list rather than a migration.
+   * and never an empty card: that is what makes withdrawing one of the two an entry
+   * removed from a list rather than a migration, which is what the wall got on
+   * 2026-10-20.
    */
   it('falls back on the band when the stored drawing is gone', async () => {
     localStorage.setItem('badlen:pref:wealthShape', '"camembert"');

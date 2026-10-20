@@ -4,9 +4,8 @@ import { ChartFrame } from '../../ChartFrame';
 import { DonutTooltip } from '../../DonutTooltip';
 import { formatEur } from '../../../lib/format';
 import { usePrivacyFormat } from '../../../lib/privacy';
-import { useLabelInk } from '../../../lib/labelInk';
 import { useActiveSegment } from '../../../lib/useActiveSegment';
-import { familyHue, FAMILY_WEIGHT, type CategorySplit } from '../../../lib/wealthScreen';
+import { familyGround, familyHue, type CategorySplit } from '../../../lib/wealthScreen';
 import { familySegments, FamilyLegend } from './families';
 
 /**
@@ -15,6 +14,15 @@ import { familySegments, FamilyLegend } from './families';
  * comes out nearer a small square, which is what makes it pointable at a phone's width.
  */
 const SQUARENESS = 1;
+
+/**
+ * What a tile's name is written with, the same on every one of them.
+ *
+ * A tile is a share of `--tint-max`, which is the largest share of a hue `--ink` still
+ * holds on, so there is nothing left to choose here and nothing to veil: `wealthTints`
+ * measures the whole grid.
+ */
+const LABEL_INK = { fill: 'var(--ink)', veil: false };
 
 /**
  * The families as areas: a tile is as big as the family is worth.
@@ -34,7 +42,6 @@ const SQUARENESS = 1;
 export function FamilyMosaic({ split }: { split: CategorySplit }) {
   const pf = usePrivacyFormat();
   const { dim, highlight } = useActiveSegment();
-  const labelInk = useLabelInk();
   const segments = familySegments(split);
 
   return (
@@ -46,6 +53,9 @@ export function FamilyMosaic({ split }: { split: CategorySplit }) {
         <Treemap
           data={segments.map((segment) => ({
             ...segment,
+            // The fill is a ground for the label, never the family's own colour: that one
+            // is the outline below, and the mark in the legend.
+            color: familyGround(segment.key),
             segKey: segment.key,
             size: segment.value,
           }))}
@@ -56,7 +66,8 @@ export function FamilyMosaic({ split }: { split: CategorySplit }) {
             <TreeCell
               dim={dim}
               money={(v) => pf.amount(formatEur(v, { compact: true }))}
-              ink={(key) => labelInk(familyHue(key), FAMILY_WEIGHT)}
+              ink={() => LABEL_INK}
+              edge={familyHue}
             />
           }
         >

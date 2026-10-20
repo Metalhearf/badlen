@@ -429,7 +429,7 @@ const POCKET_HUE: Record<WealthPocket, string> = {
   immobilise: 'var(--c-real-estate)',
 };
 
-/** The share of `--tint-max` a segment's ground takes; `wealthBand.test.ts` measures it. */
+/** The share of `--tint-max` a segment's ground takes; `wealthTints.test.ts` measures it. */
 const BAND_TINT = 0.77;
 
 /**
@@ -445,32 +445,40 @@ export function pocketGround(pocket: WealthPocket): string {
   return `color-mix(in srgb, ${POCKET_HUE[pocket]} calc(var(--tint-max) * ${BAND_TINT}), transparent)`;
 }
 
+/** The share of `--tint-max` a family's ground takes; `wealthTints.test.ts` measures it. */
+const FAMILY_TINT = 0.76;
+
 /**
- * The colour a family wears wherever this screen paints one: its mark in the statement,
- * its tile in the mosaic, its run of squares in the wall.
+ * The ground a mosaic tile is filled with: the family's hue under `--tint-max`.
  *
- * The chart hue taken down to the weight this screen draws colour at, and one expression
- * for the three, so a family cannot be one shade in the drawing and another in the row
- * under it. A mix with `transparent` and not with a surface token, so the same expression
- * works on the card and on its hover.
+ * The same ground the band above takes, for the reason written on it: a tile carries its
+ * own name, and a chart hue is built to be a vivid fill at 3:1. Under `--tint-max` the
+ * ordinary `--ink` holds on every tile of every palette, so the label is one rule rather
+ * than an ink chosen tile by tile and a veil under those it did not save. A mix with
+ * `transparent`, so the same expression works on the card and on its hover.
+ *
+ * It is a ground and not the family's colour, which is the distinction a first attempt
+ * missed: diluted this far two families come within 0,006 of oklab distance (solarized
+ * dark), under the step a flat area makes visible, where the hues themselves stay 0,058
+ * apart at the closest (nord light). So what says which family a tile is, is `familyHue`,
+ * on its outline and on its mark in the legend. A surface that has to carry text and a
+ * line that has to name — what a map does.
+ */
+export function familyGround(categoryKey: string): string {
+  return `color-mix(in srgb, ${familyHue(categoryKey)} calc(var(--tint-max) * ${FAMILY_TINT}), transparent)`;
+}
+
+/**
+ * The colour a family *is*, wherever this screen names one: its mark in the statement,
+ * its mark in the legend, the outline of its tile.
+ *
+ * One expression for all three, so a family cannot be one colour in the drawing and
+ * another in the row under it. Nothing written on it, ever: it is a chart hue, and the
+ * tint above is what a hue becomes when words have to sit on it.
  *
  * The fallback is the one a category the API grew and the web app has not been told about
  * yet takes everywhere else on this screen.
  */
-export function familyGround(categoryKey: string): string {
-  return `color-mix(in oklab, ${familyHue(categoryKey)} ${FAMILY_WEIGHT * 100}%, transparent)`;
-}
-
-/**
- * The share of its own hue a family's ground carries; the card under it is the rest.
- *
- * Exported because a label written inside that ground has to know what it is written on,
- * and the ground is a mix the browser hands back in a colour space nothing can read
- * (`useLabelInk`): it composites these two instead.
- */
-export const FAMILY_WEIGHT = 0.62;
-
-/** The chart hue of a family, before the ground tints it down. */
 export function familyHue(categoryKey: string): string {
   return CATEGORY_COLOR[categoryKey] ?? 'var(--c-other)';
 }
