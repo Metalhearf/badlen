@@ -111,7 +111,7 @@ async function readHeadlines(page: Page): Promise<{ net: number; gross: number }
  * Walk the add hub the way a user does and fill the manual-account form.
  *
  * The way in is on the accounts screen and not in the sidebar, so the walk
- * goes through Comptes first. Which label it finds there depends on what the
+ * goes through Patrimoine first. Which label it finds there depends on what the
  * database already holds: the header action on an account that owns something, the
  * empty state's own button on one that owns nothing. Both open the same hub, and a
  * spec that must run on either has to accept either.

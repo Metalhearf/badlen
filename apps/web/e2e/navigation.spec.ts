@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 // to a settings tab, so what is left of /categories is a redirect, asserted with the
 // other ones in routing.spec.ts.
 const NAV: { label: string; path: RegExp }[] = [
-  { label: 'Comptes', path: /\/patrimoine$/ },
+  { label: 'Patrimoine', path: /\/patrimoine$/ },
   { label: 'Frais', path: /\/frais$/ },
   { label: 'Conseils', path: /\/conseils$/ },
   { label: 'Budget', path: /\/budget$/ },
@@ -60,7 +60,7 @@ for (const { label, path } of NAV) {
 // The categories are read off the wealth screen itself, real estate among them, each
 // name a link straight onto its own screen.
 test('the categories are read off the wealth screen, real estate included', async ({ page }) => {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Patrimoine', level: 1 })).toBeVisible();
 
   const property = page.getByRole('link', { name: 'Immobilier', exact: true });
@@ -72,7 +72,7 @@ test('the categories are read off the wealth screen, real estate included', asyn
 // Every held line at once, and every operation at once: two readings that cross the
 // envelopes, and a bar of tabs over the section's home rather than two sidebar entries.
 test('the two cross-cutting readings are tabs of the wealth screen', async ({ page }) => {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
 
   await page.getByRole('tab', { name: 'Vos lignes', exact: true }).click();
   await expect(page).toHaveURL(/\/lignes$/);

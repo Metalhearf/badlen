@@ -8,12 +8,12 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-**Wealth** in the sidebar opens `/patrimoine`, the screen that lists what you own. It draws
-one card per category, under two headings: **Assets**, then **Liabilities** if you hold
-any. A debt is listed apart and counts towards none of the shares above it.
+**Wealth** in the sidebar opens `/patrimoine`, the screen that lists what you own. It
+draws one card per category, under two headings: **Assets**, then **Liabilities** if you
+hold any. A debt is listed apart and counts towards none of the shares above it.
 
-A category you hold nothing in has no card, and the sidebar does not nest it under Wealth
-either. Its address still answers, but you have to type it.
+Each card is the way into its category: the sidebar lists none of them. So a category you
+hold nothing in has no card; its address still answers, but you have to type it.
 
 <Screenshot
   name="patrimoine-categories"

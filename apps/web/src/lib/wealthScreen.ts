@@ -306,9 +306,9 @@ const ACCOUNTS_SECTIONS: readonly string[] = [
 /**
  * Whether an address is one of this section's pages, its home included.
  *
- * The sidebar needs it: its Patrimoine entry is `/patrimoine` and the pages it holds are
- * not under that prefix, so matching the prefix alone would leave the section unmarked and
- * its categories folded on every page but the home.
+ * The sidebar needs it: its Comptes entry is `/patrimoine` and the pages it holds are not
+ * under that prefix, so matching the prefix alone would leave the entry unmarked on every
+ * page but the home.
  */
 export function isAccountsAddress(pathname: string): boolean {
   if (pathname === ACCOUNTS_PATH) return true;

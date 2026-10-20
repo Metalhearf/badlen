@@ -41,7 +41,7 @@ test.describe('routing', () => {
 
   test('the back button walks the history back', async ({ page }) => {
     await loginDemo(page);
-    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
     await expect(page).toHaveURL('/patrimoine');
     await page.getByRole('link', { name: 'Budget' }).click();
     await expect(page).toHaveURL('/budget');

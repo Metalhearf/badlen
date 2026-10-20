@@ -153,8 +153,8 @@ export function Accounts({
   /**
    * The three readings that cross the envelopes, as a bar of tabs over the section's own
    * home: what the reader owns, every operation at once, every held line at once. The
-   * categories are not here: they hang under Patrimoine in the sidebar, which is one
-   * navigation instead of two.
+   * categories are not here: the statement on the home itself names each one and is the
+   * way into it.
    */
   const crossTabs = [
     { key: ACCOUNTS_HOME_KEY, label: t('accounts.railHome'), to: ACCOUNTS_PATH, end: true },

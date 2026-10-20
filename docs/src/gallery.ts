@@ -77,8 +77,8 @@ export const GALLERY: Group[] = [
   {
     title: { en: 'Where you stand', fr: 'Où vous en êtes' },
     lead: {
-      en: 'The four screens of the first block of the menu: what you are worth today, what to do about it, what you are aiming at, and what this month is doing.',
-      fr: 'Les quatre écrans du premier bloc du menu : ce que vous valez aujourd’hui, quoi en faire, ce que vous visez, et ce que fait ce mois-ci.',
+      en: 'Four of the five screens of the Manage block: what you are worth today, what this month is doing, what you are aiming at, and what to do about it. The fifth, Wealth, opens the group below.',
+      fr: 'Quatre des cinq écrans du bloc Gérer : ce que vous valez aujourd’hui, ce que fait ce mois-ci, ce que vous visez, et quoi en faire. Le cinquième, Patrimoine, ouvre le groupe ci-dessous.',
     },
     shots: [
       {
@@ -95,16 +95,16 @@ export const GALLERY: Group[] = [
         },
       },
       {
-        name: 'conseils',
-        doc: 'your-wealth/advice',
-        screen: { en: 'Advice', fr: 'Conseils' },
+        name: 'budget',
+        doc: 'planning/budget',
+        screen: { en: 'Budget', fr: 'Budget' },
         shows: {
-          en: 'a health score out of a hundred over a row of severity filters, then one card per finding',
-          fr: 'un score de santé sur cent au-dessus d’une rangée de filtres de gravité, puis une carte par constat',
+          en: 'the month drawn as a flow, from what came in to each thing it went to',
+          fr: 'le mois dessiné comme un flux, de ce qui est entré vers chaque poste où il est allé',
         },
         says: {
-          en: 'Rules read against your own portfolio: a line grown too dominant, a tax maturity coming up, what holding it all has cost so far. Each card opens the account it is about.',
-          fr: 'Des règles lues sur votre propre portefeuille : une ligne devenue trop dominante, une maturité fiscale qui approche, ce que tout détenir a coûté jusqu’ici. Chaque carte ouvre le compte dont elle parle.',
+          en: 'What came in and where it went, over 1, 3, 6 or 12 months, on a perimeter of accounts you choose, with the recurring charges it finds on its own.',
+          fr: 'Ce qui est entré et où c’est allé, sur 1, 3, 6 ou 12 mois, sur un périmètre de comptes que vous choisissez, avec les dépenses récurrentes qu’il repère tout seul.',
         },
       },
       {
@@ -121,16 +121,16 @@ export const GALLERY: Group[] = [
         },
       },
       {
-        name: 'budget',
-        doc: 'planning/budget',
-        screen: { en: 'Budget', fr: 'Budget' },
+        name: 'conseils',
+        doc: 'your-wealth/advice',
+        screen: { en: 'Advice', fr: 'Conseils' },
         shows: {
-          en: 'the month drawn as a flow, from what came in to each thing it went to',
-          fr: 'le mois dessiné comme un flux, de ce qui est entré vers chaque poste où il est allé',
+          en: 'a health score out of a hundred over a row of severity filters, then one card per finding',
+          fr: 'un score de santé sur cent au-dessus d’une rangée de filtres de gravité, puis une carte par constat',
         },
         says: {
-          en: 'What came in and where it went, over 1, 3, 6 or 12 months, on a perimeter of accounts you choose, with the recurring charges it finds on its own.',
-          fr: 'Ce qui est entré et où c’est allé, sur 1, 3, 6 ou 12 mois, sur un périmètre de comptes que vous choisissez, avec les dépenses récurrentes qu’il repère tout seul.',
+          en: 'Rules read against your own portfolio: a line grown too dominant, a tax maturity coming up, what holding it all has cost so far. Each card opens the account it is about.',
+          fr: 'Des règles lues sur votre propre portefeuille : une ligne devenue trop dominante, une maturité fiscale qui approche, ce que tout détenir a coûté jusqu’ici. Chaque carte ouvre le compte dont elle parle.',
         },
       },
     ],
@@ -138,8 +138,8 @@ export const GALLERY: Group[] = [
   {
     title: { en: 'What you hold', fr: 'Ce que vous détenez' },
     lead: {
-      en: 'One entry in the menu, three tabs behind it, a page per category and a sheet behind every account.',
-      fr: 'Une entrée dans le menu, trois onglets derrière elle, une page par catégorie et une fiche derrière chaque compte.',
+      en: 'The Wealth entry of that same block: three tabs behind it, a page per category and a sheet behind every account.',
+      fr: 'L’entrée Patrimoine de ce même bloc : trois onglets derrière elle, une page par catégorie et une fiche derrière chaque compte.',
     },
     shots: [
       {
@@ -212,8 +212,8 @@ export const GALLERY: Group[] = [
   {
     title: { en: 'What it is doing', fr: 'Ce que cela fait' },
     lead: {
-      en: 'The Analysis block of the menu: where the figures have been, what they cost to hold, and where the current rhythm lands them.',
-      fr: 'Le bloc Analyse du menu : où les chiffres sont passés, ce qu’ils coûtent à détenir, et où le rythme actuel les mène.',
+      en: 'The Analyse block of the menu: where the figures have been, what they cost to hold, and where the current rhythm lands them.',
+      fr: 'Le bloc Analyser du menu : où les chiffres sont passés, ce qu’ils coûtent à détenir, et où le rythme actuel les mène.',
     },
     shots: [
       {

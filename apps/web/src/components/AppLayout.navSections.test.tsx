@@ -108,7 +108,7 @@ describe('the three groups', () => {
     const container = await mount('/');
 
     expect(groupsOf(container)).toEqual([
-      ['Gérer', ['Synthèse', 'Comptes', 'Budget', 'Objectifs', 'Conseils']],
+      ['Gérer', ['Synthèse', 'Patrimoine', 'Budget', 'Objectifs', 'Conseils']],
       ['Analyser', ['Évolution', 'Performance', 'Frais', 'Projections']],
       ['Comprendre', ['Apprendre', 'Simulateurs']],
     ]);
@@ -132,13 +132,13 @@ describe('the three groups', () => {
   });
 });
 
-describe('the Comptes entry', () => {
-  /** The label changed, the address did not: the section is the one living under its own
-      word, and renaming the route would break every link taken on it. */
+describe('the Patrimoine entry', () => {
+  /** The entry is spelt like the screen it opens, and like the address: three words
+      that have to be one, or the menu announces a page the reader does not land on. */
   it('leads to the wealth screen', async () => {
     const container = await mount('/');
 
-    expect(navLink(container, 'Comptes').getAttribute('href')).toBe('/patrimoine');
+    expect(navLink(container, 'Patrimoine').getAttribute('href')).toBe('/patrimoine');
   });
 
   /**
@@ -150,9 +150,9 @@ describe('the Comptes entry', () => {
   it('is marked on a page of the section', async () => {
     const container = await mount('/investissement/compte/acc-1');
 
-    expect(navLink(container, 'Comptes').className).toContain('bg-brand-soft');
+    expect(navLink(container, 'Patrimoine').className).toContain('bg-brand-soft');
     cleanup();
-    expect(navLink(await mount('/budget'), 'Comptes').className).not.toContain('bg-brand-soft');
+    expect(navLink(await mount('/budget'), 'Patrimoine').className).not.toContain('bg-brand-soft');
   });
 
   /** It leads, and nothing more: the categories that used to hang off it are reached from
