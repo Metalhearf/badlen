@@ -67,7 +67,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 
   <TopBar lang={lang} otherHref={privacyPaths[other]} />
 
-  <main class="page mx-auto max-w-[46rem] px-6">
+  <main id="content" class="page mx-auto max-w-[46rem] px-6">
     <h1 class="text-h2 font-semibold text-balance">{c.title}</h1>
     <p class="mt-7 text-lead text-ink-soft">{c.lead}</p>
     <p class="mt-5 font-mono text-micro uppercase text-ink-faint">{c.measured}</p>

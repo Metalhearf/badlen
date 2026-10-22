@@ -106,6 +106,12 @@ const b = c.bar;
 ---
 
 <header class="bar" data-bar={lifted ? undefined : true} data-lifted={lifted ? true : undefined}>
+  {/*
+    The first tab stop of the page, and the one that lets a reader not take the other six.
+    It is here rather than in the layout because the bar is what it skips, and because the
+    layout owns no colour: `#content` is the `<main>` each of the three pages opens.
+  */}
+  <a class="bar__skip" href="#content">{b.skip}</a>
   <div class="bar__in">
     {/*
       The mark and the name, as one link home. The name is a word and not a picture, so the
@@ -202,7 +208,7 @@ const b = c.bar;
 </script>
 
 <style>
-  /* Fixed and not sticky: the first screen is a flex box a whole window tall and a sticky
+  /* Fixed and not sticky: the first screen is a flex box nearly a window tall and a sticky
      element inside the flow would take height out of it. `--bar-h` is declared in
      `verre.css` because the first screen reads it too -- it pads itself clear of this bar
      rather than letting it sit over the name. */
@@ -236,6 +242,27 @@ const b = c.bar;
         background-color 0.2s ease-out,
         border-color 0.2s ease-out;
     }
+  }
+
+  /* Off the top of the window until it is focused, and never out of the tab order --
+     `display: none` and `visibility: hidden` both take it out of that order, which would
+     leave the link in the markup and unreachable. The accent ground is the one Starlight
+     draws its own skip link on, so the two halves of the site answer the same key the same
+     way. */
+  .bar__skip {
+    position: absolute;
+    top: -4rem;
+    left: 1.5rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.5rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+
+  .bar__skip:focus {
+    top: 0.5rem;
   }
 
   /* The same measure and the same gutter as every section of the page under it, so the
