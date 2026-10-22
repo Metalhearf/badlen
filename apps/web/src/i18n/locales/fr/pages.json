@@ -15,7 +15,7 @@
   "transactions.blank.helpNoAccount": "Une opération se pose sur un compte : créez d'abord celui qu'elle mouvemente.",
   "transactions.blank.ctaAccount": "Ajouter un compte",
   "transactions.filters.search": "Rechercher une opération",
-  "transactions.filters.searchPlaceholder": "Libellé de la banque ou note : plombier, facture 2026-114...",
+  "transactions.filters.searchPlaceholder": "Libellé de la banque ou note : plombier, facture 2026-114…",
   "transactions.filters.searchClear": "Effacer la recherche",
   "transactions.filters.account": "Compte",
   "transactions.filters.allAccounts": "Tous les comptes",

@@ -15,7 +15,7 @@
   "transactions.blank.helpNoAccount": "An operation sits on an account: start by creating the one it moves.",
   "transactions.blank.ctaAccount": "Add an account",
   "transactions.filters.search": "Search an operation",
-  "transactions.filters.searchPlaceholder": "Bank label or note: plumber, invoice 2026-114...",
+  "transactions.filters.searchPlaceholder": "Bank label or note: plumber, invoice 2026-114…",
   "transactions.filters.searchClear": "Clear the search",
   "transactions.filters.account": "Account",
   "transactions.filters.allAccounts": "All accounts",

@@ -320,7 +320,7 @@ export function Advice() {
               </div>
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
                 <div
-                  className="h-full rounded-full transition-all"
+                  className="h-full rounded-full transition-[width]"
                   style={{ width: `${data.score}%`, background: band.color }}
                 />
               </div>

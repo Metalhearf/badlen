@@ -396,7 +396,7 @@ function CashRowDialog({
         role="dialog"
         aria-modal="true"
         aria-label={t('accounts.cash.title')}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
         <StateABalance

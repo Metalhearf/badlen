@@ -70,11 +70,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Every skin ships both appearances, so the effective theme just follows the mode.
   const theme: Theme = mode === 'system' ? system : mode;
 
-  // Only the attributes here: caching the two values is the preferences store's job,
+  // Only what the document wears: caching the two values is the preferences store's job,
   // and writing them twice would have this effect fight it.
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.setAttribute('data-skin', skin);
+    // The browser's own surfaces -- native controls, scrollbars, the caret, the autofill
+    // wash -- follow the palette the reader chose and not the one the system asks for,
+    // which is why this is written here and not in a `prefers-color-scheme` query.
+    document.documentElement.style.colorScheme = theme;
   }, [theme, skin]);
 
   return (

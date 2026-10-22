@@ -70,7 +70,10 @@ export function DialogShell({
 }) {
   return (
     <div
-      className={clsx('fixed inset-0 overflow-y-auto bg-ink/40', overADialog ? 'z-[60]' : 'z-50')}
+      className={clsx(
+        'fixed inset-0 overflow-y-auto overscroll-contain bg-ink/40',
+        overADialog ? 'z-[60]' : 'z-50',
+      )}
       onClick={onClose}
     >
       <div className="flex min-h-full items-center justify-center p-4">{children}</div>
@@ -108,7 +111,7 @@ export function Button({
         'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium pointer-coarse:min-h-9',
         size === 'md' && 'gap-2 px-4 py-2.5 text-sm',
         size === 'sm' && 'gap-1.5 px-3 py-2 text-xs',
-        'transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+        'transition-[color,background-color,outline-color,filter,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'bg-brand text-paper hover:brightness-110 active:brightness-95',
         variant === 'outline' && 'border text-ink hover:bg-surface-2',
@@ -1218,7 +1221,7 @@ export function Select<T extends string>({
             className={clsx(
               // `max-h-72` until the layout effect below has measured the room there
               // actually is under the trigger, which is the height that then applies.
-              'absolute z-20 mt-1 max-h-72 overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+              'absolute z-20 mt-1 max-h-72 overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
               // Wide enough for a sentence where the entries carry one, and the width the
               // app's other lists have always had where they do not. 11rem would wrap a
               // definition onto four lines, which is a paragraph and no longer a label.
@@ -1446,7 +1449,7 @@ export function MultiSelect<T extends string>({
             aria-label={ariaLabel}
             aria-labelledby={ariaLabel ? undefined : triggerId}
             className={clsx(
-              'absolute z-20 mt-1 max-h-72 min-w-[13rem] overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+              'absolute z-20 mt-1 max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
               align === 'right' ? 'right-0' : 'left-0',
             )}
           >

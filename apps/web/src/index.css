@@ -867,6 +867,31 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+/*
+ * The wait before a tap counts, taken off everything a finger presses.
+ *
+ * A touch browser holds a tap for about 300ms to see whether a second one follows and
+ * means zoom, so every control of this app answers late under a coarse pointer -- the
+ * same pointer the 44px targets were sized for. `manipulation` keeps panning and
+ * pinch-zoom and drops only the double-tap gesture, so nothing a reader zooms with goes.
+ *
+ * Unlayered with the rest of this block, and an element list rather than a utility for
+ * the same reason: a control gets this by being one, not by remembering a class.
+ */
+a,
+button,
+label,
+summary,
+input,
+select,
+textarea,
+[role='button'],
+[role='tab'],
+[role='option'],
+[role='switch'] {
+  touch-action: manipulation;
+}
+
 html,
 body,
 #root {

@@ -95,7 +95,7 @@ export function FilterChip({
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div
             id={id}
-            className="absolute left-0 z-20 mt-1 max-h-72 min-w-[13rem] overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
+            className="absolute left-0 z-20 mt-1 max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
           >
             {choices.map((choice) => (
               <label
