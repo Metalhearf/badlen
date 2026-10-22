@@ -86,6 +86,12 @@
       "examplesTitle": "Exemples à reprendre"
     },
     "add": "Nouvel objectif",
+    "order": {
+      "urgency": "Ordre conseillé",
+      "date": "Date d'atteinte",
+      "completion": "Avancement",
+      "standing": "État"
+    },
     "form": {
       "createTitle": "Nouvel objectif",
       "editTitle": "Modifier l'objectif",

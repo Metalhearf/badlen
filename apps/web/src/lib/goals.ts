@@ -333,3 +333,50 @@ export function byUrgency(goals: Goal[], accounts: AccountRow[], today: Date): G
     return 0;
   });
 }
+
+/** The orders the reader can ask the projects to be read in. `urgency` is the default. */
+export const GOAL_ORDERS = ['urgency', 'date', 'completion', 'standing'] as const;
+export type GoalOrder = (typeof GOAL_ORDERS)[number];
+
+/**
+ * The projects in the order the reader picked, over the same three readings the rows
+ * themselves are drawn from: `monthsToReach`, `fundingOf` and `standingOf`.
+ *
+ * Every criterion shares one tiebreak, the order the API answered in, which `sort` being
+ * stable is enough to keep: two projects that compare equal never swap between renders.
+ *
+ * `date` is the date the rhythm reaches the target, not the date the reader set, and
+ * `monthsToReach` has none for a project with no contribution or nothing left to cover.
+ * Those go last rather than out of the list: a reader sorting by date is not asking for
+ * a shorter list.
+ */
+export function orderGoals(
+  goals: Goal[],
+  accounts: AccountRow[],
+  today: Date,
+  order: GoalOrder,
+): Goal[] {
+  if (order === 'urgency') return byUrgency(goals, accounts, today);
+  const key = new Map(
+    goals.map((goal) => {
+      const funding = fundingOf(goal, accounts);
+      return [
+        goal.id,
+        {
+          // No date to reach sorts after every date; months never come near the sentinel.
+          months: monthsToReach(goal, funding) ?? Number.MAX_SAFE_INTEGER,
+          // A target of zero has no ratio and is met by definition, so it reads as full.
+          ratio: funding.ratio ?? 1,
+          standing: URGENCY[standingOf(goal, funding, today)],
+        },
+      ] as const;
+    }),
+  );
+  return [...goals].sort((a, b) => {
+    const left = key.get(a.id)!;
+    const right = key.get(b.id)!;
+    if (order === 'completion') return right.ratio - left.ratio;
+    if (order === 'standing') return left.standing - right.standing;
+    return left.months - right.months;
+  });
+}

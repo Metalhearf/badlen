@@ -12,6 +12,7 @@ import {
   horizonMonthsAt,
   horizonPositionOf,
   monthsToReach,
+  orderGoals,
   standingOf,
   sumFunded,
   trajectoryOf,
@@ -453,6 +454,86 @@ describe('the order the projects are read in', () => {
   it('does not touch the array it is given', () => {
     const goals = [goal({ id: 'a', horizonMonths: 24 }), goal({ id: 'b', horizonMonths: 3 })];
     byUrgency(goals, accounts, today);
+    expect(goals.map((g) => g.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('the order the reader asks for', () => {
+  const accounts = [account('petit', '500.00'), account('gros', '2500.00')];
+  const today = new Date('2026-08-06T00:00:00.000Z');
+  const names = (goals: Goal[], order: Parameters<typeof orderGoals>[3]) =>
+    orderGoals(goals, accounts, today, order).map((g) => g.name);
+
+  const saving = (patch: Partial<Goal>) =>
+    goal({ contributionAmount: '100.00', contributionFrequency: 'month', ...patch });
+
+  it('reads the soonest reachable date first', () => {
+    expect(
+      names(
+        [
+          saving({ id: 'a', name: 'lointain', targetAmount: '3000.00' }),
+          saving({ id: 'b', name: 'proche', targetAmount: '300.00' }),
+          saving({ id: 'c', name: 'moyen', targetAmount: '900.00' }),
+        ],
+        'date',
+      ),
+    ).toEqual(['proche', 'moyen', 'lointain']);
+  });
+
+  it('keeps a project with no reachable date in the list, at its end', () => {
+    // No contribution to project with, and a target already covered: two silences, one
+    // place. Dropping either would answer a question about order by hiding a row.
+    expect(
+      names(
+        [
+          goal({ id: 'a', name: 'sans versement' }),
+          saving({ id: 'b', name: 'en chemin', targetAmount: '900.00' }),
+          saving({ id: 'c', name: 'atteint', targetAmount: '300.00', accountIds: ['petit'] }),
+        ],
+        'date',
+      ),
+    ).toEqual(['en chemin', 'sans versement', 'atteint']);
+  });
+
+  it('reads the most advanced first', () => {
+    expect(
+      names(
+        [
+          goal({ id: 'a', name: 'vide', targetAmount: '3000.00' }),
+          goal({ id: 'b', name: 'plein', targetAmount: '2500.00', accountIds: ['gros'] }),
+          goal({ id: 'c', name: 'entamé', targetAmount: '2500.00', accountIds: ['petit'] }),
+        ],
+        'completion',
+      ),
+    ).toEqual(['plein', 'entamé', 'vide']);
+  });
+
+  it('groups by standing, what has slipped first', () => {
+    expect(
+      names(
+        [
+          goal({ id: 'a', name: 'sans date', horizonMonths: null }),
+          goal({ id: 'b', name: 'en retard', horizonMonths: 3 }),
+          goal({ id: 'c', name: 'en cours', horizonMonths: 24 }),
+        ],
+        'standing',
+      ),
+    ).toEqual(['en retard', 'en cours', 'sans date']);
+  });
+
+  it("leaves the answer's own order where two compare equal, under every criterion", () => {
+    const pair = [
+      goal({ id: 'a', name: 'premier', horizonMonths: null }),
+      goal({ id: 'b', name: 'second', horizonMonths: null }),
+    ];
+    for (const order of ['urgency', 'date', 'completion', 'standing'] as const) {
+      expect(names(pair, order)).toEqual(['premier', 'second']);
+    }
+  });
+
+  it('does not touch the array it is given', () => {
+    const goals = [goal({ id: 'a', horizonMonths: 24 }), goal({ id: 'b', horizonMonths: 3 })];
+    orderGoals(goals, accounts, today, 'completion');
     expect(goals.map((g) => g.id)).toEqual(['a', 'b']);
   });
 });

@@ -86,6 +86,12 @@
       "examplesTitle": "Examples to start from"
     },
     "add": "New goal",
+    "order": {
+      "urgency": "Suggested order",
+      "date": "Date reached",
+      "completion": "Progress",
+      "standing": "Status"
+    },
     "form": {
       "createTitle": "New goal",
       "editTitle": "Edit the goal",

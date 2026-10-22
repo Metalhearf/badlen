@@ -864,3 +864,44 @@ describe('Goals: what the total over the projects counts', () => {
     expect(total()).toBe('Réuni sur vos projets : 2 300,00 €');
   });
 });
+
+/**
+ * The reader's own order. The page already arrives sorted by what presses first, which
+ * is a choice and not an absence: what is added here is the way to ask for another one.
+ */
+describe('Goals: the order the reader picks', () => {
+  const rowNames = () =>
+    screen.getAllByRole('listitem').map((li) => li.querySelector('h3')?.textContent ?? '');
+
+  const three: Goal[] = [
+    project({ id: 'g1', name: 'Vacances', horizonMonths: 24, accountIds: [] }),
+    project({ id: 'g2', name: 'Apport', horizonMonths: 3, accountIds: [] }),
+    project({ id: 'g3', name: 'Voiture', horizonMonths: 36, accountIds: ['acc-livret'] }),
+  ];
+
+  it('opens on the order that puts what presses first, with no choice made', async () => {
+    mount({ cushion: null, goals: three });
+    await settled();
+
+    expect(rowNames()).toEqual(['Apport', 'Vacances', 'Voiture']);
+  });
+
+  it('re-reads the list under the criterion picked', async () => {
+    mount({ cushion: null, goals: three });
+    await settled();
+
+    fireEvent.click(screen.getByLabelText('Trier par'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('Avancement'));
+
+    // Voiture is the only one with money behind it; the other two are at zero and keep
+    // the order the answer gave them.
+    expect(rowNames()).toEqual(['Voiture', 'Vacances', 'Apport']);
+  });
+
+  it('offers nothing to order while there is one project', async () => {
+    mount({ cushion: null, goals: [project()] });
+    await settled();
+
+    expect(screen.queryByLabelText('Trier par')).toBeNull();
+  });
+});

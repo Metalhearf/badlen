@@ -5,11 +5,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
-import { byUrgency, fundingOf, sumFunded, type Goal, type GoalsResponse } from '../lib/goals';
+import {
+  fundingOf,
+  GOAL_ORDERS,
+  orderGoals,
+  sumFunded,
+  type Goal,
+  type GoalOrder,
+  type GoalsResponse,
+} from '../lib/goals';
 import type { ProfileData } from '../lib/profile';
 import { formatEur } from '../lib/format';
 import { MoneyText } from '../lib/privacy';
-import { Button, Card, CardSkeleton } from '../components/ui';
+import { Button, Card, CardSkeleton, Select } from '../components/ui';
 import { IconPlus } from '../components/icons';
 import { CushionCard } from '../components/goals/CushionCard';
 import { CushionDialog } from '../components/goals/CushionDialog';
@@ -54,6 +62,7 @@ export function Goals() {
   const [cushionOpen, setCushionOpen] = useState(false);
   const [draft, setDraft] = useState<GoalDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [order, setOrder] = useState<GoalOrder>('urgency');
 
   // The band is what an old `/objectifs/matelas` bookmark is redirected to, and it is
   // not in the document until the two queries behind it have answered, which is why the
@@ -155,13 +164,36 @@ export function Goals() {
                   </MoneyText>
                 </p>
               </div>
-              <Button
-                className="ml-auto"
-                onClick={() => setDraft({ mode: 'create', name: '', icon: null, targetAmount: '' })}
-              >
-                <IconPlus width={16} height={16} />
-                {t('goal.add')}
-              </Button>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                {/* Nothing to order while there is one row, and the list already arrives
+                    in the order it asks to be read: the control appears when the reader
+                    has a choice to make. */}
+                {goals.length > 1 && (
+                  <>
+                    <span className="text-xs uppercase tracking-wider text-ink-faint">
+                      {t('common:sort.by')}
+                    </span>
+                    <Select
+                      value={order}
+                      onChange={setOrder}
+                      ariaLabel={t('common:sort.by')}
+                      align="right"
+                      options={GOAL_ORDERS.map((key) => ({
+                        value: key,
+                        label: t(`goal.order.${key}`),
+                      }))}
+                    />
+                  </>
+                )}
+                <Button
+                  onClick={() =>
+                    setDraft({ mode: 'create', name: '', icon: null, targetAmount: '' })
+                  }
+                >
+                  <IconPlus width={16} height={16} />
+                  {t('goal.add')}
+                </Button>
+              </div>
             </div>
           )}
 
@@ -213,7 +245,7 @@ export function Goals() {
             // Two columns of cards forced each pair to the height of the taller one and
             // started their bars in two different places.
             <ul className="overflow-hidden rounded-card border border-line bg-surface shadow-[var(--shadow-card)]">
-              {byUrgency(goals, rows, new Date()).map((goal) => (
+              {orderGoals(goals, rows, new Date(), order).map((goal) => (
                 <GoalRow
                   key={goal.id}
                   goal={goal}
