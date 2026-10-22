@@ -9,9 +9,9 @@ test.beforeEach(async ({ page }) => {
 
 // Each sidebar entry navigates to its route and becomes the active link. Exact
 // name matching avoids clashing with simulator entries whose labels contain
-// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). COMPTES is one
-// entry leading to the wealth screen, whose address stays /patrimoine: Positions and
-// Transactions are two of its tabs and the categories are read off the screen itself.
+// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). PATRIMOINE is one
+// entry leading to the wealth screen: Positions and Transactions are two of its tabs
+// and the categories are read off the screen itself.
 // Progression has no entry: the progress block covers it, see below. Catégories has
 // none either: the page was taken apart, its donut went to the dashboard and its tree
 // to a settings tab, so what is left of /categories is a redirect, asserted with the
@@ -245,9 +245,9 @@ test('the sidebar shows the tier being worked on', async ({ page }) => {
 // An account opened on its own tab links straight to its line form, with itself
 // preselected: the gesture lives on the account's own page, not in a row of a table.
 test('an account links to its add-a-line form', async ({ page }) => {
-  // The category is a sidebar entry of its own now, so the walk starts one step lower.
-  await page.getByRole('link', { name: 'Crypto', exact: true }).click();
-  await expect(page).toHaveURL(/\/crypto$/);
+  // The subject is the link on the account's own page, so the walk opens the category
+  // straight: that the statement reaches one is asserted above.
+  await page.goto('/crypto');
   await page.getByRole('link', { name: /Portefeuille crypto/ }).click();
   await page.getByRole('link', { name: 'Ajouter une ligne' }).click();
   await expect(page).toHaveURL(/\/ajouter\/crypto\?account=/);

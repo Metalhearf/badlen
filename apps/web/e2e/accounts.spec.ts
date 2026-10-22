@@ -26,7 +26,9 @@ test('opens an account, archives it, reopens it, then deletes it', async ({ page
   await page.locator('#m-bal').fill('4242');
   await page.getByRole('button', { name: wealthFr.addManual.submit, exact: true }).click();
 
-  // Its category, in the sidebar under Patrimoine, then the account inside it.
+  // The wealth screen, whose statement names each family as a link, then the category
+  // the account was filed under, then the account inside it.
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
   await page.getByRole('link', { name: 'Comptes courants', exact: true }).click();
   await expect(page).toHaveURL('/courant');
   const row = page.getByRole('link', { name: new RegExp(name) });

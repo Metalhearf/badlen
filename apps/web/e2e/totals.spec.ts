@@ -70,8 +70,9 @@ function categoryOf(type: string): string {
 
 /** The row of one account, inside the category the accounts screen files it under. */
 async function openAccountRow(page: Page, type: string, name: string): Promise<Locator> {
-  // One click and not two: the categories hang off the wealth entry in the sidebar, so a
-  // category is reached directly rather than through the screen that lists them.
+  // The categories are read off the wealth screen, each family of the statement a link,
+  // so the walk opens that screen first wherever it starts from.
+  await page.getByRole('link', { name: fromLocale(commonFr, 'nav.accounts'), exact: true }).click();
   await page.getByRole('link', { name: categoryOf(type), exact: true }).click();
   return page.getByRole('row').filter({ hasText: name });
 }
