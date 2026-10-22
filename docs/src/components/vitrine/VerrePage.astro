@@ -64,6 +64,7 @@ import ProjectionsPanel from './ProjectionsPanel.astro';
 import ToolsPanel from './ToolsPanel.astro';
 import WealthPanel from './WealthPanel.astro';
 import { SKIN_CSS } from './skins';
+import { deckPreloads } from './deck';
 import { copy, type Lang, type Piece } from './copy';
 import { shareCard } from '../../share';
 import { softwareApplication } from '../../structuredData';
@@ -129,7 +130,11 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
   lang={lang}
   paths={{ en: copy.en.home, fr: copy.fr.home }}
 >
-  <Boot slot="head" fonts={['--font-plex-sans', '--font-jetbrains-mono']} />
+  <Boot
+    slot="head"
+    fonts={['--font-plex-sans', '--font-jetbrains-mono']}
+    preload={await deckPreloads(lang)}
+  />
 
   {/*
     The application's twelve palettes, which dress every panel of the product this page

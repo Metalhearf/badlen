@@ -20,6 +20,9 @@
  *    and `skins.ts` says where the colours behind the word come from. An unknown word is
  *    refused rather than written, so a stale or hand-edited entry cannot leave the panel
  *    with no palette at all;
+ *  - preloads the pictures behind the first screen's panel, the pair for the mode it just
+ *    read. They are lazy so the other pair is never fetched, and a lazy image is only asked
+ *    for once the stylesheets are in; this asks for it as the head arrives instead;
  *  - marks the document as having scripting. The scroll appearances hide what they are
  *    about to reveal, and hiding it is only safe once something is certain to reveal it;
  *    `data-js` is that certainty, and without it nothing is ever hidden.
@@ -30,19 +33,22 @@
  */
 import { Font } from 'astro:assets';
 import { SITE_SKIN, SKINS } from './skins';
+import type { DeckPreloads } from './deck';
 
 interface Props {
   /** The `cssVariable` of each family this page sets type in, the display one first. */
   fonts: string[];
+  /** The first screen's pictures, by mode, on the page that draws them. */
+  preload?: DeckPreloads;
 }
 
-const { fonts } = Astro.props;
+const { fonts, preload = { light: [], dark: [] } } = Astro.props;
 const skins = SKINS.map((skin) => skin.id);
 ---
 
 {fonts.map((cssVariable, i) => <Font cssVariable={cssVariable} preload={i === 0} />)}
 
-<script is:inline define:vars={{ SKINS: skins, SITE_SKIN }}>
+<script is:inline define:vars={{ SKINS: skins, SITE_SKIN, PRELOAD: preload }}>
   (() => {
     const root = document.documentElement;
     root.dataset.js = 'on';
@@ -66,6 +72,17 @@ const skins = SKINS.map((skin) => skin.id);
     // So the scrollbar, the form controls and the browser's own chrome agree with the
     // page rather than contradicting it.
     root.style.colorScheme = theme;
+
+    for (const image of PRELOAD[theme]) {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.imageSrcset = image.srcset;
+      link.imageSizes = image.sizes;
+      // Where `Hero.astro` draws the deck; below it the panes are not drawn at all.
+      link.media = '(min-width: 64rem)';
+      document.head.append(link);
+    }
 
     let skin = null;
     try {

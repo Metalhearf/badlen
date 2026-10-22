@@ -102,11 +102,11 @@ import { galleryThumbnails as screens, terminal } from './icons';
   the product's own words are in the picture. The English half drew the French set until
   now, so the section called "Screen by screen" sat beside a card headed "Synthèse": the
   first thing a reader saw of the product contradicted the words they had just been taught.
+
+  And in both modes, for the same reason: a night capture on a day page is two dark panes
+  behind a lit one. `deck.ts` holds the four.
 */
-import categoriesEn from '../../../showcase/en/patrimoine-categories.webp';
-import categoriesFr from '../../../showcase/fr/patrimoine-categories.webp';
-import performanceEn from '../../../showcase/en/performance-investissements.webp';
-import performanceFr from '../../../showcase/fr/performance-investissements.webp';
+import { deck } from './deck';
 
 interface Props {
   /** Which half of the site this is, which is the only thing that differs between the two. */
@@ -116,8 +116,7 @@ interface Props {
 const { lang } = Astro.props;
 const c = copy[lang].hero;
 
-const categories = lang === 'fr' ? categoriesFr : categoriesEn;
-const performance = lang === 'fr' ? performanceFr : performanceEn;
+const { back, mid } = deck[lang];
 
 /** Each image's own shape: a frame is as tall as what it is of. See `VerrePage.astro`. */
 const shapeOf = (image: ImageMetadata) => image.width / image.height;
@@ -175,34 +174,58 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
         pixel each.
       */}
       <div class="deck__back" aria-hidden="true">
-        <GlassFrame
-          src={performance}
-          alt=""
-          ratio={shapeOf(performance)}
-          width={600}
-          turn={7}
-          glow={false}
-          eager
-        />
+        <div class="dark:hidden">
+          <GlassFrame
+            src={back.light}
+            alt=""
+            ratio={shapeOf(back.light)}
+            width={back.width}
+            turn={7}
+            glow={false}
+          />
+        </div>
+        <div class="hidden dark:block">
+          <GlassFrame
+            src={back.dark}
+            alt=""
+            ratio={shapeOf(back.dark)}
+            width={back.width}
+            turn={7}
+            glow={false}
+          />
+        </div>
       </div>
       <div class="deck__mid" aria-hidden="true">
-        <GlassFrame
-          src={categories}
-          alt=""
-          ratio={shapeOf(categories)}
-          width={680}
-          turn={5}
-          glow={false}
-          eager
-        />
+        <div class="dark:hidden">
+          <GlassFrame
+            src={mid.light}
+            alt=""
+            ratio={shapeOf(mid.light)}
+            width={mid.width}
+            turn={5}
+            glow={false}
+          />
+        </div>
+        <div class="hidden dark:block">
+          <GlassFrame
+            src={mid.dark}
+            alt=""
+            ratio={shapeOf(mid.dark)}
+            width={mid.width}
+            turn={5}
+            glow={false}
+          />
+        </div>
       </div>
       {/*
         The front pane is the product and not a photograph of it. `NetWorthPanel.astro`
         says what it is made of and what it costs; what it buys this screen is the three
         things the picture could not do -- it follows the day/night switch, it follows the
         palette the bar offers, and it cannot quietly disagree with the model it is drawn
-        from. The two behind it are still pictures, which is a thing to finish rather than
-        a thing to defend: in daylight the deck is now one lit pane and two dark ones.
+        from. The two behind it are pictures, one per mode, and `dark:` shows the one the
+        page is in. Both are lazy so the hidden one is never fetched; the visible pair is
+        preloaded from the head by `Boot.astro`, which knows the mode before the body
+        arrives, so it still lands as early as an eager image would.
       */}
       <div class="deck__front">
         <GlassFrame>
