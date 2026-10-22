@@ -336,18 +336,32 @@ export function installMeasure() {
    */
   W.scope = null;
 
+  /**
+   * `visible`, counting what it turns away.
+   *
+   * A target nothing paints has no contrast to read, and dropping it is right; dropping it
+   * silently is what let the front page report 24 clean targets out of 369, every other one
+   * held at `opacity: 0` by a scroll appearance. The count travels with the report.
+   */
+  const painted = (el) => {
+    if (visible(el)) return true;
+    W.invisible += 1;
+    return false;
+  };
+
   W.collect = () => {
     const targets = [];
     const root = W.scope ?? document.body;
     W.exempt = 0;
     W.unseen = 0;
+    W.invisible = 0;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = (node.textContent || '').trim();
       if (!text) continue;
       const el = node.parentElement;
       if (!el || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(el.tagName)) continue;
-      if (!visible(el)) continue;
+      if (!painted(el)) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const r = range.getBoundingClientRect();
@@ -365,7 +379,7 @@ export function installMeasure() {
     }
 
     for (const el of root.querySelectorAll('input, select, textarea')) {
-      if (!visible(el)) continue;
+      if (!painted(el)) continue;
       if (inactive(el)) {
         W.exempt += 1;
         continue;
@@ -375,7 +389,7 @@ export function installMeasure() {
 
     W.selfPainted = [];
     for (const el of root.querySelectorAll('svg')) {
-      if (!visible(el)) continue;
+      if (!painted(el)) continue;
       const host = el.closest('button, a, [role="button"], label') ?? el.parentElement;
       const labelled = host && (host.innerText || '').trim().length > 0;
       if (labelled) continue;
@@ -398,6 +412,7 @@ export function installMeasure() {
       targets: targets.length,
       exempt: W.exempt,
       unseen: W.unseen,
+      invisible: W.invisible,
       selfPainted: W.selfPainted,
     };
   };

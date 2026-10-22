@@ -184,6 +184,18 @@ for (const path of PAGES) {
     continue;
   }
 
+  // The front page keeps everything below the first screen at `opacity: 0` until a reader
+  // scrolls to it (`verre.css`, `[data-js] [data-reveal]`), and a target at zero opacity is
+  // refused. A sweep that never scrolls therefore measured 24 of this page's 369 targets and
+  // called it clean. There is no `[data-reveal]` on any documentation page, so this is a
+  // no-op on the other 118.
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('[data-reveal]')) el.classList.add('is-in');
+  });
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+
   for (const skin of SKINS) {
     for (const mode of MODES) {
       const key = skin ? `${skin}/${mode}` : mode;
@@ -261,6 +273,10 @@ await browser.close();
 
 let failures = 0;
 let measured = 0;
+// Text the sweep found and refused because nothing paints it. Reported rather than dropped:
+// a count of what was measured says nothing on its own, and a sweep that shrinks from 369
+// targets to 24 shrinks in this column first.
+let unpainted = 0;
 const lines = [];
 for (const row of results) {
   if (row.unmeasured) {
@@ -275,7 +291,12 @@ for (const row of results) {
     }
     measured += m.measured;
     failures += m.findings.length;
-    parts.push(`${mode}: ${m.measured} measured, ${m.findings.length} under floor`);
+    unpainted += m.invisible ?? 0;
+    parts.push(
+      `${mode}: ${m.measured} measured` +
+        (m.invisible ? `, ${m.invisible} unpainted` : '') +
+        `, ${m.findings.length} under floor`,
+    );
   }
   lines.push(`\n${row.path}${row.status ? ` [${row.status}]` : ''}  --  ${parts.join('   |   ')}`);
   for (const [mode, m] of Object.entries(row.modes)) {
@@ -293,8 +314,8 @@ for (const row of results) {
 
 console.log(lines.join('\n'));
 console.log(
-  `\n${measured} targets measured across ${results.length} pages and ${MODES.length} modes. ` +
-    `${failures} under the floor.`,
+  `\n${measured} targets measured across ${results.length} pages and ${MODES.length} modes, ` +
+    `${unpainted} left unpainted. ${failures} under the floor.`,
 );
 
 await mkdir(OUT_DIR, { recursive: true });

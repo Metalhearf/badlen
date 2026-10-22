@@ -132,8 +132,12 @@ const band = [...wealth.pockets].sort((x, y) => share(y) - share(x));
 </div>
 
 <style>
+  /* The ground has to turn with the ink: `data-skin` paints the text here and the page's own
+     ground is Tokyo Night's, which put faint ink on a foreign paper under the floor. `--paper`
+     and not `--surface`, which is what the cards inside are drawn in. */
   .wp {
     container-type: inline-size;
+    background: var(--paper);
     color: var(--ink);
     font-size: 0.875rem;
   }

@@ -188,9 +188,13 @@ const floor = t.points.map(() => y(0));
      tenths of the page beside a paragraph and the whole of it on a phone. */
   /* The box the two columns are measured against, and never the box that folds: a
      `@container` query answers about an ancestor, so a rule inside one can never restyle
-     the element that declared it. */
+     the element that declared it.
+     The ground has to turn with the ink: `data-skin` paints the text here and the page's own
+     ground is Tokyo Night's, which put faint ink on a foreign paper under the floor. `--paper`
+     and not `--surface`, which is what the cards inside are drawn in. */
   .tp {
     container-type: inline-size;
+    background: var(--paper);
     color: var(--ink);
     font-size: 0.875rem;
   }

@@ -634,6 +634,12 @@ mistypes, and the front page, which is the only one of them dressed by `verre.cs
 only one carrying the room. Then it presses the search control and measures what opens,
 which is the one thing on the site that is not in the document until somebody asks for it.
 
+Before it reads a page it lands every scroll appearance (`verre.css` holds a `[data-reveal]`
+at `opacity: 0` until a reader arrives, and a target at zero opacity is refused). Without
+that it measured **24 of the front page's 369 targets** and called the page clean, which is
+how 94 texts under the floor sat behind a green sweep. Each line now also reports how many
+targets nothing painted, so the next time this shrinks it says so instead of going quiet.
+
 ### Running it
 
 Against a built site being served — `pnpm --filter @badlen/docs build` then
