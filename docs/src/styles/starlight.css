@@ -247,10 +247,41 @@
    * The headings take the drawing's tracking and nothing else of it. A grotesque set large
    * needs the letters pulled together; Starlight's sizes are kept, so this is the one thing
    * a page of procedure borrows from a page of display type.
+   *
+   * What is borrowed is the curve and not a point on it. `apps/web/src/index.css` hangs a
+   * value on each of its nine size tokens, from -0.005em at 18 px to -0.035em at 72 px,
+   * and one number for every heading was that curve read once: 42, 35 and 29 px all set
+   * at -0.02em. These are its value at the three sizes these headings take, and they move
+   * with the size the way Starlight's own `--sl-text-h*` do -- every heading drops one
+   * step below 50em, so a value tied to the level rather than to the step would set a
+   * 35 px title on a phone as tightly as a 42 px one on a desk.
    */
+  :root {
+    --tracking-h1: -0.024em; /* 35 px */
+    --tracking-h2: -0.019em; /* 29 px */
+    --tracking-h3: -0.015em; /* 24 px */
+  }
+
+  /* The step Starlight moves every heading up to, at the width it moves them. */
+  @media (min-width: 50em) {
+    :root {
+      --tracking-h1: -0.0275em; /* 42 px */
+      --tracking-h2: -0.024em; /* 35 px */
+      --tracking-h3: -0.019em; /* 29 px */
+    }
+  }
+
   h1,
-  .sl-markdown-content :is(h1, h2, h3):not(:where(.not-content *)) {
-    letter-spacing: -0.02em;
+  .sl-markdown-content h1:not(:where(.not-content *)) {
+    letter-spacing: var(--tracking-h1);
+  }
+
+  .sl-markdown-content h2:not(:where(.not-content *)) {
+    letter-spacing: var(--tracking-h2);
+  }
+
+  .sl-markdown-content h3:not(:where(.not-content *)) {
+    letter-spacing: var(--tracking-h3);
   }
 
   /*
