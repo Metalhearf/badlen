@@ -288,7 +288,7 @@ française est la seule référence pour savoir comment.
 
 ### Ce qui ne change pas d'une langue à l'autre
 
-Trois ensembles de mots sont déjà français dans l'application anglaise. Les rencontrer dans
+Deux ensembles de mots sont déjà français dans l'application anglaise. Les rencontrer dans
 une page anglaise n'est pas une erreur, et les traduire en serait une.
 
 **L'arbre des catégories par défaut.** Les dix-neuf familles (`Logement`, `Revenus`,
@@ -297,10 +297,6 @@ données, pas des libellés d'interface : elles sont écrites une fois dans
 `apps/api/src/categories/default-taxonomy.ts` et posées telles quelles dans le compte d'un
 lecteur anglophone. Le site anglais les cite déjà en français. Reprenez-les au caractère
 près, y compris dans une phrase française.
-
-**Les puces de période.** `1J`, `7J`, `1M`, `3M`, `6M`, `YTD`, `1A`, `Tout` sont codées en
-dur dans les composants, hors des fichiers de langue, et ne changent pas avec la langue
-choisie. Seule `Custom` est traduite, en **Perso** (`pages.json` `budget.window.custom`).
 
 **Les adresses de l'application.** `/patrimoine`, `/operations`, `/lignes` : les adresses
 que sert l'application web sont françaises dans les deux langues. Ne les confondez pas avec

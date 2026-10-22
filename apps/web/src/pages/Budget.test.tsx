@@ -76,8 +76,14 @@ function requestedSpans(): number[] {
     .map(Number);
 }
 
-function chip(label: string) {
-  return screen.getByRole('button', { name: label });
+/** The shared period selector, and the four periods this screen puts in it. */
+function openPeriods() {
+  fireEvent.click(screen.getByRole('button', { name: 'Période affichée' }));
+}
+
+function pickPeriod(label: string) {
+  openPeriods();
+  fireEvent.click(screen.getByText(label));
 }
 
 beforeAll(async () => {
@@ -101,12 +107,12 @@ describe('Budget: the trends block follows the period selector', () => {
     expect(requestedSpans()).toContain(6);
 
     // 1A is above the floor, so the block follows.
-    fireEvent.click(chip('1A'));
+    pickPeriod('1 an');
     expect(await screen.findByText('Les 12 derniers mois, comme la période choisie.')).toBeTruthy();
     expect(requestedSpans()).toContain(12);
 
     // 3M is under the floor again, and lands back on the floor rather than on three.
-    fireEvent.click(chip('3M'));
+    pickPeriod('3 mois');
     expect(await screen.findByText(/Les 6 derniers mois : en dessous/)).toBeTruthy();
     expect(requestedSpans()).not.toContain(3);
   });
@@ -117,11 +123,36 @@ describe('Budget: the trends block follows the period selector', () => {
     await screen.findByText('Tendances');
 
     // A custom range says nothing about how many months to trend over, so the block
-    // keeps the span it always had. The main query waits for both bounds; the trend
-    // one does not depend on them and answers straight away.
-    fireEvent.click(chip('Perso'));
+    // keeps the span it always had.
+    openPeriods();
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir les dates…' }));
+    fireEvent.change(screen.getByLabelText('Du'), { target: { value: '12/03/2026' } });
+    fireEvent.change(screen.getByLabelText('Au'), { target: { value: '04/08/2026' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
+
     expect(await screen.findByText(/Les 24 derniers mois\. Une période sur mesure/)).toBeTruthy();
     expect(requestedSpans()).toContain(24);
+  });
+
+  /**
+   * The shared selector carries the ten windows of the rest of the app; this screen hands
+   * it four of its own, because a day is no budget and six months is.
+   */
+  it('offers the four periods of this screen and not the ten of the others', async () => {
+    get.mockImplementation(route);
+    renderPage();
+    await screen.findByText('Tendances');
+
+    openPeriods();
+    const options = screen.getAllByRole('option');
+    expect(options.map((o) => o.firstChild?.textContent)).toEqual([
+      '1 mois',
+      '3 mois',
+      '6 mois',
+      '1 an',
+    ]);
+    // And each still says the day it reaches back to, as the ten do elsewhere.
+    expect(options.every((o) => /^depuis le /.test(o.lastChild?.textContent ?? ''))).toBe(true);
   });
 });
 

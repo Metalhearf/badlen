@@ -17,51 +17,54 @@ import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis, GRID } from '../lib/chart';
-import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
+import { Button, Card, Chip, EmptyState, Select } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
 import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
+import { monthsBefore } from '@badlen/shared';
 import { colourNodes, type NodeKind } from '../lib/assetClasses';
 import { useUiLocale } from '../lib/useUiLocale';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
 import { useMonthTick } from '../components/analytics/chartKit';
+import { WindowSelect } from '../components/WindowSelect';
+import { windowLabelsLong } from '../lib/windows';
+import type { Period } from '../lib/period';
 
-type Window = '1m' | '3m' | '6m' | '1y' | 'custom';
-// '6m' is budget-only, so it is not in the shared TimeWindow label map.
-const WINDOW_LABEL: Record<Exclude<Window, 'custom'>, string> = {
-  '1m': '1M',
-  '3m': '3M',
-  '6m': '6M',
-  '1y': '1A',
-};
+/**
+ * The periods this screen offers, and how many months each one spans.
+ *
+ * Its own four and not the ten of the shared selector: a day and a week say nothing about
+ * a budget, and six months, which no other screen has, says a great deal here. The span is
+ * read twice — the trend block below follows it, and the selector names the day it reaches
+ * back to.
+ */
+const BUDGET_WINDOW_MONTHS = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 } as const;
+type BudgetWindow = keyof typeof BUDGET_WINDOW_MONTHS;
 
-/** The box a chip of this row sits in, drawn at the 34px of the pickers beside it. */
+/** The box the month-alignment chip sits in, drawn at the 34px of the pickers beside it. */
 const FRAME = 'flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-1';
 
-// How many months of history the trend block draws for each period chip.
+// How many months of history the trend block draws for each period.
 //
 // It follows the selector, but only down to a floor: a handful of points does not read as
 // a direction, so asking for less than the floor still draws the floor. That is why the
-// block can look like it ignored the chip, and why it names the span it is showing.
+// block can look like it ignored the period, and why it names the span it is showing.
 //
 // A custom period is not on this scale at all: it can be a fortnight or a decade, so it
 // keeps a fixed span, and says that too.
 const TREND_FLOOR_MONTHS = 6;
 const TREND_CUSTOM_MONTHS = 24;
-const TREND_WINDOW_MONTHS: Record<Exclude<Window, 'custom'>, number> = {
-  '1m': 1,
-  '3m': 3,
-  '6m': 6,
-  '1y': 12,
-};
 
-/** The trend span for a window, and whether the floor or the custom rule set it. */
-function trendSpan(w: Window): { months: number; reason: 'follows' | 'floor' | 'custom' } {
-  if (w === 'custom') return { months: TREND_CUSTOM_MONTHS, reason: 'custom' };
-  const asked = TREND_WINDOW_MONTHS[w];
+/** The trend span for a period, and whether the floor or the custom rule set it. */
+function trendSpan(p: Period<BudgetWindow>): {
+  months: number;
+  reason: 'follows' | 'floor' | 'custom';
+} {
+  if (p.kind === 'range') return { months: TREND_CUSTOM_MONTHS, reason: 'custom' };
+  const asked = BUDGET_WINDOW_MONTHS[p.window];
   return asked < TREND_FLOOR_MONTHS
     ? { months: TREND_FLOOR_MONTHS, reason: 'floor' }
     : { months: asked, reason: 'follows' };
@@ -99,40 +102,36 @@ interface BudgetData {
 
 export function Budget() {
   const { t } = useTranslation('pages');
-  const [win, setWin] = useState<Window>('1m');
+  const [period, setPeriod] = useState<Period<BudgetWindow>>({ kind: 'window', window: '1m' });
   const [accountId, setAccountId] = useState('all');
   const [monthAligned, setMonthAligned] = useState(false);
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
 
-  const custom = win === 'custom';
-  // For a custom window, hold the query until both bounds are provided.
-  const customReady = !custom || (Boolean(start) && Boolean(end));
+  const range = period.kind === 'range' ? period : null;
+  const win = period.kind === 'window' ? period.window : 'custom';
 
   // The synthetic buckets this page draws are named by the API in the language of the
   // request, read off the header. The key carries the language so a switch refetches them;
   // the URL cannot, since BudgetQueryDto would reject `lang`.
   const lang = useUiLocale();
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
-    queryKey: qk.budget(win, accountId, monthAligned, start, end, lang),
+    queryKey: qk.budget(win, accountId, monthAligned, range?.from ?? '', range?.to ?? '', lang),
     queryFn: () => {
       const params = new URLSearchParams({ window: win });
       if (accountId !== 'all') params.set('accountId', accountId);
       if (monthAligned) params.set('monthAligned', 'true');
-      if (custom) {
-        if (start) params.set('start', start);
-        if (end) params.set('end', end);
+      if (range) {
+        params.set('start', range.from);
+        params.set('end', range.to);
       }
       return api.get<BudgetData>(`/budget?${params.toString()}`);
     },
-    enabled: customReady,
     placeholderData: keepPreviousData,
   });
 
-  const span = trendSpan(win);
+  const span = trendSpan(period);
   const { data: series } = useQuery({
     // The span is in the key: without it the cached two-year answer was reused for
-    // every chip, which is how the block came to be unable to follow the selector.
+    // every period, which is how the block came to be unable to follow the selector.
     // The account is in it for the same reason, and because the block draws the same
     // months the cards above it total: both narrow to the selected account or neither
     // does, or the two blocks contradict each other on one screen.
@@ -161,6 +160,21 @@ export function Budget() {
   /** No current account at all: nothing this page reads exists yet. */
   const blank = !isLoading && data != null && data.accounts.length === 0;
 
+  const long = windowLabelsLong();
+  const now = new Date();
+  const budgetWindows = (Object.keys(BUDGET_WINDOW_MONTHS) as BudgetWindow[]).map((w) => {
+    const start = monthsBefore(now, BUDGET_WINDOW_MONTHS[w]);
+    return {
+      window: w,
+      label: w === '6m' ? t('budget.window.sixMonths') : long[w],
+      // The chip beside the selector snaps the period to whole calendar months, and the
+      // day named under each period follows it rather than one the figures never start on.
+      start: monthAligned
+        ? new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1))
+        : start,
+    };
+  });
+
   const pf = usePrivacyFormat();
   const income = Number(data?.income ?? 0);
   const expenses = Number(data?.expenses ?? 0);
@@ -179,20 +193,14 @@ export function Budget() {
           narrow down a set that does not exist yet. */}
       {!blank && (
         <div className="flex flex-wrap items-center gap-3">
-          {/* `p-1` and not the `p-0.5` a chip frame usually takes: a word chip is 24px
-              where `ViewToggle`'s glyph chip is 28, and the four extra pixels are what
-              put this group at the 34px every other filter control on this screen and on
-              the dashboard is drawn at. */}
-          <div className={FRAME}>
-            {(['1m', '3m', '6m', '1y', 'custom'] as Window[]).map((w) => (
-              <Chip key={w} active={w === win} onClick={() => setWin(w)}>
-                {w === 'custom' ? t('budget.window.custom') : WINDOW_LABEL[w]}
-              </Chip>
-            ))}
-          </div>
+          {/* First of a page-level row and not last in a card header, so the panel hangs
+              from its left edge: see the note in `WindowSelect`. */}
+          <WindowSelect period={period} onChange={setPeriod} windows={budgetWindows} align="left" />
           <Select value={accountId} onChange={setAccountId} options={accountOptions} />
-          {/* The same frame, for the height and because this one is a switch rather than
-              one answer of five: `aria-pressed` is what says so out loud. */}
+          {/* A frame of its own, and `p-1` and not the `p-0.5` a chip frame usually takes:
+              a word chip is 24px, and the four extra pixels are what put it at the 34px
+              every other control on this line is drawn at. A switch rather than one answer
+              among several, which `aria-pressed` is what says out loud. */}
           <div className={FRAME}>
             <Chip
               active={monthAligned}
@@ -202,25 +210,6 @@ export function Budget() {
               {t('budget.monthAligned')}
             </Chip>
           </div>
-          {custom && (
-            <div className="flex items-end gap-2">
-              <DateField
-                dense
-                id="budget-start"
-                label={t('budget.start')}
-                value={start}
-                onChange={setStart}
-              />
-              <span className="pb-2 text-ink-faint">→</span>
-              <DateField
-                dense
-                id="budget-end"
-                label={t('budget.end')}
-                value={end}
-                onChange={setEnd}
-              />
-            </div>
-          )}
         </div>
       )}
 

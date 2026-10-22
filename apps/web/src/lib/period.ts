@@ -14,9 +14,12 @@ import { windowLabelsLong } from './windows';
  *
  * So `TimeWindow` keeps meaning exactly what it meant, and only the screens that offer the
  * plage carry the second shape.
+ *
+ * The shortcut side is those ten unless a screen says otherwise: /budget offers four
+ * periods of its own, '6m' among them, which no other screen has.
  */
-export type Period =
-  { kind: 'window'; window: TimeWindow } | { kind: 'range'; from: string; to: string };
+export type Period<W extends string = TimeWindow> =
+  { kind: 'window'; window: W } | { kind: 'range'; from: string; to: string };
 
 /** A shortcut as a period, for the callers that have no plage to offer. */
 export const overWindow = (window: TimeWindow): Period => ({ kind: 'window', window });

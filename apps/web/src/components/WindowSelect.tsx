@@ -26,7 +26,8 @@ import { periodLabel, type Period } from '../lib/period';
  *
  * The ten are `TIME_WINDOWS` and not a subset chosen per screen, which is what keeps the
  * stored default (`readDefaultWindow`) selectable everywhere: a selector that cannot show
- * the state it is in is worse than one entry too many.
+ * the state it is in is worse than one entry too many. A screen whose periods are not
+ * those ten at all passes `windows` — /budget, where a day is no budget and six months is.
  *
  * **The plage is an entry at the foot of the list and not an eleventh shortcut.** It is
  * the rare answer: the list opens exactly as it did for the readers who want one of the
@@ -34,52 +35,64 @@ import { periodLabel, type Period } from '../lib/period';
  * reader typed stay in those boxes after a shortcut is picked, so the way back to them is
  * the same two clicks as the way out.
  */
-export function WindowSelect({
+export function WindowSelect<W extends string = TimeWindow>({
   period,
   onChange,
   label,
+  windows,
+  align = 'right',
 }: {
-  period: Period;
-  onChange: (p: Period) => void;
+  period: Period<W>;
+  onChange: (p: Period<W>) => void;
   /** What is being chosen, for a reader who arrives on the control from the keyboard. */
   label?: string;
+  /** Which edge the panel hangs from; see the note on the `Select` below. */
+  align?: 'left' | 'right';
+  /**
+   * The shortcuts this screen offers, in order, each with the day it reaches back to —
+   * null where it reaches back to nothing. Defaults to the ten `TIME_WINDOWS`.
+   */
+  windows?: { window: W; label: string; start: Date | null }[];
 }) {
   const { t } = useTranslation('wealth');
   // The refusal a reversed plage meets is the one the operations filter already shows for
   // it, word for word: it is the same mistake, and a second sentence saying so would be a
   // second sentence to keep true.
   const { t: tPages } = useTranslation('pages');
-  const long = windowLabelsLong();
   const now = new Date();
+  const long = windowLabelsLong();
+  const entries =
+    windows ??
+    TIME_WINDOWS.map((w) => ({ window: w as W, label: long[w], start: windowStart(now, w) }));
   const [from, setFrom] = useState(period.kind === 'range' ? period.from : '');
   const [to, setTo] = useState(period.kind === 'range' ? period.to : '');
   const reversed = periodReversed({ from, to });
   return (
-    /* Hung from its right edge: this is the last control of a card header, so a list
-       dropped leftwards from its left edge would hang past the card, and `.animate-rise`
-       makes every `Card` a stacking context — a panel spilling over that edge is painted
-       under the next card rather than over it, and the press meant for it lands there. */
+    /* Hung from its right edge where it is the last control of a card header, since a
+       list dropped leftwards from its left edge would hang past the card, and
+       `.animate-rise` makes every `Card` a stacking context — a panel spilling over that
+       edge is painted under the next card rather than over it, and the press meant for it
+       lands there. A control at the left of a page-level row hangs the other way for the
+       same reason: measured on /budget, the 262px panel reached x=105, under the 248px
+       sidebar, which took the press on the dates entry. */
     <Select<string>
       /* A plage is no entry of the list, so it travels as the value `Select` shows when
          it recognises none: the trigger reads the two days in the reader's own notation,
          and no shortcut is marked as selected while it is on. */
       value={period.kind === 'window' ? period.window : periodLabel(period)}
-      // Only the ten are entries of the list, so only one of the ten ever comes back.
-      onChange={(w) => onChange({ kind: 'window', window: w as TimeWindow })}
-      align="right"
+      // Only shortcuts are entries of the list, so only a shortcut ever comes back.
+      onChange={(w) => onChange({ kind: 'window', window: w as W })}
+      align={align}
       // The ten at once rather than six and a scrollbar: see `hintBeside` on `Select`.
       hintBeside
       ariaLabel={label ?? t('netWorth.windowLabel')}
-      options={TIME_WINDOWS.map((w) => {
-        const start = windowStart(now, w);
-        return {
-          value: w as string,
-          label: long[w],
-          hint: start
-            ? t('netWorth.windowSince', { date: formatDate(start) })
-            : t('netWorth.windowAll'),
-        };
-      })}
+      options={entries.map((e) => ({
+        value: e.window as string,
+        label: e.label,
+        hint: e.start
+          ? t('netWorth.windowSince', { date: formatDate(e.start) })
+          : t('netWorth.windowAll'),
+      }))}
       more={{
         label: t('netWorth.windowCustom'),
         back: t('netWorth.windowShortcuts'),
