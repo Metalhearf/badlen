@@ -84,7 +84,26 @@ const W = 1000;
 const H = 300;
 
 const points = series.points;
-const at = (i: number) => Math.round((i / (points.length - 1)) * W * 10) / 10;
+
+/*
+  How many of the series' points the drawing walks, which is not how many the reading has.
+
+  The stack is six ribbons over the same 366 points, and it is the largest object on this
+  page: 77.7 kB of `d`, 34.7 % of the document and 8.2 kB brotli, for a picture that is
+  below the fold. Every fifth point is 74 of them across a box 900 css pixels wide at its
+  widest -- twelve pixels a segment, on curves of monthly wealth -- and 365 divides by
+  five, so the walk still ends on the last day instead of short of it. The curve of the
+  first screen keeps every point: it is one path, it costs 9 kB, and it is what the first
+  screenful is for.
+
+  The reading is untouched. `ChartHover.astro` is handed its own grid in `o` and `s` and
+  places the rule as a share of the window, so what the path is drawn at and what the
+  bubble is read at were never the same number.
+*/
+const DRAW = stacked ? 5 : 1;
+const drawn = points.filter((_point, i) => i % DRAW === 0);
+
+const at = (i: number) => Math.round((i / (drawn.length - 1)) * W * 10) / 10;
 const scale = ([lo, hi]: number[]) =>
   (v: number) => Math.round(((hi! - v) / (hi! - lo!)) * H * 10) / 10;
 
@@ -105,14 +124,14 @@ const axis = stacked ? series.axes.stack : series.axes.line;
 const lineY = scale(series.axes.line.domain);
 const stackY = scale(series.axes.stack.domain);
 
-const nets = points.map((p) => p.net);
+const nets = drawn.map((p) => p.net);
 const lineCurve = nets.map(lineY);
 const lineFloor = lineY(Math.min(...nets));
 
 /** Each band's top edge: the ones below it added up, which is what a stack is. */
-let running = points.map(() => 0);
+let running = drawn.map(() => 0);
 const edges = series.bands.map((_band, b) => {
-  running = running.map((total, i) => total + points[i]!.parts[b]!);
+  running = running.map((total, i) => total + drawn[i]!.parts[b]!);
   return running.map(stackY);
 });
 const floor = H;
@@ -122,8 +141,8 @@ const totals = nets.map(stackY);
 /* The one thing nothing downstream could catch: a band whose top runs under the one below
    it, which is a stack that is not one. */
 for (const [b, edge] of edges.entries()) {
-  const below = b === 0 ? points.map(() => floor) : edges[b - 1]!;
-  if (edge.length !== points.length || edge.some((y, i) => y > below[i]! + 0.01)) {
+  const below = b === 0 ? drawn.map(() => floor) : edges[b - 1]!;
+  if (edge.length !== drawn.length || edge.some((y, i) => y > below[i]! + 0.01)) {
     throw new Error(
       `the ${series.bands[b]!.key} band does not sit on the one under it. ` +
         'Regenerate demo-series.json, or the stack is drawing a wealth nobody holds.',
@@ -137,12 +156,12 @@ for (const [b, edge] of edges.entries()) {
    bow tie across the whole chart, which is what the first version of this file shipped to a
    screenshot. */
 const walked = [
-  ...between(edges[0]!, points.map(() => floor)).matchAll(/(-?[\d.]+) (-?[\d.]+)/g),
+  ...between(edges[0]!, drawn.map(() => floor)).matchAll(/(-?[\d.]+) (-?[\d.]+)/g),
 ].map((pair) => Number(pair[1]));
 const turn = walked.indexOf(W);
 if (
-  walked.length !== points.length * 2 ||
-  turn !== points.length - 1 ||
+  walked.length !== drawn.length * 2 ||
+  turn !== drawn.length - 1 ||
   walked.slice(0, turn).some((x, i) => x > walked[i + 1]!) ||
   walked.slice(turn).some((x, i) => x < walked[turn + i + 1]! && i + turn + 1 < walked.length)
 ) {
@@ -220,7 +239,12 @@ if (sameRule !== head.value) {
 ---
 
 <div class:list={['nw', SKIN_SCOPE]}>
-  <h2 class="nw__reading">{c.reading}</h2>
+  {/*
+    The card's own title, and not a heading: this panel is a drawing of a screen of the
+    product, and a reader walking the page by heading was hearing "Net worth" before hearing
+    what the page is about. The stop above each panel carries the page's own heading.
+  */}
+  <p class="nw__reading">{c.reading}</p>
 
   <p class="nw__value">{head.value}</p>
   <p class="nw__change">
@@ -268,7 +292,7 @@ if (sameRule !== head.value) {
             </defs>
             {edges.map((edge, b) => (
               <path
-                d={between(edge, b === 0 ? points.map(() => floor) : edges[b - 1]!)}
+                d={between(edge, b === 0 ? drawn.map(() => floor) : edges[b - 1]!)}
                 fill={`url(#nw-${series.bands[b]!.key})`}
               />
             ))}

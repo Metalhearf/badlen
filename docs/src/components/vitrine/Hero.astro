@@ -182,6 +182,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
           width={600}
           turn={7}
           glow={false}
+          eager
         />
       </div>
       <div class="deck__mid" aria-hidden="true">
@@ -192,6 +193,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
           width={680}
           turn={5}
           glow={false}
+          eager
         />
       </div>
       {/*
@@ -215,8 +217,19 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 100svh;
-    /* A whole window tall still, and its content inset below the bar rather than under it.
+    /* A window tall less the band the next section rises into.
+
+       It was exactly `100svh`, and at 1280x900 the lowest thing painted on it ended at
+       642: 258 pixels, 28.7 % of the window, with nothing in them and nothing in them to
+       say the page went on -- and the page is 8 550 pixels long. The 176 taken off are the
+       walk's own top padding plus a third of its heading, so what stands under the deck is
+       the first words of "Screen by screen" rather than more ground.
+
+       A floor and not a height, as it was before: a window too short for the column still
+       gets the whole column, and the phone, where the column is taller than any window, is
+       not touched at all. */
+    min-height: calc(100svh - 11rem);
+    /* The content inset below the bar rather than under it.
        The bar is fixed, so it takes no height out of the flow and nothing here would clear
        it on its own: at phone width the measure is tall enough that the centred column
        reaches the top of the window, and the mark and the name would be drawn behind it.
