@@ -76,9 +76,9 @@ impossible vient ensuite, et c'est technique.
 
 Le règlement délégué (UE) [2018/389](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32018R0389),
 les normes techniques qui accompagnent la DSP2, dit ce qu'une banque vérifie quand on
-appelle son interface. L'article 34, § 1 impose un certificat eIDAS qualifié : cachet
+appelle son interface. L'article 34, § 1 impose un certificat eIDAS qualifié : cachet
 électronique, ou authentification de site internet. L'article 34, § 2 dit ce qui doit se
-trouver dedans :
+trouver dedans :
 
 > le numéro d'immatriculation […] est le numéro d'agrément des prestataires de services de
 > paiement qui émettent des instruments de paiement liés à une carte, des prestataires de
@@ -117,7 +117,7 @@ fait à travers lui.
 
 Badlen est un programme que mille personnes installent sur mille machines. Il n'y a pas
 d'entité derrière ces mille instances, donc pas de numéro d'enregistrement, donc pas de
-certificat, donc personne au bout du fil côté banque. Ce qui échoue n'est pas le code :
+certificat, donc personne au bout du fil côté banque. Ce qui échoue n'est pas le code :
 c'est la forme même de la distribution. Livrer un connecteur qui marche à l'installation
 reviendrait à livrer à chaque lecteur un secret appartenant à une entité enregistrée,
 soit exactement ce qu'un certificat existe pour empêcher.
@@ -131,13 +131,13 @@ installe un logiciel sur sa propre machine.
 #### Trois voies que prennent les autres logiciels libres
 
 La vérification utile n'est pas ce que fait Badlen. C'est ce que font tous les logiciels
-comparables, et la réponse est unanime : **aucun logiciel libre auto-hébergé ne détient
+comparables, et la réponse est unanime : **aucun logiciel libre auto-hébergé ne détient
 d'enregistrement de prestataire d'information sur les comptes.** Ils se répartissent en
 trois cas.
 
 **Ils ne se connectent pas du tout.**
 [Ghostfolio](https://github.com/ghostfolio/ghostfolio) n'annonce aucune synchronisation
-bancaire ; ses données entrent par import et export, et ses sources extérieures sont des
+bancaire ; ses données entrent par import et export, et ses sources extérieures sont des
 fournisseurs de cours.
 
 **Vous apportez votre propre agrégateur.** C'est ce qui fait ressembler un projet à un
@@ -145,40 +145,40 @@ logiciel qui synchronise alors qu'il n'en est pas un.
 [Firefly III](https://docs.firefly-iii.org/explanation/data-importer/introduction/) fait
 passer son importateur par des fournisseurs tiers plutôt que par une banque, et
 [Actual Budget](https://actualbudget.org/docs/advanced/bank-sync/) énonce la règle sans
-détour : « _This integration relies on you providing your own API credentials that you
-will need to get by signing up with the service provider_ ». Le projet livre la
-tuyauterie ; c'est le lecteur qui va devenir le client de l'agrégateur. L'enregistrement,
+détour : « _This integration relies on you providing your own API credentials that you
+will need to get by signing up with the service provider_ ». Le projet livre la
+tuyauterie ; c'est le lecteur qui va devenir le client de l'agrégateur. L'enregistrement,
 le contrat et la responsabilité sont les siens.
 
 **Ils parlent un protocole client, là où il en existe un.**
 [GnuCash](https://lists.gnucash.org/docs/C/gnucash-manual/tools-on-line-banking.html), via
 AqBanking, prend en charge FinTS/HBCI en Allemagne, EBICS en Autriche, en Suisse, en
-Allemagne et en France (« _usually available for business customers_ »), et OFX Direct
+Allemagne et en France (« _usually available for business customers_ »), et OFX Direct
 Connect aux États-Unis.
 [Firefly III](https://docs.firefly-iii.org/references/data-importer/third-party-tools/)
 atteint FinTS de la même façon. Ces protocoles sont antérieurs à la DSP2 et authentifient
 le lecteur avec ses propres accès bancaires plutôt qu'un prestataire avec un certificat,
 ce qui est la raison pour laquelle ils fonctionnent encore. L'Allemagne est la vraie
-exception : depuis le 1er août 2019, l'accès FinTS exige un _produit_ enregistré, cet
+exception : depuis le 1er août 2019, l'accès FinTS exige un _produit_ enregistré, cet
 enregistrement est accordé gratuitement par la Deutsche Kreditwirtschaft et traité en dix
 à quinze jours ouvrés
 ([fints.org](https://www.fints.org/de/hersteller/faq-produktregistrierung)). Il porte sur
 le logiciel client, pas sur un statut de prestataire. Un pays, un protocole.
 
-##### Et la voie « apportez votre clé » s'est rétrécie
+##### Et la voie « apportez votre clé » s'est rétrécie
 
 Firefly III et Actual s'appuyaient tous deux sur GoCardless Bank Account Data, le seul
 agrégateur européen dont le palier gratuit était accessible à un particulier. Il a cessé
-d'accepter les nouveaux venus. GoCardless le dit sur sa propre page : « _New signups for
-Bank Account Data are currently disabled_ »
+d'accepter les nouveaux venus. GoCardless le dit sur sa propre page : « _New signups for
+Bank Account Data are currently disabled_ »
 ([bankaccountdata.gocardless.com](https://bankaccountdata.gocardless.com/new-signups-disabled)).
-La documentation de Firefly III écrit « _GoCardless is sunsetting this free service and
-registration is unfortunately closed_ », et la liste de fournisseurs d'Actual porte
-GoCardless marqué « _not accepting new accounts_ ».
+La documentation de Firefly III écrit « _GoCardless is sunsetting this free service and
+registration is unfortunately closed_ », et la liste de fournisseurs d'Actual porte
+GoCardless marqué « _not accepting new accounts_ ».
 
 Ce qui reste demande une entreprise. Enable Banking, l'agrégateur européen vers lequel ces
-projets pointent désormais, active une application de production « _once you have signed a
-contract with Enable Banking and completed the KYB process for your company_ », et
+projets pointent désormais, active une application de production « _once you have signed a
+contract with Enable Banking and completed the KYB process for your company_ », et
 facture au volume avec un minimum mensuel
 ([enablebanking.com](https://enablebanking.com/docs/faq)). Un mode restreint existe pour
 ne lier que ses propres comptes, et il est fait pour un outil personnel ou un prototype,
@@ -189,16 +189,16 @@ s'adresse, un foyer plutôt qu'une entreprise, elle est fermée.
 
 #### Pourquoi Badlen a choisi autrement
 
-Tout ce qui précède laisserait encore une option : livrer les champs, et laisser celui qui
+Tout ce qui précède laisserait encore une option : livrer les champs, et laisser celui qui
 peut s'inscrire chez un agrégateur y coller ses identifiants. Firefly III et Actual Budget
 font exactement cela, et ils ont raison de le faire. Ils vous vendent la maîtrise de votre
 budget, et un détour par un agrégateur sert cette promesse.
 
-Badlen en vend une autre : que ce que vous enregistrez reste sur la machine où vous l'avez
+Badlen en vend une autre : que ce que vous enregistrez reste sur la machine où vous l'avez
 installé. Un écran demandant la clé d'un agrégateur vous demanderait d'autoriser une
 société dont vous découvrez le nom sur cet écran à joindre votre banque à votre place, à
 lire chacun de vos comptes et à en transmettre le contenu. Chaque chiffre de ce produit
-existerait alors deux fois : une fois sur votre serveur, et une fois dans une base sur
+existerait alors deux fois : une fois sur votre serveur, et une fois dans une base sur
 laquelle vous n'avez aucun droit.
 
 **C'est un choix, pas une consolation.** Le connecteur n'est pas une fonctionnalité posée
@@ -209,7 +209,7 @@ texte de loi, et cette page le dira.
 #### Les sources
 
 Chaque affirmation ci-dessus a été lue dans la source nommée à côté d'elle. Les textes
-primaires :
+primaires :
 
 - [Directive (UE) 2015/2366 (DSP2)](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32015L2366),
   articles 4 (point 16), 5 § 3, 14, 33 et 67
@@ -218,7 +218,7 @@ primaires :
 - [Code monétaire et financier, article L. 522-11-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035410415),
   l'enregistrement auprès de l'ACPR
 
-Les projets et les fournisseurs, chacun dans sa propre documentation :
+Les projets et les fournisseurs, chacun dans sa propre documentation :
 [Ghostfolio](https://github.com/ghostfolio/ghostfolio),
 [Firefly III](https://docs.firefly-iii.org/how-to/data-importer/import/gocardless/),
 [Actual Budget](https://actualbudget.org/docs/advanced/bank-sync/),
@@ -234,7 +234,7 @@ Les projets et les fournisseurs, chacun dans sa propre documentation :
 
 La valeur d'un compte courant, d'un livret, d'un contrat d'assurance-vie, d'un bien ou
 d'un prêt est un chiffre que vous énoncez, à une date, et que vous corrigez plus tard s'il
-était faux. Badlen garde chaque solde énoncé et en construit l'historique ; il n'en devine
+était faux. Badlen garde chaque solde énoncé et en construit l'historique ; il n'en devine
 jamais un.
 
 Ce qu'il résout seul, c'est le cours d'un titre. Un titre détenu dans un compte est ce que

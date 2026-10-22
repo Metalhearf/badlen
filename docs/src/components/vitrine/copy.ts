@@ -80,6 +80,8 @@ export interface Copy {
    * and the group of links has no heading over it to be named by.
    */
   bar: {
+    /** The first tab stop of every page of this half: it jumps past the bar to `#content`. */
+    skip: string;
     /** The accessible name of the link on the mark. */
     home: string;
     /** What the pair of links is called, for a reader listing the page's navigations. */
@@ -203,13 +205,16 @@ export interface Copy {
     jump: Jump;
   };
   /**
-   * The last thing on the page, between the limits and the footer: the first screen's two
-   * buttons offered again to a reader who has read the whole argument down to here. Only
-   * the question and the line under it are written -- the buttons lead where that screen's
-   * do, and are read out of `hero.install` and `bar.source` rather than spelled a second
-   * time.
+   * The last thing on the page, between the limits and the footer: the argument closed
+   * with the question it has been building to, and the way to answer it.
+   *
+   * Its call is its own and not the first screen's. The screen opens on a reader who has
+   * read nothing yet and sends them to the introduction; this one asks a reader who has
+   * read the limits whether they are ready to install, and a button under that question
+   * that led anywhere but the installation was asking one thing and offering another.
+   * The second button is still `bar.source`.
    */
-  close: { title: string; lead: string };
+  close: { title: string; lead: string; install: Jump };
   /**
    * The foot of the page: titled groups of links, and one line under them.
    *
@@ -239,6 +244,7 @@ const en: Copy = {
   },
   other: { lang: 'fr', href: '/fr/', code: 'FR', label: 'Français' },
   bar: {
+    skip: 'Skip to content',
     home: 'Badlen, home',
     nav: 'Site links',
     docs: { label: 'Docs', href: '/docs/introduction/' },
@@ -473,6 +479,7 @@ const en: Copy = {
   close: {
     title: 'Ready to install it?',
     lead: 'One machine, Docker, and your figures never leave it.',
+    install: { label: 'Install Badlen', href: '/docs/install/requirements/' },
   },
   footer: {
     groups: [
@@ -480,6 +487,7 @@ const en: Copy = {
         title: 'Try it',
         links: [
           { label: 'Get started', href: '/docs/introduction/' },
+          { label: 'Install', href: '/docs/install/requirements/' },
           { label: 'The demo account', href: '/docs/administration/try-the-demo/' },
         ],
       },
@@ -524,6 +532,7 @@ const fr: Copy = {
   },
   other: { lang: 'en', href: '/', code: 'EN', label: 'English' },
   bar: {
+    skip: 'Aller au contenu',
     home: 'Badlen, accueil',
     nav: 'Liens du site',
     docs: { label: 'Docs', href: '/fr/docs/introduction/' },
@@ -637,7 +646,7 @@ const fr: Copy = {
         ' est un cours de finance en huit chapitres, avec des quiz, un glossaire de concepts ' +
           'et une pyramide du patrimoine. Il fait partie du produit plutôt qu’il n’en est le ' +
           'manuel, et trois écrans y lisent leurs seuils. Un anneau en haut de la barre ' +
-          'latérale suit vingt-quatre accomplissements légers, en quatre paliers : rien de ' +
+          'latérale suit vingt-quatre accomplissements légers, en quatre paliers : rien de ' +
           'piégeux, juste un tour de l’application une étape à la fois.',
       ],
       [
@@ -771,6 +780,7 @@ const fr: Copy = {
   close: {
     title: 'Prêt à l’installer ?',
     lead: 'Une machine, Docker, et vos chiffres n’en sortent pas.',
+    install: { label: 'Installer Badlen', href: '/fr/docs/install/requirements/' },
   },
   footer: {
     groups: [
@@ -778,6 +788,7 @@ const fr: Copy = {
         title: 'Essayer',
         links: [
           { label: 'Commencer', href: '/fr/docs/introduction/' },
+          { label: 'Installer', href: '/fr/docs/install/requirements/' },
           {
             label: 'La démonstration',
             href: '/fr/docs/administration/try-the-demo/',

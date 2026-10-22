@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readSource, tree } from './sources';
 
@@ -29,6 +30,9 @@ import { readSource, tree } from './sources';
  * What it still does not read, measured rather than guessed: the application's `;`, `?`
  * and `« … »`, which are 198 strings away from this regime and are not part of the sweep
  * that landed it. The colon is the only mark held on that side.
+ *
+ * The showcase is the third body and it joined late, for the same reason the pages did: a
+ * design pass found the one ordinary space in `copy.ts` that nothing here was reading.
  */
 
 /** The space the application writes before a double mark. */
@@ -159,6 +163,22 @@ function errorStrings(): Phrase[] {
   return [...literals('common/errors.ts', table, tableLine), ...kept];
 }
 
+/**
+ * The French half of the showcase's prose, which is the site's and not the application's:
+ * four pages written in `docs/src/components/vitrine/`, held to the site's own space.
+ */
+function showcaseStrings(): Phrase[] {
+  const VITRINE = join(REPO, 'docs', 'src', 'components', 'vitrine');
+  const halves: [string, string, string][] = [
+    ['copy.ts', 'const fr: Copy = {', 'export const copy'],
+    ['privacy.ts', 'const fr: PrivacyCopy = {', 'export const privacy'],
+  ];
+  return halves.flatMap(([file, open, close]) => {
+    const [french, line] = between(readFileSync(join(VITRINE, file), 'utf8'), open, close);
+    return literals(`docs/vitrine/${file}`, french, line);
+  });
+}
+
 /** The French half of the advice page's sentences. */
 function adviceStrings(): Phrase[] {
   const file = 'recommendations/messages.ts';
@@ -186,8 +206,13 @@ const prose = (page: string): string =>
     .replace(/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1[ \t]*$/gm, blankOut)
     .replace(/`[^`]*`/g, blankOut)
     .replace(/^import .*$/gm, blankOut)
-    .replace(/https?:\/\/\S+/g, blankOut)
-    .replace(/\]\([^)]*\)/g, blankOut);
+    // The link's target before any bare address, and that order is the whole of it: `\S+`
+    // ends at the space, so it ate the `)` closing a markdown link, and `](` was then left
+    // looking for a parenthesis dozens of lines further down. Seven such runs blanked 169
+    // lines of `limits.md` alone, and the 34 ordinary spaces behind them read as prose
+    // nobody had written.
+    .replace(/\]\([^)]*\)/g, blankOut)
+    .replace(/https?:\/\/\S+/g, blankOut);
 
 /**
  * The generated reference is the one French page held to no rule here.
@@ -228,6 +253,7 @@ describe('the space before a French double mark', () => {
     expect(appStrings().filter((p) => p.text.includes(':')).length).toBeGreaterThan(400);
     expect(docStrings().length).toBeGreaterThan(4000);
     expect(docStrings().filter((p) => p.text.includes(':')).length).toBeGreaterThan(300);
+    expect(showcaseStrings().length).toBeGreaterThan(200);
   });
 
   it('reads a page as prose and not as code', () => {
@@ -262,7 +288,11 @@ describe('the space before a French double mark', () => {
   });
 
   it('is a no-break space, on every French page of the documentation site', () => {
-    expect(docStrings().flatMap((p) => offenders(p, FRENCH_MARKS, [NBSP, NNBSP]))).toEqual([]);
+    expect(
+      [...docStrings(), ...showcaseStrings()].flatMap((p) =>
+        offenders(p, FRENCH_MARKS, [NBSP, NNBSP]),
+      ),
+    ).toEqual([]);
   });
 
   it('is on no English page, where the rule does not exist', () => {

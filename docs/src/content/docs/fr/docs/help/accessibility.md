@@ -50,6 +50,6 @@ sans objet.
 
 Si quelque chose ne marche pas avec votre technologie d'assistance, ouvrez une
 [issue](https://github.com/Metalhearf/badlen/issues) : le modèle de rapport de bogue a un
-domaine « accessibilité », et [Obtenir de l'aide](/fr/docs/help/getting-help/) dit ce qui
+domaine « accessibilité », et [Obtenir de l'aide](/fr/docs/help/getting-help/) dit ce qui
 rend un signalement exploitable. Un défaut que quelqu'un rencontre vaut mieux qu'un rapport
 propre.
