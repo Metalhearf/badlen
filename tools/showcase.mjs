@@ -416,13 +416,10 @@ const SHOTS = [
   {
     name: 'patrimoine-categories',
     route: 'patrimoine',
-    about: 'four of the category cards, close enough to read what each one states',
-    frame: {
-      find: (page) => [page.locator(CARD).first(), page.locator(CARD).nth(4)],
-      is: 758,
-      // Under the grid's own gap, or the row below shows as a sliver of another card.
-      pad: 6,
-    },
+    about: 'the statement: every family held, its value, its share and the running cumul',
+    // The grid of category cards this framed became one statement card on 2026-10-22; the
+    // name stays because the documentation and the front page both point at it.
+    frame: { find: (page) => page.locator(CARD).nth(1), is: 1144 },
   },
   {
     name: 'performance-investissements',

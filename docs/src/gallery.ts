@@ -147,12 +147,12 @@ export const GALLERY: Group[] = [
         doc: 'your-wealth/accounts',
         screen: { en: 'Wealth', fr: 'Patrimoine' },
         shows: {
-          en: 'a card per category with its total, its number of accounts and its share, and the debts listed apart under them',
-          fr: 'une carte par catégorie avec son total, son nombre de comptes et sa part, et les dettes listées à part en dessous',
+          en: 'the net-worth card over a statement giving every family of accounts its value, its share and the running total, and the debts listed apart under it',
+          fr: 'la carte du patrimoine net au-dessus d’un relevé donnant à chaque famille de comptes sa valeur, sa part et le cumul, et les dettes listées à part en dessous',
         },
         says: {
-          en: 'Ten categories, each with its total and what it weighs. A debt is listed apart and counts towards none of the shares above it.',
-          fr: 'Dix catégories, chacune avec son total et son poids. Une dette est listée à part et ne compte dans aucune des parts au-dessus d’elle.',
+          en: 'What you are worth, then every family it is made of and what each one weighs. A debt is listed apart and counts towards none of the shares above it.',
+          fr: 'Ce que vous valez, puis chaque famille qui le compose et ce que chacune pèse. Une dette est listée à part et ne compte dans aucune des parts au-dessus d’elle.',
         },
       },
       {
@@ -354,12 +354,12 @@ export const GALLERY: Group[] = [
         name: 'mobile-patrimoine',
         screen: { en: 'Wealth, on a phone', fr: 'Patrimoine, sur un téléphone' },
         shows: {
-          en: 'the category cards stacked in one column on a 414-pixel screen',
-          fr: 'les cartes de catégorie empilées en une colonne sur un écran de 414 pixels',
+          en: 'the wealth screen on a 414-pixel screen, the net-worth card above the statement of families',
+          fr: 'la page Patrimoine sur un écran de 414 pixels, la carte du patrimoine net au-dessus du relevé des familles',
         },
         says: {
-          en: 'And the categories, stacked into the one column there is room for.',
-          fr: 'Et les catégories, empilées dans la seule colonne où il y a la place.',
+          en: 'And the wealth screen, folded into the one column there is room for.',
+          fr: 'Et la page Patrimoine, repliée dans la seule colonne où il y a la place.',
         },
       },
     ],
