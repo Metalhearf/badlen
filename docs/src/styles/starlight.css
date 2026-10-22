@@ -368,6 +368,44 @@
   }
 
   /*
+   * Under a finger, every standalone target reaches the application's 36px floor
+   * (`pointer-coarse:min-h-9` there); a mouse sees nothing change. `tools/docs-touch.mjs`
+   * measures it. A link set inside a sentence is exempt, as WCAG 2.5.8 allows.
+   *
+   * Vertical padding on an inline link grows what a finger can land on without moving a
+   * line, which keeps the API reference as dense as it is read.
+   */
+  @media (pointer: coarse) {
+    .sl-markdown-content td > a,
+    .privacy a {
+      padding-block: 0.625rem;
+    }
+
+    .gallery li p > a {
+      padding-block: 0.5rem;
+    }
+
+    .site-title,
+    .meta > a,
+    .isMobile a,
+    starlight-tabs [role='tab'] {
+      min-height: 2.25rem;
+    }
+
+    button[data-open-modal] {
+      min-width: 2.25rem;
+      justify-content: center;
+    }
+
+    .sl-menu-button::after,
+    .sl-markdown-content .sl-anchor-link::after {
+      content: '';
+      position: absolute;
+      inset: min(-0.25rem, calc(50% - 1.25rem)) min(-0.5rem, calc(50% - 1.25rem));
+    }
+  }
+
+  /*
    * On paper.
    *
    * `print.css` is outside every layer, so it wins over this one and forces its own light

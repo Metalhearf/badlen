@@ -312,7 +312,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 
       <p class="mt-14 max-w-[44rem] text-base text-ink-soft" data-reveal>{c.ways.tail}</p>
       <p class="mt-10 text-label font-semibold" data-reveal>
-        <a class="text-accent hover:underline" href={c.ways.jump.href}>
+        <a class="text-accent hover:underline pointer-coarse:py-2.5" href={c.ways.jump.href}>
           {c.ways.jump.label} &rarr;
         </a>
       </p>
@@ -372,7 +372,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
             ))
           }
           <p class="mt-8 text-label font-semibold" data-reveal>
-            <a class="text-accent hover:underline" href={c.limits.jump.href}>
+            <a class="text-accent hover:underline pointer-coarse:py-2.5" href={c.limits.jump.href}>
               {c.limits.jump.label} &rarr;
             </a>
           </p>
@@ -431,10 +431,13 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
               <p class="text-micro font-semibold tracking-[0.16em] text-ink-faint uppercase">
                 {g.title}
               </p>
-              <ul class="mt-4 space-y-2.5 text-label font-semibold">
+              <ul class="mt-4 space-y-2.5 text-label font-semibold pointer-coarse:space-y-0">
                 {g.links.map((l) => (
                   <li>
-                    <a class="text-accent hover:underline" href={l.href}>
+                    <a
+                      class="text-accent hover:underline pointer-coarse:inline-block pointer-coarse:min-w-9 pointer-coarse:py-2.5"
+                      href={l.href}
+                    >
                       {l.label}
                     </a>
                   </li>

@@ -26,6 +26,7 @@
     "contrast": "node tools/contrast.mjs",
     "contrast:overlays": "OVERLAYS=1 node tools/contrast.mjs",
     "docs:contrast": "node tools/docs-contrast.mjs",
+    "docs:touch": "node tools/docs-touch.mjs",
     "a11y": "node tools/a11y.mjs",
     "a11y:overlays": "OVERLAYS=1 node tools/a11y.mjs",
     "touch": "node tools/touch.mjs",

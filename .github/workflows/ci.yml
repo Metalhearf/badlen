@@ -83,6 +83,33 @@ jobs:
       - name: Check
         run: pnpm check
 
+  # The documentation site's touch floor, which only a browser can measure: `pnpm test`
+  # holds the application's in `touchFloor.test.tsx`, and the site had no guard at all until
+  # 4 134 of its targets had drifted under 36px. Beside `check`, so it costs no wall clock.
+  docs-touch:
+    name: Documentation touch targets
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/node-toolchain
+
+      - uses: ./.github/actions/workspace-install
+
+      - uses: ./.github/actions/chromium
+
+      - name: Build the site
+        run: pnpm --filter @badlen/docs build
+
+      - name: Every page of the sitemap, under a finger
+        run: |
+          pnpm --filter @badlen/docs preview --port 4321 --host 127.0.0.1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4321/ >/dev/null && break; sleep 1; done
+          pnpm docs:touch
+        env:
+          BASE: http://127.0.0.1:4321
+
   # The tests `check` cannot run, because they need a PostgreSQL and
   # `check` has none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`,
   # nothing in the repository ever set that variable, and a skipped test says nothing:

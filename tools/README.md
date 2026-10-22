@@ -34,7 +34,8 @@ visual change to prove that a fix broke nothing, and beside them
 [`docs-contrast`](#docs-contrastmjs--the-documentation-site-in-both-of-its-modes), which
 asks the first of those five questions of the other half of the domain: the documentation
 site, which has no session, no palette picker and two colour modes, and which no sweep
-above can reach. And last
+above can reach, and [`docs-touch`](#docs-touchmjs--the-documentation-site-under-a-finger),
+which asks it the third and is the one sweep CI runs. And last
 [`showcase.mjs`](#showcasemjs--the-products-own-screens-photographed), which measures
 nothing and is the only one here that writes something the project ships: the images it
 shows the world, retaken by a command rather than by hand so that no screen is ever shown
@@ -703,6 +704,39 @@ and a measure taken right after the swap reads the mode the reader has just left
 grey button reported on a night ground, at 2.06:1, which is a colour nobody ever sees.
 `installMeasure` kills every transition on the page before it reads anything, which is why
 the sweep is right and the hand-written probe that found that "defect" was wrong.
+
+## `docs-touch.mjs` — the documentation site, under a finger
+
+[`touch.mjs`](#touchmjs--how-big-every-target-is-under-a-finger)'s question asked of every
+page in the site's sitemap, at 390, 360 and 320 pixels with a coarse pointer, against the
+same 36px floor and through the same in-page measure, `tools/lib/touch-measure.mjs`. A link
+inside a sentence is exempt there, as WCAG 2.5.8 allows; every other target counts. The
+floor itself is the `@media (pointer: coarse)` block at the end of `docs/src/styles/starlight.css`
+and the `pointer-coarse:` utilities of the front page.
+
+It exits 1 on any target under the floor, and the `docs-touch` job of `.github/workflows/ci.yml`
+runs it on every push against a fresh build: the site had no guard at all until 2026-10-23, and
+4 134 of its 6 874 targets had drifted under the floor by then. The whole sitemap took 4 to 5 minutes
+on the two shared cores this was written on.
+
+```sh
+pnpm --filter @badlen/docs build && pnpm --filter @badlen/docs preview --port 4321 &
+docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://127.0.0.1:4321 \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1243/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.63.0-noble \
+  node tools/docs-touch.mjs
+```
+
+`ROUTES` (paths written whole, leading slash included), `WIDTHS`, `FLOOR` and `OUT_DIR` change
+what it measures and where `docs-touch.json` lands. It opens every disclosure of a page before
+measuring, since a closed `<details>` draws nothing and its links are targets the moment it
+opens.
+
+One trap: `docs/node_modules/.astro/data-store.json` caches rendered pages, and a cached page
+can name an Expressive Code stylesheet the current build no longer writes. Its copy buttons
+then lose their styles and measure 16 x 6. Delete that directory and build again.
 
 ## `a11y.mjs` — what a screen reader announces, and what the tab lands on
 

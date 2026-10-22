@@ -457,10 +457,10 @@ const b = c.bar;
     background: var(--ground-2);
   }
 
-  /* The product's own floor, asked of the pointer rather than of the window: a finger needs
-     44 pixels and a mouse does not, and a tablet with a mouse is not a phone. This is the
-     rule `apps/web` holds itself to in `touchFloor.test.ts`, and the bar is the one piece
-     of this page a thumb has to hit. */
+  /* Asked of the pointer rather than of the window: a finger needs room and a mouse does
+     not, and a tablet with a mouse is not a phone. The product's floor is 36 pixels
+     (`apps/web`'s `touchFloor.test.tsx`); the bar is the one piece of this page a thumb has
+     to hit, and draws its discs at 44. */
   @media (pointer: coarse) {
     /* The mark is 24 pixels of drawing and the box around it is the target. Left-aligned
        rather than centred, so the mark stays on the page's gutter and the extra width is
@@ -477,6 +477,18 @@ const b = c.bar;
     .bar__ctl {
       width: 2.75rem;
       height: 2.75rem;
+    }
+
+    /* The mark alone is 27 pixels wide on a phone; the gaps either side give the rest. */
+    .bar__link--mark {
+      position: relative;
+    }
+
+    .bar__link--mark::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: -0.3rem;
     }
   }
 

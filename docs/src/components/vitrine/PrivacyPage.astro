@@ -145,7 +145,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 
           {s.link && (
             <p class="mt-8 text-label font-semibold">
-              <a class="text-accent hover:underline" href={s.link.href}>
+              <a class="text-accent hover:underline pointer-coarse:py-2.5" href={s.link.href}>
                 {s.link.label} &rarr;
               </a>
             </p>
