@@ -898,6 +898,25 @@ describe('Goals: the order the reader picks', () => {
     expect(rowNames()).toEqual(['Voiture', 'Vacances', 'Apport']);
   });
 
+  /**
+   * The label and the control's own name are one wording, `common:sort.by`, which the
+   * operations list already labels its sort bar with. Asserted in both languages: a key
+   * that resolved in neither would render itself, and in only one would ship a French
+   * word to an English reader.
+   */
+  it('labels the control in both languages, criteria included', async () => {
+    mount({ cushion: null, goals: three });
+    await settled();
+
+    expect(screen.getByText('Trier par')).toBeTruthy();
+    expect(screen.getByLabelText('Trier par')).toBeTruthy();
+    expect(screen.getByLabelText('Trier par').textContent).toContain('Ordre conseillé');
+
+    await act(() => i18n.changeLanguage('en'));
+    expect(screen.getByText('Sort by')).toBeTruthy();
+    expect(screen.getByLabelText('Sort by').textContent).toContain('Suggested order');
+  });
+
   it('offers nothing to order while there is one project', async () => {
     mount({ cushion: null, goals: [project()] });
     await settled();
