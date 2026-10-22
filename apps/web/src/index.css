@@ -787,6 +787,18 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --radius-card: var(--radius);
+
+  /* Tracking follows the size instead of a single -0.025em for all nine display
+     sizes: the bigger the type, the tighter it has to be set to read as one word.
+     Body sizes and below stay at 0, where IBM Plex Sans is already drawn open. */
+  --text-lg--letter-spacing: -0.005em;
+  --text-xl--letter-spacing: -0.01em;
+  --text-2xl--letter-spacing: -0.015em;
+  --text-3xl--letter-spacing: -0.02em;
+  --text-4xl--letter-spacing: -0.025em;
+  --text-5xl--letter-spacing: -0.03em;
+  --text-6xl--letter-spacing: -0.0325em;
+  --text-7xl--letter-spacing: -0.035em;
 }
 
 * {
@@ -1227,8 +1239,24 @@ body {
   }
 }
 
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .animate-rise {
   animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The entrance still happens, without the 8px of travel that is the vestibular part. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: fade 0.2s linear both;
+  }
 }
 
 /* Never show the browser's native number spinners; number fields get a themed
