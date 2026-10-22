@@ -1,0 +1,57 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { installLocalStorage } from '../../test/localStorage';
+import type { AccountRow } from '../../lib/accounts';
+
+installLocalStorage();
+
+const { WealthOverview } = await import('./WealthOverview');
+const { splitAccountsByCategory } = await import('../../lib/wealthScreen');
+const i18n = (await import('../../i18n')).default;
+
+const ACCOUNT = {
+  id: 'acc-1',
+  name: 'PEA Banque du Toucan',
+  type: 'pea',
+  institution: null,
+  currency: 'EUR',
+  assetClass: 'equities',
+  valueEur: '8000.00',
+  archived: false,
+} as unknown as AccountRow;
+
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
+
+afterEach(cleanup);
+
+async function renderWith(accounts: AccountRow[]) {
+  await act(async () => {
+    render(
+      <MemoryRouter>
+        <WealthOverview split={splitAccountsByCategory(accounts)} />
+      </MemoryRouter>,
+    );
+  });
+  return screen.getByRole('link', { name: new RegExp(i18n.t('wealth:accounts.complete')) });
+}
+
+/**
+ * The one action of the screen is loud on an empty wealth and quiet on a full one, which
+ * is the only thing on this screen that changes with what the reader owns.
+ */
+describe('the way in to adding something', () => {
+  it('is filled while there is nothing yet', async () => {
+    const link = await renderWith([]);
+    expect(link.firstElementChild?.className).toContain('bg-brand');
+  });
+
+  it('is outlined once there is a wealth to read', async () => {
+    const link = await renderWith([ACCOUNT]);
+    const className = link.firstElementChild?.className ?? '';
+    expect(className).not.toContain('bg-brand');
+    expect(className).toContain('border');
+  });
+});

@@ -362,7 +362,10 @@ export function WealthOverview({ split }: { split: CategorySplit }) {
           <p className="measure-line mt-1 text-sm text-ink-soft">{t('accounts.subtitle')}</p>
         </div>
         <Link to="/ajouter">
-          <Button>
+          {/* Filled on an empty screen, where it is the only thing worth pressing; outlined
+              once there is a wealth to read, where the brand mass would be the loudest thing
+              on the page and the net worth the second. */}
+          <Button variant={split.assets.length > 0 ? 'outline' : 'primary'}>
             <IconPlus width={16} height={16} />
             {t('accounts.complete')}
           </Button>
