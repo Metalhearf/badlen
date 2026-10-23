@@ -81,8 +81,8 @@ const { CATEGORY_COLOR, colourNodes } = await import(
   join(ROOT, 'apps/web/src/lib/assetClasses.ts')
 );
 // The pockets of the wealth screen, read from the application rather than restated here,
-// the ground each segment of the band is painted with included.
-const { POCKET_OF, WEALTH_POCKETS, pocketGround } = await import(
+// the shade each wears on the inner ring included.
+const { POCKET_OF, WEALTH_POCKETS, pocketShade } = await import(
   join(ROOT, 'apps/web/src/lib/wealthScreen.ts')
 );
 const { PEA_CASH_NOW, SCPI_NOW } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
@@ -438,8 +438,8 @@ function demoAccounts() {
 }
 
 /**
- * The wealth screen, as `WealthOverview.tsx` draws it: the net worth, the band of the
- * pockets under it, and the statement of the families in those pockets.
+ * The wealth screen, as `WealthOverview.tsx` draws it: the net worth, the double ring of
+ * the pockets and their families under it, and the statement of those families.
  *
  * The totals are the last snapshot's, and this screen splits them with
  * `accountCategoryOf` where the history stores them under `storedCategoryOf`. The SCPI
@@ -487,7 +487,7 @@ function wealthPanel() {
     const total = own.reduce((sum, [, value]) => sum + value, 0);
     return {
       key,
-      ground: pocketGround(key),
+      shade: pocketShade(key),
       label: both((lang) => say('wealth', `accounts.pocket.${key}`, lang)),
       hint: both((lang) => say('wealth', `accounts.pocket.${key}Hint`, lang)),
       amount: both((lang) => formatEur(total, { locale: lang })),
@@ -526,6 +526,11 @@ function wealthPanel() {
       label: both((lang) => say('wealth', 'accounts.ledger.total', lang)),
       amount: both((lang) => formatEur(assetTotal, { locale: lang })),
       pct: both((lang) => formatPct(100, { decimals: 0, locale: lang })),
+    },
+    // The centre of the ring, as `WealthRing.tsx` writes it.
+    ring: {
+      label: both((lang) => say('wealth', 'allocation.assets', lang)),
+      amount: both((lang) => formatEur(assetTotal, { compact: true, locale: lang })),
     },
     pockets,
   };

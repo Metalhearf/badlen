@@ -419,33 +419,6 @@ export function pocketOf(categoryKey: string): WealthPocket {
   return POCKET_OF[categoryKey] ?? 'immobilise';
 }
 
-/**
- * The hue the front page's band paints a pocket with (`tools/demo-series.mjs`): the one of
- * the family that defines it. The application itself no longer draws a band.
- */
-const POCKET_HUE: Record<WealthPocket, string> = {
-  disponible: 'var(--c-cash)',
-  investi: 'var(--c-equities)',
-  immobilise: 'var(--c-real-estate)',
-};
-
-/** The share of `--tint-max` a segment's ground takes; `wealthTints.test.ts` measures it. */
-const BAND_TINT = 0.77;
-
-/**
- * The ground a pocket's segment of the front page's band is painted with, carrying `--ink`.
- *
- * Never the hue itself: measured over the twenty-four palettes, the better of `--ink` and
- * `--paper` laid on one of these three reaches 2.52:1, so no ink saves a label written
- * straight on them. A share of the `--tint-max` each palette declares is what keeps `--ink`
- * above 4.5:1 on all of them.
- *
- * @contract `tools/demo-series.mjs` reads it through an import knip cannot follow.
- */
-export function pocketGround(pocket: WealthPocket): string {
-  return `color-mix(in srgb, ${POCKET_HUE[pocket]} calc(var(--tint-max) * ${BAND_TINT}), transparent)`;
-}
-
 /** How much `--ink` a pocket's shade takes over the card, in liquidity order. */
 const POCKET_INK: Record<WealthPocket, number> = { disponible: 30, investi: 55, immobilise: 80 };
 

@@ -5,8 +5,8 @@
  *
  * `NetWorthPanel.astro` says why a panel beats a picture, and all of it holds here: this
  * follows the day/night switch, it follows the palette the bar sets, and its figures are
- * the model's rather than a photograph's. What it adds is nothing -- no chart, no script,
- * a net worth, a band of three segments and a table of text.
+ * the model's rather than a photograph's. What it adds is nothing -- no script, a net
+ * worth, two rings drawn at build time and a table of text.
  *
  * The figures are `demo-panels.json`, written by `tools/demo-series.mjs`: the
  * demonstration household's families in the pockets the application files them under,
@@ -43,43 +43,77 @@ const ICON: Record<string, string> = {
 };
 
 const columns = wealth.columns[lang];
-/* The band, as the application draws it: the three pockets on one scale, heaviest first,
-   each segment writing its own name and share inside itself once it is wide enough to
-   hold the line whole.
-
-   One thing here cannot follow. The application names in its legend only the segments
-   that could not name themselves, which it decides by measuring the band; this panel
-   carries no script, so it names all three. The screen also offers two other drawings of
-   the same families now, behind a group of chips; what a visitor is shown is the one it
-   opens on. */
-const share = (pocket: (typeof wealth.pockets)[number]) =>
-  pocket.families.reduce((sum, family) => sum + family.share, 0);
-const band = [...wealth.pockets].sort((x, y) => share(y) - share(x));
+/* The double ring of `WealthRing.tsx`: the pockets inside in their `--ink` shades, each
+   family outside over its pocket, clockwise from noon, in the app's radii and 2px gap. No
+   pointer or focus highlight: that needs a script. */
+const point = (r: number, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return `${(r * Math.sin(a)).toFixed(2)} ${(-r * Math.cos(a)).toFixed(2)}`;
+};
+// shortcut: a lone 360° slice would draw nothing, which the demonstration household never has.
+const arc = (inner: number, outer: number, from: number, to: number) => {
+  const large = to - from > 180 ? 1 : 0;
+  return `M${point(outer, from)}A${outer} ${outer} 0 ${large} 1 ${point(outer, to)}L${point(inner, to)}A${inner} ${inner} 0 ${large} 0 ${point(inner, from)}Z`;
+};
+const total = wealth.pockets.flatMap((p) => p.families).reduce((sum, f) => sum + f.share, 0);
+let turn = 0;
+const rings = wealth.pockets.map((pocket) => {
+  const from = turn;
+  const families = pocket.families.map((f) => {
+    const start = turn;
+    turn += (f.share / total) * 360;
+    return { d: arc(90, 122, start, turn), color: f.color };
+  });
+  return { d: arc(60, 90, from, turn), shade: pocket.shade, families };
+});
 ---
 
 <div class:list={['wp', SKIN_SCOPE]}>
   <div class="wp__lead">
     <p class="wp__leadlabel">{wealth.net.label[lang]}</p>
     <p class="wp__leadfig">{wealth.net.amount[lang]}</p>
-    <span class="wp__band" aria-hidden="true">
-      {
-        band.map((p) => (
-          <span class="wp__seg" style={`flex-grow:${share(p)};background:${p.ground}`}>
-            <span>{p.label[lang]} · {p.pct[lang]}</span>
-          </span>
-        ))
-      }
-    </span>
-    <p class="wp__legend">
-      {
-        band.map((p) => (
-          <span>
-            <span class="wp__swatch" style={`background:${p.ground}`} />
-            {p.label[lang]} · {p.pct[lang]}
-          </span>
-        ))
-      }
-    </p>
+    <div class="wp__ring">
+      <svg viewBox="-128 -128 256 256" aria-hidden="true">
+        {
+          rings.map((r) => (
+            <>
+              <path d={r.d} fill={r.shade} />
+              {r.families.map((f) => (
+                <path d={f.d} fill={f.color} />
+              ))}
+            </>
+          ))
+        }
+      </svg>
+      <p class="wp__centre">
+        <span class="wp__leadlabel">{wealth.ring.label[lang]}</span>
+        <span class="wp__centrefig">{wealth.ring.amount[lang]}</span>
+      </p>
+    </div>
+    <div class="wp__legendbox">
+      <div class="wp__legend">
+        {
+          wealth.pockets.map((p) => (
+            <div>
+              <p class="wp__legendpocket">
+                <span class="wp__swatch" style={`background:${p.shade}`} />
+                {p.label[lang]}
+                <span class="wp__legendpct">{p.pct[lang]}</span>
+              </p>
+              <ul>
+                {p.families.map((f) => (
+                  <li>
+                    <span class="wp__swatch" style={`background:${f.color}`} />
+                    <span>{f.label[lang]}</span>
+                    <span class="wp__legendpct">{f.pct[lang]}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </div>
     <p class="wp__leadnote">{wealth.net.note[lang]}</p>
   </div>
 
@@ -176,56 +210,103 @@ const band = [...wealth.pockets].sort((x, y) => share(y) - share(x));
     white-space: nowrap;
   }
 
-  /* A band carries information inside itself or it is decoration: tall enough for a line
-     of text, and each segment writes what it is and what it weighs. */
-  .wp__band {
-    display: flex;
-    gap: 4px;
+  .wp__ring {
+    position: relative;
+    max-width: 16rem;
+    margin: 1rem auto 0;
+  }
+
+  .wp__ring svg {
+    display: block;
     width: 100%;
-    height: 44px;
-    margin-top: 0.75rem;
+    height: auto;
   }
 
-  .wp__seg {
-    container-type: inline-size;
+  /* The card's own colour between the arcs, as recharts strokes them. */
+  .wp__ring path {
+    stroke: var(--surface);
+    stroke-width: 2;
+  }
+
+  .wp__centre {
+    position: absolute;
+    inset: 0;
     display: flex;
-    flex-basis: 0;
+    flex-direction: column;
     align-items: center;
-    overflow: hidden;
-    padding: 0 9px;
-    border-radius: 3px;
+    justify-content: center;
+    margin: 0;
   }
 
-  /* Hidden rather than cut: a segment too narrow for the whole line says nothing, and the
-     legend under the band is what names it. The width is the longest of the six labels the
-     two languages spell, 100.7px, and the padding around it. */
-  .wp__seg > span {
-    visibility: hidden;
-    font-size: 0.75rem;
-    font-weight: 500;
-    white-space: nowrap;
+  .wp__centrefig {
+    font-family: var(--mono);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -0.025em;
   }
 
-  @container (min-width: 8rem) {
-    .wp__seg > span {
-      visibility: visible;
-    }
+  /* The legend's columns follow the card's inner width, as the app's `@container` does. */
+  .wp__legendbox {
+    container-type: inline-size;
   }
 
   .wp__legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.75rem;
-    margin: 0.5rem 0 0;
-    color: var(--ink-soft);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    margin-top: 1rem;
     font-size: 0.75rem;
   }
 
-  .wp__legend > span {
-    display: inline-flex;
+  .wp__legend p,
+  .wp__legend ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wp__legend ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin-top: 0.25rem;
+    color: var(--ink-soft);
+  }
+
+  .wp__legendpocket,
+  .wp__legend li {
+    display: flex;
     gap: 0.375rem;
-    align-items: center;
+    align-items: baseline;
+  }
+
+  .wp__legendpocket {
+    font-weight: 500;
+  }
+
+  .wp__legendpct {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
     white-space: nowrap;
+  }
+
+  .wp__legendpocket .wp__legendpct {
+    color: var(--ink-soft);
+  }
+
+  .wp__legend .wp__swatch {
+    align-self: center;
+    width: 10px;
+    height: 10px;
+  }
+
+  @container (min-width: 32rem) {
+    .wp__legend {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      font-size: 0.875rem;
+    }
   }
 
   .wp__leadnote {
