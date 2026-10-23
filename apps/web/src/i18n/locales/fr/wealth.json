@@ -88,11 +88,6 @@
       "immobilise": "Immobilisé",
       "immobiliseHint": "ne se vend pas d'un geste"
     },
-    "shape": {
-      "label": "Représentation",
-      "band": "La bande · par poche",
-      "mosaic": "La mosaïque · par famille"
-    },
     "ledger": {
       "total": "Total des actifs",
       "colFamily": "Famille",

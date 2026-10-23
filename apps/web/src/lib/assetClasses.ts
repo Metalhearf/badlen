@@ -53,7 +53,11 @@ export const CATEGORY_COLOR: Record<string, string> = {
   // Its own hue, not --negative: this is a series in the allocation-drift chart,
   // and the loss colour sat a ΔE 2 from crypto under simulated colour blindness.
   passif: 'var(--c-liability)',
-  autre: 'var(--c-other)',
+  /* A hue and not `--c-other`, which is a grey in most palettes and so read as one more of
+     the wealth ring's pocket shades. A turn off the liability hue, the way `papier` is
+     derived above: ΔOklab 0.091 from the nearest other family hue, pocket shade, liability
+     or loss colour across the 24 palettes (`--c-livret`, nord dark), on 2026-10-23. */
+  autre: 'oklch(from var(--c-liability) calc(l - 0.08) c calc(h + 270))',
 };
 
 // Rotating palette for per-asset segments (many items, distinct shades).

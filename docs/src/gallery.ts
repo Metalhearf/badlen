@@ -147,12 +147,12 @@ export const GALLERY: Group[] = [
         doc: 'your-wealth/accounts',
         screen: { en: 'Wealth', fr: 'Patrimoine' },
         shows: {
-          en: 'the net-worth card over a statement giving every family of accounts its value, its share and the running total, and the debts listed apart under it',
-          fr: 'la carte du patrimoine net au-dessus d’un relevé donnant à chaque famille de comptes sa valeur, sa part et le cumul, et les dettes listées à part en dessous',
+          en: 'the net worth over a double ring of the pockets and their categories, then the statement with a bar on every row, and the debts listed apart under it',
+          fr: 'le patrimoine net au-dessus d’un anneau double des poches et de leurs catégories, puis le relevé avec une barre sur chaque ligne, et les dettes listées à part en dessous',
         },
         says: {
-          en: 'What you are worth, then every family it is made of and what each one weighs. A debt is listed apart and counts towards none of the shares above it.',
-          fr: 'Ce que vous valez, puis chaque famille qui le compose et ce que chacune pèse. Une dette est listée à part et ne compte dans aucune des parts au-dessus d’elle.',
+          en: 'Three pockets and ten categories, each with its total and what it weighs. A debt is listed apart and counts towards none of the shares above it.',
+          fr: 'Trois poches et dix catégories, chacune avec son total et son poids. Une dette est listée à part et ne compte dans aucune des parts au-dessus d’elle.',
         },
       },
       {
@@ -354,12 +354,12 @@ export const GALLERY: Group[] = [
         name: 'mobile-patrimoine',
         screen: { en: 'Wealth, on a phone', fr: 'Patrimoine, sur un téléphone' },
         shows: {
-          en: 'the wealth screen on a 414-pixel screen, the net-worth card above the statement of families',
-          fr: 'la page Patrimoine sur un écran de 414 pixels, la carte du patrimoine net au-dessus du relevé des familles',
+          en: 'the double ring and its legend in two columns on a 414-pixel screen, the statement stacked under it',
+          fr: 'l’anneau double et sa légende sur deux colonnes sur un écran de 414 pixels, le relevé empilé dessous',
         },
         says: {
-          en: 'And the wealth screen, folded into the one column there is room for.',
-          fr: 'Et la page Patrimoine, repliée dans la seule colonne où il y a la place.',
+          en: 'And the same ring, with the statement stacked into the one column there is room for.',
+          fr: 'Et le même anneau, avec le relevé empilé dans la seule colonne où il y a la place.',
         },
       },
     ],

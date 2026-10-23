@@ -8,12 +8,13 @@ import { CATEGORY_ICON, IconPlus } from '../icons';
 import { Button, Card } from '../ui';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
-import { WealthShapes } from './shapes/WealthShapes';
+import { WealthRing } from './WealthRing';
 import {
   categoryTabPath,
   categoryTabs,
   familyHue,
   netWorthOf,
+  pocketShade,
   sharePercent,
   splitIntoPockets,
   type AccountCategoryGroup,
@@ -46,7 +47,7 @@ function NetWorthCard({ split }: { split: CategorySplit }) {
       >
         <Money>{formatEur(worth.net)}</Money>
       </p>
-      {split.assets.length > 0 && <WealthShapes split={split} />}
+      {split.assets.length > 0 && <WealthRing split={split} />}
       <p className="measure-line mt-3 text-sm text-ink-soft">
         <MoneyText>
           {owes
@@ -82,12 +83,54 @@ function FamilyName({ group }: { group: AccountCategoryGroup }) {
         <span
           aria-hidden
           className="size-2 shrink-0 rounded-[2px]"
-          style={{ backgroundColor: familyHue(group.key) }}
+          style={{ background: familyHue(group.key) }}
         />
         <Icon width={17} height={17} className="shrink-0 text-ink-soft" />
         <span className="min-w-0 truncate font-medium">{group.label}</span>
       </span>
     </Link>
+  );
+}
+
+/**
+ * How many accounts a family holds, beside its name: muted, out of the link, and heard as
+ * "2 comptes" rather than a bare "(2)".
+ */
+function AccountCount({ group }: { group: AccountCategoryGroup }) {
+  const { t } = useTranslation('wealth');
+  const said = t('accounts.accountCount', { count: group.accounts.length });
+  return (
+    <span className="shrink-0 text-xs text-ink-faint" title={said}>
+      <span aria-hidden>({group.accounts.length})</span>
+      <span className="sr-only">{said}</span>
+    </span>
+  );
+}
+
+/** A family's name and its count, on one line. */
+function FamilyLabel({ group }: { group: AccountCategoryGroup }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <FamilyName group={group} />
+      <AccountCount group={group} />
+    </span>
+  );
+}
+
+/**
+ * A row's weight as a length, on one scale for the whole statement: the heaviest pocket is
+ * the full track, so a family's bar and a pocket's compare directly. The share is written
+ * beside it, so the bar is not read out.
+ */
+function LedgerBar({ total, scale, color }: { total: string; scale: string; color: string }) {
+  const ratio = Math.max(0, progressRatio(total, scale) ?? 0);
+  return (
+    <span aria-hidden className="block h-2.5">
+      <span
+        className="block h-full min-w-0.5 rounded-r-[3px]"
+        style={{ width: `${ratio * 100}%`, background: color }}
+      />
+    </span>
   );
 }
 
@@ -102,18 +145,20 @@ function OwedMark() {
  * One family of the statement: what it is, what it holds, what it weighs.
  *
  * `cumulative` is the running share down the page and is what makes this a ranking
- * rather than a list — "my first three families are 94 % of what I own" is read off it
- * without a length being drawn anywhere. It is null on the debts, which are never a
- * share of the assets.
+ * rather than a list — "my first three families are 94 % of what I own". It is null on the
+ * debts, which are never a share of the assets.
  */
 function LedgerRow({
   group,
   assetTotal,
   cumulative,
+  scale,
 }: {
   group: AccountCategoryGroup;
   assetTotal: string;
   cumulative: number | null;
+  /** The length of a full bar, or nothing on a row that draws none. */
+  scale?: string;
 }) {
   const { t } = useTranslation('wealth');
   const sign = compareAmounts(group.total, '0');
@@ -121,7 +166,7 @@ function LedgerRow({
 
   return (
     <RecordCard
-      title={<FamilyName group={group} />}
+      title={<FamilyLabel group={group} />}
       amount={
         <RecordFact
           label={t('accounts.ledger.colValue')}
@@ -132,24 +177,26 @@ function LedgerRow({
         </RecordFact>
       }
       meta={
-        <>
-          <span>{t('accounts.accountCount', { count: group.accounts.length })}</span>
-          {ratio !== null && cumulative !== null && (
-            <span className="flex items-baseline gap-2">
-              <RecordFact label={t('accounts.ledger.colShare')} className="tnum">
-                {sharePercent(ratio)}
-              </RecordFact>
-              <RecordFact
-                label={t('accounts.ledger.colCumulative')}
-                className="tnum text-ink-faint"
-              >
-                {t('accounts.ledger.cumulative', { pct: formatPercent(cumulative * 100, 1) })}
-              </RecordFact>
-            </span>
-          )}
-        </>
+        ratio !== null &&
+        cumulative !== null && (
+          // Under the amount, as the share always sat: alone in the row it would go left.
+          <span className="ml-auto flex items-baseline gap-2">
+            <RecordFact label={t('accounts.ledger.colShare')} className="tnum">
+              {sharePercent(ratio)}
+            </RecordFact>
+            <RecordFact label={t('accounts.ledger.colCumulative')} className="tnum text-ink-faint">
+              {t('accounts.ledger.cumulative', { pct: formatPercent(cumulative * 100, 1) })}
+            </RecordFact>
+          </span>
+        )
       }
-    />
+    >
+      {scale && (
+        <span className="mt-2 block">
+          <LedgerBar total={group.total} scale={scale} color={familyHue(group.key)} />
+        </span>
+      )}
+    </RecordCard>
   );
 }
 
@@ -157,18 +204,20 @@ function LedgerRow({
  * The statement, in a box wide enough to hold its five figures in columns.
  *
  * Columns are the point of this shape and not decoration: a run of amounts in the same
- * place down the page compares without a single length being drawn, which is what
- * replaced the rail. The pockets are row groups rather than tables of their own, so the
- * columns stay one set from the first family to the last.
+ * place down the page compares at a glance, and the bars beside the names on one scale.
+ * The pockets are row groups rather than tables of their own, so the columns stay one set
+ * from the first family to the last.
  */
 function LedgerTable({
   pockets,
   split,
   cumulative,
+  scale,
 }: {
   pockets: PocketGroup[];
   split: CategorySplit;
   cumulative: Map<string, number>;
+  scale: string;
 }) {
   const { t } = useTranslation('wealth');
   const head = 'py-2.5 font-medium';
@@ -179,7 +228,7 @@ function LedgerTable({
       <thead>
         <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
           <th className={`${head} pl-5 text-left`}>{t('accounts.ledger.colFamily')}</th>
-          <th className={`${head} pl-3 text-left`}>{t('accounts.ledger.colAccounts')}</th>
+          <td aria-hidden className="w-2/5" />
           <th className={`${head} pl-3 text-right`}>{t('accounts.ledger.colValue')}</th>
           <th className={`${head} pl-3 text-right`}>{t('accounts.ledger.colShare')}</th>
           <th className={`${head} pr-5 pl-3 text-right`}>{t('accounts.ledger.colCumulative')}</th>
@@ -190,12 +239,15 @@ function LedgerTable({
         return (
           <tbody key={pocket.key}>
             <tr className="border-b border-line">
-              <th scope="rowgroup" colSpan={2} className="py-2.5 pl-5 text-left font-medium">
+              <th scope="rowgroup" className="py-2.5 pl-5 text-left font-medium">
                 {t(`accounts.pocket.${pocket.key}`)}{' '}
                 <span className="text-xs font-normal text-ink-faint">
                   {t(`accounts.pocket.${pocket.key}Hint`)}
                 </span>
               </th>
+              <td className="pl-3">
+                <LedgerBar total={pocket.total} scale={scale} color={pocketShade(pocket.key)} />
+              </td>
               <td className="tnum py-2.5 pl-3 text-right">
                 <Money>{formatEur(pocket.total)}</Money>
               </td>
@@ -209,10 +261,10 @@ function LedgerTable({
               return (
                 <tr key={group.key} className="border-b border-line last:border-0">
                   <td className="py-2 pl-9">
-                    <FamilyName group={group} />
+                    <FamilyLabel group={group} />
                   </td>
-                  <td className="py-2 pl-3 text-ink-faint">
-                    {t('accounts.accountCount', { count: group.accounts.length })}
+                  <td className="pl-3">
+                    <LedgerBar total={group.total} scale={scale} color={familyHue(group.key)} />
                   </td>
                   <td className="tnum py-2 pl-3 text-right">
                     <Money>{formatEur(group.total)}</Money>
@@ -250,10 +302,12 @@ function LedgerRecords({
   pockets,
   split,
   cumulative,
+  scale,
 }: {
   pockets: PocketGroup[];
   split: CategorySplit;
   cumulative: Map<string, number>;
+  scale: string;
 }) {
   const { t } = useTranslation('wealth');
 
@@ -276,6 +330,9 @@ function LedgerRecords({
                   <span className="ml-2 text-xs text-ink-faint">{sharePercent(share)}</span>
                 )}
               </span>
+              <span className="mt-1.5 basis-full">
+                <LedgerBar total={pocket.total} scale={scale} color={pocketShade(pocket.key)} />
+              </span>
             </div>
             <RecordList label={t(`accounts.pocket.${pocket.key}`)}>
               {pocket.groups.map((group) => (
@@ -284,6 +341,7 @@ function LedgerRecords({
                   group={group}
                   assetTotal={split.assetTotal}
                   cumulative={cumulative.get(group.key) ?? 0}
+                  scale={scale}
                 />
               ))}
             </RecordList>
@@ -301,8 +359,7 @@ function LedgerRecords({
 }
 
 /**
- * The statement: every family the reader holds, in three pockets, with no length drawn
- * anywhere in it.
+ * The statement: every family the reader holds, in three pockets, each row with its bar.
  *
  * The pockets are the one grouping the page offers above the family, and they answer a
  * question the categories cannot: how much of this can I touch this week. Their order is
@@ -323,7 +380,12 @@ function Ledger({ split }: { split: CategorySplit }) {
       cumulative.set(group.key, seen);
     }
   const { ref, narrow } = useNarrowerThan(34 * 16);
-  const shape = { pockets, split, cumulative };
+  // The heaviest pocket is the full length of every bar in the statement.
+  const scale = pockets.reduce(
+    (max, pocket) => (compareAmounts(pocket.total, max) > 0 ? pocket.total : max),
+    '0',
+  );
+  const shape = { pockets, split, cumulative, scale };
 
   return (
     <Card ref={ref} className="overflow-hidden !p-0">

@@ -367,9 +367,6 @@ const CELL_GAP = 4;
 /** Room between a block's edge and the words written inside it. */
 const CELL_PAD = 6;
 
-/** The line a tinted block is named by; see `edge`. */
-const EDGE_WIDTH = 1;
-
 const NAME_SIZE = 11;
 const FIGURES_SIZE = 10;
 /**
@@ -480,15 +477,6 @@ interface CellProps {
   money?: (value: number) => string;
   /** What to write the label with on this block's own hue; see `useLabelInk`. */
   ink?: (key: string) => LabelInk;
-  /**
-   * The line around a block, for a caller whose fill is a tint rather than the colour.
-   *
-   * Then the fill is a ground and the outline is the identity: the wealth mosaic fills
-   * its tiles with `familyGround`, which is diluted far enough that two families stop
-   * telling each other apart, and draws the family's own hue around them. A caller that
-   * fills with the colour itself passes nothing and gets no line.
-   */
-  edge?: (key: string) => string;
   payload?: Segment;
 }
 
@@ -502,7 +490,7 @@ interface CellProps {
  *
  * Recharts passes node fields at the top level; `dim` comes from our closure element.
  */
-export function TreeCell(props: CellProps) {
+function TreeCell(props: CellProps) {
   const { x = 0, y = 0, width = 0, height = 0, dim } = props;
   const seg = props as unknown as Segment & { segKey?: string };
   const clip = useId();
@@ -522,9 +510,6 @@ export function TreeCell(props: CellProps) {
       ? null
       : `${props.money?.(seg.value) ?? ''} · ${formatPercent(props.pct, 0)}`;
   const label = cellLabel(box, seg.label, figures);
-  // Never on the root node recharts draws through this same element: it carries no
-  // colour, and a line around it would be a rectangle the size of the whole chart.
-  const edge = seg.color ? props.edge?.(seg.segKey ?? '') : undefined;
   const written = props.ink?.(seg.segKey ?? '') ?? { fill: 'var(--ink)', veil: true };
   return (
     <g>
@@ -538,19 +523,7 @@ export function TreeCell(props: CellProps) {
           this same element and that node carries no colour, so an absent `fill` left a
           black rectangle the whole size of the chart under every block. Opaque blocks hid
           it; a block painted in a tint of its hue composited over it and came out dark. */}
-      {/* Hairline, and inside the gutter `box` already leaves: half of it falls outside
-          the rectangle, where there is nothing to cover. On a tile a couple of pixels
-          tall the two halves meet and the tile is simply the family's colour, which is
-          the right answer for a block with no room for words. */}
-      <rect
-        {...box}
-        rx={4}
-        fill={seg.color ?? 'none'}
-        fillOpacity={opacity}
-        stroke={edge}
-        strokeOpacity={edge ? opacity : undefined}
-        strokeWidth={edge ? EDGE_WIDTH : undefined}
-      />
+      <rect {...box} rx={4} fill={seg.color ?? 'none'} fillOpacity={opacity} />
       {label && (
         // Left under the 12px floor, with the chart axes and for the same reason: these
         // lines are drawn inside a treemap cell, and `cellLabel` above only lets them

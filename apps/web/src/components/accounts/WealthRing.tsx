@@ -1,0 +1,162 @@
+import { useTranslation } from 'react-i18next';
+import { Cell, Pie, PieChart, Tooltip } from 'recharts';
+import { progressRatio } from '@badlen/shared';
+import { ChartFrame } from '../ChartFrame';
+import { DonutTooltip } from '../DonutTooltip';
+import { formatEur } from '../../lib/format';
+import { Money } from '../../lib/privacy';
+import { useActiveSegment } from '../../lib/useActiveSegment';
+import {
+  familyHue,
+  pocketShade,
+  sharePercent,
+  splitIntoPockets,
+  type CategorySplit,
+} from '../../lib/wealthScreen';
+
+/** Clockwise from noon, like a clock face, on both rings so a family sits over its pocket. */
+const ARC = { startAngle: 90, endAngle: -270 };
+
+/** Recharts strokes every arc in the card's own colour: that stroke is the 2px gap. */
+const GAP = { stroke: 'var(--surface)', strokeWidth: 2 };
+
+const ENTRY =
+  'flex items-baseline gap-1.5 rounded-[var(--radius-sm)] transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+
+function Swatch({ color }: { color: string }) {
+  return (
+    <span
+      aria-hidden
+      className="size-2.5 shrink-0 self-center rounded-[2px]"
+      style={{ background: color }}
+    />
+  );
+}
+
+/**
+ * The assets as two rings: the three pockets inside, each family outside over its pocket.
+ *
+ * The drawing is hidden from assistive technology because the legend under it says the
+ * same thing in words, and the legend is where the keyboard reaches what the pointer does.
+ */
+export function WealthRing({ split }: { split: CategorySplit }) {
+  const { t } = useTranslation('wealth');
+  const { dim, highlight } = useActiveSegment();
+  const pockets = splitIntoPockets(split.assets);
+  // A current account in the red is still filed with the assets; it has no arc to draw.
+  const drawn = (total: string) => Math.max(0, Number(total));
+  const share = (total: string) => sharePercent(progressRatio(total, split.assetTotal) ?? 0);
+  const pct = (total: string) => (progressRatio(total, split.assetTotal) ?? 0) * 100;
+
+  const inner = pockets.map((pocket) => ({
+    key: pocket.key,
+    label: t(`accounts.pocket.${pocket.key}`),
+    // The sum of what the outer ring draws, so the two rings end on the same angle.
+    value: pocket.groups.reduce((sum, group) => sum + drawn(group.total), 0),
+    pct: pct(pocket.total),
+  }));
+  const outer = pockets.flatMap((pocket) =>
+    pocket.groups.map((group) => ({
+      key: group.key,
+      pocket: pocket.key,
+      label: group.label,
+      value: drawn(group.total),
+      pct: pct(group.total),
+    })),
+  );
+  // A family stays lit while its own pocket is the one pointed at.
+  const lit = (key: string, pocket: string) => Math.max(dim(key), dim(pocket));
+
+  return (
+    <>
+      <div className="relative mt-4 h-64">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+            {t('allocation.assets')}
+          </span>
+          <span className="tnum font-display text-xl leading-none tracking-tight">
+            <Money>{formatEur(split.assetTotal, { compact: true })}</Money>
+          </span>
+        </div>
+        <ChartFrame aria-hidden className="h-full">
+          <PieChart>
+            <Pie
+              data={inner}
+              dataKey="value"
+              nameKey="label"
+              innerRadius={60}
+              outerRadius={90}
+              isAnimationActive={false}
+              rootTabIndex={-1}
+              {...ARC}
+              {...GAP}
+            >
+              {inner.map((s) => (
+                <Cell
+                  key={s.key}
+                  fill={pocketShade(s.key)}
+                  fillOpacity={dim(s.key)}
+                  {...highlight(s.key)}
+                />
+              ))}
+            </Pie>
+            <Pie
+              data={outer}
+              dataKey="value"
+              nameKey="label"
+              innerRadius={90}
+              outerRadius={122}
+              isAnimationActive={false}
+              rootTabIndex={-1}
+              {...ARC}
+              {...GAP}
+            >
+              {outer.map((s) => (
+                <Cell
+                  key={s.key}
+                  fill={familyHue(s.key)}
+                  fillOpacity={lit(s.key, s.pocket)}
+                  {...highlight(s.key)}
+                />
+              ))}
+            </Pie>
+            <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
+          </PieChart>
+        </ChartFrame>
+      </div>
+      <div className="@container">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs @lg:grid-cols-3 @lg:text-sm">
+          {pockets.map((pocket) => (
+            <div key={pocket.key} className="min-w-0">
+              <p
+                tabIndex={0}
+                {...highlight(pocket.key)}
+                className={`${ENTRY} font-medium`}
+                style={{ opacity: dim(pocket.key) }}
+              >
+                <Swatch color={pocketShade(pocket.key)} />
+                {t(`accounts.pocket.${pocket.key}`)}
+                <span className="tnum font-normal text-ink-soft">{share(pocket.total)}</span>
+              </p>
+              <ul className="mt-1 flex flex-col gap-0.5 text-ink-soft">
+                {pocket.groups.map((group) => (
+                  <li
+                    key={group.key}
+                    tabIndex={0}
+                    {...highlight(group.key)}
+                    className={ENTRY}
+                    style={{ opacity: lit(group.key, pocket.key) }}
+                  >
+                    <Swatch color={familyHue(group.key)} />
+                    <span className="min-w-0">{group.label}</span>
+                    <span className="tnum whitespace-nowrap">{share(group.total)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}

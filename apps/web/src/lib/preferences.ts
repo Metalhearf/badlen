@@ -26,15 +26,6 @@ export const PREF_WINDOW_KEY = 'badlen:pref:window';
 export const PREF_DATE_KEY = 'badlen:pref:date';
 export const PREF_LANG_KEY = 'badlen:pref:lang';
 
-/**
- * Which drawing the wealth screen leads with, by the key of a `WEALTH_SHAPES` entry.
- *
- * Local to the browser like the other view picks of the app, and read back through a
- * lookup that falls back to the first shape: a key naming a shape a later build no longer
- * offers costs the reader the default and never an empty card.
- */
-export const PREF_WEALTH_SHAPE_KEY = 'badlen:pref:wealthShape';
-
 export type DateFormat = 'locale' | 'dmy' | 'iso';
 
 export interface Preferences {

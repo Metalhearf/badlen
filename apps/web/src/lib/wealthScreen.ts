@@ -420,8 +420,8 @@ export function pocketOf(categoryKey: string): WealthPocket {
 }
 
 /**
- * The hue a pocket wears: the one of the family that defines it, so the band at the top of
- * the screen reads in the swatches of the statement under it and invents no colour.
+ * The hue the front page's band paints a pocket with (`tools/demo-series.mjs`): the one of
+ * the family that defines it. The application itself no longer draws a band.
  */
 const POCKET_HUE: Record<WealthPocket, string> = {
   disponible: 'var(--c-cash)',
@@ -433,48 +433,37 @@ const POCKET_HUE: Record<WealthPocket, string> = {
 const BAND_TINT = 0.77;
 
 /**
- * The ground a pocket's segment of the band is painted with, carrying `--ink`.
+ * The ground a pocket's segment of the front page's band is painted with, carrying `--ink`.
  *
  * Never the hue itself: measured over the twenty-four palettes, the better of `--ink` and
  * `--paper` laid on one of these three reaches 2.52:1, so no ink saves a label written
- * straight on them. The answer is the one the investment pyramid already takes for a
- * shape in a chart hue that carries its own name — a share of the `--tint-max` each
- * palette declares, which is what keeps `--ink` above 4.5:1 on all of them.
+ * straight on them. A share of the `--tint-max` each palette declares is what keeps `--ink`
+ * above 4.5:1 on all of them.
+ *
+ * @contract `tools/demo-series.mjs` reads it through an import knip cannot follow.
  */
 export function pocketGround(pocket: WealthPocket): string {
   return `color-mix(in srgb, ${POCKET_HUE[pocket]} calc(var(--tint-max) * ${BAND_TINT}), transparent)`;
 }
 
-/** The share of `--tint-max` a family's ground takes; `wealthTints.test.ts` measures it. */
-const FAMILY_TINT = 0.76;
+/** How much `--ink` a pocket's shade takes over the card, in liquidity order. */
+const POCKET_INK: Record<WealthPocket, number> = { disponible: 30, investi: 55, immobilise: 80 };
 
 /**
- * The ground a mosaic tile is filled with: the family's hue under `--tint-max`.
- *
- * The same ground the band above takes, for the reason written on it: a tile carries its
- * own name, and a chart hue is built to be a vivid fill at 3:1. Under `--tint-max` the
- * ordinary `--ink` holds on every tile of every palette, so the label is one rule rather
- * than an ink chosen tile by tile and a veil under those it did not save. A mix with
- * `transparent`, so the same expression works on the card and on its hover.
- *
- * It is a ground and not the family's colour, which is the distinction a first attempt
- * missed: diluted this far two families come within 0,006 of oklab distance (solarized
- * dark), under the step a flat area makes visible, where the hues themselves stay 0,058
- * apart at the closest (nord light). So what says which family a tile is, is `familyHue`,
- * on its outline and on its mark in the legend. A surface that has to carry text and a
- * line that has to name — what a map does.
+ * The colour a pocket wears in the ring and the statement: a step of `--ink` over the card
+ * and never a chart hue, so a pocket cannot be taken for one of its families.
+ * `wealthTints.test.ts` measures the steps in every palette.
  */
-export function familyGround(categoryKey: string): string {
-  return `color-mix(in srgb, ${familyHue(categoryKey)} calc(var(--tint-max) * ${FAMILY_TINT}), transparent)`;
+export function pocketShade(pocket: WealthPocket): string {
+  return `color-mix(in srgb, var(--ink) ${POCKET_INK[pocket]}%, var(--surface))`;
 }
 
 /**
- * The colour a family *is*, wherever this screen names one: its mark in the statement,
- * its mark in the legend, the outline of its tile.
+ * The colour a family *is*, wherever this screen names one: its arc in the ring, its mark
+ * in the legend, its bar in the statement.
  *
  * One expression for all three, so a family cannot be one colour in the drawing and
- * another in the row under it. Nothing written on it, ever: it is a chart hue, and the
- * tint above is what a hue becomes when words have to sit on it.
+ * another in the row under it. Nothing written on it, ever: it is a chart hue.
  *
  * The fallback is the one a category the API grew and the web app has not been told about
  * yet takes everywhere else on this screen.

@@ -380,7 +380,7 @@ function densityFor(shot) {
  */
 const SHOTS = [
   { name: 'dashboard', route: '', about: 'the overview: net worth, its curve, its split' },
-  { name: 'patrimoine', route: 'patrimoine', about: 'every account, by category' },
+  { name: 'patrimoine', route: 'patrimoine', about: 'net worth, its double ring, the statement' },
   {
     name: 'compte',
     // One account inside a category. The id is minted by the seed and differs between two
@@ -416,7 +416,7 @@ const SHOTS = [
   {
     name: 'patrimoine-categories',
     route: 'patrimoine',
-    about: 'the statement: every family held, its value, its share and the running cumul',
+    about: 'the statement of the families, close enough to read each row and its bar',
     // The grid of category cards this framed became one statement card on 2026-10-22; the
     // name stays because the documentation and the front page both point at it.
     frame: { find: (page) => page.locator(CARD).nth(1), is: 1144 },

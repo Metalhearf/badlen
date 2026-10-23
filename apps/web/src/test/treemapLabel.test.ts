@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { pickInk } from '../lib/labelInk';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
-import { contrast, PALETTES } from './paletteContrast';
+import { contrast, PALETTES, resolveColour } from './paletteContrast';
 import { readSource } from './sources';
 
 /**
@@ -19,9 +19,7 @@ import { readSource } from './sources';
  * which gave the label a ground the palette owned and read as an outline. The answer now
  * is to choose, block by block: the ink is whichever of `--ink` and `--paper` contrasts
  * better with the block, and where neither clears the floor the label is given a ground of
- * its own instead. The wealth screen's mosaic draws its tiles with the same cell and does
- * not take this answer: its grounds are a share of `--tint-max`, where the ordinary ink
- * always holds and there is nothing to choose (`wealthTints.test.ts`).
+ * its own instead.
  *
  * The sweep of the running app cannot see any of this: it composites a target's
  * *ancestors*, and the ground of a `<text>` in an `<svg>` is the `<rect>` beside it.
@@ -29,15 +27,6 @@ import { readSource } from './sources';
 const TEXT_MIN = 4.5;
 
 const SOURCE = readSource('components/AllocationCard.tsx');
-
-/** The hue a token resolves to in one palette, following the one token that aliases. */
-function hueOf(tokens: Record<string, string>, expression: string): string | null {
-  let value: string | undefined = expression;
-  for (let hop = 0; hop < 4 && value?.startsWith('var('); hop++) {
-    value = tokens[value.replace(/^var\(|\)$/g, '')];
-  }
-  return value?.startsWith('#') ? value : null;
-}
 
 const rgb = (hex: string): [number, number, number] =>
   [0, 2, 4].map((i) => parseInt(hex.replace('#', '').slice(i, i + 2), 16)) as [
@@ -49,7 +38,7 @@ const rgb = (hex: string): [number, number, number] =>
 /** Every block the app can draw, as the pair of a ground and the palette it belongs to. */
 const BLOCKS = PALETTES.flatMap((palette) =>
   Object.values(CATEGORY_COLOR).flatMap((expression) => {
-    const hue = hueOf(palette.tokens, expression);
+    const hue = resolveColour(palette.tokens, expression);
     // A block wears the hue itself, so its ground is that hue and nothing else.
     return hue ? [{ palette, ground: hue }] : [];
   }),
@@ -87,19 +76,5 @@ describe('the label written inside a block of a treemap', () => {
     expect(group).toContain('fill={written.fill}');
     expect(SOURCE).not.toContain('paintOrder');
     expect(SOURCE).not.toContain('HALO_WIDTH');
-  });
-
-  /**
-   * And every treemap of the app is that drawing, not one of its own.
-   *
-   * The second one arrived with the wealth screen's mosaic. A block drawn by hand there
-   * would be a second answer to the question above, measured by nothing, on hues the
-   * reader's own holdings pick.
-   */
-  it('is the cell every treemap of the app draws its blocks with', () => {
-    expect(SOURCE).toContain('export function TreeCell');
-    expect(readSource('components/accounts/shapes/FamilyMosaic.tsx')).toContain(
-      "import { TreeCell } from '../../AllocationCard'",
-    );
   });
 });

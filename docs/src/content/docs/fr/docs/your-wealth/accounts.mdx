@@ -9,22 +9,32 @@ import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 **Patrimoine**, dans la barre latérale, ouvre `/patrimoine`, l'écran qui liste ce que vous
-détenez. Il dessine une carte par catégorie, sous deux titres : **Actifs**, puis **Passifs**
-si vous en avez. Une dette est listée à part et n'entre dans aucune des parts au-dessus
+détenez. Il s'ouvre sur votre patrimoine net et un **anneau double** : l'anneau intérieur
+partage vos actifs en trois poches, *Disponible*, *Investi* et *Immobilisé*, l'anneau
+extérieur partage chaque poche en ses catégories, posées au-dessus d'elle, et le centre porte
+le total des actifs. La légende sous l'anneau reprend chaque poche et ses catégories avec leur
+part. Survolez un arc ou une entrée de la légende, ou atteignez-la au clavier : elle
+s'éclaire et le reste s'estompe, et une poche éclaire ses catégories avec elle.
+
+Sous l'anneau, le relevé range chaque catégorie dans sa poche, avec sa valeur, sa part des
+actifs et la part cumulée. Chaque ligne porte une barre, toutes à la même échelle, la poche la
+plus lourde occupant toute la longueur : la barre d'une catégorie se lit directement contre
+celle d'une poche. Le nombre de comptes suit le nom, entre parenthèses. Les **Passifs**
+viennent à part, sous leur propre titre : une dette n'entre dans aucune des parts au-dessus
 d'elle.
 
-Chaque carte est le chemin vers sa catégorie : la barre latérale n'en liste aucune. Une
-catégorie où vous ne détenez rien n'a donc pas de carte ; son adresse répond toujours, mais
-il faut la saisir.
+Chaque ligne du relevé est le chemin vers sa catégorie : la barre latérale n'en liste aucune.
+Une catégorie où vous ne détenez rien n'a donc pas de ligne ; son adresse répond toujours,
+mais il faut la saisir.
 
 <Screenshot
   name="patrimoine-categories"
-  alt="Le relevé de la page Patrimoine : une ligne par famille de comptes, donnant le nombre de comptes qu'elle tient, sa valeur, sa part des actifs et le cumul."
+  alt="Le relevé de la page Patrimoine : les catégories rangées par poche, chacune avec le nombre de ses comptes, une barre à l'échelle commune, sa valeur, sa part des actifs et le cumul."
 />
 
 ## Les dix catégories
 
-Chaque carte ouvre une page à elle, adressée par un mot français :
+Chaque ligne ouvre une page à elle, adressée par un mot français :
 
 | Page              | Catégorie            | Ce qui s'y range                     |
 | ----------------- | -------------------- | ------------------------------------ |

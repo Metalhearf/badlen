@@ -27,16 +27,6 @@ export function useNarrowerThan(minWidth: number): {
   ref: (el: HTMLElement | null) => void;
   narrow: boolean;
 } {
-  const { ref, width } = useBoxWidth();
-  return { ref, narrow: width > 0 && width < minWidth };
-}
-
-/**
- * The same measurement, as the number itself, for a caller comparing it against more than
- * one threshold: the pocket band asks of each of its segments whether the share of this
- * width it was given holds a line of text, which is three thresholds off one box.
- */
-export function useBoxWidth(): { ref: (el: HTMLElement | null) => void; width: number } {
   // State rather than a ref for the element itself: the effect below has to run
   // again when the node arrives, and a ref assignment does not re-run anything.
   const [el, setEl] = useState<HTMLElement | null>(null);
@@ -52,5 +42,5 @@ export function useBoxWidth(): { ref: (el: HTMLElement | null) => void; width: n
     return () => observer.disconnect();
   }, [el]);
 
-  return { ref: setEl, width };
+  return { ref: setEl, narrow: width > 0 && width < minWidth };
 }

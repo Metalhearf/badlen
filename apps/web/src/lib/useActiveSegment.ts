@@ -19,8 +19,8 @@ const DIMMED = 0.3;
  * a stroke do not go quiet at the same opacity.
  *
  * The dimming carries no information of its own, every name, colour, share and amount is
- * on screen at rest and stays there, so a reader with no pointer loses nothing, and the
- * legend rows stay non-interactive rather than becoming tab stops that change an opacity.
+ * on screen at rest and stays there, so a reader with no pointer loses nothing. Focus
+ * lights a segment too, for the one legend that asks to be a tab stop (`WealthRing`).
  */
 export function useActiveSegment(): {
   /** Key of the segment under the pointer, or null when it is elsewhere. */
@@ -28,7 +28,12 @@ export function useActiveSegment(): {
   /** Opacity for one segment: full while nothing is pointed at, or while it is. */
   dim: (key: string) => number;
   /** Handlers for one segment, spread on both its shape and its legend row. */
-  highlight: (key: string) => { onMouseEnter: () => void; onMouseLeave: () => void };
+  highlight: (key: string) => {
+    onMouseEnter: () => void;
+    onMouseLeave: () => void;
+    onFocus: () => void;
+    onBlur: () => void;
+  };
 } {
   const [active, setActive] = useState<string | null>(null);
 
@@ -38,6 +43,8 @@ export function useActiveSegment(): {
     highlight: (key) => ({
       onMouseEnter: () => setActive(key),
       onMouseLeave: () => setActive(null),
+      onFocus: () => setActive(key),
+      onBlur: () => setActive(null),
     }),
   };
 }

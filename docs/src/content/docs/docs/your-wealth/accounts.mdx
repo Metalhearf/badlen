@@ -8,21 +8,31 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-**Wealth** in the sidebar opens `/patrimoine`, the screen that lists what you own. It
-draws one card per category, under two headings: **Assets**, then **Liabilities** if you
-hold any. A debt is listed apart and counts towards none of the shares above it.
+**Wealth** in the sidebar opens `/patrimoine`, the screen that lists what you own. It leads
+with your net worth and a **double ring**: the inner ring splits your assets into three
+pockets, *Available*, *Invested* and *Tied up*; the outer ring splits each pocket into its
+categories, laid over it; and the centre holds the total of your assets. The legend under the
+ring lists each pocket with its categories and their shares. Point at an arc or a legend
+entry, or tab to it, and it lights up while the rest fades; a pocket lights its categories
+with it.
 
-Each card is the way into its category: the sidebar lists none of them. So a category you
-hold nothing in has no card; its address still answers, but you have to type it.
+Below the ring, the statement files every category under its pocket, with its value, its
+share of your assets and the running total. Each row carries a bar, all on one scale where
+the heaviest pocket is the full length, so a category's bar reads straight against a
+pocket's. The number of accounts follows the name, in parentheses. **Liabilities** come
+apart, under a heading of their own: a debt counts towards none of the shares above it.
+
+Each row of the statement is the way into its category: the sidebar lists none of them. So a
+category you hold nothing in has no row; its address still answers, but you have to type it.
 
 <Screenshot
   name="patrimoine-categories"
-  alt="The statement of the wealth screen: one row per family of accounts, each giving how many accounts it holds, its value, its share of your assets and the running total."
+  alt="The statement on the wealth screen: categories filed by pocket, each with its number of accounts, a bar on a shared scale, its value, its share of your assets and the running total."
 />
 
 ## The ten categories
 
-Each card opens a page of its own, addressed by one French word:
+Each row opens a page of its own, addressed by one French word:
 
 | Page              | Category              | What files there                         |
 | ----------------- | --------------------- | ---------------------------------------- |

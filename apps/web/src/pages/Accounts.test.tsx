@@ -353,9 +353,6 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  // The store is one Map for the whole file, so a test that picks a drawing would open
-  // every test after it on that drawing instead of on the band.
-  localStorage.removeItem('badlen:pref:wealthShape');
 });
 
 /**
@@ -595,9 +592,12 @@ describe('the wealth screen', () => {
     await settle();
 
     const row = screen.getByRole('link', { name: /Actions & fonds/ }).closest('tr')!;
-    // 8 000 + 2 000, and the two accounts that make it up.
+    // 8 000 + 2 000, and the two accounts that make it up: "(2)" beside the name, heard as
+    // "2 comptes", and outside the link, whose name stays the family's alone.
     expect(row.textContent).toContain('10\u202f000,00');
-    expect(row.textContent).toContain('2 comptes');
+    expect(within(row).getByText('(2)').getAttribute('aria-hidden')).not.toBeNull();
+    expect(within(row).getByText('2 comptes').className).toContain('sr-only');
+    expect(screen.getByRole('link', { name: /Actions & fonds/ }).textContent).not.toContain('2');
     // Its share of the assets, which the debt is not part of: 10 000 / 15 000. And the
     // running share, which has reached everything by the last row of the statement.
     expect(row.textContent).toMatch(/67\s%/);
@@ -648,109 +648,20 @@ describe('the wealth screen', () => {
   });
 
   /**
-   * One scale for the three pockets, which is the whole of what the old rail could not do:
-   * it cut itself into twenty segments with a floor at one lit, so everything under 2,5 %
-   * came out the same length. These two are a third and two thirds, drawn as a third and
-   * two thirds, and each writes what it is inside itself.
-   *
-   * The band is the card's own direct child, which is what tells it from the chips above
-   * it: their glyphs are hidden from the reading order too, several levels further down.
+   * One drawing and no choice of drawing: the double ring, with its legend under it. The
+   * band, the mosaic and the chips that picked between them are gone.
    */
-  it('draws the band on one scale, each segment carrying its own name and share', async () => {
+  it('draws the double ring under the net worth, with nothing to pick between', async () => {
     renderAt('/patrimoine');
     await settle();
 
     const lead = screen.getByText('Patrimoine net').parentElement!;
-    const segments = [...lead.querySelector(':scope > [aria-hidden]')!.children] as HTMLElement[];
-    // Heaviest first, which the maintainer asked for: the band is read as a ranking, and the
-    // statement under it is what keeps the fixed order.
-    expect(segments.map((s) => Number.parseFloat(s.style.flexGrow).toFixed(2))).toEqual([
-      '0.67',
-      '0.33',
-    ]);
-    expect(segments.map((s) => s.textContent)).toEqual(['Investi · 67 %', 'Disponible · 33 %']);
-  });
-
-  /**
-   * And the legend under it, which carries exactly what the band could not say.
-   *
-   * At 640px both segments hold their own line and the legend is not drawn at all; at
-   * 360px a third of the band is 119px, under the 128 a line needs, and that one pocket
-   * and no other drops into the legend. A legend repeating what is already written inside
-   * the drawing is the noise it was cut down to remove.
-   */
-  it('names under the band the pockets too narrow to name themselves, and only those', async () => {
-    Element.prototype.getBoundingClientRect = () =>
-      ({
-        width: 360,
-        height: 288,
-        top: 0,
-        left: 0,
-        right: 360,
-        bottom: 288,
-        x: 0,
-        y: 0,
-      }) as DOMRect;
-    renderAt('/patrimoine');
-    await settle();
-
-    const lead = screen.getByText('Patrimoine net').parentElement!;
-    const band = lead.querySelector(':scope > [aria-hidden]')!;
-    expect([...band.children].map((s) => s.textContent)).toEqual(['Investi · 67 %', '']);
-    expect(band.nextElementSibling!.textContent).toBe('Disponible · 33 %');
-  });
-
-  /** The same band at a width where nothing is missing: no legend under it at all. */
-  it('draws no legend when every segment holds its own name', async () => {
-    renderAt('/patrimoine');
-    await settle();
-
-    const lead = screen.getByText('Patrimoine net').parentElement!;
-    const band = lead.querySelector(':scope > [aria-hidden]')!;
-    expect(band.nextElementSibling!.className).toContain('measure-line');
-  });
-
-  /**
-   * Two drawings of the same assets, and one chip each. The band leads because it is the
-   * pocket view, where no share is minuscule; the mosaic is the one that gives every
-   * family an area to the euro, and the reader asks for it.
-   */
-  it('swaps the drawing for the one the chips name, and remembers the pick', async () => {
-    renderAt('/patrimoine');
-    await settle();
-
-    const drawing = () =>
-      screen.getByText('Patrimoine net').parentElement!.querySelector(':scope > [aria-hidden]')!;
-    // Two pockets held, so two segments.
-    expect(drawing().children).toHaveLength(2);
-    expect(drawing().nextElementSibling!.className).toContain('measure-line');
-
-    await click(screen.getByRole('button', { name: /La mosaïque/ }));
-
-    // recharts measures a box of zero here and draws no tile, so what says the drawing
-    // changed is the frame it draws into and the legend of every family under it.
-    expect(drawing().className).toContain('h-44');
-    expect(drawing().nextElementSibling!.textContent).toContain('Actions & fonds');
-    expect(localStorage.getItem('badlen:pref:wealthShape')).toBe('"mosaic"');
-  });
-
-  /**
-   * And a pick naming a drawing this build no longer offers costs the reader the default
-   * and never an empty card: that is what makes withdrawing one of the two an entry
-   * removed from a list rather than a migration, which is what the wall got on
-   * 2026-10-20.
-   */
-  it('falls back on the band when the stored drawing is gone', async () => {
-    localStorage.setItem('badlen:pref:wealthShape', '"camembert"');
-    renderAt('/patrimoine');
-    await settle();
-
-    const lead = screen.getByText('Patrimoine net').parentElement!;
-    const band = lead.querySelector(':scope > [aria-hidden]')!;
-    expect([...band.children].map((s) => s.textContent)).toEqual([
-      'Investi · 67 %',
-      'Disponible · 33 %',
-    ]);
+    expect(screen.queryByRole('group', { name: 'Représentation' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /La bande|La mosaïque/ })).toBeNull();
+    // The centre carries the total of the assets, the legend each pocket then its families.
+    expect(lead.textContent).toContain('Actifs');
+    expect(within(lead).getByText('Disponible').closest('p')!.textContent).toMatch(/33\s%/);
+    expect(within(lead).getByText('Actions & fonds').closest('li')!.textContent).toMatch(/67\s%/);
   });
 
   it('opens the category on a click and lists its accounts with their amounts', async () => {
