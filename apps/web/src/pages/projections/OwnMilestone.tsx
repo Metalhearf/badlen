@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui';
-import { formatNumber } from '../../lib/format';
+import { activeLocale, formatNumber } from '../../lib/format';
 import { decimalNumber } from '../../lib/decimal';
 
 // A milestone above this is not a goal, it is a typo: a thousand billion euros. The cap
@@ -77,7 +77,7 @@ export function OwnMilestone({
       onChange('');
       return;
     }
-    const value = decimalNumber(typed) ?? NaN;
+    const value = decimalNumber(typed, activeLocale()) ?? NaN;
     if (!Number.isFinite(value) || value <= 0 || value > OWN_MILESTONE_MAX) {
       setRefused(true);
       return;

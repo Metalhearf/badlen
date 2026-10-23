@@ -13,7 +13,7 @@ import { qk } from '../../lib/queryKeys';
 import { LoadError } from '../LoadError';
 import type { AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
-import { formatEur } from '../../lib/format';
+import { activeLocale, formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/preferences';
 import { Money, MoneyText } from '../../lib/privacy';
 import { ValueAgeMark } from '../ValueAge';
@@ -197,7 +197,7 @@ function StateContributions({
   const submit = () => {
     setError(null);
     setSaved(null);
-    const value = decimalInput(amount);
+    const value = decimalInput(amount, activeLocale());
     if (value === undefined || !/^\d+(\.\d{1,2})?$/.test(value)) {
       return setError(t('accounts.cap.badAmount'));
     }

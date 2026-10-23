@@ -9,6 +9,7 @@ import { decimalInput, optionalDecimalInput } from '../lib/decimal';
 installLocalStorage();
 
 const { post, patch, ApiError } = await import('../test/doubles/api');
+const { adoptServerPreferences, PREF_LANG_KEY } = await import('../lib/preferences');
 
 beforeEach(() => {
   post.mockResolvedValue({ id: 'acc-new' });
@@ -133,8 +134,34 @@ describe('what an add form puts on the wire', () => {
     await submit();
     expect(post).not.toHaveBeenCalled();
     expect(screen.getByRole('alert').textContent).toBe(
-      'Solde (€)\u202f: saisissez un nombre, comme 1 234,56.',
+      'Solde (€)\u202f: saisissez un montant, deux décimales au plus, comme 1 234,56.',
     );
+  });
+
+  it('reads the balance the English way when the reader chose English', async () => {
+    localStorage.setItem(PREF_LANG_KEY, 'en');
+    adoptServerPreferences({ lang: 'en' });
+    await i18n.changeLanguage('en');
+    try {
+      wrap(<AddManualCard onDone={() => {}} presetType="savings" />);
+      fill({ name: 'Savings', balance: '6,000' });
+      await submit();
+      expect(bodyOf('/accounts/acc-new/balance')).toEqual({ balance: '6000' });
+
+      cleanup();
+      vi.clearAllMocks();
+      wrap(<AddManualCard onDone={() => {}} presetType="savings" />);
+      fill({ name: 'Savings', balance: '12,50' });
+      await submit();
+      expect(post).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Balance (€): enter an amount, two decimals at most, like 1234.56.',
+      );
+    } finally {
+      localStorage.setItem(PREF_LANG_KEY, 'fr');
+      adoptServerPreferences({ lang: 'fr' });
+      await i18n.changeLanguage('fr');
+    }
   });
 
   /**
@@ -190,26 +217,26 @@ describe('what an add form puts on the wire', () => {
 
 describe('the normalisation of what was typed', () => {
   it('accepts a comma, a missing leading zero and a trailing separator', () => {
-    expect(decimalInput('12,50')).toBe('12.50');
-    expect(decimalInput('.5')).toBe('0.5');
-    expect(decimalInput('12.')).toBe('12');
-    expect(decimalInput('-1 234')).toBe('-1234');
-    expect(decimalInput('  42  ')).toBe('42');
+    expect(decimalInput('12,50', 'fr')).toBe('12.50');
+    expect(decimalInput('.5', 'fr')).toBe('0.5');
+    expect(decimalInput('12.', 'fr')).toBe('12');
+    expect(decimalInput('-1 234', 'fr')).toBe('-1234');
+    expect(decimalInput('  42  ', 'fr')).toBe('42');
   });
 
   it('answers absent for an empty field, and zero only where zero means empty', () => {
-    expect(decimalInput('')).toBeUndefined();
-    expect(decimalInput('   ')).toBeUndefined();
-    expect(decimalInput('0')).toBe('0');
-    expect(optionalDecimalInput('0')).toBeUndefined();
-    expect(optionalDecimalInput('0.00')).toBeUndefined();
-    expect(optionalDecimalInput('0.01')).toBe('0.01');
+    expect(decimalInput('', 'fr')).toBeUndefined();
+    expect(decimalInput('   ', 'fr')).toBeUndefined();
+    expect(decimalInput('0', 'fr')).toBe('0');
+    expect(optionalDecimalInput('0', 'fr')).toBeUndefined();
+    expect(optionalDecimalInput('0.00', 'fr')).toBeUndefined();
+    expect(optionalDecimalInput('0.01', 'fr')).toBe('0.01');
   });
 
   it('guesses nothing about what is not a number', () => {
     // The API refuses it and the card shows the refusal, which is what a typed word
     // deserves; guessing here would put back the silent alteration being removed.
-    expect(decimalInput('beaucoup')).toBe('beaucoup');
+    expect(decimalInput('beaucoup', 'fr')).toBe('beaucoup');
   });
 });
 

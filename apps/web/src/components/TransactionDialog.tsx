@@ -8,6 +8,8 @@ import { categoryOptions } from '../lib/categoryTree';
 import { Button, Chip, DateField, DialogShell, Select, Switch, TextField } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
 import type { TxRow } from '../lib/movements';
+import { decimalInput } from '../lib/decimal';
+import { activeLocale } from '../lib/format';
 
 interface AccountChoice {
   id: string;
@@ -34,12 +36,12 @@ interface RuleSuggestion {
 }
 
 /**
- * An amount as typed, turned into the decimal string the API takes. A comma is the only
- * thing normalised; everything else has to be digits, because nothing on this path is
+ * An amount as typed, turned into the decimal string the API takes, read by
+ * `decimalInput`; everything else has to be digits, because nothing on this path is
  * allowed to go through Number(). Null when the text is not an amount.
  */
 function toDecimal(text: string, signed: boolean): string | null {
-  const cleaned = text.trim().replace(',', '.');
+  const cleaned = decimalInput(text, activeLocale()) ?? '';
   const shape = signed ? /^-?\d+(\.\d{1,2})?$/ : /^\d+(\.\d{1,2})?$/;
   return shape.test(cleaned) ? cleaned : null;
 }

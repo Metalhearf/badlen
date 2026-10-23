@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
 import { parseDateInput } from '../../lib/date';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 import type { AccountRow } from '../../lib/accounts';
 import { Button, Card, DateField, PendingRows, TextField } from '../ui';
 import { NoTargetNotice, TargetAccountField } from './targetAccount';
@@ -73,10 +74,10 @@ export function AddEtfCard({
     mut.mutate({
       accountId: acctId,
       isin: String(f.get('isin')).trim().toUpperCase(),
-      quantity: decimalInput(String(f.get('quantity') ?? '')),
-      costBasis: optionalDecimalInput(String(f.get('cost') ?? '')),
-      feesTotal: optionalDecimalInput(String(f.get('fees') ?? '')),
-      ter: decimalInput(String(f.get('ter') ?? '')),
+      quantity: decimalInput(String(f.get('quantity') ?? ''), activeLocale()),
+      costBasis: optionalDecimalInput(String(f.get('cost') ?? ''), activeLocale()),
+      feesTotal: optionalDecimalInput(String(f.get('fees') ?? ''), activeLocale()),
+      ter: decimalInput(String(f.get('ter') ?? ''), activeLocale()),
       entryDate,
     });
     e.currentTarget.reset();

@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, TextField } from '../../components/ui';
 import { countInput, decimalNumber } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 import {
   AMENITY_KEYS,
   CONDITION_LEVELS,
@@ -37,7 +38,8 @@ const COUNT_KEYS = [
 ] as const;
 const NUM_KEYS = [...DECIMAL_KEYS, ...COUNT_KEYS];
 const isCount = (k: string) => (COUNT_KEYS as readonly string[]).includes(k);
-const readNum = (k: string, typed: string) => (isCount(k) ? countInput : decimalNumber)(typed);
+const readNum = (k: string, typed: string) =>
+  isCount(k) ? countInput(typed) : decimalNumber(typed, activeLocale());
 
 /** The first figure of the sheet that cannot be read, so the form can name it. */
 export function unreadableSheetField(sheet: PropertySheetState) {

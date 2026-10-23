@@ -9,7 +9,7 @@ import { invalidateAccount } from '../../lib/invalidate';
 import { LoadError } from '../LoadError';
 import { holdsLines, LINE_FORM, type AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
-import { formatEur } from '../../lib/format';
+import { activeLocale, formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/preferences';
 import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
@@ -479,7 +479,7 @@ function StateABalance({
   const submit = () => {
     setError(null);
     setSaved(false);
-    const balance = decimalInput(amount);
+    const balance = decimalInput(amount, activeLocale());
     // The two shapes the API accepts, checked here so the reader is told which of the
     // two they got wrong rather than handed one 400 for both.
     if (balance === undefined || !/^-?\d+(\.\d{1,2})?$/.test(balance)) {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { CONTRIBUTION_FREQUENCIES, type ContributionFrequency } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 import type { AccountRow } from '../../lib/accounts';
 import {
   HORIZON_STEPS,
@@ -61,8 +62,8 @@ export function GoalDialog({
   const [error, setError] = useState<string | null>(null);
 
   const months = horizonMonthsAt(position);
-  const targetAmount = decimalInput(target);
-  const contributionAmount = decimalInput(contribution);
+  const targetAmount = decimalInput(target, activeLocale());
+  const contributionAmount = decimalInput(contribution, activeLocale());
 
   // Both halves of the optional effort, or neither: an amount with no rhythm cannot be
   // projected and a rhythm with no amount says nothing, so the API refuses the half and

@@ -83,7 +83,9 @@ describe('which way the money goes', () => {
 
   it('is silent about what is not an amount yet', () => {
     open();
-    type('42,');
+    // The sign alone, typed first when entering an expense. "42," is no longer this case:
+    // a trailing separator reads as 42, as in every other amount field.
+    type('-');
     expect(pressed()).toEqual({ in: 'false', out: 'false' });
   });
 

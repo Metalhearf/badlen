@@ -9,6 +9,8 @@ import { formatDate } from '../lib/preferences';
 import { Button, DateField, TextField } from './ui';
 import { InfoDot } from './HoverCard';
 import type { EditableHolding } from '../lib/positions';
+import { decimalInput } from '../lib/decimal';
+import { activeLocale } from '../lib/format';
 
 /**
  * A figure the lots answer, in place of a field: the value, and why it is not typed here.
@@ -133,8 +135,7 @@ export function HoldingRepairForm({
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
-  // A comma is what a French keyboard produces, and the API only speaks dots.
-  const norm = (s: string) => s.trim().replace(',', '.');
+  const norm = (s: string) => decimalInput(s, activeLocale()) ?? '';
   // The shapes the API accepts, checked here so a typo answers next to the field
   // rather than as a 400 whose wording is about a schema.
   const QUANTITY = /^\d+(\.\d{1,18})?$/;

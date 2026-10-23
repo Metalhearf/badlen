@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
-import { formatEur } from '../lib/format';
+import { activeLocale, formatEur } from '../lib/format';
 import { formatDate } from '../lib/preferences';
 import { Money } from '../lib/privacy';
 import { IconEdit, IconTrash } from './icons';
 import { RowIconButton } from './RowIconButton';
 import { Button, DateField, SectionTitle, TextField } from './ui';
+import { decimalInput } from '../lib/decimal';
 
 interface BalanceRow {
   id: string;
@@ -68,7 +69,7 @@ export function BalanceHistory({
   const save = useMutation({
     mutationFn: (row: BalanceRow) =>
       api.patch(`/accounts/${accountId}/balance/${row.id}`, {
-        balance: amount.trim().replace(',', '.'),
+        balance: decimalInput(amount, activeLocale()),
         date,
       }),
     onSuccess: done,
@@ -92,7 +93,7 @@ export function BalanceHistory({
   const submit = (row: BalanceRow) => {
     setError(null);
     // The shape the API accepts: a signed amount with at most two decimals, and a day.
-    if (!/^-?\d+(\.\d{1,2})?$/.test(amount.trim().replace(',', '.'))) {
+    if (!/^-?\d+(\.\d{1,2})?$/.test(decimalInput(amount, activeLocale()) ?? '')) {
       return setError(t('balances.badAmount'));
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError(t('balances.badDate'));

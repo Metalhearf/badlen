@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import type { AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
-import { formatEur, formatNumber } from '../../lib/format';
+import { activeLocale, formatEur, formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import type { LoanRow, RealEstateResponse } from '../../lib/realEstate';
 import { LoadError } from '../LoadError';
@@ -163,14 +163,14 @@ function TermsForm({
     const body: Record<string, string | number> = {};
 
     if (principal.trim() !== '') {
-      const value = decimalInput(principal);
+      const value = decimalInput(principal, activeLocale());
       if (value === undefined || !/^\d+(\.\d{1,2})?$/.test(value) || Number(value) <= 0) {
         return setError(t('accounts.settings.loanTerms.badPrincipal', { field: labels.principal }));
       }
       if (Number(value) !== loan.originalPrincipal) body.loanOriginalPrincipal = value;
     }
     if (rate.trim() !== '') {
-      const value = decimalInput(rate);
+      const value = decimalInput(rate, activeLocale());
       if (value === undefined || !/^\d+(\.\d{1,4})?$/.test(value) || Number(value) > 100) {
         return setError(t('accounts.settings.loanTerms.badRate', { field: labels.rate }));
       }

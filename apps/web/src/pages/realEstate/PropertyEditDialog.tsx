@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { openingDateWord, REAL_ESTATE_KINDS } from '@badlen/shared';
 import { ApiError } from '../../lib/api';
 import { countInput, decimalInput, decimalNumber } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
 import { Button, DateField, DialogShell, Select, TextField } from '../../components/ui';
@@ -135,19 +136,19 @@ export function PropertyEditDialog({
     // its value, and a figure the route would refuse last answers over two writes landed.
     const sheetField = unreadableSheetField(sheet);
     const unreadable = [
-      { label: t('edit.value'), value: decimalNumber(value), count: false },
+      { label: t('edit.value'), value: decimalNumber(value, activeLocale()), count: false },
       { label: t('form.area'), value: countInput(area), count: true },
       { label: t('form.builtYear'), value: countInput(builtYear), count: true },
       ...(sheetField ? [{ label: t(`sheet.${sheetField.key}`), value: NaN, ...sheetField }] : []),
-      { label: t('edit.principal'), value: decimalNumber(principal), count: false },
-      { label: t('edit.rate'), value: decimalNumber(rate), count: false },
+      { label: t('edit.principal'), value: decimalNumber(principal, activeLocale()), count: false },
+      { label: t('edit.rate'), value: decimalNumber(rate, activeLocale()), count: false },
       { label: t('edit.term'), value: countInput(term), count: true },
     ].find((f) => Number.isNaN(f.value));
     if (unreadable) {
       const sentence = unreadable.count ? 'common:field.notACount' : 'common:field.notANumber';
       return setError(t(sentence, { field: unreadable.label }));
     }
-    const writesALoan = Boolean(p?.loan) || decimalInput(principal) !== undefined;
+    const writesALoan = Boolean(p?.loan) || decimalInput(principal, activeLocale()) !== undefined;
     const asked: [string, { day: string; refusal: DateRefusal | undefined }][] = [
       ['real_estate', opened],
     ];

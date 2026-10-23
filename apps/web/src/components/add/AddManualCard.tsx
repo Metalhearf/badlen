@@ -4,7 +4,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { hasCashPocket, SAVINGS_PRODUCTS } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
-import { decimalInput, decimalNumber } from '../../lib/decimal';
+import { decimalInput } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import { Button, Card, Select, TextField } from '../ui';
 import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
@@ -85,17 +86,18 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
     e.preventDefault();
     setAdded(null);
     const f = new FormData(e.currentTarget);
-    // Refused here: the account is created before its balance is written, so a figure the
-    // route refused would leave an account behind with no balance.
-    if (Number.isNaN(decimalNumber(String(f.get('balance') ?? '')))) {
+    // Refused here, in the shape the route takes: the account is created before its balance
+    // is written, so a figure the route refused would leave an account with no balance.
+    const balance = decimalInput(String(f.get('balance') ?? ''), activeLocale());
+    if (balance !== undefined && !/^-?\d+(\.\d{1,2})?$/.test(balance)) {
       const field = t(`addManual.${BALANCE_LABEL[type] ?? 'balanceDefault'}`);
-      return setError(t('common:field.notANumber', { field }));
+      return setError(t('common:field.notAnAmount', { field }));
     }
     mut.mutate({
       name: String(f.get('name')),
       type,
       institution: String(f.get('institution') ?? ''),
-      balance: decimalInput(String(f.get('balance') ?? '')),
+      balance,
       savingsProduct: type === 'savings' ? savingsProduct : undefined,
     });
     e.currentTarget.reset();

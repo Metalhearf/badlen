@@ -7,7 +7,7 @@ import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
 import { holdsLines } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
-import { formatPercent } from '../../lib/format';
+import { activeLocale, formatPercent } from '../../lib/format';
 import { Button, Card, TextField } from '../ui';
 
 /**
@@ -252,7 +252,7 @@ function StateRates({
   // machinery guarding a door nobody walks through; what a value from there does reach is
   // the box above, which is why the box opens on the figure rounded rather than raw.
   const rate = (typed: string) => {
-    const value = decimalInput(typed);
+    const value = decimalInput(typed, activeLocale());
     if (value === undefined || !/^\d+(\.\d)?$/.test(value) || Number(value) > 100) {
       return undefined;
     }

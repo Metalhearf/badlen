@@ -36,7 +36,7 @@ afterEach(() => {
 function field(label: string): number {
   const box = screen.queryByLabelText(label) as HTMLInputElement | null;
   if (!box) throw new Error(`aucun champ intitulé « ${label} »`);
-  return decimalNumber(box.value) ?? NaN;
+  return decimalNumber(box.value, 'fr') ?? NaN;
 }
 
 describe("the simulator's opening rates", () => {

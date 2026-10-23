@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { multiplyToCents, openingDateWord } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput, decimalNumber, optionalDecimalInput } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 import { Button, Card, DateField, Select, TextField } from '../ui';
 import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
 
@@ -79,16 +80,24 @@ export function AddObjectCard({
     const f = new FormData(e.currentTarget);
     // Refused here: three writes follow, and the first creates the account.
     const unreadable = (['quantity', 'unitValue', 'purchasePrice'] as const).find((k) =>
-      Number.isNaN(decimalNumber(String(f.get(k) ?? ''))),
+      Number.isNaN(decimalNumber(String(f.get(k) ?? ''), activeLocale())),
     );
     if (unreadable) {
       return setError(t('common:field.notANumber', { field: t(`add.addObject.${unreadable}`) }));
     }
+    const purchasePrice = optionalDecimalInput(
+      String(f.get('purchasePrice') ?? ''),
+      activeLocale(),
+    );
+    if (purchasePrice !== undefined && !/^\d+(\.\d{1,2})?$/.test(purchasePrice)) {
+      const field = t('add.addObject.purchasePrice');
+      return setError(t('common:field.notAnAmount', { field }));
+    }
     mut.mutate({
       name: String(f.get('name')),
-      quantity: decimalInput(String(f.get('quantity') ?? '')) ?? '1',
-      unitValue: decimalInput(String(f.get('unitValue') ?? '')) ?? '0',
-      purchasePrice: optionalDecimalInput(String(f.get('purchasePrice') ?? '')),
+      quantity: decimalInput(String(f.get('quantity') ?? ''), activeLocale()) ?? '1',
+      unitValue: decimalInput(String(f.get('unitValue') ?? ''), activeLocale()) ?? '0',
+      purchasePrice,
       note: String(f.get('note') ?? '') || undefined,
     });
   }

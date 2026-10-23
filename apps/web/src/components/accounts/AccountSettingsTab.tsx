@@ -15,6 +15,8 @@ import { ContributionCap } from './ContributionCap';
 import { SavingsProduct } from './SavingsProduct';
 import { LoanTerms } from './LoanTerms';
 import { FiscalRates } from './FiscalRates';
+import { decimalInput } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 
 /**
  * The third question an account answers: what can be *set* on the envelope, as opposed to
@@ -298,7 +300,8 @@ function PlatformFee({
   // for, which is every account of the demonstration: an empty box under a dash.
   const [typed, setTyped] = useState('');
   const mut = useMutation({
-    mutationFn: () => api.patch(`/accounts/${account.id}`, { [field]: typed }),
+    mutationFn: () =>
+      api.patch(`/accounts/${account.id}`, { [field]: decimalInput(typed, activeLocale()) ?? '' }),
     onSuccess: onChanged,
   });
 

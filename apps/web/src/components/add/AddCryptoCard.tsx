@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
 import { parseDateInput } from '../../lib/date';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 import type { AccountRow } from '../../lib/accounts';
 import { Button, Card, DateField, PendingRows, TextField } from '../ui';
 import { NoTargetNotice, TargetAccountField } from './targetAccount';
@@ -65,8 +66,8 @@ export function AddCryptoCard({
     }
     mut.mutate({
       symbol: String(f.get('symbol')).trim(),
-      quantity: decimalInput(String(f.get('quantity') ?? '')),
-      costBasis: optionalDecimalInput(String(f.get('cost') ?? '')),
+      quantity: decimalInput(String(f.get('quantity') ?? ''), activeLocale()),
+      costBasis: optionalDecimalInput(String(f.get('cost') ?? ''), activeLocale()),
       entryDate,
     });
     e.currentTarget.reset();

@@ -23,7 +23,7 @@ import {
 } from '../lib/date';
 import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { decimalNumber } from '../lib/decimal';
-import { formatNumber } from '../lib/format';
+import { activeLocale, formatNumber } from '../lib/format';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { useEscapeLayer } from '../lib/useDialogFocus';
 import {
@@ -570,7 +570,7 @@ export function DecimalInput({
       }}
       onChange={(e) => {
         setTyped(e.target.value);
-        const n = decimalNumber(e.target.value);
+        const n = decimalNumber(e.target.value, activeLocale());
         if (n === undefined) onValue(null);
         else if (!Number.isNaN(n)) onValue(n);
       }}

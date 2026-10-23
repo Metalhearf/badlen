@@ -5,7 +5,7 @@ import { clsx } from 'clsx';
 import { cushionBand, multiplyToCents } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
-import { formatEur } from '../../lib/format';
+import { activeLocale, formatEur } from '../../lib/format';
 import type { AccountRow } from '../../lib/accounts';
 import { deriveProfile, targetWhy, type ProfileData } from '../../lib/profile';
 import { BAND_COLOR, CUSHION_MAX_MONTHS, CUSHION_MIN_MONTHS, type Goal } from '../../lib/goals';
@@ -63,7 +63,7 @@ export function CushionDialog({
   const [accountIds, setAccountIds] = useState<string[]>((cushion?.accountIds ?? []).slice(0, 1));
   const [error, setError] = useState<string | null>(null);
 
-  const amount = decimalInput(expenses);
+  const amount = decimalInput(expenses, activeLocale());
   const target = amount === undefined ? null : multiplyToCents(amount, String(months));
   const band = cushionBand(months);
 

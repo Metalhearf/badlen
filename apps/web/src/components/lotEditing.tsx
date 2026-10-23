@@ -2,12 +2,13 @@ import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
-import { formatEur } from '../lib/format';
+import { activeLocale, formatEur } from '../lib/format';
 import { formatDate } from '../lib/preferences';
 import { invalidateLots } from '../lib/invalidate';
 import { Button, DateField, DialogShell, Select, TextField } from './ui';
 import { InfoDot } from './HoverCard';
 import { useDialogFocus } from '../lib/useDialogFocus';
+import { decimalInput } from '../lib/decimal';
 
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
@@ -58,8 +59,7 @@ type LotProblem = 'badDate' | 'badQuantity' | 'badUnitPrice' | 'badFee';
 /** The body the two lot routes take, once the draft has been found acceptable. */
 type LotBody = Record<string, string | null>;
 
-// A comma is what a French keyboard produces, and the API only speaks dots.
-const norm = (s: string) => s.trim().replace(',', '.');
+const norm = (s: string) => decimalInput(s, activeLocale()) ?? '';
 // The shapes the API accepts, checked here so a typo answers next to the field rather than
 // as a 400 whose wording is about a schema. Eight decimals, not eighteen: that is what the
 // lot columns keep, and the API refuses the rest.

@@ -1,6 +1,7 @@
 import { toDecimalString } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { countInput, decimalInput } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 import {
   type PropertyRow,
   type RealEstateDetails,
@@ -42,11 +43,11 @@ export async function saveProperty(
   // A property is the largest amount this application ever stores, and the loan
   // beside it the longest lived: both travel as the digits typed. The surface, the
   // year and the term are counts, not money, and stay numbers.
-  const value = decimalInput(d.value);
-  const principal = decimalInput(d.loan.principal);
+  const value = decimalInput(d.value, activeLocale());
+  const principal = decimalInput(d.loan.principal, activeLocale());
   const terms = {
     loanOriginalPrincipal: principal,
-    loanRatePct: decimalInput(d.loan.rate),
+    loanRatePct: decimalInput(d.loan.rate, activeLocale()),
     loanTermMonths: countInput(d.loan.term),
   };
 

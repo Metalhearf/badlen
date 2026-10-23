@@ -11,6 +11,7 @@ import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
 import { countInput, decimalNumber } from '../../lib/decimal';
+import { activeLocale } from '../../lib/format';
 
 // The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
 interface Form {
@@ -29,12 +30,13 @@ const EMPTY_FORM: Form = {
   fixedExpenses: '',
   taxRate: '',
 };
-// In the order they sit on the card, so a refusal names the first one the reader meets.
+// In the order they sit on the card, so a refusal names the first one the reader meets;
+// `true` marks a whole count.
 const NUMBER_FIELDS = [
-  ['salary', decimalNumber],
-  ['fixedExpenses', decimalNumber],
-  ['taxRate', decimalNumber],
-  ['dependents', countInput],
+  ['salary', false],
+  ['fixedExpenses', false],
+  ['taxRate', false],
+  ['dependents', true],
 ] as const;
 function toForm(s: Situation | null): Form {
   if (!s) return EMPTY_FORM;
@@ -53,9 +55,9 @@ function toSituation(f: Form): Situation {
     birthDate: f.birthDate || undefined,
     pro: f.pro || undefined,
     dependents: countInput(f.dependents),
-    salary: decimalNumber(f.salary),
-    fixedExpenses: decimalNumber(f.fixedExpenses),
-    taxRate: decimalNumber(f.taxRate),
+    salary: decimalNumber(f.salary, activeLocale()),
+    fixedExpenses: decimalNumber(f.fixedExpenses, activeLocale()),
+    taxRate: decimalNumber(f.taxRate, activeLocale()),
   };
 }
 const sameForm = (a: Form, b: Form) =>
@@ -218,12 +220,14 @@ export function ProfileTab() {
     },
   });
   const submit = () => {
-    const unreadable = NUMBER_FIELDS.find(([key, read]) => Number.isNaN(read(form[key])));
+    const unreadable = NUMBER_FIELDS.find(([key, count]) =>
+      Number.isNaN(count ? countInput(form[key]) : decimalNumber(form[key], activeLocale())),
+    );
     if (!unreadable) return save.mutate();
-    const [key, read] = unreadable;
+    const [key, count] = unreadable;
     setSavedMsg(false);
     setSaveError(
-      t(read === countInput ? 'common:field.notACount' : 'common:field.notANumber', {
+      t(count ? 'common:field.notACount' : 'common:field.notANumber', {
         field: t(`situation.${key}`),
       }),
     );

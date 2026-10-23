@@ -11,11 +11,12 @@ import { Button, Card, EmptyState, SectionTitle, StatTile, Loading } from '../co
 import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
-import { formatEur, formatNumber } from '../lib/format';
+import { activeLocale, formatEur, formatNumber } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
+import { decimalInput } from '../lib/decimal';
 
 interface FeesData {
   totalPaid: number;
@@ -560,7 +561,7 @@ function PlatformField({
   });
 
   const commit = () => {
-    const raw = typed.trim().replace(',', '.');
+    const raw = decimalInput(typed, activeLocale()) ?? '';
     if (raw !== '' && !PLATFORM_AMOUNT.test(raw)) return setRejected(true);
     setRejected(false);
     if (raw === (value !== null ? String(value) : '')) return;
@@ -682,7 +683,7 @@ function FundRow({ fund, narrow }: { fund: FeesData['funds'][number]; narrow: bo
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.fees() }),
   });
   const commit = () => {
-    const raw = ter.trim().replace(',', '.');
+    const raw = decimalInput(ter, activeLocale()) ?? '';
     // The shape the API accepts: a percentage from 0 to 100, four decimals. Sent as the
     // string that was typed, so the value that lands in the column is the one read here.
     if (raw !== '' && !/^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/.test(raw)) return;
