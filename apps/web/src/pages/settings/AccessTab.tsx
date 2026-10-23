@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -11,6 +12,7 @@ import { copyText } from '../../lib/clipboard';
 import { Button, Card, DateField, Refusal, TextField } from '../../components/ui';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { LoadError } from '../../components/LoadError';
+import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { DemoLock } from '../../components/DemoLock';
 import { IconEdit, IconEye } from '../../components/icons';
 
@@ -158,6 +160,8 @@ function ApiKeysCard() {
   // The freshly minted raw key, shown once until dismissed.
   const [fresh, setFresh] = useState<CreatedApiKey | null>(null);
   const [copied, setCopied] = useState(false);
+  const [toRevoke, setToRevoke] = useState<ApiKeyInfo | null>(null);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.apiKeys() });
 
@@ -186,7 +190,11 @@ function ApiKeysCard() {
 
   const revoke = useMutation({
     mutationFn: (id: string) => api.del(`/api-keys/${id}`),
-    onSuccess: () => void invalidate(),
+    onSuccess: () => {
+      setToRevoke(null);
+      void invalidate();
+    },
+    onError: (e) => setRevokeError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   function toggleScope(s: ApiKeyScope) {
@@ -418,8 +426,10 @@ function ApiKeysCard() {
                     </p>
                   </div>
                   <button
-                    onClick={() => revoke.mutate(k.id)}
-                    disabled={revoke.isPending}
+                    onClick={() => {
+                      setRevokeError(null);
+                      setToRevoke(k);
+                    }}
                     aria-label={t('apiKeys.revokeNamed', { name: k.name })}
                     className="shrink-0 text-xs text-ink-faint hover:text-negative"
                   >
@@ -437,6 +447,28 @@ function ApiKeysCard() {
           )}
         </div>
       </DemoLock>
+      {/* On the body: the card's entrance transform would otherwise contain the fixed
+          backdrop and clip the dialog to the card. */}
+      {toRevoke &&
+        createPortal(
+          <ConfirmDeleteDialog
+            title={t('apiKeys.revokeTitle')}
+            name={toRevoke.name}
+            facts={`${toRevoke.prefix}… · ${
+              toRevoke.lastUsedAt
+                ? t('apiKeys.lastUsed', { date: formatDate(toRevoke.lastUsedAt) })
+                : t('apiKeys.neverUsed')
+            }`}
+            bodySuffix={t('apiKeys.revokeBody')}
+            confirmLabel={t('apiKeys.revoke')}
+            pendingLabel={t('apiKeys.revoking')}
+            error={revokeError}
+            pending={revoke.isPending}
+            onCancel={() => setToRevoke(null)}
+            onConfirm={() => revoke.mutate(toRevoke.id)}
+          />,
+          document.body,
+        )}
     </Card>
   );
 }
@@ -454,6 +486,8 @@ function CredentialCard({
   const qc = useQueryClient();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [form, refused] = useRefusalFocus();
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.credentials() });
 
@@ -471,14 +505,20 @@ function CredentialCard({
   });
   const remove = useMutation({
     mutationFn: () => api.del(`/credentials/${providerKey}`),
-    onSuccess: () => void invalidate(),
+    onSuccess: () => {
+      setRemoving(false);
+      void invalidate();
+    },
+    onError: (e) => setRemoveError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   /** Written once, drawn at the right of the heading or inside the veil below it. */
   const removeButton = current ? (
     <button
-      onClick={() => remove.mutate()}
-      disabled={remove.isPending}
+      onClick={() => {
+        setRemoveError(null);
+        setRemoving(true);
+      }}
       className="ml-auto text-xs text-ink-faint hover:text-negative"
     >
       {t('credential.remove')}
@@ -559,6 +599,23 @@ function CredentialCard({
           {error && <Refusal className="basis-full">{error}</Refusal>}
         </form>
       </DemoLock>
+      {/* On the body, for the reason given on the API key's. */}
+      {removing &&
+        createPortal(
+          <ConfirmDeleteDialog
+            title={t('credential.removeTitle')}
+            name={t(`providers.${providerKey}.name`)}
+            facts={badge.text}
+            bodySuffix={t('credential.removeBody')}
+            confirmLabel={t('credential.remove')}
+            pendingLabel={t('credential.removing')}
+            error={removeError}
+            pending={remove.isPending}
+            onCancel={() => setRemoving(false)}
+            onConfirm={() => remove.mutate()}
+          />,
+          document.body,
+        )}
     </Card>
   );
 }

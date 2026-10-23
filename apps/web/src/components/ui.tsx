@@ -64,7 +64,10 @@ export function DialogShell({
   overADialog = false,
   children,
 }: {
-  /** What a click on the backdrop does. The panel stops its own clicks from reaching it. */
+  /**
+   * What a click on the backdrop does while no field has been changed. The panel stops its
+   * own clicks from reaching it.
+   */
   onClose: () => void;
   /** For the confirmation a dialog opens on top of itself, which has to paint over it. */
   overADialog?: boolean;
@@ -72,11 +75,17 @@ export function DialogShell({
 }) {
   return (
     <div
+      data-dialog-shell
       className={clsx(
         'fixed inset-0 overflow-y-auto overscroll-contain bg-ink/40',
         overADialog ? 'z-[60]' : 'z-50',
       )}
-      onClick={onClose}
+      // Once a field has been changed, only the dialog's own buttons may throw it away:
+      // this click and `Escape` in `useDialogFocus` both read the mark.
+      onChange={(e) => e.currentTarget.setAttribute('data-typed', '')}
+      onClick={(e) => {
+        if (!e.currentTarget.hasAttribute('data-typed')) onClose();
+      }}
     >
       <div className="flex min-h-full items-center justify-center p-4">{children}</div>
     </div>

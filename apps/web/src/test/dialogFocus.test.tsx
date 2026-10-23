@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useDialogFocus } from '../lib/useDialogFocus';
-import { Select } from '../components/ui';
+import { DialogShell, Select } from '../components/ui';
 
 /**
  * What a modal dialog owes a visitor with no mouse, held here so it stays owed.
@@ -54,6 +54,28 @@ function WithAList() {
         ]}
       />
     </div>
+  );
+}
+
+/** A form dialog on the shell every dialog of the app stands on. */
+function OnTheShell() {
+  const [open, setOpen] = useState(true);
+  const close = () => setOpen(false);
+  const panel = useDialogFocus<HTMLDivElement>(close);
+  if (!open) return <p>Fermée</p>;
+  return (
+    <DialogShell onClose={close}>
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="La fenêtre"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <input aria-label="Un champ" />
+        <button onClick={close}>Annuler</button>
+      </div>
+    </DialogShell>
   );
 }
 
@@ -189,6 +211,45 @@ describe('a modal dialog and the keyboard', () => {
       document.body.focus();
       fireEvent.keyDown(document.body, { key: 'Tab' });
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    });
+  });
+
+  describe('what was typed, when the dialog is dismissed', () => {
+    const fill = () =>
+      fireEvent.change(screen.getByLabelText('Un champ'), { target: { value: 'Loyer' } });
+    const backdrop = () => screen.getByRole('dialog').closest('[data-dialog-shell]')!;
+
+    it('closes on Escape while nothing has been typed', () => {
+      render(<OnTheShell />);
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('closes on a click beside it while nothing has been typed', () => {
+      render(<OnTheShell />);
+      fireEvent.click(backdrop());
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('stays open on Escape once something has been typed, with the text kept', () => {
+      render(<OnTheShell />);
+      fill();
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(screen.getByLabelText('Un champ')).toHaveProperty('value', 'Loyer');
+    });
+
+    it('stays open on a click beside it once something has been typed', () => {
+      render(<OnTheShell />);
+      fill();
+      fireEvent.click(backdrop());
+      expect(screen.getByLabelText('Un champ')).toHaveProperty('value', 'Loyer');
+    });
+
+    it('still discards on its own Cancel', () => {
+      render(<OnTheShell />);
+      fill();
+      fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
   });
 });

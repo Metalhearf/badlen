@@ -53,7 +53,9 @@ export function useEscapeLayer(open: boolean, onEscape: () => void) {
  *  - **Focus stays in.** `Tab` and `Shift+Tab` cycle inside the panel, which is what
  *    `aria-modal="true"` already promises a screen reader.
  *  - **`Escape` closes it**, because a dialog whose only way out is a mouse click on the
- *    backdrop is a keyboard trap (WCAG 2.1.2).
+ *    backdrop is a keyboard trap (WCAG 2.1.2). Once a field has been changed it keeps it
+ *    open instead, like the backdrop of `DialogShell`: a key pressed by reflex must not
+ *    throw away a form, and the dialog's own Cancel still does that in one press.
  *  - **Focus comes back**, or it falls to `<body>` and the next `Tab` restarts at the top
  *    of the document, hundreds of stops from the row the dialog was opened from.
  *
@@ -114,7 +116,7 @@ export function useDialogFocus<T extends HTMLElement = HTMLDivElement>(onClose?:
         if (stack[stack.length - 1] !== mine || !close.current) return;
         event.preventDefault();
         event.stopPropagation();
-        close.current();
+        if (!panel.closest('[data-dialog-shell]')?.hasAttribute('data-typed')) close.current();
         return;
       }
       if (event.key !== 'Tab') return;

@@ -479,6 +479,8 @@ function RulesCard({
   // The deleted row takes its button and the focus with it: hand the focus to the next
   // row's button, or to the new rule's box once none is left.
   const deleted = useRef<{ id: string; at: number } | null>(null);
+  /** The rule whose deletion is waiting for a second click. */
+  const [confirming, setConfirming] = useState<string | null>(null);
   const table = useRef<HTMLTableSectionElement>(null);
   const deleteRule = useMutation({
     mutationFn: (id: string) => api.del(`/categories/rules/${id}`),
@@ -582,21 +584,45 @@ function RulesCard({
                       {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
                     </td>
                     <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
-                    <td className="py-3 pl-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (deleteRule.isPending) return;
-                          deleted.current = { id: r.id, at: i };
-                          deleteRule.mutate(r.id);
-                        }}
-                        aria-disabled={deleteRule.isPending || undefined}
-                        aria-label={t('categories.deleteRule')}
-                        title={t('categories.deleteRule')}
-                        className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
-                      >
-                        <IconTrash width={16} height={16} />
-                      </button>
+                    <td className="whitespace-nowrap py-3 pl-4 text-right">
+                      {confirming === r.id ? (
+                        <span className="-my-1 inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (deleteRule.isPending) return;
+                              setConfirming(null);
+                              deleted.current = { id: r.id, at: i };
+                              deleteRule.mutate(r.id);
+                            }}
+                            aria-label={t('categories.deleteRuleNamed', { pattern: r.pattern })}
+                            className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
+                          >
+                            {t('categories.deleteRuleYes')}
+                          </button>
+                          <button
+                            type="button"
+                            // Focus on the way back rather than on the deletion, so a
+                            // second Enter by reflex does not confirm it.
+                            autoFocus
+                            onClick={() => setConfirming(null)}
+                            className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
+                          >
+                            {t('categories.cancel')}
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirming(r.id)}
+                          aria-disabled={deleteRule.isPending || undefined}
+                          aria-label={t('categories.deleteRule')}
+                          title={t('categories.deleteRule')}
+                          className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+                        >
+                          <IconTrash width={16} height={16} />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

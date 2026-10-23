@@ -301,9 +301,31 @@ describe('the rules card, by keyboard', () => {
     const bins = () => screen.getAllByRole('button', { name: 'Supprimer la règle' });
     bins()[0]!.focus();
     await act(async () => bins()[0]!.click());
+    await act(async () => screen.getByRole('button', { name: 'Supprimer la règle EDF' }).click());
     await settle();
 
     expect(bins()).toHaveLength(1);
     expect(document.activeElement).toBe(bins()[0]);
+  });
+
+  it('asks on the row before deleting a rule, and a cancel keeps it', async () => {
+    const { del } = await import('../../test/doubles/api');
+    del.mockClear();
+    get.mockImplementation((path: string) => {
+      if (path === '/categories/rules')
+        return Promise.resolve([{ ...RULE, id: 'r1', pattern: 'EDF' }]);
+      if (path === '/categories') return Promise.resolve(CATEGORIES);
+      return Promise.resolve([]);
+    });
+    await renderTab();
+
+    await act(async () => screen.getByRole('button', { name: 'Supprimer la règle' }).click());
+    expect(del).not.toHaveBeenCalled();
+    // The focus waits on the way back, so a second Enter does not delete.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Annuler' }));
+
+    await act(async () => screen.getByRole('button', { name: 'Annuler' }).click());
+    expect(del).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Supprimer la règle' })).toBeTruthy();
   });
 });

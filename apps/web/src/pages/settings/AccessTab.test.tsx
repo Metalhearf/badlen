@@ -193,9 +193,62 @@ describe('the access tab', () => {
     await click(revokes[1]!);
     await settle();
 
+    // It asks first, naming the key and what revoking it breaks.
+    expect(del).not.toHaveBeenCalled();
+    const dialog = document.querySelector<HTMLElement>('[role=dialog]')!;
+    expect(dialog.textContent).toContain(WRITER.name);
+    expect(dialog.textContent).toContain(WRITER.prefix);
+    expect(dialog.textContent).toContain(label('apiKeys.revokeBody'));
+    await click(
+      [...dialog.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === label('apiKeys.revoke'),
+      )!,
+    );
+    await settle();
+
     expect(del).toHaveBeenCalledWith(`/api-keys/${WRITER.id}`);
+    expect(document.querySelector('[role=dialog]')).toBeNull();
     expect(says(label('apiKeys.reachWrite'))).toBe(false);
     expect(says(label('apiKeys.reachRead'))).toBe(true);
+  });
+
+  it('asks before deleting a provider key, and deletes it once confirmed', async () => {
+    let stored = [
+      {
+        provider: 'moralis',
+        label: null,
+        hint: '3456',
+        configured: true,
+        readable: true,
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path === '/credentials' ? stored : []),
+    );
+    del.mockImplementation(() => {
+      stored = [];
+      return Promise.resolve({});
+    });
+    mount();
+    await settle();
+
+    await click(buttonSaying(label('credential.remove')));
+    expect(del).not.toHaveBeenCalled();
+    const dialog = document.querySelector<HTMLElement>('[role=dialog]')!;
+    expect(dialog.textContent).toContain(label('providers.moralis.name'));
+    expect(dialog.textContent).toContain('3456');
+
+    await click(
+      [...dialog.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === label('credential.remove'),
+      )!,
+    );
+    await settle();
+
+    expect(del).toHaveBeenCalledWith('/credentials/moralis');
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(says(label('credential.notConfigured'))).toBe(true);
   });
 });
 
