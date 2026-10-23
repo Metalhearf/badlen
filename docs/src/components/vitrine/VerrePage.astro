@@ -182,9 +182,10 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
       276 pixels under it. Above the phone only -- stacked, the first screen is taller than
       any window and there is nothing for a heading to rise into.
     */}
+    {/* Full width and clipped so the panes' glow stops at the window, not 24px past it; the padding keeps the 82rem column. */}
     <section
       id="tour"
-      class="mx-auto max-w-[82rem] px-6 py-24 sm:pt-14 sm:pb-32"
+      class="overflow-x-clip px-[max(1.5rem,calc((100%-79rem)/2))] py-24 sm:pt-14 sm:pb-32"
       aria-labelledby="tour-title"
     >
       <h2 id="tour-title" class="text-h2 font-semibold text-balance" data-reveal>
