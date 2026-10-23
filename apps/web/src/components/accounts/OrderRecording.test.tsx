@@ -282,9 +282,30 @@ describe('recording an order from that tab', () => {
       account({ id: 'acc-2', name: 'CTO Parquet Direct', type: 'cto' }),
     ]);
 
-    expect(within(dialog).getByRole('button', { name: 'Ligne' }).textContent).toContain(
-      'PEA Parquet Direct',
+    await act(async () => {
+      within(dialog).getByRole('button', { name: 'Ligne' }).click();
+    });
+    expect(within(dialog).getAllByRole('option')[0]!.textContent).toContain('PEA Parquet Direct');
+  });
+
+  // It used to land on the first line of the list, which nobody had picked.
+  it('refuses an order whose line was never picked among several, under the picker', async () => {
+    serve({
+      lines: () => [line(), line({ id: 'h2', name: 'Mappemonde Tech', ticker: 'MPTQ' })],
+    });
+    const dialog = await openDialog();
+
+    fillOrder();
+    await click("Enregistrer l'ordre");
+
+    expect(post).not.toHaveBeenCalled();
+    const picker = within(dialog).getByRole('button', { name: 'Ligne' });
+    expect(picker.textContent).toContain('Choisir');
+    expect(picker.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(picker.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Ligne : faites un choix dans la liste.',
     );
+    expect(document.activeElement).toBe(picker);
   });
 
   it('refuses an incomplete date without sending anything, where the reader is looking', async () => {

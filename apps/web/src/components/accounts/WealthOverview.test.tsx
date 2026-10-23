@@ -55,3 +55,13 @@ describe('the way in to adding something', () => {
     expect(className).toContain('border');
   });
 });
+
+// It said "0,0 %" in the legend and the running share, and "100 %" on the total, of 0 €.
+describe('a wealth of 0 €', () => {
+  it('writes no share, since there is nothing to share out', async () => {
+    await renderWith([{ ...ACCOUNT, type: 'checking', valueEur: '0.00' } as AccountRow]);
+
+    expect(document.body.textContent).toContain('0,00');
+    expect(document.body.textContent).not.toMatch(/%/);
+  });
+});

@@ -114,16 +114,16 @@ Body (`CreateAccountDto`):
 }
 ```
 
-| Field            | Checked with                          |
-| ---------------- | ------------------------------------- |
-| `name`           | IsString, MinLength(1), MaxLength(80) |
-| `type`           | IsIn(ACCOUNT_TYPES)                   |
-| `institution`    | IsOptional, IsString, MaxLength(80)   |
-| `currency`       | IsOptional, IsString, MaxLength(3)    |
-| `chain`          | IsOptional, IsIn(['BTC', 'ETH'])      |
-| `address`        | IsOptional, IsString, MaxLength(120)  |
-| `openedAt`       | IsOptional, IsString                  |
-| `savingsProduct` | IsOptional, IsIn(SAVINGS_PRODUCTS)    |
+| Field            | Checked with                                   |
+| ---------------- | ---------------------------------------------- |
+| `name`           | Trimmed, IsString, MinLength(1), MaxLength(80) |
+| `type`           | IsIn(ACCOUNT_TYPES)                            |
+| `institution`    | IsOptional, Trimmed, IsString, MaxLength(80)   |
+| `currency`       | IsOptional, IsString, MaxLength(3)             |
+| `chain`          | IsOptional, IsIn(['BTC', 'ETH'])               |
+| `address`        | IsOptional, IsString, MaxLength(120)           |
+| `openedAt`       | IsOptional, IsString                           |
+| `savingsProduct` | IsOptional, IsIn(SAVINGS_PRODUCTS)             |
 
 Response:
 

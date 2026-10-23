@@ -4,6 +4,7 @@ import { Button, Card } from '../../ui';
 import { RecordList } from '../../recordList';
 import { useNarrowerThan } from '../../../lib/useNarrowerThan';
 import type { TxRow } from '../../../lib/movements';
+import { useRestoredScroll } from '../../../lib/useRestoredScroll';
 import { AutoCategorizeButton } from './AutoCategorizeButton';
 import { OperationsTable, TABLE_MIN_WIDTH } from './OperationsTable';
 import { TransactionCard } from './TransactionCard';
@@ -65,6 +66,7 @@ export function OperationsListCard({
   // on the window: from `md` up the sidebar takes 248px of the window, so a 768px one
   // leaves this box narrower than a 700px one does.
   const { ref: listCardRef, narrow } = useNarrowerThan(TABLE_MIN_WIDTH);
+  const scroll = useRestoredScroll();
 
   return (
     <Card className="animate-rise overflow-hidden !p-0" ref={listCardRef}>
@@ -92,7 +94,7 @@ export function OperationsListCard({
           window at all is wrong on a phone: 200 records is 30 000px of page, and it
           puts "load more", the one control that answers the count in the header,
           three quarters of an hour of thumb away. */
-        <div className="max-h-[32rem] overflow-y-auto">
+        <div className="max-h-[32rem] overflow-y-auto" {...scroll}>
           <RecordList label={t('transactions.operations')}>
             {rows.map((tx) => (
               <TransactionCard key={tx.id} tx={tx} categories={categories} actions={actions} />

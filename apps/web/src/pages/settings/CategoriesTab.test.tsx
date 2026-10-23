@@ -116,10 +116,18 @@ describe('the banner of the Categories tab', () => {
   });
 });
 
+async function pickCategory(label: string) {
+  await click(/^catégorie de la règle$/i);
+  await act(async () => {
+    screen.getByRole('option', { name: label }).click();
+  });
+}
+
 describe('adding a rule', () => {
   async function addRule() {
     await renderTab();
     const form = document.querySelector('[name="pattern"]')!.closest('form')!;
+    await pickCategory('Logement > Eau');
     fireEvent.change(form.querySelector('[name="pattern"]')!, { target: { value: 'EDF' } });
     fireEvent.change(form.querySelector('[name="priority"]')!, { target: { value: '3' } });
     await act(async () => {
@@ -141,11 +149,33 @@ describe('adding a rule', () => {
   });
 
   it('empties the form once the rule is accepted', async () => {
-    post.mockResolvedValue({ id: 'r1', pattern: 'EDF', categoryId: 'home', priority: 3 });
+    post.mockResolvedValue({ id: 'r1', pattern: 'EDF', categoryId: 'water', priority: 3 });
     const form = await addRule();
 
+    expect(post).toHaveBeenCalledWith('/categories/rules', {
+      pattern: 'EDF',
+      categoryId: 'water',
+      priority: 3,
+    });
     expect(value(form, 'pattern')).toBe('');
     expect(value(form, 'priority')).toBe('');
+  });
+
+  // It used to be filed under the first category of the list, which nobody had picked.
+  it('refuses a rule whose category was never picked, under the picker', async () => {
+    await renderTab();
+    fireEvent.change(screen.getByLabelText('Mot-clé'), { target: { value: 'CARREFOUR' } });
+    const form = document.querySelector('[name="pattern"]')!.closest('form')!;
+    await act(async () => form.requestSubmit());
+
+    expect(post).not.toHaveBeenCalledWith('/categories/rules', expect.anything());
+    const picker = screen.getByRole('button', { name: /^catégorie de la règle$/i });
+    expect(picker.textContent).toContain('Choisir');
+    expect(picker.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(picker.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Catégorie : faites un choix dans la liste.',
+    );
+    expect(document.activeElement).toBe(picker);
   });
 });
 
@@ -271,6 +301,7 @@ describe('the rules card, by keyboard', () => {
   it('says an unreadable priority under its box and puts the focus there', async () => {
     const { post } = await import('../../test/doubles/api');
     await renderTab();
+    await pickCategory('Logement');
     fireEvent.change(screen.getByLabelText('Mot-clé'), { target: { value: 'EDF' } });
     const priority = screen.getByLabelText('Priorité') as HTMLInputElement;
     fireEvent.change(priority, { target: { value: '1,5' } });

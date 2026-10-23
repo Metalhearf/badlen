@@ -94,7 +94,8 @@ export function TransactionDialog({
    */
   const rememberedAccount = openAccounts.find((a) => a.id === recent?.accountId)?.id;
   const [accountId, setAccountId] = useState(
-    tx?.accountId ?? rememberedAccount ?? openAccounts[0]?.id ?? '',
+    // Only a lone account goes without saying: the first of several is a guess.
+    tx?.accountId ?? rememberedAccount ?? (openAccounts.length === 1 ? openAccounts[0]!.id : ''),
   );
   const [date, setDate] = useState(
     tx?.date ?? recent?.date ?? new Date().toISOString().slice(0, 10),
@@ -107,9 +108,12 @@ export function TransactionDialog({
   const [categoryId, setCategoryId] = useState(tx?.categoryId ?? '');
   const [note, setNote] = useState(tx?.note ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; fee?: string; tax?: string }>(
-    {},
-  );
+  const [fieldErrors, setFieldErrors] = useState<{
+    account?: string;
+    amount?: string;
+    fee?: string;
+    tax?: string;
+  }>({});
 
   /* ---- Remembering the merchant --------------------------------------------
    *
@@ -258,12 +262,16 @@ export function TransactionDialog({
   function submit() {
     setError(null);
     const fields = {
+      account:
+        editing || accountId
+          ? undefined
+          : t('common:field.notChosen', { field: t('transactions.form.account') }),
       amount: signedAmount ? undefined : t('transactions.form.amountInvalid'),
       fee: feeValue === null && fee.trim() !== '' ? t('transactions.form.feeInvalid') : undefined,
       tax: taxValue === null && tax.trim() !== '' ? t('transactions.form.taxInvalid') : undefined,
     };
     setFieldErrors(fields);
-    if (fields.amount || fields.fee || fields.tax) refused();
+    if (fields.account || fields.amount || fields.fee || fields.tax) refused();
     else save.mutate();
   }
 
@@ -305,6 +313,8 @@ export function TransactionDialog({
                   value={accountId}
                   onChange={setAccountId}
                   ariaLabel={t('transactions.form.account')}
+                  placeholder={t('common:field.choose')}
+                  error={fieldErrors.account}
                   options={openAccounts.map((a) => ({ value: a.id, label: a.name }))}
                 />
               </label>

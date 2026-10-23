@@ -68,6 +68,8 @@
   "field.notANumber": "{{field}} : saisissez un nombre, comme 1 234,56.",
   "field.notACount": "{{field}} : saisissez un nombre entier, comme 3.",
   "field.notAnAmount": "{{field}} : saisissez un montant, deux décimales au plus, comme 1 234,56.",
+  "field.notChosen": "{{field}} : faites un choix dans la liste.",
+  "field.choose": "Choisir…",
   "outage.title": "Le serveur ne répond plus.",
   "outage.since": "Les chiffres affichés sont ceux de {{at}}.",
   "outage.retry": "Réessayer",

@@ -840,6 +840,16 @@ describe('the wealth screen on a brand-new account', () => {
     // The one control on the page, so there is nothing to look past.
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
+  // It used to be the one screen of the app with no title, a card's h2 alone.
+  it.each(['/patrimoine', '/operations', '/lignes', '/livret'])(
+    'keeps the title of the page at %s',
+    async (path) => {
+      renderAt(path);
+      await settle();
+
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Patrimoine');
+    },
+  );
 });
 
 /** The two accounts the last two blocks of this file open, as addresses. */

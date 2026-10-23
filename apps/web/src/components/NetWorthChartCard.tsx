@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, Chip, Select, type SelectOption } from './ui';
+import { Card, Chip, fitFigure, Select, type SelectOption } from './ui';
 import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
 import { IconChartArea, IconLineChart, type AppIcon } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
@@ -347,14 +347,17 @@ export function NetWorthChartCard({
       {/* One step down below `sm`. A six-figure amount already measured 330px against
           the 316px a 390px-wide phone leaves inside this card, so it spilled past the
           card's edge before anything was put beside it; at 2.25rem it fits with the
-          button and room to spare. `truncate` is the backstop for the amount that
-          outgrows even that, so a very large number clips instead of escaping. */}
-      <p className="flex items-center gap-2 tnum font-display text-4xl tracking-tight sm:text-5xl">
-        <span className="grid min-w-0">
-          <span aria-hidden className="invisible col-start-1 row-start-1 truncate">
+          button and room to spare. A larger amount steps down further (`fitFigure`), since
+          an amount cut by an ellipsis is a wrong amount. */}
+      <p className="@container flex items-center gap-2 tnum font-display text-4xl tracking-tight sm:text-5xl">
+        <span
+          className="grid whitespace-nowrap"
+          style={fitFigure(formatEur(netWorthValue), '3rem')}
+        >
+          <span aria-hidden className="invisible col-start-1 row-start-1">
             {formatEur(netWorthValue)}
           </span>
-          <span className="col-start-1 row-start-1 truncate">
+          <span className="col-start-1 row-start-1">
             <Money>{formatEur(netWorthValue)}</Money>
           </span>
         </span>

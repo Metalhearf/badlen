@@ -68,6 +68,8 @@
   "field.notANumber": "{{field}}: enter a number, like 1234.56.",
   "field.notACount": "{{field}}: enter a whole number, like 3.",
   "field.notAnAmount": "{{field}}: enter an amount, two decimals at most, like 1234.56.",
+  "field.notChosen": "{{field}}: pick one from the list.",
+  "field.choose": "Choose…",
   "outage.title": "The server has stopped answering.",
   "outage.since": "The figures shown are those of {{at}}.",
   "outage.retry": "Try again",

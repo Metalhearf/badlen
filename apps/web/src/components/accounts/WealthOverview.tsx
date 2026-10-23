@@ -5,7 +5,7 @@ import { compareAmounts, progressRatio } from '@badlen/shared';
 import { formatEur, formatPercent } from '../../lib/format';
 import { Money, MoneyText } from '../../lib/privacy';
 import { CATEGORY_ICON, IconPlus } from '../icons';
-import { Button, Card } from '../ui';
+import { Button, Card, fitFigure } from '../ui';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { WealthRing } from './WealthRing';
@@ -41,13 +41,16 @@ function NetWorthCard({ split }: { split: CategorySplit }) {
       <p className="text-xs uppercase tracking-wider text-ink-faint">{t('accounts.net.title')}</p>
       <p
         className={clsx(
-          'tnum mt-1 truncate font-display text-4xl tracking-tight',
+          '@container tnum mt-1 whitespace-nowrap font-display text-4xl tracking-tight',
           compareAmounts(worth.net, '0') < 0 && 'text-negative',
         )}
       >
-        <Money>{formatEur(worth.net)}</Money>
+        <span style={fitFigure(formatEur(worth.net))}>
+          <Money>{formatEur(worth.net)}</Money>
+        </span>
       </p>
-      {split.assets.length > 0 && <WealthRing split={split} />}
+      {/* Nothing to share out at 0 €: an empty ring and a legend of 0,0 % say nothing true. */}
+      {compareAmounts(split.assetTotal, '0') > 0 && <WealthRing split={split} />}
       <p className="measure-line mt-3 text-sm text-ink-soft">
         <MoneyText>
           {owes
@@ -273,7 +276,8 @@ function LedgerTable({
                     {ratio !== null && sharePercent(ratio)}
                   </td>
                   <td className="tnum py-2 pr-5 pl-3 text-right text-ink-faint">
-                    {formatPercent((cumulative.get(group.key) ?? 0) * 100, 1)}
+                    {cumulative.has(group.key) &&
+                      formatPercent(cumulative.get(group.key)! * 100, 1)}
                   </td>
                 </tr>
               );
@@ -289,7 +293,9 @@ function LedgerTable({
           <td className="tnum py-3 pl-3 text-right font-medium">
             <Money>{formatEur(split.assetTotal)}</Money>
           </td>
-          <td className="tnum py-3 pl-3 text-right">{formatPercent(100, 0)}</td>
+          <td className="tnum py-3 pl-3 text-right">
+            {cumulative.size > 0 && formatPercent(100, 0)}
+          </td>
           <td className="pr-5" />
         </tr>
       </tfoot>
@@ -372,13 +378,15 @@ function LedgerRecords({
  */
 function Ledger({ split }: { split: CategorySplit }) {
   const pockets = splitIntoPockets(split.assets);
+  // Left empty at 0 € of assets, where no row is a share of anything.
   const cumulative = new Map<string, number>();
   let seen = 0;
-  for (const pocket of pockets)
-    for (const group of pocket.groups) {
-      seen += progressRatio(group.total, split.assetTotal) ?? 0;
-      cumulative.set(group.key, seen);
-    }
+  if (compareAmounts(split.assetTotal, '0') > 0)
+    for (const pocket of pockets)
+      for (const group of pocket.groups) {
+        seen += progressRatio(group.total, split.assetTotal) ?? 0;
+        cumulative.set(group.key, seen);
+      }
   const { ref, narrow } = useNarrowerThan(34 * 16);
   // The heaviest pocket is the full length of every bar in the statement.
   const scale = pockets.reduce(

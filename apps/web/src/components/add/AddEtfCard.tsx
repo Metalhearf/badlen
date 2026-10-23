@@ -57,10 +57,16 @@ export function AddEtfCard({
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
-  const acctId = accountId || targets[0]?.id || '';
+  // Only a lone account goes without saying: the first of several is a guess.
+  const acctId = accountId || (targets.length === 1 ? targets[0]!.id : '');
+  const [accountError, setAccountError] = useState<string | null>(null);
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!acctId) {
+      setAccountError(t('common:field.notChosen', { field: t('addLine.targetAccount') }));
+      return;
+    }
     const form = e.currentTarget;
     const f = new FormData(form);
     // Left blank, the key is simply not sent and the rebuilt history of the line
@@ -117,7 +123,11 @@ export function AddEtfCard({
             id="e-account"
             accounts={targets}
             value={acctId}
-            onChange={setAccountId}
+            onChange={(id) => {
+              setAccountId(id);
+              setAccountError(null);
+            }}
+            error={accountError}
           />
           <TextField id="e-isin" name="isin" label="ISIN" placeholder="ZZ0000123453" required />
           <div className="grid grid-cols-2 gap-3">

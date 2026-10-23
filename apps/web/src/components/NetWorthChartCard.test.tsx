@@ -167,3 +167,23 @@ describe('NetWorthChartCard: which period the figures answer on', () => {
     }
   });
 });
+
+// A net worth of a million read "1 267 352,26…" on a phone: an amount cut short is a wrong amount.
+describe('NetWorthChartCard: the figure', () => {
+  beforeAll(async () => {
+    await speak('fr');
+  });
+  afterEach(cleanup);
+
+  it('steps its size down to its line rather than cutting digits off', () => {
+    render(card(0));
+    for (const figure of screen.getAllByText('90 183,40 €')) {
+      for (let el: Element | null = figure; el; el = el.parentElement)
+        expect(el.className).not.toMatch(/\btruncate\b/);
+      // Eleven glyphs of 0.6em each, beside the 3rem of the masking button.
+      expect(figure.closest<HTMLElement>('[style]')?.style.fontSize).toBe(
+        `min(1em, ${1 / 11 / 0.6} * (100cqi - 3rem))`,
+      );
+    }
+  });
+});

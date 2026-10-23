@@ -455,9 +455,12 @@ function RulesCard({
   const qc = useQueryClient();
   const [categoryId, setCategoryId] = useState('');
   /** A refusal of the new rule, under the box it is about. */
-  const [refusal, setRefusal] = useState<{ on: 'pattern' | 'priority'; text: string } | null>(null);
+  const [refusal, setRefusal] = useState<{
+    on: 'pattern' | 'category' | 'priority';
+    text: string;
+  } | null>(null);
   const [formRef, refused] = useRefusalFocus();
-  const refuse = (on: 'pattern' | 'priority', text: string) => {
+  const refuse = (on: 'pattern' | 'category' | 'priority', text: string) => {
     setRefusal({ on, text });
     refused();
   };
@@ -503,7 +506,6 @@ function RulesCard({
 
   const { user } = useAuth();
   const isDemo = user?.isDemo ?? false;
-  const selectedCat = categoryId || catOptions[0]?.value || '';
 
   /**
    * Written once and placed twice: at the right of the heading for an account that may
@@ -528,8 +530,15 @@ function RulesCard({
     const f = new FormData(form);
     const pattern = String(f.get('pattern')).trim();
     const priority = countInput(String(f.get('priority') ?? ''));
-    if (addRule.isPending || !pattern || !selectedCat) return;
+    if (addRule.isPending || !pattern) return;
     setRefusal(null);
+    // No default: the first category of the list is an answer the reader never gave.
+    if (!categoryId) {
+      return refuse(
+        'category',
+        t('common:field.notChosen', { field: t('categories.table.category') }),
+      );
+    }
     if (Number.isNaN(priority)) {
       return refuse(
         'priority',
@@ -537,9 +546,14 @@ function RulesCard({
       );
     }
     addRule.mutate(
-      { pattern, categoryId: selectedCat, priority: priority || undefined },
+      { pattern, categoryId, priority: priority || undefined },
       // Emptied on success only: a refusal leaves the pattern typed for the reader to correct.
-      { onSuccess: () => form.reset() },
+      {
+        onSuccess: () => {
+          form.reset();
+          setCategoryId('');
+        },
+      },
     );
   }
 
@@ -650,10 +664,12 @@ function RulesCard({
               {t('categories.table.category')}
             </span>
             <Select
-              value={selectedCat}
+              value={categoryId}
               onChange={setCategoryId}
               options={catOptions}
               ariaLabel={t('categories.ruleCategory.aria')}
+              placeholder={t('common:field.choose')}
+              error={refusal?.on === 'category' ? refusal.text : undefined}
             />
           </label>
           <TextField

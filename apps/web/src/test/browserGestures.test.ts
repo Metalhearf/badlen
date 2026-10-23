@@ -28,6 +28,16 @@ describe('a tap under a coarse pointer', () => {
   });
 });
 
+describe('a field focused under a coarse pointer', () => {
+  it('is drawn at 16px, under which Safari zooms the page into it', () => {
+    const css = readSource('index.css');
+    const rule = css.match(/@media \(pointer: coarse\) \{\s*([^{]+)\{\s*font-size: 1rem;/);
+    expect(rule, 'no coarse-pointer font-size rule left in index.css').not.toBeNull();
+    for (const part of ['input', 'select', 'textarea', '.text-xs', '.text-sm'])
+      expect(rule![1]).toContain(part);
+  });
+});
+
 /**
  * A panel the reader scrolled to the end of, and the page under it.
  *

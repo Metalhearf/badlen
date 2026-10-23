@@ -135,18 +135,21 @@ export function Accounts({
      less than one card naming what this screen will hold. */
   if (accounts.length === 0) {
     return (
-      <EmptyState
-        title={t('accounts.blank.title')}
-        help={t('accounts.blank.help')}
-        action={
-          <Link to="/ajouter">
-            <Button>
-              <IconPlus width={16} height={16} />
-              {t('accounts.blank.action')}
-            </Button>
-          </Link>
-        }
-      />
+      <div className="flex flex-col gap-6">
+        <h1 className="font-display text-3xl tracking-tight">{t('accounts.title')}</h1>
+        <EmptyState
+          title={t('accounts.blank.title')}
+          help={t('accounts.blank.help')}
+          action={
+            <Link to="/ajouter">
+              <Button>
+                <IconPlus width={16} height={16} />
+                {t('accounts.blank.action')}
+              </Button>
+            </Link>
+          }
+        />
+      </div>
     );
   }
 

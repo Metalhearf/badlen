@@ -1097,10 +1097,16 @@ export function Select<T extends string>({
   dense = false,
   hintBeside = false,
   more,
+  placeholder,
+  error,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: SelectOption<T>[];
+  /** What the trigger reads while the value is none of the options: a required choice with no default. */
+  placeholder?: string;
+  /** Why the last submit refused this choice, said under it, as `TextField` does. */
+  error?: string | null;
   buttonClassName?: string;
   align?: 'left' | 'right';
   ariaLabel?: string;
@@ -1221,6 +1227,8 @@ export function Select<T extends string>({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${triggerId}-error` : undefined}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
           // The 36px floor rides with the default trigger only. A caller passing
@@ -1257,7 +1265,9 @@ export function Select<T extends string>({
             ),
         )}
       >
-        <span className="min-w-0 truncate">{current?.label ?? value}</span>
+        <span className={clsx('min-w-0 truncate', !current && placeholder && 'text-ink-faint')}>
+          {current?.label ?? (placeholder || value)}
+        </span>
         <IconCaretUp
           width={13}
           height={13}
@@ -1389,6 +1399,12 @@ export function Select<T extends string>({
             )}
           </div>
         </>
+      )}
+      {error && (
+        // A span: this control often sits inside a `<label>`, which cannot hold a `<p>`.
+        <span id={`${triggerId}-error`} role="alert" className="mt-1.5 block text-sm text-negative">
+          {error}
+        </span>
       )}
     </div>
   );
@@ -1880,6 +1896,16 @@ export function StatTile({
  * reader cannot act on from here (an history that only time fills) says so and stops
  * rather than inventing a button that leads nowhere.
  */
+/**
+ * The size at which a figure in the numerals font, every glyph of which is 0.6em wide,
+ * fills the line of its `@container` and no more, capped at the size its parent sets: a
+ * large amount steps down rather than losing digits to an ellipsis. `reserve` is whatever
+ * else shares the line.
+ */
+export const fitFigure = (text: string, reserve = '0px') => ({
+  fontSize: `min(1em, calc((100cqi - ${reserve}) / ${text.length} / 0.6))`,
+});
+
 export function EmptyState({
   title,
   help,

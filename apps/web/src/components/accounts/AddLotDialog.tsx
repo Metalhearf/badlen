@@ -71,7 +71,8 @@ export function AddLotDialog({
   const { t } = useTranslation('wealth');
   const qc = useQueryClient();
   const titleId = useId();
-  const [chosen, setChosen] = useState(lines[0]?.id ?? '');
+  const [chosen, setChosen] = useState('');
+  const [lineError, setLineError] = useState<string | null>(null);
   const [draft, setDraft] = useState<LotDraft>(EMPTY_LOT);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<LotProblem | null>(null);
@@ -79,9 +80,9 @@ export function AddLotDialog({
   const [saved, setSaved] = useState(false);
 
   // Found back in the current answer rather than captured when the reader picked it: every
-  // save expires that answer, and the figures below are the ones the save just moved. A
-  // line deleted elsewhere falls back to the first, so this never points at a gone row.
-  const line = lines.find((it) => it.id === chosen) ?? lines[0] ?? null;
+  // save expires that answer, and the figures below are the ones the save just moved. Only
+  // a lone line goes without saying: the first of several is a guess.
+  const line = lines.find((it) => it.id === chosen) ?? (lines.length === 1 ? lines[0]! : null);
 
   const write = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Record<string, string | null> }) =>
@@ -103,7 +104,10 @@ export function AddLotDialog({
   const submit = () => {
     setError(null);
     setSaved(false);
-    if (!line) return;
+    if (!line) {
+      setLineError(t('common:field.notChosen', { field: t('accounts.movements.order.line') }));
+      return refused();
+    }
     const checked = lotBody(draft);
     if ('problem' in checked) {
       setProblem(checked.problem);
@@ -141,9 +145,9 @@ export function AddLotDialog({
           </button>
         </div>
 
-        {line === null && loading ? (
+        {lines.length === 0 && loading ? (
           <p className="mt-4 text-sm text-ink-faint">{t('loading')}</p>
-        ) : line === null ? (
+        ) : lines.length === 0 ? (
           /* Nothing to date an order onto. The sentence says why, and the links are the
              way out of it: the form each of them opens is the one the Lignes tab of that
              account already ends on, so there is one place lines are created. */
@@ -177,9 +181,12 @@ export function AddLotDialog({
               <Select
                 fullWidth
                 ariaLabel={t('accounts.movements.order.line')}
-                value={line.id}
+                value={line?.id ?? ''}
+                placeholder={t('common:field.choose')}
+                error={lineError}
                 onChange={(id) => {
                   setChosen(id);
+                  setLineError(null);
                   setError(null);
                   setSaved(false);
                 }}
@@ -198,28 +205,30 @@ export function AddLotDialog({
             {/* What the order decides, read back off the line it lands on. Three figures
                 and where each of them stands today, so an order recorded here is read in
                 its consequences and not only in its own five boxes. */}
-            <section className="mt-4 rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3.5 py-3">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-                {t('accounts.movements.order.state')}
-              </h3>
-              <dl className="mt-2 grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-                <Held label={t('positions.repair.quantity')} value={formatQty(line.quantity)} />
-                <Held
-                  label={t('positions.repair.costBasis')}
-                  value={line.costBasis === null ? '—' : formatEur(line.costBasis)}
-                  money={line.costBasis !== null}
-                />
-                <Held
-                  label={t('positions.repair.feesTotal')}
-                  value={line.feesTotal === null ? '—' : formatEur(line.feesTotal)}
-                  money={line.feesTotal !== null}
-                />
-              </dl>
-            </section>
+            {line && (
+              <section className="mt-4 rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3.5 py-3">
+                <h3 className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+                  {t('accounts.movements.order.state')}
+                </h3>
+                <dl className="mt-2 grid grid-cols-3 gap-3 max-sm:grid-cols-1">
+                  <Held label={t('positions.repair.quantity')} value={formatQty(line.quantity)} />
+                  <Held
+                    label={t('positions.repair.costBasis')}
+                    value={line.costBasis === null ? '—' : formatEur(line.costBasis)}
+                    money={line.costBasis !== null}
+                  />
+                  <Held
+                    label={t('positions.repair.feesTotal')}
+                    value={line.feesTotal === null ? '—' : formatEur(line.feesTotal)}
+                    money={line.feesTotal !== null}
+                  />
+                </dl>
+              </section>
+            )}
 
             {/* The switch, said before it happens and only while it is still ahead: once
                 the lots decide, the strip above is already reading their answer. */}
-            {!line.quantityFromLots && (
+            {line && !line.quantityFromLots && (
               <p className="mt-3 flex items-baseline gap-1 rounded-[var(--radius-sm)] border border-line px-3 py-2 text-xs text-ink-soft">
                 {t('positions.lotEdit.firstLotSwitch', { quantity: formatQty(line.quantity) })}
                 <InfoDot text={t('positions.lotEdit.firstLotSwitchWhy')} />

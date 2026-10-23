@@ -892,6 +892,16 @@ textarea,
   touch-action: manipulation;
 }
 
+/*
+ * Safari on a phone zooms into any field whose text is under 16px when it takes the focus.
+ * Unlayered, so it beats the `text-sm` and `text-xs` every field of this app is drawn with.
+ */
+@media (pointer: coarse) {
+  :is(input, select, textarea):is(.text-xs, .text-sm) {
+    font-size: 1rem;
+  }
+}
+
 html,
 body,
 #root {

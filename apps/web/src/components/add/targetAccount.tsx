@@ -11,11 +11,13 @@ export function TargetAccountField({
   accounts,
   value,
   onChange,
+  error,
 }: {
   id: string;
   accounts: AccountRow[];
   value: string;
   onChange: (v: string) => void;
+  error?: string | null;
 }) {
   const { t } = useTranslation('wealth');
   return (
@@ -27,6 +29,8 @@ export function TargetAccountField({
         fullWidth
         value={value}
         onChange={onChange}
+        placeholder={t('common:field.choose')}
+        error={error}
         options={accounts.map((a) => ({
           value: a.id,
           label: a.institution ? `${a.name} — ${a.institution}` : a.name,

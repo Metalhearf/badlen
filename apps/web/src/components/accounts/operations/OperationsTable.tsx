@@ -3,6 +3,7 @@ import { formatEur, signClass } from '../../../lib/format';
 import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
 import type { TxRow } from '../../../lib/movements';
+import { useRestoredScroll } from '../../../lib/useRestoredScroll';
 import {
   CategorySelect,
   NoteEditor,
@@ -25,8 +26,9 @@ export function OperationsTable({
   actions: OperationActions;
 }) {
   const { t } = useTranslation('pages');
+  const scroll = useRestoredScroll();
   return (
-    <div className="max-h-[32rem] overflow-auto">
+    <div className="max-h-[32rem] overflow-auto" {...scroll}>
       <table className="w-full min-w-[40rem] text-sm">
         <caption className="sr-only">{t('transactions.operations')}</caption>
         {/* A header row nobody sees, and every reader hears. This ledger draws no

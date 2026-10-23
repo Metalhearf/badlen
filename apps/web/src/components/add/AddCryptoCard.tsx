@@ -30,7 +30,9 @@ export function AddCryptoCard({
   const [added, setAdded] = useState<string | null>(null);
   const [accountId, setAccountId] = useState(presetAccountId ?? '');
   const targets = (accounts ?? []).filter((a) => a.type === 'crypto_wallet' && !a.archived);
-  const acctId = accountId || targets[0]?.id || '';
+  // Only a lone account goes without saying: the first of several is a guess.
+  const acctId = accountId || (targets.length === 1 ? targets[0]!.id : '');
+  const [accountError, setAccountError] = useState<string | null>(null);
 
   const mut = useMutation({
     mutationFn: (body: {
@@ -55,6 +57,10 @@ export function AddCryptoCard({
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!acctId) {
+      setAccountError(t('common:field.notChosen', { field: t('addLine.targetAccount') }));
+      return;
+    }
     const form = e.currentTarget;
     const f = new FormData(form);
     // Same rule as the fund form: blank sends nothing and the rebuilt history of the
@@ -103,7 +109,11 @@ export function AddCryptoCard({
             id="c-account"
             accounts={targets}
             value={acctId}
-            onChange={setAccountId}
+            onChange={(id) => {
+              setAccountId(id);
+              setAccountError(null);
+            }}
+            error={accountError}
           />
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <TextField

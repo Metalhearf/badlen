@@ -11,6 +11,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import {
   ACCOUNT_TYPES,
   BALANCE_CHANGE_KINDS,
@@ -34,7 +35,11 @@ import { BicString, IbanString } from '../common/bank-input';
 import { StatableDay } from '../common/day-input';
 import { says, saysLimit } from '../common/dto-message';
 
+/** Trimmed before the length is checked, so the limit counts what is stored. */
+const Trimmed = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
+
 export class CreateAccountDto {
+  @Trimmed()
   @IsString(says('account.nameNotText'))
   @MinLength(1, saysLimit('account.nameTooShort'))
   @MaxLength(80, saysLimit('account.nameTooLong'))
@@ -44,6 +49,7 @@ export class CreateAccountDto {
   type!: AccountType;
 
   @IsOptional()
+  @Trimmed()
   @IsString(says('account.institutionNotText'))
   @MaxLength(80, saysLimit('account.institutionTooLong'))
   institution?: string;
@@ -90,12 +96,14 @@ export class CreateAccountDto {
 
 export class PatchAccountDto {
   @IsOptional()
+  @Trimmed()
   @IsString(says('account.nameNotText'))
   @MinLength(1, saysLimit('account.nameTooShort'))
   @MaxLength(80, saysLimit('account.nameTooLong'))
   name?: string;
 
   @IsOptional()
+  @Trimmed()
   @IsString(says('account.institutionNotText'))
   @MaxLength(80, saysLimit('account.institutionTooLong'))
   institution?: string;

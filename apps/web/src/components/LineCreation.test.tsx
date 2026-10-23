@@ -333,3 +333,38 @@ describe('what an add form says before it has the list of accounts', () => {
     expect(document.body.textContent).toContain(i18n.t('wealth:addEtf.noTarget'));
   });
 });
+
+// They used to file the line under the first account of the list, which nobody had picked.
+describe('the account a line lands in', () => {
+  const two = [
+    { id: 'acc-pea', name: 'Mon plan', type: 'pea', archived: false },
+    { id: 'acc-cto', name: 'Mon compte-titres', type: 'cto', archived: false },
+    { id: 'w1', name: 'Grimoire', type: 'crypto_wallet', archived: false },
+    { id: 'w2', name: 'Coffre', type: 'crypto_wallet', archived: false },
+  ] as never;
+
+  it.each([
+    ['fund', () => <AddEtfCard accounts={two} onDone={() => {}} />],
+    ['coin', () => <AddCryptoCard accounts={two} onDone={() => {}} />],
+  ])('is refused unpicked among several, under the picker (%s)', async (_kind, card) => {
+    wrap(card());
+    fill({ quantity: '1' });
+    await submit();
+
+    expect(post).not.toHaveBeenCalled();
+    const picker = document.querySelector('[aria-haspopup="listbox"]')!;
+    expect(picker.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(picker.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Compte de destination : faites un choix dans la liste.',
+    );
+  });
+
+  it('goes without saying when there is only one', async () => {
+    post.mockResolvedValue({});
+    wrap(<AddCryptoCard accounts={accounts} onDone={() => {}} />);
+    fill({ symbol: 'BTC', quantity: '1' });
+    await submit();
+
+    expect(post.mock.calls[0]![0]).toBe('/accounts/acc-wallet/crypto-holding');
+  });
+});

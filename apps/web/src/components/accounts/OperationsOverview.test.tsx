@@ -1304,7 +1304,7 @@ describe('what the next entry opens on', () => {
 
   /** One operation entered the way a reader does, and saved. */
   async function enter({
-    account,
+    account = 'Compte courant',
     day,
     category,
   }: {
@@ -1318,7 +1318,7 @@ describe('what the next entry opens on', () => {
         fireEvent.change(field('Date'), { target: { value: day } });
       });
     }
-    if (account !== undefined) await choose('Compte', account);
+    await choose('Compte', account);
     await act(async () => {
       fireEvent.change(field('Montant'), { target: { value: '-12,50' } });
       fireEvent.change(field('Libellé'), { target: { value: 'Boulangerie' } });
@@ -1331,12 +1331,34 @@ describe('what the next entry opens on', () => {
     expect(dialog()).toBeNull();
   }
 
-  it('opens on today and the first account before anything is entered', async () => {
+  it('opens on today and on no account before anything is entered', async () => {
     answer(3);
     await renderPage();
     await openNew();
     expect(field('Date').value).toBe(renderDateInput(new Date().toISOString().slice(0, 10)));
-    expect(chosen('Compte')).toBe('Compte courant');
+    expect(chosen('Compte')).toBe('Choisir…');
+  });
+
+  // It used to land on the first of the reader's accounts, which nobody had picked.
+  it('refuses an entry whose account was never picked, under the picker', async () => {
+    answer(3);
+    await renderPage();
+    await openNew();
+    await act(async () => {
+      fireEvent.change(field('Montant'), { target: { value: '-12,50' } });
+      fireEvent.change(field('Libellé'), { target: { value: 'Boulangerie' } });
+    });
+    await act(async () => {
+      within(dialog()).getByRole('button', { name: 'Enregistrer' }).click();
+    });
+
+    expect(post).not.toHaveBeenCalled();
+    const picker = within(dialog()).getByRole('button', { name: 'Compte' });
+    expect(picker.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(picker.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Compte : faites un choix dans la liste.',
+    );
+    expect(document.activeElement).toBe(picker);
   });
 
   it('opens on the account and the day of the entry before it', async () => {
@@ -1392,6 +1414,6 @@ describe('what the next entry opens on', () => {
     await renderPage();
     await openNew();
     expect(field('Date').value).toBe(renderDateInput(new Date().toISOString().slice(0, 10)));
-    expect(chosen('Compte')).toBe('Compte courant');
+    expect(chosen('Compte')).toBe('Choisir…');
   });
 });
