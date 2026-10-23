@@ -1,13 +1,13 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, TextField } from '../../components/ui';
+import { countInput, decimalNumber } from '../../lib/decimal';
 import {
   AMENITY_KEYS,
   CONDITION_LEVELS,
   DPE_GRADES,
   PROPERTY_TYPES,
   QUALITY_LEVELS,
-  parseDecimal,
   type Amenity,
   type AmenityKey,
   type Condition,
@@ -18,21 +18,32 @@ import {
 } from '../../lib/realEstate';
 
 // Numeric fields are kept as strings while editing, parsed on save.
-const NUM_KEYS = [
+const DECIMAL_KEYS = [
   'purchasePrice',
   'agencyFees',
   'notaryFees',
   'worksFees',
   'furnishingFees',
+  'gardenSqm',
+  'balconySqm',
+] as const;
+const COUNT_KEYS = [
   'floor',
   'buildingFloors',
   'rooms',
   'bathrooms',
   'garages',
   'parkingSpots',
-  'gardenSqm',
-  'balconySqm',
 ] as const;
+const NUM_KEYS = [...DECIMAL_KEYS, ...COUNT_KEYS];
+const isCount = (k: string) => (COUNT_KEYS as readonly string[]).includes(k);
+const readNum = (k: string, typed: string) => (isCount(k) ? countInput : decimalNumber)(typed);
+
+/** The first figure of the sheet that cannot be read, so the form can name it. */
+export function unreadableSheetField(sheet: PropertySheetState) {
+  const key = NUM_KEYS.find((k) => Number.isNaN(readNum(k, sheet.nums[k] ?? '')));
+  return key && { key, count: isCount(key) };
+}
 
 /** The extended sheet while it is being edited: every field a string or a flag,
  * because a form holds what was typed, not what will be stored. */
@@ -81,7 +92,7 @@ export function buildPropertyDetails(sheet: PropertySheetState): RealEstateDetai
   if (sheet.propertyType) out.propertyType = sheet.propertyType as PropertyType;
   if (sheet.dpe) out.dpe = sheet.dpe as Dpe;
   for (const k of NUM_KEYS) {
-    const n = parseDecimal(sheet.nums[k] ?? '');
+    const n = readNum(k, sheet.nums[k] ?? '');
     if (n !== undefined) (out as Record<string, unknown>)[k] = n;
   }
   if (sheet.elevator) out.elevator = true;
@@ -177,35 +188,35 @@ export function PropertySheet({
         <div className="grid grid-cols-2 gap-3">
           <TextField
             id="pe-purchase"
-            type="number"
+            inputMode="decimal"
             label={t('sheet.purchasePrice')}
             value={sheet.nums.purchasePrice ?? ''}
             onChange={(e) => setNum('purchasePrice', e.target.value)}
           />
           <TextField
             id="pe-agency"
-            type="number"
+            inputMode="decimal"
             label={t('sheet.agencyFees')}
             value={sheet.nums.agencyFees ?? ''}
             onChange={(e) => setNum('agencyFees', e.target.value)}
           />
           <TextField
             id="pe-notary"
-            type="number"
+            inputMode="decimal"
             label={t('sheet.notaryFees')}
             value={sheet.nums.notaryFees ?? ''}
             onChange={(e) => setNum('notaryFees', e.target.value)}
           />
           <TextField
             id="pe-works"
-            type="number"
+            inputMode="decimal"
             label={t('sheet.worksFees')}
             value={sheet.nums.worksFees ?? ''}
             onChange={(e) => setNum('worksFees', e.target.value)}
           />
           <TextField
             id="pe-furnish"
-            type="number"
+            inputMode="decimal"
             label={t('sheet.furnishingFees')}
             value={sheet.nums.furnishingFees ?? ''}
             onChange={(e) => setNum('furnishingFees', e.target.value)}
@@ -221,70 +232,70 @@ export function PropertySheet({
         <div className="grid grid-cols-2 gap-3">
           <TextField
             id="pe-area"
-            type="number"
+            inputMode="numeric"
             label={t('form.area')}
             value={area}
             onChange={(e) => onAreaChange(e.target.value)}
           />
           <TextField
             id="pe-built"
-            type="number"
+            inputMode="numeric"
             label={t('form.builtYear')}
             value={builtYear}
             onChange={(e) => onBuiltYearChange(e.target.value)}
           />
           <TextField
             id="pe-floor"
-            type="number"
+            inputMode="numeric"
             label={t('sheet.floor')}
             value={sheet.nums.floor ?? ''}
             onChange={(e) => setNum('floor', e.target.value)}
           />
           <TextField
             id="pe-bfloors"
-            type="number"
+            inputMode="numeric"
             label={t('sheet.buildingFloors')}
             value={sheet.nums.buildingFloors ?? ''}
             onChange={(e) => setNum('buildingFloors', e.target.value)}
           />
           <TextField
             id="pe-rooms"
-            type="number"
+            inputMode="numeric"
             label={t('sheet.rooms')}
             value={sheet.nums.rooms ?? ''}
             onChange={(e) => setNum('rooms', e.target.value)}
           />
           <TextField
             id="pe-baths"
-            type="number"
+            inputMode="numeric"
             label={t('sheet.bathrooms')}
             value={sheet.nums.bathrooms ?? ''}
             onChange={(e) => setNum('bathrooms', e.target.value)}
           />
           <TextField
             id="pe-garages"
-            type="number"
+            inputMode="numeric"
             label={t('sheet.garages')}
             value={sheet.nums.garages ?? ''}
             onChange={(e) => setNum('garages', e.target.value)}
           />
           <TextField
             id="pe-parking"
-            type="number"
+            inputMode="numeric"
             label={t('sheet.parkingSpots')}
             value={sheet.nums.parkingSpots ?? ''}
             onChange={(e) => setNum('parkingSpots', e.target.value)}
           />
           <TextField
             id="pe-garden"
-            type="number"
+            inputMode="decimal"
             label={t('sheet.gardenSqm')}
             value={sheet.nums.gardenSqm ?? ''}
             onChange={(e) => setNum('gardenSqm', e.target.value)}
           />
           <TextField
             id="pe-balcony"
-            type="number"
+            inputMode="decimal"
             label={t('sheet.balconySqm')}
             value={sheet.nums.balconySqm ?? ''}
             onChange={(e) => setNum('balconySqm', e.target.value)}

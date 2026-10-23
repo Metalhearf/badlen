@@ -131,7 +131,7 @@
       "edit": "Your milestone: {{amount}}",
       "help": "A goal you set for yourself, added to the scale. It follows your account.",
       "label": "Amount in euros",
-      "placeholder": "25000",
+      "placeholder": "e.g. 25000",
       "save": "Save",
       "clear": "Remove",
       "invalid": "A milestone is an amount in euros, above zero and under a thousand billion.",

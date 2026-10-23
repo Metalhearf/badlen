@@ -181,7 +181,7 @@ export function GoalDialog({
                 id="goal-contribution"
                 inputMode="decimal"
                 label={t('goal.form.contributionAmount')}
-                placeholder="200"
+                placeholder={t('goal.form.contributionPlaceholder')}
                 value={contribution}
                 onChange={(e) => setContribution(e.target.value)}
               />

@@ -160,8 +160,8 @@ describe('MonteCarlo', () => {
     renderPage('220000.00');
     await drawn('Le faisceau des trajectoires');
     await settle();
-    const capital = document.querySelector<HTMLInputElement>('input[type=number]');
-    expect(capital?.value).toBe('220000');
+    const capital = document.querySelector<HTMLInputElement>('input[inputmode=decimal]');
+    expect(plain(capital?.value)).toBe('220 000');
     // 4 % of it, which is what the slider says it withdraws.
     expect(plain(document.body.textContent)).toContain('8 800 € par an');
   });

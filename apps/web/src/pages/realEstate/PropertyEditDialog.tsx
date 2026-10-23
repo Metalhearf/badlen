@@ -3,12 +3,17 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { openingDateWord, REAL_ESTATE_KINDS } from '@badlen/shared';
 import { ApiError } from '../../lib/api';
-import { decimalInput } from '../../lib/decimal';
+import { countInput, decimalInput, decimalNumber } from '../../lib/decimal';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
 import { Button, DateField, DialogShell, Select, TextField } from '../../components/ui';
 import { type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
-import { buildPropertyDetails, PropertySheet, readPropertySheet } from './propertySheet';
+import {
+  buildPropertyDetails,
+  PropertySheet,
+  readPropertySheet,
+  unreadableSheetField,
+} from './propertySheet';
 import { saveProperty, stateOpeningBalance, type UnstatedOpeningBalance } from './saveProperty';
 
 // Edit dialog: property fields + value, the extended sheet, and the linked loan's
@@ -126,6 +131,22 @@ export function PropertyEditDialog({
   const submit = () => {
     setError(null);
     if (unstated) return mut.mutate();
+    // Refused before the first write: this form writes the loan, then the property, then
+    // its value, and a figure the route would refuse last answers over two writes landed.
+    const sheetField = unreadableSheetField(sheet);
+    const unreadable = [
+      { label: t('edit.value'), value: decimalNumber(value), count: false },
+      { label: t('form.area'), value: countInput(area), count: true },
+      { label: t('form.builtYear'), value: countInput(builtYear), count: true },
+      ...(sheetField ? [{ label: t(`sheet.${sheetField.key}`), value: NaN, ...sheetField }] : []),
+      { label: t('edit.principal'), value: decimalNumber(principal), count: false },
+      { label: t('edit.rate'), value: decimalNumber(rate), count: false },
+      { label: t('edit.term'), value: countInput(term), count: true },
+    ].find((f) => Number.isNaN(f.value));
+    if (unreadable) {
+      const sentence = unreadable.count ? 'common:field.notACount' : 'common:field.notANumber';
+      return setError(t(sentence, { field: unreadable.label }));
+    }
     const writesALoan = Boolean(p?.loan) || decimalInput(principal) !== undefined;
     const asked: [string, { day: string; refusal: DateRefusal | undefined }][] = [
       ['real_estate', opened],
@@ -199,8 +220,7 @@ export function PropertyEditDialog({
         )}
         <TextField
           id="pe-value"
-          type="number"
-          step="0.01"
+          inputMode="decimal"
           label={t('edit.value')}
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -235,15 +255,14 @@ export function PropertyEditDialog({
             <div className="grid grid-cols-2 gap-3">
               <TextField
                 id="pe-principal"
-                type="number"
+                inputMode="decimal"
                 label={t('edit.principal')}
                 value={principal}
                 onChange={(e) => setPrincipal(e.target.value)}
               />
               <TextField
                 id="pe-rate"
-                type="number"
-                step="0.01"
+                inputMode="decimal"
                 label={t('edit.rate')}
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
@@ -252,7 +271,7 @@ export function PropertyEditDialog({
             <div className="grid grid-cols-2 gap-3">
               <TextField
                 id="pe-term"
-                type="number"
+                inputMode="numeric"
                 label={t('edit.term')}
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}

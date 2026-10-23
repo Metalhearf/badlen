@@ -238,17 +238,17 @@ describe('tool_used: using a simulator', () => {
   it('is not reported by landing on the simulator', async () => {
     const { Tools } = await freshTools();
     await act(async () => void mountTools(Tools));
-    expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0);
     expect(signalled()).toEqual([]);
   });
 
   it('is reported as soon as a figure of the simulator is changed', async () => {
     const { Tools } = await freshTools();
     await act(async () => void mountTools(Tools));
-    expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0);
 
     await act(async () => {
-      fireEvent.change(screen.getAllByRole('spinbutton')[0]!, { target: { value: '9' } });
+      fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: '9' } });
     });
     expect(signalled()).toEqual(['tool_used']);
   });

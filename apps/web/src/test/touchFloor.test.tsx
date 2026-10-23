@@ -237,7 +237,7 @@ describe('the order form of a perimeter that holds no line', () => {
 describe('the budget rows and their delete', () => {
   it('is on every control of a row of the budget tool', () => {
     withQuery(<BudgetSankey />);
-    const rows = screen.getAllByRole('spinbutton');
+    const rows = screen.getAllByRole('textbox');
     expect(rows.length).toBeGreaterThan(0);
     for (const amount of rows) expectFloor(amount);
     cleanup();

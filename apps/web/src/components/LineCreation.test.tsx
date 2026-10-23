@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
@@ -120,6 +120,23 @@ describe('what an add form puts on the wire', () => {
     expect(post.mock.calls.map((c) => c[0])).toEqual(['/accounts']);
   });
 
+  it('reads a French balance, and creates nothing over one it would have to guess', async () => {
+    wrap(<AddManualCard onDone={() => {}} presetType="savings" />);
+    fill({ name: 'Livret', balance: '1\u202f234,56\u00a0€' });
+    await submit();
+    expect(bodyOf('/accounts/acc-new/balance')).toEqual({ balance: '1234.56' });
+
+    cleanup();
+    vi.clearAllMocks();
+    wrap(<AddManualCard onDone={() => {}} presetType="savings" />);
+    fill({ name: 'Livret', balance: '1.234,56' });
+    await submit();
+    expect(post).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Solde (€)\u202f: saisissez un nombre, comme 1 234,56.',
+    );
+  });
+
   /**
    * The purchase date travels WITH the creation, and a refusal does not empty the form.
    *
@@ -176,7 +193,7 @@ describe('the normalisation of what was typed', () => {
     expect(decimalInput('12,50')).toBe('12.50');
     expect(decimalInput('.5')).toBe('0.5');
     expect(decimalInput('12.')).toBe('12');
-    expect(decimalInput('-1 234')).toBe('-1 234');
+    expect(decimalInput('-1 234')).toBe('-1234');
     expect(decimalInput('  42  ')).toBe('42');
   });
 

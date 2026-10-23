@@ -93,30 +93,32 @@ describe('NetSalary : pour qui le chiffre vaut', () => {
  */
 describe('NetSalary : le brut par heure, par mois et par an', () => {
   const box = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
+  // A box out of focus shows its figure the way the page prints one, narrow space included.
+  const shown = (label: RegExp) => box(label).value.replace(/\s/g, ' ');
   const open = () => fireEvent.click(screen.getByRole('button', { name: 'Cas particuliers' }));
 
   it('montre le meme brut dans les trois unites', () => {
     render();
     // 3 000 a month on a full time: 3 000 / 151.6667 = 19.78 an hour, 36 000 a year.
-    expect(box(/Brut par heure/).value).toBe('19.78');
-    expect(box(/Brut par mois/).value).toBe('3000');
-    expect(box(/Brut par an/).value).toBe('36000');
+    expect(shown(/Brut par heure/)).toBe('19,78');
+    expect(shown(/Brut par mois/)).toBe('3 000');
+    expect(shown(/Brut par an/)).toBe('36 000');
     expect(behindMark(/durée légale/)).toContain('151,67 h par mois');
   });
 
   it('fait suivre les deux autres quand le lecteur tape dans l annuel', () => {
     render();
     fireEvent.change(box(/Brut par an/), { target: { value: '60000' } });
-    expect(box(/Brut par mois/).value).toBe('5000');
-    expect(box(/Brut par heure/).value).toBe('32.97');
+    expect(shown(/Brut par mois/)).toBe('5 000');
+    expect(shown(/Brut par heure/)).toBe('32,97');
   });
 
   it('fait suivre les deux autres quand le lecteur tape dans l horaire', () => {
     render();
     fireEvent.change(box(/Brut par heure/), { target: { value: '20' } });
     // 20 x 151.6667 = 3 033.33 a month, and the year follows the month and not the hour.
-    expect(box(/Brut par mois/).value).toBe('3033.33');
-    expect(box(/Brut par an/).value).toBe('36400');
+    expect(shown(/Brut par mois/)).toBe('3 033,33');
+    expect(shown(/Brut par an/)).toBe('36 400');
   });
 
   /**
@@ -133,12 +135,12 @@ describe('NetSalary : le brut par heure, par mois et par an', () => {
 
     // The month the reader typed does not move when the contract does: 3 000 EUR for a
     // half time is simply a higher rate per hour.
-    expect(box(/Brut par mois/).value).toBe('3000');
-    expect(box(/Brut par heure/).value).toBe('39.56');
+    expect(shown(/Brut par mois/)).toBe('3 000');
+    expect(shown(/Brut par heure/)).toBe('39,56');
 
     // And an hourly rate typed under a half time makes half the month, not a quarter.
     fireEvent.change(box(/Brut par heure/), { target: { value: '20' } });
-    expect(box(/Brut par mois/).value).toBe('1516.67');
+    expect(shown(/Brut par mois/)).toBe('1 516,67');
   });
 
   /** The net is read in the same three units as the gross it came from. */

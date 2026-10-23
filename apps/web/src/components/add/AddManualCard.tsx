@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { hasCashPocket, SAVINGS_PRODUCTS } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
-import { decimalInput } from '../../lib/decimal';
+import { decimalInput, decimalNumber } from '../../lib/decimal';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import { Button, Card, Select, TextField } from '../ui';
 import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
@@ -85,6 +85,12 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
     e.preventDefault();
     setAdded(null);
     const f = new FormData(e.currentTarget);
+    // Refused here: the account is created before its balance is written, so a figure the
+    // route refused would leave an account behind with no balance.
+    if (Number.isNaN(decimalNumber(String(f.get('balance') ?? '')))) {
+      const field = t(`addManual.${BALANCE_LABEL[type] ?? 'balanceDefault'}`);
+      return setError(t('common:field.notANumber', { field }));
+    }
     mut.mutate({
       name: String(f.get('name')),
       type,
@@ -134,11 +140,10 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
           <TextField
             id="m-bal"
             name="balance"
-            type="number"
-            step="0.01"
+            inputMode="decimal"
             label={t(`addManual.${BALANCE_LABEL[type] ?? 'balanceDefault'}`)}
             info={hasCashPocket(type) ? t('addManual.cashNote') : undefined}
-            placeholder="0.00"
+            placeholder={t('addManual.balancePlaceholder')}
           />
         </div>
         {type === 'savings' && (

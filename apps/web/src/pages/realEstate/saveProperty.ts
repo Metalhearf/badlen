@@ -1,8 +1,7 @@
 import { toDecimalString } from '@badlen/shared';
 import { api } from '../../lib/api';
-import { decimalInput } from '../../lib/decimal';
+import { countInput, decimalInput } from '../../lib/decimal';
 import {
-  parseDecimal,
   type PropertyRow,
   type RealEstateDetails,
   type RealEstateResponse,
@@ -48,7 +47,7 @@ export async function saveProperty(
   const terms = {
     loanOriginalPrincipal: principal,
     loanRatePct: decimalInput(d.loan.rate),
-    loanTermMonths: parseDecimal(d.loan.term),
+    loanTermMonths: countInput(d.loan.term),
   };
 
   // Create mode: POST the account with everything the creation route takes, the date
@@ -67,8 +66,8 @@ export async function saveProperty(
     });
     await api.patch(`/accounts/${created.id}`, {
       realEstateKind: d.kind || undefined,
-      areaSqm: parseDecimal(d.area),
-      builtYear: parseDecimal(d.builtYear),
+      areaSqm: countInput(d.area),
+      builtYear: countInput(d.builtYear),
       details: d.details,
     });
     if (value !== undefined) {
@@ -119,8 +118,8 @@ export async function saveProperty(
       : {
           realEstateKind: d.kind,
           address: d.address,
-          areaSqm: parseDecimal(d.area),
-          builtYear: parseDecimal(d.builtYear),
+          areaSqm: countInput(d.area),
+          builtYear: countInput(d.builtYear),
           details: d.details,
         }),
   });

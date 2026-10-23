@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { invalidateOperation } from '../../lib/invalidate';
+import { countInput } from '../../lib/decimal';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button, Card, Select, TextField, type SelectOption } from '../../components/ui';
 import { LoadError, type LoadFailure } from '../../components/LoadError';
@@ -500,13 +501,12 @@ function RulesCard({
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const pattern = String(f.get('pattern')).trim();
-    const priorityRaw = Number(f.get('priority'));
+    const priority = countInput(String(f.get('priority') ?? ''));
     if (!pattern || !selectedCat) return;
-    addRule.mutate({
-      pattern,
-      categoryId: selectedCat,
-      priority: Number.isNaN(priorityRaw) || priorityRaw === 0 ? undefined : priorityRaw,
-    });
+    if (Number.isNaN(priority)) {
+      return onToast(t('common:field.notACount', { field: t('categories.table.priority') }), true);
+    }
+    addRule.mutate({ pattern, categoryId: selectedCat, priority: priority || undefined });
     e.currentTarget.reset();
   }
 
@@ -595,8 +595,7 @@ function RulesCard({
           <TextField
             id="rule-priority"
             name="priority"
-            type="number"
-            step="1"
+            inputMode="numeric"
             label={t('categories.table.priority')}
             placeholder="0"
             className="w-24"

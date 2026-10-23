@@ -16,7 +16,7 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 import { IconClose, IconPlus } from '../icons';
-import { Chip, LinkPill } from '../ui';
+import { Chip, DecimalInput, LinkPill } from '../ui';
 import { PRICE_INDEX } from './priceIndex';
 import { salaryAgainstPrices, type SalaryLine } from './salaryInflation';
 import { MonthField, NumberField, SourceNote, ToolShell } from './toolkit';
@@ -330,18 +330,10 @@ export function SalaryInflation() {
                         <span className="sr-only">
                           {t('salaryInflation.history.amount', { rank: i + 1, unit })}
                         </span>
-                        <input
-                          type="number"
+                        <DecimalInput
                           value={shown(line.amount)}
-                          step={50 * factor}
-                          min={0}
-                          onChange={(e) =>
-                            setLine(i, {
-                              month: line.month,
-                              amount: stored(Number(e.target.value)),
-                            })
-                          }
-                          className="no-spinner tnum w-full min-w-0 bg-transparent text-sm text-ink pointer-coarse:min-h-9"
+                          onValue={(v) => setLine(i, { month: line.month, amount: stored(v ?? 0) })}
+                          className="tnum w-full min-w-0 bg-transparent text-sm text-ink pointer-coarse:min-h-9"
                         />
                         <span className="shrink-0 text-sm text-ink-soft">€</span>
                       </label>

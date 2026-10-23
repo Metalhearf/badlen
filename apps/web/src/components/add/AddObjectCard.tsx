@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { multiplyToCents, openingDateWord } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
-import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
+import { decimalInput, decimalNumber, optionalDecimalInput } from '../../lib/decimal';
 import { Button, Card, DateField, Select, TextField } from '../ui';
 import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
 
@@ -77,6 +77,13 @@ export function AddObjectCard({
     e.preventDefault();
     setAdded(null);
     const f = new FormData(e.currentTarget);
+    // Refused here: three writes follow, and the first creates the account.
+    const unreadable = (['quantity', 'unitValue', 'purchasePrice'] as const).find((k) =>
+      Number.isNaN(decimalNumber(String(f.get(k) ?? ''))),
+    );
+    if (unreadable) {
+      return setError(t('common:field.notANumber', { field: t(`add.addObject.${unreadable}`) }));
+    }
     mut.mutate({
       name: String(f.get('name')),
       quantity: decimalInput(String(f.get('quantity') ?? '')) ?? '1',
@@ -119,8 +126,7 @@ export function AddObjectCard({
           <TextField
             id="o-qty"
             name="quantity"
-            type="number"
-            step="any"
+            inputMode="decimal"
             label={t('add.addObject.quantity')}
             placeholder="1"
             defaultValue="1"
@@ -128,8 +134,7 @@ export function AddObjectCard({
           <TextField
             id="o-unit"
             name="unitValue"
-            type="number"
-            step="0.01"
+            inputMode="decimal"
             label={t('add.addObject.unitValue')}
             placeholder={t('add.addObject.unitValuePlaceholder')}
             required
@@ -139,10 +144,9 @@ export function AddObjectCard({
           <TextField
             id="o-buy"
             name="purchasePrice"
-            type="number"
-            step="0.01"
+            inputMode="decimal"
             label={t('add.addObject.purchasePrice')}
-            placeholder="0.00"
+            placeholder={t('add.addObject.purchasePricePlaceholder')}
           />
           <DateField
             id="o-date"

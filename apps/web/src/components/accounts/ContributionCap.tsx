@@ -197,12 +197,7 @@ function StateContributions({
   const submit = () => {
     setError(null);
     setSaved(null);
-    // The spaces a six-figure amount is grouped with, dropped before anything else. This
-    // field asks for a total in the tens of thousands and the estimate right above it is
-    // written "43 104,00 €", so a reader typing their own figure types it grouped, with
-    // an ordinary space, a non-breaking one or the narrow one a copy off this very screen
-    // brings along. No digit is touched, and `decimalInput` does the rest.
-    const value = decimalInput(amount.replace(/[\s\u00a0\u202f]/g, ''));
+    const value = decimalInput(amount);
     if (value === undefined || !/^\d+(\.\d{1,2})?$/.test(value)) {
       return setError(t('accounts.cap.badAmount'));
     }

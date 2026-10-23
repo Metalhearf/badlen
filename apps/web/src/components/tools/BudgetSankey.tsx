@@ -3,7 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { Card, Chip } from '../ui';
+import { Card, Chip, DecimalInput } from '../ui';
 import { SankeyTooltip } from '../SankeyTooltip';
 import { IconDownload, IconPlus, IconTrash } from '../icons';
 import { PALETTE } from '../../lib/assetClasses';
@@ -260,12 +260,11 @@ function Row({
         onChange={(e) => onChange({ ...item, name: e.target.value })}
         className="flex-1 bg-transparent text-sm text-ink pointer-coarse:min-h-9"
       />
-      <input
-        type="number"
+      <DecimalInput
         value={item.amount}
         aria-label={t('budget.aria.amount', { name: item.name })}
-        onChange={(e) => onChange({ ...item, amount: Math.max(0, Number(e.target.value)) })}
-        className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink pointer-coarse:min-h-9"
+        onValue={(v) => onChange({ ...item, amount: Math.max(0, v ?? 0) })}
+        className="tnum w-24 bg-transparent text-right text-sm text-ink pointer-coarse:min-h-9"
       />
       <span className="text-sm text-ink-faint">€</span>
       <button

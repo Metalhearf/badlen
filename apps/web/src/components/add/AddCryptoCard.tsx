@@ -108,19 +108,17 @@ export function AddCryptoCard({
             <TextField
               id="c-qty"
               name="quantity"
-              type="number"
-              step="any"
+              inputMode="decimal"
               label={t('addCrypto.quantity')}
-              placeholder="0"
+              placeholder={t('addCrypto.quantityPlaceholder')}
               required
             />
             <TextField
               id="c-cost"
               name="cost"
-              type="number"
-              step="0.01"
+              inputMode="decimal"
               label={t('addCrypto.costBasis')}
-              placeholder="0.00"
+              placeholder={t('addCrypto.costBasisPlaceholder')}
             />
           </div>
           <DateField

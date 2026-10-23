@@ -265,6 +265,41 @@ describe('the dates of the real-estate dialog', () => {
   });
 });
 
+describe('the figures of the real-estate dialog', () => {
+  it('reads an amount the way the page prints it, and a rate with a comma', async () => {
+    post.mockResolvedValue({ id: 'acc-flat' });
+    get.mockResolvedValue({ properties: [], loans: [], totals: {} });
+    renderDialog(flat());
+
+    await typeInto('#pe-value', '312\u202f500,50 €');
+    await typeInto('#pe-rate', '2,35');
+    await typeInto('#pe-purchase', '250 000');
+    await save();
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(post).toHaveBeenCalledWith('/accounts/acc-flat/balance', { balance: '312500.50' });
+    expect(patch).toHaveBeenCalledWith(
+      '/accounts/acc-loan',
+      expect.objectContaining({ loanRatePct: '2.35' }),
+    );
+    expect(patch).toHaveBeenCalledWith(
+      '/accounts/acc-flat',
+      expect.objectContaining({ details: expect.objectContaining({ purchasePrice: 250000 }) }),
+    );
+  });
+
+  it('refuses a count it would have to guess, before the first write', async () => {
+    renderDialog(flat());
+
+    await typeInto('#pe-rooms', '1 200');
+    await save();
+
+    expect(post).not.toHaveBeenCalled();
+    expect(patch).not.toHaveBeenCalled();
+    expect(alert()).toBe('Pièces\u202f: saisissez un nombre entier, comme 3.');
+  });
+});
+
 /**
  * The state this dialog had no way of showing: the property is written and its loan's
  * first balance is not.

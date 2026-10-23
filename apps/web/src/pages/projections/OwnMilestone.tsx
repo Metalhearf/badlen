@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui';
 import { formatNumber } from '../../lib/format';
+import { decimalNumber } from '../../lib/decimal';
 
 // A milestone above this is not a goal, it is a typo: a thousand billion euros. The cap
 // also keeps the figure out of exponential notation, which `String(1e21)` reaches and no
@@ -76,7 +77,7 @@ export function OwnMilestone({
       onChange('');
       return;
     }
-    const value = Number(typed);
+    const value = decimalNumber(typed) ?? NaN;
     if (!Number.isFinite(value) || value <= 0 || value > OWN_MILESTONE_MAX) {
       setRefused(true);
       return;
@@ -102,20 +103,11 @@ export function OwnMilestone({
           <input
             ref={fieldRef}
             id="own-milestone"
-            type="number"
             inputMode="decimal"
-            min={0}
-            /* `any`, and not a step of a thousand. The spinner is hidden here, so a step
-               buys no arrows to click; what it buys is the browser's own constraint
-               validation refusing every figure that is not a round thousand. Type
-               323 800 and press, and the form does nothing at all: no request, no
-               refusal, no message, Chrome blocks the submit and this field is the only
-               thing on screen that could say why. */
-            step="any"
             value={draft}
             placeholder={t('projections.own.placeholder')}
             onChange={(e) => setDraft(e.target.value)}
-            className="no-spinner w-40 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
+            className="w-40 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
           />
         </label>
         <Button type="submit" variant="outline">

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
+import { countInput } from '../../lib/decimal';
 import { Button, Card, Switch, TextField } from '../../components/ui';
 
 export interface SmtpStatus {
@@ -58,7 +59,7 @@ export function SmtpCard({ status }: { status: SmtpStatus }) {
     mutationFn: () =>
       api.put('/admin/smtp', {
         host: host.trim(),
-        port: Number(port),
+        port: countInput(port),
         secure,
         user: user.trim(),
         from: from.trim(),
@@ -124,7 +125,7 @@ export function SmtpCard({ status }: { status: SmtpStatus }) {
         <TextField
           id="smtp-port"
           label={t('admin.smtp.port')}
-          type="number"
+          inputMode="numeric"
           value={port}
           onChange={(e) => setPort(e.target.value)}
           spellCheck={false}

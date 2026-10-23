@@ -65,6 +65,8 @@
   "loadError.retry": "Réessayer",
   "loadError.retrying": "Nouvelle tentative…",
   "actionError": "Le serveur n'a pas pu répondre. Rien n'est perdu : vérifiez votre connexion, puis réessayez.",
+  "field.notANumber": "{{field}} : saisissez un nombre, comme 1 234,56.",
+  "field.notACount": "{{field}} : saisissez un nombre entier, comme 3.",
   "outage.title": "Le serveur ne répond plus.",
   "outage.since": "Les chiffres affichés sont ceux de {{at}}.",
   "outage.retry": "Réessayer",

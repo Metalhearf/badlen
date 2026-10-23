@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, eurAxis } from '../../lib/chart';
-import { Card } from '../../components/ui';
+import { Card, DecimalInput } from '../../components/ui';
 import { InfoDot } from '../../components/HoverCard';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
@@ -111,14 +111,10 @@ export function ForwardCurveCard({
         <div className="flex flex-col items-start gap-1 sm:items-end">
           <label className="flex items-center gap-2 text-sm text-ink-soft">
             {t('projections.growth')}
-            <input
-              type="number"
+            <DecimalInput
               value={rate}
-              min={-100}
-              max={1000}
-              step={0.5}
-              onChange={(e) => onRateChange(Number(e.target.value))}
-              className="no-spinner w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
+              onValue={(v) => onRateChange(v ?? 0)}
+              className="w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
             />
             <span>{t('projections.perYear')}</span>
           </label>

@@ -22,6 +22,8 @@ import {
   spellDate,
 } from '../lib/date';
 import { useDateFormat, type DateFormat } from '../lib/preferences';
+import { decimalNumber } from '../lib/decimal';
+import { formatNumber } from '../lib/format';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { useEscapeLayer } from '../lib/useDialogFocus';
 import {
@@ -455,14 +457,12 @@ export function TextField({
    */
   mark?: ReactNode;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
   const { t } = useTranslation('common');
   // The label is its own element rather than a box around the field as soon as a mark
   // sits beside it: inside the label, the mark's `aria-label` is read as part of the
   // field's own name, and the field would announce itself as a paragraph of method.
   const fallbackId = useId();
   const fieldId = id ?? fallbackId;
-  const isNumber = props.type === 'number';
   // Password fields get a reveal toggle and a Caps Lock warning.
   const isPassword = props.type === 'password';
   const [reveal, setReveal] = useState(false);
@@ -472,20 +472,6 @@ export function TextField({
     ? (e: { getModifierState: (k: 'CapsLock') => boolean }) =>
         setCaps(e.getModifierState('CapsLock'))
     : undefined;
-
-  // Themed stepper: use the input's native step logic (respects step/min/max) then
-  // fire an `input` event through the native value setter so controlled React
-  // fields (value/onChange) and uncontrolled ones (FormData) both update.
-  const step = (dir: 1 | -1) => {
-    const el = ref.current;
-    if (!el) return;
-    if (dir === 1) el.stepUp();
-    else el.stepDown();
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    setter?.call(el, el.value);
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.focus();
-  };
 
   return (
     <div className="block">
@@ -498,7 +484,6 @@ export function TextField({
       </span>
       <div className="relative">
         <input
-          ref={ref}
           id={fieldId}
           className={clsx(
             'w-full rounded-[var(--radius-sm)] border bg-surface text-sm text-ink',
@@ -507,7 +492,6 @@ export function TextField({
             dense ? 'px-3 py-1.5' : 'px-3.5 py-2.5',
             'pointer-coarse:min-h-9',
             'placeholder:text-ink-faint',
-            isNumber && 'no-spinner pr-9',
             isPassword && 'pr-10',
             className,
           )}
@@ -544,44 +528,53 @@ export function TextField({
             {trailing}
           </span>
         )}
-        {isNumber && (
-          /* 14 by 20 each, stacked inside a 36px field: the pair cannot both reach the
-             touch floor and stay inside the box they sit in. They do not have to.
-             WCAG 2.5.5 exempts a small control whose function another control on the same
-             page offers at full size, and that control is the field itself, one pixel to
-             the left: typing the figure and stepping it are the same act, and the field
-             carries `pointer-coarse:min-h-9` above. Written on the element rather than
-             kept in someone's head, because `tools/touch.mjs` prints every claim of this
-             attribute in its own section of the report, where it can be argued with. */
-          <div
-            data-touch-exempt="equivalent: the number field beside them, 36px under a coarse pointer, takes the same figure typed"
-            className="absolute right-1.5 top-1/2 flex -translate-y-1/2 flex-col"
-          >
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label="+"
-              onClick={() => step(1)}
-              className="flex h-3.5 w-5 items-center justify-center rounded-t-[3px] text-ink-faint hover:bg-surface-2 hover:text-ink"
-            >
-              <IconCaretUp width={12} height={12} />
-            </button>
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label="-"
-              onClick={() => step(-1)}
-              className="flex h-3.5 w-5 items-center justify-center rounded-b-[3px] text-ink-faint hover:bg-surface-2 hover:text-ink"
-            >
-              <IconCaretUp width={12} height={12} className="rotate-180" />
-            </button>
-          </div>
-        )}
       </div>
       {isPassword && caps && (
         <span className="mt-1.5 block text-xs text-gold">{t('password.capsLock')}</span>
       )}
     </div>
+  );
+}
+
+/**
+ * The bare box of a figure a calculator recomputes on every keystroke. Text and not
+ * `type="number"`, which Chromium fills by dropping the comma and the spaces of
+ * "1 234,56" and reading 123456: what is typed is read the way an amount is
+ * (`decimalNumber`), and kept as typed while the box has focus; out of it, the box shows
+ * the figure actually used. A blank box reports `null`.
+ */
+export function DecimalInput({
+  value,
+  onValue,
+  maxDecimals = 4,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
+  value: number | null;
+  onValue: (v: number | null) => void;
+  maxDecimals?: number;
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      {...props}
+      type="text"
+      inputMode="decimal"
+      value={typed ?? (value === null ? '' : formatNumber(value, { maxDecimals }))}
+      onFocus={(e) => {
+        setTyped(e.target.value);
+        props.onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setTyped(null);
+        props.onBlur?.(e);
+      }}
+      onChange={(e) => {
+        setTyped(e.target.value);
+        const n = decimalNumber(e.target.value);
+        if (n === undefined) onValue(null);
+        else if (!Number.isNaN(n)) onValue(n);
+      }}
+    />
   );
 }
 

@@ -10,6 +10,7 @@ import { Button, Card, TextField, DateField, Select, CardSkeleton } from '../../
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
+import { countInput, decimalNumber } from '../../lib/decimal';
 
 // The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
 interface Form {
@@ -28,12 +29,13 @@ const EMPTY_FORM: Form = {
   fixedExpenses: '',
   taxRate: '',
 };
-const num = (s: string): number | undefined => {
-  const t = s.trim();
-  if (!t) return undefined;
-  const n = Number(t.replace(',', '.'));
-  return Number.isFinite(n) ? n : undefined;
-};
+// In the order they sit on the card, so a refusal names the first one the reader meets.
+const NUMBER_FIELDS = [
+  ['salary', decimalNumber],
+  ['fixedExpenses', decimalNumber],
+  ['taxRate', decimalNumber],
+  ['dependents', countInput],
+] as const;
 function toForm(s: Situation | null): Form {
   if (!s) return EMPTY_FORM;
   const str = (v: number | undefined) => (v === undefined || v === null ? '' : String(v));
@@ -50,10 +52,10 @@ function toSituation(f: Form): Situation {
   return {
     birthDate: f.birthDate || undefined,
     pro: f.pro || undefined,
-    dependents: num(f.dependents),
-    salary: num(f.salary),
-    fixedExpenses: num(f.fixedExpenses),
-    taxRate: num(f.taxRate),
+    dependents: countInput(f.dependents),
+    salary: decimalNumber(f.salary),
+    fixedExpenses: decimalNumber(f.fixedExpenses),
+    taxRate: decimalNumber(f.taxRate),
   };
 }
 const sameForm = (a: Form, b: Form) =>
@@ -215,6 +217,17 @@ export function ProfileTab() {
       setSaveError(e instanceof ApiError ? e.message : t('common:actionError'));
     },
   });
+  const submit = () => {
+    const unreadable = NUMBER_FIELDS.find(([key, read]) => Number.isNaN(read(form[key])));
+    if (!unreadable) return save.mutate();
+    const [key, read] = unreadable;
+    setSavedMsg(false);
+    setSaveError(
+      t(read === countInput ? 'common:field.notACount' : 'common:field.notANumber', {
+        field: t(`situation.${key}`),
+      }),
+    );
+  };
   // Any edit puts the card back in the "holding something" state: an answer to the
   // previous click, whether a refusal or a confirmation, no longer describes what is on
   // screen once a figure has moved.
@@ -326,7 +339,7 @@ export function ProfileTab() {
           </label>
           <TextField
             id="p-salary"
-            type="number"
+            inputMode="decimal"
             label={t('situation.salary')}
             value={form.salary}
             onChange={(e) => set({ salary: e.target.value })}
@@ -334,7 +347,7 @@ export function ProfileTab() {
           />
           <TextField
             id="p-fixed"
-            type="number"
+            inputMode="decimal"
             label={t('situation.fixedExpenses')}
             value={form.fixedExpenses}
             onChange={(e) => set({ fixedExpenses: e.target.value })}
@@ -343,7 +356,7 @@ export function ProfileTab() {
           />
           <TextField
             id="p-tax"
-            type="number"
+            inputMode="decimal"
             label={t('situation.taxRate')}
             value={form.taxRate}
             onChange={(e) => set({ taxRate: e.target.value })}
@@ -351,7 +364,7 @@ export function ProfileTab() {
           />
           <TextField
             id="p-dep"
-            type="number"
+            inputMode="numeric"
             label={t('situation.dependents')}
             value={form.dependents}
             onChange={(e) => set({ dependents: e.target.value })}
@@ -381,7 +394,7 @@ export function ProfileTab() {
               </span>
             )
           )}
-          <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending}>
+          <Button onClick={submit} disabled={!dirty || save.isPending}>
             {save.isPending ? '…' : t('situation.save')}
           </Button>
         </div>

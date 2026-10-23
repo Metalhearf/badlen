@@ -98,7 +98,7 @@ describe('SalaryInflation : les quatre registres du résultat', () => {
 
   it('clears the history the browser kept, which no other simulator can do', () => {
     renderTool();
-    const amounts = screen.getAllByRole('spinbutton');
+    const amounts = screen.getAllByRole('textbox');
     fireEvent.change(amounts[amounts.length - 1]!, { target: { value: '9999' } });
     expect(flat(document.body.textContent)).toContain('9 999');
     fireEvent.click(screen.getByRole('button', { name: "Effacer l'historique" }));
@@ -139,22 +139,26 @@ describe('SalaryInflation : brut ou net, mensuel ou annuel', () => {
   it('multiplies the euros by twelve, typed and shown, and nothing else', () => {
     renderTool();
     const amounts = () =>
-      screen.getAllByRole('spinbutton').map((i) => (i as HTMLInputElement).value);
-    expect(amounts()).toEqual(['2200', '2000', '2200']);
+      screen.getAllByRole('textbox').map((i) => flat((i as HTMLInputElement).value));
+    expect(amounts()).toEqual(['2 200', '2 000', '2 200']);
 
     press('Annuel');
-    expect(amounts()).toEqual(['26400', '24000', '26400']);
+    expect(amounts()).toEqual(['26 400', '24 000', '26 400']);
     expect(flat(document.body.textContent)).toContain('24 000 €');
   });
 
   it('keeps a month of salary whatever unit it was typed in', () => {
     renderTool();
     press('Annuel');
-    const amounts = screen.getAllByRole('spinbutton');
+    const amounts = screen.getAllByRole('textbox');
     fireEvent.change(amounts[amounts.length - 1]!, { target: { value: '30000' } });
+    // Pressing the unit takes the focus off the box first, as a pointer or a Tab does.
+    fireEvent.blur(amounts[amounts.length - 1]!);
     press('Mensuel');
-    const monthly = screen.getAllByRole('spinbutton') as HTMLInputElement[];
-    expect(monthly[monthly.length - 1]!.value).toBe('2500');
+    const monthly = screen.getAllByRole('textbox', {
+      name: /Montant du salaire/,
+    }) as HTMLInputElement[];
+    expect(flat(monthly[monthly.length - 1]!.value)).toBe('2 500');
   });
 
   /**

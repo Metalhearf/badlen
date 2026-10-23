@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { IconCaretUp } from '../icons';
 import { activeLocale } from '../../lib/format';
 import { MoneyText } from '../../lib/privacy';
-import { Card, Select } from '../ui';
+import { Card, DecimalInput, Select } from '../ui';
 import { InfoDot } from '../HoverCard';
 
 interface NumberFieldShape {
@@ -77,17 +77,16 @@ export function NumberField(props: NumberFieldProps) {
         {hint && <InfoDot text={hint} title={label} />}
       </span>
       <div className="flex items-center gap-2 border-b py-1">
-        <input
+        <DecimalInput
           id={fieldId}
-          type="number"
-          value={value ?? ''}
-          step={step}
+          value={value}
+          maxDecimals={decimals}
           placeholder={props.optional ? props.placeholder : undefined}
-          onChange={(e) => {
-            if (props.optional && e.target.value === '') return props.onChange(null);
-            onChange(clamp(Number(e.target.value)));
+          onValue={(v) => {
+            if (props.optional && v === null) return props.onChange(null);
+            onChange(clamp(v ?? 0));
           }}
-          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-ink-faint pointer-coarse:min-h-9"
+          className="tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-ink-faint pointer-coarse:min-h-9"
         />
         {unit && <span className="shrink-0 text-sm text-ink-soft">{unit}</span>}
         {/* 12 by 12 each, stacked: two of them at the touch floor would be 88px of column

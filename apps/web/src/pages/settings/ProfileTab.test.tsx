@@ -120,7 +120,7 @@ describe('ProfileTab, once the cushion has left', () => {
     mount();
     await screen.findByLabelText('Personnes à charge');
 
-    const fields = [...document.querySelectorAll('input[type="number"]')].map(
+    const fields = [...document.querySelectorAll('input[inputmode]:not(#p-birth)')].map(
       (el) => document.querySelector(`label[for="${el.id}"]`)?.textContent,
     );
     expect(fields).toEqual([
@@ -145,6 +145,30 @@ describe('ProfileTab, once the cushion has left', () => {
     // The key the cushion now owns never leaves this form: writing it from here would
     // give the same figure two authors.
     expect(Object.keys(put.mock.calls[0]![1] as object)).not.toContain('targetMonthsOverride');
+  });
+
+  it('reads a French salary, and refuses a count it would have to guess', async () => {
+    mount();
+    const dependents = await screen.findByLabelText('Personnes à charge');
+
+    fireEvent.change(screen.getByLabelText('Salaire net mensuel'), {
+      target: { value: '2\u202f500,50 €' },
+    });
+    fireEvent.change(dependents, { target: { value: '1,5' } });
+    fireEvent.click(saveButton());
+    await settled();
+    expect(put).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Personnes à charge\u202f: saisissez un nombre entier, comme 3.',
+    );
+
+    fireEvent.change(dependents, { target: { value: '1' } });
+    fireEvent.click(saveButton());
+    await settled();
+    expect(put).toHaveBeenCalledWith(
+      '/profile',
+      expect.objectContaining({ salary: 2500.5, dependents: 1 }),
+    );
   });
 
   it('keeps the rest of the questionnaire alive', async () => {

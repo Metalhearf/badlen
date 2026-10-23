@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { DEFAULT_TAX_RATES, defaultTaxRates } from '@badlen/shared';
 import { WealthSim } from './WealthSim';
 import i18n from '../../i18n';
+import { decimalNumber } from '../../lib/decimal';
 
 /**
  * The two rates the simulator opens on, and where they come from.
@@ -35,7 +36,7 @@ afterEach(() => {
 function field(label: string): number {
   const box = screen.queryByLabelText(label) as HTMLInputElement | null;
   if (!box) throw new Error(`aucun champ intitulé « ${label} »`);
-  return Number(box.value);
+  return decimalNumber(box.value) ?? NaN;
 }
 
 describe("the simulator's opening rates", () => {

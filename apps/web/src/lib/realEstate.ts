@@ -53,12 +53,6 @@ export const CONDITION_LEVELS: Condition[] = ['a_renover', 'bien_entretenu', 'ne
 export const AMENITY_KEYS = ['kitchen', 'bathroom', 'flooring', 'windows', 'general'] as const;
 export type AmenityKey = (typeof AMENITY_KEYS)[number];
 
-// The property fields are typed as text while a form is open, so a blank means
-// "unset" rather than zero, and a French keyboard's comma is a decimal point.
-export function parseDecimal(s: string): number | undefined {
-  return s.trim() === '' ? undefined : Number(s.replace(',', '.'));
-}
-
 // GET /real-estate, as the page, its cards and the edit dialog read it. The API
 // computes the amortization and the three totals; nothing here recomputes either.
 interface AmortizationPoint {

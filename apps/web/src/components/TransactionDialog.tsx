@@ -351,7 +351,7 @@ export function TransactionDialog({
               id="tx-fee"
               label={t('transactions.form.fee')}
               inputMode="decimal"
-              placeholder="0.00"
+              placeholder={t('transactions.form.feePlaceholder')}
               value={fee ?? ''}
               onChange={(e) => setFee(e.target.value)}
             />
@@ -359,7 +359,7 @@ export function TransactionDialog({
               id="tx-tax"
               label={t('transactions.form.tax')}
               inputMode="decimal"
-              placeholder="0.00"
+              placeholder={t('transactions.form.taxPlaceholder')}
               value={tax ?? ''}
               onChange={(e) => setTax(e.target.value)}
             />

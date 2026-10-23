@@ -103,7 +103,7 @@ export function CushionDialog({
               id="cushion-expenses"
               inputMode="decimal"
               label={t('cushion.form.expenses')}
-              placeholder="1500"
+              placeholder={t('cushion.form.expensesPlaceholder')}
               value={expenses}
               onChange={(e) => setExpenses(e.target.value)}
             />

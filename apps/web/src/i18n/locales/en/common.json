@@ -65,6 +65,8 @@
   "loadError.retry": "Try again",
   "loadError.retrying": "Trying again…",
   "actionError": "The server could not answer. Nothing is lost: check your connection, then try again.",
+  "field.notANumber": "{{field}}: enter a number, like 1234.56.",
+  "field.notACount": "{{field}}: enter a whole number, like 3.",
   "outage.title": "The server has stopped answering.",
   "outage.since": "The figures shown are those of {{at}}.",
   "outage.retry": "Try again",

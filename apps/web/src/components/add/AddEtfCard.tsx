@@ -115,37 +115,33 @@ export function AddEtfCard({
             <TextField
               id="e-qty"
               name="quantity"
-              type="number"
-              step="0.0001"
+              inputMode="decimal"
               label={t('addEtf.quantity')}
-              placeholder="10"
+              placeholder={t('addEtf.quantityPlaceholder')}
               required
             />
             <TextField
               id="e-cost"
               name="cost"
-              type="number"
-              step="0.01"
+              inputMode="decimal"
               label={t('addEtf.costBasis')}
-              placeholder="6000"
+              placeholder={t('addEtf.costBasisPlaceholder')}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <TextField
               id="e-fees"
               name="fees"
-              type="number"
-              step="0.01"
+              inputMode="decimal"
               label={t('addEtf.fees')}
-              placeholder="0.00"
+              placeholder={t('addEtf.feesPlaceholder')}
             />
             <TextField
               id="e-ter"
               name="ter"
-              type="number"
-              step="0.01"
+              inputMode="decimal"
               label={t('addEtf.ter')}
-              placeholder="0.20"
+              placeholder={t('addEtf.terPlaceholder')}
             />
           </div>
           {/* Optional, and last: it changes nothing about today's value, only where

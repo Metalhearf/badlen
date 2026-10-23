@@ -24,7 +24,7 @@ import {
   type CalibrationRow,
   type OrderingPoint,
 } from '../../lib/monteCarlo';
-import { Button, Card, LinkPill, Loading, SectionTitle } from '../ui';
+import { Button, Card, DecimalInput, LinkPill, Loading, SectionTitle } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
@@ -754,13 +754,10 @@ function CapitalField({
     <label className="block">
       <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">{label}</span>
       <span className="mt-1 flex items-center gap-1 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1">
-        <input
-          type="number"
-          min={0}
-          step={10000}
+        <DecimalInput
           value={value}
-          onChange={(e) => onChange(Math.max(0, Math.round(Number(e.target.value) || 0)))}
-          className="no-spinner w-full bg-transparent text-right font-display text-base tracking-tight tnum text-ink"
+          onValue={(v) => onChange(Math.max(0, Math.round(v ?? 0)))}
+          className="w-full bg-transparent text-right font-display text-base tracking-tight tnum text-ink"
         />
         <span className="shrink-0 text-sm text-ink-soft">€</span>
       </span>

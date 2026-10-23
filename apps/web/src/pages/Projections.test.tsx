@@ -472,18 +472,21 @@ describe('Projections: the milestone the reader sets themselves', () => {
     expect(screen.getByRole('button', { name: /^Votre jalon\u202f: 250\s?000\s?€$/ })).toBeTruthy();
   });
 
-  it('accepts an amount that is not a round thousand', async () => {
-    // The field carried `step={1000}`, and its spinner is hidden, so the step bought no
-    // arrows: what it bought was the browser refusing to submit any figure that was not a
-    // round thousand, with no request, no refusal and nothing on screen to say why.
-    // Measured in a browser on 323 800. jsdom does not enforce the step, so what is held
-    // here is the attribute that made a real browser silent.
+  it('accepts an amount that is not a round thousand, written the French way', async () => {
+    // The field carried `step={1000}`, and a real browser refused to submit 323 800 with
+    // nothing on screen to say why. It is a text box now, read like every other amount.
     answer(payload(LADDER));
     renderPage();
     await settle();
     await openOwn();
 
-    expect(screen.getByLabelText('Montant en euros').getAttribute('step')).toBe('any');
+    const field = screen.getByLabelText('Montant en euros');
+    expect(field.getAttribute('step')).toBeNull();
+    fireEvent.change(field, { target: { value: '323\u202f800,50 €' } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Enregistrer'));
+    });
+    expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { customMilestone: '323800.50' });
   });
 
   it('starts empty and saves the typed amount as a decimal string', async () => {
@@ -505,9 +508,8 @@ describe('Projections: the milestone the reader sets themselves', () => {
   });
 
   it('refuses an off-scale amount without saving anything, and says so out loud', async () => {
-    // A negative is refused by the field itself (`min={0}`), which is the browser's own
-    // guard and never reaches this code. What only this code can catch is a figure past
-    // the top of the scale: a typo, and one that would leave the ladder undrawable.
+    // A figure past the top of the scale: a typo, and one that would leave the ladder
+    // undrawable.
     answer(payload(LADDER));
     renderPage();
     await settle();
@@ -604,7 +606,7 @@ describe('Projections: the growth rate sits with the curve it redraws', () => {
     renderPage();
     await settle();
 
-    const field = screen.getByRole('spinbutton', { name: /Croissance/ });
+    const field = screen.getByRole('textbox', { name: /Croissance/ });
     expect(cardOf(field)).toBe('Projection du patrimoine');
     // And the sentence that says what else the figure moves, beside the figure itself.
     expect(cardOf(screen.getByText(/Ce taux date aussi vos jalons non atteints/))).toBe(
@@ -630,7 +632,7 @@ describe('Projections: the growth rate sits with the curve it redraws', () => {
     renderPage();
     await settle();
 
-    const field = screen.getByRole('spinbutton', { name: /Croissance/ });
+    const field = screen.getByRole('textbox', { name: /Croissance/ });
     await act(async () => {
       fireEvent.change(field, { target: { value: '9' } });
     });
