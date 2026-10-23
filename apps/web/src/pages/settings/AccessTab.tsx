@@ -8,7 +8,8 @@ import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
 import { copyText } from '../../lib/clipboard';
-import { Button, Card, DateField, TextField } from '../../components/ui';
+import { Button, Card, DateField, Refusal, TextField } from '../../components/ui';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { IconEdit, IconEye } from '../../components/icons';
@@ -152,6 +153,8 @@ function ApiKeysCard() {
   const [scopes, setScopes] = useState<ApiKeyScope[]>([]);
   const [expiresAt, setExpiresAt] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [scopesMissing, setScopesMissing] = useState(false);
+  const [form, refused] = useRefusalFocus();
   // The freshly minted raw key, shown once until dismissed.
   const [fresh, setFresh] = useState<CreatedApiKey | null>(null);
   const [copied, setCopied] = useState(false);
@@ -175,7 +178,10 @@ function ApiKeysCard() {
       setCopied(false);
       void invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+      refused();
+    },
   });
 
   const revoke = useMutation({
@@ -194,7 +200,12 @@ function ApiKeysCard() {
 
   const { user } = useAuth();
   const isDemo = user?.isDemo ?? false;
-  const canCreate = name.trim().length > 0 && scopes.length > 0 && !create.isPending;
+  function submit() {
+    setError(null);
+    setScopesMissing(scopes.length === 0);
+    if (scopes.length === 0) return refused();
+    create.mutate();
+  }
 
   /** Written once, drawn at the right of the heading or inside the veil. */
   const newKeyButton =
@@ -216,7 +227,12 @@ function ApiKeysCard() {
         value={s}
         className="mt-0.5 accent-[var(--color-brand)]"
         checked={scopes.includes(s)}
-        onChange={() => toggleScope(s)}
+        onChange={() => {
+          setScopesMissing(false);
+          toggleScope(s);
+        }}
+        aria-invalid={scopesMissing || undefined}
+        aria-describedby={scopesMissing ? 'apikey-scopes-missing' : undefined}
       />
       <span className="min-w-0">
         {/* The label a reader recognises, and the name every other page calls this
@@ -283,7 +299,14 @@ function ApiKeysCard() {
 
         {/* Creation form. */}
         {creating && (
-          <div className="mt-4 flex flex-col gap-4 border-t border-line pt-4">
+          <form
+            ref={form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!create.isPending) submit();
+            }}
+            className="mt-4 flex flex-col gap-4 border-t border-line pt-4"
+          >
             <TextField
               id="apikey-name"
               label={t('apiKeys.nameLabel')}
@@ -292,6 +315,7 @@ function ApiKeysCard() {
               placeholder={t('apiKeys.namePlaceholder')}
               spellCheck={false}
               autoComplete="off"
+              required
             />
             {/* The two groups are the answer to the same question the list of keys
               answers above: which of these lets the holder change something. They are
@@ -303,6 +327,11 @@ function ApiKeysCard() {
               <legend className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('apiKeys.scopesLabel')}
               </legend>
+              {scopesMissing && (
+                <p id="apikey-scopes-missing" role="alert" className="mb-2 text-sm text-negative">
+                  {t('apiKeys.scopesMissing')}
+                </p>
+              )}
               <p className="mb-2 text-sm font-medium">{t('apiKeys.readGroup')}</p>
               <div className="flex flex-col gap-2">{READ_SCOPES.map(scopeBox)}</div>
               <p className="mt-4 mb-1 flex items-center gap-1.5 text-sm font-medium text-negative">
@@ -323,11 +352,7 @@ function ApiKeysCard() {
             {/* Cancel then create, at the right edge of the card like every other action
               row in the settings, and the refusal to their left rather than past them. */}
             <div className="flex flex-wrap items-center justify-end gap-3">
-              {error && (
-                <span role="alert" className="text-sm text-negative">
-                  {error}
-                </span>
-              )}
+              {error && <Refusal>{error}</Refusal>}
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -337,11 +362,11 @@ function ApiKeysCard() {
               >
                 {t('apiKeys.cancel')}
               </Button>
-              <Button onClick={() => create.mutate()} disabled={!canCreate}>
-                {create.isPending ? '…' : t('apiKeys.create')}
+              <Button type="submit" busy={create.isPending}>
+                {t('apiKeys.create')}
               </Button>
             </div>
-          </div>
+          </form>
         )}
 
         {/* Existing keys. */}
@@ -428,13 +453,20 @@ function CredentialCard({
   const isDemo = user?.isDemo ?? false;
   const qc = useQueryClient();
   const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [form, refused] = useRefusalFocus();
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.credentials() });
 
   const save = useMutation({
     mutationFn: () => api.put(`/credentials/${providerKey}`, { value }),
     onSuccess: () => {
       setValue('');
+      setError(null);
       void invalidate();
+    },
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+      refused();
     },
   });
   const remove = useMutation({
@@ -500,7 +532,14 @@ function CredentialCard({
           rather than about the demonstration's data. */}
       <DemoLock className="mt-4">
         {isDemo && removeButton && <div className="mb-3 flex">{removeButton}</div>}
-        <div className="flex flex-wrap items-end gap-3">
+        <form
+          ref={form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!save.isPending) save.mutate();
+          }}
+          className="flex flex-wrap items-end gap-3"
+        >
           <div className="min-w-0 flex-1">
             <TextField
               id={`cred-${providerKey}`}
@@ -511,12 +550,14 @@ function CredentialCard({
               placeholder={t('credential.placeholder')}
               spellCheck={false}
               autoComplete="off"
+              required
             />
           </div>
-          <Button onClick={() => save.mutate()} disabled={!value.trim() || save.isPending}>
-            {save.isPending ? '…' : t('credential.save')}
+          <Button type="submit" busy={save.isPending}>
+            {t('credential.save')}
           </Button>
-        </div>
+          {error && <Refusal className="basis-full">{error}</Refusal>}
+        </form>
       </DemoLock>
     </Card>
   );

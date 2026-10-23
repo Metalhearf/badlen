@@ -131,6 +131,7 @@ export function SecondFactorFields({
           value={state.code}
           onChange={state.setCode}
           placeholder="000000"
+          required
         />
       ) : (
         <TextField
@@ -143,6 +144,7 @@ export function SecondFactorFields({
           placeholder="xxxx-xxxx"
           value={state.recovery}
           onChange={(e) => state.setRecovery(e.target.value)}
+          required
         />
       )}
       {/* The way out for a reader whose phone is gone, offered here rather than left to

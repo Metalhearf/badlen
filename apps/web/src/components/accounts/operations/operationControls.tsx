@@ -15,6 +15,8 @@ export interface OperationActions {
   onNoteSaved: () => void;
   onEdit: (tx: TxRow) => void;
   onDelete: (tx: TxRow) => void;
+  /** The operations whose category change is still on the wire. */
+  savingCategory: ReadonlyMap<string, unknown>;
   /** The row whose note is open for writing, or null when none is. One at a time. */
   noting: string | null;
 }
@@ -62,11 +64,14 @@ export function CategorySelect({
   tx,
   options,
   onChange,
+  saving = false,
   className,
 }: {
   tx: TxRow;
   options: { value: string; label: string }[];
   onChange: (categoryId: string | null) => void;
+  /** The choice shown is not saved yet. */
+  saving?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation('pages');
@@ -83,11 +88,12 @@ export function CategorySelect({
       title={current?.label ?? t('transactions.uncategorized')}
       value={tx.categoryId ?? ''}
       onChange={(e) => onChange(e.target.value || null)}
+      aria-busy={saving || undefined}
       onFocus={open}
       onMouseDown={open}
       // 27px of box under a finger, once per operation: the padding that suits a mouse
       // is not a target, and `pointer-coarse:` is the whole rule (see `touchFloor`).
-      className={`rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft pointer-coarse:min-h-9 ${className ?? ''}`}
+      className={`rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft pointer-coarse:min-h-9 ${saving ? 'animate-pulse motion-reduce:animate-none motion-reduce:opacity-60' : ''} ${className ?? ''}`}
     >
       <option value="">{t('transactions.uncategorized')}</option>
       {/* Each child named after its parent, as the dialog and the rules dropdown do.

@@ -6,11 +6,12 @@ import { api, ApiError } from '../../lib/api';
 import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { useDialogFocus } from '../../lib/useDialogFocus';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { formatQty, type PositionRow } from '../../lib/positions';
-import { Button, DialogShell, Select } from '../ui';
+import { Button, DialogShell, Refusal, Select } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { IconClose } from '../icons';
-import { EMPTY_LOT, LotFields, lotBody, type LotDraft } from '../lotEditing';
+import { EMPTY_LOT, LotFields, lotBody, type LotDraft, type LotProblem } from '../lotEditing';
 import { invalidateLots } from '../../lib/invalidate';
 
 /** One account of the perimeter that can hold lines, and the form that adds one to it. */
@@ -73,6 +74,8 @@ export function AddLotDialog({
   const [chosen, setChosen] = useState(lines[0]?.id ?? '');
   const [draft, setDraft] = useState<LotDraft>(EMPTY_LOT);
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<LotProblem | null>(null);
+  const [form, refused] = useRefusalFocus();
   const [saved, setSaved] = useState(false);
 
   // Found back in the current answer rather than captured when the reader picked it: every
@@ -91,7 +94,10 @@ export function AddLotDialog({
       setDraft(EMPTY_LOT);
       invalidateLots(qc, id);
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+      refused();
+    },
   });
 
   const submit = () => {
@@ -99,7 +105,11 @@ export function AddLotDialog({
     setSaved(false);
     if (!line) return;
     const checked = lotBody(draft);
-    if ('problem' in checked) return setError(t(`positions.lotEdit.${checked.problem}`));
+    if ('problem' in checked) {
+      setProblem(checked.problem);
+      return refused();
+    }
+    setProblem(null);
     write.mutate({ id: line.id, body: checked.body });
   };
 
@@ -153,7 +163,13 @@ export function AddLotDialog({
             </ul>
           </div>
         ) : (
-          <>
+          <form
+            ref={form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!write.isPending) submit();
+            }}
+          >
             <div className="mt-4">
               <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('accounts.movements.order.line')}
@@ -217,15 +233,16 @@ export function AddLotDialog({
                 {t('accounts.movements.order.fields')}
               </legend>
               <div className="mt-2">
-                <LotFields draft={draft} onChange={setDraft} idPrefix="lot-add" />
+                <LotFields
+                  draft={draft}
+                  onChange={setDraft}
+                  idPrefix="lot-add"
+                  problem={problem ?? undefined}
+                />
               </div>
             </fieldset>
 
-            {error && (
-              <p role="alert" className="mt-3 text-sm text-negative">
-                {error}
-              </p>
-            )}
+            {error && <Refusal className="mt-3">{error}</Refusal>}
             {saved && !error && (
               <p role="status" className="mt-3 text-sm text-positive">
                 {t('accounts.movements.order.saved')}
@@ -238,11 +255,11 @@ export function AddLotDialog({
               <Button variant="outline" onClick={onClose} disabled={write.isPending}>
                 {t('common:close')}
               </Button>
-              <Button onClick={submit} disabled={write.isPending}>
+              <Button type="submit" busy={write.isPending}>
                 {t('accounts.movements.order.save')}
               </Button>
             </div>
-          </>
+          </form>
         )}
       </div>
     </DialogShell>

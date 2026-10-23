@@ -89,6 +89,7 @@ export function OperationsTable({
                   tx={tx}
                   options={categories}
                   onChange={(categoryId) => actions.onCategory(tx, categoryId)}
+                  saving={actions.savingCategory.has(tx.id)}
                   className="max-w-[13rem] truncate"
                 />
               </td>

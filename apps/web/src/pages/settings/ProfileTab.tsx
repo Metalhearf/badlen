@@ -6,7 +6,16 @@ import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
-import { Button, Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
+import {
+  Button,
+  Card,
+  TextField,
+  DateField,
+  Refusal,
+  Select,
+  CardSkeleton,
+} from '../../components/ui';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
@@ -194,6 +203,9 @@ export function ProfileTab() {
    * on blur, a refusal that says nothing leaves them believing the value was kept. */
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState(false);
+  /** The figure the last save could not read, and the sentence said under it. */
+  const [unreadable, setUnreadable] = useState<{ key: string; text: string } | null>(null);
+  const [formRef, refused] = useRefusalFocus();
 
   // The names live on the user and the questionnaire on the profile, so one click is two
   // requests. They are sent together and reported together: a reader who edits a first
@@ -217,27 +229,32 @@ export function ProfileTab() {
     onError: (e: unknown) => {
       setSavedMsg(false);
       setSaveError(e instanceof ApiError ? e.message : t('common:actionError'));
+      refused();
     },
   });
   const submit = () => {
-    const unreadable = NUMBER_FIELDS.find(([key, count]) =>
+    const refusedField = NUMBER_FIELDS.find(([key, count]) =>
       Number.isNaN(count ? countInput(form[key]) : decimalNumber(form[key], activeLocale())),
     );
-    if (!unreadable) return save.mutate();
-    const [key, count] = unreadable;
+    if (!refusedField) return save.mutate();
+    const [key, count] = refusedField;
     setSavedMsg(false);
-    setSaveError(
-      t(count ? 'common:field.notACount' : 'common:field.notANumber', {
+    setUnreadable({
+      key,
+      text: t(count ? 'common:field.notACount' : 'common:field.notANumber', {
         field: t(`situation.${key}`),
       }),
-    );
+    });
+    refused();
   };
+  const unreadableOn = (key: string) => (unreadable?.key === key ? unreadable.text : undefined);
   // Any edit puts the card back in the "holding something" state: an answer to the
   // previous click, whether a refusal or a confirmation, no longer describes what is on
   // screen once a figure has moved.
   const touched = () => {
     setSavedMsg(false);
     setSaveError(null);
+    setUnreadable(null);
   };
   const set = (patch: Partial<Form>) => {
     touched();
@@ -286,122 +303,132 @@ export function ProfileTab() {
           out of the accessibility tree along with the fields. What is locked is the
           figures and the button, which are the demonstration's own numbers. */}
       <DemoLock className="mt-4">
-        <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-          <TextField
-            id="p-first"
-            label={t('situation.firstName')}
-            value={firstName}
-            onChange={(e) => {
-              touched();
-              setFirstName(e.target.value);
-            }}
-            autoComplete="given-name"
-            mark={optional}
-          />
-          <TextField
-            id="p-last"
-            label={t('situation.lastName')}
-            value={lastName}
-            onChange={(e) => {
-              touched();
-              setLastName(e.target.value);
-            }}
-            autoComplete="family-name"
-            mark={optional}
-          />
-          <DateField
-            id="p-birth"
-            label={
-              t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')
-            }
-            value={form.birthDate}
-            onChange={(iso) => set({ birthDate: iso })}
-            mark={<UsageMarks figures={['cushion']} />}
-          />
-          {/* Its own label row because the control is not an `<input>` with an `htmlFor`
+        <form
+          ref={formRef}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (dirty && !save.isPending) submit();
+          }}
+        >
+          <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+            <TextField
+              id="p-first"
+              label={t('situation.firstName')}
+              value={firstName}
+              onChange={(e) => {
+                touched();
+                setFirstName(e.target.value);
+              }}
+              autoComplete="given-name"
+              mark={optional}
+            />
+            <TextField
+              id="p-last"
+              label={t('situation.lastName')}
+              value={lastName}
+              onChange={(e) => {
+                touched();
+                setLastName(e.target.value);
+              }}
+              autoComplete="family-name"
+              mark={optional}
+            />
+            <DateField
+              id="p-birth"
+              label={
+                t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')
+              }
+              value={form.birthDate}
+              onChange={(iso) => set({ birthDate: iso })}
+              mark={<UsageMarks figures={['cushion']} />}
+            />
+            {/* Its own label row because the control is not an `<input>` with an `htmlFor`
               to point at, written in the type `TextField` gives the rest of the grid. */}
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
-              {t('situation.pro')}
-              <UsageMarks figures={['cushion']} />
-            </span>
-            <Select
-              fullWidth
-              /* The mark is inside the label, which has no `htmlFor` to leave it out of:
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t('situation.pro')}
+                <UsageMarks figures={['cushion']} />
+              </span>
+              <Select
+                fullWidth
+                /* The mark is inside the label, which has no `htmlFor` to leave it out of:
                  named here, the control announces the field and not the figure too. */
-              ariaLabel={t('situation.pro')}
-              value={form.pro}
-              onChange={(v) => set({ pro: v })}
-              /* An answer for the reader who has none, and the one the list opens on: a
+                ariaLabel={t('situation.pro')}
+                value={form.pro}
+                onChange={(v) => set({ pro: v })}
+                /* An answer for the reader who has none, and the one the list opens on: a
                  silent 'cdi' cut a month off their cushion target and had the app quote
                  a contract they never claimed. */
-              options={[
-                { value: '', label: t('situation.pro.unset') },
-                ...PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) })),
-              ]}
+                options={[
+                  { value: '', label: t('situation.pro.unset') },
+                  ...PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) })),
+                ]}
+              />
+            </label>
+            <TextField
+              id="p-salary"
+              inputMode="decimal"
+              label={t('situation.salary')}
+              value={form.salary}
+              onChange={(e) => set({ salary: e.target.value })}
+              error={unreadableOn('salary')}
+              mark={<UsageMarks figures={['debt']} />}
             />
-          </label>
-          <TextField
-            id="p-salary"
-            inputMode="decimal"
-            label={t('situation.salary')}
-            value={form.salary}
-            onChange={(e) => set({ salary: e.target.value })}
-            mark={<UsageMarks figures={['debt']} />}
-          />
-          <TextField
-            id="p-fixed"
-            inputMode="decimal"
-            label={t('situation.fixedExpenses')}
-            value={form.fixedExpenses}
-            onChange={(e) => set({ fixedExpenses: e.target.value })}
-            placeholder={t('situation.fixedExpensesHint')}
-            mark={<UsageMarks figures={['cushion']} />}
-          />
-          <TextField
-            id="p-tax"
-            inputMode="decimal"
-            label={t('situation.taxRate')}
-            value={form.taxRate}
-            onChange={(e) => set({ taxRate: e.target.value })}
-            mark={optional}
-          />
-          <TextField
-            id="p-dep"
-            inputMode="numeric"
-            label={t('situation.dependents')}
-            value={form.dependents}
-            onChange={(e) => set({ dependents: e.target.value })}
-            placeholder="0"
-            mark={<UsageMarks figures={['cushion']} />}
-          />
-        </div>
-        {/* The state of the card, then the button, both at the right edge: a form that
+            <TextField
+              id="p-fixed"
+              inputMode="decimal"
+              label={t('situation.fixedExpenses')}
+              value={form.fixedExpenses}
+              onChange={(e) => set({ fixedExpenses: e.target.value })}
+              error={unreadableOn('fixedExpenses')}
+              placeholder={t('situation.fixedExpensesHint')}
+              mark={<UsageMarks figures={['cushion']} />}
+            />
+            <TextField
+              id="p-tax"
+              inputMode="decimal"
+              label={t('situation.taxRate')}
+              value={form.taxRate}
+              onChange={(e) => set({ taxRate: e.target.value })}
+              error={unreadableOn('taxRate')}
+              mark={optional}
+            />
+            <TextField
+              id="p-dep"
+              inputMode="numeric"
+              label={t('situation.dependents')}
+              value={form.dependents}
+              onChange={(e) => set({ dependents: e.target.value })}
+              error={unreadableOn('dependents')}
+              placeholder="0"
+              mark={<UsageMarks figures={['cushion']} />}
+            />
+          </div>
+          {/* The state of the card, then the button, both at the right edge: a form that
           saves on click has to say out loud whether it is holding anything, or the
           button becomes the opposite trap: the reader typed, saw no complaint, and
           believes it went. A refusal takes that place rather than the head of the card,
           because it answers the click and the click happened here; it replaces the
           unsaved mark rather than joining it, the two saying the same thing. */}
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-          {saveError ? (
-            <span role="alert" className="text-sm text-negative">
-              {saveError}
-            </span>
-          ) : dirty ? (
-            <span role="status" className="text-sm text-ink-soft">
-              {t('situation.unsaved')}
-            </span>
-          ) : (
-            savedMsg && (
-              <span role="status" className="text-sm text-positive">
-                {t('situation.saved')}
+          <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+            {saveError ? (
+              <Refusal>{saveError}</Refusal>
+            ) : dirty ? (
+              <span role="status" className="text-sm text-ink-soft">
+                {t('situation.unsaved')}
               </span>
-            )
-          )}
-          <Button onClick={submit} disabled={!dirty || save.isPending}>
-            {save.isPending ? '…' : t('situation.save')}
-          </Button>
-        </div>
+            ) : (
+              savedMsg && (
+                <span role="status" className="text-sm text-positive">
+                  {t('situation.saved')}
+                </span>
+              )
+            )}
+            <Button type="submit" disabled={!dirty} busy={save.isPending}>
+              {t('situation.save')}
+            </Button>
+          </div>
+        </form>
       </DemoLock>
       <div className="mt-5 border-t border-line pt-4 text-xs text-ink-soft">
         <p className="font-medium text-ink">{t('situation.uses.title')}</p>

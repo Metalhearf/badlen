@@ -6,7 +6,8 @@ import { api, ApiError } from '../lib/api';
 import { invalidateValuation } from '../lib/invalidate';
 import { parseDateInput, renderDateInput } from '../lib/date';
 import { formatDate } from '../lib/preferences';
-import { Button, DateField, TextField } from './ui';
+import { Button, DateField, Refusal, TextField } from './ui';
+import { useRefusalFocus } from '../lib/useRefusalFocus';
 import { InfoDot } from './HoverCard';
 import type { EditableHolding } from '../lib/positions';
 import { decimalInput } from '../lib/decimal';
@@ -109,8 +110,20 @@ export function HoldingRepairForm({
   // `DateField` answers the empty string for both.
   const [entryText, setEntryText] = useState(renderDateInput(editable.entryDate));
   const [error, setError] = useState<string | null>(null);
+  /** A box the last save refused, and why, said under that box. */
+  const [refusal, setRefusal] = useState<{ field: string; sentence: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [form, refused] = useRefusalFocus();
+  const fail = (e: unknown) => {
+    setError(e instanceof ApiError ? e.message : t('common:actionError'));
+    refused();
+  };
+  const refuse = (field: string, key: string) => {
+    setRefusal({ field, sentence: t(`positions.repair.${key}`) });
+    refused();
+  };
+  const refusalOn = (field: string) => (refusal?.field === field ? refusal.sentence : undefined);
 
   // The line's own answer included: this form opens over the panel drawn from it, so a
   // repair that left it alone put the corrected quantity beside the old one on one screen.
@@ -123,7 +136,7 @@ export function HoldingRepairForm({
       setSaved(true);
       invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: fail,
   });
 
   const remove = useMutation({
@@ -132,7 +145,7 @@ export function HoldingRepairForm({
       invalidate();
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: fail,
   });
 
   const norm = (s: string) => decimalInput(s, activeLocale()) ?? '';
@@ -185,6 +198,7 @@ export function HoldingRepairForm({
 
   const submit = () => {
     setError(null);
+    setRefusal(null);
     setSaved(false);
     const q = norm(quantity);
     const cb = norm(costBasis);
@@ -196,18 +210,14 @@ export function HoldingRepairForm({
     // offered there and the value below is not sent, so the box the reader last saw is
     // not a reason to refuse a correction to the TER.
     if (!fromLots && (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q))) {
-      return setError(t('positions.repair.badQuantity'));
+      return refuse('quantity', 'badQuantity');
     }
-    if (!fromLots && cb !== '' && !AMOUNT.test(cb)) {
-      return setError(t('positions.repair.badAmount'));
-    }
-    if (!feesFromLots && ft !== '' && !AMOUNT.test(ft)) {
-      return setError(t('positions.repair.badAmount'));
-    }
-    if (tr !== '' && !PERCENT.test(tr)) return setError(t('positions.repair.badTer'));
+    if (!fromLots && cb !== '' && !AMOUNT.test(cb)) return refuse('costBasis', 'badAmount');
+    if (!feesFromLots && ft !== '' && !AMOUNT.test(ft)) return refuse('fees', 'badAmount');
+    if (tr !== '' && !PERCENT.test(tr)) return refuse('ter', 'badTer');
     const entry = entryText.trim();
     const entryIso = entry === '' ? null : (parseDateInput(entry) ?? null);
-    if (entry !== '' && entryIso === null) return setError(t('positions.repair.badEntryDate'));
+    if (entry !== '' && entryIso === null) return refuse('entry', 'badEntryDate');
     save.mutate({
       // Omitted, not sent empty, on a line whose lots decide them: the API answers 400 to
       // either there, and it is right to: the reader has to see where those figures come
@@ -231,7 +241,13 @@ export function HoldingRepairForm({
   };
 
   return (
-    <div>
+    <form
+      ref={form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!save.isPending) submit();
+      }}
+    >
       <p className="text-xs text-ink-faint">{t('positions.repair.hint')}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {/* The fields of this form that can stop being fields. As soon as the line carries a
@@ -271,6 +287,7 @@ export function HoldingRepairForm({
               inputMode="decimal"
               value={quantity}
               onChange={(e) => onQuantityTyped(e.target.value)}
+              error={refusalOn('quantity')}
             />
             <div>
               <TextField
@@ -280,6 +297,7 @@ export function HoldingRepairForm({
                 placeholder={t('positions.repair.emptyMeansUnknown')}
                 value={costBasis}
                 onChange={(e) => onCostBasisTyped(e.target.value)}
+                error={refusalOn('costBasis')}
               />
               {/* Not a warning: the sentence explains a figure already in the box above,
                   and names the one it was computed from, which is the figure the reader
@@ -317,6 +335,7 @@ export function HoldingRepairForm({
             placeholder={t('positions.repair.emptyMeansUnknown')}
             value={feesTotal}
             onChange={(e) => setFeesTotal(e.target.value)}
+            error={refusalOn('fees')}
           />
         )}
         <TextField
@@ -326,6 +345,7 @@ export function HoldingRepairForm({
           placeholder={t('positions.repair.emptyMeansUnknown')}
           value={ter}
           onChange={(e) => setTer(e.target.value)}
+          error={refusalOn('ter')}
         />
         {/* Optional, and the only field here that changes the past rather than the
             present: it is where the rebuilt curve of this line is allowed to begin.
@@ -336,6 +356,7 @@ export function HoldingRepairForm({
           info={t('positions.repair.entryDateHint')}
           value={parseDateInput(entryText) ?? ''}
           onChange={(_iso, typed) => setEntryText(typed)}
+          error={refusalOn('entry')}
         />
       </div>
       {/* A state, not a value: it is the reader saying what no source can say, since
@@ -367,18 +388,14 @@ export function HoldingRepairForm({
           {worthless && <InfoDot text={t('positions.repair.worthlessDated')} />}
         </span>
       </label>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-negative">
-          {error}
-        </p>
-      )}
+      {error && <Refusal className="mt-3">{error}</Refusal>}
       {saved && !error && (
         <p role="status" className="mt-3 text-sm text-positive">
           {t('positions.repair.saved')}
         </p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={submit} disabled={save.isPending}>
+        <Button type="submit" busy={save.isPending}>
           {t('save')}
         </Button>
         {!confirming ? (
@@ -402,6 +419,6 @@ export function HoldingRepairForm({
           </>
         )}
       </div>
-    </div>
+    </form>
   );
 }

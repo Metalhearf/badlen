@@ -67,6 +67,7 @@ export function TransactionCard({
           tx={tx}
           options={categories}
           onChange={(categoryId) => actions.onCategory(tx, categoryId)}
+          saving={actions.savingCategory.has(tx.id)}
           className="min-h-9 min-w-0 flex-1 py-2"
         />
         <TransactionButtons

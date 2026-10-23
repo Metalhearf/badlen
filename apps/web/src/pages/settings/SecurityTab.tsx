@@ -8,7 +8,8 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
 import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
-import { Button, Card, CodeField, PendingRows, TextField } from '../../components/ui';
+import { Button, Card, CodeField, PendingRows, Refusal, TextField } from '../../components/ui';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
@@ -297,6 +298,15 @@ function TwoFactorCard() {
   // messages, rendered against the input they are about.
   const [error, setError] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [card, refused] = useRefusalFocus<HTMLDivElement>();
+  const failed = (e: unknown) => {
+    setError(e instanceof ApiError ? e.message : t('common:actionError'));
+    refused();
+  };
+  const codeFailed = (e: unknown) => {
+    setCodeError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode'));
+    refused();
+  };
   // Freshly minted recovery codes, shown exactly once until dismissed.
   const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
   // Which step just succeeded, so the outcome is stated rather than inferred
@@ -320,7 +330,7 @@ function TwoFactorCard() {
       setCode('');
       setSetup(s);
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: failed,
   });
 
   const enable = useMutation({
@@ -336,7 +346,7 @@ function TwoFactorCard() {
     },
     // The typed code stays put: a rejected code is almost always a stale one, so
     // the user only has to overwrite it, not restart the setup.
-    onError: (e) => setCodeError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode')),
+    onError: codeFailed,
   });
 
   const disable = useMutation({
@@ -353,7 +363,7 @@ function TwoFactorCard() {
       setFreshCodes(null);
       void invalidate();
     },
-    onError: (e) => setCodeError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode')),
+    onError: codeFailed,
   });
 
   const regenerate = useMutation({
@@ -369,7 +379,10 @@ function TwoFactorCard() {
       setFreshCodes(r.recoveryCodes);
       void invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode')),
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode'));
+      refused();
+    },
   });
 
   function cancel() {
@@ -423,17 +436,13 @@ function TwoFactorCard() {
         {t('twoFactor.disable')}
       </Button>
     ) : !enabled && !setup ? (
-      <Button
-        className="ml-auto"
-        onClick={() => startSetup.mutate()}
-        disabled={startSetup.isPending}
-      >
-        {startSetup.isPending ? '…' : t('twoFactor.enable')}
+      <Button className="ml-auto" onClick={() => startSetup.mutate()} busy={startSetup.isPending}>
+        {t('twoFactor.enable')}
       </Button>
     ) : null;
 
   return (
-    <Card className="animate-rise">
+    <Card className="animate-rise" ref={card}>
       {/* From `sm` up the description shrinks rather than pushing the control onto a
           line of its own; below it the row wraps and `ml-auto` keeps that control at the
           right edge. Not `flex-1` at every width: on a phone it broke this title over
@@ -486,7 +495,13 @@ function TwoFactorCard() {
             <code className="mt-2 block break-all rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2 font-mono text-sm">
               {setup.secret}
             </code>
-            <div className="mt-4 flex flex-wrap items-end gap-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!enable.isPending) enable.mutate();
+              }}
+              className="mt-4 flex flex-wrap items-end gap-3"
+            >
               <div className="min-w-[10rem] flex-1">
                 <CodeField
                   id="totp-enable-code"
@@ -506,14 +521,11 @@ function TwoFactorCard() {
                 <Button variant="ghost" onClick={cancel}>
                   {t('twoFactor.cancel')}
                 </Button>
-                <Button
-                  onClick={() => enable.mutate()}
-                  disabled={code.length !== 6 || enable.isPending}
-                >
-                  {enable.isPending ? '…' : t('twoFactor.confirm')}
+                <Button type="submit" busy={enable.isPending}>
+                  {t('twoFactor.confirm')}
                 </Button>
               </div>
-            </div>
+            </form>
             {codeError && <CodeError id="totp-enable-code-error" message={codeError} />}
           </div>
         </div>
@@ -531,7 +543,13 @@ function TwoFactorCard() {
               {t('twoFactor.secretLostDisable')}
             </p>
           )}
-          <div className="flex flex-wrap items-end gap-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!disable.isPending) disable.mutate();
+            }}
+            className="flex flex-wrap items-end gap-3"
+          >
             <div className="min-w-[10rem] flex-1 sm:max-w-xs">
               {secretLost ? (
                 <TextField
@@ -541,6 +559,7 @@ function TwoFactorCard() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => onPasswordChange(e.target.value)}
+                  required
                   aria-invalid={codeError ? true : undefined}
                   aria-describedby={codeError ? 'totp-disable-code-error' : undefined}
                 />
@@ -560,17 +579,11 @@ function TwoFactorCard() {
               <Button variant="ghost" onClick={cancel}>
                 {t('twoFactor.cancel')}
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => disable.mutate()}
-                disabled={
-                  (secretLost ? password.length === 0 : code.length !== 6) || disable.isPending
-                }
-              >
-                {disable.isPending ? '…' : t('twoFactor.confirmDisable')}
+              <Button type="submit" variant="outline" busy={disable.isPending}>
+                {t('twoFactor.confirmDisable')}
               </Button>
             </div>
-          </div>
+          </form>
           {codeError && <CodeError id="totp-disable-code-error" message={codeError} />}
         </div>
       )}
@@ -636,7 +649,12 @@ function TwoFactorCard() {
               under the field swaps it for a recovery code, which is the proof that
               still works on that account. */}
           {regenerating && (
-            <>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!regenerate.isPending) regenerate.mutate();
+              }}
+            >
               <SecondFactorFields
                 id="totp-regenerate"
                 state={regenerateProof}
@@ -646,24 +664,16 @@ function TwoFactorCard() {
                 <Button variant="ghost" onClick={cancel}>
                   {t('twoFactor.cancel')}
                 </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => regenerate.mutate()}
-                  disabled={!regenerateProof.ready || regenerate.isPending}
-                >
-                  {regenerate.isPending ? '…' : t('twoFactor.confirm')}
+                <Button type="submit" variant="outline" busy={regenerate.isPending}>
+                  {t('twoFactor.confirm')}
                 </Button>
               </div>
-            </>
+            </form>
           )}
         </div>
       )}
 
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-negative">
-          {error}
-        </p>
-      )}
+      {error && <Refusal className="mt-3">{error}</Refusal>}
     </Card>
   );
 }

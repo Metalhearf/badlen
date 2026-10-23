@@ -5,8 +5,9 @@ import { TRANSACTION_NOTE_MAX_LENGTH, TRANSACTION_TYPES } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { categoryOptions } from '../lib/categoryTree';
-import { Button, Chip, DateField, DialogShell, Select, Switch, TextField } from './ui';
+import { Button, Chip, DateField, DialogShell, Refusal, Select, Switch, TextField } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
+import { useRefusalFocus } from '../lib/useRefusalFocus';
 import type { TxRow } from '../lib/movements';
 import { decimalInput } from '../lib/decimal';
 import { activeLocale } from '../lib/format';
@@ -106,6 +107,9 @@ export function TransactionDialog({
   const [categoryId, setCategoryId] = useState(tx?.categoryId ?? '');
   const [note, setNote] = useState(tx?.note ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; fee?: string; tax?: string }>(
+    {},
+  );
 
   /* ---- Remembering the merchant --------------------------------------------
    *
@@ -187,21 +191,17 @@ export function TransactionDialog({
     setAmount(way === 'out' ? `-${unsigned}` : unsigned);
   };
 
+  const feeValue = fee.trim() === '' ? null : toDecimal(fee, false);
+  const taxValue = tax.trim() === '' ? null : toDecimal(tax, false);
+
+  const [form, refused] = useRefusalFocus();
   const save = useMutation({
     mutationFn: async () => {
-      if (!signedAmount) throw new ApiError(400, t('transactions.form.amountInvalid'));
-      const feeValue = fee.trim() === '' ? null : toDecimal(fee, false);
-      const taxValue = tax.trim() === '' ? null : toDecimal(tax, false);
-      if (feeValue === null && fee.trim() !== '')
-        throw new ApiError(400, t('transactions.form.feeInvalid'));
-      if (taxValue === null && tax.trim() !== '')
-        throw new ApiError(400, t('transactions.form.taxInvalid'));
-
       // Null clears a column, an absent key would leave it alone: the form shows every
       // field, so it always states all of them.
       const body = {
         date,
-        amount: signedAmount,
+        amount: signedAmount!,
         label: label.trim(),
         type: type === '' ? null : type,
         fee: feeValue,
@@ -244,16 +244,31 @@ export function TransactionDialog({
       // than flashed. The operation is already saved and the list already refreshed.
       if (ruleError) {
         setError(t('transactions.merchantRule.ruleRefused', { reason: ruleError }));
+        refused();
         return;
       }
       onClose();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+      refused();
+    },
   });
+
+  function submit() {
+    setError(null);
+    const fields = {
+      amount: signedAmount ? undefined : t('transactions.form.amountInvalid'),
+      fee: feeValue === null && fee.trim() !== '' ? t('transactions.form.feeInvalid') : undefined,
+      tax: taxValue === null && tax.trim() !== '' ? t('transactions.form.taxInvalid') : undefined,
+    };
+    setFieldErrors(fields);
+    if (fields.amount || fields.fee || fields.tax) refused();
+    else save.mutate();
+  }
 
   const panel = useDialogFocus<HTMLDivElement>(onClose);
   const titleId = 'tx-dialog-title';
-  const complete = date !== '' && amount.trim() !== '' && label.trim() !== '' && accountId !== '';
 
   return (
     <DialogShell onClose={onClose}>
@@ -268,163 +283,176 @@ export function TransactionDialog({
         <h2 id={titleId} className="mb-4 font-display text-lg tracking-tight">
           {editing ? t('transactions.form.editTitle') : t('transactions.form.createTitle')}
         </h2>
-        <div className="flex flex-col gap-3">
-          {editing ? (
-            // The account is what the row hangs off; moving an operation between accounts
-            // is a different gesture and is not offered here.
-            <p className="text-xs text-ink-faint">
-              {t('transactions.form.onAccount', { name: tx.accountName })}
-            </p>
-          ) : (
+        <form
+          ref={form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!save.isPending) submit();
+          }}
+        >
+          <div className="flex flex-col gap-3">
+            {editing ? (
+              // The account is what the row hangs off; moving an operation between accounts
+              // is a different gesture and is not offered here.
+              <p className="text-xs text-ink-faint">
+                {t('transactions.form.onAccount', { name: tx.accountName })}
+              </p>
+            ) : (
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="text-ink-soft">{t('transactions.form.account')}</span>
+                <Select
+                  fullWidth
+                  value={accountId}
+                  onChange={setAccountId}
+                  ariaLabel={t('transactions.form.account')}
+                  options={openAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                />
+              </label>
+            )}
+            <DateField
+              id="tx-date"
+              label={t('transactions.form.date')}
+              value={date}
+              onChange={setDate}
+              required
+            />
+            <TextField
+              id="tx-amount"
+              label={t('transactions.form.amount')}
+              inputMode="decimal"
+              placeholder={t('transactions.form.amountPlaceholder')}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              error={fieldErrors.amount}
+            />
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs font-medium tracking-wider text-ink-faint uppercase">
+                {t('transactions.form.direction')}
+              </span>
+              <div
+                role="group"
+                aria-label={t('transactions.form.direction')}
+                className="inline-flex gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5"
+              >
+                <Chip
+                  type="button"
+                  active={direction === 'in'}
+                  aria-pressed={direction === 'in'}
+                  onClick={() => faceAmount('in')}
+                >
+                  {t('transactions.form.directionIn')}
+                </Chip>
+                <Chip
+                  type="button"
+                  active={direction === 'out'}
+                  aria-pressed={direction === 'out'}
+                  onClick={() => faceAmount('out')}
+                >
+                  {t('transactions.form.directionOut')}
+                </Chip>
+              </div>
+            </div>
+            <TextField
+              id="tx-label"
+              label={t('transactions.form.label')}
+              placeholder={t('transactions.form.labelPlaceholder')}
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              required
+            />
             <label className="flex flex-col gap-1.5 text-sm">
-              <span className="text-ink-soft">{t('transactions.form.account')}</span>
+              <span className="text-ink-soft">{t('transactions.form.type')}</span>
               <Select
                 fullWidth
-                value={accountId}
-                onChange={setAccountId}
-                ariaLabel={t('transactions.form.account')}
-                options={openAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                value={type}
+                onChange={setType}
+                ariaLabel={t('transactions.form.type')}
+                options={[
+                  { value: '', label: t('transactions.form.typeNone') },
+                  ...TRANSACTION_TYPES.map((k) => ({
+                    value: k,
+                    label: t(`transactions.type.${k}`),
+                  })),
+                ]}
               />
             </label>
-          )}
-          <DateField
-            id="tx-date"
-            label={t('transactions.form.date')}
-            value={date}
-            onChange={setDate}
-          />
-          <TextField
-            id="tx-amount"
-            label={t('transactions.form.amount')}
-            inputMode="decimal"
-            placeholder={t('transactions.form.amountPlaceholder')}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs font-medium tracking-wider text-ink-faint uppercase">
-              {t('transactions.form.direction')}
-            </span>
-            <div
-              role="group"
-              aria-label={t('transactions.form.direction')}
-              className="inline-flex gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5"
-            >
-              <Chip
-                type="button"
-                active={direction === 'in'}
-                aria-pressed={direction === 'in'}
-                onClick={() => faceAmount('in')}
-              >
-                {t('transactions.form.directionIn')}
-              </Chip>
-              <Chip
-                type="button"
-                active={direction === 'out'}
-                aria-pressed={direction === 'out'}
-                onClick={() => faceAmount('out')}
-              >
-                {t('transactions.form.directionOut')}
-              </Chip>
+            <div className="grid grid-cols-2 gap-3">
+              <TextField
+                id="tx-fee"
+                label={t('transactions.form.fee')}
+                inputMode="decimal"
+                placeholder={t('transactions.form.feePlaceholder')}
+                value={fee ?? ''}
+                onChange={(e) => setFee(e.target.value)}
+                error={fieldErrors.fee}
+              />
+              <TextField
+                id="tx-tax"
+                label={t('transactions.form.tax')}
+                inputMode="decimal"
+                placeholder={t('transactions.form.taxPlaceholder')}
+                value={tax ?? ''}
+                onChange={(e) => setTax(e.target.value)}
+                error={fieldErrors.tax}
+              />
             </div>
-          </div>
-          <TextField
-            id="tx-label"
-            label={t('transactions.form.label')}
-            placeholder={t('transactions.form.labelPlaceholder')}
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-          />
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="text-ink-soft">{t('transactions.form.type')}</span>
-            <Select
-              fullWidth
-              value={type}
-              onChange={setType}
-              ariaLabel={t('transactions.form.type')}
-              options={[
-                { value: '', label: t('transactions.form.typeNone') },
-                ...TRANSACTION_TYPES.map((k) => ({ value: k, label: t(`transactions.type.${k}`) })),
-              ]}
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <TextField
-              id="tx-fee"
-              label={t('transactions.form.fee')}
-              inputMode="decimal"
-              placeholder={t('transactions.form.feePlaceholder')}
-              value={fee ?? ''}
-              onChange={(e) => setFee(e.target.value)}
-            />
-            <TextField
-              id="tx-tax"
-              label={t('transactions.form.tax')}
-              inputMode="decimal"
-              placeholder={t('transactions.form.taxPlaceholder')}
-              value={tax ?? ''}
-              onChange={(e) => setTax(e.target.value)}
-            />
-          </div>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="text-ink-soft">{t('transactions.form.category')}</span>
-            <Select
-              fullWidth
-              value={categoryId}
-              onChange={setCategoryId}
-              ariaLabel={t('transactions.form.category')}
-              options={[
-                { value: '', label: t('transactions.uncategorized') },
-                // Named after its parent: `Assurance` and `Eau` say nothing on
-                // their own, and the list is alphabetical, so a child sorted far
-                // from its family is otherwise offered with no family at all.
-                ...categoryOptions(categories),
-              ]}
-            />
-          </label>
-          {offerable && (suggestion?.pattern || alreadyFiled) && (
-            <MerchantRuleOffer
-              pattern={offeredPattern}
-              onPatternChange={setPatternDraft}
-              onPatternCommit={() => setAskedPattern(offeredPattern)}
-              remember={remember}
-              onRememberChange={setRemember}
-              fileOthers={fileOthers}
-              onFileOthersChange={setFileOthers}
-              otherMatches={otherMatches}
-              alreadyFiled={alreadyFiled}
-            />
-          )}
-          {/* The row's one free-text field, and the only one nothing but a person can
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="text-ink-soft">{t('transactions.form.category')}</span>
+              <Select
+                fullWidth
+                value={categoryId}
+                onChange={setCategoryId}
+                ariaLabel={t('transactions.form.category')}
+                options={[
+                  { value: '', label: t('transactions.uncategorized') },
+                  // Named after its parent: `Assurance` and `Eau` say nothing on
+                  // their own, and the list is alphabetical, so a child sorted far
+                  // from its family is otherwise offered with no family at all.
+                  ...categoryOptions(categories),
+                ]}
+              />
+            </label>
+            {offerable && (suggestion?.pattern || alreadyFiled) && (
+              <MerchantRuleOffer
+                pattern={offeredPattern}
+                onPatternChange={setPatternDraft}
+                onPatternCommit={() => setAskedPattern(offeredPattern)}
+                remember={remember}
+                onRememberChange={setRemember}
+                fileOthers={fileOthers}
+                onFileOthersChange={setFileOthers}
+                otherMatches={otherMatches}
+                alreadyFiled={alreadyFiled}
+              />
+            )}
+            {/* The row's one free-text field, and the only one nothing but a person can
             fill. Here as well as in the list because this form states every column of the
             row, and a form that showed all of them but this one would read as though the
             note were not one. */}
-          <label className="flex flex-col gap-1.5 text-sm" htmlFor="tx-note">
-            <span className="text-ink-soft">{t('transactions.form.note')}</span>
-            <textarea
-              id="tx-note"
-              rows={2}
-              maxLength={TRANSACTION_NOTE_MAX_LENGTH}
-              placeholder={t('transactions.notePlaceholder')}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2 text-sm text-ink"
-            />
-          </label>
-        </div>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-negative">
-            {error}
-          </p>
-        )}
-        <div className="mt-5 flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>
-            {t('transactions.form.cancel')}
-          </Button>
-          <Button onClick={() => save.mutate()} disabled={!complete || save.isPending}>
-            {save.isPending ? t('transactions.form.saving') : t('transactions.form.save')}
-          </Button>
-        </div>
+            <label className="flex flex-col gap-1.5 text-sm" htmlFor="tx-note">
+              <span className="text-ink-soft">{t('transactions.form.note')}</span>
+              <textarea
+                id="tx-note"
+                rows={2}
+                maxLength={TRANSACTION_NOTE_MAX_LENGTH}
+                placeholder={t('transactions.notePlaceholder')}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+              />
+            </label>
+          </div>
+          {error && <Refusal className="mt-3">{error}</Refusal>}
+          <div className="mt-5 flex justify-end gap-3">
+            <Button variant="outline" onClick={onClose} disabled={save.isPending}>
+              {t('transactions.form.cancel')}
+            </Button>
+            <Button type="submit" busy={save.isPending}>
+              {save.isPending ? t('transactions.form.saving') : t('transactions.form.save')}
+            </Button>
+          </div>
+        </form>
       </div>
     </DialogShell>
   );

@@ -154,6 +154,23 @@ describe('the access tab', () => {
     expect(says('Import')).toBe(true);
   });
 
+  // A name and no box ticked used to grey "Créer la clé" out, and Enter did nothing.
+  it('says that a key needs a permission, on Enter, and puts the focus on the first box', async () => {
+    mount();
+    await settle();
+    await click(buttonSaying(label('apiKeys.new')));
+    const name = root.querySelector<HTMLInputElement>('#apikey-name')!;
+    await type(name, 'Import');
+    expect(buttonSaying(label('apiKeys.create')).disabled).toBe(false);
+
+    expect(name.form).not.toBeNull();
+    await act(async () => name.form!.requestSubmit());
+
+    expect(post).not.toHaveBeenCalled();
+    expect(says(label('apiKeys.scopesMissing'))).toBe(true);
+    expect(document.activeElement).toBe(scopeBox('accounts:read'));
+  });
+
   it('revokes the key the button names, and not the one beside it', async () => {
     keys = [READER, WRITER];
     mount();

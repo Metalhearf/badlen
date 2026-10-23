@@ -3,7 +3,8 @@ import { Navigate, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError } from '../lib/api';
-import { Button, Spinner } from '../components/ui';
+import { Button, Refusal } from '../components/ui';
+import { useRefusalFocus } from '../lib/useRefusalFocus';
 import { useAuthConfig } from './login/authConfig';
 import { BrandPanel } from './login/BrandPanel';
 import { LanguageSwitch } from './login/LanguageSwitch';
@@ -36,6 +37,7 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [form, refused] = useRefusalFocus();
 
   const onChallenge = <K extends keyof Challenge>(field: K, value: Challenge[K]) =>
     setChallenge((was) => (was ? { ...was, [field]: value } : was));
@@ -92,6 +94,7 @@ export function Login() {
       navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('common:actionError'));
+      refused();
     } finally {
       setBusy(false);
     }
@@ -142,7 +145,7 @@ export function Login() {
             <ConfigUnreachableNotice retrying={config.retrying} onRetry={config.retry} />
           )}
 
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <form ref={form} onSubmit={onSubmit} className="flex flex-col gap-4">
             {challenge ? (
               <SecondFactorFields
                 useRecovery={challenge.useRecovery}
@@ -155,14 +158,9 @@ export function Login() {
               <CredentialsFields mode={mode} />
             )}
 
-            {error && (
-              <p role="alert" className="text-sm text-negative">
-                {error}
-              </p>
-            )}
+            {error && <Refusal>{error}</Refusal>}
 
-            <Button type="submit" disabled={busy} className="mt-2 w-full">
-              {busy && <Spinner />}
+            <Button type="submit" busy={busy} className="mt-2 w-full">
               {challenge
                 ? t('button.verify')
                 : mode === 'login'

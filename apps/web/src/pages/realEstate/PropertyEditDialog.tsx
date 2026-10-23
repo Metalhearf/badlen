@@ -7,7 +7,8 @@ import { countInput, decimalInput, decimalNumber } from '../../lib/decimal';
 import { activeLocale } from '../../lib/format';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
-import { Button, DateField, DialogShell, Select, TextField } from '../../components/ui';
+import { Button, DateField, DialogShell, Refusal, Select, TextField } from '../../components/ui';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import {
   buildPropertyDetails,
@@ -72,6 +73,7 @@ export function PropertyEditDialog({
    * accounts exist, and pressing again replays that step alone: saving again would create
    * a second property.
    */
+  const [form, refused] = useRefusalFocus();
   const mut = useMutation({
     mutationFn: () => {
       if (unstated) return stateOpeningBalance(unstated);
@@ -95,7 +97,10 @@ export function PropertyEditDialog({
       setUnstated(left);
       if (!left) onClose();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : String(e));
+      refused();
+    },
   });
 
   /**
@@ -129,6 +134,10 @@ export function PropertyEditDialog({
    * could no longer save a property at all. Both refusals are asked of the same list, so
    * neither can come to hold a date the other lets through.
    */
+  const refuse = (sentence: string) => {
+    setError(sentence);
+    refused();
+  };
   const submit = () => {
     setError(null);
     if (unstated) return mut.mutate();
@@ -146,7 +155,7 @@ export function PropertyEditDialog({
     ].find((f) => Number.isNaN(f.value));
     if (unreadable) {
       const sentence = unreadable.count ? 'common:field.notACount' : 'common:field.notANumber';
-      return setError(t(sentence, { field: unreadable.label }));
+      return refuse(t(sentence, { field: unreadable.label }));
     }
     const writesALoan = Boolean(p?.loan) || decimalInput(principal, activeLocale()) !== undefined;
     const asked: [string, { day: string; refusal: DateRefusal | undefined }][] = [
@@ -160,11 +169,11 @@ export function PropertyEditDialog({
         entry.refusal === 'noSuchDay'
           ? 'accounts.settings.openedAtNotADay'
           : 'accounts.settings.openedAtEmptyField';
-      return setError(tWealth(sentence, { date: dateLabel(type) }));
+      return refuse(tWealth(sentence, { date: dateLabel(type) }));
     }
     for (const [type, entry] of asked) {
       const problem = entry.day ? openingDateProblem(type, entry.day) : null;
-      if (problem) return setError(tWealth(problem, { date: dateLabel(type) }));
+      if (problem) return refuse(tWealth(problem, { date: dateLabel(type) }));
     }
     mut.mutate();
   };
@@ -174,7 +183,7 @@ export function PropertyEditDialog({
       <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
         {unstated ? t('edit.close') : t('edit.cancel')}
       </Button>
-      <Button onClick={submit} disabled={mut.isPending}>
+      <Button type="submit" busy={mut.isPending}>
         {mut.isPending ? t('edit.saving') : unstated ? t('edit.retry') : t('edit.save')}
       </Button>
     </div>
@@ -182,7 +191,7 @@ export function PropertyEditDialog({
 
   // The fields are gone once the property is written: they would no longer be sent, and a
   // box still offering to correct the name over a saved property says so.
-  const body = unstated ? (
+  const fields = unstated ? (
     <>
       <p role="alert" className="measure-line text-sm text-negative">
         {t('create.openingBalanceUnstated')}
@@ -198,6 +207,7 @@ export function PropertyEditDialog({
           label={`${t('edit.name')} *`}
           value={name}
           onChange={(e) => setName(e.target.value)}
+          required
         />
         <TextField
           id="pe-inst"
@@ -287,13 +297,20 @@ export function PropertyEditDialog({
           </div>
         )}
       </div>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-negative">
-          {error}
-        </p>
-      )}
+      {error && <Refusal className="mt-3">{error}</Refusal>}
       {actions}
     </>
+  );
+  const body = (
+    <form
+      ref={form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!mut.isPending) submit();
+      }}
+    >
+      {fields}
+    </form>
   );
 
   // Inline: full-width form inside the "add" hub sub-page (no backdrop/title chrome).

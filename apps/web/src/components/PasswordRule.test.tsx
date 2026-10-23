@@ -167,12 +167,11 @@ describe('the password rule', () => {
   });
 
   /**
-   * The change card gates its own button, and it must not gate it on `.length`, which
-   * counts UTF-16 units. Sixteen emoji measure thirty-two there and would light the
-   * button up on a password eight short of the minimum, for a refusal that arrives from
-   * the server and lands in a different part of the card.
+   * The change card checks the length itself, and it must not count `.length`, which
+   * counts UTF-16 units. Sixteen emoji measure thirty-two there and would send a password
+   * eight short of the minimum, for a refusal that arrives from the server instead.
    */
-  it('gates the change button on code points, the way the server counts', async () => {
+  it('counts code points before sending, the way the server counts', async () => {
     currentUser = ADA;
     inQueries(<PasswordCard />);
     const button = (await screen.findByText(i18n.t('settings:password.submit'))).closest('button')!;
@@ -183,13 +182,18 @@ describe('the password rule', () => {
     for (const id of ['settings:password.new', 'settings:password.confirm']) {
       typeInto(screen.getByLabelText(i18n.t(id)), halfway);
     }
-    expect(button.disabled).toBe(true);
+    await act(async () => button.click());
+    expect(post).not.toHaveBeenCalledWith('/auth/password', expect.anything());
+    expect(
+      screen.getByLabelText(i18n.t('settings:password.new')).getAttribute('aria-invalid'),
+    ).toBe('true');
 
     const enough = '🔒'.repeat(PASSWORD_MIN_LENGTH);
     for (const id of ['settings:password.new', 'settings:password.confirm']) {
       typeInto(screen.getByLabelText(i18n.t(id)), enough);
     }
-    expect(button.disabled).toBe(false);
+    await act(async () => button.click());
+    expect(post).toHaveBeenCalledWith('/auth/password', expect.anything());
   });
 
   /**

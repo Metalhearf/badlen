@@ -15,11 +15,12 @@ import {
   type Goal,
 } from '../../lib/goals';
 import { formatMonthYear, formatYear } from '../../lib/goalDates';
-import { Button, DialogShell, Select, TextField } from '../ui';
+import { Button, DialogShell, Refusal, Select, TextField } from '../ui';
 import { AccountPicker } from './AccountPicker';
 import { IconPicker } from './IconPicker';
 import type { GoalIcon } from './goalIcons';
 import { useDialogFocus } from '../../lib/useDialogFocus';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 
 /** What the page hands the form: a blank goal, prefilled or not, or one to correct. */
 export type GoalDraft =
@@ -73,6 +74,7 @@ export function GoalDialog({
       ? { contributionAmount, contributionFrequency: frequency }
       : { contributionAmount: null, contributionFrequency: null };
 
+  const [form, refused] = useRefusalFocus();
   const save = useMutation({
     mutationFn: () => {
       const body = {
@@ -89,7 +91,10 @@ export function GoalDialog({
       onSaved();
       onClose();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+      refused();
+    },
   });
 
   // A horizon the slider cannot land on, which is what a goal dated under the older
@@ -120,7 +125,16 @@ export function GoalDialog({
           {t(existing ? 'goal.form.editTitle' : 'goal.form.createTitle')}
         </h2>
 
-        <div className="flex flex-col gap-4">
+        <form
+          ref={form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (save.isPending) return;
+            setError(null);
+            save.mutate();
+          }}
+          className="flex flex-col gap-4"
+        >
           {/* The mark and the name on one line, in that order, which is how the card
               will show them. The picker holds the twenty choices behind a square the
               height of the field beside it, so the form opens on the two things a goal
@@ -134,6 +148,7 @@ export function GoalDialog({
                 placeholder={t('goal.form.namePlaceholder')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                required
               />
             </div>
           </div>
@@ -145,6 +160,7 @@ export function GoalDialog({
             placeholder={t('goal.form.targetPlaceholder')}
             value={target}
             onChange={(e) => setTarget(e.target.value)}
+            required
           />
 
           <div>
@@ -222,24 +238,17 @@ export function GoalDialog({
             />
           </div>
 
-          {error && (
-            <p role="alert" className="text-sm text-negative">
-              {error}
-            </p>
-          )}
+          {error && <Refusal>{error}</Refusal>}
 
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>
               {t('goal.form.cancel')}
             </Button>
-            <Button
-              onClick={() => save.mutate()}
-              disabled={name.trim() === '' || targetAmount === undefined || save.isPending}
-            >
+            <Button type="submit" busy={save.isPending}>
               {t('goal.form.save')}
             </Button>
           </div>
-        </div>
+        </form>
       </div>
     </DialogShell>
   );

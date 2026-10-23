@@ -264,3 +264,46 @@ describe('the categories on the demonstration account', () => {
     expect(reachable(container).length).toBeGreaterThan(0);
   });
 });
+
+describe('the rules card, by keyboard', () => {
+  const RULE = { categoryId: 'water', categoryName: 'Eau', parentName: 'Logement', priority: 0 };
+
+  it('says an unreadable priority under its box and puts the focus there', async () => {
+    const { post } = await import('../../test/doubles/api');
+    await renderTab();
+    fireEvent.change(screen.getByLabelText('Mot-clé'), { target: { value: 'EDF' } });
+    const priority = screen.getByLabelText('Priorité') as HTMLInputElement;
+    fireEvent.change(priority, { target: { value: '1,5' } });
+    await act(async () => priority.form!.requestSubmit());
+
+    expect(post).not.toHaveBeenCalledWith('/categories/rules', expect.anything());
+    expect(priority.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(priority);
+  });
+
+  // The deleted row took its button, and the focus fell to the body.
+  it('hands the focus to the next rule once one is deleted', async () => {
+    const { del } = await import('../../test/doubles/api');
+    let rules = [
+      { ...RULE, id: 'r1', pattern: 'EDF' },
+      { ...RULE, id: 'r2', pattern: 'VEOLIA' },
+    ];
+    get.mockImplementation((path: string) => {
+      if (path === '/categories/rules') return Promise.resolve(rules);
+      if (path === '/categories') return Promise.resolve(CATEGORIES);
+      return Promise.resolve([]);
+    });
+    del.mockImplementation(async () => {
+      rules = rules.slice(1);
+    });
+    await renderTab();
+
+    const bins = () => screen.getAllByRole('button', { name: 'Supprimer la règle' });
+    bins()[0]!.focus();
+    await act(async () => bins()[0]!.click());
+    await settle();
+
+    expect(bins()).toHaveLength(1);
+    expect(document.activeElement).toBe(bins()[0]);
+  });
+});

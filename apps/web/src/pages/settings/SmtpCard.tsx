@@ -5,7 +5,8 @@ import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { countInput } from '../../lib/decimal';
-import { Button, Card, Switch, TextField } from '../../components/ui';
+import { Button, Card, Refusal, Switch, TextField } from '../../components/ui';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 
 export interface SmtpStatus {
   source: 'environment' | 'database' | null;
@@ -48,8 +49,11 @@ export function SmtpCard({ status }: { status: SmtpStatus }) {
   const [tried, setTried] = useState<string | null>(null);
 
   const refresh = () => qc.invalidateQueries({ queryKey: qk.adminSettings() });
-  const failed = (e: unknown) =>
+  const [form, refused] = useRefusalFocus();
+  const failed = (e: unknown) => {
     setError(e instanceof ApiError ? e.message : t('common:actionError'));
+    refused();
+  };
   const starting = () => {
     setError(null);
     setTried(null);
@@ -112,113 +116,119 @@ export function SmtpCard({ status }: { status: SmtpStatus }) {
         </p>
       )}
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <TextField
-          id="smtp-host"
-          label={t('admin.smtp.host')}
-          value={host}
-          onChange={(e) => setHost(e.target.value)}
-          placeholder="smtp.example.net"
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <TextField
-          id="smtp-port"
-          label={t('admin.smtp.port')}
-          inputMode="numeric"
-          value={port}
-          onChange={(e) => setPort(e.target.value)}
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <TextField
-          id="smtp-from"
-          label={t('admin.smtp.from')}
-          type="email"
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-          placeholder="badlen@example.net"
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <TextField
-          id="smtp-user"
-          label={t('admin.smtp.user')}
-          value={user}
-          onChange={(e) => setUser(e.target.value)}
-          info={t('admin.smtp.userHelp')}
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <TextField
-          id="smtp-password"
-          label={t('admin.smtp.password')}
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={status.passwordSet ? t('admin.smtp.passwordKept') : ''}
-          info={t('admin.smtp.passwordHelp')}
-          spellCheck={false}
-          autoComplete="new-password"
-        />
-        <div className="flex items-center gap-3">
-          <Switch checked={secure} onChange={setSecure} labelledBy="admin-smtp-secure" />
-          <div className="min-w-0">
-            <span id="admin-smtp-secure" className="text-sm font-medium">
-              {t('admin.smtp.secure')}
-            </span>
-            <p className="text-xs text-ink-soft">{t('admin.smtp.secureHelp')}</p>
+      <form
+        ref={form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (busy) return;
+          starting();
+          save.mutate();
+        }}
+      >
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <TextField
+            id="smtp-host"
+            label={t('admin.smtp.host')}
+            value={host}
+            onChange={(e) => setHost(e.target.value)}
+            required
+            placeholder="smtp.example.net"
+            spellCheck={false}
+            autoComplete="off"
+          />
+          <TextField
+            id="smtp-port"
+            label={t('admin.smtp.port')}
+            inputMode="numeric"
+            value={port}
+            onChange={(e) => setPort(e.target.value)}
+            spellCheck={false}
+            autoComplete="off"
+          />
+          <TextField
+            id="smtp-from"
+            label={t('admin.smtp.from')}
+            type="email"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            required
+            placeholder="badlen@example.net"
+            spellCheck={false}
+            autoComplete="off"
+          />
+          <TextField
+            id="smtp-user"
+            label={t('admin.smtp.user')}
+            value={user}
+            onChange={(e) => setUser(e.target.value)}
+            info={t('admin.smtp.userHelp')}
+            spellCheck={false}
+            autoComplete="off"
+          />
+          <TextField
+            id="smtp-password"
+            label={t('admin.smtp.password')}
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={status.passwordSet ? t('admin.smtp.passwordKept') : ''}
+            info={t('admin.smtp.passwordHelp')}
+            spellCheck={false}
+            autoComplete="new-password"
+          />
+          <div className="flex items-center gap-3">
+            <Switch checked={secure} onChange={setSecure} labelledBy="admin-smtp-secure" />
+            <div className="min-w-0">
+              <span id="admin-smtp-secure" className="text-sm font-medium">
+                {t('admin.smtp.secure')}
+              </span>
+              <p className="text-xs text-ink-soft">{t('admin.smtp.secureHelp')}</p>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Button
-          onClick={() => {
-            starting();
-            save.mutate();
-          }}
-          disabled={busy || !host.trim() || !from.trim()}
-        >
-          {save.isPending ? '…' : t('admin.smtp.save')}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => {
-            starting();
-            test.mutate();
-          }}
-          disabled={busy || status.source === null}
-        >
-          {test.isPending ? t('admin.smtp.testing') : t('admin.smtp.test')}
-        </Button>
-        {status.source === 'database' && status.environmentConfigured && (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button
-            variant="ghost"
+            type="submit"
+            busy={save.isPending}
+            disabled={test.isPending || useEnvironment.isPending}
+          >
+            {t('admin.smtp.save')}
+          </Button>
+          <Button
+            variant="outline"
             onClick={() => {
               starting();
-              useEnvironment.mutate();
+              test.mutate();
             }}
-            disabled={busy}
+            disabled={busy || status.source === null}
           >
-            {t('admin.smtp.useEnvironment')}
+            {test.isPending ? t('admin.smtp.testing') : t('admin.smtp.test')}
           </Button>
-        )}
-      </div>
+          {status.source === 'database' && status.environmentConfigured && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                starting();
+                useEnvironment.mutate();
+              }}
+              disabled={busy}
+            >
+              {t('admin.smtp.useEnvironment')}
+            </Button>
+          )}
+        </div>
 
-      {/* The server's own refusal, verbatim after a sentence naming the kind of
+        {/* The server's own refusal, verbatim after a sentence naming the kind of
           failure. An operator who typed the wrong port reads it here and not in a log
           they would have to go and find. */}
-      {error && (
-        <p role="alert" className="mt-3 whitespace-pre-wrap text-sm text-negative">
-          {error}
-        </p>
-      )}
-      {tried && (
-        <p role="status" className="mt-3 text-sm text-positive">
-          {t('admin.smtp.testSent', { to: tried })}
-        </p>
-      )}
+        {error && <Refusal className="mt-3 whitespace-pre-wrap">{error}</Refusal>}
+        {tried && (
+          <p role="status" className="mt-3 text-sm text-positive">
+            {t('admin.smtp.testSent', { to: tried })}
+          </p>
+        )}
+      </form>
     </Card>
   );
 }

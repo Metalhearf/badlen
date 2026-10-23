@@ -15,7 +15,8 @@ import {
   useProgress,
 } from '../../lib/courseProgress';
 import { COURSE_OUTLINE, COURSE_SECTIONS } from '../../lib/courseOutline';
-import { Button, Card, TextField } from '../../components/ui';
+import { Button, Card, Refusal, Spinner, TextField } from '../../components/ui';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { TierRing, tierMedal } from '../../components/progress/TierRing';
 import { DemoLock } from '../../components/DemoLock';
 import { SecondFactorFields, useSecondFactor, useTotpEnabled } from './SecondFactor';
@@ -200,6 +201,7 @@ function DangerConfirm({
   const [confirmName, setConfirmName] = useState('');
   const [backedUp, setBackedUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [form, refused] = useRefusalFocus();
   // Asked for only by the rows that declare it. A row that does not gets `enabled` false
   // whatever the account carries, so no code is demanded and none is sent.
   const needs = (d: Demand) => action.demands.includes(d);
@@ -226,7 +228,10 @@ function DangerConfirm({
         ...factor.proof,
       }),
     onSuccess: (message) => onDone(message),
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+      refused();
+    },
   });
 
   const ready =
@@ -243,8 +248,13 @@ function DangerConfirm({
   }, [onClose]);
 
   return (
-    <div
+    <form
+      ref={form}
       id={panelId}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready && !run.isPending) run.mutate();
+      }}
       // `bg-surface-2` at full strength and not a wash of it: a translucent tint over
       // the card has no measured ground of its own, and every ink in this app sits at
       // its floor on `--surface-2` already.
@@ -269,6 +279,7 @@ function DangerConfirm({
 
       {action.offersBackup && (
         <button
+          type="button"
           onClick={downloadBackup}
           className="mt-4 flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm text-ink-soft hover:bg-surface hover:text-ink pointer-coarse:min-h-9"
         >
@@ -306,25 +317,24 @@ function DangerConfirm({
         </div>
       )}
 
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-negative">
-          {error}
-        </p>
-      )}
+      {error && <Refusal className="mt-3">{error}</Refusal>}
 
       <div className="mt-4 flex flex-wrap justify-end gap-3">
         <Button variant="outline" onClick={onClose} disabled={run.isPending}>
           {t('danger.cancel')}
         </Button>
+        {/* Greyed until confirmed, which is the protection; never while sending (focus). */}
         <button
-          onClick={() => run.mutate()}
-          disabled={!ready || run.isPending}
-          className="rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-40 pointer-coarse:min-h-9"
+          type="submit"
+          disabled={!ready}
+          aria-disabled={run.isPending || undefined}
+          className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-40 aria-disabled:opacity-70 pointer-coarse:min-h-9"
         >
-          {run.isPending ? '…' : action.confirmAction}
+          {run.isPending && <Spinner />}
+          {action.confirmAction}
         </button>
       </div>
-    </div>
+    </form>
   );
 }
 

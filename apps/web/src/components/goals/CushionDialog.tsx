@@ -9,11 +9,12 @@ import { activeLocale, formatEur } from '../../lib/format';
 import type { AccountRow } from '../../lib/accounts';
 import { deriveProfile, targetWhy, type ProfileData } from '../../lib/profile';
 import { BAND_COLOR, CUSHION_MAX_MONTHS, CUSHION_MIN_MONTHS, type Goal } from '../../lib/goals';
-import { Button, DialogShell, TextField } from '../ui';
+import { Button, DialogShell, Refusal, TextField } from '../ui';
 import { CUSHION_INFLATION } from '../learn/crossRefs';
 import { LearnLink } from './LearnLink';
 import { AccountPicker } from './AccountPicker';
 import { useDialogFocus } from '../../lib/useDialogFocus';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 
 /**
  * The two figures the cushion is made of, and nothing else.
@@ -67,6 +68,7 @@ export function CushionDialog({
   const target = amount === undefined ? null : multiplyToCents(amount, String(months));
   const band = cushionBand(months);
 
+  const [form, refused] = useRefusalFocus();
   const save = useMutation({
     mutationFn: () =>
       api.put('/goals/cushion', {
@@ -78,7 +80,10 @@ export function CushionDialog({
       onSaved();
       onClose();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => {
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+      refused();
+    },
   });
 
   const titleId = 'cushion-dialog-title';
@@ -97,7 +102,16 @@ export function CushionDialog({
           {t(cushion ? 'cushion.form.editTitle' : 'cushion.form.createTitle')}
         </h2>
 
-        <div className="flex flex-col gap-4">
+        <form
+          ref={form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (save.isPending) return;
+            setError(null);
+            save.mutate();
+          }}
+          className="flex flex-col gap-4"
+        >
           <div>
             <TextField
               id="cushion-expenses"
@@ -106,6 +120,7 @@ export function CushionDialog({
               placeholder={t('cushion.form.expensesPlaceholder')}
               value={expenses}
               onChange={(e) => setExpenses(e.target.value)}
+              required
             />
             <p className="mt-1.5 text-xs text-ink-faint">{t('cushion.form.expensesHint')}</p>
           </div>
@@ -210,21 +225,17 @@ export function CushionDialog({
             />
           </div>
 
-          {error && (
-            <p role="alert" className="text-sm text-negative">
-              {error}
-            </p>
-          )}
+          {error && <Refusal>{error}</Refusal>}
 
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>
               {t('cushion.form.cancel')}
             </Button>
-            <Button onClick={() => save.mutate()} disabled={amount === undefined || save.isPending}>
+            <Button type="submit" busy={save.isPending}>
               {t('cushion.form.save')}
             </Button>
           </div>
-        </div>
+        </form>
       </div>
     </DialogShell>
   );

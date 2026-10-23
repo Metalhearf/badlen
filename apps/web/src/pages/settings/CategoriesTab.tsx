@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { invalidateOperation } from '../../lib/invalidate';
 import { countInput } from '../../lib/decimal';
+import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button, Card, Select, TextField, type SelectOption } from '../../components/ui';
 import { LoadError, type LoadFailure } from '../../components/LoadError';
@@ -238,8 +239,8 @@ function OrganisationCard({
         <Button type="button" variant="ghost" onClick={() => setRenaming(null)}>
           {t('categories.cancel')}
         </Button>
-        <Button type="submit" disabled={rename.isPending}>
-          {rename.isPending ? '…' : t('categories.rename.save')}
+        <Button type="submit" busy={rename.isPending}>
+          {t('categories.rename.save')}
         </Button>
       </div>
     </form>
@@ -417,8 +418,8 @@ function OrganisationCard({
                         <Button type="button" variant="ghost" onClick={() => setAddingFor(null)}>
                           {t('categories.cancel')}
                         </Button>
-                        <Button type="submit" disabled={addSub.isPending}>
-                          {addSub.isPending ? '…' : t('categories.add')}
+                        <Button type="submit" busy={addSub.isPending}>
+                          {t('categories.add')}
                         </Button>
                       </div>
                     </form>
@@ -453,6 +454,13 @@ function RulesCard({
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
   const [categoryId, setCategoryId] = useState('');
+  /** A refusal of the new rule, under the box it is about. */
+  const [refusal, setRefusal] = useState<{ on: 'pattern' | 'priority'; text: string } | null>(null);
+  const [formRef, refused] = useRefusalFocus();
+  const refuse = (on: 'pattern' | 'priority', text: string) => {
+    setRefusal({ on, text });
+    refused();
+  };
 
   const invalidateRules = () => qc.invalidateQueries({ queryKey: qk.categories('rules') });
 
@@ -465,16 +473,31 @@ function RulesCard({
       // Re-run categorization so the user sees the rule take effect immediately.
       onRecategorize();
     },
-    onError: (e) => onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
+    onError: (e) => refuse('pattern', e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
+  // The deleted row takes its button and the focus with it: hand the focus to the next
+  // row's button, or to the new rule's box once none is left.
+  const deleted = useRef<{ id: string; at: number } | null>(null);
+  const table = useRef<HTMLTableSectionElement>(null);
   const deleteRule = useMutation({
     mutationFn: (id: string) => api.del(`/categories/rules/${id}`),
     onSuccess: () => {
       void invalidateRules();
     },
-    onError: (e) => onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
+    onError: (e) => {
+      deleted.current = null;
+      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true);
+    },
   });
+  useEffect(() => {
+    const gone = deleted.current;
+    if (!gone || rules.some((r) => r.id === gone.id)) return;
+    deleted.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const left = table.current?.querySelectorAll<HTMLElement>('button') ?? [];
+    (left[Math.min(gone.at, left.length - 1)] ?? document.getElementById('rule-pattern'))?.focus();
+  }, [rules]);
 
   const { user } = useAuth();
   const isDemo = user?.isDemo ?? false;
@@ -503,9 +526,13 @@ function RulesCard({
     const f = new FormData(form);
     const pattern = String(f.get('pattern')).trim();
     const priority = countInput(String(f.get('priority') ?? ''));
-    if (!pattern || !selectedCat) return;
+    if (addRule.isPending || !pattern || !selectedCat) return;
+    setRefusal(null);
     if (Number.isNaN(priority)) {
-      return onToast(t('common:field.notACount', { field: t('categories.table.priority') }), true);
+      return refuse(
+        'priority',
+        t('common:field.notACount', { field: t('categories.table.priority') }),
+      );
     }
     addRule.mutate(
       { pattern, categoryId: selectedCat, priority: priority || undefined },
@@ -547,8 +574,8 @@ function RulesCard({
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {rules.map((r) => (
+              <tbody ref={table}>
+                {rules.map((r, i) => (
                   <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface-2">
                     <td className="py-3 font-medium">{r.pattern}</td>
                     <td className="py-3 text-ink-soft">
@@ -557,11 +584,16 @@ function RulesCard({
                     <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
                     <td className="py-3 pl-4 text-right">
                       <button
-                        onClick={() => deleteRule.mutate(r.id)}
-                        disabled={deleteRule.isPending}
+                        type="button"
+                        onClick={() => {
+                          if (deleteRule.isPending) return;
+                          deleted.current = { id: r.id, at: i };
+                          deleteRule.mutate(r.id);
+                        }}
+                        aria-disabled={deleteRule.isPending || undefined}
                         aria-label={t('categories.deleteRule')}
                         title={t('categories.deleteRule')}
-                        className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+                        className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
                       >
                         <IconTrash width={16} height={16} />
                       </button>
@@ -574,6 +606,7 @@ function RulesCard({
         )}
 
         <form
+          ref={formRef}
           onSubmit={submit}
           className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5"
         >
@@ -584,6 +617,7 @@ function RulesCard({
             placeholder={t('categories.keyword.placeholder')}
             className="w-48"
             required
+            error={refusal?.on === 'pattern' ? refusal.text : undefined}
           />
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -603,8 +637,9 @@ function RulesCard({
             label={t('categories.table.priority')}
             placeholder="0"
             className="w-24"
+            error={refusal?.on === 'priority' ? refusal.text : undefined}
           />
-          <Button type="submit" disabled={addRule.isPending || catOptions.length === 0}>
+          <Button type="submit" disabled={catOptions.length === 0} busy={addRule.isPending}>
             {addRule.isPending ? t('categories.adding') : t('categories.add')}
           </Button>
         </form>

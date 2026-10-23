@@ -151,6 +151,20 @@ describe('a refused sign-in', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe(i18n.t('common:actionError'));
   });
+
+  // The pressed button went `disabled` while the request ran, and the focus fell to the body.
+  it('leaves the focus on the refusal, not on the body', async () => {
+    login.mockRejectedValue(new Error('Identifiants invalides'));
+    mount();
+    typeInto(await screen.findByLabelText(i18n.t('auth:field.identifier')), 'ada');
+    typeInto(screen.getByLabelText(i18n.t('auth:field.password')), 'mauvais');
+    const button = screen.getByRole('button', { name: i18n.t('auth:button.login') });
+    button.focus();
+    await act(async () => button.click());
+
+    const alert = await screen.findByRole('alert');
+    expect(document.activeElement).toBe(alert);
+  });
 });
 
 describe('the configuration query failing', () => {

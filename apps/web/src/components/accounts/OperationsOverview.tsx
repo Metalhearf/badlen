@@ -8,7 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { api } from '../../lib/api';
+import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { invalidateOperation } from '../../lib/invalidate';
 import { Button, Card, EmptyState } from '../ui';
@@ -164,11 +164,40 @@ export function OperationsOverview() {
 
   const invalidate = () => invalidateOperation(qc);
 
+  /** The category change the server last refused, said above the list. */
+  const [categoryRefused, setCategoryRefused] = useState<string | null>(null);
+  /** Categories chosen and not yet saved, shown as chosen; a refusal drops them. */
+  const [saving, setSaving] = useState<ReadonlyMap<string, string | null>>(new Map());
   const setCategory = useMutation({
-    mutationFn: ({ id, categoryId }: { id: string; categoryId: string | null }) =>
-      api.patch(`/transactions/${id}`, { categoryId }),
-    onSuccess: invalidate,
+    mutationFn: ({ tx, categoryId }: { tx: TxRow; categoryId: string | null }) =>
+      api.patch(`/transactions/${tx.id}`, { categoryId }),
+    onSuccess: () => {
+      invalidate();
+      // Awaited, so the row holds its new category until the list that carries it is back.
+      return qc.refetchQueries(
+        { queryKey: qk.transactions(), type: 'active' },
+        { cancelRefetch: false },
+      );
+    },
+    onError: (e, { tx }) =>
+      setCategoryRefused(
+        t('transactions.categoryRefused', {
+          label: tx.label,
+          reason: e instanceof ApiError ? e.message : t('common:actionError'),
+        }),
+      ),
+    // Unless a later choice on the same row is still on its way.
+    onSettled: (_data, _error, { tx, categoryId }) =>
+      setSaving((was) => {
+        if (was.get(tx.id) !== categoryId) return was;
+        const left = new Map(was);
+        left.delete(tx.id);
+        return left;
+      }),
   });
+  const rows = saving.size
+    ? txs.map((tx) => (saving.has(tx.id) ? { ...tx, categoryId: saving.get(tx.id) ?? null } : tx))
+    : txs;
 
   // Null means "no dialog"; a row means edit, and `NEW` means enter a fresh one.
   const NEW = 'new' as const;
@@ -188,7 +217,12 @@ export function OperationsOverview() {
   const deletion = useOperationDeletion<TxRow>();
 
   const actions: OperationActions = {
-    onCategory: (tx, categoryId) => setCategory.mutate({ id: tx.id, categoryId }),
+    onCategory: (tx, categoryId) => {
+      setCategoryRefused(null);
+      setSaving((was) => new Map(was).set(tx.id, categoryId));
+      setCategory.mutate({ tx, categoryId });
+    },
+    savingCategory: saving,
     onNote: (tx) => setNoting(tx.id),
     onNoteClose: () => setNoting(null),
     onNoteSaved: () => {
@@ -264,6 +298,12 @@ export function OperationsOverview() {
         />
       )}
 
+      {categoryRefused && (
+        <p role="alert" className="text-sm text-negative">
+          {categoryRefused}
+        </p>
+      )}
+
       {list.isError && txs.length === 0 ? (
         /* A request that failed and an account with nothing in it look identical from
           here, and printing the second for the first puts "Aucune opération pour
@@ -285,7 +325,7 @@ export function OperationsOverview() {
         </Card>
       ) : txs.length > 0 ? (
         <OperationsListCard
-          rows={txs}
+          rows={rows}
           total={total}
           searching={searching}
           categories={catOptions}

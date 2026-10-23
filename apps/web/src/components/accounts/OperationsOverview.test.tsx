@@ -553,6 +553,47 @@ describe("the row's category picker", () => {
 });
 
 /**
+ * Changing a row's category, the most repeated gesture of the app.
+ *
+ * The box followed the server's answer, so it snapped back to the old category for as
+ * long as the request ran, and a refusal left it there without a word.
+ */
+describe("changing a row's category", () => {
+  async function choose(categoryId: string) {
+    const picker = screen.getByRole('combobox', { name: /^Catégorie de / }) as HTMLSelectElement;
+    act(() => {
+      fireEvent.focus(picker);
+    });
+    await act(async () => {
+      fireEvent.change(picker, { target: { value: categoryId } });
+    });
+    return picker;
+  }
+
+  it('shows the new choice at once, marked as saving', async () => {
+    answer(1);
+    patch.mockReturnValue(new Promise(() => {}));
+    await renderPage();
+
+    const picker = await choose('c-food');
+    expect(picker.value).toBe('c-food');
+    expect(picker.getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('goes back to the saved category on a refusal, and says so', async () => {
+    answer(1);
+    patch.mockRejectedValue(new ApiError(500, 'Le serveur ne répond pas.'));
+    await renderPage();
+
+    const picker = await choose('c-food');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Opération 0'));
+    expect(screen.getByRole('alert').textContent).toContain('Le serveur ne répond pas.');
+    expect(picker.value).toBe('');
+    expect(picker.hasAttribute('aria-busy')).toBe(false);
+  });
+});
+
+/**
  * The search bar over the list.
  *
  * One property matters more than every other assertion here: the term goes to the route

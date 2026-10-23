@@ -5,9 +5,10 @@ import { api, ApiError } from '../lib/api';
 import { activeLocale, formatEur } from '../lib/format';
 import { formatDate } from '../lib/preferences';
 import { invalidateLots } from '../lib/invalidate';
-import { Button, DateField, DialogShell, Select, TextField } from './ui';
+import { Button, DateField, DialogShell, Refusal, Select, TextField } from './ui';
 import { InfoDot } from './HoverCard';
 import { useDialogFocus } from '../lib/useDialogFocus';
+import { useRefusalFocus } from '../lib/useRefusalFocus';
 import { decimalInput } from '../lib/decimal';
 
 /**
@@ -54,7 +55,7 @@ export function lotDraft(lot: {
 }
 
 /** Which field a draft was refused on, as the key of the sentence that says so. */
-type LotProblem = 'badDate' | 'badQuantity' | 'badUnitPrice' | 'badFee';
+export type LotProblem = 'badDate' | 'badQuantity' | 'badUnitPrice' | 'badFee';
 
 /** The body the two lot routes take, once the draft has been found acceptable. */
 type LotBody = Record<string, string | null>;
@@ -97,12 +98,16 @@ export function LotFields({
   draft,
   onChange,
   idPrefix,
+  problem,
 }: {
   draft: LotDraft;
   onChange: (next: LotDraft) => void;
   idPrefix: string;
+  /** What the last save refused, said under the box it is about. */
+  problem?: LotProblem;
 }) {
   const { t } = useTranslation('wealth');
+  const refusal = (on: LotProblem) => (problem === on ? t(`positions.lotEdit.${on}`) : undefined);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <DateField
@@ -110,6 +115,7 @@ export function LotFields({
         label={t('positions.lotDate')}
         value={draft.date}
         onChange={(iso) => onChange({ ...draft, date: iso })}
+        error={refusal('badDate')}
       />
       <div>
         <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -132,6 +138,7 @@ export function LotFields({
         inputMode="decimal"
         value={draft.quantity}
         onChange={(e) => onChange({ ...draft, quantity: e.target.value })}
+        error={refusal('badQuantity')}
       />
       <TextField
         id={`${idPrefix}-unit-price`}
@@ -139,6 +146,7 @@ export function LotFields({
         inputMode="decimal"
         value={draft.unitPrice}
         onChange={(e) => onChange({ ...draft, unitPrice: e.target.value })}
+        error={refusal('badUnitPrice')}
       />
       <TextField
         id={`${idPrefix}-fee`}
@@ -147,6 +155,7 @@ export function LotFields({
         placeholder={t('positions.lotEdit.feeOptional')}
         value={draft.fee}
         onChange={(e) => onChange({ ...draft, fee: e.target.value })}
+        error={refusal('badFee')}
       />
     </div>
   );
@@ -194,10 +203,14 @@ export function LotDialog({
   const titleId = useId();
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<LotProblem | null>(null);
+  const [form, refused] = useRefusalFocus();
   const [confirming, setConfirming] = useState(false);
 
-  const fail = (e: unknown) =>
+  const fail = (e: unknown) => {
     setError(e instanceof ApiError ? e.message : t('common:actionError'));
+    refused();
+  };
   const done = () => {
     invalidateLots(qc, holdingId);
     onClose();
@@ -217,7 +230,11 @@ export function LotDialog({
   const submit = () => {
     setError(null);
     const checked = lotBody(draft);
-    if ('problem' in checked) return setError(t(`positions.lotEdit.${checked.problem}`));
+    if ('problem' in checked) {
+      setProblem(checked.problem);
+      return refused();
+    }
+    setProblem(null);
     save.mutate(checked.body);
   };
 
@@ -239,66 +256,75 @@ export function LotDialog({
         </h2>
         <p className="mt-1 text-sm text-ink-soft">{name}</p>
 
-        <div className="mt-4">
-          <LotFields draft={draft} onChange={setDraft} idPrefix="lot-dialog" />
-        </div>
+        <form
+          ref={form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!pending && !confirming) submit();
+          }}
+        >
+          <div className="mt-4">
+            <LotFields
+              draft={draft}
+              onChange={setDraft}
+              idPrefix="lot-dialog"
+              problem={problem ?? undefined}
+            />
+          </div>
 
-        {/* What else the correction decides, said because nothing on this screen shows it:
+          {/* What else the correction decides, said because nothing on this screen shows it:
             the reader is looking at one month of movements, not at the three figures of the
             line this order belongs to. */}
-        <p className="mt-3 text-xs text-ink-faint">
-          <InfoDot text={t('accounts.movements.lotDialogHint')} />
-        </p>
-
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-negative">
-            {error}
+          <p className="mt-3 text-xs text-ink-faint">
+            <InfoDot text={t('accounts.movements.lotDialogHint')} />
           </p>
-        )}
 
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-          {confirming ? (
-            <>
-              <span className="mr-auto text-sm text-ink-soft">
-                {t('accounts.movements.deleteLotConfirm', {
-                  date: formatDate(initial.date),
-                  amount: formatEur(amount),
-                })}
-              </span>
-              <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
-                {t('cancel')}
-              </Button>
-              <button
-                type="button"
-                onClick={() => remove.mutate()}
-                disabled={pending}
-                className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 disabled:opacity-50"
-              >
-                {t('positions.lotEdit.deleteYes')}
-              </button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="ghost"
-                className="mr-auto"
-                onClick={() => {
-                  setError(null);
-                  setConfirming(true);
-                }}
-                disabled={pending}
-              >
-                {t('positions.lotEdit.delete')}
-              </Button>
-              <Button variant="outline" onClick={onClose} disabled={pending}>
-                {t('cancel')}
-              </Button>
-              <Button onClick={submit} disabled={pending}>
-                {t('save')}
-              </Button>
-            </>
-          )}
-        </div>
+          {error && <Refusal className="mt-3">{error}</Refusal>}
+
+          <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+            {confirming ? (
+              <>
+                <span className="mr-auto text-sm text-ink-soft">
+                  {t('accounts.movements.deleteLotConfirm', {
+                    date: formatDate(initial.date),
+                    amount: formatEur(amount),
+                  })}
+                </span>
+                <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
+                  {t('cancel')}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => remove.mutate()}
+                  disabled={pending}
+                  className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 disabled:opacity-50"
+                >
+                  {t('positions.lotEdit.deleteYes')}
+                </button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  className="mr-auto"
+                  onClick={() => {
+                    setError(null);
+                    setConfirming(true);
+                  }}
+                  disabled={pending}
+                >
+                  {t('positions.lotEdit.delete')}
+                </Button>
+                <Button variant="outline" onClick={onClose} disabled={pending}>
+                  {t('cancel')}
+                </Button>
+                <Button type="submit" busy={save.isPending} disabled={remove.isPending}>
+                  {t('save')}
+                </Button>
+              </>
+            )}
+          </div>
+        </form>
       </div>
     </DialogShell>
   );

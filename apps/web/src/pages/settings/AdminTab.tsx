@@ -7,7 +7,7 @@ import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
 import { useDialogFocus } from '../../lib/useDialogFocus';
-import { Button, Card, DialogShell, Switch } from '../../components/ui';
+import { Button, Card, DialogShell, Spinner, Switch } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 import { SmtpCard, type SmtpStatus } from './SmtpCard';
 
@@ -322,11 +322,13 @@ export function AdminTab() {
                 {t('admin.cancel')}
               </Button>
               <button
-                onClick={() => del.mutate(toDelete.id)}
-                disabled={del.isPending}
-                className="rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-40"
+                type="button"
+                onClick={() => !del.isPending && del.mutate(toDelete.id)}
+                aria-disabled={del.isPending || undefined}
+                className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 aria-disabled:opacity-70"
               >
-                {del.isPending ? '…' : t('admin.confirmDelete')}
+                {del.isPending && <Spinner />}
+                {t('admin.confirmDelete')}
               </button>
             </div>
           </div>

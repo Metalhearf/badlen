@@ -94,11 +94,20 @@ export function DialogShell({
 export function Button({
   variant = 'primary',
   size = 'md',
+  type = 'button',
+  busy = false,
   className,
+  onClick,
+  children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'outline' | 'ghost' | 'danger';
   size?: 'md' | 'sm';
+  /**
+   * A request this button sent is in flight: it keeps its label beside a spinner and
+   * refuses a second press, without `disabled`, which would drop the focus to the body.
+   */
+  busy?: boolean;
   /**
    * The element itself, for the callers that have to put the focus back on it: a
    * disclosure closing under the keyboard takes the focus away with its panel, and a
@@ -124,10 +133,20 @@ export function Button({
         // hover is the house grey and not a wash of its own ink, which would not clear
         // 4.5:1 on the palettes where the accent already sits at its floor.
         variant === 'danger' && 'text-negative hover:bg-surface-2',
+        'aria-disabled:cursor-progress aria-disabled:opacity-70',
         className,
       )}
+      type={type}
+      aria-disabled={busy || undefined}
+      onClick={(e) => {
+        if (busy) return e.preventDefault();
+        onClick?.(e);
+      }}
       {...props}
-    />
+    >
+      {busy && <Spinner />}
+      {children}
+    </button>
   );
 }
 
@@ -432,10 +451,13 @@ export function TextField({
   trailing,
   info,
   mark,
+  error,
   dense = false,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
+  /** Why the last submit refused what is in this box, said under it. */
+  error?: string | null;
   /** The 34px of a filter control rather than the 42px of a form field. See `CONTROL`. */
   dense?: boolean;
   /**
@@ -497,6 +519,10 @@ export function TextField({
           )}
           {...props}
           type={inputType}
+          aria-invalid={error ? true : props['aria-invalid']}
+          aria-describedby={
+            clsx(props['aria-describedby'], error && `${fieldId}-error`) || undefined
+          }
           onKeyUp={(e) => {
             trackCaps?.(e);
             props.onKeyUp?.(e);
@@ -531,6 +557,11 @@ export function TextField({
       </div>
       {isPassword && caps && (
         <span className="mt-1.5 block text-xs text-gold">{t('password.capsLock')}</span>
+      )}
+      {error && (
+        <p id={`${fieldId}-error`} role="alert" className="mt-1.5 text-sm text-negative">
+          {error}
+        </p>
       )}
     </div>
   );
@@ -716,10 +747,15 @@ export function DateField({
   mark,
   dense,
   autoFocus,
+  required,
+  error,
 }: {
   id?: string;
   label: string;
   value: string;
+  required?: boolean;
+  /** See `TextField`; the box's own reading of what was typed takes precedence. */
+  error?: string | null;
   onChange: (iso: string, typed: string) => void;
   onBlur?: () => void;
   placeholder?: string;
@@ -766,6 +802,8 @@ export function DateField({
         mark={mark}
         dense={dense}
         autoFocus={autoFocus}
+        required={required}
+        error={refused ? undefined : error}
         // Digits are all the box ever needs, whatever notation it writes back in.
         inputMode="numeric"
         placeholder={placeholder ?? pattern}
@@ -900,6 +938,18 @@ export function Spinner({ className }: { className?: string }) {
         className,
       )}
     />
+  );
+}
+
+/**
+ * A refusal about the whole form rather than one field: announced, and focusable so a
+ * refused submit can put the reader on it (`useRefusalFocus`).
+ */
+export function Refusal({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p role="alert" tabIndex={-1} data-refusal className={clsx('text-sm text-negative', className)}>
+      {children}
+    </p>
   );
 }
 

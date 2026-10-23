@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
@@ -122,6 +122,29 @@ describe('SecurityTab two-factor flow', () => {
     expect(screen.getByRole('button', { name: i18n.t('settings:twoFactor.confirm') })).toBeTruthy();
   });
 
+  it('is confirmed by Enter in the code', async () => {
+    post.mockImplementation((path: string) =>
+      Promise.resolve(path === '/auth/2fa/setup' ? SETUP : { recoveryCodes: CODES }),
+    );
+    const input = await reachCodeEntry();
+    expect(input.form).not.toBeNull();
+    await act(async () => input.form!.requestSubmit());
+    expect(post).toHaveBeenCalledWith('/auth/2fa/enable', { code: '123456' });
+  });
+
+  // A short code used to grey the button out, with nothing saying why: the field's own
+  // six-digit pattern is what refuses it now, at the field.
+  it('keeps the button lit on a short code and lets the field refuse it', async () => {
+    post.mockImplementation(() => Promise.resolve(SETUP));
+    const input = await reachCodeEntry();
+    fireEvent.change(input, { target: { value: '123' } });
+    const confirm = screen.getByRole('button', { name: i18n.t('settings:twoFactor.confirm') });
+    expect(confirm.hasAttribute('disabled')).toBe(false);
+    await confirmCode();
+    expect(post).not.toHaveBeenCalledWith('/auth/2fa/enable', expect.anything());
+    expect(input.validity.patternMismatch).toBe(true);
+  });
+
   it('needs a deliberate acknowledgement before the codes box closes', async () => {
     post.mockImplementation((path: string) => {
       if (path === '/auth/2fa/setup') return Promise.resolve(SETUP);
@@ -189,8 +212,11 @@ describe('SecurityTab two-factor flow', () => {
       const confirm = screen.getByRole('button', {
         name: i18n.t('settings:twoFactor.confirmDisable'),
       }) as HTMLButtonElement;
-      // Nothing typed, nothing to send.
-      expect(confirm.disabled).toBe(true);
+      // Nothing typed, nothing sent, and the button stays lit to let the field say so.
+      expect(confirm.disabled).toBe(false);
+      await act(async () => confirm.click());
+      expect(post).not.toHaveBeenCalled();
+      expect(field.validity.valueMissing).toBe(true);
 
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
@@ -281,7 +307,8 @@ describe('SecurityTab two-factor flow', () => {
       const confirm = screen.getByRole('button', {
         name: i18n.t('settings:twoFactor.confirm'),
       }) as HTMLButtonElement;
-      expect(confirm.disabled).toBe(true);
+      expect(confirm.disabled).toBe(false);
+      await act(async () => confirm.click());
       expect(post).not.toHaveBeenCalled();
 
       await type(screen.getByLabelText(i18n.t('settings:secondFactor.codeLabel')), '123456');
