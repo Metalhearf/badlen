@@ -6,9 +6,13 @@
     "net": {
       "label": { "en": "Net worth", "fr": "Patrimoine net" },
       "amount": { "en": "€242,896.26", "fr": "242 896,26 €" },
-      "note": {
-        "en": "€397,595.92 in assets less €154,699.66 owed.",
-        "fr": "397 595,92 € d'actifs moins 154 699,66 € de dettes."
+      "assets": {
+        "label": { "en": "Assets", "fr": "Actifs" },
+        "amount": { "en": "€397,595.92", "fr": "397 595,92 €" }
+      },
+      "debts": {
+        "label": { "en": "Debts", "fr": "Dettes" },
+        "amount": { "en": "-€154,699.66", "fr": "-154 699,66 €" }
       }
     },
     "columns": {

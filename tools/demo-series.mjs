@@ -510,12 +510,16 @@ function wealthPanel() {
     net: {
       label: both((lang) => say('wealth', 'accounts.net.title', lang)),
       amount: both((lang) => formatEur(last.net, { locale: lang })),
-      note: both((lang) =>
-        say('wealth', 'accounts.net.note', lang, {
-          gross: formatEur(last.gross, { locale: lang }),
-          debt: formatEur(debts, { locale: lang }),
-        }),
-      ),
+      // The two lines under the figure: what is owned, then what is owed with its sign.
+      assets: {
+        label: both((lang) => say('wealth', 'allocation.assets', lang)),
+        amount: both((lang) => formatEur(last.gross, { locale: lang })),
+      },
+      debts: {
+        // shortcut: the app has no plain "Dettes" key yet, read it from there once it lands.
+        label: { en: 'Debts', fr: 'Dettes' },
+        amount: both((lang) => formatEur(-debts, { locale: lang })),
+      },
     },
     columns: both((lang) => ({
       family: say('wealth', 'accounts.ledger.colFamily', lang),

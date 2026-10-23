@@ -76,6 +76,12 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
   <div class="wp__lead">
     <p class="wp__leadlabel">{wealth.net.label[lang]}</p>
     <p class="wp__leadfig">{wealth.net.amount[lang]}</p>
+    <dl class="wp__sheet">
+      <dt>{wealth.net.assets.label[lang]}</dt>
+      <dd>{wealth.net.assets.amount[lang]}</dd>
+      <dt>{wealth.net.debts.label[lang]}</dt>
+      <dd>{wealth.net.debts.amount[lang]}</dd>
+    </dl>
     <div class="wp__ring">
       <svg viewBox="-128 -128 256 256" aria-hidden="true">
         {
@@ -118,7 +124,6 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
         }
       </div>
     </div>
-    <p class="wp__leadnote">{wealth.net.note[lang]}</p>
   </div>
 
   <table class="wp__table">
@@ -326,9 +331,23 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
     }
   }
 
-  .wp__leadnote {
-    margin: 0.75rem 0 0;
+  /* Label left, amount right-aligned under it, the two amounts in one column. */
+  .wp__sheet {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 0.1875rem 1.125rem;
+    margin: 0.875rem 0 0;
     color: var(--ink-soft);
+  }
+
+  .wp__sheet dd {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
   }
 
   .wp__table {
