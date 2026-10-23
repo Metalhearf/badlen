@@ -439,7 +439,8 @@ function demoAccounts() {
 
 /**
  * The wealth screen, as `WealthOverview.tsx` draws it: the net worth, the double ring of
- * the pockets and their families under it, and the statement of those families.
+ * the pockets and their families under it, and the statement of those families with a
+ * bar on every row.
  *
  * The totals are the last snapshot's, and this screen splits them with
  * `accountCategoryOf` where the history stores them under `storedCategoryOf`. The SCPI
@@ -469,6 +470,7 @@ function wealthPanel() {
     share: cents((total / assetTotal) * 100),
     label: both((lang) => categoryLabel(key, lang)),
     amount: both((lang) => formatEur(total, { locale: lang })),
+    count: counts[key] ?? 0,
     accounts: both((lang) => plural('wealth', 'accounts.accountCount', lang, counts[key] ?? 0)),
     // Whole percent except under one, where a whole percent would call a family nothing.
     pct: both((lang) =>
@@ -517,7 +519,6 @@ function wealthPanel() {
     },
     columns: both((lang) => ({
       family: say('wealth', 'accounts.ledger.colFamily', lang),
-      accounts: say('wealth', 'accounts.ledger.colAccounts', lang),
       value: say('wealth', 'accounts.ledger.colValue', lang),
       share: say('wealth', 'accounts.ledger.colShare', lang),
       cumulative: say('wealth', 'accounts.ledger.colCumulative', lang),

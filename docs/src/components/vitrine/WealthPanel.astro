@@ -66,6 +66,10 @@ const rings = wealth.pockets.map((pocket) => {
   });
   return { d: arc(60, 90, from, turn), shade: pocket.shade, families };
 });
+// The heaviest pocket is the full length of every bar in the statement, as in the app.
+const pocketShare = (p: (typeof wealth.pockets)[number]) => p.families.reduce((sum, f) => sum + f.share, 0);
+const scale = Math.max(...wealth.pockets.map(pocketShare));
+const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
 ---
 
 <div class:list={['wp', SKIN_SCOPE]}>
@@ -121,7 +125,7 @@ const rings = wealth.pockets.map((pocket) => {
     <thead>
       <tr>
         <th class="wp__l">{columns.family}</th>
-        <th class="wp__l">{columns.accounts}</th>
+        <td class="wp__bar" aria-hidden="true" />
         <th class="wp__r">{columns.value}</th>
         <th class="wp__r">{columns.share}</th>
         <th class="wp__r">{columns.cumulative}</th>
@@ -131,9 +135,12 @@ const rings = wealth.pockets.map((pocket) => {
       wealth.pockets.map((pocket) => (
         <tbody>
           <tr class="wp__pocket">
-            <th colspan="2" class="wp__l">
+            <th class="wp__l">
               {pocket.label[lang]} <span class="wp__hint">{pocket.hint[lang]}</span>
             </th>
+            <td class="wp__bar" aria-hidden="true">
+              <span style={`${bar(pocketShare(pocket))};background:${pocket.shade}`} />
+            </td>
             <td class="wp__r wp__num">{pocket.amount[lang]}</td>
             <td class="wp__r wp__num wp__faint">{pocket.pct[lang]}</td>
             <td />
@@ -143,9 +150,17 @@ const rings = wealth.pockets.map((pocket) => {
               <td class="wp__l wp__name">
                 <span class="wp__swatch" style={`background:color-mix(in oklab, ${f.color} 62%, transparent)`} />
                 <span class="wp__ico" aria-hidden="true" set:html={ICON[f.key]} />
-                {f.label[lang]}
+                <span>
+                  {f.label[lang]}
+                  <span class="wp__count" title={f.accounts[lang]}>
+                    <span aria-hidden="true">({f.count})</span>
+                    <span class="wp__sr">{f.accounts[lang]}</span>
+                  </span>
+                </span>
               </td>
-              <td class="wp__l wp__faint">{f.accounts[lang]}</td>
+              <td class="wp__bar" aria-hidden="true">
+                <span style={`${bar(f.share)};background:${f.color}`} />
+              </td>
               <td class="wp__r wp__num">{f.amount[lang]}</td>
               <td class="wp__r wp__num">{f.pct[lang]}</td>
               <td class="wp__r wp__num wp__faint">{f.cumulative[lang]}</td>
@@ -274,10 +289,12 @@ const rings = wealth.pockets.map((pocket) => {
     color: var(--ink-soft);
   }
 
+  /* At 320 a share that does not fit beside its name goes under it. */
   .wp__legendpocket,
   .wp__legend li {
     display: flex;
-    gap: 0.375rem;
+    flex-wrap: wrap;
+    gap: 0 0.375rem;
     align-items: baseline;
   }
 
@@ -380,12 +397,42 @@ const rings = wealth.pockets.map((pocket) => {
     font-weight: 600;
   }
 
+  /* One scale for every row, the heaviest pocket the full track: `LedgerBar`. */
+  .wp__table .wp__bar {
+    width: 40%;
+    padding-right: 0;
+  }
+
+  .wp__bar > span {
+    display: block;
+    min-width: 2px;
+    height: 10px;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .wp__count {
+    margin-left: 0.25rem;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+  }
+
+  /* Heard as "2 comptes" where the eye reads "(2)". */
+  .wp__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* A family sits under its pocket, the way the application indents it. */
   .wp__name {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     padding-left: 1.75rem;
+    white-space: nowrap;
   }
 
   .wp__swatch {
@@ -406,9 +453,9 @@ const rings = wealth.pockets.map((pocket) => {
   }
 
   /* Under 28rem the running total is the first thing to go: it is the one column that
-     says nothing a reader cannot work out from the one beside it. The four left still need
-     399px, so each row folds into the application's narrow record: name over count on the
-     left, value over share on the right (`dense` puts the second right cell back on top). */
+     says nothing a reader cannot work out from the one beside it. The rest folds into the
+     application's narrow record: name beside value, share under the value, the bar under
+     both (`dense` puts the second right cell back on top). */
   @container (max-width: 28rem) {
     .wp__table th:last-child,
     .wp__table td:last-child {
@@ -438,8 +485,22 @@ const rings = wealth.pockets.map((pocket) => {
     }
 
     /* A pocket's hint wraps at 320; spanning both lines keeps its share beside it. */
+    .wp__pocket th,
     .wp__table th[colspan] {
       grid-row: span 2;
+    }
+
+    /* The bar takes the record's whole width under its two lines, as `LedgerRecords` does. */
+    .wp__table .wp__bar {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      width: auto;
+      padding-top: 0.375rem;
+      padding-right: 0.5rem;
+    }
+
+    .wp__table thead .wp__bar {
+      display: none;
     }
 
     .wp__table th,
@@ -462,9 +523,9 @@ const rings = wealth.pockets.map((pocket) => {
       border: 0;
     }
 
-    .wp__name,
-    .wp__name + td {
+    .wp__name {
       padding-left: 1rem;
+      white-space: normal;
     }
   }
 </style>

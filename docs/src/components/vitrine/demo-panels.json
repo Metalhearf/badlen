@@ -14,18 +14,11 @@
     "columns": {
       "en": {
         "family": "Family",
-        "accounts": "Accounts",
         "value": "Value",
         "share": "Share",
         "cumulative": "Running total"
       },
-      "fr": {
-        "family": "Famille",
-        "accounts": "Comptes",
-        "value": "Valeur",
-        "share": "Part",
-        "cumulative": "Cumul"
-      }
+      "fr": { "family": "Famille", "value": "Valeur", "share": "Part", "cumulative": "Cumul" }
     },
     "total": {
       "label": { "en": "Total assets", "fr": "Total des actifs" },
@@ -51,6 +44,7 @@
             "share": 4.53,
             "label": { "en": "Savings accounts", "fr": "Livrets" },
             "amount": { "en": "€18,000.00", "fr": "18 000,00 €" },
+            "count": 2,
             "accounts": { "en": "2 accounts", "fr": "2 comptes" },
             "pct": { "en": "5 %", "fr": "5 %" },
             "cumulative": { "en": "4.5 %", "fr": "4,5 %" }
@@ -61,6 +55,7 @@
             "share": 0.63,
             "label": { "en": "Current accounts", "fr": "Comptes courants" },
             "amount": { "en": "€2,500.00", "fr": "2 500,00 €" },
+            "count": 1,
             "accounts": { "en": "1 account", "fr": "1 compte" },
             "pct": { "en": "0.6 %", "fr": "0,6 %" },
             "cumulative": { "en": "5.2 %", "fr": "5,2 %" }
@@ -81,6 +76,7 @@
             "share": 21.83,
             "label": { "en": "Stocks & funds", "fr": "Actions & fonds" },
             "amount": { "en": "€86,795.92", "fr": "86 795,92 €" },
+            "count": 3,
             "accounts": { "en": "3 accounts", "fr": "3 comptes" },
             "pct": { "en": "22 %", "fr": "22 %" },
             "cumulative": { "en": "27.0 %", "fr": "27,0 %" }
@@ -91,6 +87,7 @@
             "share": 0.25,
             "label": { "en": "Crypto", "fr": "Crypto" },
             "amount": { "en": "€1,000.00", "fr": "1 000,00 €" },
+            "count": 1,
             "accounts": { "en": "1 account", "fr": "1 compte" },
             "pct": { "en": "0.3 %", "fr": "0,3 %" },
             "cumulative": { "en": "27.2 %", "fr": "27,2 %" }
@@ -111,6 +108,7 @@
             "share": 71.43,
             "label": { "en": "Real estate", "fr": "Immobilier" },
             "amount": { "en": "€284,000.00", "fr": "284 000,00 €" },
+            "count": 2,
             "accounts": { "en": "2 accounts", "fr": "2 comptes" },
             "pct": { "en": "71 %", "fr": "71 %" },
             "cumulative": { "en": "98.7 %", "fr": "98,7 %" }
@@ -121,6 +119,7 @@
             "share": 1.33,
             "label": { "en": "Crowdlending", "fr": "Crowdlending" },
             "amount": { "en": "€5,300.00", "fr": "5 300,00 €" },
+            "count": 1,
             "accounts": { "en": "1 account", "fr": "1 compte" },
             "pct": { "en": "1 %", "fr": "1 %" },
             "cumulative": { "en": "100.0 %", "fr": "100,0 %" }
