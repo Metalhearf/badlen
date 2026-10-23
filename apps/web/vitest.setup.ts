@@ -123,6 +123,10 @@ afterEach(async () => {
     // any hook has run, would otherwise be served its predecessor's data.
     const { queryClient } = await import('./src/lib/queryClient');
     queryClient.clear();
+    // The preferences store is seeded once per load, so clearing the cache below leaves
+    // the theme or milestone a previous file chose in place for the next one.
+    const { clearPreferences } = await import('./src/lib/preferences');
+    clearPreferences();
     // What is left in the body once React Testing Library has taken its own containers
     // back is, by definition, something nobody owns: recharts appends a hidden span at
     // `top: -20000px` to measure text in and never removes it, and a suite reading

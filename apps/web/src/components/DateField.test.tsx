@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
@@ -105,11 +105,8 @@ describe('a date field while it is being typed in', () => {
   afterEach(cleanup);
   // Day first, so what the box shows is what was typed: this is about the cursor and not
   // about the notation, which the two describes below take on.
-  beforeAll(async () => {
+  beforeEach(async () => {
     await reader('dmy', 'fr');
-  });
-  afterAll(async () => {
-    await reader('locale', 'fr');
   });
 
   it('keeps what is under the cursor, and answers empty when it is empty', () => {
