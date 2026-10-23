@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { ApiError as RealApiError } from '../../lib/apiError';
 import { onDoubleReset } from './registry';
 
 /**
@@ -13,8 +14,11 @@ import { onDoubleReset } from './registry';
  * `ApiError` is the real class rather than a copy: five components ask
  * `err instanceof ApiError` before reading a status, and a look-alike thrown by a test
  * takes the other branch. It is pinned beside the verbs for the same reason, a second
- * `importActual` after `vi.resetModules()` hands back a second class, and the component
- * would then be comparing against one the test never threw.
+ * import after `vi.resetModules()` hands back a second class, and the component would
+ * then be comparing against one the test never threw.
+ *
+ * Never through `vi.importActual('lib/api')`: run inside this mock's factory, it evaluated
+ * `lib/preferences` there, and vitest then bypasses the mock for that module's `import()`.
  */
 type Verb = ReturnType<typeof makeVerb>;
 
@@ -26,7 +30,7 @@ type Verb = ReturnType<typeof makeVerb>;
 const makeVerb = () => vi.fn(async (_path: string, _body?: unknown): Promise<unknown> => undefined);
 
 interface Store {
-  ApiError: typeof import('../../lib/api').ApiError;
+  ApiError: typeof RealApiError;
   get: Verb;
   post: Verb;
   put: Verb;
@@ -47,7 +51,7 @@ declare global {
  * untouched spy.
  */
 const store: Store = (globalThis.__badlenApiDouble ??= {
-  ApiError: (await vi.importActual<typeof import('../../lib/api')>('../../lib/api')).ApiError,
+  ApiError: RealApiError,
   get: makeVerb(),
   post: makeVerb(),
   put: makeVerb(),
