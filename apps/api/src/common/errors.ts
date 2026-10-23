@@ -1113,6 +1113,10 @@ const PARAMETERIZED = {
     fr: (modes: string) => `Le thème se choisit parmi\u202f: ${modes}.`,
     en: (modes: string) => `The theme is one of: ${modes}.`,
   },
+  'preferences.colorVisionUnknown': {
+    fr: (modes: string) => `La vision des couleurs se choisit parmi\u202f: ${modes}.`,
+    en: (modes: string) => `The colour vision is one of: ${modes}.`,
+  },
   'preferences.langUnknown': {
     fr: (langs: string) => `La langue se choisit parmi\u202f: ${langs}.`,
     en: (langs: string) => `The language is one of: ${langs}.`,

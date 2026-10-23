@@ -194,6 +194,9 @@ describe('What a form reads when its body is refused', () => {
     expect(await en(UpdatePreferencesDto, { themeMode: 'sepia' })).toContain(
       'The theme is one of: light, dark, system.',
     );
+    expect(await en(UpdatePreferencesDto, { colorVision: 'sepia' })).toContain(
+      'The colour vision is one of: theme, protan, deutan, tritan.',
+    );
   });
 
   /**

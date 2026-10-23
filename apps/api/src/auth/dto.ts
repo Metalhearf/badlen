@@ -239,6 +239,10 @@ export class UpdatePreferencesDto {
   @IsIn(['light', 'dark', 'system'], saysLimit('preferences.themeModeUnknown'))
   themeMode?: string;
 
+  @IsOptional()
+  @IsIn(['theme', 'protan', 'deutan', 'tritan'], saysLimit('preferences.colorVisionUnknown'))
+  colorVision?: string;
+
   @IsOptional() @IsIn(['fr', 'en'], saysLimit('preferences.langUnknown')) lang?: string;
 
   @IsOptional()

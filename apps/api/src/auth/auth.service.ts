@@ -39,6 +39,8 @@ export interface TokenPair {
 export interface UserPreferences {
   skin?: string;
   themeMode?: string;
+  // Which colour-vision deficiency the chart hues are drawn for; `theme` keeps the palette's own.
+  colorVision?: string;
   lang?: string;
   window?: string;
   dateFormat?: string;

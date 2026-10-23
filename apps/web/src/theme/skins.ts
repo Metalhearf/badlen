@@ -80,3 +80,8 @@ export type SkinId = (typeof SKINS)[number]['id'];
 // First in the list is the default: one declaration, so the order a reader sees and
 // the palette they get cannot drift apart.
 export const DEFAULT_SKIN: SkinId = SKINS[0].id;
+
+// The colour-vision overrides of the chart hues, each a `[data-vision='<id>']` block in
+// index.css. `theme`, the first and the default, is no block at all: the palette's own hues.
+export const COLOR_VISIONS = ['theme', 'protan', 'deutan', 'tritan'] as const;
+export type ColorVision = (typeof COLOR_VISIONS)[number];

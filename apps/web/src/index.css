@@ -764,6 +764,123 @@
   --shadow-card: 0 0 0 1px #ffffff;
 }
 
+/*
+ * Two family hues each palette derives rather than declares, written on every element that
+ * carries a skin so a preview box derives them from its own palette.
+ *
+ * `--c-paper`, paper real estate: a turn off real estate's hue, since nine families against
+ * nine chart hues leave none free, and `--c-collectible`, which it used to borrow, is the
+ * hue `objets` wears. ΔOklab 0.117 from the nearest other chart hue or ground over the 24
+ * palettes. `--c-autre`: a hue, not the grey `--c-other` that passed for a pocket shade, a
+ * turn off the liability hue; ΔOklab 0.091 from the nearest family hue, pocket shade,
+ * liability or loss colour over the 24 palettes (`--c-livret`, nord dark), on 2026-10-23.
+ */
+:root,
+[data-skin] {
+  --c-paper: oklch(from var(--c-real-estate) calc(l - 0.14) c calc(h + 170));
+  --c-autre: oklch(from var(--c-liability) calc(l - 0.08) c calc(h + 270));
+}
+
+/*
+ * The colour-vision setting (Settings > Appearance): the chart hues redrawn for one
+ * deficiency, over whichever skin is worn, and nothing else of the palette. One set per
+ * deficiency and appearance, measured against all twelve skins of that appearance;
+ * `colorVision.test.ts` holds the separation. Deuteranopia in dark has no single set
+ * that clears 3:1 on Nord's surface and keeps every family 8 apart, so Nord takes its own.
+ * `theme`, the default, writes no attribute and so matches none of these.
+ */
+[data-vision='protan'] {
+  --c-cash: #c9329e;
+  --c-bonds: #169421;
+  --c-equities: #6d2259;
+  --c-crypto: #a56e4b;
+  --c-real-estate: #8617ba;
+  --c-livret: #9468db;
+  --c-other: #584e31;
+  --c-liability: #b4224b;
+  --c-collectible: #0682a4;
+  --c-paper: #4b15fb;
+  --c-autre: #1e4387;
+}
+[data-vision='protan'][data-theme='dark'] {
+  --c-cash: #6b89d3;
+  --c-bonds: #a5d09f;
+  --c-equities: #3ae61b;
+  --c-crypto: #a3a120;
+  --c-real-estate: #f93298;
+  --c-livret: #f71ff9;
+  --c-other: #b59d98;
+  --c-liability: #c56d71;
+  --c-collectible: #0cd1fb;
+  --c-paper: #d198ed;
+  --c-autre: #ffb026;
+}
+[data-vision='deutan'] {
+  --c-cash: #8967f1;
+  --c-bonds: #486c99;
+  --c-equities: #8421b7;
+  --c-crypto: #d810b9;
+  --c-real-estate: #144ffb;
+  --c-livret: #fd0067;
+  --c-other: #6d6245;
+  --c-liability: #a9506f;
+  --c-collectible: #1f4b18;
+  --c-paper: #0d3b89;
+  --c-autre: #652260;
+}
+[data-vision='deutan'][data-theme='dark'] {
+  --c-cash: #d86cc5;
+  --c-bonds: #e8b500;
+  --c-equities: #ff01fe;
+  --c-crypto: #9361ff;
+  --c-real-estate: #02ccfc;
+  --c-livret: #119901;
+  --c-other: #e5bfb8;
+  --c-liability: #db6d68;
+  --c-collectible: #71846a;
+  --c-paper: #f0b2f1;
+  --c-autre: #4d8acf;
+}
+[data-vision='deutan'][data-theme='dark'][data-skin='nord'] {
+  --c-cash: #d870c9;
+  --c-bonds: #e2b72c;
+  --c-equities: #ff04ff;
+  --c-crypto: #8173ff;
+  --c-real-estate: #2acefa;
+  --c-livret: #54ba09;
+  --c-other: #dedad0;
+  --c-liability: #d17c88;
+  --c-collectible: #98863a;
+  --c-paper: #f8bfff;
+  --c-autre: #3490b5;
+}
+[data-vision='tritan'] {
+  --c-cash: #ce46bd;
+  --c-bonds: #773635;
+  --c-equities: #967a3b;
+  --c-crypto: #0c8406;
+  --c-real-estate: #8944ef;
+  --c-livret: #3529f2;
+  --c-other: #20373b;
+  --c-liability: #b72067;
+  --c-collectible: #2583d5;
+  --c-paper: #055b4f;
+  --c-autre: #6d3993;
+}
+[data-vision='tritan'][data-theme='dark'] {
+  --c-cash: #d13eff;
+  --c-bonds: #0fa335;
+  --c-equities: #92cb9c;
+  --c-crypto: #ab8830;
+  --c-real-estate: #d493ff;
+  --c-livret: #f0c70c;
+  --c-other: #8fa192;
+  --c-liability: #ff1e8a;
+  --c-collectible: #1ae701;
+  --c-paper: #00a9e2;
+  --c-autre: #8573fb;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { SKINS, DEFAULT_SKIN, type SkinId } from './skins';
+import { SKINS, DEFAULT_SKIN, COLOR_VISIONS, type ColorVision, type SkinId } from './skins';
 import { usePreference } from '../lib/preferences';
 import { readStored } from '../lib/storage';
 
@@ -13,6 +13,8 @@ interface ThemeCtx {
   toggle: () => void;
   skin: SkinId; // active palette skin
   setSkin: (s: SkinId) => void;
+  vision: ColorVision; // chart hues for a colour-vision deficiency, or the theme's own
+  setVision: (v: ColorVision) => void;
 }
 
 const Ctx = createContext<ThemeCtx | null>(null);
@@ -45,6 +47,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // browser that has never held either value falls back to, legacy-key migration included.
   const [storedMode, setStoredMode] = usePreference('themeMode', initialMode());
   const [storedSkin, setStoredSkin] = usePreference('skin', initialSkin());
+  const [storedVision, setStoredVision] = usePreference('colorVision', COLOR_VISIONS[0]);
   const [system, setSystem] = useState<Theme>(systemTheme);
 
   // Both arrive as plain strings, from a JSON column the server only pattern-checks, so
@@ -57,6 +60,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const skin: SkinId = SKINS.some((s) => s.id === storedSkin)
     ? (storedSkin as SkinId)
     : DEFAULT_SKIN;
+  const vision: ColorVision = COLOR_VISIONS.find((v) => v === storedVision) ?? COLOR_VISIONS[0];
   const setMode = (m: ThemeMode) => setStoredMode(m);
   const setSkin = (s: SkinId) => setStoredSkin(s);
 
@@ -79,7 +83,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // wash -- follow the palette the reader chose and not the one the system asks for,
     // which is why this is written here and not in a `prefers-color-scheme` query.
     document.documentElement.style.colorScheme = theme;
-  }, [theme, skin]);
+    // No attribute at all for the theme's own hues, so no override block can match.
+    if (vision === 'theme') document.documentElement.removeAttribute('data-vision');
+    else document.documentElement.setAttribute('data-vision', vision);
+  }, [theme, skin, vision]);
 
   return (
     <Ctx.Provider
@@ -90,6 +97,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         toggle: () => setMode(theme === 'dark' ? 'light' : 'dark'),
         skin,
         setSkin,
+        vision,
+        setVision: setStoredVision,
       }}
     >
       {children}

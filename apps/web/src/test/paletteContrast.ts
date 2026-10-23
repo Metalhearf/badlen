@@ -44,7 +44,7 @@ const BLOCKS = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
  * `[data-theme='dark']` the dark one, then the skin block, then the skin's own dark
  * block. Which is also why `tokyo-night`, the default, needs no block of its own.
  */
-function tokensFor(skin: string, mode: 'light' | 'dark'): Record<string, string> {
+function tokensFor(skin: string, mode: 'light' | 'dark', vision?: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const block of BLOCKS) {
     const applies = block.selectors.some(
@@ -54,7 +54,12 @@ function tokensFor(skin: string, mode: 'light' | 'dark'): Record<string, string>
         (mode === 'dark' &&
           (s === "[data-theme='dark']" ||
             s === `[data-skin='${skin}'][data-theme='dark']` ||
-            s === `[data-theme='dark'][data-skin='${skin}']`)),
+            s === `[data-theme='dark'][data-skin='${skin}']`)) ||
+        (vision !== undefined &&
+          (s === `[data-vision='${vision}']` ||
+            (mode === 'dark' &&
+              (s === `[data-vision='${vision}'][data-theme='dark']` ||
+                s === `[data-vision='${vision}'][data-theme='dark'][data-skin='${skin}']`)))),
     );
     if (applies) Object.assign(out, block.tokens);
   }
@@ -106,16 +111,20 @@ export const PALETTES: Palette[] = SKINS.flatMap((skin) =>
   skin.modes.map((mode) => ({ name: `${skin.id} ${mode}`, tokens: tokensFor(skin.id, mode) })),
 );
 
+/** The same twenty-four, worn under one colour-vision override. */
+export const visionPalettes = (vision: string): Palette[] =>
+  SKINS.flatMap((skin) =>
+    skin.modes.map((mode) => ({
+      name: `${skin.id} ${mode} ${vision}`,
+      tokens: tokensFor(skin.id, mode, vision),
+    })),
+  );
+
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const encode = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
-/** `#rrggbb` as Oklab `[L, a, b]`. */
-function oklab(hex: string): [number, number, number] {
-  const [r, g, b] = [1, 3, 5].map((i) => linear(parseInt(hex.slice(i, i + 2), 16) / 255)) as [
-    number,
-    number,
-    number,
-  ];
+/** Linear sRGB as Oklab `[L, a, b]`. */
+function oklabOf([r, g, b]: [number, number, number]): [number, number, number] {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -124,6 +133,48 @@ function oklab(hex: string): [number, number, number] {
     1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
     0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
   ];
+}
+
+const linearOf = (hex: string) =>
+  [1, 3, 5].map((i) => linear(parseInt(hex.slice(i, i + 2), 16) / 255)) as [number, number, number];
+
+/** `#rrggbb` as Oklab `[L, a, b]`. */
+const oklab = (hex: string) => oklabOf(linearOf(hex));
+
+/**
+ * Machado, Oliveira & Fernandes (2009) at severity 1, on linear sRGB: the simulation the
+ * dataviz validator measures colour-vision deficiency with, and its 8 and 6 are calibrated
+ * on this model and no other.
+ */
+const MACHADO = {
+  protan: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deutan: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+  tritan: [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
+  ],
+};
+
+/** ΔE (Oklab ×100) between two `#rrggbb` as a reader with this deficiency sees them. */
+export function cvdDistance(a: string, b: string, kind: keyof typeof MACHADO): number {
+  const seen = (hex: string) => {
+    const rgb = linearOf(hex);
+    const clamp = (row: number[]) =>
+      Math.min(1, Math.max(0, row[0]! * rgb[0] + row[1]! * rgb[1] + row[2]! * rgb[2]));
+    const [r, g, bl] = MACHADO[kind];
+    return oklabOf([clamp(r!), clamp(g!), clamp(bl!)]);
+  };
+  const [x, y] = [seen(a), seen(b)];
+  return 100 * Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
 }
 
 /** Distance in Oklab between two `#rrggbb` colours: what "looks like the same colour" is. */
@@ -161,7 +212,7 @@ function fromOklch(lightness: number, chroma: number, hue: number): string {
 
 /**
  * A colour expression of the app as one palette paints it: a token, a token naming another,
- * or the one relative shape `assetClasses.ts` writes, `oklch(from var(--x) calc(l - a) c
+ * or the one relative shape `--c-paper` and `--c-autre` are written in, `oklch(from var(--x) calc(l - a) c
  * calc(h + b))`. Null for anything else, so a new shape is noticed rather than misread.
  */
 export function resolveColour(tokens: Record<string, string>, expression: string): string | null {
@@ -169,7 +220,8 @@ export function resolveColour(tokens: Record<string, string>, expression: string
   for (let hop = 0; hop < 4 && value?.startsWith('var('); hop++) value = tokens[value.slice(4, -1)];
   if (value?.startsWith('#')) return value;
   const relative =
-    /^oklch\(from var\((--[a-z-]+)\) calc\(l - ([\d.]+)\) c calc\(h \+ (\d+)\)\)$/.exec(expression);
+    value &&
+    /^oklch\(from var\((--[a-z-]+)\) calc\(l - ([\d.]+)\) c calc\(h \+ (\d+)\)\)$/.exec(value);
   const base = relative && resolveColour(tokens, `var(${relative[1]})`);
   if (!relative || !base) return null;
   const [l, a, b] = oklab(base);

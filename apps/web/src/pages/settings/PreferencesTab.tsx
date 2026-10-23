@@ -2,7 +2,8 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
-import { SKINS } from '../../theme/skins';
+import { COLOR_VISIONS, SKINS } from '../../theme/skins';
+import { familyHue, POCKET_OF } from '../../lib/wealthScreen';
 import { formatDate, usePreference, type DateFormat } from '../../lib/preferences';
 import { formatEur, formatPct } from '../../lib/format';
 import { Card, Chip, Select } from '../../components/ui';
@@ -29,7 +30,7 @@ function prefetchOtherCourse(): void {
 
 export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, string> }) {
   const { t } = useTranslation('settings');
-  const { mode, setMode, skin, setSkin } = useTheme();
+  const { mode, setMode, skin, setSkin, vision, setVision } = useTheme();
   // The three of them follow the account now. The PREF_* keys stay the cache keys, so a
   // reader upgrading keeps what they had, and the plain readers of lib/preferences.ts --
   // formatDate, the i18n bootstrap, still find what they expect where they expect it.
@@ -45,6 +46,12 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
     { key: 'dark', label: t('preferences.theme.dark') },
     { key: 'system', label: t('preferences.theme.system') },
   ];
+  const visionLabels = {
+    theme: t('preferences.vision.theme'),
+    protan: t('preferences.vision.protan'),
+    deutan: t('preferences.vision.deutan'),
+    tritan: t('preferences.vision.tritan'),
+  };
 
   return (
     <Card className="animate-rise">
@@ -103,6 +110,30 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
                 {m.label}
               </Chip>
             ))}
+          </div>
+        </Pref>
+        <Pref
+          htmlFor="pref-vision"
+          label={t('preferences.vision.label')}
+          help={t('preferences.vision.help')}
+        >
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <VisionPreview />
+            <select
+              id="pref-vision"
+              value={vision}
+              onChange={(e) => {
+                const next = COLOR_VISIONS.find((v) => v === e.target.value);
+                if (next) setVision(next);
+              }}
+              className="min-w-0 max-w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink pointer-coarse:min-h-9"
+            >
+              {COLOR_VISIONS.map((v) => (
+                <option key={v} value={v}>
+                  {visionLabels[v]}
+                </option>
+              ))}
+            </select>
           </div>
         </Pref>
         <Pref label={t('preferences.language.label')}>
@@ -215,7 +246,7 @@ const PREVIEW_LOSS = -1.8;
  * has nothing to gain from a drawing of colours it cannot convey.
  */
 function SkinPreview() {
-  const { skin, theme } = useTheme();
+  const { skin, theme, vision } = useTheme();
   // Two previews on one page would otherwise share a gradient id, and the second would
   // paint with the first one's colours.
   const gradient = useId();
@@ -225,6 +256,8 @@ function SkinPreview() {
       aria-hidden="true"
       data-skin={skin}
       data-theme={theme}
+      // The skin's own block would otherwise repaint its strip in the theme's hues.
+      data-vision={vision === 'theme' ? undefined : vision}
       data-testid="skin-preview"
       className="flex h-[58px] w-[104px] shrink-0 flex-col overflow-hidden rounded-[6px] border border-line bg-surface"
     >
@@ -264,6 +297,25 @@ function SkinPreview() {
           <span key={token} style={{ background: `var(${token})`, flex: share }} />
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The wealth families in the ring's order, as the document paints them now: no attributes of
+ * its own, so it inherits the reader's skin, appearance and colour vision. Decorative, like
+ * the palette preview.
+ */
+function VisionPreview() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="vision-preview"
+      className="flex h-3 w-[104px] shrink-0 overflow-hidden rounded-[3px]"
+    >
+      {Object.keys(POCKET_OF).map((key) => (
+        <span key={key} className="flex-1" style={{ background: familyHue(key) }} />
+      ))}
     </div>
   );
 }

@@ -31,6 +31,7 @@ export type DateFormat = 'locale' | 'dmy' | 'iso';
 export interface Preferences {
   skin?: string;
   themeMode?: string;
+  colorVision?: string;
   lang?: string;
   window?: string;
   dateFormat?: string;
@@ -66,6 +67,7 @@ export interface Preferences {
 const CACHE_KEY: Record<keyof Preferences, string> = {
   skin: 'badlen-skin',
   themeMode: 'badlen-theme-mode',
+  colorVision: 'badlen-color-vision',
   lang: PREF_LANG_KEY,
   window: PREF_WINDOW_KEY,
   dateFormat: PREF_DATE_KEY,
@@ -89,10 +91,11 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
 const BARE_STRING_KEYS = new Set<keyof Preferences>([
   'skin',
   'themeMode',
+  'colorVision',
   'lang',
   'window',
   'dateFormat',
-  // Bare like the five above, and for a reason of its own: it travels to the API as a
+  // Bare like the six above, and for a reason of its own: it travels to the API as a
   // query parameter, so a JSON-quoted `"sp500"` would reach the server as a key it
   // refuses and the reader would be answered a 400 for a choice they made in one click.
   'benchmark',

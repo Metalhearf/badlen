@@ -176,3 +176,43 @@ describe('PreferencesCard: the palette preview', () => {
     expect(source).toContain("style={{ stroke: 'var(--brand)' }}");
   });
 });
+
+describe('PreferencesCard: colour vision', () => {
+  const vision = () => screen.getByLabelText('Vision des couleurs') as HTMLSelectElement;
+
+  it('leaves the document without an override until the reader picks one', () => {
+    mount();
+    expect(vision().value).toBe('theme');
+    // No attribute at all, so no `[data-vision]` block of index.css can match.
+    expect(document.documentElement.hasAttribute('data-vision')).toBe(false);
+    expect(preview().hasAttribute('data-vision')).toBe(false);
+  });
+
+  it('names each deficiency by what the reader sees, not only by its clinical name', () => {
+    mount();
+    expect([...vision().options].map((o) => o.textContent)).toEqual([
+      'Couleurs du thème',
+      'Le rouge paraît terne (protanopie)',
+      'Le rouge et le vert se confondent (deutéranopie)',
+      'Le bleu et le jaune se confondent (tritanopie)',
+    ]);
+  });
+
+  it('applies the override to the document and the palette preview, and takes it back', () => {
+    mount();
+    fireEvent.change(vision(), { target: { value: 'deutan' } });
+    expect(document.documentElement.getAttribute('data-vision')).toBe('deutan');
+    expect(preview().getAttribute('data-vision')).toBe('deutan');
+    expect(localStorage.getItem('badlen-color-vision')).toBe('deutan');
+
+    fireEvent.change(vision(), { target: { value: 'theme' } });
+    expect(document.documentElement.hasAttribute('data-vision')).toBe(false);
+  });
+
+  it('draws the nine families beside the list, out of the accessibility tree', () => {
+    mount();
+    const strip = screen.getByTestId('vision-preview');
+    expect(strip.getAttribute('aria-hidden')).toBe('true');
+    expect(strip.children).toHaveLength(9);
+  });
+});

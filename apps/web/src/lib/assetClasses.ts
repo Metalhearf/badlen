@@ -42,22 +42,12 @@ export const CATEGORY_COLOR: Record<string, string> = {
   crypto: 'var(--c-crypto)',
   crowdlending: 'var(--c-bonds)',
   immobilier: 'var(--c-real-estate)',
-  /* Paper real estate is real estate, so its hue is a turn off that one rather than a
-     tenth palette token: nine asset categories against nine chart hues leaves none free,
-     and the `--c-collectible` it used to borrow is the hue `objets` already wore, which
-     made the two indistinguishable in every chart that draws both. Measured across the
-     24 palettes, this turn sits ΔOklab 0.117 from the nearest other chart hue or ground,
-     twice the 0.058 `--c-cash` and `--c-other` already sit at on nord light. */
-  papier: 'oklch(from var(--c-real-estate) calc(l - 0.14) c calc(h + 170))',
+  papier: 'var(--c-paper)',
   objets: 'var(--c-collectible)',
   // Its own hue, not --negative: this is a series in the allocation-drift chart,
   // and the loss colour sat a ΔE 2 from crypto under simulated colour blindness.
   passif: 'var(--c-liability)',
-  /* A hue and not `--c-other`, which is a grey in most palettes and so read as one more of
-     the wealth ring's pocket shades. A turn off the liability hue, the way `papier` is
-     derived above: ΔOklab 0.091 from the nearest other family hue, pocket shade, liability
-     or loss colour across the 24 palettes (`--c-livret`, nord dark), on 2026-10-23. */
-  autre: 'oklch(from var(--c-liability) calc(l - 0.08) c calc(h + 270))',
+  autre: 'var(--c-autre)',
 };
 
 // Rotating palette for per-asset segments (many items, distinct shades).
