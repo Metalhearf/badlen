@@ -6,7 +6,7 @@ import { COLOR_VISIONS, SKINS } from '../../theme/skins';
 import { familyHue, POCKET_OF } from '../../lib/wealthScreen';
 import { formatDate, usePreference, type DateFormat } from '../../lib/preferences';
 import { formatEur, formatPct } from '../../lib/format';
-import { Card, Chip, Select } from '../../components/ui';
+import { Card, Chip, Select, Switch } from '../../components/ui';
 import { signalAchievement } from '../../lib/achievements';
 import i18n, { switchLanguage } from '../../i18n';
 
@@ -47,7 +47,6 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
     { key: 'system', label: t('preferences.theme.system') },
   ];
   const visionLabels = {
-    theme: t('preferences.vision.theme'),
     protan: t('preferences.vision.protan'),
     deutan: t('preferences.vision.deutan'),
     tritan: t('preferences.vision.tritan'),
@@ -112,28 +111,36 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             ))}
           </div>
         </Pref>
-        <Pref
-          htmlFor="pref-vision"
-          label={t('preferences.vision.label')}
-          help={t('preferences.vision.help')}
-        >
+        <Pref label={t('preferences.vision.label')} help={t('preferences.vision.help')}>
           <div className="ml-auto flex min-w-0 items-center gap-2">
-            <VisionPreview />
-            <select
-              id="pref-vision"
-              value={vision}
-              onChange={(e) => {
-                const next = COLOR_VISIONS.find((v) => v === e.target.value);
-                if (next) setVision(next);
-              }}
-              className="min-w-0 max-w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink pointer-coarse:min-h-9"
-            >
-              {COLOR_VISIONS.map((v) => (
-                <option key={v} value={v}>
-                  {visionLabels[v]}
-                </option>
-              ))}
-            </select>
+            {vision !== 'theme' && (
+              <>
+                <VisionPreview />
+                <select
+                  id="pref-vision"
+                  aria-label={t('preferences.vision.label')}
+                  value={vision}
+                  onChange={(e) => {
+                    const next = COLOR_VISIONS.find((v) => v === e.target.value);
+                    if (next) setVision(next);
+                  }}
+                  className="min-w-0 max-w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink pointer-coarse:min-h-9"
+                >
+                  {COLOR_VISIONS.filter((v) => v !== 'theme').map((v) => (
+                    <option key={v} value={v}>
+                      {visionLabels[v]}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+            <Switch
+              checked={vision !== 'theme'}
+              // Switching on starts on deuteranopia, the most common of the three.
+              onChange={(on) => setVision(on ? 'deutan' : 'theme')}
+              label={t('preferences.vision.label')}
+              controls={vision !== 'theme' ? 'pref-vision' : undefined}
+            />
           </div>
         </Pref>
         <Pref label={t('preferences.language.label')}>

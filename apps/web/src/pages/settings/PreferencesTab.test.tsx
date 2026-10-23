@@ -177,40 +177,57 @@ describe('PreferencesCard: the palette preview', () => {
   });
 });
 
-describe('PreferencesCard: colour vision', () => {
-  const vision = () => screen.getByLabelText('Vision des couleurs') as HTMLSelectElement;
+describe('PreferencesCard: colour-blind mode', () => {
+  const toggle = () => screen.getByRole('switch', { name: 'Mode daltonien' });
+  const vision = () =>
+    screen.getByRole('combobox', { name: 'Mode daltonien' }) as HTMLSelectElement;
 
-  it('leaves the document without an override until the reader picks one', () => {
+  it('starts off, with no list and no override on the document', () => {
     mount();
-    expect(vision().value).toBe('theme');
+    expect(toggle().getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByRole('combobox', { name: 'Mode daltonien' })).toBeNull();
     // No attribute at all, so no `[data-vision]` block of index.css can match.
     expect(document.documentElement.hasAttribute('data-vision')).toBe(false);
     expect(preview().hasAttribute('data-vision')).toBe(false);
   });
 
-  it('names each deficiency by what the reader sees, not only by its clinical name', () => {
+  it('turns on at deuteranopia and names the three modes by their deficiency', () => {
     mount();
+    fireEvent.click(toggle());
+    expect(vision().value).toBe('deutan');
     expect([...vision().options].map((o) => o.textContent)).toEqual([
-      'Couleurs du thème',
-      'Le rouge paraît terne (protanopie)',
-      'Le rouge et le vert se confondent (deutéranopie)',
-      'Le bleu et le jaune se confondent (tritanopie)',
+      'Protanopie',
+      'Deutéranopie',
+      'Tritanopie',
     ]);
+  });
+
+  it('shows a stored mode as on, with that mode selected', () => {
+    mount();
+    fireEvent.click(toggle());
+    fireEvent.change(vision(), { target: { value: 'tritan' } });
+    cleanup();
+    mount();
+    expect(toggle().getAttribute('aria-checked')).toBe('true');
+    expect(vision().value).toBe('tritan');
   });
 
   it('applies the override to the document and the palette preview, and takes it back', () => {
     mount();
-    fireEvent.change(vision(), { target: { value: 'deutan' } });
-    expect(document.documentElement.getAttribute('data-vision')).toBe('deutan');
-    expect(preview().getAttribute('data-vision')).toBe('deutan');
-    expect(localStorage.getItem('badlen-color-vision')).toBe('deutan');
+    fireEvent.click(toggle());
+    fireEvent.change(vision(), { target: { value: 'protan' } });
+    expect(document.documentElement.getAttribute('data-vision')).toBe('protan');
+    expect(preview().getAttribute('data-vision')).toBe('protan');
+    expect(localStorage.getItem('badlen-color-vision')).toBe('protan');
 
-    fireEvent.change(vision(), { target: { value: 'theme' } });
+    fireEvent.click(toggle());
     expect(document.documentElement.hasAttribute('data-vision')).toBe(false);
+    expect(localStorage.getItem('badlen-color-vision')).toBe('theme');
   });
 
   it('draws the nine families beside the list, out of the accessibility tree', () => {
     mount();
+    fireEvent.click(toggle());
     const strip = screen.getByTestId('vision-preview');
     expect(strip.getAttribute('aria-hidden')).toBe('true');
     expect(strip.children).toHaveLength(9);
