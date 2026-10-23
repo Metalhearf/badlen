@@ -499,15 +499,19 @@ function RulesCard({
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
     const pattern = String(f.get('pattern')).trim();
     const priority = countInput(String(f.get('priority') ?? ''));
     if (!pattern || !selectedCat) return;
     if (Number.isNaN(priority)) {
       return onToast(t('common:field.notACount', { field: t('categories.table.priority') }), true);
     }
-    addRule.mutate({ pattern, categoryId: selectedCat, priority: priority || undefined });
-    e.currentTarget.reset();
+    addRule.mutate(
+      { pattern, categoryId: selectedCat, priority: priority || undefined },
+      // Emptied on success only: a refusal leaves the pattern typed for the reader to correct.
+      { onSuccess: () => form.reset() },
+    );
   }
 
   return (

@@ -142,3 +142,20 @@ describe('a 401 in the middle of a session', () => {
     off();
   });
 });
+
+describe('several refusals at once', () => {
+  it('reads each one as a sentence of its own', async () => {
+    answer('/accounts', {
+      status: 400,
+      body: {
+        message: [
+          'Le nom du compte fait 80 caractères au maximum.',
+          'Aucun instrument trouvé pour FR0000000000',
+        ],
+      },
+    });
+    await expect(api.post('/accounts', {})).rejects.toThrow(
+      'Le nom du compte fait 80 caractères au maximum. Aucun instrument trouvé pour FR0000000000.',
+    );
+  });
+});

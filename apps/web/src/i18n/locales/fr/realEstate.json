@@ -8,7 +8,7 @@
   },
   "prop": {
     "equity": "Valeur nette",
-    "ltv": "{{ltv}} % encore financé par le crédit",
+    "ltv": "{{ltv}} % encore financé par le crédit",
     "noLoan": "Aucun crédit lié"
   },
   "loan": {
@@ -17,13 +17,13 @@
     "noSchedule": "Aucun échéancier : il manque le capital, la durée ou le jour de départ.",
     "capital": "Capital",
     "interest": "Intérêts",
-    "progress": "{{pct}} % du capital remboursé",
+    "progress": "{{pct}} % du capital remboursé",
     "paidPrincipal": "Capital remboursé",
     "paidInterest": "Intérêts déjà payés",
     "totalInterest": "Intérêts sur toute la durée",
     "payoff": "Fin du prêt",
     "remaining": "encore {{months}} mois",
-    "rate": "Taux {{rate}} %",
+    "rate": "Taux {{rate}} %",
     "balanceChart": "Capital restant dû prévu par l'échéancier",
     "modelled": "Prévu par l'échéancier",
     "splitChart": "Ce que vous remboursez chaque année",

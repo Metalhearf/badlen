@@ -149,9 +149,9 @@ describe('the share of wealth, on a book carrying debts', () => {
     // The sentence names the share, so the number in it is the one the reader compares
     // with the ring. Formatted as the card formats it, from the ring's own percentage.
     expect(percentIn(card!.detail)).toBe(
-      percentIn(`${RING_CASH_PCT.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} %`),
+      percentIn(`${RING_CASH_PCT.toLocaleString('fr-FR', { maximumFractionDigits: 0 })}\u202f%`),
     );
-    expect(card!.detail).not.toContain('9 %');
+    expect(card!.detail).not.toContain('9\u202f%');
   });
 
   it('announces on the profile the figure the wealth screen draws', async () => {
@@ -172,7 +172,7 @@ describe('the share of wealth, on a book carrying debts', () => {
 
     const res = await recommendations(valuationWith(poisoned)).build('user-1');
     const card = res.recommendations.find((r) => r.id === 'liquidity');
-    expect(percentIn(card!.detail)).toBe('5 %');
+    expect(percentIn(card!.detail)).toBe('5\u202f%');
 
     const prof = await profile(valuationWith(poisoned)).build('user-1');
     expect(prof.risk.byClass.find((b) => b.assetClass === 'cash')?.pct).toBe(RING_CASH_PCT);

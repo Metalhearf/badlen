@@ -44,7 +44,7 @@
       {
         "emoji": "💸",
         "title": "Le poids des frais dans le temps",
-        "body": "Un point de frais en plus par an, c'est énorme sur la durée. Avec ~6 % de rendement brut, 1 % de frais ampute environ un quart du capital final au bout de 30 ans, et 2 % près de 40 %. Un ETF large coûte ~0,20 %/an, un fonds actif souvent 1,5 à 2 %. Surveiller le TER (voir la page Frais)."
+        "body": "Un point de frais en plus par an, c'est énorme sur la durée. Avec ~6 % de rendement brut, 1 % de frais ampute environ un quart du capital final au bout de 30 ans, et 2 % près de 40 %. Un ETF large coûte ~0,20 %/an, un fonds actif souvent 1,5 à 2 %. Surveiller le TER (voir la page Frais)."
       },
       {
         "emoji": "🧺",
@@ -54,7 +54,7 @@
       {
         "emoji": "📉",
         "title": "L'inflation",
-        "body": "Avec 2 % d'inflation par an, 1 000 € ne valent plus que ~820 € de pouvoir d'achat dans 10 ans. Laisser trop de liquidités dormir, c'est perdre lentement. On raisonne en rendement réel, c'est-à-dire net d'inflation."
+        "body": "Avec 2 % d'inflation par an, 1 000 € ne valent plus que ~820 € de pouvoir d'achat dans 10 ans. Laisser trop de liquidités dormir, c'est perdre lentement. On raisonne en rendement réel, c'est-à-dire net d'inflation."
       },
       {
         "emoji": "📦",
@@ -84,12 +84,12 @@
       {
         "emoji": "🧾",
         "title": "La flat tax (PFU)",
-        "body": "Hors enveloppes arrivées à maturité, les gains (plus-values, dividendes, intérêts) sont taxés à 31,4 % : 12,8 % d'impôt sur le revenu plus 18,6 % de prélèvements sociaux depuis 2026. L'assurance-vie, les revenus fonciers et les plus-values immobilières restent à 17,2 %. Le PEA (5 ans) et l'assurance-vie (8 ans) réduisent la part d'impôt, pas les prélèvements sociaux."
+        "body": "Hors enveloppes arrivées à maturité, les gains (plus-values, dividendes, intérêts) sont taxés à 31,4 % : 12,8 % d'impôt sur le revenu plus 18,6 % de prélèvements sociaux depuis 2026. L'assurance-vie, les revenus fonciers et les plus-values immobilières restent à 17,2 %. Le PEA (5 ans) et l'assurance-vie (8 ans) réduisent la part d'impôt, pas les prélèvements sociaux."
       },
       {
         "emoji": "🔥",
-        "title": "La règle des 4 %",
-        "body": "Pour vivre de son capital, on estime souvent qu'on peut retirer environ 4 %/an d'un portefeuille diversifié sans l'épuiser. D'où l'objectif dit FIRE : viser 25 fois ses dépenses annuelles. Un taux de 3 % demande environ 33 fois, et laisse plus de marge face au risque de séquence."
+        "title": "La règle des 4 %",
+        "body": "Pour vivre de son capital, on estime souvent qu'on peut retirer environ 4 %/an d'un portefeuille diversifié sans l'épuiser. D'où l'objectif dit FIRE : viser 25 fois ses dépenses annuelles. Un taux de 3 % demande environ 33 fois, et laisse plus de marge face au risque de séquence."
       },
       {
         "emoji": "📈",
@@ -99,12 +99,12 @@
       {
         "emoji": "📐",
         "title": "Mesurer un placement",
-        "body": "Deux chiffres répondent à deux questions différentes : le TRI dit ce que votre argent a rapporté compte tenu de la date de vos versements, la performance pondérée par le temps dit ce que le support a fait sans eux. Comparer à un indice demande le second, et un indice hors dividendes sous-estime la réalité d'environ 1,5 à 2 % par an."
+        "body": "Deux chiffres répondent à deux questions différentes : le TRI dit ce que votre argent a rapporté compte tenu de la date de vos versements, la performance pondérée par le temps dit ce que le support a fait sans eux. Comparer à un indice demande le second, et un indice hors dividendes sous-estime la réalité d'environ 1,5 à 2 % par an."
       },
       {
         "emoji": "🏠",
         "title": "L'immobilier et le crédit",
-        "body": "Acheter un logement, c'est investir avec de la dette : le levier multiplie le résultat dans les deux sens et n'ajoute de la valeur que si le bien rapporte plus que le coût complet du crédit. Comptez les frais d'acte, environ 7 à 8 % du prix dans l'ancien, le TAEG plutôt que le taux affiché, et un taux d'effort plafonné à 35 %."
+        "body": "Acheter un logement, c'est investir avec de la dette : le levier multiplie le résultat dans les deux sens et n'ajoute de la valeur que si le bien rapporte plus que le coût complet du crédit. Comptez les frais d'acte, environ 7 à 8 % du prix dans l'ancien, le TAEG plutôt que le taux affiché, et un taux d'effort plafonné à 35 %."
       },
       {
         "emoji": "👪",
@@ -167,7 +167,7 @@
       },
       {
         "term": "Dividendes réinvestis",
-        "def": "Mode de calcul d'un indice ou d'une performance qui ajoute les dividendes versés au lieu de les ignorer. L'écart avec la version hors dividendes vaut chaque année le rendement distribué, soit environ 1,5 à 2 % sur un indice mondial.",
+        "def": "Mode de calcul d'un indice ou d'une performance qui ajoute les dividendes versés au lieu de les ignorer. L'écart avec la version hors dividendes vaut chaque année le rendement distribué, soit environ 1,5 à 2 % sur un indice mondial.",
         "aliases": ["dividendes réinvestis", "hors dividendes"]
       },
       {
@@ -182,12 +182,12 @@
       },
       {
         "term": "Droits de mutation",
-        "def": "Taxes perçues par le département et la commune quand un bien immobilier change de mains, encaissées par le notaire en même temps que ses émoluments. Elles forment l'essentiel des frais d'acte, environ 7 à 8 % du prix dans l'ancien.",
+        "def": "Taxes perçues par le département et la commune quand un bien immobilier change de mains, encaissées par le notaire en même temps que ses émoluments. Elles forment l'essentiel des frais d'acte, environ 7 à 8 % du prix dans l'ancien.",
         "aliases": ["droits de mutation", "frais d'acte", "frais de notaire"]
       },
       {
         "term": "Duration",
-        "def": "Mesure en années de la sensibilité du prix d'une obligation à une variation des taux. Une duration de 7 signifie qu'une hausse des taux d'un point fait perdre environ 7 % au prix, et l'inverse en cas de baisse.",
+        "def": "Mesure en années de la sensibilité du prix d'une obligation à une variation des taux. Une duration de 7 signifie qu'une hausse des taux d'un point fait perdre environ 7 % au prix, et l'inverse en cas de baisse.",
         "aliases": ["duration"]
       },
       {
@@ -257,7 +257,7 @@
       },
       {
         "term": "Micro-BIC (location meublée)",
-        "def": "Régime fiscal simplifié des loyers d'un logement meublé, imposés en bénéfices industriels et commerciaux. Il applique un abattement forfaitaire de 50 % jusqu'à 77 700 € de recettes, là où le régime réel déduit les charges et l'amortissement.",
+        "def": "Régime fiscal simplifié des loyers d'un logement meublé, imposés en bénéfices industriels et commerciaux. Il applique un abattement forfaitaire de 50 % jusqu'à 77 700 € de recettes, là où le régime réel déduit les charges et l'amortissement.",
         "aliases": ["micro-BIC", "bénéfices industriels et commerciaux", "régime réel"]
       },
       {
@@ -282,7 +282,7 @@
       },
       {
         "term": "PFU / flat tax",
-        "def": "Prélèvement forfaitaire unique de 31,4 % sur les gains : 12,8 % d'impôt + 18,6 % de prélèvements sociaux. Assurance-vie, foncier et plus-values immobilières : 17,2 %.",
+        "def": "Prélèvement forfaitaire unique de 31,4 % sur les gains : 12,8 % d'impôt + 18,6 % de prélèvements sociaux. Assurance-vie, foncier et plus-values immobilières : 17,2 %.",
         "aliases": ["PFU", "prélèvement forfaitaire unique", "flat tax"]
       },
       {
@@ -297,7 +297,7 @@
       },
       {
         "term": "Prélèvements sociaux",
-        "def": "Contributions assises sur les revenus du capital (CSG, CRDS, prélèvement de solidarité), dues même en l'absence d'impôt sur le revenu. En 2026 : 18,6 % sur les revenus mobiliers, le PEA et la location meublée, 17,2 % sur l'assurance vie et les revenus fonciers.",
+        "def": "Contributions assises sur les revenus du capital (CSG, CRDS, prélèvement de solidarité), dues même en l'absence d'impôt sur le revenu. En 2026 : 18,6 % sur les revenus mobiliers, le PEA et la location meublée, 17,2 % sur l'assurance vie et les revenus fonciers.",
         "aliases": ["prélèvements sociaux", "CSG-CRDS", "CRDS", "prélèvement de solidarité"]
       },
       {
@@ -352,7 +352,7 @@
       },
       {
         "term": "Revenus fonciers (micro-foncier)",
-        "def": "Catégorie fiscale des loyers d'un logement loué vide, imposés au barème de l'impôt sur le revenu. Le micro-foncier applique un abattement forfaitaire de 30 % sous 15 000 € de recettes annuelles.",
+        "def": "Catégorie fiscale des loyers d'un logement loué vide, imposés au barème de l'impôt sur le revenu. Le micro-foncier applique un abattement forfaitaire de 30 % sous 15 000 € de recettes annuelles.",
         "aliases": ["revenus fonciers", "micro-foncier"]
       },
       {
@@ -377,12 +377,12 @@
       },
       {
         "term": "Taux d'effort",
-        "def": "Part des revenus absorbée par les remboursements de crédit, assurance comprise. La norme française le plafonne à 35 % pour un emprunteur, et le même calcul sert à juger la solvabilité d'un locataire.",
+        "def": "Part des revenus absorbée par les remboursements de crédit, assurance comprise. La norme française le plafonne à 35 % pour un emprunteur, et le même calcul sert à juger la solvabilité d'un locataire.",
         "aliases": ["taux d'effort"]
       },
       {
         "term": "Taux de retrait",
-        "def": "Pourcentage du capital consommé chaque année une fois la phase de retraits commencée, réindexé sur l'inflation. Un taux de 4 % suppose 25 fois les dépenses annuelles, un taux de 3 % environ 33 fois.",
+        "def": "Pourcentage du capital consommé chaque année une fois la phase de retraits commencée, réindexé sur l'inflation. Un taux de 4 % suppose 25 fois les dépenses annuelles, un taux de 3 % environ 33 fois.",
         "aliases": ["taux de retrait", "taux de retrait sûr"]
       },
       {

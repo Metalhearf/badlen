@@ -11,13 +11,13 @@ describe('perfPct', () => {
   });
 
   it('formats with one decimal and a French comma, no sign', () => {
-    expect(perfPct(12.34)).toBe('12,3 %');
-    expect(perfPct(0)).toBe('0,0 %');
+    expect(perfPct(12.34)).toBe('12,3\u202f%');
+    expect(perfPct(0)).toBe('0,0\u202f%');
   });
 
   it('keeps the minus sign but never adds a plus', () => {
-    expect(perfPct(-3.28)).toBe('-3,3 %');
-    expect(perfPct(5)).toBe('5,0 %');
+    expect(perfPct(-3.28)).toBe('-3,3\u202f%');
+    expect(perfPct(5)).toBe('5,0\u202f%');
   });
 });
 
@@ -28,12 +28,12 @@ describe('perfPctSigned', () => {
   });
 
   it('prefixes positive values with a plus', () => {
-    expect(perfPctSigned(12.34)).toBe('+12,3 %');
+    expect(perfPctSigned(12.34)).toBe('+12,3\u202f%');
   });
 
   it('keeps the minus sign for negatives and no sign for zero', () => {
-    expect(perfPctSigned(-3.28)).toBe('-3,3 %');
-    expect(perfPctSigned(0)).toBe('0,0 %');
+    expect(perfPctSigned(-3.28)).toBe('-3,3\u202f%');
+    expect(perfPctSigned(0)).toBe('0,0\u202f%');
   });
 });
 

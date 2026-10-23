@@ -57,7 +57,7 @@
     },
     "sharpe": {
       "label": "Sharpe",
-      "info": "Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon). Taux sans risque retenu : {{rate}} % par an."
+      "info": "Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon). Taux sans risque retenu : {{rate}} % par an."
     }
   },
   "accounts": {
@@ -239,9 +239,9 @@
       "atMaturity": "À maturité ({{years}} ans)",
       "saving": "Économie en attendant",
       "savingInfo": "L'écart entre vendre maintenant et vendre après le seuil des {{years}} ans de cette enveloppe : c'est ce que la patience vous fait gagner.",
-      "maturityRate": "Le même calcul au taux qui s'appliquera passé le seuil des {{years}} ans : {{rate}} % en tout, soit {{income}} % d'impôt sur le revenu et {{social}} % de prélèvements sociaux.",
-      "assumption": "Hypothèse : {{rate}} % sur toute la plus-value.",
-      "assumptionRates": "{{income}} % d'impôt sur le revenu et {{social}} % de prélèvements sociaux.",
+      "maturityRate": "Le même calcul au taux qui s'appliquera passé le seuil des {{years}} ans : {{rate}} % en tout, soit {{income}} % d'impôt sur le revenu et {{social}} % de prélèvements sociaux.",
+      "assumption": "Hypothèse : {{rate}} % sur toute la plus-value.",
+      "assumptionRates": "{{income}} % d'impôt sur le revenu et {{social}} % de prélèvements sociaux.",
       "assumptionAllowance": "Aucun abattement n'en est déduit : le montant réellement dû est plus bas s'il vous en reste un.",
       "assumptionAllowanceAhead": "Aucun abattement n'est déduit : passé le cap, l'impôt ne frappe que la part au-delà de votre abattement annuel, donc il peut être plus bas s'il vous en reste un.",
       "assumptionSet": "Ces taux se règlent sur l'onglet Réglages de ce compte.",

@@ -55,7 +55,8 @@ export function AddCryptoCard({
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
     // Same rule as the fund form: blank sends nothing and the rebuilt history of the
     // line begins the day it is created; a date that is not one is refused here.
     const typed = entry.trim();
@@ -64,15 +65,22 @@ export function AddCryptoCard({
       setError(t('addCrypto.badEntryDate'));
       return;
     }
-    mut.mutate({
-      symbol: String(f.get('symbol')).trim(),
-      quantity: decimalInput(String(f.get('quantity') ?? ''), activeLocale()),
-      costBasis: optionalDecimalInput(String(f.get('cost') ?? ''), activeLocale()),
-      entryDate,
-    });
-    e.currentTarget.reset();
-    // `reset()` empties the boxes the form owns; the date box holds its own text.
-    setEntry('');
+    mut.mutate(
+      {
+        symbol: String(f.get('symbol')).trim(),
+        quantity: decimalInput(String(f.get('quantity') ?? ''), activeLocale()),
+        costBasis: optionalDecimalInput(String(f.get('cost') ?? ''), activeLocale()),
+        entryDate,
+      },
+      {
+        // Emptied on success only: a refusal leaves everything typed for the reader to correct.
+        // `reset()` empties the boxes the form owns; the date box holds its own text.
+        onSuccess: () => {
+          form.reset();
+          setEntry('');
+        },
+      },
+    );
   }
 
   return (

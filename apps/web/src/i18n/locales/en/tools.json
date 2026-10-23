@@ -125,9 +125,9 @@
     "sources": [
       "2026 social security ceiling: ministerial order of 19 December 2025.",
       "Capped and uncapped pension: French social security code, art. D242-4.",
-      "Supplementary pension, CEG and CET: Chiffr'Agirc-Arrco 2026, contractual rates called at 127 %.",
+      "Supplementary pension, CEG and CET: Chiffr'Agirc-Arrco 2026, contractual rates called at 127 %.",
       "APEC: the collective agreement of 18 November 1966, as amended.",
-      "Executive death cover of 1.5 % on tranche A: the collective agreement of 14 March 1947, carried over by the national agreement of 17 November 2017.",
+      "Executive death cover of 1.5 % on tranche A: the collective agreement of 14 March 1947, carried over by the national agreement of 17 November 2017.",
       "CSG: French social security code, art. L136-1 and following. CRDS: ordonnance no. 96-50 of 24 January 1996.",
       "Alsace-Moselle local scheme: art. D242-10 and D325-8 of the same code.",
       "Figures cross-checked against the payroll model the Urssaf publishes as free software."
@@ -143,7 +143,7 @@
     },
     "finalCapital": "Final capital",
     "afterYears": "after {{years}} years",
-    "summary": "With an initial capital of <b>{{initial}}</b> and investing <b>{{monthly}}</b> every month for <b>{{years}} years</b> at <b>{{rate}} %</b>, you end up with a capital of <b>{{final}}</b>.",
+    "summary": "With an initial capital of <b>{{initial}}</b> and investing <b>{{monthly}}</b> every month for <b>{{years}} years</b> at <b>{{rate}} %</b>, you end up with a capital of <b>{{final}}</b>.",
     "convention": "Nominal rate: the final capital is in the euros of the final year.",
     "conventionDetail": "The rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate."
   },
@@ -177,7 +177,7 @@
       "netValue": "Net value",
       "monthlyIncome": "Monthly income"
     },
-    "inflationNote": "Amounts in today's euros: returns are net of inflation ({{inflation}} %)."
+    "inflationNote": "Amounts in today's euros: returns are net of inflation ({{inflation}} %)."
   },
   "mortgage": {
     "field": {
@@ -219,7 +219,7 @@
     },
     "residualPower": "Residual purchasing power",
     "resultTitle": "Erosion of purchasing power",
-    "resultSubtitle": "{{capital}} over {{years}} years at {{rate}} % inflation: {{residual}} in today's money.",
+    "resultSubtitle": "{{capital}} over {{years}} years at {{rate}} % inflation: {{residual}} in today's money.",
     "pill": {
       "nominal": "Nominal value",
       "power": "Purchasing power",
@@ -262,7 +262,7 @@
       "remainder": "Remaining available",
       "invest": "Monthly investments"
     },
-    "summary": "Your savings rate is <b>{{rate}} %</b> (possible savings rate: <b>{{possible}} %</b>). You have a total income of <b>{{income}}</b>, expenses of <b>{{expenses}}</b> and you invest <b>{{invest}}</b> every month, leaving you <b>{{left}}</b> available.",
+    "summary": "Your savings rate is <b>{{rate}} %</b> (possible savings rate: <b>{{possible}} %</b>). You have a total income of <b>{{income}}</b>, expenses of <b>{{expenses}}</b> and you invest <b>{{invest}}</b> every month, leaving you <b>{{left}}</b> available.",
     "export": "Export the chart",
     "empty": "Add amounts to visualize your budget.",
     "aria": {
@@ -307,14 +307,14 @@
       "income": "Total income",
       "ratio": "Debt ratio"
     },
-    "note": "HCSF rule: payments at most {{ratio}} % of net income. Excluding living costs and deposit."
+    "note": "HCSF rule: payments at most {{ratio}} % of net income. Excluding living costs and deposit."
   },
   "hub": {
     "title": "Simulators"
   },
   "monteCarlo": {
     "intro": "Your wealth replayed across {{scenarios}} randomly drawn markets.",
-    "introWhy": "The {{rate}} % rule rests on an average return, and the average almost never happens: two portfolios with the same average return end one broke and one rich, depending on whether the bad decade falls early or late.",
+    "introWhy": "The {{rate}} % rule rests on an average return, and the average almost never happens: two portfolios with the same average return end one broke and one rich, depending on whether the bad decade falls early or late.",
     "loading": "Reading your wealth…",
     "yearLabel": "Year {{years}}",
     "range": "{{low}} to {{high}}",
@@ -363,7 +363,7 @@
     },
     "ordering": {
       "title": "The same market, in two orders",
-      "hint": "Here is one of the drawn markets, with its {{years}} yearly returns arranged two ways: the bad years first, then the good years first. Same set of returns, same withdrawal, and a compound return of {{mean}} a year in both cases, which is not exactly the {{rate}} % assumed because a drawn market almost never lands on the average.",
+      "hint": "Here is one of the drawn markets, with its {{years}} yearly returns arranged two ways: the bad years first, then the good years first. Same set of returns, same withdrawal, and a compound return of {{mean}} a year in both cases, which is not exactly the {{rate}} % assumed because a drawn market almost never lands on the average.",
       "worstFirst": "Bad years first",
       "bestFirst": "Good years first",
       "result": "After {{years}} years, the first ends at {{worst}} and the second at {{best}}.",
@@ -383,9 +383,9 @@
     "assumptions": {
       "title": "What this calculation assumes",
       "returnTerm": "Real return",
-      "returnDef": "{{rate}} % a year, as a compounded median: the figure the course keeps for equities.",
+      "returnDef": "{{rate}} % a year, as a compounded median: the figure the course keeps for equities.",
       "volatilityTerm": "Volatility",
-      "volatilityDef": "{{value}} a year. The course places a world equity portfolio between 15 and 20 %.",
+      "volatilityDef": "{{value}} a year. The course places a world equity portfolio between 15 and 20 %.",
       "inflationTerm": "Inflation",
       "inflationDef": "Netted out: everything is in today's euros and the withdrawal follows it.",
       "withdrawalTerm": "Withdrawal",

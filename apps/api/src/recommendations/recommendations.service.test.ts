@@ -141,7 +141,7 @@ describe('RecommendationsService.build', () => {
 
     // Concentration: top line 70% -> warning with a French-formatted metric.
     expect(byId['diversification']?.severity).toBe('warning');
-    expect(byId['diversification']?.metric).toBe('70,0 %');
+    expect(byId['diversification']?.metric).toBe('70,0\u202f%');
 
     // Liquidity: 30000 cash / 2000 monthly ~= 15 months. Above the course's "3 to 9
     // months" range, so the same band the goals page paints for it: ample, and said as an
@@ -162,7 +162,7 @@ describe('RecommendationsService.build', () => {
     // gets the other sentence, further down this file.
     expect(byId['tax-pea-1']?.severity).toBe('good');
     expect(byId['tax-pea-1']?.detail).toContain("exonérés d'impôt sur le revenu");
-    expect(byId['tax-pea-1']?.detail).toContain('prélèvements sociaux de 18,6 %');
+    expect(byId['tax-pea-1']?.detail).toContain('prélèvements sociaux de 18,6\u202f%');
 
     // Fees card present (informational, no severity gate), and made of the invested lines
     // alone: the 500 of the PEA line, not the 80 the coin carries. A card that summed both
@@ -184,7 +184,7 @@ describe('RecommendationsService.build', () => {
     const byId = Object.fromEntries(res.recommendations.map((r) => [r.id, r]));
 
     expect(byId['diversification']?.title).toBe('High concentration');
-    expect(byId['diversification']?.metric).toBe('70.0 %');
+    expect(byId['diversification']?.metric).toBe('70.0\u202f%');
     expect(byId['regularity']?.metric).toBe('7/12 months');
     expect(byId['tax-pea-1']?.title).toBe('PEA is tax-mature');
     // The severities and the score are language-independent. 77 and not the 83 of before
@@ -285,7 +285,7 @@ describe('RecommendationsService.build', () => {
 
     const heaviest = [...posVal.positions].sort((a, b) => b.weight - a.weight)[0]!;
     const card = res.recommendations.find((r) => r.id === 'diversification');
-    expect(card?.metric).toBe(`${heaviest.weight.toFixed(1).replace('.', ',')} %`);
+    expect(card?.metric).toBe(`${heaviest.weight.toFixed(1).replace('.', ',')}\u202f%`);
     expect(card?.detail).toContain(heaviest.name);
   });
 
@@ -329,7 +329,7 @@ describe('RecommendationsService.build', () => {
     const card = (await svcExact.build('user-1')).recommendations.find(
       (r) => r.id === 'diversification',
     );
-    expect(card?.metric).toBe('60,3 %');
+    expect(card?.metric).toBe('60,3\u202f%');
   });
 
   /**
@@ -777,10 +777,12 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
     expect(card?.detail).not.toContain('exonérés');
     // Both rates named, and both from the shared table: the social levies, plus the
     // income tax above an allowance this application does not know.
-    expect(card?.detail).toContain('17,2 % de prélèvements sociaux');
-    expect(card?.detail).toContain("7,5 % d'impôt sur le revenu au-delà de l'abattement annuel");
+    expect(card?.detail).toContain('17,2\u202f% de prélèvements sociaux');
+    expect(card?.detail).toContain(
+      "7,5\u202f% d'impôt sur le revenu au-delà de l'abattement annuel",
+    );
     expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.detail).toContain(
-      '17.2 % of social levies plus 7.5 % of income tax above the annual allowance',
+      '17.2\u202f% of social levies plus 7.5\u202f% of income tax above the annual allowance',
     );
   });
 
@@ -800,7 +802,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
     expect(card?.severity).toBe('good');
     // The stated rate is named and is not zero: the exemption sentence would be false
     // here, and the allowance sentence just as false.
-    expect(card?.detail).toContain("12,8 % d'impôt sur le revenu");
+    expect(card?.detail).toContain("12,8\u202f% d'impôt sur le revenu");
     expect(card?.detail).not.toContain('abattement');
     expect(card?.detail).not.toContain('exonérés');
     expect(en.recommendations.find((r) => r.id === 'tax-pea-1')?.detail).not.toContain('allowance');
@@ -816,7 +818,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
     const card = fr.recommendations.find((r) => r.id === 'tax-pea-1');
 
     expect(card?.detail).toContain("exonérés d'impôt sur le revenu");
-    expect(card?.detail).toContain('18,6 %');
+    expect(card?.detail).toContain('18,6\u202f%');
   });
 
   /**

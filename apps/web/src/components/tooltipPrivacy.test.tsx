@@ -230,7 +230,7 @@ describe('the bubbles drawn slice by slice', () => {
       />,
     );
     expect(screen.getByText('PEA')).toBeTruthy();
-    expect(document.body.textContent).toContain('42,5 %');
+    expect(document.body.textContent).toContain('42,5\u202f%');
     expect(amountsOnScreen()).toEqual([]);
   });
 

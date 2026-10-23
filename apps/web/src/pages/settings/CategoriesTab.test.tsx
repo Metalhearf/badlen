@@ -6,7 +6,7 @@ import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
-const { get, patch, ApiError } = await import('../../test/doubles/api');
+const { get, patch, post, ApiError } = await import('../../test/doubles/api');
 
 // Which account is reading. Mutable, because the demonstration suite below asks the
 // same components to answer the other way.
@@ -113,6 +113,39 @@ describe('the banner of the Categories tab', () => {
     const banner = await screen.findByRole('status');
     expect(banner.textContent).toContain('renommée');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('adding a rule', () => {
+  async function addRule() {
+    await renderTab();
+    const form = document.querySelector('[name="pattern"]')!.closest('form')!;
+    fireEvent.change(form.querySelector('[name="pattern"]')!, { target: { value: 'EDF' } });
+    fireEvent.change(form.querySelector('[name="priority"]')!, { target: { value: '3' } });
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    await settle();
+    return form;
+  }
+  const value = (form: HTMLFormElement, name: string) =>
+    (form.querySelector(`[name="${name}"]`) as HTMLInputElement).value;
+
+  it('keeps the keyword and the priority when the rule is refused', async () => {
+    post.mockRejectedValue(new ApiError(400, 'Le mot-clé est trop long.'));
+    const form = await addRule();
+
+    expect((await screen.findByRole('alert')).textContent).toContain('trop long');
+    expect(value(form, 'pattern')).toBe('EDF');
+    expect(value(form, 'priority')).toBe('3');
+  });
+
+  it('empties the form once the rule is accepted', async () => {
+    post.mockResolvedValue({ id: 'r1', pattern: 'EDF', categoryId: 'home', priority: 3 });
+    const form = await addRule();
+
+    expect(value(form, 'pattern')).toBe('');
+    expect(value(form, 'priority')).toBe('');
   });
 });
 

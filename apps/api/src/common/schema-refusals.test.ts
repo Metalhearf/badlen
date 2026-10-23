@@ -203,10 +203,10 @@ describe('What a form reads when its body is refused', () => {
    */
   it('quotes the bounds it enforces on the overview split', async () => {
     expect(await fr(UpdatePreferencesDto, { overviewSplit: 95 })).toContain(
-      'La part de la courbe dans la synthèse fait 90 % au maximum.',
+      'La part de la courbe dans la synthèse fait 90\u202f% au maximum.',
     );
     expect(await en(UpdatePreferencesDto, { overviewSplit: 1 })).toContain(
-      "The curve's share of the overview is 10 % at the smallest.",
+      "The curve's share of the overview is 10\u202f% at the smallest.",
     );
     expect(await fr(UpdatePreferencesDto, { overviewSplit: 70.5 })).toContain(
       'La part de la courbe dans la synthèse se transmet en pourcentage entier.',
@@ -222,7 +222,7 @@ describe('What a form reads when its body is refused', () => {
       'La clé fait 1 caractère au minimum.',
     );
     expect(await fr(SituationDto, { taxRate: 120 })).toContain(
-      "Le taux d'imposition plafonne à 100 %.",
+      "Le taux d'imposition plafonne à 100\u202f%.",
     );
     expect(await fr(BudgetSeriesQueryDto, { months: 999 })).toContain(
       'La série porte 120 mois au maximum.',

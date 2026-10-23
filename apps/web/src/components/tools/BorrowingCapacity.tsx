@@ -149,7 +149,7 @@ export function BorrowingCapacity() {
             <Pill
               color={TOOL_COLORS.interest}
               label={t('capacity.pill.ratio')}
-              value={`${ratio} %`}
+              value={`${ratio}\u202f%`}
             />
           </div>
           {/* The reader's own figure, not the ceiling: the note used to spell 35 while

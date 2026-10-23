@@ -460,7 +460,7 @@ function DriftCard({
             allowDataOverflow
             ticks={[0, 25, 50, 75, 100]}
             {...AXIS}
-            tickFormatter={(v: number) => `${v} %`}
+            tickFormatter={(v: number) => `${v}\u202f%`}
           />
           <Tooltip isAnimationActive={false} content={<DriftTooltip categories={categories} />} />
           {categories.map((c) => (
@@ -507,7 +507,7 @@ function DriftTooltip({
           key={c.key}
           color={CATEGORY_COLOR[c.key] ?? 'var(--c-other)'}
           label={c.label}
-          value={`${oneDecimal(Number(row[c.key] ?? 0))} %`}
+          value={`${oneDecimal(Number(row[c.key] ?? 0))}\u202f%`}
         />
       ))}
     </TooltipShell>

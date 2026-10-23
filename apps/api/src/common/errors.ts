@@ -1140,12 +1140,12 @@ const PARAMETERIZED = {
     en: (n: string) => `The name of a hidden tile is ${enChars(n)} at the longest.`,
   },
   'preferences.overviewSplitTooSmall': {
-    fr: (n: string) => `La part de la courbe dans la synthèse fait ${n} % au minimum.`,
-    en: (n: string) => `The curve's share of the overview is ${n} % at the smallest.`,
+    fr: (n: string) => `La part de la courbe dans la synthèse fait ${n}\u202f% au minimum.`,
+    en: (n: string) => `The curve's share of the overview is ${n}\u202f% at the smallest.`,
   },
   'preferences.overviewSplitTooLarge': {
-    fr: (n: string) => `La part de la courbe dans la synthèse fait ${n} % au maximum.`,
-    en: (n: string) => `The curve's share of the overview is ${n} % at the largest.`,
+    fr: (n: string) => `La part de la courbe dans la synthèse fait ${n}\u202f% au maximum.`,
+    en: (n: string) => `The curve's share of the overview is ${n}\u202f% at the largest.`,
   },
 
   // Accounts.
@@ -1363,11 +1363,11 @@ const PARAMETERIZED = {
 
   // Analytics.
   'analytics.rateTooSmall': {
-    fr: (n: string) => `Le taux part de ${n} %.`,
+    fr: (n: string) => `Le taux part de ${n}\u202f%.`,
     en: (n: string) => `The rate starts at ${n}%.`,
   },
   'analytics.rateTooLarge': {
-    fr: (n: string) => `Le taux plafonne à ${n} %.`,
+    fr: (n: string) => `Le taux plafonne à ${n}\u202f%.`,
     en: (n: string) => `The rate stops at ${n}%.`,
   },
 
@@ -1397,11 +1397,11 @@ const PARAMETERIZED = {
     en: (n: string) => `The fixed expenses start at ${n}.`,
   },
   'profile.taxRateTooSmall': {
-    fr: (n: string) => `Le taux d'imposition part de ${n} %.`,
+    fr: (n: string) => `Le taux d'imposition part de ${n}\u202f%.`,
     en: (n: string) => `The tax rate starts at ${n}%.`,
   },
   'profile.taxRateTooLarge': {
-    fr: (n: string) => `Le taux d'imposition plafonne à ${n} %.`,
+    fr: (n: string) => `Le taux d'imposition plafonne à ${n}\u202f%.`,
     en: (n: string) => `The tax rate stops at ${n}%.`,
   },
   'goal.nameTooShort': {

@@ -430,7 +430,7 @@ describe('the name of a share and the band that carries it', () => {
 
     const row = container.querySelector('li');
     const name = row!.querySelector('[title="Compte-titres"]')!;
-    const share = [...row!.querySelectorAll('span')].find((s) => s.textContent === '50,0 %')!;
+    const share = [...row!.querySelectorAll('span')].find((s) => s.textContent === '50,0\u202f%')!;
 
     // The name and the percentage share no parent: they are two lines.
     expect(name.parentElement).not.toBe(share.parentElement);

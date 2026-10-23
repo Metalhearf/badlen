@@ -204,7 +204,9 @@ describe('Performance', () => {
     const labels = [...ghost!.querySelectorAll('[aria-label]')].map(
       (n) => n.getAttribute('aria-label') ?? '',
     );
-    expect(labels.some((l) => l.includes('Taux sans risque retenu\u202f: 2 % par an'))).toBe(true);
+    expect(labels.some((l) => l.includes('Taux sans risque retenu\u202f: 2\u202f% par an'))).toBe(
+      true,
+    );
   });
 
   /**
@@ -225,7 +227,7 @@ describe('Performance', () => {
       .getAllByRole('img')
       .map((n) => n.getAttribute('aria-label') ?? '')
       .find((label) => label.includes('Taux sans risque retenu'));
-    expect(info).toContain('3,5 % par an');
+    expect(info).toContain('3,5\u202f% par an');
     expect(info).not.toContain('2 % par an');
   });
 

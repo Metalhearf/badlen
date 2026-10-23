@@ -118,7 +118,10 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
       for (const fn of expiryListeners) fn();
     }
 
-    const msg = Array.isArray(body.message) ? body.message.join(', ') : body.message;
+    // Each refusal is a sentence of its own, so one that ends bare is given its full stop.
+    const msg = Array.isArray(body.message)
+      ? body.message.map((m) => (/[.!?…]$/.test(m) ? m : `${m}.`)).join(' ')
+      : body.message;
     throw new ApiError(res.status, msg ?? res.statusText, body);
   }
   // Past the refusals: the API accepted this one. Only accepted writes are announced,

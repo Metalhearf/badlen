@@ -73,7 +73,7 @@ export function MonthlyHeatmapCard({
         ? pf.hidden
           ? '•••'
           : formatEur(v, { compact: true })
-        : `${oneDecimal(v)} %`;
+        : `${oneDecimal(v)}\u202f%`;
   // Which of the two shapes there is room for. Measured on the box the grid lives in and
   // not on the card around it: this card carries `p-5`, so its content has 40px less than
   // it does, and comparing the outer figure left the table 18px over its scroller at

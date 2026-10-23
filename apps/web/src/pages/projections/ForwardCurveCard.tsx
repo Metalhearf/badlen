@@ -192,7 +192,7 @@ export function ForwardCurveCard({
             style={{ background: 'var(--brand)' }}
           />
           <span>
-            {t('projections.scenarioMid')} ({formatNumber(rate, { maxDecimals: 2 })} %)
+            {t('projections.scenarioMid')} ({formatNumber(rate, { maxDecimals: 2 })}&#8239;%)
           </span>
         </li>
         <li className="flex items-center gap-2">

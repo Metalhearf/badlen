@@ -30,6 +30,8 @@ export function CredentialsFields({ mode }: { mode: 'login' | 'register' }) {
             required
             autoFocus
             autoComplete="email"
+            spellCheck={false}
+            autoCapitalize="none"
             onChange={noteOn('email')}
           />
           <TextField
@@ -37,6 +39,9 @@ export function CredentialsFields({ mode }: { mode: 'login' | 'register' }) {
             name="username"
             label={t('field.username')}
             required
+            autoComplete="username"
+            spellCheck={false}
+            autoCapitalize="none"
             onChange={noteOn('username')}
           />
         </>
@@ -49,6 +54,8 @@ export function CredentialsFields({ mode }: { mode: 'login' | 'register' }) {
           required
           autoFocus
           autoComplete="username"
+          spellCheck={false}
+          autoCapitalize="none"
         />
       )}
       <div>

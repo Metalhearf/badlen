@@ -1289,12 +1289,12 @@ describe('the Analyse tab of the wealth screen', () => {
     await settle();
 
     const panel = detailPanel();
-    expect(panel.textContent).toContain('0,25 %');
+    expect(panel.textContent).toContain('0,25\u202f%');
     // The judgement is a word before it is a colour, and the sentence beside it names
     // what the percentage is an average of rather than leaving the reader to assume.
     expect(panel.textContent).toContain('Optimisé');
     expect(panel.textContent).toContain('par an sur les fonds et actions de cette catégorie');
-    expect(panel.textContent).toContain('80,0 %');
+    expect(panel.textContent).toContain('80,0\u202f%');
   });
 
   it('projects the cost of those fees, at the rate and over the term it states', async () => {
@@ -1305,7 +1305,7 @@ describe('the Analyse tab of the wealth screen', () => {
     expect(panel.textContent).toContain('de frais sur 20 ans');
     // 10 000 € charged 0.25 % for twenty years, which is the last point of the curve.
     expect(panel.textContent).toContain('500,00');
-    expect(panel.textContent).toContain('0,25 % par an');
+    expect(panel.textContent).toContain('0,25\u202f% par an');
   });
 
   /**
@@ -1343,7 +1343,7 @@ describe('the Analyse tab of the wealth screen', () => {
     // The shares add up to 100 % of three quarters of the category, and the reader is
     // told which three quarters rather than left to read 31 % as 31 % of everything.
     expect(detailPanel().textContent).toContain(
-      'Ces parts portent sur 75 % de la valeur investie de cette catégorie',
+      'Ces parts portent sur 75\u202f% de la valeur investie de cette catégorie',
     );
   });
 

@@ -95,7 +95,7 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
         />
         <StatTile
           label={t('projections.fire.progress')}
-          value={`${Math.round(progress * 100)} %`}
+          value={`${Math.round(progress * 100)}\u202f%`}
           valueClass="text-brand"
         />
         <StatTile

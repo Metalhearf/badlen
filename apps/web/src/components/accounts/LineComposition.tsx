@@ -88,7 +88,7 @@ export function LineComposition({ holdingId }: { holdingId: string }) {
               <Tooltip
                 isAnimationActive={false}
                 content={<ChartTooltip />}
-                formatter={(v, n) => [`${oneDecimal(chartNumber(v))} %`, n]}
+                formatter={(v, n) => [`${oneDecimal(chartNumber(v))}\u202f%`, n]}
               />
             </PieChart>
           </ChartFrame>
@@ -111,7 +111,7 @@ export function LineComposition({ holdingId }: { holdingId: string }) {
                       />
                       <span className="truncate text-ink-soft">{s.name}</span>
                     </span>
-                    <span className="tnum shrink-0 text-ink">{oneDecimal(s.pct)} %</span>
+                    <span className="tnum shrink-0 text-ink">{oneDecimal(s.pct)}&#8239;%</span>
                   </li>
                 ))}
               </ul>
@@ -131,7 +131,7 @@ export function LineComposition({ holdingId }: { holdingId: string }) {
                     {topH.map((h) => (
                       <li key={h.name} className="flex items-center justify-between gap-3">
                         <span className="truncate text-ink-soft">{h.name}</span>
-                        <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)} %</span>
+                        <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)}&#8239;%</span>
                       </li>
                     ))}
                     {restH > 0.05 && (
@@ -139,7 +139,9 @@ export function LineComposition({ holdingId }: { holdingId: string }) {
                         <span className="truncate text-ink-faint">
                           {t('positions.sectorOther')}
                         </span>
-                        <span className="tnum shrink-0 text-ink-faint">{oneDecimal(restH)} %</span>
+                        <span className="tnum shrink-0 text-ink-faint">
+                          {oneDecimal(restH)}&#8239;%
+                        </span>
                       </li>
                     )}
                   </ul>

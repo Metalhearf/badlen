@@ -73,8 +73,8 @@
   },
   "debt": {
     "title": "Ratio d'endettement",
-    "ratio": "{{ratio}} % de vos revenus",
-    "ref": "Seuil indicatif des prêteurs (HCSF) : {{ratio}} %.",
+    "ratio": "{{ratio}} % de vos revenus",
+    "ref": "Seuil indicatif des prêteurs (HCSF) : {{ratio}} %.",
     "ok": "Sous le seuil",
     "high": "Au-dessus du seuil",
     "needIncome": "Renseignez votre salaire net mensuel pour calculer ce ratio.",

@@ -261,7 +261,7 @@ export function Budget() {
               />
               <Figure
                 label={t('budget.stat.savingsRate')}
-                value={`${savingsRate} %`}
+                value={`${savingsRate}\u202f%`}
                 className={signClass(savingsRate)}
               />
             </div>
@@ -287,7 +287,7 @@ export function Budget() {
                 income: pf.amount(formatEur(income)),
                 expenses: pf.amount(formatEur(expenses)),
                 available: pf.amount(formatEur(available)),
-                rate: `${savingsRate} %`,
+                rate: `${savingsRate}\u202f%`,
               }}
               components={[
                 <b className="tnum text-ink" />,
@@ -404,12 +404,12 @@ function TrendsCard({
               </defs>
               <CartesianGrid {...GRID} />
               <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
-              <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v} %`} />
+              <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v}\u202f%`} />
               <Tooltip
                 isAnimationActive={false}
                 content={<ChartTooltip />}
                 labelFormatter={(l) => tick(String(l))}
-                formatter={(v) => [`${chartNumber(v)} %`, t('budget.trends.savingsRate')]}
+                formatter={(v) => [`${chartNumber(v)}\u202f%`, t('budget.trends.savingsRate')]}
               />
               <Area
                 type="monotone"

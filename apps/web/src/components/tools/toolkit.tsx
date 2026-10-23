@@ -295,10 +295,10 @@ export function SplitSlider({
       />
       <div className="mt-1 flex justify-between text-sm text-ink-soft">
         <span>
-          {leftLabel} <b className="tnum text-ink">{value} %</b>
+          {leftLabel} <b className="tnum text-ink">{value}&#8239;%</b>
         </span>
         <span>
-          {rightLabel} <b className="tnum text-ink">{100 - value} %</b>
+          {rightLabel} <b className="tnum text-ink">{100 - value}&#8239;%</b>
         </span>
       </div>
     </div>

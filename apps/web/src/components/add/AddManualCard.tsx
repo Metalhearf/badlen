@@ -85,7 +85,8 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setAdded(null);
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
     // Refused here, in the shape the route takes: the account is created before its balance
     // is written, so a figure the route refused would leave an account with no balance.
     const balance = decimalInput(String(f.get('balance') ?? ''), activeLocale());
@@ -93,14 +94,17 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       const field = t(`addManual.${BALANCE_LABEL[type] ?? 'balanceDefault'}`);
       return setError(t('common:field.notAnAmount', { field }));
     }
-    mut.mutate({
-      name: String(f.get('name')),
-      type,
-      institution: String(f.get('institution') ?? ''),
-      balance,
-      savingsProduct: type === 'savings' ? savingsProduct : undefined,
-    });
-    e.currentTarget.reset();
+    mut.mutate(
+      {
+        name: String(f.get('name')),
+        type,
+        institution: String(f.get('institution') ?? ''),
+        balance,
+        savingsProduct: type === 'savings' ? savingsProduct : undefined,
+      },
+      // Emptied on success only: a refusal leaves everything typed for the reader to correct.
+      { onSuccess: () => form.reset() },
+    );
   }
 
   return (

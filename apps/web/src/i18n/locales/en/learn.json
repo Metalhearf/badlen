@@ -44,7 +44,7 @@
       {
         "emoji": "💸",
         "title": "The weight of fees over time",
-        "body": "One extra point of fees a year is huge over time. At ~6 % gross return, 1 % of fees cuts about a quarter of the final capital over 30 years, and 2 % nearly 40 %. A broad ETF costs ~0.20 %/year, an active fund often 1.5 to 2 %. Watch the TER (see the Fees page)."
+        "body": "One extra point of fees a year is huge over time. At ~6 % gross return, 1 % of fees cuts about a quarter of the final capital over 30 years, and 2 % nearly 40 %. A broad ETF costs ~0.20 %/year, an active fund often 1.5 to 2 %. Watch the TER (see the Fees page)."
       },
       {
         "emoji": "🧺",
@@ -54,7 +54,7 @@
       {
         "emoji": "📉",
         "title": "Inflation",
-        "body": "At 2 % inflation a year, 1,000 € is worth only ~820 € of purchasing power in 10 years. Leaving too much cash idle is a slow loss. Think in real return, that is, net of inflation."
+        "body": "At 2 % inflation a year, 1,000 € is worth only ~820 € of purchasing power in 10 years. Leaving too much cash idle is a slow loss. Think in real return, that is, net of inflation."
       },
       {
         "emoji": "📦",
@@ -84,12 +84,12 @@
       {
         "emoji": "🧾",
         "title": "The flat tax",
-        "body": "Outside matured wrappers, gains (capital gains, dividends, interest) are taxed at 31.4 %: 12.8 % income tax plus 18.6 % social charges since 2026. Life insurance, rental income and property gains stay at 17.2 %. The PEA (5 years) and life insurance (8 years) reduce the income-tax share, not the social charges."
+        "body": "Outside matured wrappers, gains (capital gains, dividends, interest) are taxed at 31.4 %: 12.8 % income tax plus 18.6 % social charges since 2026. Life insurance, rental income and property gains stay at 17.2 %. The PEA (5 years) and life insurance (8 years) reduce the income-tax share, not the social charges."
       },
       {
         "emoji": "🔥",
-        "title": "The 4 % rule",
-        "body": "To live off your capital, it is often estimated you can withdraw about 4 %/year from a diversified portfolio without depleting it. Hence the FIRE target: aim for 25 times your annual expenses. A 3 % rate calls for about 33 times, and leaves more room against sequence risk."
+        "title": "The 4 % rule",
+        "body": "To live off your capital, it is often estimated you can withdraw about 4 %/year from a diversified portfolio without depleting it. Hence the FIRE target: aim for 25 times your annual expenses. A 3 % rate calls for about 33 times, and leaves more room against sequence risk."
       },
       {
         "emoji": "📈",
@@ -99,12 +99,12 @@
       {
         "emoji": "📐",
         "title": "Measuring a holding",
-        "body": "Two numbers answer two different questions: the internal rate of return says what your money earned given when you paid it in, the time-weighted return says what the holding itself did without them. Comparing with an index needs the second one, and a price-only index understates reality by roughly 1.5 to 2 % a year."
+        "body": "Two numbers answer two different questions: the internal rate of return says what your money earned given when you paid it in, the time-weighted return says what the holding itself did without them. Comparing with an index needs the second one, and a price-only index understates reality by roughly 1.5 to 2 % a year."
       },
       {
         "emoji": "🏠",
         "title": "Property and credit",
-        "body": "Buying a home is investing with debt: leverage multiplies the outcome in both directions and only adds value if the property returns more than the full cost of the loan. Count the deed costs, roughly 7 to 8 % of the price on an existing property, the APR rather than the headline rate, and an effort ratio capped at 35 %."
+        "body": "Buying a home is investing with debt: leverage multiplies the outcome in both directions and only adds value if the property returns more than the full cost of the loan. Count the deed costs, roughly 7 to 8 % of the price on an existing property, the APR rather than the headline rate, and an effort ratio capped at 35 %."
       },
       {
         "emoji": "👪",
@@ -192,12 +192,12 @@
       },
       {
         "term": "Duration",
-        "def": "A measure in years of how sensitive a bond price is to a change in interest rates. A duration of 7 means a one point rise in rates costs roughly 7 % of the price and the reverse when rates fall.",
+        "def": "A measure in years of how sensitive a bond price is to a change in interest rates. A duration of 7 means a one point rise in rates costs roughly 7 % of the price and the reverse when rates fall.",
         "aliases": ["duration"]
       },
       {
         "term": "Effort ratio (debt to income)",
-        "def": "Share of income absorbed by loan repayments, insurance included. The French rule caps it at 35 % for a borrower and the same calculation is used to assess a tenant's solvency.",
+        "def": "Share of income absorbed by loan repayments, insurance included. The French rule caps it at 35 % for a borrower and the same calculation is used to assess a tenant's solvency.",
         "aliases": ["effort ratio", "debt to income"]
       },
       {
@@ -222,7 +222,7 @@
       },
       {
         "term": "Flat tax",
-        "def": "A 31.4 % levy on gains: 12.8 % income tax plus 18.6 % social charges. Life insurance, rental income and property gains: 17.2 %.",
+        "def": "A 31.4 % levy on gains: 12.8 % income tax plus 18.6 % social charges. Life insurance, rental income and property gains: 17.2 %.",
         "aliases": ["flat tax", "prélèvement forfaitaire unique"]
       },
       {
@@ -262,7 +262,7 @@
       },
       {
         "term": "Micro-BIC (furnished lettings)",
-        "def": "The simplified tax regime for income from furnished lettings, taxed as industrial and commercial profits. It gives a flat 50 % allowance up to 77,700 € of receipts, whereas the actual-expenses regime deducts costs and depreciation.",
+        "def": "The simplified tax regime for income from furnished lettings, taxed as industrial and commercial profits. It gives a flat 50 % allowance up to 77,700 € of receipts, whereas the actual-expenses regime deducts costs and depreciation.",
         "aliases": ["micro-BIC", "industrial and commercial profits"]
       },
       {
@@ -332,7 +332,7 @@
       },
       {
         "term": "Revenus fonciers (unfurnished rental income)",
-        "def": "The French tax category for rent from an unfurnished letting, taxed at the income tax scale. The micro-foncier option applies a flat 30 % allowance under 15,000 € of annual receipts.",
+        "def": "The French tax category for rent from an unfurnished letting, taxed at the income tax scale. The micro-foncier option applies a flat 30 % allowance under 15,000 € of annual receipts.",
         "aliases": ["revenus fonciers", "micro-foncier"]
       },
       {
@@ -357,7 +357,7 @@
       },
       {
         "term": "Social levies",
-        "def": "Contributions charged on capital income (CSG, CRDS, solidarity levy), due even when no income tax is. In 2026: 18.6 % on securities income, the PEA and furnished lettings, 17.2 % on life insurance and unfurnished rents.",
+        "def": "Contributions charged on capital income (CSG, CRDS, solidarity levy), due even when no income tax is. In 2026: 18.6 % on securities income, the PEA and furnished lettings, 17.2 % on life insurance and unfurnished rents.",
         "aliases": ["social levies", "CSG-CRDS"]
       },
       {
@@ -382,7 +382,7 @@
       },
       {
         "term": "Total return",
-        "def": "A way of computing an index or a return that adds distributed dividends back in instead of ignoring them. The gap with the price-only version equals the yield distributed each year, roughly 1.5 to 2 % on a global index.",
+        "def": "A way of computing an index or a return that adds distributed dividends back in instead of ignoring them. The gap with the price-only version equals the yield distributed each year, roughly 1.5 to 2 % on a global index.",
         "aliases": ["total return", "price return"]
       },
       {
@@ -392,7 +392,7 @@
       },
       {
         "term": "Transfer duty",
-        "def": "Taxes levied by the department and the municipality when a property changes hands, collected by the notaire along with the notarial fees. They make up most of the deed costs, around 7 to 8 % of the price on existing property.",
+        "def": "Taxes levied by the department and the municipality when a property changes hands, collected by the notaire along with the notarial fees. They make up most of the deed costs, around 7 to 8 % of the price on existing property.",
         "aliases": ["transfer duty", "deed costs"]
       },
       {
@@ -412,7 +412,7 @@
       },
       {
         "term": "Withdrawal rate",
-        "def": "The percentage of capital consumed each year once the drawdown phase starts, reindexed on inflation. A 4 % rate assumes 25 times annual spending, a 3 % rate about 33 times.",
+        "def": "The percentage of capital consumed each year once the drawdown phase starts, reindexed on inflation. A 4 % rate assumes 25 times annual spending, a 3 % rate about 33 times.",
         "aliases": ["withdrawal rate", "safe withdrawal rate"]
       },
       {

@@ -215,6 +215,68 @@ describe('what an add form puts on the wire', () => {
   });
 });
 
+describe('what an add form keeps when the server answers', () => {
+  const forms: {
+    name: string;
+    card: () => React.ReactNode;
+    values: Record<string, string>;
+    date?: string;
+  }[] = [
+    {
+      name: 'fund',
+      card: () => <AddEtfCard accounts={accounts} onDone={() => {}} presetAccountId="acc-pea" />,
+      values: { isin: 'ZZTESTETF018', quantity: '12', cost: '85.40', fees: '2', ter: '0.2' },
+      date: '#e-entry',
+    },
+    {
+      name: 'coin',
+      card: () => (
+        <AddCryptoCard accounts={accounts} onDone={() => {}} presetAccountId="acc-wallet" />
+      ),
+      values: { symbol: 'BTC', quantity: '0.5', cost: '20000' },
+      date: '#c-entry',
+    },
+    {
+      name: 'manual account',
+      card: () => <AddManualCard onDone={() => {}} presetType="savings" />,
+      values: { name: 'Livret', institution: 'Banque', balance: '1200' },
+    },
+  ];
+  const valueOf = (selector: string) =>
+    (document.querySelector(selector) as HTMLInputElement).value;
+
+  async function fillAll(form: (typeof forms)[number]) {
+    fill(form.values);
+    if (form.date) {
+      await act(async () => {
+        fireEvent.change(document.querySelector(form.date!)!, { target: { value: '12/04/2021' } });
+      });
+    }
+  }
+
+  it.each(forms)('keeps every field of the $name form when it is refused', async (form) => {
+    post.mockRejectedValueOnce(new ApiError(400, 'Refusé par le serveur.'));
+    wrap(form.card());
+    await fillAll(form);
+    await submit();
+
+    expect(document.body.textContent).toContain('Refusé par le serveur.');
+    for (const [name, value] of Object.entries(form.values)) {
+      expect(valueOf(`[name="${name}"]`), name).toBe(value);
+    }
+    if (form.date) expect(valueOf(form.date)).toBe('12/04/2021');
+  });
+
+  it.each(forms)('empties the $name form once it is accepted', async (form) => {
+    wrap(form.card());
+    await fillAll(form);
+    await submit();
+
+    for (const name of Object.keys(form.values)) expect(valueOf(`[name="${name}"]`), name).toBe('');
+    if (form.date) expect(valueOf(form.date)).toBe('');
+  });
+});
+
 describe('the normalisation of what was typed', () => {
   it('accepts a comma, a missing leading zero and a trailing separator', () => {
     expect(decimalInput('12,50', 'fr')).toBe('12.50');

@@ -11,7 +11,7 @@
   "missing": "That chapter does not exist.",
   "progressLabel": "Your progress",
   "progressDetail": "{{done}} of {{total}} sections marked as read.",
-  "percent": "{{pct}} %",
+  "percent": "{{pct}} %",
   "allDone": "You have been through all eight chapters.",
   "start": "Start",
   "resume": "Resume",
@@ -36,21 +36,21 @@
           "items": [
             {
               "lead": "Invested capital does not follow a straight line",
-              "body": "but a curve: the initial amount multiplied by (1 + r) raised to the power n, where the rate sits in the base and the duration in the exponent. At 7 % a year, 1 000 EUR is worth roughly 2 000 EUR after ten years, 3 900 EUR after twenty and 7 600 EUR after thirty. Tripling the duration does not triple the result, it cubes it."
+              "body": "but a curve: the initial amount multiplied by (1 + r) raised to the power n, where the rate sits in the base and the duration in the exponent. At 7 % a year, 1 000 EUR is worth roughly 2 000 EUR after ten years, 3 900 EUR after twenty and 7 600 EUR after thirty. Tripling the duration does not triple the result, it cubes it."
             },
             {
-              "body": "The rule of 72 turns a rate into a doubling time: 72 divided by the annual rate in percent gives the number of years. At 7 % a holding doubles in about a decade. At 3 % it takes 24 years, at 2 % it takes 36. The approximation holds between roughly 2 and 12 % and drifts beyond that; its practical use is translating a difference in return into years lost."
+              "body": "The rule of 72 turns a rate into a doubling time: 72 divided by the annual rate in percent gives the number of years. At 7 % a holding doubles in about a decade. At 3 % it takes 24 years, at 2 % it takes 36. The approximation holds between roughly 2 and 12 % and drifts beyond that; its practical use is translating a difference in return into years lost."
             },
             {
               "lead": "Final wealth concentrates in the last third of the period",
-              "body": "because each doubling applies to a wider base. Over thirty years at 7 %, the first decade takes capital from 1 to 2, the second from 2 to 4, the third from 4 to nearly 8. The last decade therefore contributes more than the twenty years before it, and postponing a start by one year does not remove the first year of the curve: it removes the last."
+              "body": "because each doubling applies to a wider base. Over thirty years at 7 %, the first decade takes capital from 1 to 2, the second from 2 to 4, the third from 4 to nearly 8. The last decade therefore contributes more than the twenty years before it, and postponing a start by one year does not remove the first year of the curve: it removes the last."
             },
             {
-              "body": "In a regular contribution plan, the share of gains in final capital depends mostly on duration. At a return of 6 to 7 % a year, gains account for a quarter to a third of the total after ten years, and for 75 to 80 % after forty. The early years are driven by the amount paid in, the late years by compounding. Watching performance closely at the start therefore teaches almost nothing."
+              "body": "In a regular contribution plan, the share of gains in final capital depends mostly on duration. At a return of 6 to 7 % a year, gains account for a quarter to a third of the total after ten years, and for 75 to 80 % after forty. The early years are driven by the amount paid in, the late years by compounding. Watching performance closely at the start therefore teaches almost nothing."
             },
             {
               "lead": "Regularity matters more than the initial amount",
-              "body": "as soon as the horizon lengthens. At 7 % a year, 500 EUR paid in monthly for twenty years produces on the order of 260 000 EUR against 120 000 EUR contributed; over forty years, about 1.3 million EUR against 240 000 EUR contributed. Doubling the duration multiplies the result by five while the effort has merely doubled. Symmetrically, a ten-year late start means paying in a little more than twice as much each month to aim at the same target."
+              "body": "as soon as the horizon lengthens. At 7 % a year, 500 EUR paid in monthly for twenty years produces on the order of 260 000 EUR against 120 000 EUR contributed; over forty years, about 1.3 million EUR against 240 000 EUR contributed. Doubling the duration multiplies the result by five while the effort has merely doubled. Symmetrically, a ten-year late start means paying in a little more than twice as much each month to aim at the same target."
             }
           ],
           "quiz": [
@@ -80,21 +80,21 @@
           "title": "Nominal, real, purchasing power",
           "items": [
             {
-              "body": "Real return is computed by dividing, not subtracting: (1 + nominal) divided by (1 + inflation), minus 1. At 7 % nominal and 2 % inflation, the real figure is 4.90 % rather than 5 %. The gap between the two methods stays negligible at low inflation and becomes material above 5 %: 3 % nominal against 6 % inflation gives -2.83 %, not -3 %."
+              "body": "Real return is computed by dividing, not subtracting: (1 + nominal) divided by (1 + inflation), minus 1. At 7 % nominal and 2 % inflation, the real figure is 4.90 % rather than 5 %. The gap between the two methods stays negligible at low inflation and becomes material above 5 %: 3 % nominal against 6 % inflation gives -2.83 %, not -3 %."
             },
             {
               "lead": "A guarantee covers the nominal amount, never the value,",
-              "body": "and erosion shows up on no line of any statement. A vehicle paying 1.5 % against 2.5 % inflation loses about 1 % of purchasing power a year, close to 10 % over a decade, while the balance rises every month. The euro area central bank aims at 2 % over the medium term and French inflation has run around 2 % a year over recent decades, with spikes above 5 % during shocks. A return persistently below that marker has a negative real expectation."
+              "body": "and erosion shows up on no line of any statement. A vehicle paying 1.5 % against 2.5 % inflation loses about 1 % of purchasing power a year, close to 10 % over a decade, while the balance rises every month. The euro area central bank aims at 2 % over the medium term and French inflation has run around 2 % a year over recent decades, with spikes above 5 % during shocks. A return persistently below that marker has a negative real expectation."
             },
             {
               "body": "A general price index weights an average basket that belongs to nobody. A household whose housing, energy and transport absorb a large share of the budget faces its own inflation, which can diverge from the published index by several points in either direction. A capital target expressed in today's euros therefore has to be reindexed every year. Otherwise it recedes as you approach it."
             },
             {
               "lead": "Inflation also erodes debt",
-              "body": "which puts the fixed-rate borrower in the only position where it works in their favour: the instalment is frozen in current euros while prices and incomes follow the rise. A loan at 3 % fixed under a 2 % inflation regime costs on the order of 1 % in real terms. That is what separates a long fixed-rate loan from an investment and why early repayment is not automatically worthwhile."
+              "body": "which puts the fixed-rate borrower in the only position where it works in their favour: the instalment is frozen in current euros while prices and incomes follow the rise. A loan at 3 % fixed under a 2 % inflation regime costs on the order of 1 % in real terms. That is what separates a long fixed-rate loan from an investment and why early repayment is not automatically worthwhile."
             },
             {
-              "body": "Every euro tied up is measured against the compounded return given up, not against zero. A 20 000 EUR surplus earning 2 % against an allocation at 6 % leaves around 34 000 EUR on the table after twenty years, roughly 29 700 EUR versus 64 100 EUR. That amount is the accepted price of a useful reserve. It turns into a loss only on the portion beyond the identified liquidity need."
+              "body": "Every euro tied up is measured against the compounded return given up, not against zero. A 20 000 EUR surplus earning 2 % against an allocation at 6 % leaves around 34 000 EUR on the table after twenty years, roughly 29 700 EUR versus 64 100 EUR. That amount is the accepted price of a useful reserve. It turns into a loss only on the portion beyond the identified liquidity need."
             }
           ],
           "quiz": [
@@ -125,17 +125,17 @@
           "items": [
             {
               "lead": "A percentage of annual fees does not cost that percentage",
-              "body": "but its compounded total, final capital being that of the same fee-free holding multiplied by ((1 + r - f) / (1 + r)) raised to the power n. One point of annual fees cuts final capital by roughly 20 to 25 % over thirty years, two points by 40 to 45 %. Those magnitudes depend on the gross return assumed and have to be recomputed when the assumption changes."
+              "body": "but its compounded total, final capital being that of the same fee-free holding multiplied by ((1 + r - f) / (1 + r)) raised to the power n. One point of annual fees cuts final capital by roughly 20 to 25 % over thirty years, two points by 40 to 45 %. Those magnitudes depend on the gross return assumed and have to be recomputed when the assumption changes."
             },
             {
-              "body": "The annual charge applies to a growing capital: small in the first year, largest in the last. Judging a percentage negligible against today's balance therefore always errs in the same direction. Expressed in time, one point of fees on a 7 % gross return stretches the doubling time from about ten years to twelve, close to two years lost per doubling. Fee gaps between two competing vehicles commonly exceed one point a year."
+              "body": "The annual charge applies to a growing capital: small in the first year, largest in the last. Judging a percentage negligible against today's balance therefore always errs in the same direction. Expressed in time, one point of fees on a 7 % gross return stretches the doubling time from about ten years to twelve, close to two years lost per doubling. Fee gaps between two competing vehicles commonly exceed one point a year."
             },
             {
               "lead": "Distributed income is taxed in the year it is paid",
-              "body": "whereas an unrealised gain is taxed only on disposal, which makes the tax calendar a component of return. Outside a privileged wrapper, the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, reaches 31.4 % since 2026. A 3 % dividend taxed this way leaves only 2.06 % to reinvest. Repeated every year, that 0.94 point behaves exactly like a fee."
+              "body": "whereas an unrealised gain is taxed only on disposal, which makes the tax calendar a component of return. Outside a privileged wrapper, the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, reaches 31.4 % since 2026. A 3 % dividend taxed this way leaves only 2.06 % to reinvest. Repeated every year, that 0.94 point behaves exactly like a fee."
             },
             {
-              "body": "Deferral is itself a compounding lever, since tax not yet paid keeps producing a return. At an identical 7 % gross return over twenty years, a gain taxed once on exit leaves a net multiple of about 2.97, against 2.55 if the same rate hits the gain every year. Sixteen percent of final capital separates the two paths at nominally equal tax pressure."
+              "body": "Deferral is itself a compounding lever, since tax not yet paid keeps producing a return. At an identical 7 % gross return over twenty years, a gain taxed once on exit leaves a net multiple of about 2.97, against 2.55 if the same rate hits the gain every year. Sixteen percent of final capital separates the two paths at nominally equal tax pressure."
             },
             {
               "body": "Two returns are comparable only under equal conditions, on four counts: same duration, same liquidity, same treatment of fees, same treatment of tax. A rate quoted net of management fees but gross of tax, a rental yield gross of running costs and a fund performance net of ongoing charges do not sit on the same scale. Bringing candidates to the same measurement point before comparing them often makes the apparent gap disappear."
@@ -175,11 +175,11 @@
               "body": "since there is no income to discount and therefore no internal valuation anchor. Carrying costs unknown to financial assets pile on top: insurance, storage, conservation, key custody depending on the case. A capped supply does not create demand, and a scarce asset with no use and no flow can be worth zero."
             },
             {
-              "body": "A dividend creates no value on payment day, since the price adjusts by the amount detached: cash leaves the company and lands in the holder's account, whose total wealth has not moved. The figure to track is therefore total return, appreciation plus income, not the advertised distribution rate. A vehicle paying out 5 % while shaving 5 % off its value returns nothing, and that illusion of income also costs the tax due on the payment."
+              "body": "A dividend creates no value on payment day, since the price adjusts by the amount detached: cash leaves the company and lands in the holder's account, whose total wealth has not moved. The figure to track is therefore total return, appreciation plus income, not the advertised distribution rate. A vehicle paying out 5 % while shaving 5 % off its value returns nothing, and that illusion of income also costs the tax due on the payment."
             },
             {
               "lead": "A share and a bond do not carry the same contract",
-              "body": "since the first is a residual ownership claim, uncapped, unguaranteed and served after creditors in a bankruptcy. The second is a loan with a capped contractual return, known at purchase if the security is held to maturity, and exposed to issuer default. Over more than a century the real return on developed-market equities comes out around 5 % a year, give or take a point or two depending on the market, that of a good quality loan far below."
+              "body": "since the first is a residual ownership claim, uncapped, unguaranteed and served after creditors in a bankruptcy. The second is a loan with a capped contractual return, known at purchase if the security is held to maturity, and exposed to issuer default. Over more than a century the real return on developed-market equities comes out around 5 % a year, give or take a point or two depending on the market, that of a good quality loan far below."
             },
             {
               "body": "Leverage is not a source of return but a multiplier of the financed asset's return, measured as the ratio of the total cost of the operation to the equity committed. It adds value only when the asset's net return exceeds the full cost of the debt, insurance and ancillary charges included. The leverage ratio sets the amplitude: the higher it is, the more a modest move in the asset price absorbs or doubles the equity committed."
@@ -213,7 +213,7 @@
           "items": [
             {
               "lead": "The arithmetic mean of annual returns is not the return obtained",
-              "body": "since only the geometric mean compounds. A 50 % rise followed by a 50 % fall shows an average of 0 % and leaves capital down 25 %, or -13.4 % a year. The gap between the two measures widens with volatility, because a fall removes from the base what the next rise has to rebuild before producing any gain at all."
+              "body": "since only the geometric mean compounds. A 50 % rise followed by a 50 % fall shows an average of 0 % and leaves capital down 25 %, or -13.4 % a year. The gap between the two measures widens with volatility, because a fall removes from the base what the next rise has to rebuild before producing any gain at all."
             },
             {
               "body": "The internal rate of return (IRR) is the discount rate that zeroes the present value of a series of dated flows, contributions negative and withdrawals positive. It incorporates amounts and dates, so it measures what the investor obtained, and it is computed in a spreadsheet from the list of movements alone. Two technical limits: it can admit several solutions or none when the flows change sign more than once, and it means nothing without its period, since a six-month result does not annualise reliably."
@@ -223,7 +223,7 @@
               "body": "because time-weighted performance neutralises the timing of contributions and assesses the vehicle or the manager, whereas the money-weighted IRR assesses the investor. A large contribution just before a rise inflates the second and changes nothing in the first. Comparing a portfolio's IRR with an index's published performance is therefore meaningless: time-weighted goes with index, IRR with IRR."
             },
             {
-              "body": "An IRR can be steered without creating a single euro of value: delaying a capital call, bridging with a credit line or distributing early all improve the rate at an unchanged final multiple. Hence reading the multiple alongside the rate, capital returned over capital called. A multiple of 2 reached in four years corresponds to roughly 19 % a year, the same multiple in eight years to roughly 9 %."
+              "body": "An IRR can be steered without creating a single euro of value: delaying a capital call, bridging with a credit line or distributing early all improve the rate at an unchanged final multiple. Hence reading the multiple alongside the rate, capital returned over capital called. A multiple of 2 reached in four years corresponds to roughly 19 % a year, the same multiple in eight years to roughly 9 %."
             },
             {
               "body": "A static ratio and a dynamic rate answer different questions. A ratio of annual income to capital committed serves to screen candidates and set a rejection threshold; the IRR compares two financing structures or a project against a financial investment. The first assumes a complete denominator, all entry costs included, the second a complete series of flows, exit included. Each is distorted by omission, and always in the direction that flatters the operation under review."
@@ -231,7 +231,7 @@
           ],
           "quiz": [
             {
-              "question": "A holding gains 50 % one year then loses 50 % the next: where does the capital stand?",
+              "question": "A holding gains 50 % one year then loses 50 % the next: where does the capital stand?",
               "options": ["Back at its starting point", "Down by a quarter", "Down by half"],
               "answer": 1,
               "why": "Returns multiply instead of adding up, and the fall applies to a larger base than the one the rise was computed on."
@@ -263,7 +263,7 @@
             },
             {
               "lead": "A past return is not an expected return,",
-              "body": "and the 5 % real figure on developed-market equities is a very long-period average, one that contains flat decades and index falls on the order of 50 % during major crises. Extrapolating the last decade over the next three assumes that the rate regime, the entry valuations and the demographics that produced it repeat. A compounded projection is a sensitivity test, not a forecast."
+              "body": "and the 5 % real figure on developed-market equities is a very long-period average, one that contains flat decades and index falls on the order of 50 % during major crises. Extrapolating the last decade over the next three assumes that the rate regime, the entry valuations and the demographics that produced it repeat. A compounded projection is a sensitivity test, not a forecast."
             }
           ],
           "quiz": [
@@ -302,7 +302,7 @@
           "title": "Two risks that are not measured the same way",
           "items": [
             {
-              "body": "Volatility annualises the dispersion of returns around their average. It describes amplitude, not a probability of ruin. The benchmarks move little from one cycle to the next: close to 0 % for a money market fund, 3 to 6 % for government debt, 15 to 20 % for a global equity portfolio, 20 to 30 % for small caps and emerging markets, 60 to 100 % for digital assets. At 18 % volatility, a year at -20 % is no anomaly: it is a draw expected about one year in ten."
+              "body": "Volatility annualises the dispersion of returns around their average. It describes amplitude, not a probability of ruin. The benchmarks move little from one cycle to the next: close to 0 % for a money market fund, 3 to 6 % for government debt, 15 to 20 % for a global equity portfolio, 20 to 30 % for small caps and emerging markets, 60 to 100 % for digital assets. At 18 % volatility, a year at -20 % is no anomaly: it is a draw expected about one year in ten."
             },
             {
               "body": "Permanent loss has a different origin: issuer default, disappearance of the asset, fraud. It does not show up in volatility. A broad index can be very volatile and still not go to zero as long as its components are refreshed, whereas one quiet single stock can be delisted. The two risks call for different tools, horizon against amplitude, diversification and the refusal to buy against disappearance."
@@ -312,7 +312,7 @@
             },
             {
               "lead": "The difference in outcome between two long-term estates comes first from the split between broad asset classes,",
-              "body": "and far less from the choice of lines inside each class. Two portfolios invested 20 % and 80 % in equities will not converge, whatever the quality of the vehicles picked on either side. That split is also what copies worst: taking over someone else's allocation imports their horizon, their income stability, their human capital and their tax position, four parameters with no reason to coincide."
+              "body": "and far less from the choice of lines inside each class. Two portfolios invested 20 % and 80 % in equities will not converge, whatever the quality of the vehicles picked on either side. That split is also what copies worst: taking over someone else's allocation imports their horizon, their income stability, their human capital and their tax position, four parameters with no reason to coincide."
             },
             {
               "body": "Liquidity and volatility are independent axes. A money market fund is liquid and stable, a share liquid and volatile, a unit of an unlisted property vehicle illiquid and deceptively stable, a direct holding illiquid and volatile. An asset that can be sold is not thereby a reserve: the question is the price obtained on the day the sale becomes compulsory."
@@ -400,10 +400,10 @@
             },
             {
               "lead": "Risk reads in frequency and in amplitude,",
-              "body": "two dimensions that cannot be derived from each other. In frequency, a broad equity market ends the year down between one year in four and one year in three depending on the region and the window used, and sharp declines return on average once a decade. In amplitude, the worst years of large markets go beyond -40 %, and the maximum drawdown of a global equity index approaches -50 %. A plan is sized on amplitude."
+              "body": "two dimensions that cannot be derived from each other. In frequency, a broad equity market ends the year down between one year in four and one year in three depending on the region and the window used, and sharp declines return on average once a decade. In amplitude, the worst years of large markets go beyond -40 %, and the maximum drawdown of a global equity index approaches -50 %. A plan is sized on amplitude."
             },
             {
-              "body": "Recovery is asymmetric: after a 50 % fall it takes a 100 % rise to get back to the starting point, and after -80 %, a fivefold move. Digital asset cycles have produced declines of 70 to 80 % on several occasions. That arithmetic means a sleeve is sized on the plausible maximum drawdown rather than on the average expected return."
+              "body": "Recovery is asymmetric: after a 50 % fall it takes a 100 % rise to get back to the starting point, and after -80 %, a fivefold move. Digital asset cycles have produced declines of 70 to 80 % on several occasions. That arithmetic means a sleeve is sized on the plausible maximum drawdown rather than on the average expected return."
             }
           ],
           "quiz": [
@@ -418,7 +418,7 @@
               "why": "The bond cushion works when rates fall in response to a growth crisis. When inflation is what triggers the crisis the expected correlation stops holding."
             },
             {
-              "question": "What follows from the fact that a 50 % fall needs a 100 % rise to break even?",
+              "question": "What follows from the fact that a 50 % fall needs a 100 % rise to break even?",
               "options": [
                 "A fall is recovered by a rise of the same size",
                 "The average expected return is enough to size a sleeve",
@@ -481,11 +481,11 @@
             },
             {
               "lead": "A cap per sleeve is written as a percentage of wealth before the first purchase,",
-              "body": "with usual orders of magnitude of 1 to 10 % for digital assets, 5 to 20 % for all alternative sleeves together and 20 % at most for a selection of individual stocks. A cap is not a target to reach. It is checked at the moment of commitment rather than at today's valuation, and a breach produced by the sleeve's own rise calls for a correction rather than for revising the cap after the fact. Some classes also impose an entry ticket so large that the cap becomes unreachable below a certain level of wealth: exposure there is either out of reach or too concentrated, hence carrying unrewarded risk."
+              "body": "with usual orders of magnitude of 1 to 10 % for digital assets, 5 to 20 % for all alternative sleeves together and 20 % at most for a selection of individual stocks. A cap is not a target to reach. It is checked at the moment of commitment rather than at today's valuation, and a breach produced by the sleeve's own rise calls for a correction rather than for revising the cap after the fact. Some classes also impose an entry ticket so large that the cap becomes unreachable below a certain level of wealth: exposure there is either out of reach or too concentrated, hence carrying unrewarded risk."
             },
             {
               "lead": "Without rebalancing, the target allocation turns into an inherited one,",
-              "body": "and the drift always runs in the direction that increases risk. A 5 % satellite sleeve that triples while the rest stays flat ends up close to 14 % of the portfolio, a level nobody chose. The volatility gap between sleeves speeds the process up, since the most volatile sleeve is the one that rose most."
+              "body": "and the drift always runs in the direction that increases risk. A 5 % satellite sleeve that triples while the rest stays flat ends up close to 14 % of the portfolio, a level nobody chose. The volatility gap between sleeves speeds the process up, since the most volatile sleeve is the one that rose most."
             },
             {
               "body": "Two rebalancing rules coexist: calendar based, once a year on a fixed date, and threshold based, triggered when a sleeve moves 5 points away from its target. The second reacts better to violent moves, the first survives without monitoring. In both cases the mechanism sells what has risen and buys what has fallen. That feels wrong at the moment of execution and it is where the effect comes from."
@@ -525,7 +525,7 @@
           "items": [
             {
               "lead": "The target capital is annual spending divided by the withdrawal rate retained,",
-              "body": "so 25 times spending at 4 % and about 33 times at 3 %. The starting point is the real budget, not the current salary, and the target is reindexed on inflation each year. The denominator only counts capital that can be mobilised: a main residence, locked-up savings or an illiquid sleeve fund no monthly withdrawal."
+              "body": "so 25 times spending at 4 % and about 33 times at 3 %. The starting point is the real budget, not the current salary, and the target is reindexed on inflation each year. The denominator only counts capital that can be mobilised: a main residence, locked-up savings or an illiquid sleeve fund no monthly withdrawal."
             },
             {
               "body": "A withdrawal rate is not a property of the capital, it is a statistical result. It comes from simulations of equity and bond portfolios replayed over long market series, net of inflation, from which one reads the share of scenarios where the capital survives the horizon tested. Three parameters are tied together: allocation, horizon and rate. A longer horizon forces a lower rate, and a very cautious allocation also fails, for lack of return. The series used are mostly American and gross of fees, which French fees and taxes degrade."
@@ -621,7 +621,7 @@
               "body": "A share carries three rights and one rank. Voting at general meetings, receiving a pro rata share of whatever profit the company decides to distribute, claiming the residual assets once creditors have been paid. That last item defines equity risk: the shareholder comes after the creditors, and when liabilities exceed assets nothing is left."
             },
             {
-              "body": "Shares are held in bearer form, in administered registered form (recorded in the issuer's register while custody stays with the broker) or in pure registered form (account kept by the issuer itself). A company may pay registered holders a higher dividend, an uplift French law caps at 10 % and conditions on two years of continuous registration. Pure registered form imposes one account per issuer in return, hence the loss of a consolidated view of the portfolio."
+              "body": "Shares are held in bearer form, in administered registered form (recorded in the issuer's register while custody stays with the broker) or in pure registered form (account kept by the issuer itself). A company may pay registered holders a higher dividend, an uplift French law caps at 10 % and conditions on two years of continuous registration. Pure registered form imposes one account per issuer in return, hence the loss of a consolidated view of the portfolio."
             },
             {
               "lead": "Market capitalisation is the price multiplied by the number of shares outstanding",
@@ -632,7 +632,7 @@
             },
             {
               "lead": "A distributed profit is no longer invested in the company",
-              "body": "and a generous payout policy usually signals growth that has slowed. A dividend also triggers taxation on a date and for an amount the holder did not choose: outside a privileged wrapper the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, stands at 31.4 % since 2026. An unrealised gain, by contrast, leaves the timing of taxation under control. Payouts are mostly annual in France and quarterly in American practice. Comparing a total return figure with an index computed excluding dividends finally manufactures an annual gap equal to the dividend yield, on the order of 1.5 to 2 % on a global index and more on European ones."
+              "body": "and a generous payout policy usually signals growth that has slowed. A dividend also triggers taxation on a date and for an amount the holder did not choose: outside a privileged wrapper the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, stands at 31.4 % since 2026. An unrealised gain, by contrast, leaves the timing of taxation under control. Payouts are mostly annual in France and quarterly in American practice. Comparing a total return figure with an index computed excluding dividends finally manufactures an annual gap equal to the dividend yield, on the order of 1.5 to 2 % on a global index and more on European ones."
             }
           ],
           "quiz": [
@@ -755,7 +755,7 @@
             },
             {
               "lead": "A central bank sets the price of money in the service of an inflation target",
-              "body": "set at 2 % over the medium term in the euro area, an objective to which the American mandate adds employment. Raising policy rates makes credit dearer, slows demand and pays guaranteed savings better. The possible amplitude shows in the recent cycle: the euro area deposit facility rate went below zero in 2014, reached -0.50 % in 2019, climbed to 4 % in September 2023, then came back down to 2 % by mid-2025 before a rise to 2.25 % in June 2026. A full cycle fits into about a decade."
+              "body": "set at 2 % over the medium term in the euro area, an objective to which the American mandate adds employment. Raising policy rates makes credit dearer, slows demand and pays guaranteed savings better. The possible amplitude shows in the recent cycle: the euro area deposit facility rate went below zero in 2014, reached -0.50 % in 2019, climbed to 4 % in September 2023, then came back down to 2 % by mid-2025 before a rise to 2.25 % in June 2026. A full cycle fits into about a decade."
             },
             {
               "body": "The rate regime is context to observe, and none of its turns can be forecast reliably. It drives at once the return on guaranteed products, bond yields and the cost of a mortgage; for one household the last two move in opposite directions. When the risk free reference falls to zero, the extra yield offered by high quality corporate debt compresses with it: it no longer pays for the credit risk taken, and the class loses its place in a portfolio."
@@ -796,7 +796,7 @@
               "body": "namely guaranteed capital, immediate availability, an administered rate and exemption from both income tax and social levies. Deposit ceilings stand at 22,950 euros for the livret A (regulated tax-free savings account) and 12,000 euros for the livret de développement durable et solidaire, its sustainable development twin, excluding capitalised interest which can push the balance higher. One account of each type per person, but individual ceilings: a couple has them twice over."
             },
             {
-              "body": "Comparing a taxable gross rate with the net rate of an exempt passbook puts side by side two figures that are not measured the same way. Interest subject to the prélèvement forfaitaire unique, raised to 31.4 % in 2026, must be multiplied by 0.686 to become comparable. That one calculation disposes of most promotional bank passbooks, whose headline rate runs for a few months on a capped amount before reverting to a low base rate."
+              "body": "Comparing a taxable gross rate with the net rate of an exempt passbook puts side by side two figures that are not measured the same way. Interest subject to the prélèvement forfaitaire unique, raised to 31.4 % in 2026, must be multiplied by 0.686 to become comparable. That one calculation disposes of most promotional bank passbooks, whose headline rate runs for a few months on a capped amount before reverting to a low base rate."
             },
             {
               "lead": "The rate on a regulated passbook is a political rate",
@@ -807,7 +807,7 @@
             },
             {
               "lead": "A fonds en euros (capital-guaranteed insurance account) protects the principal and makes credited interest final",
-              "body": "though it rests on a slowly renewing bond portfolio: its return therefore follows market rates with several years of lag, upwards and downwards alike. The insurer smooths results through a reserve fed in good years and redistributable over eight years; regulation requires at least 85 % of financial profits to go to policyholders or to that reserve. The rate announced at the start of each year is net of the support's management fees but gross of social levies, withheld annually on the interest at 17.2 %, the rate life insurance keeps in 2026 while taxable interest and dividends move to 18.6 %. Two clauses still need reading: the guarantee stops covering the whole of the capital as soon as the support includes equities or property, and a withdrawal made before the announced top-up is paid forfeits the portion not yet credited."
+              "body": "though it rests on a slowly renewing bond portfolio: its return therefore follows market rates with several years of lag, upwards and downwards alike. The insurer smooths results through a reserve fed in good years and redistributable over eight years; regulation requires at least 85 % of financial profits to go to policyholders or to that reserve. The rate announced at the start of each year is net of the support's management fees but gross of social levies, withheld annually on the interest at 17.2 %, the rate life insurance keeps in 2026 while taxable interest and dividends move to 18.6 %. Two clauses still need reading: the guarantee stops covering the whole of the capital as soon as the support includes equities or property, and a withdrawal made before the announced top-up is paid forfeits the portion not yet credited."
             },
             {
               "body": "Bank deposits are covered up to 100,000 euros per client and per institution, a ceiling harmonised across the Union. Securities fall under a separate scheme of around 70,000 euros, which covers their restitution rather than their value. Life insurance has its own, capped at 70,000 euros per policyholder and per insurer. Cover follows the institution's licence rather than the commercial brand: an online subsidiary does not necessarily create a second ceiling. Regulated passbooks rely instead on a state guarantee, separate from the deposit guarantee fund."
@@ -895,7 +895,7 @@
           "items": [
             {
               "lead": "An index fund gives up selection,",
-              "body": "so its performance is the index minus its running costs alone. With no research and no discretionary trading to fund, annual charges drop by an order of magnitude: roughly 0.03 to 0.40 % for a broad equity index fund against 1.5 to 2.5 % for an actively managed fund sold to retail investors. That gap is banked before anyone knows which of the two will be right about markets."
+              "body": "so its performance is the index minus its running costs alone. With no research and no discretionary trading to fund, annual charges drop by an order of magnitude: roughly 0.03 to 0.40 % for a broad equity index fund against 1.5 to 2.5 % for an actively managed fund sold to retail investors. That gap is banked before anyone knows which of the two will be right about markets."
             },
             {
               "body": "Low cost does not mean low risk. An index fund takes the full drawdown of its market, with no defensive pocket and no manager to cut exposure. Such a fund is therefore judged on its cost and its tracking difference, never on its absolute return, which stays that of its market. The summary risk indicator printed in the documentation captures the vehicle's past volatility and says nothing about the permanent loss that remains possible."
@@ -908,7 +908,7 @@
               "body": "The regulatory information document handed over before subscription remains the only non-commercial source on a fund. It states the strategy, the replication method, the summary risk indicator, the full set of charges with their quantified impact under several exit scenarios and a recommended holding horizon. The commercial name says nothing about the contents; and the ongoing charges figure leaves out the fund's internal transaction costs as well as any performance fee."
             },
             {
-              "body": "Transaction costs are judged as a percentage of the amount invested, with a target well below 1 % per order. When the broker applies a minimum commission, splitting purchases into many small orders wrecks that ratio and spacing contributions out becomes preferable. The bid-ask spread widens at the open, at the close and whenever the underlying market is shut, which is reason enough to keep a scheduled contribution away from those three moments."
+              "body": "Transaction costs are judged as a percentage of the amount invested, with a target well below 1 % per order. When the broker applies a minimum commission, splitting purchases into many small orders wrecks that ratio and spacing contributions out becomes preferable. The bid-ask spread widens at the open, at the close and whenever the underlying market is shut, which is reason enough to keep a scheduled contribution away from those three moments."
             },
             {
               "lead": "An index fund is not diversified by nature,",
@@ -917,7 +917,7 @@
           ],
           "quiz": [
             {
-              "question": "A broad equity index fund charges 0.05 % a year. What does that say about its risk?",
+              "question": "A broad equity index fund charges 0.05 % a year. What does that say about its risk?",
               "options": [
                 "Nothing: it takes the full fall of its market.",
                 "Its risk is low, since its cost is low too.",
@@ -942,11 +942,11 @@
           "title": "Replication, tracking difference, income treatment",
           "items": [
             {
-              "body": "Three replication techniques coexist. Full replication holds every line at index weights; sampling omits the tiny or illiquid securities whose effect on performance is negligible; synthetic replication lets the fund hold an arbitrary basket and contractually swap its performance for the index return with a bank counterparty. That third route introduces a derivative and counterparty risk. European rules for retail funds cap that exposure at 10 % of net assets per counterparty, and issuers hold it near zero through resets and collateral adjusted daily. If the counterparty fails the fund does not vanish: it is left with its real basket and the collateral received, whose return is no longer that of the promised index."
+              "body": "Three replication techniques coexist. Full replication holds every line at index weights; sampling omits the tiny or illiquid securities whose effect on performance is negligible; synthetic replication lets the fund hold an arbitrary basket and contractually swap its performance for the index return with a bank counterparty. That third route introduces a derivative and counterparty risk. European rules for retail funds cap that exposure at 10 % of net assets per counterparty, and issuers hold it near zero through resets and collateral adjusted daily. If the counterparty fails the fund does not vanish: it is left with its real basket and the collateral received, whose return is no longer that of the promised index."
             },
             {
               "lead": "A wrapper's universe restriction applies to the securities held, not to the index tracked.",
-              "body": "A global or US index therefore becomes reachable inside a plan reserved for European equities, provided the fund holds at least 75 % EU shares, the statutory eligibility threshold, and obtains the other index's return through a swap. Rejecting the technique on principle means, in some cases, giving up the only route to an exposure inside a tax shelter."
+              "body": "A global or US index therefore becomes reachable inside a plan reserved for European equities, provided the fund holds at least 75 % EU shares, the statutory eligibility threshold, and obtains the other index's return through a swap. Rejecting the technique on principle means, in some cases, giving up the only route to an exposure inside a tax shelter."
             },
             {
               "body": "The level and the steadiness of tracking difference are two separate measures. The level, meaning cumulative return gap over the period, is structurally negative because it pays the charges, the transaction costs, the cost of the swap and the tax on income received by the fund: a few hundredths to a few tenths of a point per year for a well-run broad equity fund. Steadiness, in turn, shows in how much that gap varies from one period to the next and reports on the stability of the tracking. The gap can even turn positive when securities lending or withholding tax treatment offsets the charges, and the comparison only makes sense against the total return version of the index."
@@ -1027,24 +1027,24 @@
               "body": "and it is judged on five axes: permitted universe, taxation of internal transactions, taxation on exit, charges belonging to the container itself, inheritance treatment. Wrappers are not mutually exclusive, they stack and are filled in a sequence, which makes the choice between opening one or the other a badly framed question. Since the quality and cost of the contents weigh more on the final outcome than optimising the container, the decision order is funds and charges first, tax second: no tax advantage makes up for two points of annual charges."
             },
             {
-              "body": "The compte-titres ordinaire (plain taxable brokerage account) has no cap and no universe restriction, the only limit being the intermediary's catalogue, and no tax advantage of its own. Realised gains and income bear the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, raised to 31.4 % in 2026, with a global option for the progressive scale when the household's marginal rate is lower. Tax applies to the gain and never to the gross sale proceeds. A competitive broker charges no custody fee and no annual wrapper fee, only transactions; the holder reports disposals each year."
+              "body": "The compte-titres ordinaire (plain taxable brokerage account) has no cap and no universe restriction, the only limit being the intermediary's catalogue, and no tax advantage of its own. Realised gains and income bear the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, raised to 31.4 % in 2026, with a global option for the progressive scale when the household's marginal rate is lower. Tax applies to the gain and never to the gross sale proceeds. A competitive broker charges no custody fee and no annual wrapper fee, only transactions; the holder reports disposals each year."
             },
             {
               "lead": "The PEA (French equity savings plan) trades a restricted universe for exemption from income tax.",
-              "body": "Internal transactions are neither taxed nor reported, and after five years of seniority a withdrawal bears social levies alone on the gain portion, at 18.6 % since 2026, instead of 31.4 % before that threshold. The plan stays free of income tax, but it sits among the wrappers hit by the rise in CSG on capital income. The 150,000 EUR ceiling applies to contributions, not to valuation, which can exceed it by a wide margin with no consequence, and the plan has no maturity date. In exchange the universe is limited to European equities and to funds holding at least 75 % EU shares, and a withdrawal before five years closes the plan as a rule, outside the exit cases the law lists."
+              "body": "Internal transactions are neither taxed nor reported, and after five years of seniority a withdrawal bears social levies alone on the gain portion, at 18.6 % since 2026, instead of 31.4 % before that threshold. The plan stays free of income tax, but it sits among the wrappers hit by the rise in CSG on capital income. The 150,000 EUR ceiling applies to contributions, not to valuation, which can exceed it by a wide margin with no consequence, and the plan has no maturity date. In exchange the universe is limited to European equities and to funds holding at least 75 % EU shares, and a withdrawal before five years closes the plan as a rule, outside the exit cases the law lists."
             },
             {
               "body": "In an assurance vie (French life insurance savings wrapper) the saver holds no securities but a claim on the insurer coupled with a right of surrender. That structure explains both the flexibility (free internal switches with no tax, fractional access to varied funds, savings available at any time) and the locks (unavoidable wrapper charges, contracts not transferable from one insurer to another, dependence on the insurer's solvency, protected up to 70,000 EUR per insured person per insurer, a ceiling that applies insurer by insurer so that a split balance falls under several ceilings)."
             },
             {
-              "body": "Nothing is taxed until something is withdrawn, and a partial surrender is deemed to contain principal and gain in proportion to the contract's composition, so only the gain portion is taxable. After eight years of seniority an annual allowance of 4,600 EUR applies to surrendered gains, doubled for a married or civil-partnered couple, across all household contracts; above it the income tax rate falls to 7.5 % on the portion matching premiums below 150,000 EUR. Social levies remain due with no allowance, at the 17.2 % rate life insurance keeps in 2026 while the brokerage account and the PEA move to 18.6 %. Splitting surrenders across several years therefore makes a gradual and barely taxed exit possible, but the taxable base is computed at contract level rather than line by line, so the saver does not get to choose which positions to sell."
+              "body": "Nothing is taxed until something is withdrawn, and a partial surrender is deemed to contain principal and gain in proportion to the contract's composition, so only the gain portion is taxable. After eight years of seniority an annual allowance of 4,600 EUR applies to surrendered gains, doubled for a married or civil-partnered couple, across all household contracts; above it the income tax rate falls to 7.5 % on the portion matching premiums below 150,000 EUR. Social levies remain due with no allowance, at the 17.2 % rate life insurance keeps in 2026 while the brokerage account and the PEA move to 18.6 %. Splitting surrenders across several years therefore makes a gradual and barely taxed exit possible, but the taxable base is computed at contract level rather than line by line, so the saver does not get to choose which positions to sell."
             },
             {
               "lead": "The PER (French retirement savings plan) does not exempt, it defers.",
-              "body": "A contribution is deductible from taxable income up to 10 % of the previous year's earned income, between a floor and a ceiling both indexed on the social security ceiling; unused allowances from the three preceding years stay available. The immediate saving equals the amount paid in multiplied by the marginal rate. On exit in capital, the portion matching deducted contributions is taxed again at the progressive scale and the gains at the prélèvement forfaitaire unique, now 31.4 %. The case therefore rests on two effects: the tax not paid stays invested and earns a return throughout the saving phase, and the marginal rate in retirement is often lower than the one earned income bears. It is a bet on a rate gap, paid for with funds locked until retirement outside an exhaustive list of cases."
+              "body": "A contribution is deductible from taxable income up to 10 % of the previous year's earned income, between a floor and a ceiling both indexed on the social security ceiling; unused allowances from the three preceding years stay available. The immediate saving equals the amount paid in multiplied by the marginal rate. On exit in capital, the portion matching deducted contributions is taxed again at the progressive scale and the gains at the prélèvement forfaitaire unique, now 31.4 %. The case therefore rests on two effects: the tax not paid stays invested and earns a return throughout the saving phase, and the marginal rate in retirement is often lower than the one earned income bears. It is a bet on a rate gap, paid for with funds locked until retirement outside an exhaustive list of cases."
             },
             {
-              "body": "The employer abondement (matching contribution) is one of the few immediate returns available to a private individual that owe nothing to markets. A bonus directed into the épargne salariale (French employee savings scheme) escapes income tax and bears only the CSG-CRDS social contributions. It can trigger an employer top-up of up to 300 % of the amount paid in, capped at 8 % of the annual social security ceiling, about 3,800 EUR in 2026. The counterpart is a five-year lock computed bonus by bonus, hence rolling, together with a long list of early release cases. Paying in beyond the amount that triggers the maximum match ties up capital for nothing. Putting those sums into the fund invested in one's own employer's shares stacks two already linked risks, earned income and capital depending on the same company, whereas internal switching stays free at any time, even though listed index funds are absent from the statutory list of eligible holdings."
+              "body": "The employer abondement (matching contribution) is one of the few immediate returns available to a private individual that owe nothing to markets. A bonus directed into the épargne salariale (French employee savings scheme) escapes income tax and bears only the CSG-CRDS social contributions. It can trigger an employer top-up of up to 300 % of the amount paid in, capped at 8 % of the annual social security ceiling, about 3,800 EUR in 2026. The counterpart is a five-year lock computed bonus by bonus, hence rolling, together with a long list of early release cases. Paying in beyond the amount that triggers the maximum match ties up capital for nothing. Putting those sums into the fund invested in one's own employer's shares stacks two already linked risks, earned income and capital depending on the same company, whereas internal switching stays free at any time, even though listed index funds are absent from the statutory list of eligible holdings."
             }
           ],
           "quiz": [
@@ -1128,14 +1128,14 @@
               "body": "delivers a service, shelter, not a stream of income. Any gain only materialises on resale, as an uncertain capital gain, while property tax, service charges, maintenance and interest are certain outflows. None of those outflows depends on the resale price. Treating the main residence as a yielding asset therefore distorts the reading of an allocation, all the more so since it makes up most of the gross wealth of a median owner household."
             },
             {
-              "body": "A purchase carries entry costs that nothing gives back. On existing property, deed costs run to roughly 7 to 8.5 % of the price, since most départements raised the departmental share of transfer duty in April 2025, first-time buyers of a main residence excepted. On new build they fall to 2 or 3 %. Agency fees add 3 to 6 %, which often brings the total to 10 or 12 %. Amortised capital and any appreciation take about 3 to 5 years to absorb that when rates are low, closer to 8 to 10 years when rates are high, exit costs and selling time included. Transfer duty applies to the building alone: allocating part of the price to furniture sold with it therefore reduces the taxable base legally, provided the split rests on a costed inventory and stays a modest share of the price, on the order of 5 %."
+              "body": "A purchase carries entry costs that nothing gives back. On existing property, deed costs run to roughly 7 to 8.5 % of the price, since most départements raised the departmental share of transfer duty in April 2025, first-time buyers of a main residence excepted. On new build they fall to 2 or 3 %. Agency fees add 3 to 6 %, which often brings the total to 10 or 12 %. Amortised capital and any appreciation take about 3 to 5 years to absorb that when rates are low, closer to 8 to 10 years when rates are high, exit costs and selling time included. Transfer duty applies to the building alone: allocating part of the price to furniture sold with it therefore reduces the taxable base legally, provided the split rests on a costed inventory and stays a modest share of the price, on the order of 5 %."
             },
             {
               "lead": "The buy or rent decision",
               "body": "comes down to two variables. The first is the ratio between the fully loaded monthly instalment (property tax, non-recoverable charges and a maintenance provision included) and the equivalent market rent; the second is the horizon of geographic stability. Comparing a rent with a bare instalment systematically flatters buying. The emotional share of the decision is not illegitimate. It belongs in the budget as a comfort expense rather than as a return."
             },
             {
-              "body": "Annual rent divided by price measures locally what use costs relative to capital: 2 to 4 % in the most expensive metropolitan areas, 6 to 10 % in low-price towns. A low ratio favours renting, a high ratio makes ownership rational, bearing in mind that low-yield markets more often carry the appreciation potential. An indexation asymmetry follows. A rent is revised once a year against an index; a fixed-rate instalment stays frozen in nominal euros and can be renegotiated or refinanced."
+              "body": "Annual rent divided by price measures locally what use costs relative to capital: 2 to 4 % in the most expensive metropolitan areas, 6 to 10 % in low-price towns. A low ratio favours renting, a high ratio makes ownership rational, bearing in mind that low-yield markets more often carry the appreciation potential. An indexation asymmetry follows. A rent is revised once a year against an index; a fixed-rate instalment stays frozen in nominal euros and can be renegotiated or refinanced."
             }
           ],
           "quiz": [
@@ -1165,10 +1165,10 @@
           "title": "Leverage and the full cost of debt",
           "items": [
             {
-              "body": "Leverage is the ratio between the total cost of the operation, fees included, and the equity committed. A 20 % down payment therefore corresponds to leverage of 5, and a 10 % move in the property's value shifts around half of the equity, in either direction. It creates value as long as the asset's net yield exceeds the full cost of the debt, and destroys capital in the opposite case. Every euro of down payment also leaves the other asset classes for the whole life of the loan: paying cash removes the leverage and locks up capital that could have funded several operations."
+              "body": "Leverage is the ratio between the total cost of the operation, fees included, and the equity committed. A 20 % down payment therefore corresponds to leverage of 5, and a 10 % move in the property's value shifts around half of the equity, in either direction. It creates value as long as the asset's net yield exceeds the full cost of the debt, and destroys capital in the opposite case. Every euro of down payment also leaves the other asset classes for the whole life of the loan: paying cash removes the leverage and locks up capital that could have funded several operations."
             },
             {
-              "body": "Borrowing capacity comes from a maximum effort ratio applied to income, converted into a principal by the rate and the term. The reference rule caps that effort at 35 % of income including the borrower's insurance, over 25 years at most, 27 where a deferral applies. Lenders hold only a discretionary margin of about 20 % of their quarterly production, mostly directed at main residences. Expected rents count for 70 or 80 % at best and existing loans are deducted. Capacity is therefore a finite resource shared between all projects, one that a main residence often consumes entirely."
+              "body": "Borrowing capacity comes from a maximum effort ratio applied to income, converted into a principal by the rate and the term. The reference rule caps that effort at 35 % of income including the borrower's insurance, over 25 years at most, 27 where a deferral applies. Lenders hold only a discretionary margin of about 20 % of their quarterly production, mostly directed at main residences. Expected rents count for 70 or 80 % at best and existing loans are deducted. Capacity is therefore a finite resource shared between all projects, one that a main residence often consumes entirely."
             },
             {
               "lead": "A mortgage is a customer acquisition product",
@@ -1179,26 +1179,26 @@
               "body": "since it sets the timing of the flows. An amortising loan minimises total cost. A partial or full deferral, often six months and up to about twenty-four for heavy works, preserves cash against extra interest. An interest-only loan repays interest computed on a constant principal: it costs the most while freeing cash that can be invested. Extending the term raises total interest and lowers the instalment, and for a rental investment the cash released funds the next operation, which the interest saving does not."
             },
             {
-              "body": "The real cost of a loan adds the rate, the borrower's insurance, the guarantee and the arrangement fee, and those last three lines are usually more negotiable than the headline rate. Insurance can be switched at any time to an equivalent cover since 2022 and the bank cannot refuse; a mortgage lien costs around 1.5 % of the borrowed principal, whereas a mutual guarantee scheme is cheaper but depends on a third party's approval; the arrangement fee is either a flat few hundred euros or a share of the principal rarely above 1 %. The early repayment indemnity is capped at the lower of two amounts, 3 % of the outstanding principal or six months of interest, and can only be waived at signature."
+              "body": "The real cost of a loan adds the rate, the borrower's insurance, the guarantee and the arrangement fee, and those last three lines are usually more negotiable than the headline rate. Insurance can be switched at any time to an equivalent cover since 2022 and the bank cannot refuse; a mortgage lien costs around 1.5 % of the borrowed principal, whereas a mutual guarantee scheme is cheaper but depends on a third party's approval; the arrangement fee is either a flat few hundred euros or a share of the principal rarely above 1 %. The early repayment indemnity is capped at the lower of two amounts, 3 % of the outstanding principal or six months of interest, and can only be waived at signature."
             },
             {
               "body": "Debt is judged on the use of the borrowed capital, not on its size. Funding an asset that yields or appreciates, at a moderate rate, over a long term and against collateral, does not have the same status as funding consumption that depreciates. Clear first any debt whose annual percentage rate exceeds the expected net return of a risk-free investment, since that rate is a certain loss set against an uncertain gain. Authorised overdrafts and revolving credit are the extreme cases, commonly at double-digit rates close to the usury ceiling, with flat incident fees once the limit is passed."
             },
             {
               "lead": "A loan secured on a pledged securities portfolio",
-              "body": "raises liquidity without selling, so without triggering capital gains tax or leaving the market, for a loan-to-value of roughly 50 to 70 % depending on the volatility of the pledged assets. The price of that flexibility is a usually floating rate, the immobilisation of the pledged securities and the margin call: a market fall then forces a cash top-up or a forced sale at the worst moment. That is the structural difference with an amortising loan secured on a property, where a fall in the property's value compels nothing as long as the instalments are paid."
+              "body": "raises liquidity without selling, so without triggering capital gains tax or leaving the market, for a loan-to-value of roughly 50 to 70 % depending on the volatility of the pledged assets. The price of that flexibility is a usually floating rate, the immobilisation of the pledged securities and the margin call: a market fall then forces a cash top-up or a forced sale at the worst moment. That is the structural difference with an amortising loan secured on a property, where a fall in the property's value compels nothing as long as the instalments are paid."
             }
           ],
           "quiz": [
             {
-              "question": "With a 20 % down payment, what does a 10 % fall in the property's value do?",
+              "question": "With a 20 % down payment, what does a 10 % fall in the property's value do?",
               "options": [
                 "It wipes out around half of the equity committed.",
-                "It cuts the equity by 10 %, in line with the value.",
+                "It cuts the equity by 10 %, in line with the value.",
                 "It stays with the bank as long as the instalments are paid."
               ],
               "answer": 0,
-              "why": "A 20 % down payment means leverage of 5. The move applies to the whole capital, so it hits the equity five times harder, upwards as well as downwards."
+              "why": "A 20 % down payment means leverage of 5. The move applies to the whole capital, so it hits the equity five times harder, upwards as well as downwards."
             },
             {
               "question": "What risk does a loan secured on pledged securities carry that a property-backed loan does not?",
@@ -1216,7 +1216,7 @@
           "title": "Yield, cash flow and comparability",
           "items": [
             {
-              "body": "Gross yield divides the annual rent by the full cost of the operation, meaning price plus agency fees plus deed costs plus works plus furniture. Using the headline price alone inflates the figure by about ten percent in relative terms. Net yield removes recurring charges, and after-tax yield removes tax. Common markers on the net-of-charges figure: 5 % acceptable, above 7 % good, 10 % and beyond rare, while a net yield at or below the borrowing rate signals an operation that only holds together through hoped-for appreciation."
+              "body": "Gross yield divides the annual rent by the full cost of the operation, meaning price plus agency fees plus deed costs plus works plus furniture. Using the headline price alone inflates the figure by about ten percent in relative terms. Net yield removes recurring charges, and after-tax yield removes tax. Common markers on the net-of-charges figure: 5 % acceptable, above 7 % good, 10 % and beyond rare, while a net yield at or below the borrowing rate signals an operation that only holds together through hoped-for appreciation."
             },
             {
               "lead": "These ratios are static",
@@ -1224,10 +1224,10 @@
             },
             {
               "lead": "Cash flow reads in successive layers",
-              "body": "starting from rents, minus instalments, then actual charges, then tax, and only the last level says whether the property funds itself. A credible projection provisions vacancy, arrears and maintenance instead of counting twelve full months of rent, and allows 1,000 to 2,000 € of recurring annual charges for a small flat (property tax, non-occupying owner insurance, service charges, minor works). Delegation comes out of the same flow: about 5 to 9 % of rents for long-term management, 15 to 25 % for short-stay operation, 2 to 4 % for rent arrears cover."
+              "body": "starting from rents, minus instalments, then actual charges, then tax, and only the last level says whether the property funds itself. A credible projection provisions vacancy, arrears and maintenance instead of counting twelve full months of rent, and allows 1,000 to 2,000 € of recurring annual charges for a small flat (property tax, non-occupying owner insurance, service charges, minor works). Delegation comes out of the same flow: about 5 to 9 % of rents for long-term management, 15 to 25 % for short-stay operation, 2 to 4 % for rent arrears cover."
             },
             {
-              "body": "The rental tension of an area determines how easily a property lets, how much pricing power the landlord has and how it resells. One month of vacancy costs about 8 % of the annual rent, more than most charge lines, and it is the first filter to apply, before any analysis of the property itself. The risk and return pairing reappears geographically: high-yield areas carry greater letting risk, while so-called heritage areas combine low yield with appreciation potential."
+              "body": "The rental tension of an area determines how easily a property lets, how much pricing power the landlord has and how it resells. One month of vacancy costs about 8 % of the annual rent, more than most charge lines, and it is the first filter to apply, before any analysis of the property itself. The risk and return pairing reappears geographically: high-yield areas carry greater letting risk, while so-called heritage areas combine low yield with appreciation potential."
             },
             {
               "body": "Rent per square metre rises as floor area falls, which makes small units more profitable at the price of faster turnover. Value is then manufactured by work on the property: refurbishment, redistribution of space, furnishing, with fit-out costs that can be quoted where structural work stays unpredictable. Each format trades liquidity, entry ticket and management load differently. A single flat is liquid but depends on one tenant; a whole building pools that risk against a high ticket and a slow resale, albeit one that can be split unit by unit. A parking space escapes the protective regime of residential leases, with free term and notice and no winter eviction moratorium, but it carries proportionally heavy deed costs for a ticket that sometimes stays under 10,000 €. A commercial unit comes with a nine-year lease that is largely negotiable, against direct exposure to the local economy."
@@ -1260,7 +1260,7 @@
           "title": "Buying then letting",
           "items": [
             {
-              "body": "Pre-offer analysis covers the building (structure, damp, common areas), the unit (alterable layout, insulation, meters, energy rating) and collective life (minutes of general meetings, works already voted, unpaid charges, any lease in place). Works voted but not yet called for pass to the buyer. The legal chain runs from the written offer to the notarised deed through the preliminary contract, which sets a deposit of roughly 5 to 10 % of the price and the conditions precedent. The point of no return is the end of the 10-day withdrawal period following notification of the preliminary contract. After that, only the proven failure of a condition precedent, financing first among them with its amount, rate and maximum term, allows an exit without losing the deposit."
+              "body": "Pre-offer analysis covers the building (structure, damp, common areas), the unit (alterable layout, insulation, meters, energy rating) and collective life (minutes of general meetings, works already voted, unpaid charges, any lease in place). Works voted but not yet called for pass to the buyer. The legal chain runs from the written offer to the notarised deed through the preliminary contract, which sets a deposit of roughly 5 to 10 % of the price and the conditions precedent. The point of no return is the end of the 10-day withdrawal period following notification of the preliminary contract. After that, only the proven failure of a condition precedent, financing first among them with its amount, rate and maximum term, allows an exit without losing the deposit."
             },
             {
               "lead": "The choice of lease fixes both the occupancy term and the tax regime,",
@@ -1271,7 +1271,7 @@
             },
             {
               "lead": "Two families of rules cap rental income and force spending,",
-              "body": "namely rent control and energy performance. Where rent control applies, the initial rent must stay within a band around a reference rent, roughly minus 30 % and plus 20 %, then rises only once a year against an index; the supplement charged for exceptional features remains contestable by the tenant. The energy performance certificate governs both the right to let and the resale. Rents on classes F and G are frozen. Dwellings rated G can no longer be let under a new lease since January 2025; the ban reaches F in 2028 and E in 2034. That timetable has already been amended and the calculation method of the certificate was revised on 1 January 2026. Climbing several classes usually means touching the building envelope, hence obtaining a vote of the co-ownership."
+              "body": "namely rent control and energy performance. Where rent control applies, the initial rent must stay within a band around a reference rent, roughly minus 30 % and plus 20 %, then rises only once a year against an index; the supplement charged for exceptional features remains contestable by the tenant. The energy performance certificate governs both the right to let and the resale. Rents on classes F and G are frozen. Dwellings rated G can no longer be let under a new lease since January 2025; the ban reaches F in 2028 and E in 2034. That timetable has already been amended and the calculation method of the certificate was revised on 1 January 2026. Climbing several classes usually means touching the building envelope, hence obtaining a vote of the co-ownership."
             }
           ],
           "quiz": [
@@ -1301,7 +1301,7 @@
           "title": "Taxation of rental income",
           "items": [
             {
-              "body": "In an unfurnished letting, rents are revenus fonciers (property income) taxed at the income tax schedule plus social levies held at 17.2 % in 2026, with a micro-foncier regime granting a 30 % allowance under 15,000 € of receipts, or an actual-expenses regime deducting charges, interest and loan insurance. Furnished lettings fall under industrial and commercial profits, where social levies rise to 18.6 %: a micro-BIC regime with a 50 % allowance under a receipts ceiling revised every three years, around 84,000 € for 2026, or an actual-expenses regime that opens up depreciation. Tourist letting regimes have been cut back by successive reforms, the unclassified category being brought down to a 30 % allowance under 15,000 € of receipts, and large cities add registration, an annual night cap for a main residence and sometimes a compensation requirement."
+              "body": "In an unfurnished letting, rents are revenus fonciers (property income) taxed at the income tax schedule plus social levies held at 17.2 % in 2026, with a micro-foncier regime granting a 30 % allowance under 15,000 € of receipts, or an actual-expenses regime deducting charges, interest and loan insurance. Furnished lettings fall under industrial and commercial profits, where social levies rise to 18.6 %: a micro-BIC regime with a 50 % allowance under a receipts ceiling revised every three years, around 84,000 € for 2026, or an actual-expenses regime that opens up depreciation. Tourist letting regimes have been cut back by successive reforms, the unclassified category being brought down to a 30 % allowance under 15,000 € of receipts, and large cities add registration, an annual night cap for a main residence and sometimes a compensation requirement."
             },
             {
               "lead": "Depreciation is an accounting entry rather than a cash outflow, and",
@@ -1312,7 +1312,7 @@
             },
             {
               "lead": "A société civile (French civil property company) allows joint ownership and organises transmission through gifts of shares",
-              "body": "leaving a choice between tax transparency, each partner being taxed on their share, and corporation tax at 25 %, cut under conditions to 15 % on the first 42,500 € of profit; that second option permits depreciating the property. The corporation tax option is paid for on exit: the gain is computed on a net book value reduced by depreciation, then distributing the proceeds to an individual bears the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, 31.4 % since 2026. The structure requires at least two partners, annual accounts and meeting formalities. Carrying on a furnished letting business habitually through such a company also invites requalification as commercial."
+              "body": "leaving a choice between tax transparency, each partner being taxed on their share, and corporation tax at 25 %, cut under conditions to 15 % on the first 42,500 € of profit; that second option permits depreciating the property. The corporation tax option is paid for on exit: the gain is computed on a net book value reduced by depreciation, then distributing the proceeds to an individual bears the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, 31.4 % since 2026. The structure requires at least two partners, annual accounts and meeting formalities. Carrying on a furnished letting business habitually through such a company also invites requalification as commercial."
             }
           ],
           "quiz": [
@@ -1345,18 +1345,18 @@
               "body": "Three vehicles give property exposure without management: the société civile de placement immobilier or SCPI, an unlisted collective property fund holding mostly commercial real estate and distributing rents; a listed property company, which behaves like a share and carries stock market volatility in exchange for distribution obligations; a mixed collective vehicle, which blends buildings with financial securities and therefore dilutes the exposure sought. The underlying assets are close, the risks are opposite. The low volatility displayed by the SCPI is an artefact of appraisal-based valuation, not an absence of risk."
             },
             {
-              "lead": "The subscription price of an SCPI embeds an 8 to 12 % entry commission that is not recoverable,",
-              "body": "so the redemption value equals the price minus that commission and an unrealised loss exists from day one, which forces a long holding period. That price must stay within a band of roughly plus or minus 10 % around the appraised reconstitution value of the portfolio: buying above it means paying a premium that caps any future revaluation. Add a delay of 1 to 6 months before the first rent and management fees of 10 to 20 % of rents collected, already netted out of the advertised distribution rate, which itself remains gross of tax."
+              "lead": "The subscription price of an SCPI embeds an 8 to 12 % entry commission that is not recoverable,",
+              "body": "so the redemption value equals the price minus that commission and an unrealised loss exists from day one, which forces a long holding period. That price must stay within a band of roughly plus or minus 10 % around the appraised reconstitution value of the portfolio: buying above it means paying a premium that caps any future revaluation. Add a delay of 1 to 6 months before the first rent and management fees of 10 to 20 % of rents collected, already netted out of the advertised distribution rate, which itself remains gross of tax."
             },
             {
-              "body": "Selecting an SCPI rests on sector and geographic diversification, on the financial occupancy rate, where a level above 90 % is the comfort threshold, and on the real level of fees, the physical occupancy rate having no consistent definition across management companies. The dominant risk is liquidity: the manager is not obliged to buy shares back, it matches orders, and a queue forms as soon as redemptions exceed subscriptions. The volume of unmet redemption requests appears in the periodic reports. A rise in interest rates lifts required yields, pushes appraisal values down and forces the fund to sell buildings from a position of weakness, which further degrades value for those who stay."
+              "body": "Selecting an SCPI rests on sector and geographic diversification, on the financial occupancy rate, where a level above 90 % is the comfort threshold, and on the real level of fees, the physical occupancy rate having no consistent definition across management companies. The dominant risk is liquidity: the manager is not obliged to buy shares back, it matches orders, and a queue forms as soon as redemptions exceed subscriptions. The volume of unmet redemption requests appears in the periodic reports. A rise in interest rates lifts required yields, pushes appraisal values down and forces the fund to sell buildings from a position of weakness, which further degrades value for those who stay."
             },
             {
               "lead": "An SCPI unit can be split between title to the unit and the right to its income for a set period,",
-              "body": "and the bare owner buys at a discount matching the rents forgone, on the order of 12 % of value over three years and 30 to 35 % over ten, while the usufruct is often bought by a company placing its cash. At maturity full ownership rebuilds automatically and the discount is not taxed, only the gain above the initial full-ownership value being taxable. In return no income is received throughout the period and a fall in the share price is offset by no rent, which rules the arrangement out for anyone who needs cash flow."
+              "body": "and the bare owner buys at a discount matching the rents forgone, on the order of 12 % of value over three years and 30 to 35 % over ten, while the usufruct is often bought by a company placing its cash. At maturity full ownership rebuilds automatically and the discount is not taxed, only the gain above the initial full-ownership value being taxable. In return no income is received throughout the period and a fall in the share price is offset by no rent, which rules the arrangement out for anyone who needs cash flow."
             },
             {
-              "body": "Holding SCPI units inside a French life insurance contract changes six parameters at once: a universe restricted to the insurer's selection, an entry price cut by 2 to 3 %, a shorter delay before income starts, a fraction of the rents kept by the insurer with around 85 % passed on, the taxation of the wrapper instead of property income, and no possibility of borrowing. The trade-off runs between tax efficiency and freedom of selection; direct ownership remains the only route for a debt-funded project. The liquidity presented as an advantage depends on the insurer's willingness, which has already suspended redemptions on some units in stressed periods and can unilaterally change the list of available units."
+              "body": "Holding SCPI units inside a French life insurance contract changes six parameters at once: a universe restricted to the insurer's selection, an entry price cut by 2 to 3 %, a shorter delay before income starts, a fraction of the rents kept by the insurer with around 85 % passed on, the taxation of the wrapper instead of property income, and no possibility of borrowing. The trade-off runs between tax efficiency and freedom of selection; direct ownership remains the only route for a debt-funded project. The liquidity presented as an advantage depends on the insurer's willingness, which has already suspended redemptions on some units in stressed periods and can unilaterally change the list of available units."
             }
           ],
           "quiz": [
@@ -1396,7 +1396,7 @@
           "items": [
             {
               "lead": "A public distributed ledger holds four properties together",
-              "body": "whose combination defines what is being bought: validation open to anyone, cryptographic verification of every successive state, identification by address rather than by civil identity, an issuance policy written into the protocol. The third produces pseudonymity, not anonymity. Balances and histories are public, flow analysis links an address to a person as soon as a regulated contact point exists, and the firms specialised in that analysis put the share of volume tied to illicit activity well below 1 %. The other three imply the absence of any remedy, since no transaction can be reversed."
+              "body": "whose combination defines what is being bought: validation open to anyone, cryptographic verification of every successive state, identification by address rather than by civil identity, an issuance policy written into the protocol. The third produces pseudonymity, not anonymity. Balances and histories are public, flow analysis links an address to a person as soon as a regulated contact point exists, and the firms specialised in that analysis put the share of volume tied to illicit activity well below 1 %. The other three imply the absence of any remedy, since no transaction can be reversed."
             },
             {
               "body": "Proof of work buys security with energy: validators spend computation for the right to write a block, and the protocol adjusts difficulty to the total power committed so as to hold a target cadence of ten minutes. The cost of rewriting history stays proportional to the value protected. Decentralisation of the protocol does not prevent concentration of the layer that operates it. Economies of scale gather validation into a few coalitions located in few countries, exposed to local regulation and local electricity prices."
@@ -1453,7 +1453,7 @@
               "body": "Selecting an intermediary follows ranked criteria: a status verifiable in the regulator's public register, a working ability to withdraw assets to an external address, the level of order and withdrawal fees, an annual statement of disposals usable for tax filing. External withdrawal is a knockout criterion. Without it the holder owns an exposure for which the platform remains the debtor, not the asset itself."
             },
             {
-              "body": "Execution cost is mostly fixed in absolute terms, which governs the rhythm of movements more than their size. Order fees sit at most around 1 to 1.5 % with a decent venue, the gap between quoted buy and sell prices adds to that, and withdrawal to a personal wallet is usually a flat charge per operation: grouping several scheduled purchases into a single transfer divides that line. On a programmable chain the price of computation is set by auction. A small transfer sent during congestion can therefore cost several percent of the amount, and a flaw in an unaudited contract means a permanent loss."
+              "body": "Execution cost is mostly fixed in absolute terms, which governs the rhythm of movements more than their size. Order fees sit at most around 1 to 1.5 % with a decent venue, the gap between quoted buy and sell prices adds to that, and withdrawal to a personal wallet is usually a flat charge per operation: grouping several scheduled purchases into a single transfer divides that line. On a programmable chain the price of computation is set by auction. A small transfer sent during congestion can therefore cost several percent of the amount, and a flaw in an unaudited contract means a permanent loss."
             }
           ],
           "quiz": [
@@ -1490,10 +1490,10 @@
               "body": "because a capital call is settled within a customary notice of ten to fifteen days, and default exposes the holder to penalties up to forfeiture of the units. That reserve has to stay available and therefore poorly remunerated. The effective return is computed on the whole amount tied up and not on called capital alone."
             },
             {
-              "body": "The J-curve describes the normal shape of the early years: fees are taken from the start, capital is deployed at cost and nothing is distributed. Cumulative net flows reach their low point between the third and fifth year, at 50 to 80 % of the committed amount, and return to break even around the sixth or seventh. A paper loss at that stage does not separate a good manager from a bad one, and selling on the secondary market at the trough locks in the discount."
+              "body": "The J-curve describes the normal shape of the early years: fees are taken from the start, capital is deployed at cost and nothing is distributed. Cumulative net flows reach their low point between the third and fifth year, at 50 to 80 % of the committed amount, and return to break even around the sixth or seventh. A paper loss at that stage does not separate a good manager from a bad one, and selling on the secondary market at the trough locks in the discount."
             },
             {
-              "body": "Fees combine an annual charge of about 2 %, often based on committed rather than invested capital, with a share of about 20 % of the gain above a contractual hurdle of 7 to 8 % per year. The hurdle partly aligns interests, the annual charge is collected without performance. Stacking does the rest: an assurance vie (French life insurance wrapper) holding a fund of funds that itself subscribes to underlying funds can absorb four to five points of annual return."
+              "body": "Fees combine an annual charge of about 2 %, often based on committed rather than invested capital, with a share of about 20 % of the gain above a contractual hurdle of 7 to 8 % per year. The hurdle partly aligns interests, the annual charge is collected without performance. Stacking does the rest: an assurance vie (French life insurance wrapper) holding a fund of funds that itself subscribes to underlying funds can absorb four to five points of annual return."
             },
             {
               "lead": "Two opposite engines share the same label,",
@@ -1534,11 +1534,11 @@
               "body": "first by regulation, which reserves professional vehicles for subscribers classified as informed, with a financial wealth threshold often set at 500,000 € in France and a customary minimum ticket of 100,000 €; then by the managers, whose most sought after raises go to subscribers already present in the previous vintage. Clearing the regulatory threshold therefore opens access to what the busiest funds did not place."
             },
             {
-              "body": "Proper diversification is a calculation: unit ticket times number of funds, divided by the maximum acceptable share of wealth. Four lines of 100,000 € under a 20 % cap imply 2 million euros of financial wealth. The requirement runs along two independent axes, the manager and the deployment year: a vintage invested at a cycle peak pays valuations it later struggles to sell."
+              "body": "Proper diversification is a calculation: unit ticket times number of funds, divided by the maximum acceptable share of wealth. Four lines of 100,000 € under a 20 % cap imply 2 million euros of financial wealth. The requirement runs along two independent axes, the manager and the deployment year: a vintage invested at a cycle peak pays valuations it later struggles to sell."
             },
             {
               "lead": "Internal rate of return can be steered without creating value",
-              "body": "since delaying a call, funding acquisitions with a bridge facility or distributing early improves the reported rate without returning an extra euro to the subscriber. The multiple, capital returned over capital called, is therefore read alongside it: a multiple of 2 corresponds to about 19 % a year if reached in four years and about 9 % a year in eight. The rate of a young fund, dominated by fees, has no predictive value."
+              "body": "since delaying a call, funding acquisitions with a bridge facility or distributing early improves the reported rate without returning an extra euro to the subscriber. The multiple, capital returned over capital called, is therefore read alongside it: a multiple of 2 corresponds to about 19 % a year if reached in four years and about 9 % a year in eight. The rate of a young fund, dominated by fees, has no predictive value."
             },
             {
               "body": "Small ticket entry routes each carry a trade-off. Buying the listed shares of an asset management firm provides liquidity but exposes the buyer to its fee revenue and its own stock market valuation, not to the performance of its funds. A fund of funds provides diversification against an extra fee layer. A private equity unit inside an assurance vie brings the ticket down to about a thousand euros at the cost of a restricted universe and stacked wrapper fees, and a tax advantaged vehicle imposes an investment mandate that weighs on expected return."
@@ -1585,10 +1585,10 @@
               "body": "A tangible asset carries holding costs that no financial asset has: insurance, storage, maintenance, restoration. They are paid every year in euros regardless of price moves, they are deducted before any return comparison, and the entry ticket, meaning the purchase of unwanted items to earn later access to an allocated reference, belongs to the same calculation."
             },
             {
-              "body": "Four cumulative filters replace intuition. An established name with international demand conditions the resale. Scarcity has to be verifiable through discontinued or limited production rather than through a marketing claim. A complete set, with papers, accessories and original packaging, is worth 10 to 30 % of the price on collectible references. The transaction finally goes through an identifiable professional or an independent appraisal costing a few hundred euros, settled before payment."
+              "body": "Four cumulative filters replace intuition. An established name with international demand conditions the resale. Scarcity has to be verifiable through discontinued or limited production rather than through a marketing claim. A complete set, with papers, accessories and original packaging, is worth 10 to 30 % of the price on collectible references. The transaction finally goes through an identifiable professional or an independent appraisal costing a few hundred euros, settled before payment."
             },
             {
-              "body": "Art indices show gains above equity indices, but they are built after the fact on signatures that became expensive, ignore unsold works and exclude insurance, conservation and sale commissions, which commonly total 20 to 30 % of the price once the seller and buyer sides are added together at auction. Such a curve reads as a price index of winners. Fractional ownership lowers the ticket and adds divisibility without liquidity, and resale depends on the manager selling the whole work."
+              "body": "Art indices show gains above equity indices, but they are built after the fact on signatures that became expensive, ignore unsold works and exclude insurance, conservation and sale commissions, which commonly total 20 to 30 % of the price once the seller and buyer sides are added together at auction. Such a curve reads as a price index of winners. Fractional ownership lowers the ticket and adds divisibility without liquidity, and resale depends on the manager selling the whole work."
             }
           ],
           "quiz": [
@@ -1618,7 +1618,7 @@
           "title": "Sizing a pocket where total loss is plausible",
           "items": [
             {
-              "body": "Sizing starts from acceptable loss: what fraction of wealth can vanish without changing any plan. The orders of magnitude usually quoted run from about 1 % for low tolerance to 5 or 10 % for high tolerance, on a class that has seen falls of 70 to 80 % in past cycles. The precautionary reserve and borrowed money stay out of that calculation."
+              "body": "Sizing starts from acceptable loss: what fraction of wealth can vanish without changing any plan. The orders of magnitude usually quoted run from about 1 % for low tolerance to 5 or 10 % for high tolerance, on a class that has seen falls of 70 to 80 % in past cycles. The precautionary reserve and borrowed money stay out of that calculation."
             },
             {
               "lead": "Scheduled buying acts as a behavioural guardrail",
@@ -1628,7 +1628,7 @@
               "body": "Time to exit separates these three families more reliably than their volatility does. A digital asset sells within minutes, possibly at a collapsed price; a closed-end fund unit only goes to a negotiated buyer at a discount, or waits for the vehicle to be wound up ten years after subscription; a tangible good takes months to find a buyer and leaves a large share of the price in commissions. The cap retained is therefore measured on capital committed, future calls included, and not on the sums already paid in."
             },
             {
-              "body": "Wealth size governs access: below roughly 2 million euros of financial wealth, direct and properly diversified private market exposure is arithmetically out of reach and the alternative pocket caps out around 5 %; above it, the pocket can approach the customary prudence ceiling of 20 %. That pocket is locked up and is excluded from the calculation of capacity to absorb an unforeseen expense. As regulation, audit and listed vehicles reduce access risks, expected return contracts. None of these assets is necessary to a well performing allocation."
+              "body": "Wealth size governs access: below roughly 2 million euros of financial wealth, direct and properly diversified private market exposure is arithmetically out of reach and the alternative pocket caps out around 5 %; above it, the pocket can approach the customary prudence ceiling of 20 %. That pocket is locked up and is excluded from the calculation of capacity to absorb an unforeseen expense. As regulation, audit and listed vehicles reduce access risks, expected return contracts. None of these assets is necessary to a well performing allocation."
             }
           ],
           "quiz": [
@@ -1667,8 +1667,8 @@
           "title": "Bracket, marginal rate, average rate",
           "items": [
             {
-              "lead": "The French income tax scale has five brackets, at 0, 11, 30, 41 and 45 %",
-              "body": "and each one hits only the slice of income that passes through it. Salaries enter the calculation after a standard 10 % allowance. The marginal rate, the one of the highest bracket reached, is what prices any arbitrage. The average rate, tax divided by income, measures the actual burden and always sits far lower. Thresholds are reindexed every year, so a memorised scale goes stale."
+              "lead": "The French income tax scale has five brackets, at 0, 11, 30, 41 and 45 %",
+              "body": "and each one hits only the slice of income that passes through it. Salaries enter the calculation after a standard 10 % allowance. The marginal rate, the one of the highest bracket reached, is what prices any arbitrage. The average rate, tax divided by income, measures the actual burden and always sits far lower. Thresholds are reindexed every year, so a memorised scale goes stale."
             },
             {
               "body": "The quotient familial (family quotient) divides taxable income by a number of shares before the scale applies, then multiplies the resulting tax by that same number. A married or pacsed couple (a French civil partnership) counts two shares, each child adds half a share, the third adds a full one. The effect runs through a lower marginal rate, and the benefit drawn from children's half shares is itself capped in euros, with the cap revised annually. Two households with the same total income can therefore sit at different marginal rates, which changes the value of every deduction."
@@ -1681,7 +1681,7 @@
             },
             {
               "lead": "The income tax rate says nothing about what a euro of salary costs",
-              "body": "since between the employer's outlay and final consumption sit employer contributions, roughly 25 to 40 % of gross pay, employee contributions of around 20 % for a manager, income tax, then 20 % VAT on what gets spent. Those contributions buy pension, unemployment and health entitlements, they are not pure taxes. On the capital side there is a lesser known symmetry: a resident living off investment income with no earned income and no replacement income owes a 6.5 % health insurance contribution on that income above an allowance indexed to the social security ceiling, a contribution that decreases and then vanishes as soon as even modest earned income appears."
+              "body": "since between the employer's outlay and final consumption sit employer contributions, roughly 25 to 40 % of gross pay, employee contributions of around 20 % for a manager, income tax, then 20 % VAT on what gets spent. Those contributions buy pension, unemployment and health entitlements, they are not pure taxes. On the capital side there is a lesser known symmetry: a resident living off investment income with no earned income and no replacement income owes a 6.5 % health insurance contribution on that income above an allowance indexed to the social security ceiling, a contribution that decreases and then vanishes as soon as even modest earned income appears."
             }
           ],
           "quiz": [
@@ -1689,7 +1689,7 @@
               "question": "Why does a household average rate stay below its marginal rate?",
               "options": [
                 "The marginal rate hits only the last slice of income",
-                "The average rate is computed after the 10 % allowance",
+                "The average rate is computed after the 10 % allowance",
                 "The marginal rate also includes social levies"
               ],
               "answer": 0,
@@ -1719,14 +1719,14 @@
             },
             {
               "lead": "The most profitable deductions require no capital at all",
-              "body": "since an employee automatically gets the 10 % allowance and may waive it for actual expenses when the total exceeds it, the two being mutually exclusive. The official mileage scale caps most commuting costs, only tolls, parking and interest on the vehicle loan being added on top, and supporting documents must be kept for three years. Support paid to an adult child outside the tax household or to a parent in need is deductible up to flat caps of a few thousand euros, revalued each year. The amount becomes taxable for the recipient, and the deduction cannot be combined with keeping the child in the tax household."
+              "body": "since an employee automatically gets the 10 % allowance and may waive it for actual expenses when the total exceeds it, the two being mutually exclusive. The official mileage scale caps most commuting costs, only tolls, parking and interest on the vehicle loan being added on top, and supporting documents must be kept for three years. Support paid to an adult child outside the tax household or to a parent in need is deductible up to flat caps of a few thousand euros, revalued each year. The amount becomes taxable for the recipient, and the deduction cannot be combined with keeping the child in the tax household."
             },
             {
-              "body": "Services performed at home give a 50 % tax credit, on spending capped at around 12 000 € and up to roughly 15 000 € with dependants, with sub caps per activity for small repairs and gardening. Immediate advance payment means only the net share is paid to the provider, which removes the months of cash tied up. A gift to a public interest body gives the highest reduction rate in the system: 66 % as a rule, 75 % for bodies helping people in hardship but only on a first slice of contributions of about 1 000 €. All of it sits within 20 % of taxable income and outside the global cap. The two thirds refunded through tax still leave a third of the gift borne by the donor."
+              "body": "Services performed at home give a 50 % tax credit, on spending capped at around 12 000 € and up to roughly 15 000 € with dependants, with sub caps per activity for small repairs and gardening. Immediate advance payment means only the net share is paid to the provider, which removes the months of cash tied up. A gift to a public interest body gives the highest reduction rate in the system: 66 % as a rule, 75 % for bodies helping people in hardship but only on a first slice of contributions of about 1 000 €. All of it sits within 20 % of taxable income and outside the global cap. The two thirds refunded through tax still leave a third of the gift borne by the donor."
             },
             {
               "lead": "A tax advantage exists because the market return of the product is judged insufficient without it",
-              "body": "and capped new build rental schemes, which succeed one another and expire with each budget act, are the most visible version of it. They trade a spread out reduction for a new build premium often between 15 and 30 % over an equivalent existing property, controlled rents, a letting commitment of several years and a resale that coincides with every other unit in the programme. The intermediation commission, frequently close to 5 % of the price, is collected at signature. The order of decision holds for any product: validate the economics of the deal without tax, then pick the wrapper or the regime."
+              "body": "and capped new build rental schemes, which succeed one another and expire with each budget act, are the most visible version of it. They trade a spread out reduction for a new build premium often between 15 and 30 % over an equivalent existing property, controlled rents, a letting commitment of several years and a resale that coincides with every other unit in the programme. The intermediation commission, frequently close to 5 % of the price, is collected at signature. The order of decision holds for any product: validate the economics of the deal without tax, then pick the wrapper or the regime."
             }
           ],
           "quiz": [
@@ -1753,7 +1753,7 @@
           "items": [
             {
               "lead": "Tax hits the gain, never the gross proceeds of a sale",
-              "body": "so selling 50 000 € of securities bought for 45 000 € puts 5 000 € in the base. Outside a privileged wrapper, that gain and investment income bear the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, raised to 31.4 % by the 2026 social security financing act: 12.8 % income tax and 18.6 % prélèvements sociaux (social levies). Those 18.6 % add up the contribution sociale généralisée, up from 9.2 to 10.6 % on capital income, the CRDS at 0.5 and the solidarity levy at 7.5. The rise does not reach everything. At 18.6 %: dividends, interest, gains on disposals of securities, the PEA (French equity savings plan), a retirement plan drawn as capital, non-professional furnished letting, digital assets, income from taxable bank passbooks. Still at 17.2 %: assurance vie and capitalisation contracts, property income from unfurnished letting, real estate capital gains, the PEL and CEL (regulated home savings accounts), the PEP. Regulated passbooks remain exempt from both income tax and social levies. Opting for the progressive scale is a global choice covering all relevant income of the year: it only pays at a marginal rate of zero or 11 %, and it alone opens the 40 % allowance on dividends."
+              "body": "so selling 50 000 € of securities bought for 45 000 € puts 5 000 € in the base. Outside a privileged wrapper, that gain and investment income bear the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, raised to 31.4 % by the 2026 social security financing act: 12.8 % income tax and 18.6 % prélèvements sociaux (social levies). Those 18.6 % add up the contribution sociale généralisée, up from 9.2 to 10.6 % on capital income, the CRDS at 0.5 and the solidarity levy at 7.5. The rise does not reach everything. At 18.6 %: dividends, interest, gains on disposals of securities, the PEA (French equity savings plan), a retirement plan drawn as capital, non-professional furnished letting, digital assets, income from taxable bank passbooks. Still at 17.2 %: assurance vie and capitalisation contracts, property income from unfurnished letting, real estate capital gains, the PEL and CEL (regulated home savings accounts), the PEP. Regulated passbooks remain exempt from both income tax and social levies. Opting for the progressive scale is a global choice covering all relevant income of the year: it only pays at a marginal rate of zero or 11 %, and it alone opens the 40 % allowance on dividends."
             },
             {
               "body": "Capital losses on securities offset gains of the same nature realised in the same year, and the balance carries forward for ten years. Before year end, deliberately selling losing lines neutralises gains already booked, and the position can be rebuilt straight away to keep the target allocation. Two conditions make the move worthwhile: declaring the loss in the year it arises, without which no carry forward stock exists, and checking that fees and the spread between buy and sell prices do not eat the saving. The carry forward belongs to the taxable account, it does not travel between wrappers."
@@ -1763,13 +1763,13 @@
               "body": "because the withdrawal is deemed to contain capital and interest in the same proportion as the contract, which makes the charge very gradual over time. A young contract therefore releases little gain per euro withdrawn, an old contract sitting on a large gain releases much: the base depends on the history of the contract, not on the line sold, which the holder does not choose. On top comes a seniority clock that opens, past eight years, an annual allowance on the gains withdrawn, across all household contracts. Those two mechanisms make the calendar the only genuinely steerable variable: spreading an exit over several tax years uses the allowance each year, concentrating it in one wastes it."
             },
             {
-              "body": "A dividend paid by a non resident company first bears a withholding in its home country, then French tax on the gross amount. The bilateral treaty grants a tax credit usually capped at 15 %, but that credit is only set against the income tax part of the prélèvement forfaitaire unique, 12.8 %: on a US line the combined bite comes out around 33.6 % instead of the 31.4 % applied to a French line. The residual can in theory be reclaimed from the foreign authority, a procedure rarely worth it for an individual. The same friction exists inside a fund, without appearing on any statement."
+              "body": "A dividend paid by a non resident company first bears a withholding in its home country, then French tax on the gross amount. The bilateral treaty grants a tax credit usually capped at 15 %, but that credit is only set against the income tax part of the prélèvement forfaitaire unique, 12.8 %: on a US line the combined bite comes out around 33.6 % instead of the 31.4 % applied to a French line. The residual can in theory be reclaimed from the foreign authority, a procedure rarely worth it for an individual. The same friction exists inside a fund, without appearing on any statement."
             },
             {
-              "body": "For digital assets, the taxable event is conversion into legal tender or the purchase of a good, never mere appreciation. An exchange between two digital assets triggers nothing: tax is deferred, not erased, and the gain is computed across the whole portfolio pro rata to total acquisition cost rather than line by line. The rate is the prélèvement forfaitaire unique at 31.4 %, with the same global option for the progressive scale. Separate from any gain, the duty to declare each account held with a provider established outside France carries a flat fine per account, due even when no gain exists."
+              "body": "For digital assets, the taxable event is conversion into legal tender or the purchase of a good, never mere appreciation. An exchange between two digital assets triggers nothing: tax is deferred, not erased, and the gain is computed across the whole portfolio pro rata to total acquisition cost rather than line by line. The rate is the prélèvement forfaitaire unique at 31.4 %, with the same global option for the progressive scale. Separate from any gain, the duty to declare each account held with a provider established outside France carries a flat fine per account, due even when no gain exists."
             },
             {
-              "body": "Movable property and collectibles fall under two competing regimes, and the arithmetic has to be run twice. The actual gain regime taxes the real gain at 19 % income tax plus 17.2 % social levies, a combined 36.2 %, with a 5 % allowance for each year of holding beyond the second, hence full exemption after twenty two years. The flat-rate levy takes 6.5 % of the sale price for art, collectibles and antiques, including when the item is sold at a loss. Below a 5 000 € sale price the question does not arise. Above it, the absence of a dated invoice showing the price closes access to the actual gain regime and its holding period allowance."
+              "body": "Movable property and collectibles fall under two competing regimes, and the arithmetic has to be run twice. The actual gain regime taxes the real gain at 19 % income tax plus 17.2 % social levies, a combined 36.2 %, with a 5 % allowance for each year of holding beyond the second, hence full exemption after twenty two years. The flat-rate levy takes 6.5 % of the sale price for art, collectibles and antiques, including when the item is sold at a loss. Below a 5 000 € sale price the question does not arise. Above it, the absence of a dated invoice showing the price closes access to the actual gain regime and its holding period allowance."
             },
             {
               "lead": "Selling a main home is exempt from capital gains tax, selling a rental property is not",
@@ -1804,13 +1804,13 @@
           "items": [
             {
               "lead": "Only net real estate wealth is taxed, above 1 300 000 €",
-              "body": "and the base takes market value on 1 January less the debts attached to those assets, with a 30 % allowance on a main home held directly. The structure of the scale creates a step: the first taxable bracket starts at 800 000 €, so crossing the liability threshold triggers tax on a slice already built up, softened only by a relief covering the first few tens of thousands of euros above the threshold. Rates run from 0.5 % to 1.5 % at the top."
+              "body": "and the base takes market value on 1 January less the debts attached to those assets, with a 30 % allowance on a main home held directly. The structure of the scale creates a step: the first taxable bracket starts at 800 000 €, so crossing the liability threshold triggers tax on a slice already built up, softened only by a relief covering the first few tens of thousands of euros above the threshold. Rates run from 0.5 % to 1.5 % at the top."
             },
             {
-              "body": "Income tax and this wealth tax combined are capped at 75 % of the year's income, which protects the holder of low yielding assets. The base includes units in unlisted property funds up to their real estate share, and holding a main home through a civil property company forfeits the 30 % allowance. Assets used in a business activity are exempt. Since valuation is self declared, it should be documented: a gap with local market references can be argued either way."
+              "body": "Income tax and this wealth tax combined are capped at 75 % of the year's income, which protects the holder of low yielding assets. The base includes units in unlisted property funds up to their real estate share, and holding a main home through a civil property company forfeits the 30 % allowance. Assets used in a business activity are exempt. Since valuation is self declared, it should be documented: a gap with local market references can be argued either way."
             },
             {
-              "body": "Cutting that base always means parting with something: gifting full ownership, gifting the usufruit (right to use and to income) for a set period, giving to an eligible body, or selling. A temporary gift of usufruit takes the asset out of the donor's base for the chosen period, with gift duties computed on about 23 % of the full ownership value per ten year period, provided the arrangement has real substance: the usufruit holder must occupy the property or collect its income, otherwise it is an abuse of law. A gift to certain bodies offsets 75 % of its amount against the tax due, capped at 50 000 €, which means a gift of about 66 700 € to use the benefit fully. Each lever is judged by comparing the tax avoided over time with the income given up or the ownership surrendered."
+              "body": "Cutting that base always means parting with something: gifting full ownership, gifting the usufruit (right to use and to income) for a set period, giving to an eligible body, or selling. A temporary gift of usufruit takes the asset out of the donor's base for the chosen period, with gift duties computed on about 23 % of the full ownership value per ten year period, provided the arrangement has real substance: the usufruit holder must occupy the property or collect its income, otherwise it is an abuse of law. A gift to certain bodies offsets 75 % of its amount against the tax due, capped at 50 000 €, which means a gift of about 66 700 € to use the benefit fully. Each lever is judged by comparing the tax avoided over time with the income given up or the ownership surrendered."
             }
           ],
           "quiz": [
@@ -1848,16 +1848,16 @@
             },
             {
               "lead": "Inheritance tax is computed heir by heir, never on the estate as a whole",
-              "body": "and an allowance tied to the family link is deducted first, 100 000 € for a child or a parent, around 15 900 € between siblings, 8 000 € for a nephew, 1 600 € with no qualifying link, before a progressive scale applies whose severity depends on that same link. In direct line, rates rise from 5 % up to 45 % above roughly 1 800 000 €. Between siblings, they start at 35 % and reach 45 % beyond about 24 400 €. A surviving married spouse is exempt, a pacsed partner too but inherits nothing without a will. These allowances have not been revalued since the early 2010s while asset values have risen."
+              "body": "and an allowance tied to the family link is deducted first, 100 000 € for a child or a parent, around 15 900 € between siblings, 8 000 € for a nephew, 1 600 € with no qualifying link, before a progressive scale applies whose severity depends on that same link. In direct line, rates rise from 5 % up to 45 % above roughly 1 800 000 €. Between siblings, they start at 35 % and reach 45 % beyond about 24 400 €. A surviving married spouse is exempt, a pacsed partner too but inherits nothing without a will. These allowances have not been revalued since the early 2010s while asset values have risen."
             },
             {
               "body": "The gift allowance rebuilds every fifteen years and counts per donor and per recipient: 100 000 € from each parent to each child, around 31 900 € to a grandchild, about 80 700 € between spouses or pacsed partners. Two parents and two children therefore move 400 000 € per cycle free of duty. A family cash gift of around 31 900 € per beneficiary is added on top every fifteen years as long as the donor is under eighty. Every gift must be declared, even when nothing is due: the declaration is what dates the start of the period and what provides the proof."
             },
             {
-              "body": "Splitting ownership means passing on the bare ownership while keeping use and income. Duties then apply only to the value of the nue-propriété (bare ownership), set by an age scale for the donor: between 51 and 60, usufruit and bare ownership are worth half the asset each; between 61 and 70, the usufruit drops to 40 % and bare ownership rises to 60 %; between 71 and 80, to 30 % and 70 %. On the death of the usufruit holder, full ownership rebuilds in the bare owner's hands with no further tax, and the appreciation in between escapes tax altogether. A gifted securities account produces a similar erasure: the recipient's cost basis becomes the value on the day of the gift, the donor's unrealised gain disappears and the recipient can sell immediately with no taxable gain, whereas selling first and gifting the proceeds triggers the tax. A PEA (French equity savings plan), by contrast, cannot be gifted."
+              "body": "Splitting ownership means passing on the bare ownership while keeping use and income. Duties then apply only to the value of the nue-propriété (bare ownership), set by an age scale for the donor: between 51 and 60, usufruit and bare ownership are worth half the asset each; between 61 and 70, the usufruit drops to 40 % and bare ownership rises to 60 %; between 71 and 80, to 30 % and 70 %. On the death of the usufruit holder, full ownership rebuilds in the bare owner's hands with no further tax, and the appreciation in between escapes tax altogether. A gifted securities account produces a similar erasure: the recipient's cost basis becomes the value on the day of the gift, the donor's unrealised gain disappears and the recipient can sell immediately with no taxable gain, whereas selling first and gifting the proceeds triggers the tax. A PEA (French equity savings plan), by contrast, cannot be gifted."
             },
             {
-              "body": "Assurance vie proceeds do not follow succession rules: who receives what is set by the beneficiary clause of the contract, outside the estate and outside the reserve as long as premiums are not manifestly excessive relative to the estate. For premiums paid before age seventy, each beneficiary has a 152 500 € allowance, then the levy is 20 % up to 700 000 € and 31.25 % above. For premiums paid after that age, the allowance drops to 30 500 € shared among all beneficiaries and covers only the capital paid in, gains staying exempt. A clause should be reread periodically: a former spouse still named or a child born after subscription produces a split nobody intended."
+              "body": "Assurance vie proceeds do not follow succession rules: who receives what is set by the beneficiary clause of the contract, outside the estate and outside the reserve as long as premiums are not manifestly excessive relative to the estate. For premiums paid before age seventy, each beneficiary has a 152 500 € allowance, then the levy is 20 % up to 700 000 € and 31.25 % above. For premiums paid after that age, the allowance drops to 30 500 € shared among all beneficiaries and covers only the capital paid in, gains staying exempt. A clause should be reread periodically: a former spouse still named or a child born after subscription produces a split nobody intended."
             }
           ],
           "quiz": [
@@ -1938,23 +1938,23 @@
           "items": [
             {
               "lead": "The savings rate divides the amounts actually invested by after-tax income",
-              "body": "and not by gross income. It is the one term in the wealth calculation that a household sets itself, since neither market returns nor salary progression can be decreed. The aggregate household savings rate published for France, on the order of 15 to 18 % of disposable income, is not a benchmark for this: it includes mortgage principal repayment and money left idle in an account."
+              "body": "and not by gross income. It is the one term in the wealth calculation that a household sets itself, since neither market returns nor salary progression can be decreed. The aggregate household savings rate published for France, on the order of 15 to 18 % of disposable income, is not a benchmark for this: it includes mortgage principal repayment and money left idle in an account."
             },
             {
               "body": "Only two levers move that rate. Raising income is slow and partly exogenous, dependent on an employer, a labour market, a negotiation. Cutting spending is immediate and fully endogenous, which makes it the short-term lever. A rate inflated by counting transfers between one's own accounts measures nothing, and a rate pushed to the point where the standard of living becomes unbearable collapses within months."
             },
             {
               "lead": "Saving sets money aside whereas investing exposes it to a return",
-              "body": "and conflating the two produces a portfolio that stagnates despite genuine effort. A 25 % savings rate parked entirely on a regulated passbook account tracks an administered rate structurally close to inflation, so purchasing power barely moves. The French pattern sits in that gap: high capacity to save, low share actually invested."
+              "body": "and conflating the two produces a portfolio that stagnates despite genuine effort. A 25 % savings rate parked entirely on a regulated passbook account tracks an administered rate structurally close to inflation, so purchasing power barely moves. The French pattern sits in that gap: high capacity to save, low share actually invested."
             },
             {
               "lead": "Time to financial independence depends far more on the savings rate than on returns",
-              "body": "because that rate acts on two terms at once, raising annual accumulation and lowering the spending level to be covered at the end. Under conventional assumptions (real return around 5 %, 4 % annual withdrawal), the orders of magnitude are roughly 50 working years at a 10 % savings rate, 35 years at 20 %, 27 years at 30 %, 17 years at 50 %. The function is convex. The first points gained remove many years, the last ones far fewer. Compressing spending to three quarters of income shortens the schedule further, shifts the entire cost onto the present and leaves the plan fragile to any drift in return, tax or later-life spending assumptions."
+              "body": "because that rate acts on two terms at once, raising annual accumulation and lowering the spending level to be covered at the end. Under conventional assumptions (real return around 5 %, 4 % annual withdrawal), the orders of magnitude are roughly 50 working years at a 10 % savings rate, 35 years at 20 %, 27 years at 30 %, 17 years at 50 %. The function is convex. The first points gained remove many years, the last ones far fewer. Compressing spending to three quarters of income shortens the schedule further, shifts the entire cost onto the present and leaves the plan fragile to any drift in return, tax or later-life spending assumptions."
             }
           ],
           "quiz": [
             {
-              "question": "What happens to a 25 % savings rate left entirely on a regulated passbook account?",
+              "question": "What happens to a 25 % savings rate left entirely on a regulated passbook account?",
               "options": [
                 "Purchasing power grows at the pace of markets",
                 "Purchasing power stays roughly unchanged",
@@ -1993,7 +1993,7 @@
             },
             {
               "lead": "The macro split into three blocks",
-              "body": "(roughly 50 % constrained needs, 30 % wants, 20 % invested savings, applied to after-tax income) trades granularity for durability, with variants tilted further towards investment, 50/20/30 or 40/20/40. The trap is reclassifying a want as a need: a housing upgrade or a subscription moved into the constrained block inflates the very part of the budget one refuses to discuss. A granular method dropped after six weeks is worth less than a crude rule held for ten years, and realistic steering time once the system is in place amounts to about an hour a month."
+              "body": "(roughly 50 % constrained needs, 30 % wants, 20 % invested savings, applied to after-tax income) trades granularity for durability, with variants tilted further towards investment, 50/20/30 or 40/20/40. The trap is reclassifying a want as a need: a housing upgrade or a subscription moved into the constrained block inflates the very part of the budget one refuses to discuss. A granular method dropped after six weeks is worth less than a crude rule held for ten years, and realistic steering time once the system is in place amounts to about an hour a month."
             }
           ],
           "quiz": [
@@ -2030,17 +2030,17 @@
               "body": "The target is counted in months of actual current spending, not months of income: after a job loss it is the standard of living that must be funded, and reasoning in months of salary oversizes high earners who save and undersizes households with heavy fixed charges. The number of months sits at the intersection of two axes, income stability and risk aversion: around 1 to 6 months in a very stable situation, 3 to 9 months in an intermediate one, 6 to 12 months when income is irregular. The target is a range. Two uncorrelated incomes reduce the need, two incomes at the same employer or in the same sector do not."
             },
             {
-              "body": "Picking a reserve vehicle is settled by three eliminating filters: effective withdrawal within 24 to 72 hours with no fee or penalty, nominal capital guarantee and a non-zero yield. The third rules out the current account, the second rules out anything that might be worth 8 % less on the day it is called, the first rules out products with notice periods or exit windows. Locking the reserve into a term deposit for a few tenths of a point destroys exactly the property that makes it useful, and depending on the shape of the yield curve those few tenths are not even earned."
+              "body": "Picking a reserve vehicle is settled by three eliminating filters: effective withdrawal within 24 to 72 hours with no fee or penalty, nominal capital guarantee and a non-zero yield. The third rules out the current account, the second rules out anything that might be worth 8 % less on the day it is called, the first rules out products with notice periods or exit windows. Locking the reserve into a term deposit for a few tenths of a point destroys exactly the property that makes it useful, and depending on the shape of the yield curve those few tenths are not even earned."
             },
             {
-              "body": "The filling order is deterministic. The livret A up to 22 950 €, the livret de développement durable et solidaire up to 12 000 €, so 34 950 € per person whose interest escapes both income tax and social levies. Beyond that, a euro-area money market fund tracks the short risk-free rate, but its interest bears the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, at 31.4 %, so a taxable gross rate must be multiplied by 0.686 before any comparison with a regulated passbook. The euro fund inside an assurance vie contract comes last, with a customary redemption delay of about 72 hours (the legal maximum being two months) and management fees to subtract from the headline yield. Each step down degrades taxation, liquidity or ease of monitoring."
+              "body": "The filling order is deterministic. The livret A up to 22 950 €, the livret de développement durable et solidaire up to 12 000 €, so 34 950 € per person whose interest escapes both income tax and social levies. Beyond that, a euro-area money market fund tracks the short risk-free rate, but its interest bears the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, at 31.4 %, so a taxable gross rate must be multiplied by 0.686 before any comparison with a regulated passbook. The euro fund inside an assurance vie contract comes last, with a customary redemption delay of about 72 hours (the legal maximum being two months) and management fees to subtract from the headline yield. Each step down degrades taxation, liquidity or ease of monitoring."
             },
             {
               "lead": "An oversized reserve costs far more than monetary erosion alone",
               "body": "and the shortfall in return compounds year after year. Holding three to five years of spending out of caution costs tens of thousands of euros across a working life, while the balance never falls in nominal terms, which is what makes the loss invisible on a statement."
             },
             {
-              "body": "The gap between what is available and the target translates into a delay: time to close equals the shortfall divided by monthly savings. Under three months, 100 % of monthly savings goes to the reserve. Between three and six months, a split of roughly three quarters to the reserve and one quarter to investment lets the long-term contributions start. Beyond six months, a half and half split avoids postponing the start by years and losing as many years of compounding. A confirmed excess is redeployed into long-term assets, once known one-off expenses over the next twelve months have been checked."
+              "body": "The gap between what is available and the target translates into a delay: time to close equals the shortfall divided by monthly savings. Under three months, 100 % of monthly savings goes to the reserve. Between three and six months, a split of roughly three quarters to the reserve and one quarter to investment lets the long-term contributions start. Beyond six months, a half and half split avoids postponing the start by years and losing as many years of compounding. A confirmed excess is redeployed into long-term assets, once known one-off expenses over the next twelve months have been checked."
             },
             {
               "lead": "A dated project is not a reserve",
@@ -2084,10 +2084,10 @@
               "body": "and removing them comes before any allocation optimisation. A few euros of commission on a direct debit of a few tens of euros amount to several tens of percent of the sum involved, when the annual yield of a guaranteed vehicle is counted in points. Intervention commissions are capped by regulation, in the order of a few euros per operation and a few tens of euros per month, with reinforced caps for customers in financial fragility, provided the customer asks for them to be applied. Cancelling an overdraft facility before the reserve exists produces rejected direct debits, which cost more than the interest avoided."
             },
             {
-              "body": "A subscription turns a one-off decision into a perpetual expense, since signing up is instant and cancelling requires action. A household typically accumulates about ten of them. It is the only category where a spending cut is both immediate and permanent, unlike food or leisure. Switching from monthly to annual billing usually yields a 15 to 20 % discount, one or two months free, but removes flexibility, so the trade only pays if usage is certain. Price increases mid-contract go unnoticed without a periodic review of direct debits."
+              "body": "A subscription turns a one-off decision into a perpetual expense, since signing up is instant and cancelling requires action. A household typically accumulates about ten of them. It is the only category where a spending cut is both immediate and permanent, unlike food or leisure. Switching from monthly to annual billing usually yields a 15 to 20 % discount, one or two months free, but removes flexibility, so the trade only pays if usage is certain. Price increases mid-contract go unnoticed without a periodic review of direct debits."
             },
             {
-              "body": "Three distinct objects hide behind the word card. Immediate debit bounds spending by the available balance. Deferred debit accumulates payments and collects them in one block early the following month, which is a free few-week cash facility but disconnects the purchase from the balance and builds a monthly collection that can become unmanageable; cash withdrawals, by contrast, are still debited immediately. A credit card in the strict sense is backed by a revolving credit line, whose rate commonly sits well above 10 %. The distinction is printed on the front, in standardised wording, where the word CREDIT denotes deferred debit in Europe and not a revolving line."
+              "body": "Three distinct objects hide behind the word card. Immediate debit bounds spending by the available balance. Deferred debit accumulates payments and collects them in one block early the following month, which is a free few-week cash facility but disconnects the purchase from the balance and builds a monthly collection that can become unmanageable; cash withdrawals, by contrast, are still debited immediately. A credit card in the strict sense is backed by a revolving credit line, whose rate commonly sits well above 10 %. The distinction is printed on the front, in standardised wording, where the word CREDIT denotes deferred debit in Europe and not a revolving line."
             }
           ],
           "quiz": [
@@ -2162,14 +2162,14 @@
           "items": [
             {
               "lead": "The present value of future labour income exceeds financial wealth during the first half of a working life",
-              "body": "and makes it the largest item on the balance sheet. The orders of magnitude show it: on a 20 000 € portfolio, two extra points of performance are worth 400 € a year, while a 5 % rise on a 40 000 € salary is worth 2 000 € a year, recurring and compoundable. Spending on health, skills and professional network that sustains earning capacity is therefore an allocation decision, to be sized as a share of annual income (an order of 1 to 10 % depending on the phase) rather than as an absolute amount."
+              "body": "and makes it the largest item on the balance sheet. The orders of magnitude show it: on a 20 000 € portfolio, two extra points of performance are worth 400 € a year, while a 5 % rise on a 40 000 € salary is worth 2 000 € a year, recurring and compoundable. Spending on health, skills and professional network that sustains earning capacity is therefore an allocation decision, to be sized as a share of annual income (an order of 1 to 10 % depending on the phase) rather than as an absolute amount."
             },
             {
               "body": "Outsourcing recurring domestic tasks converts money into time, and the trade-off is computed on the net cost after tax credit, never on the advertised price. The tax credit attached to household services brings the outlay down to half the advertised price within an annual ceiling, and it is refunded even when no tax is due, which moves the threshold at which an hour bought beats an hour spent. Paying outside the declared framework cancels the benefit and exposes the household to undeclared employment."
             },
             {
               "lead": "Paid advice is chosen first on how the adviser is remunerated",
-              "body": "because that is what sets the conflict of interest: fees billed to the client, commissions collected on the products placed or a charge on assets of around 0.5 to 1 % a year that stacks on top of the underlying fund fees. To that add verification of the professional's status and registration, the stated method and a measurable objective with a horizon for ending the engagement."
+              "body": "because that is what sets the conflict of interest: fees billed to the client, commissions collected on the products placed or a charge on assets of around 0.5 to 1 % a year that stacks on top of the underlying fund fees. To that add verification of the professional's status and registration, the stated method and a measurable objective with a horizon for ending the engagement."
             },
             {
               "body": "The order of operations is constrained: measure the flows, balance income against spending, extinguish any debt whose cost exceeds the expected net return of a risk-free investment, build the reserve, invest the surplus. The most frequent error is investing while a high-rate loan is still running or while no reserve exists, which forces a sale at the wrong time. Inaction has a measurable cost of its own, between savings left on default vehicles, fees never examined and delegation without oversight. And without consolidating all accounts, neither the fees nor the progress can be observed."

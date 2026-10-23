@@ -75,11 +75,11 @@ const MSG = {
     netWorthDetail: (n: number) => `Réparti sur ${n} compte${n > 1 ? 's' : ''}.`,
     yearChangeTitle: 'Évolution sur 1 an',
     yearChangeTitleSince: (date: string) => `Évolution depuis le ${date}`,
-    yearChangeDetail: (pct: string) => `${pct} % sur la période.`,
+    yearChangeDetail: (pct: string) => `${pct}\u202f% sur la période.`,
     investTitle: 'Plus-value latente investie',
     investDetailPos: (pct: string, months: string) =>
-      `Soit ${pct} %, l'équivalent de ${months} mois de SMIC net.`,
-    investDetailFlat: (pct: string) => `${pct} % sur votre prix de revient.`,
+      `Soit ${pct}\u202f%, l'équivalent de ${months} mois de SMIC net.`,
+    investDetailFlat: (pct: string) => `${pct}\u202f% sur votre prix de revient.`,
     allocationTitle: 'Classe dominante',
     allocationDetail: (cls: AssetClassSubject, val: string) =>
       `${cls.text} ${cls.plural ? 'pèsent' : 'pèse'} le plus dans votre patrimoine (${val}).`,
@@ -100,11 +100,11 @@ const MSG = {
     netWorthDetail: (n: number) => `Spread across ${n} account${n === 1 ? '' : 's'}.`,
     yearChangeTitle: 'Change over 1 year',
     yearChangeTitleSince: (date: string) => `Change since ${date}`,
-    yearChangeDetail: (pct: string) => `${pct} % over the period.`,
+    yearChangeDetail: (pct: string) => `${pct}\u202f% over the period.`,
     investTitle: 'Unrealized gain (invested)',
     investDetailPos: (pct: string, months: string) =>
-      `That is ${pct} %, about ${months} months of net minimum wage.`,
-    investDetailFlat: (pct: string) => `${pct} % on your cost basis.`,
+      `That is ${pct}\u202f%, about ${months} months of net minimum wage.`,
+    investDetailFlat: (pct: string) => `${pct}\u202f% on your cost basis.`,
     allocationTitle: 'Dominant class',
     allocationDetail: (cls: AssetClassSubject, val: string) =>
       `${cls.text} ${cls.plural ? 'weigh' : 'weighs'} the most in your wealth (${val}).`,
@@ -318,7 +318,7 @@ export class InsightsService {
       cards.push({
         id: 'completeness',
         title: m.completenessTitle,
-        value: `${pct} %`,
+        value: `${pct}\u202f%`,
         detail: m.completenessDetail(filing.total - filing.categorized, filing.total),
         tone: pct >= 90 ? 'positive' : 'neutral',
       });

@@ -61,7 +61,8 @@ export function AddEtfCard({
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
     // Left blank, the key is simply not sent and the rebuilt history of the line
     // begins the day it is created. A date that is not one is refused here rather
     // than sent, so a typo answers next to the field.
@@ -71,18 +72,25 @@ export function AddEtfCard({
       setError(t('addEtf.badEntryDate'));
       return;
     }
-    mut.mutate({
-      accountId: acctId,
-      isin: String(f.get('isin')).trim().toUpperCase(),
-      quantity: decimalInput(String(f.get('quantity') ?? ''), activeLocale()),
-      costBasis: optionalDecimalInput(String(f.get('cost') ?? ''), activeLocale()),
-      feesTotal: optionalDecimalInput(String(f.get('fees') ?? ''), activeLocale()),
-      ter: decimalInput(String(f.get('ter') ?? ''), activeLocale()),
-      entryDate,
-    });
-    e.currentTarget.reset();
-    // `reset()` empties the boxes the form owns; the date box holds its own text.
-    setEntry('');
+    mut.mutate(
+      {
+        accountId: acctId,
+        isin: String(f.get('isin')).trim().toUpperCase(),
+        quantity: decimalInput(String(f.get('quantity') ?? ''), activeLocale()),
+        costBasis: optionalDecimalInput(String(f.get('cost') ?? ''), activeLocale()),
+        feesTotal: optionalDecimalInput(String(f.get('fees') ?? ''), activeLocale()),
+        ter: decimalInput(String(f.get('ter') ?? ''), activeLocale()),
+        entryDate,
+      },
+      {
+        // Emptied on success only: a refusal leaves everything typed for the reader to correct.
+        // `reset()` empties the boxes the form owns; the date box holds its own text.
+        onSuccess: () => {
+          form.reset();
+          setEntry('');
+        },
+      },
+    );
   }
 
   return (

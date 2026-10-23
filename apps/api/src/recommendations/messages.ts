@@ -225,18 +225,18 @@ const FR: Copy = {
       `La crypto représente ${pct} de vos actifs. Une part mesurée est cohérente, tant qu'elle correspond à votre tolérance au risque.`,
     measuredTitle: 'Exposition crypto mesurée',
     measured: (pct) =>
-      `La crypto reste sous 5 % de vos actifs (${pct})\u202f: une exposition satellite raisonnable.`,
+      `La crypto reste sous 5\u202f% de vos actifs (${pct})\u202f: une exposition satellite raisonnable.`,
   },
   tax: {
     wrapper: (type) => (type === 'pea' ? 'PEA' : 'assurance-vie'),
     matureTitle: (type) => `${type === 'pea' ? 'PEA' : 'Assurance-vie'} fiscalement mature`,
     matureExempt: (wrapper, opened, years, at, social) =>
-      `Ouvert le ${opened}, votre ${wrapper} a passé le cap des ${years} ans le ${at}: les gains sont exonérés d'impôt sur le revenu au retrait (prélèvements sociaux de ${social} % toujours dus).`,
+      `Ouvert le ${opened}, votre ${wrapper} a passé le cap des ${years} ans le ${at}: les gains sont exonérés d'impôt sur le revenu au retrait (prélèvements sociaux de ${social}\u202f% toujours dus).`,
     matureReduced: (wrapper, type, opened, years, at, social, income) => {
-      const head = `Ouvert le ${opened}, votre ${wrapper} a passé le cap des ${years} ans le ${at}: au retrait, les gains supportent ${social} % de prélèvements sociaux, plus `;
+      const head = `Ouvert le ${opened}, votre ${wrapper} a passé le cap des ${years} ans le ${at}: au retrait, les gains supportent ${social}\u202f% de prélèvements sociaux, plus `;
       return type === 'av'
-        ? `${head}${income} % d'impôt sur le revenu au-delà de l'abattement annuel. Badlen ne connaît pas votre abattement et ne le déduit pas.`
-        : `${head}les ${income} % d'impôt sur le revenu que vous avez saisis pour ce compte.`;
+        ? `${head}${income}\u202f% d'impôt sur le revenu au-delà de l'abattement annuel. Badlen ne connaît pas votre abattement et ne le déduit pas.`
+        : `${head}les ${income}\u202f% d'impôt sur le revenu que vous avez saisis pour ce compte.`;
     },
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Assurance-vie'} : maturité fiscale à venir`,
     coming: (wrapper, opened, years, at) =>
@@ -319,7 +319,8 @@ const EN: Copy = {
     notable: (pct) =>
       `Crypto is ${pct} of your assets. A measured share is reasonable, as long as it matches your risk tolerance.`,
     measuredTitle: 'Measured crypto exposure',
-    measured: (pct) => `Crypto stays under 5 % of your assets (${pct}): a sensible satellite bet.`,
+    measured: (pct) =>
+      `Crypto stays under 5\u202f% of your assets (${pct}): a sensible satellite bet.`,
   },
   tax: {
     // PEA and assurance-vie are French wrappers: `wrapper` keeps their names in the
@@ -327,12 +328,12 @@ const EN: Copy = {
     wrapper: (type) => (type === 'pea' ? 'PEA' : 'assurance-vie'),
     matureTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'} is tax-mature`,
     matureExempt: (wrapper, opened, years, at, social) =>
-      `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: gains are exempt from income tax on withdrawal (social levies of ${social} % still apply).`,
+      `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: gains are exempt from income tax on withdrawal (social levies of ${social}\u202f% still apply).`,
     matureReduced: (wrapper, type, opened, years, at, social, income) => {
-      const head = `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: on withdrawal, gains bear ${social} % of social levies plus `;
+      const head = `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: on withdrawal, gains bear ${social}\u202f% of social levies plus `;
       return type === 'av'
-        ? `${head}${income} % of income tax above the annual allowance. Badlen does not know your allowance and does not deduct it.`
-        : `${head}the ${income} % of income tax you entered for this account.`;
+        ? `${head}${income}\u202f% of income tax above the annual allowance. Badlen does not know your allowance and does not deduct it.`
+        : `${head}the ${income}\u202f% of income tax you entered for this account.`;
     },
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'}: tax maturity ahead`,
     coming: (wrapper, opened, years, at) =>

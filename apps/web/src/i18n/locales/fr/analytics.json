@@ -28,7 +28,7 @@
       "max": "Pire baisse",
       "label": "Baisse depuis le sommet",
       "note": "De combien vos investissements ont reculé par rapport à leur meilleur niveau.",
-      "info": "« Aujourd'hui » : l'écart actuel avec le sommet, 0 % au plus haut. « Pire baisse » : la plus forte chute traversée. Mesuré sur la performance, hors versements."
+      "info": "« Aujourd'hui » : l'écart actuel avec le sommet, 0 % au plus haut. « Pire baisse » : la plus forte chute traversée. Mesuré sur la performance, hors versements."
     },
     "contrib": {
       "title": "Apports vs gains par année",
@@ -110,16 +110,16 @@
     "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",
     "note": "Jalons non atteints : projetés à croissance annuelle constante, sans nouvel apport.",
     "leg": {
-      "toNext": "Vous êtes à {{pct}} % du chemin vers {{amount}}.",
+      "toNext": "Vous êtes à {{pct}} % du chemin vers {{amount}}.",
       "allPassed": "Tous les jalons de l'échelle sont derrière vous.",
       "method": "La portion colorée est la part du temps déjà passé entre les deux montants, à croissance constante."
     },
     "scale": {
-      "share": "devant {{share}} % des ménages",
+      "share": "devant {{share}} % des ménages",
       "half": "devant la moitié des ménages",
       "round": "le grand cap",
       "own": "votre jalon",
-      "standing": "Votre patrimoine net vous place devant {{share}} % des ménages français.",
+      "standing": "Votre patrimoine net vous place devant {{share}} % des ménages français.",
       "standingHalf": "Votre patrimoine net vous place devant la moitié des ménages français.",
       "source": "Repères : déciles de patrimoine net des ménages, Insee, enquête Histoire de vie et Patrimoine, début 2024, France hors Mayotte.",
       "caveat": "Un patrimoine de ménage couvre une ou plusieurs personnes et tient surtout à la résidence principale. Locataire, ou logement non suivi ici, vous n'êtes pas en retard : vous n'êtes pas composé pareil.",
@@ -136,7 +136,7 @@
       "clear": "Retirer",
       "invalid": "Un jalon se saisit en euros, au-dessus de zéro et sous les mille milliards.",
       "passed": "Vous avez déjà dépassé ce jalon. Fixez-en un plus haut pour qu'il vous serve de cap.",
-      "progress": "Vous êtes à {{pct}} % de votre jalon."
+      "progress": "Vous êtes à {{pct}} % de votre jalon."
     },
     "byAge": {
       "title": "Patrimoine brut des ménages par âge",
@@ -155,18 +155,18 @@
     "scenarioMid": "Central",
     "scenarioLow": "Prudent",
     "scenarioHigh": "Optimiste",
-    "scenarioBand": "Prudent / Optimiste (±2 %)",
+    "scenarioBand": "Prudent / Optimiste (±2 %)",
     "fire": {
       "title": "Indépendance financière",
-      "subtitle": "Règle des {{rate}} %",
+      "subtitle": "Règle des {{rate}} %",
       "movement": "Vivre de son patrimoine, en complément d'un revenu ou à sa place : le calcul du FIRE, sur vos chiffres.",
       "further": "Aller plus loin",
       "openTool": "Ouvrir le simulateur : {{title}}",
       "passive": "Revenu passif",
       "perMonth": "mois",
-      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de {{rate}} %/an). Appliqué au patrimoine net entier, résidence principale comprise : la part mobilisable est plus petite.",
+      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de {{rate}} %/an). Appliqué au patrimoine net entier, résidence principale comprise : la part mobilisable est plus petite.",
       "number": "Capital cible",
-      "numberInfo": "Vos dépenses annuelles divisées par le taux de retrait sûr de {{rate}} %, soit {{multiple}}× une année de dépenses.",
+      "numberInfo": "Vos dépenses annuelles divisées par le taux de retrait sûr de {{rate}} %, soit {{multiple}}× une année de dépenses.",
       "progress": "Progression",
       "years": "Indépendance dans",
       "yearsUnit": "ans",

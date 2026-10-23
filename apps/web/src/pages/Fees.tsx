@@ -191,7 +191,7 @@ export function Fees() {
               large
               info={t('kpi.pctInfo')}
               label={t('kpi.pct')}
-              value={data.pctOfInvested === null ? '—' : `${num2(data.pctOfInvested)} %`}
+              value={data.pctOfInvested === null ? '—' : `${num2(data.pctOfInvested)}\u202f%`}
               sub={data.pctOfInvested === null ? t('kpi.pctNoBase') : t('kpi.pctNote')}
               subClass="text-ink-faint"
             />

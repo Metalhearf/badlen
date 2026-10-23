@@ -75,7 +75,7 @@ export const CONCEPT_BRIDGES: Record<number, Bridge> = {
   // monthly effort to reach 25 times the annual expenses.
   10: {
     tools: ['simulateur-patrimoine', 'objectif-epargne'],
-    anchor: ['La règle des 4 %', 'The 4 % rule'],
+    anchor: ['La règle des 4\u202f%', 'The 4\u202f% rule'],
   },
 };
 

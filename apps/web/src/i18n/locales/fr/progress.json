@@ -2,7 +2,7 @@
   "title": "Progression",
   "subtitle": "Quatre paliers, dans l'ordre conseillé. Rien n'est verrouillé : commencez par celui que vous voulez.",
   "loading": "Chargement de votre progression…",
-  "percent": "{{pct}} %",
+  "percent": "{{pct}} %",
   "currentTier": "Palier terminé : {{medal}} {{name}}",
   "noTierYet": "Aucun palier terminé pour l'instant",
   "overall": "{{done}} succès sur {{total}}",
@@ -114,7 +114,7 @@
       "help": "Pour séparer deux dépenses d'une même famille."
     },
     "categorized_80": {
-      "label": "Catégoriser 80 % de vos opérations",
+      "label": "Catégoriser 80 % de vos opérations",
       "help": "En dessous, le budget reste une approximation."
     },
     "accounts_opened_at": {
@@ -134,7 +134,7 @@
       "help": "Les huit chapitres, toutes sections cochées."
     },
     "categorized_95": {
-      "label": "Catégoriser 95 % de vos opérations",
+      "label": "Catégoriser 95 % de vos opérations",
       "help": "Le budget devient fiable à la ligne près."
     },
     "data_exported": {

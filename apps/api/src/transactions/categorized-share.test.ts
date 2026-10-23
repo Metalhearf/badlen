@@ -85,7 +85,7 @@ describe('the share of filed operations, at 79.6 %', () => {
       .find((a) => a.key === 'categorized_80')!;
 
     // The card no longer announces a target the badge withholds.
-    expect(card!.value).toBe('79 %');
+    expect(card!.value).toBe('79\u202f%');
     expect(badge.current).toBe(79);
     expect(badge.target).toBe(80);
     expect(badge.done).toBe(false);

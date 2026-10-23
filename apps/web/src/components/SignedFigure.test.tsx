@@ -37,14 +37,14 @@ describe('a signed amount', () => {
   it('writes the sign out, rather than leaving a caret to carry it', () => {
     expect(signedEurText(1234.5)).toBe(`+1${NBSP}234,50${EUR}`);
     expect(signedEurText(-1234.5)).toBe(`-1${NBSP}234,50${EUR}`);
-    expect(signedPctText(12.345)).toBe('+12,35 %');
-    expect(signedPctText(-12.345)).toBe('-12,35 %');
+    expect(signedPctText(12.345)).toBe('+12,35\u202f%');
+    expect(signedPctText(-12.345)).toBe('-12,35\u202f%');
   });
 
   it('leaves zero neutral and unsigned: a flat period is not a gain', () => {
     expect(signedEurText(0)).toBe(`0,00${EUR}`);
     expect(signedEurClass(0)).toBe(NEUTRAL);
-    expect(signedPctText(0)).toBe('0,00 %');
+    expect(signedPctText(0)).toBe('0,00\u202f%');
     expect(signedPctClass(0)).toBe(NEUTRAL);
   });
 
@@ -58,7 +58,7 @@ describe('a signed amount', () => {
     expect(signedEurText(0.005)).toBe(`+0,01${EUR}`);
     expect(signedEurClass(0.005)).toBe(POSITIVE);
     // The same question on the ratio, at the same two decimals.
-    expect(signedPctText(0.004)).toBe('0,00 %');
+    expect(signedPctText(0.004)).toBe('0,00\u202f%');
     expect(signedPctClass(0.004)).toBe(NEUTRAL);
   });
 
@@ -86,8 +86,8 @@ describe('a signed amount', () => {
 
   it('writes two decimals on both halves', () => {
     expect(signedEurText('1000')).toBe(`+1${NBSP}000,00${EUR}`);
-    expect(signedPctText(15)).toBe('+15,00 %');
-    expect(signedPctText(4.761)).toBe('+4,76 %');
+    expect(signedPctText(15)).toBe('+15,00\u202f%');
+    expect(signedPctText(4.761)).toBe('+4,76\u202f%');
   });
 
   it('takes the amount as it came off the wire, with no Number() on the way', () => {

@@ -15,7 +15,7 @@ export function RuleOf72() {
   const [rate, setRate] = usePersistentState('badlen:outils:r72:rate', 7);
   const years = rate > 0 ? 72 / rate : 0;
   const closest = RATES.reduce((a, b) => (Math.abs(b - rate) < Math.abs(a - rate) ? b : a));
-  const data = RATES.map((r) => ({ rate: `${r} %`, years: 72 / r, active: r === closest }));
+  const data = RATES.map((r) => ({ rate: `${r}\u202f%`, years: 72 / r, active: r === closest }));
 
   return (
     <ToolShell
@@ -52,7 +52,7 @@ export function RuleOf72() {
               <tbody>
                 {RATES.map((r) => (
                   <tr key={r} className={r === closest ? 'bg-surface-2' : ''}>
-                    <td className="tnum px-3 py-1.5">{r} %</td>
+                    <td className="tnum px-3 py-1.5">{r}&#8239;%</td>
                     <td className="tnum px-3 py-1.5 text-ink-soft">
                       {t('common.yearsLabel', { years: oneDp(72 / r) })}
                     </td>

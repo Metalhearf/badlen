@@ -157,7 +157,7 @@ describe('the recap inside a progress confirmation', () => {
       ),
     ).toBeTruthy();
     // The share is drawn as the arc the sidebar and the progression page draw.
-    expect(screen.getByText(t('progress:percent', { pct: 75 }))).toBeTruthy();
+    expect(screen.getByText(asRead(t('progress:percent', { pct: 75 })))).toBeTruthy();
     // And the row's promise stays exact: nothing here counts a figure the reset does not
     // touch.
     expect(screen.getByText(t('settings:danger.list.achievements.keeps'))).toBeTruthy();

@@ -280,7 +280,7 @@ export function formatPct(
 ): string {
   const body = formatNumber(value, { decimals: opts.decimals ?? 1, locale: opts.locale });
   const plus = opts.sign && value > 0 ? '+' : '';
-  return `${plus}${body} %`;
+  return `${plus}${body}\u202f%`;
 }
 
 /**

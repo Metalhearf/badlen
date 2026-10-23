@@ -34,14 +34,14 @@ describe('ProgressBlock', () => {
   // back: it draws the ring again in words and names the tier twice.
   it('shows the ring, the label, the share done and the tier name', () => {
     const { container } = mount();
-    expect(container.textContent).toBe('🌱Progression29 %Découverte');
+    expect(container.textContent).toBe('🌱Progression29\u202f%Découverte');
     expect(container.textContent).not.toMatch(/\d+\s*\/\s*\d+/);
   });
 
   it('follows the tier in progress, still without a fraction', () => {
     payload = achievementsFixture(TIER_1_KEYS);
     const { container } = mount();
-    expect(container.textContent).toBe('🌿Progression0 %Prise en main');
+    expect(container.textContent).toBe('🌿Progression0\u202f%Prise en main');
     expect(container.textContent).not.toMatch(/\d+\s*\/\s*\d+/);
   });
 
@@ -50,7 +50,7 @@ describe('ProgressBlock', () => {
   it('holds on the last tier once everything is earned', () => {
     payload = achievementsFixture(ALL_KEYS);
     const { container } = mount();
-    expect(container.textContent).toBe('🏆Progression100 %Expert');
+    expect(container.textContent).toBe('🏆Progression100\u202f%Expert');
     expect(container.querySelector('circle[stroke="var(--brand)"]')).toBeTruthy();
   });
 

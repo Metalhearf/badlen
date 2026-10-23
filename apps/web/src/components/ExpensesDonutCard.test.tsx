@@ -248,10 +248,10 @@ describe('the expenses ring, pointed at arc by arc', () => {
     // The rows are a narrow column and round to the unit; the bubble is where the full
     // figure is read, the same relation the allocation legend has with its abbreviated
     // amounts. One figure, two precisions, and never two figures.
-    expect(legendRow('Logement').textContent).toContain('67 %');
-    expect((await arcBubble(container, 0)).textContent).toContain('66,7 %');
-    expect(legendRow('Vie quotidienne').textContent).toContain('33 %');
-    expect((await arcBubble(container, 1)).textContent).toContain('33,3 %');
+    expect(legendRow('Logement').textContent).toContain('67\u202f%');
+    expect((await arcBubble(container, 0)).textContent).toContain('66,7\u202f%');
+    expect(legendRow('Vie quotidienne').textContent).toContain('33\u202f%');
+    expect((await arcBubble(container, 1)).textContent).toContain('33,3\u202f%');
   });
 
   it('takes its share of the window and not of the whole history', async () => {
@@ -260,6 +260,6 @@ describe('the expenses ring, pointed at arc by arc', () => {
     // sentence under it is what keeps that figure from reading as a habit.
     const container = await renderCard('24h', [rows[0]!]);
 
-    expect((await arcBubble(container, 0)).textContent).toContain('100,0 %');
+    expect((await arcBubble(container, 0)).textContent).toContain('100,0\u202f%');
   });
 });

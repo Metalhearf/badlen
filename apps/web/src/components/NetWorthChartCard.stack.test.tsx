@@ -364,7 +364,7 @@ describe('NetWorthChartCard: filtering the stack from its legend', () => {
     fireEvent.click(row('Comptes courants'));
 
     expect(row('Immobilier').textContent).toMatch(/285\s000\s€/);
-    expect(row('Immobilier').textContent).toContain('81,6 %');
+    expect(row('Immobilier').textContent).toContain('81,6\u202f%');
   });
 
   /**
