@@ -77,8 +77,8 @@
     "categoryEmpty": "Aucun compte dans cette catégorie.",
     "net": {
       "title": "Patrimoine net",
-      "note": "{{gross}} d'actifs moins {{debt}} de dettes.",
-      "noDebt": "{{gross}} d'actifs, aucune dette."
+      "assets": "Actifs",
+      "debts": "Dettes"
     },
     "pocket": {
       "disponible": "Disponible",

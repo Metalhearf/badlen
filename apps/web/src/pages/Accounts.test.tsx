@@ -655,7 +655,7 @@ describe('the wealth screen', () => {
     renderAt('/patrimoine');
     await settle();
 
-    const lead = screen.getByText('Patrimoine net').parentElement!;
+    const lead = screen.getByText('Patrimoine net').closest<HTMLElement>('.rounded-card')!;
     expect(screen.queryByRole('group', { name: 'Représentation' })).toBeNull();
     expect(screen.queryByRole('button', { name: /La bande|La mosaïque/ })).toBeNull();
     // The centre carries the total of the assets, the legend each pocket then its families.

@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { compareAmounts, progressRatio } from '@badlen/shared';
+import { compareAmounts, progressRatio, subtractAmounts } from '@badlen/shared';
 import { formatEur, formatPercent } from '../../lib/format';
-import { Money, MoneyText } from '../../lib/privacy';
+import { Money } from '../../lib/privacy';
 import { CATEGORY_ICON, IconPlus } from '../icons';
 import { Button, Card, fitFigure } from '../ui';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
@@ -37,30 +37,38 @@ function NetWorthCard({ split }: { split: CategorySplit }) {
   const owes = compareAmounts(worth.liabilities, '0') > 0;
 
   return (
-    <Card>
-      <p className="text-xs uppercase tracking-wider text-ink-faint">{t('accounts.net.title')}</p>
-      <p
-        className={clsx(
-          '@container tnum mt-1 whitespace-nowrap font-display text-4xl tracking-tight',
-          compareAmounts(worth.net, '0') < 0 && 'text-negative',
-        )}
-      >
-        <span style={fitFigure(formatEur(worth.net))}>
-          <Money>{formatEur(worth.net)}</Money>
-        </span>
-      </p>
-      {/* Nothing to share out at 0 €: an empty ring and a legend of 0,0 % say nothing true. */}
-      {compareAmounts(split.assetTotal, '0') > 0 && <WealthRing split={split} />}
-      <p className="measure-line mt-3 text-sm text-ink-soft">
-        <MoneyText>
-          {owes
-            ? t('accounts.net.note', {
-                gross: formatEur(worth.gross),
-                debt: formatEur(worth.liabilities),
-              })
-            : t('accounts.net.noDebt', { gross: formatEur(worth.gross) })}
-        </MoneyText>
-      </p>
+    <Card className="@container">
+      {/* In a row the figure, the ring and the legend measure 1 145 px with their gaps, so
+          from 72rem (1 152) they sit side by side and the room left over gathers on the right. */}
+      <div className="flex flex-col @[72rem]:flex-row @[72rem]:items-center @[72rem]:gap-16">
+        <div className="contents @[72rem]:block">
+          <p className="text-xs uppercase tracking-wider text-ink-faint">
+            {t('accounts.net.title')}
+          </p>
+          <p
+            className={clsx(
+              '@container tnum mt-1 whitespace-nowrap font-display text-4xl tracking-tight @[72rem]:[container-type:normal]',
+              compareAmounts(worth.net, '0') < 0 && 'text-negative',
+            )}
+          >
+            <span style={fitFigure(formatEur(worth.net))}>
+              <Money>{formatEur(worth.net)}</Money>
+            </span>
+          </p>
+          <dl className="order-last mt-3 grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-0.5 text-sm">
+            <dt className="text-ink-soft">{t('accounts.net.assets')}</dt>
+            <dd className="tnum text-right">
+              <Money>{formatEur(worth.gross)}</Money>
+            </dd>
+            <dt className="text-ink-soft">{t('accounts.net.debts')}</dt>
+            <dd className="tnum text-right">
+              <Money>{formatEur(owes ? subtractAmounts('0', worth.liabilities) : '0')}</Money>
+            </dd>
+          </dl>
+        </div>
+        {/* Nothing to share out at 0 €: an empty ring and a legend of 0,0 % say nothing true. */}
+        {compareAmounts(split.assetTotal, '0') > 0 && <WealthRing split={split} />}
+      </div>
     </Card>
   );
 }

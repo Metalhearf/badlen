@@ -69,7 +69,7 @@ export function WealthRing({ split }: { split: CategorySplit }) {
 
   return (
     <>
-      <div className="relative mt-4 h-64">
+      <div className="relative mt-4 h-64 @[72rem]:mt-0 @[72rem]:w-64 @[72rem]:shrink-0">
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
             {t('allocation.assets')}
@@ -124,8 +124,9 @@ export function WealthRing({ split }: { split: CategorySplit }) {
           </PieChart>
         </ChartFrame>
       </div>
-      <div className="@container">
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs @lg:grid-cols-3 @lg:text-sm">
+      {/* Beside the ring the legend is as wide as its words, so it measures nothing itself. */}
+      <div className="@container @[72rem]:min-w-0 @[72rem]:[container-type:normal]">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs @lg:grid-cols-3 @lg:text-sm @[72rem]:mt-0 @[72rem]:grid-cols-[repeat(3,auto)] @[72rem]:gap-x-7">
           {pockets.map((pocket) => (
             <div key={pocket.key} className="min-w-0">
               <p

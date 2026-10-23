@@ -65,3 +65,16 @@ describe('a wealth of 0 €', () => {
     expect(document.body.textContent).not.toMatch(/%/);
   });
 });
+
+describe('the sum under the net worth', () => {
+  it('writes what is owned and what is owed on two lines, the debt with its sign', async () => {
+    await renderWith([
+      ACCOUNT,
+      { ...ACCOUNT, id: 'acc-2', type: 'loan', valueEur: '-3000.00' } as AccountRow,
+    ]);
+    const lines = [...document.querySelectorAll('dl > *')].map((e) =>
+      e.textContent?.replace(/\s/g, ' '),
+    );
+    expect(lines).toEqual(['Actifs', '8 000,00 €', 'Dettes', '-3 000,00 €']);
+  });
+});

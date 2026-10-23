@@ -77,8 +77,8 @@
     "categoryEmpty": "No account in this category.",
     "net": {
       "title": "Net worth",
-      "note": "{{gross}} in assets less {{debt}} owed.",
-      "noDebt": "{{gross}} in assets, nothing owed."
+      "assets": "Assets",
+      "debts": "Debts"
     },
     "pocket": {
       "disponible": "Available",
