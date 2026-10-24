@@ -5,9 +5,9 @@ export function BrandPanel() {
   const { t } = useTranslation('auth');
   return (
     <div className="bg-grain relative hidden flex-col justify-between border-r border-line bg-surface p-12 md:flex">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
+        <img src="/brand-mark.svg" alt="" className="h-9 w-9 shrink-0" />
         <span className="font-display text-3xl font-semibold tracking-tight">Badlen</span>
-        <span className="h-2 w-2 rounded-full bg-brand" />
       </div>
       <div className="max-w-md">
         <h1 className="font-display text-5xl leading-[1.05] tracking-tight">

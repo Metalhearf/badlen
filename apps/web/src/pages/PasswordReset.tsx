@@ -14,9 +14,9 @@ function AuthCard({ children }: { children: ReactNode }) {
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="w-full max-w-sm animate-rise">
-        <div className="mb-8 flex items-baseline gap-2">
+        <div className="mb-8 flex items-center gap-2">
+          <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
           <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-          <span className="h-1.5 w-1.5 rounded-full bg-brand" />
         </div>
         {children}
       </div>

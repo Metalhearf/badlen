@@ -356,9 +356,9 @@ export default defineConfig({
         { tag: 'script', attrs: { ...umamiAttrs, defer: true } },
         { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '48x48' } },
       ],
-      // The mark's 16-40 px cut from the brand folder, the same drawing the favicon is. One
+      // The full mark, which reads from 24 px up; only the favicon needs the 16 px cut. One
       // file for both themes: the mark keeps its two colours on every ground.
-      logo: { src: './public/brand/badlen-symbol-small-colour.svg', alt: 'Badlen' },
+      logo: { src: './public/brand/badlen-symbol-colour.svg', alt: 'Badlen' },
       defaultLocale: 'root',
       locales: {
         root: { label: 'English', lang: 'en' },

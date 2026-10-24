@@ -24,7 +24,7 @@ describe('the browser tab mark', () => {
   });
 
   it('draws the 16 px cut of the mark, in its two colours', () => {
-    // The full mark's ribs and coin edge turn to noise under 48 px; the cut is drawn for 16.
+    // The full mark's ribs and coin edge turn to noise at 16 px; the cut is drawn for it.
     expect(paths(FAVICON)).toEqual(
       paths(read('../../docs/public/brand/badlen-symbol-small-colour.svg')),
     );
@@ -34,5 +34,13 @@ describe('the browser tab mark', () => {
 
   it('is the same file the documentation site serves', () => {
     expect(read('../../docs/public/favicon.svg')).toBe(FAVICON);
+  });
+});
+
+describe('the mark beside the name', () => {
+  it("is the full mark, the brand folder's file unchanged", () => {
+    expect(read('public/brand-mark.svg')).toBe(
+      read('../../docs/public/brand/badlen-symbol-colour.svg'),
+    );
   });
 });

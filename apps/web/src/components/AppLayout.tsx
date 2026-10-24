@@ -453,7 +453,7 @@ export function AppLayout() {
             aria-label="Badlen"
             className="flex items-center gap-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 pointer-coarse:justify-center"
           >
-            <img src="/favicon.svg" alt="" className="h-7 w-7 shrink-0" />
+            <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
             {!collapsed && (
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
             )}
@@ -493,7 +493,7 @@ export function AppLayout() {
               onClick={() => setDrawerOpen(false)}
               className="flex min-h-9 items-center gap-2"
             >
-              <img src="/favicon.svg" alt="" className="h-7 w-7 shrink-0" />
+              <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
             </Link>
             <button
@@ -531,7 +531,7 @@ export function AppLayout() {
             aria-label="Badlen"
             className="flex min-h-9 items-center gap-2 font-display text-xl font-semibold tracking-tight"
           >
-            <img src="/favicon.svg" alt="" className="h-6 w-6 shrink-0" />
+            <img src="/brand-mark.svg" alt="" className="h-6 w-6 shrink-0" />
             Badlen
           </Link>
         </header>

@@ -118,9 +118,9 @@ export function Login() {
         <LanguageSwitch />
         <div className="w-full max-w-sm animate-rise">
           {/* Wordmark for mobile, where the brand panel is hidden. */}
-          <div className="mb-8 flex items-baseline gap-2 md:hidden">
+          <div className="mb-8 flex items-center gap-2 md:hidden">
+            <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
             <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-            <span className="h-1.5 w-1.5 rounded-full bg-brand" />
           </div>
           <h2 className="font-display text-2xl tracking-tight">
             {challenge
