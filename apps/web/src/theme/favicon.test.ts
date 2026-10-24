@@ -6,33 +6,33 @@ import { resolve } from 'node:path';
 const read = (path: string) => readFileSync(resolve(path), 'utf8');
 const FAVICON = read('public/favicon.svg');
 
-/** A token as the default palette declares it, from the block that owns the appearance. */
-function token(block: string, name: string): string {
-  const body = read('src/index.css').split(block)[1] ?? '';
-  const value = body
-    .slice(0, body.indexOf('}'))
-    .match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`))?.[1];
-  expect(value, `no --${name} under ${block}`).toBeTruthy();
-  return value!;
-}
+/** Each path's fill and outline, in drawing order. */
+const paths = (svg: string) =>
+  [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('path')].map(
+    (path) => [path.getAttribute('fill'), path.getAttribute('d')],
+  );
 
 describe('the browser tab mark', () => {
-  it('paints its dark appearance in the palette the product is dark in', () => {
-    const night = "[data-theme='dark'] {";
-    expect(FAVICON).toContain(
-      `@media(prefers-color-scheme:dark){rect{fill:${token(night, 'brand')}}path{fill:${token(night, 'paper')}}}`,
+  it('is a well-formed SVG on a square canvas, so it scales to 16 px undistorted', () => {
+    const doc = new DOMParser().parseFromString(FAVICON, 'image/svg+xml');
+    expect(doc.querySelector('parsererror')).toBeNull();
+    const root = doc.documentElement;
+    expect(root.localName).toBe('svg');
+    const [, , width, height] = root.getAttribute('viewBox')!.split(' ').map(Number);
+    expect(width).toBeGreaterThan(0);
+    expect(width).toBe(height);
+  });
+
+  it('draws the 16 px cut of the mark, in its two colours', () => {
+    // The full mark's ribs and coin edge turn to noise under 48 px; the cut is drawn for 16.
+    expect(paths(FAVICON)).toEqual(
+      paths(read('../../docs/public/brand/badlen-symbol-small-colour.svg')),
     );
+    expect(FAVICON).toContain('fill="#1d7a6e"');
+    expect(FAVICON).toContain('fill="#f0b429"');
   });
 
-  it('keeps the square it shipped with for a browser that reads no CSS in an icon', () => {
-    // Firefox and WebKit are those browsers, measured. A presentation attribute is what
-    // they fall back to, so these two are the mark for most readers and may not move.
-    expect(FAVICON).toContain('<rect width="100" height="100" rx="22" fill="#005bc2"/>');
-    expect(FAVICON).toContain('fill="#f6f4ef"');
-  });
-
-  it('is the same file the documentation site serves, and not the one its header draws', () => {
+  it('is the same file the documentation site serves', () => {
     expect(read('../../docs/public/favicon.svg')).toBe(FAVICON);
-    expect(read('../../docs/src/assets/logo.svg')).not.toContain('<style>');
   });
 });

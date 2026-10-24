@@ -32,7 +32,6 @@ import terminalRaw from '../../assets/icons/terminal.svg?raw';
 import timerRaw from '../../assets/icons/timer.svg?raw';
 import trendingDownRaw from '../../assets/icons/trending-down.svg?raw';
 import trophyRaw from '../../assets/icons/trophy.svg?raw';
-import logoRaw from '../../assets/logo.svg?raw';
 
 /** Out of the accessibility tree and out of the tab order, which a drawing has no use for. */
 const decorative = (svg: string) =>
@@ -60,4 +59,3 @@ export const terminal = decorative(terminalRaw);
 export const timer = decorative(timerRaw);
 export const trendingDown = decorative(trendingDownRaw);
 export const trophy = decorative(trophyRaw);
-export const logo = decorative(logoRaw);

@@ -17,9 +17,6 @@ fil.
 ## À l'étude
 
 - Une présentation du produit en images, pour qui préfère voir avant de lire.
-- Une refonte complète du logo, déclinée partout où il apparaît : un dessin en SVG qui
-  présente Badlen, sans doute un bas de laine d'où une pièce entre ou sort. Il viendrait en
-  noir et blanc, en carré, en rond et sur fond transparent, dans un petit ensemble réutilisable.
 - Lire le relevé que votre banque remet, depuis l'interface, pour qui ne passe pas par le
   serveur MCP. [Limites](/fr/docs/start-here/limits/#aucun-import-de-relevé-depuis-linterface)
   décrit le manque.

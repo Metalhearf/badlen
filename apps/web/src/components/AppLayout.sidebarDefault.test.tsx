@@ -76,7 +76,7 @@ async function mount(narrow: boolean) {
 
 /**
  * Folded or open, read off what the reader can actually see rather than off a class name:
- * the rail carries the wordmark's initial alone and drops the tagline, the wide sidebar
+ * the rail carries the mark alone and drops the tagline, the wide sidebar
  * spells the name out and keeps it.
  */
 function sidebar(container: HTMLElement): 'rail' | 'wide' {
@@ -84,7 +84,7 @@ function sidebar(container: HTMLElement): 'rail' | 'wide' {
   if (!aside) throw new Error('no sidebar rendered');
   const wordmark = aside.querySelector('a[aria-label="Badlen"]')?.textContent ?? '';
   const tagline = aside.querySelector('p')?.textContent ?? '';
-  if (wordmark === 'B' && tagline !== i18n.t('app.tagline')) return 'rail';
+  if (wordmark === '' && tagline !== i18n.t('app.tagline')) return 'rail';
   if (wordmark === 'Badlen' && tagline === i18n.t('app.tagline')) return 'wide';
   throw new Error(`sidebar in neither state: wordmark ${wordmark}, tagline ${tagline}`);
 }

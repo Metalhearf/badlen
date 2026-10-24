@@ -352,14 +352,13 @@ export default defineConfig({
       //
       // The attributes live in `src/umami.ts`, which says why: the front page in
       // `src/pages/` writes its own head and has to declare the same tag.
-      head: [{ tag: 'script', attrs: { ...umamiAttrs, defer: true } }],
-      // The product's own mark, copied from `apps/web/public/favicon.svg` rather than
-      // imported from it: the site builds on its own, and a reader meets the same square
-      // here and in the application. The copy is one appearance short of the favicon
-      // since that file learned to follow the browser, and `src/assets/logo.svg` says
-      // why. It sits beside the title in the header, and the English and French home
-      // pages draw it again in their hero.
-      logo: { src: './src/assets/logo.svg', alt: 'Badlen' },
+      head: [
+        { tag: 'script', attrs: { ...umamiAttrs, defer: true } },
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '48x48' } },
+      ],
+      // The mark's 16-40 px cut from the brand folder, the same drawing the favicon is. One
+      // file for both themes: the mark keeps its two colours on every ground.
+      logo: { src: './public/brand/badlen-symbol-small-colour.svg', alt: 'Badlen' },
       defaultLocale: 'root',
       locales: {
         root: { label: 'English', lang: 'en' },

@@ -447,16 +447,14 @@ export function AppLayout() {
         </button>
 
         <div className={clsx('flex items-center gap-2 px-2', collapsed && 'justify-center px-0')}>
-          {/* Folded, the "B" is the whole target and the way home from every page, so the
-              coarse-pointer variant carries the display as well as the size. */}
+          {/* Folded, the mark is the whole target and the way home from every page. */}
           <Link
             to="/"
             aria-label="Badlen"
-            className="inline-block pointer-coarse:inline-flex pointer-coarse:min-h-9 pointer-coarse:min-w-9 pointer-coarse:items-center pointer-coarse:justify-center"
+            className="flex items-center gap-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 pointer-coarse:justify-center"
           >
-            {collapsed ? (
-              <span className="font-display text-2xl font-semibold text-brand">B</span>
-            ) : (
+            <img src="/favicon.svg" alt="" className="h-7 w-7 shrink-0" />
+            {!collapsed && (
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
             )}
           </Link>
@@ -489,19 +487,14 @@ export function AppLayout() {
           )}
         >
           <div className="mb-1 flex items-center justify-between gap-2">
-            {/* The baseline that sets the brand dot against the word lives on an inner
-                span so the link itself can be a 36px box: aligning to the baseline
-                inside a taller box pins the pair to its top edge. */}
             <Link
               to="/"
               aria-label="Badlen"
               onClick={() => setDrawerOpen(false)}
-              className="flex min-h-9 items-center"
+              className="flex min-h-9 items-center gap-2"
             >
-              <span className="flex items-baseline gap-2">
-                <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-              </span>
+              <img src="/favicon.svg" alt="" className="h-7 w-7 shrink-0" />
+              <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
             </Link>
             <button
               onClick={() => setDrawerOpen(false)}
@@ -536,8 +529,9 @@ export function AppLayout() {
           <Link
             to="/"
             aria-label="Badlen"
-            className="flex min-h-9 items-center font-display text-xl font-semibold tracking-tight"
+            className="flex min-h-9 items-center gap-2 font-display text-xl font-semibold tracking-tight"
           >
+            <img src="/favicon.svg" alt="" className="h-6 w-6 shrink-0" />
             Badlen
           </Link>
         </header>

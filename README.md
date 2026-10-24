@@ -1,6 +1,11 @@
 <div align="center">
 
-# Badlen
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/brand/badlen-lockup-colour-on-dark-horizontal.svg" />
+    <img src="docs/public/brand/badlen-lockup-colour-on-light-horizontal.svg" alt="Badlen" width="260" />
+  </picture>
+</h1>
 
 **Your whole estate, at a single glance.** A self-hosted, open-source personal wealth manager.
 

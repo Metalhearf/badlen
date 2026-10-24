@@ -17,10 +17,6 @@ the thread.
 ## Under consideration
 
 - A video presentation of the product, for whoever would rather watch than read.
-- A complete redesign of the logo, carried through everywhere it appears: an SVG mark that
-  introduces Badlen, most likely a woollen sock (the French _bas de laine_, where savings are
-  kept) with a coin going in or out. It would come in black and white, square, round and on a
-  transparent background, as a small reusable set.
 - Reading the statement your bank hands you, from the interface, for whoever does not go
   through the MCP server. [Limitations](/docs/start-here/limits/#no-statement-import-from-the-interface)
   describes the gap.

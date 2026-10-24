@@ -28,10 +28,10 @@ import { fontFaces, proveFaces, type Face } from './shareFonts';
  * night drawing and the application's stylesheet, through `skins.ts`, for the hues a chart
  * is drawn in. The words are `vitrine/copy.ts`, in the language of the half being drawn.
  * The figures and the curve are `demo-series.json`, which `tools/demo-series.mjs` writes
- * from the demonstration account the screenshots are taken from. The mark is `logo.svg`.
- * The type is the product's own two families, through `shareFonts.ts`. A palette change, a
- * reworded sentence or a new mark reaches the card on the next build with nothing to do
- * here.
+ * from the demonstration account the screenshots are taken from. The mark is
+ * `public/brand/badlen-symbol-colour.svg`. The type is the product's own two families,
+ * through `shareFonts.ts`. A palette change, a reworded sentence or a new mark reaches the
+ * card on the next build with nothing to do here.
  *
  * ## Four drawings, one shipped
  *
@@ -90,11 +90,14 @@ function hex(colours: Map<string, string>, value: string): string {
   return found;
 }
 
-/** The mark, as `logo.svg` draws it, at a size and a place on the card. */
+/** The mark, drawn on a 256-unit canvas, at a size and a place on the card. */
 function mark(size: number, x: number, y: number): string {
-  const logo = readFileSync(new URL('./assets/logo.svg', import.meta.url), 'utf8');
+  const logo = readFileSync(
+    new URL('../public/brand/badlen-symbol-colour.svg', import.meta.url),
+    'utf8',
+  );
   const inner = logo.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-  return `<g transform="translate(${x} ${y}) scale(${size / 100})">${inner}</g>`;
+  return `<g transform="translate(${x} ${y}) scale(${size / 256})">${inner}</g>`;
 }
 
 interface Layer {

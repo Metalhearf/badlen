@@ -67,7 +67,7 @@ import { copy, type Lang } from './copy';
 import LangToggle from './LangToggle.astro';
 import SkinPicker from './SkinPicker.astro';
 import ThemeToggle from '../ThemeToggle.astro';
-import { github, logo } from './icons';
+import { github } from './icons';
 
 interface Props {
   /** Which half of the site this is. It picks the words and the two addresses. */
@@ -121,7 +121,7 @@ const b = c.bar;
       on the bar whose destination is not written in it.
     */}
     <a class="bar__home" href={c.home} aria-label={b.home}>
-      <span class="bar__mark" aria-hidden="true" set:html={logo} />
+      <img class="bar__mark" src="/brand/badlen-symbol-small-colour.svg" alt="" />
       <span class="bar__name">Badlen</span>
     </a>
 
@@ -292,13 +292,8 @@ const b = c.bar;
   .bar__mark {
     display: block;
     width: 1.5rem;
+    height: 1.5rem;
     transform-origin: 50% 50%;
-  }
-
-  .bar__mark :global(svg) {
-    display: block;
-    width: 100%;
-    height: auto;
   }
 
   /*
@@ -312,9 +307,8 @@ const b = c.bar;
 
      Eight degrees, which is inside the range the panes below use and under the angle at
      which a rounded square starts looking knocked over. It is the box that turns and never
-     the drawing inside it: `set:html` puts a file in there, that file is going to be
-     redrawn one day, and a rotation written against its paths would have to be written
-     again with it.
+     the drawing inside it: the image is a file that is going to be redrawn one day, and a
+     rotation written against its paths would have to be written again with it.
 
      `transform` and nothing else, so the browser composites the frames and lays out
      nothing. Two curves rather than one: on the way out it carries past the angle by a
