@@ -190,7 +190,7 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
      ground is Tokyo Night's, which put faint ink on a foreign paper under the floor. `--paper`
      and not `--surface`, which is what the cards inside are drawn in. */
   .wp {
-    container-type: inline-size;
+    container: wp / inline-size;
     background: var(--paper);
     color: var(--ink);
     font-size: 0.875rem;
@@ -327,6 +327,58 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
   @container (min-width: 32rem) {
     .wp__legend {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      font-size: 0.875rem;
+    }
+  }
+
+  /* Wide enough for the ring and a legend beside it: the figures above, and no band left
+     empty either side of the ring. */
+  @container wp (min-width: 32rem) {
+    .wp__lead {
+      display: grid;
+      grid-template-areas:
+        'label label'
+        'fig sheet'
+        'ring legend';
+      grid-template-columns: minmax(0, 18rem) minmax(14rem, 1fr);
+      column-gap: 2rem;
+    }
+
+    .wp__lead > .wp__leadlabel {
+      grid-area: label;
+    }
+
+    .wp__leadfig {
+      grid-area: fig;
+    }
+
+    /* Amounts and shares on the column's right edge, so the column is used to its end. */
+    .wp__lead .wp__sheet {
+      grid-area: sheet;
+      align-self: end;
+      justify-content: space-between;
+    }
+
+    .wp__legend .wp__legendpct {
+      margin-left: auto;
+    }
+
+    .wp__ring {
+      grid-area: ring;
+      width: 100%;
+      max-width: none;
+      margin-top: 1.25rem;
+    }
+
+    .wp__legendbox {
+      grid-area: legend;
+      align-self: center;
+      margin-top: 1.25rem;
+    }
+
+    .wp__legend {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 0;
       font-size: 0.875rem;
     }
   }
