@@ -127,7 +127,7 @@ export function WealthRing({ split }: { split: CategorySplit }) {
       </div>
       {/* Beside the ring the legend is as wide as its words, so it measures nothing itself. */}
       <div className="@container @[72rem]:min-w-0 @[72rem]:[container-type:normal]">
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs @lg:grid-cols-[repeat(3,minmax(0,16rem))] @lg:text-sm @[72rem]:mt-0 @[72rem]:grid-cols-[repeat(3,auto)] @[72rem]:gap-x-7">
+        <div className="mt-4 grid gap-x-4 gap-y-3 text-xs @lg:grid-cols-[repeat(3,minmax(0,16rem))] @lg:text-sm @[72rem]:mt-0 @[72rem]:grid-cols-[repeat(3,auto)] @[72rem]:gap-x-7">
           {pockets.map((pocket) => (
             <div key={pocket.key} className="min-w-0">
               <p
