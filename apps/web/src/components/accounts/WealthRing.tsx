@@ -127,20 +127,21 @@ export function WealthRing({ split }: { split: CategorySplit }) {
       </div>
       {/* Beside the ring the legend is as wide as its words, so it measures nothing itself. */}
       <div className="@container @[72rem]:min-w-0 @[72rem]:[container-type:normal]">
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs @lg:grid-cols-3 @lg:text-sm @[72rem]:mt-0 @[72rem]:grid-cols-[repeat(3,auto)] @[72rem]:gap-x-7">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs @lg:grid-cols-[repeat(3,minmax(0,16rem))] @lg:text-sm @[72rem]:mt-0 @[72rem]:grid-cols-[repeat(3,auto)] @[72rem]:gap-x-7">
           {pockets.map((pocket) => (
             <div key={pocket.key} className="min-w-0">
               <p
                 tabIndex={0}
                 {...highlight(pocket.key)}
-                className={`${ENTRY} font-medium`}
+                className={`${ENTRY} font-semibold`}
                 style={{ opacity: dim(pocket.key) }}
               >
                 <Swatch color={pocketShade(pocket.key)} />
                 {t(`accounts.pocket.${pocket.key}`)}
-                <span className="tnum font-normal text-ink-soft">{share(pocket.total)}</span>
+                <span className="tnum ml-auto">{share(pocket.total)}</span>
               </p>
-              <ul className="mt-1 flex flex-col gap-0.5 text-ink-soft">
+              {/* The families hang off a rule under the pocket's swatch, their swatches under its name. */}
+              <ul className="mt-1 ml-[4.5px] flex flex-col gap-0.5 py-0.5 pl-[10.5px] text-ink-soft shadow-[inset_1px_0_0_var(--line-strong)]">
                 {pocket.groups.map((group) => (
                   <li
                     key={group.key}
@@ -151,7 +152,7 @@ export function WealthRing({ split }: { split: CategorySplit }) {
                   >
                     <Swatch color={familyHue(group.key)} />
                     <span className="min-w-0">{group.label}</span>
-                    <span className="tnum whitespace-nowrap">{share(group.total)}</span>
+                    <span className="tnum ml-auto whitespace-nowrap">{share(group.total)}</span>
                   </li>
                 ))}
               </ul>
