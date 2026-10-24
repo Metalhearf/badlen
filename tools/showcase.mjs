@@ -69,9 +69,8 @@
  *
  * WebP by default, encoded by the browser that took the capture (`FORMAT=png` for the raw
  * PNG). A screenshot of a dark interface is a photograph of flat areas and thin text, which
- * is what WebP is good at: it needs none of the optimisers `docs/screenshots` depends on
- * (`pngquant`, `oxipng`, neither of which is installed here or in the Playwright image) and
- * it lands at a fraction of the weight. Every image's weight is printed, and so is the
+ * is what WebP is good at: it needs no optimiser (`pngquant`, `oxipng`, neither of which is
+ * installed here or in the Playwright image) and it lands at a fraction of the weight. Every image's weight is printed, and so is the
  * total: these go on a public page, where weight is a feature.
  *
  * ## Running it

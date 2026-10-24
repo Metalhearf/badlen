@@ -559,8 +559,9 @@ languages for `/docs/screens/`.
 It signs in through the demo button, sets the language, theme and appearance in `localStorage`
 (`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots each page at a 1280x820 viewport
 and a device scale factor of 2, assembles a composite when one is named (`dashboard-split`,
-`mobile`, `theme-gallery`), then runs `pngquant` and `oxipng` over what it wrote. Both must be on
-`PATH`. A page shot lands around 80 kB.
+`mobile`, `theme-gallery`), then encodes each as WebP at quality 0.9 in the browser that took it
+(`FORMAT=png` keeps the raw capture). A page shot lands around 160 kB. Not `pngquant`: its
+256-colour palette turned the logo's sock grey and its coin green.
 
 **Why a script and not a browser driven by hand.** The app self-hosts its two typefaces through
 `@fontsource` (IBM Plex Sans for text, JetBrains Mono for every figure). A capture whose browser

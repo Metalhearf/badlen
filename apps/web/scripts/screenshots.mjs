@@ -27,17 +27,16 @@
  *   WEB_URL        web dev server, default http://localhost:5173
  *   CHROMIUM_PATH  browser binary, default /usr/bin/chromium (as the e2e suite)
  *   OUT_DIR        output directory, default docs/screenshots
- *   SKIP_OPTIMISE  set to 1 to keep the raw PNGs (no pngquant, no oxipng)
+ *   FORMAT         webp (default) or png, to keep the raw capture
  *   KEEP_WORK      directory for the intermediate captures a composite is built
  *                  from. It survives the run and shots already in it are reused,
  *                  so a composite's layout can be reworked without driving the
  *                  browser through 24 pages again. Defaults to a temp directory.
  */
 import { chromium } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
@@ -50,11 +49,12 @@ const REPO = resolve(HERE, '../../..');
 const WEB_URL = (process.env.WEB_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const CHROMIUM = process.env.CHROMIUM_PATH ?? '/usr/bin/chromium';
 const OUT_DIR = process.env.OUT_DIR ?? join(REPO, 'docs/screenshots');
+const FORMAT = process.env.FORMAT ?? 'webp';
 
 /** Page shots share one viewport, at a device scale factor of 2. */
 const VIEWPORT = { width: 1280, height: 820 };
 const SCALE = 2;
-/** Phone shots, the pair that makes up mobile.png. */
+/** Phone shots, the pair that makes up the mobile composite. */
 const PHONE = { width: 414, height: 896 };
 
 /**
@@ -663,38 +663,40 @@ async function themeGallery(browser, context, dir) {
   );
 }
 
-/* ------------------------------------------------------------- optimising, */
-
-function run(cmd, args) {
-  const done = spawnSync(cmd, args, { stdio: 'pipe' });
-  if (done.error) throw new Error(`${cmd} is not on PATH (needed to optimise the PNGs)`);
-  return done.status === 0;
-}
+/* --------------------------------------------------------------- encoding, */
 
 /**
- * pngquant then oxipng, the pair the committed set was squeezed with. A dark
- * interface quantises to a very small palette, which is where most of the saving
- * comes from.
+ * WebP at the showcase's 0.9, encoded by the browser that took the capture. Not
+ * pngquant: its 256-colour palette spends nothing on the logo's few pixels, and
+ * turned the sock grey and the coin green.
  */
-async function optimise(files) {
-  if (process.env.SKIP_OPTIMISE === '1') return;
+async function encode(browser, files) {
+  if (FORMAT === 'png') return;
+  const page = await browser.newPage();
   for (const file of files) {
-    const before = (await stat(file)).size;
-    // 2 = "quality below the minimum", i.e. it declined to write a worse file.
-    run('pngquant', [
-      '--quality=70-95',
-      '--speed',
-      '1',
-      '--strip',
-      '--force',
-      '--output',
-      file,
-      file,
-    ]);
-    run('oxipng', ['-o', '4', '--strip', 'safe', '--quiet', file]);
-    const after = (await stat(file)).size;
-    console.log(`  ${file.replace(`${REPO}/`, '')}  ${kb(before)} -> ${kb(after)}`);
+    const png = await readFile(file);
+    const b64 = await page.evaluate(
+      async (src) => {
+        const bitmap = await createImageBitmap(await (await fetch(src)).blob());
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.9 });
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(binary);
+      },
+      `data:image/png;base64,${png.toString('base64')}`,
+    );
+    const webp = Buffer.from(b64, 'base64');
+    const out = file.replace(/\.png$/, '.webp');
+    await writeFile(out, webp);
+    await rm(file);
+    console.log(`  ${out.replace(`${REPO}/`, '')}  ${kb(png.length)} -> ${kb(webp.length)}`);
   }
+  await page.close();
 }
 
 const kb = (bytes) => `${Math.round(bytes / 1024)} kB`;
@@ -703,6 +705,7 @@ const kb = (bytes) => `${Math.round(bytes / 1024)} kB`;
 
 const dir = REUSE ?? (await mkdtemp(join(tmpdir(), 'badlen-screenshots-')));
 if (REUSE) await mkdir(REUSE, { recursive: true });
+await mkdir(OUT_DIR, { recursive: true });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const context = await browser.newContext({
   viewport: VIEWPORT,
@@ -734,11 +737,11 @@ try {
     console.log('- theme-gallery');
     written.push(await themeGallery(browser, context, dir));
   }
+  console.log(`\n${written.length} shots written, encoding:`);
+  await encode(browser, written);
 } finally {
   await context.close();
   await browser.close();
 }
 
-console.log(`\n${written.length} shots written, optimising:`);
-await optimise(written);
 if (!REUSE) await rm(dir, { recursive: true, force: true });

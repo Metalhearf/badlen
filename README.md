@@ -26,7 +26,7 @@ _Badlen_ comes from the French _bas-de-laine_, the wool sock where you stash you
 
 <br />
 
-<img src="docs/screenshots/dashboard.png" alt="Badlen overview" width="880" />
+<img src="docs/screenshots/dashboard.webp" alt="Badlen overview" width="880" />
 
 </div>
 
@@ -52,12 +52,12 @@ dark.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/wealth.png" alt="Wealth" /><br /><sub><b>Wealth</b>: your wealth by category, what each one weighs, a rail to reach them</sub></td>
-    <td width="50%"><img src="docs/screenshots/performance.png" alt="Performance" /><br /><sub><b>Performance</b>: IRR, TWR, volatility, Sharpe, world-index benchmark</sub></td>
+    <td width="50%"><img src="docs/screenshots/wealth.webp" alt="Wealth" /><br /><sub><b>Wealth</b>: your wealth by category, what each one weighs, a rail to reach them</sub></td>
+    <td width="50%"><img src="docs/screenshots/performance.webp" alt="Performance" /><br /><sub><b>Performance</b>: IRR, TWR, volatility, Sharpe, world-index benchmark</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/budget.png" alt="Budget" /><br /><sub><b>Budget</b>: cashflow Sankey, what came in and what went out, savings rate</sub></td>
-    <td width="50%"><img src="docs/screenshots/course.png" alt="The course" /><br /><sub><b>Learn</b>: eight chapters, quizzes, progress per section, beside your own figures</sub></td>
+    <td width="50%"><img src="docs/screenshots/budget.webp" alt="Budget" /><br /><sub><b>Budget</b>: cashflow Sankey, what came in and what went out, savings rate</sub></td>
+    <td width="50%"><img src="docs/screenshots/course.webp" alt="The course" /><br /><sub><b>Learn</b>: eight chapters, quizzes, progress per section, beside your own figures</sub></td>
   </tr>
 </table>
 
