@@ -293,8 +293,12 @@ const relative = (routes) => routes.map((route) => route.replace(/^\//, ''));
  * What `ROUTES` was set to, spelled the way the default lists are. The leading slash is
  * what one copies from the address bar, and `${BASE}//patrimoine` is the 404 page.
  */
-export const routesFromEnv = (value) =>
-  value ? relative(value.split(',').map((route) => route.trim())).filter(Boolean) : null;
+export const routesFromEnv = (value) => {
+  // Emptiness is asked before the slash goes, or `/`, the Synthèse, is dropped with it.
+  if (!value) return null;
+  const routes = value.split(',').map((route) => route.trim());
+  return relative(routes.filter(Boolean));
+};
 
 /** Everything behind the sign-in, the 404 page included. */
 export const STATIC_ROUTES = relative(inventory.APP_ROUTES);

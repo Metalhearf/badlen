@@ -20,8 +20,9 @@ const ARC = { startAngle: 90, endAngle: -270 };
 /** Recharts strokes every arc in the card's own colour: that stroke is the 2px gap. */
 const GAP = { stroke: 'var(--surface)', strokeWidth: 2 };
 
+// At 18px apart no 36px hit area fits beside the next, so under a finger the entry grows.
 const ENTRY =
-  'flex items-baseline gap-1.5 rounded-[var(--radius-sm)] transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+  'flex items-baseline gap-1.5 pointer-coarse:min-h-9 pointer-coarse:items-center rounded-[var(--radius-sm)] transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 function Swatch({ color }: { color: string }) {
   return (

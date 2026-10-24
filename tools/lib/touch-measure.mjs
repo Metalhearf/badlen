@@ -35,6 +35,8 @@ export function measureTargets([floor, scoped]) {
     '[role="menuitemradio"]',
     '[role="option"]',
     '[role="slider"]',
+    // A legend row lit by `useActiveSegment`, which a tap reaches through its hover.
+    '[data-segment]:not(svg *)',
   ].join(', ');
 
   /** The classes that say what a component is, with the geometry ones dropped. */

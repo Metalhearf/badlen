@@ -909,7 +909,9 @@ a measurement this tool can take: what a tap does has to be tried. Tried on thos
 nothing opens, nothing navigates, no text changes, and the whole of the effect is a
 `recharts-active-dot` of 4 px carrying nothing, since they carry no `Tooltip`. They therefore
 carry `pointer-events-none`, which stops them accepting a pointer and leaves focus and the
-accessible name alone, rather than being grown to 36 px.
+accessible name alone, rather than being grown to 36 px. The reverse proxy error exists too:
+a legend row lit by `useActiveSegment` answers a tap through its hover without being
+focusable, so those rows carry `data-segment` and are counted as targets.
 
 The page is walked down **twice**, and the first pass asks for 36 px of room on every side of
 the box rather than for the box alone. Outside the viewport `elementFromPoint` answers

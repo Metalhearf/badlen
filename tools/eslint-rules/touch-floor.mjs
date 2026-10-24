@@ -33,6 +33,9 @@ export const touchFloor = {
         'a range input renders 16px tall, thumb included, and no padding changes that. ' +
         'Give it `pointer-coarse:min-h-9`, which grows the box and leaves the track where ' +
         'it was.',
+      segment:
+        'a legend row lit by `highlight()` is a target, since a tap lights it, and nothing ' +
+        'else lists it for the floor: give it `pointer-coarse:min-h-9`.',
       thinExemption:
         '`data-touch-exempt` claims WCAG 2.5.5 without an argument. Write out which ' +
         'full-size control offers the same function on the same page.',
@@ -59,6 +62,18 @@ export const touchFloor = {
       return attribute ? literals(attribute.value).map(text).join(' ') : '';
     };
 
+    /** The class list again, with a constant it names read through. */
+    const resolvedClassList = (opening) => {
+      const expression = attribute(opening, 'className')?.value?.expression;
+      const holes = expression?.type === 'TemplateLiteral' ? expression.expressions : [expression];
+      const scope = context.sourceCode.getScope(opening);
+      const constants = holes
+        .filter((hole) => hole?.type === 'Identifier')
+        .map((hole) => scope.references.find((r) => r.identifier === hole)?.resolved)
+        .flatMap((v) => literals(v?.defs[0]?.node.init).map(text));
+      return [classList(opening), ...constants].join(' ');
+    };
+
     const attribute = (opening, name) =>
       opening.attributes.find((a) => a.type === 'JSXAttribute' && a.name?.name === name);
 
@@ -76,6 +91,17 @@ export const touchFloor = {
         if (!type || !literals(type.value).some((l) => text(l) === 'range')) return;
         if (!classList(node).includes('pointer-coarse:min-h-9'))
           context.report({ node, messageId: 'slider' });
+      },
+      /**
+       * A legend row was in no list of controls: `touchFloor.test.tsx` asks the components
+       * it names, and the sweep saw only what is focusable, so twenty of them sat at 16px.
+       */
+      'JSXOpeningElement[name.name=/^[a-z]/]': (node) => {
+        const lit = node.attributes.some(
+          (a) => a.type === 'JSXSpreadAttribute' && a.argument.callee?.name === 'highlight',
+        );
+        if (lit && !utilities(resolvedClassList(node)).includes('pointer-coarse:min-h-9'))
+          context.report({ node, messageId: 'segment' });
       },
       /**
        * The one way out, and what it costs to take it. WCAG 2.5.5 exempts a control whose

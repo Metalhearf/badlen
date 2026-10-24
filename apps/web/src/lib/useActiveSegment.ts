@@ -33,6 +33,8 @@ export function useActiveSegment(): {
     onMouseLeave: () => void;
     onFocus: () => void;
     onBlur: () => void;
+    /** What `tools/touch.mjs` finds a legend row by: a hover is a target it cannot see. */
+    'data-segment': string;
   };
 } {
   const [active, setActive] = useState<string | null>(null);
@@ -45,6 +47,7 @@ export function useActiveSegment(): {
       onMouseLeave: () => setActive(null),
       onFocus: () => setActive(key),
       onBlur: () => setActive(null),
+      'data-segment': key,
     }),
   };
 }

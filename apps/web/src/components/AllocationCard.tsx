@@ -293,7 +293,7 @@ export function AllocationCard({
           <li
             key={s.key}
             {...highlight(s.key)}
-            className={`flex items-center gap-2 rounded px-1 py-0.5 text-sm transition-colors ${
+            className={`flex items-center gap-2 rounded px-1 py-0.5 text-sm transition-colors pointer-coarse:min-h-9 ${
               active === s.key ? 'bg-surface-2' : ''
             }`}
             style={{ opacity: dim(s.key) }}

@@ -230,7 +230,7 @@ export function ExpensesDonutCard({ period, className }: { period: Period; class
                     // nobody is pointing at looks exactly as it did. Eight pixels
                     // each side, against a 32px column gap and the card's own 20px,
                     // so the two columns never bleed into one another.
-                    className={`-mx-2 flex break-inside-avoid items-center gap-3 rounded px-2 py-1.5 text-sm transition-colors ${
+                    className={`-mx-2 flex break-inside-avoid items-center gap-3 rounded px-2 py-1.5 text-sm transition-colors pointer-coarse:min-h-9 ${
                       active === s.key ? 'bg-surface-2' : ''
                     }`}
                     style={{ opacity: dim(s.key) }}
