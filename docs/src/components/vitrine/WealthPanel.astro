@@ -5,8 +5,9 @@
  *
  * `NetWorthPanel.astro` says why a panel beats a picture, and all of it holds here: this
  * follows the day/night switch, it follows the palette the bar sets, and its figures are
- * the model's rather than a photograph's. What it adds is nothing -- no script, a net
- * worth, two rings drawn at build time and a table of text.
+ * the model's rather than a photograph's. What it adds is a net worth, two rings drawn at
+ * build time, a table of text, and a script linking ring and legend as `useActiveSegment`
+ * does: without it nothing is hidden, only nothing steps back.
  *
  * The figures are `demo-panels.json`, written by `tools/demo-series.mjs`: the
  * demonstration household's families in the pockets the application files them under,
@@ -44,8 +45,7 @@ const ICON: Record<string, string> = {
 
 const columns = wealth.columns[lang];
 /* The double ring of `WealthRing.tsx`: the pockets inside in their `--ink` shades, each
-   family outside over its pocket, clockwise from noon, in the app's radii and 2px gap. No
-   pointer or focus highlight: that needs a script. */
+   family outside over its pocket, clockwise from noon, in the app's radii and 2px gap. */
 const point = (r: number, deg: number) => {
   const a = (deg * Math.PI) / 180;
   return `${(r * Math.sin(a)).toFixed(2)} ${(-r * Math.cos(a)).toFixed(2)}`;
@@ -62,9 +62,9 @@ const rings = wealth.pockets.map((pocket) => {
   const families = pocket.families.map((f) => {
     const start = turn;
     turn += (f.share / total) * 360;
-    return { d: arc(90, 122, start, turn), color: f.color };
+    return { d: arc(90, 122, start, turn), color: f.color, key: f.key };
   });
-  return { d: arc(60, 90, from, turn), shade: pocket.shade, families };
+  return { d: arc(60, 90, from, turn), shade: pocket.shade, key: pocket.key, families };
 });
 // The heaviest pocket is the full length of every bar in the statement, as in the app.
 const pocketShare = (p: (typeof wealth.pockets)[number]) => p.families.reduce((sum, f) => sum + f.share, 0);
@@ -87,9 +87,9 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
         {
           rings.map((r) => (
             <>
-              <path d={r.d} fill={r.shade} />
+              <path d={r.d} fill={r.shade} data-seg={r.key} />
               {r.families.map((f) => (
-                <path d={f.d} fill={f.color} />
+                <path d={f.d} fill={f.color} data-seg={f.key} data-in={r.key} />
               ))}
             </>
           ))
@@ -105,14 +105,14 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
         {
           wealth.pockets.map((p) => (
             <div>
-              <p class="wp__legendpocket">
+              <p class="wp__legendpocket" data-seg={p.key}>
                 <span class="wp__swatch" style={`background:${p.shade}`} />
                 {p.label[lang]}
                 <span class="wp__legendpct">{p.pct[lang]}</span>
               </p>
               <ul>
                 {p.families.map((f) => (
-                  <li>
+                  <li data-seg={f.key} data-in={p.key}>
                     <span class="wp__swatch" style={`background:${f.color}`} />
                     <span>{f.label[lang]}</span>
                     <span class="wp__legendpct">{f.pct[lang]}</span>
@@ -185,6 +185,26 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
   </table>
 </div>
 
+<script is:inline>
+  (() => {
+    for (const lead of document.querySelectorAll('.wp__lead')) {
+      const segs = lead.querySelectorAll('[data-seg]');
+      // A pocket lights its families with it, as `WealthRing`'s `lit` does.
+      const set = (key) => {
+        lead.toggleAttribute('data-on', key != null);
+        for (const s of segs) s.classList.toggle('is-lit', s.dataset.seg === key || s.dataset.in === key);
+      };
+      const at = (e) => e.target.closest('[data-seg]')?.dataset.seg ?? null;
+      for (const row of lead.querySelectorAll('.wp__legend [data-seg]')) row.tabIndex = 0;
+      lead.addEventListener('pointerover', (e) => set(at(e)));
+      lead.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && set(null));
+      lead.addEventListener('focusin', (e) => set(at(e)));
+      lead.addEventListener('focusout', () => set(null));
+      document.addEventListener('pointerdown', (e) => lead.contains(e.target) || set(null));
+    }
+  })();
+</script>
+
 <style>
   /* The ground has to turn with the ink: `data-skin` paints the text here and the page's own
      ground is Tokyo Night's, which put faint ink on a foreign paper under the floor. `--paper`
@@ -256,6 +276,7 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
     align-items: center;
     justify-content: center;
     margin: 0;
+    pointer-events: none;
   }
 
   .wp__centrefig {
@@ -266,15 +287,9 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
     letter-spacing: -0.025em;
   }
 
-  /* The legend's columns follow the card's inner width, as the app's `@container` does. */
-  .wp__legendbox {
-    container-type: inline-size;
-  }
-
   .wp__legend {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem 1rem;
+    gap: 0.75rem;
     margin-top: 1rem;
     font-size: 0.75rem;
   }
@@ -286,28 +301,63 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
     list-style: none;
   }
 
+  /* A pocket's families hang off a rule under its swatch, their swatches under its name. */
   .wp__legend ul {
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
-    margin-top: 0.25rem;
+    margin: 0.25rem 0 0 4.5px;
+    padding: 0.125rem 0 0.125rem 10.5px;
+    border-left: 1px solid var(--line-strong);
     color: var(--ink-soft);
   }
 
-  /* At 320 a share that does not fit beside its name goes under it. */
   .wp__legendpocket,
   .wp__legend li {
     display: flex;
     flex-wrap: wrap;
     gap: 0 0.375rem;
     align-items: baseline;
+    border-radius: var(--radius-sm);
+  }
+
+  /* `useActiveSegment`'s 0.3: what is not pointed at steps back, ring and legend alike. */
+  .wp__lead[data-on] .wp__legend [data-seg]:not(.is-lit) {
+    opacity: 0.3;
+  }
+
+  .wp__lead[data-on] .wp__ring [data-seg]:not(.is-lit) {
+    fill-opacity: 0.3;
+  }
+
+  .wp__legend [data-seg]:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* Rows 18px apart leave no room for a 36px hit area, so under a finger each one grows. */
+  @media (pointer: coarse) {
+    .wp__legendpocket,
+    .wp__legend li {
+      min-height: 36px;
+      align-items: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wp__lead [data-seg] {
+      transition:
+        opacity 120ms,
+        fill-opacity 120ms;
+    }
   }
 
   .wp__legendpocket {
-    font-weight: 500;
+    font-weight: 600;
   }
 
   .wp__legendpct {
+    margin-left: auto;
     font-family: var(--mono);
     font-variant-numeric: tabular-nums;
     font-weight: 400;
@@ -315,20 +365,13 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
   }
 
   .wp__legendpocket .wp__legendpct {
-    color: var(--ink-soft);
+    font-weight: 600;
   }
 
   .wp__legend .wp__swatch {
     align-self: center;
     width: 10px;
     height: 10px;
-  }
-
-  @container (min-width: 32rem) {
-    .wp__legend {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      font-size: 0.875rem;
-    }
   }
 
   /* Wide enough for the ring and a legend beside it: the figures above, and no band left
@@ -359,10 +402,6 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
       justify-content: space-between;
     }
 
-    .wp__legend .wp__legendpct {
-      margin-left: auto;
-    }
-
     .wp__ring {
       grid-area: ring;
       width: 100%;
@@ -377,7 +416,6 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
     }
 
     .wp__legend {
-      grid-template-columns: minmax(0, 1fr);
       margin-top: 0;
       font-size: 0.875rem;
     }
