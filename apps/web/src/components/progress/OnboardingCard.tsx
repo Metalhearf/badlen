@@ -78,7 +78,8 @@ export function OnboardingCard() {
           );
           return (
             <li key={a.key} className="min-w-0">
-              {/* Still to do and reachable in one click: the whole row goes there. */}
+              {/* Still to do and reachable in one click: the whole row goes there. Every row
+                  shares the link's touch height, or done steps sit closer together. */}
               {to && !a.done ? (
                 <Link
                   to={to}
@@ -92,7 +93,7 @@ export function OnboardingCard() {
                   />
                 </Link>
               ) : (
-                <span className="flex items-center gap-2">{label}</span>
+                <span className="flex items-center gap-2 pointer-coarse:min-h-9">{label}</span>
               )}
             </li>
           );
