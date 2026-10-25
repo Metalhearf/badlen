@@ -7,18 +7,9 @@ const LOT_SIDES = ['buy', 'sell'] as const;
 type LotSide = (typeof LOT_SIDES)[number];
 
 /**
- * One dated lot, as the reader types it: a day, a direction, a number of units, what
- * one unit cost, and the fee paid on the order.
- *
- * The gross amount is not a field. It is the quantity times the unit price, computed on
- * the way in, because a reader who types all three can type a third figure that
- * contradicts the first two and nothing here could tell which of them was meant.
- *
- * Quantities and prices travel as decimal strings and land in their Decimal columns
- * untouched, and a JSON number is refused. That is the rule on every amount-bearing
- * route now (common/decimal-input.ts); this one never accepted anything else, having
- * never had a caller but the form, and a fraction of a coin read through a float loses
- * exactly the digits it was typed for.
+ * One dated lot, as the reader types it. The gross amount is computed on the way in, not
+ * a field, so it cannot contradict the other two. Decimal strings only
+ * (common/decimal-input.ts).
  */
 export class CreateLotDto {
   @Matches(ISO_DAY, says('lot.dateFormat'))
@@ -41,14 +32,9 @@ export class CreateLotDto {
 }
 
 /**
- * Correcting one lot: any of its five fields, one at a time or together. An absent key
- * leaves the column alone; `null` clears the fee, the only one of them allowed to stand
- * empty.
- *
- * `@ValidateIf` rather than `@IsOptional` on the four that cannot be cleared, because
- * `@IsOptional` skips every validator on `null` as well as on an absent key: it would
- * let `{"quantity": null}` reach the service, where a Decimal of null throws and the
- * caller is answered 500 for what is plainly a bad request.
+ * Correcting one lot: an absent key leaves the column alone; `null` clears the fee only.
+ * `@ValidateIf` rather than `@IsOptional` on the other four, which would skip validation
+ * on `null` too and let a Decimal of null throw a 500.
  */
 export class PatchLotDto {
   @ValidateIf((o: PatchLotDto) => o.date !== undefined)

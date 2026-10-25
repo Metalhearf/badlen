@@ -26,11 +26,8 @@ export class DashboardService {
   ) {}
 
   /**
-   * `composition` asks for the second decomposition of the drawn curve: not the asset
-   * categories every stored point already carries, but the accounts filed under the
-   * selected categories. Off by default because it costs four table reads and a valuation
-   * walk the dashboard's own curve does not need, and because taking a whole net worth
-   * apart account by account is a chart nobody asked for.
+   * `composition` asks for the accounts filed under the selected categories as a second
+   * decomposition of the curve. Off by default: it costs four reads and a valuation walk.
    */
   async build(
     userId: string,
@@ -40,13 +37,9 @@ export class DashboardService {
   ) {
     const valuation = await this.valuation.computeForUser(userId);
 
-    // Accounts in the selected categories, filed the way the reader sees them filed:
-    // `accountCategoryOf` and not the coarse table, which answers from the type alone and
-    // would file a share of paper real estate with a set of walls.
-    //
-    // Resolved before anything is read off the history, because three of the answers below
-    // are about these accounts and not about a category's name: the headline, its
-    // freshness, and which lots the variation may subtract.
+    // `accountCategoryOf` and not the coarse type table, which would file paper real
+    // estate with walls. Resolved first: the headline, its freshness and the lots the
+    // variation subtracts are about these accounts.
     const accounts = categories
       ? valuation.accounts.filter((a) => categories.includes(accountCategoryOf(a)))
       : valuation.accounts;
@@ -58,47 +51,34 @@ export class DashboardService {
     });
     const dates = snapshots.map((s) => ymd(s.date));
 
-    // A filter the stored points cannot be read as a figure for is valued instead of
-    // read. `storedHistoryFits` asks that of this reader's own accounts; every other
-    // filter reads the stored points, one curve and one arithmetic. See
-    // `curveOfCategories` for what a valued day is built from.
+    // A filter the stored points cannot answer is valued instead (`storedHistoryFits`,
+    // `curveOfCategories`).
     const valued =
       categories && !storedHistoryFits(valuation.accounts, categories)
         ? await this.performance.curveOfCategories(userId, categories, dates)
         : null;
 
-    // The whole net worth and the whole gross (two stored columns the header's toggle
-    // switches between), or what the selected categories were worth together, read off
-    // the same stored breakdown the decomposition below is drawn from. One category is
-    // that sum over a set of one.
+    // The whole net and gross (stored columns), or the selected categories summed off the
+    // same stored breakdown the decomposition is drawn from.
     const series = snapshots.map((s, i) => {
       const date = dates[i]!;
-      // Whether the sources answered for every line the day this point was taken.
-      // The curve draws such a point differently, because a figure understated by a
-      // source that was down is otherwise indistinguishable from a real fall.
+      // An understated point is drawn differently, or it reads as a real fall.
       const incomplete = isIncomplete(s.breakdown);
       if (valued) return valued[i]!;
       if (categories) {
-        // Gross and net part company on a set holding a debt, `passif`, or an
-        // overdrawn current account, and that is the one place this pair says
-        // something the old code could not: it wrote the signed sum into both columns,
-        // so a negative category read as a negative *gross* while the headline beside
-        // it reported a gross of zero and the debt under liabilities.
+        // Gross and net part company on a set holding a debt or an overdrawn account.
         const { gross, net } = sumOfCategories(s.breakdown, categories);
         return { date, net: net.toFixed(2), gross: gross.toFixed(2), incomplete };
       }
       return { date, net: s.net.toString(), gross: s.gross.toString(), incomplete };
     });
 
-    // What the reader themselves paid into the accounts on screen, dated, so the
-    // variation below can be what the market did and nothing else.
+    // What the reader paid into the accounts on screen, dated, so the variation is what
+    // the market did.
     const flows = await this.contributions(userId, categories, accounts);
 
-    // One change per curve, so the pill matches the curve the header is showing.
-    //
-    // Measured over a series already cut at the period's upper end, because that is what
-    // `computeWindowChange` reads the end of the period off: a plage ending in March must
-    // not be measured to today's point.
+    // One change per curve, over a series cut at the period's end: a plage ending in March
+    // must not be measured to today's point.
     const endStr = period.end ? ymd(period.end) : null;
     const measured = endStr ? series.filter((s) => s.date <= endStr) : series;
     const now = new Date();
@@ -115,36 +95,21 @@ export class DashboardService {
     const startStr = period.start ? ymd(period.start) : null;
     const visibleSeries = startStr ? measured.filter((s) => s.date >= startStr) : measured;
 
-    // What the drawn curve rests on, read back from the freshness each point
-    // recorded on the day it was taken. Scoped to the visible window, like the
-    // headline freshness just below: a dip left by a source that was down two
-    // years ago says nothing about the month on screen.
+    // Scoped to the visible window: a source that was down two years ago says nothing
+    // about the month on screen.
     const visibleDates = new Set(visibleSeries.map((s) => s.date));
     const visiblePoints = snapshots
       .map((s) => ({ date: ymd(s.date), breakdown: s.breakdown }))
       .filter((s) => visibleDates.has(s.date));
     const seriesGap = seriesGapOf(visiblePoints);
-    // The other thing the drawn curve does not say by itself: how much of it was
-    // never held. A reconstructed point values a line with no dated lot at today's
-    // quantity, so the left end of the curve, and the change pill measured from it,
-    // can describe a portfolio the reader did not own yet.
+    // A reconstructed point values a line with no dated lot at today's quantity, so the
+    // left end of the curve can describe a portfolio the reader did not own yet.
     const seriesAssumption = seriesAssumptionOf(visiblePoints);
 
-    // What each drawn point is made of, so the one curve reads either as a line or as
-    // the stack of asset categories adding up to it. Left in euros, because a stack whose
-    // bands are amounts is the figure above it taken apart, and percentages would be a
-    // second chart that no longer answers "how much".
-    //
-    // Only the drawn points carry it: figures on the points outside the window are
-    // payload spent on a chart that will never draw them.
-    //
-    // Only over what the filter is showing, and only with something to show: under one
-    // category the stack would be a single band the width of the curve, so fewer than two
-    // bands returns null and the header offers no decomposition.
-    //
-    // Nothing at all when the curve was valued rather than read, because the stored
-    // breakdown does not carry the categories such a filter names. A stack that does not
-    // add up to its own total is the one thing this reading may not do in silence.
+    // The asset categories each drawn point is made of, in euros, so the stack adds up
+    // to the figure above it. Drawn points only; null under fewer than two bands. Nothing
+    // when the curve was valued: the stored breakdown lacks those categories, and a stack
+    // that does not add up to its total must not be drawn in silence.
     const holding = valued
       ? []
       : categoriesHoldingAssets(visiblePoints.map((p) => p.breakdown)).filter(
@@ -153,11 +118,8 @@ export class DashboardService {
     const stackCategories = holding.length < 2 ? null : holding;
     const breakdownByDate = new Map(visiblePoints.map((p) => [p.date, p.breakdown]));
 
-    // The other way one curve comes apart, one level finer, and only where a screen asked
-    // for it. Read on exactly the days above, so every band sits under a point of the
-    // curve it decomposes: `compositionOf` values the accounts by the rule the stored
-    // history is written with, which is what makes the bands add up to the drawn figure
-    // rather than to a second opinion of it.
+    // One level finer, on exactly the days above: `compositionOf` values accounts by the
+    // rule the stored history is written with, so the bands add up to the drawn figure.
     const accountComposition =
       composition && categories
         ? await this.performance.compositionOf(
@@ -167,10 +129,8 @@ export class DashboardService {
           )
         : null;
 
-    // Whether that decomposition adds up to the curve it decomposes, because sometimes
-    // it cannot and the reader has to be told. The bands are recomputed from the balances
-    // and the prices, the curve is read off the stored points, and where the two sources
-    // do not reach equally far the top of the stack parts company with the line over it.
+    // The bands are recomputed while the curve is stored; where their sources do not
+    // reach equally far the stack parts from the line, and the reader is told.
     const stackMismatch = accountComposition
       ? mismatchOf(visibleSeries, accountComposition.byDate)
       : null;
@@ -193,10 +153,8 @@ export class DashboardService {
       return point;
     });
 
-    // Current headline value: the total, or the category's accounts split by sign into
-    // the same three columns a whole-portfolio valuation carries. Assuming a category
-    // holds no debt reads a negative gross for the one category that is nothing but debt,
-    // and splitting costs nothing where every balance is positive.
+    // The category's accounts split by sign into the same three columns a whole valuation
+    // carries, or the one category that is nothing but debt reads a negative gross.
     const netWorth = categories
       ? (() => {
           let assets = new Decimal(0);
@@ -216,68 +174,45 @@ export class DashboardService {
 
     return {
       window: period.window,
-      // What was asked for, in the shape it was asked in. `all` is the empty filter and
-      // not a category, so it stays the one word it always was rather than becoming a
-      // list of eight the caller would have to recognise.
+      // `all` stays one word, not a list of eight to recognise.
       category: categories ? categories.join(',') : 'all',
       categories,
       netWorth,
-      // The freshness of the headline figure, recomputed on the filtered accounts
-      // so it describes the number actually on screen and not the whole portfolio.
+      // Recomputed on the filtered accounts, to describe the number on screen.
       pricing: categories ? freshnessOf(accounts) : valuation.pricing,
       allocation: valuation.allocation,
       accounts,
       series: drawnSeries,
-      // The asset categories the drawn points hold something under, in the order a
-      // stack lays them out. Null when the curve is one category already, which is
-      // what tells the header not to offer a decomposition of it.
+      // In stack order. Null when the curve is one category already.
       stackCategories,
-      // The accounts the drawn points come apart into, in no particular order: the
-      // drawing sorts them. Null when nothing was asked for, and null when there is
-      // nothing to take apart, the rule `stackCategories` follows one level up. Past ten
-      // bands the smallest are folded into one; see
-      // `AccountPerformanceService.compositionOf`.
+      // In no particular order; null when not asked for or nothing to take apart. Past ten
+      // bands the smallest fold into one (`AccountPerformanceService.compositionOf`).
       stackAccounts: accountComposition?.bands ?? null,
-      // How far the bands fail to add up to the curve, when that is worth saying. Null
-      // when they add up, and null too when nothing asked for them. See `mismatchOf`.
+      // Null when the bands add up or were not asked for. See `mismatchOf`.
       stackMismatch,
-      // What the curve rests on, as opposed to `pricing`, which describes the
-      // headline figure of today. Null when no drawn point is known incomplete.
+      // What the curve rests on; `pricing` describes today's headline figure.
       seriesGap,
       // Null when every drawn point rested on a quantity that was really held.
       seriesAssumption,
       change,
       changeGross,
-      // Whether the two figures beside the curve had every movement of the period handed
-      // to them. False on a pot mixing dated flows with typed balances (see
-      // `contributions`), and on the whole wealth, where no deposit from outside every
-      // tracked account is dated anywhere. The whole wealth nets its own transfers, so
-      // the card only says this of a filter.
+      // Whether every movement of the period was handed to the two figures. False on a
+      // pot mixing dated flows with typed balances, and on the whole wealth, where outside
+      // deposits are dated nowhere.
       flowsKnown: categories !== null && categories.every(categoryRecordsDatedFlows),
     };
   }
 
   /**
    * The money the reader moved into or out of the selected categories, on the day they
-   * moved it.
+   * moved it: dated lots, the only such movement the product records. A buy steps the
+   * category up with no market move, so it comes out of the variation, as the
+   * performance page separates `gainEur` from `apports`.
    *
-   * A dated lot is the only movement of this kind the product records: the reconstructed
-   * history values a line at the quantity its lots say was held that day, so the day a buy
-   * lands the category steps up with no market move behind it. That step is what has to
-   * come out of a variation before it can be called a gain, and it is the same quantity
-   * the performance page subtracts to separate `gainEur` from `apports`.
-   *
-   * Scoped to the accounts of the selected categories, because that is the boundary the
-   * money crossed. A whole portfolio gets nothing: a buy takes cash out of a current
-   * account the same reader tracks, so the net worth already nets it out and subtracting
-   * it again would count the transfer twice. What a whole net worth would need is the
-   * savings that came in from outside every tracked account, which nothing here dates.
-   *
-   * Nothing either for a set mixing a category whose flows are dated with one whose flows
-   * are not: it would subtract every coin bought and none of the savings paid in, then
-   * label the remainder a figure net of the reader's own contributions. Handed no flow,
-   * `computeWindowChange` degrades to the plain move of the value, and `flowsKnown` says
-   * so on screen.
+   * Nothing for a whole portfolio: a buy takes cash from a tracked current account, so the
+   * net worth already nets it out. Nothing either for a set mixing dated and undated
+   * categories, which would subtract every coin bought and none of the savings paid in;
+   * `flowsKnown` says so on screen.
    */
   private async contributions(
     userId: string,
@@ -286,11 +221,8 @@ export class DashboardService {
     accounts: { id: string }[],
   ): Promise<PeriodFlow[]> {
     if (!categories || !categories.every(categoryRecordsDatedFlows)) return [];
-    // The accounts themselves, and not a list of types built from the category names:
-    // the day a type whose flows are dated is refined into two categories, a type list
-    // hands this pot the flows of both halves. Taking the rows the headline was summed
-    // from costs no query and cannot answer membership differently from the figure it
-    // corrects.
+    // The rows the headline was summed from, not a type list from category names, so
+    // membership cannot differ from the figure it corrects.
     const ids = accounts.map((a) => a.id);
     if (ids.length === 0) return [];
     const trades = await readLots(this.prisma, {
@@ -298,37 +230,23 @@ export class DashboardService {
       order: 'walk',
       select: { date: true, side: true, amount: true },
     });
-    // A buy is money in, a sell money out, and the stored amount is unsigned on both.
     return trades.map((t) => ({ date: t.date, amount: signedAmount(t).toString() }));
   }
 }
 
-/**
- * How many drawn points a tenth needs before it is a proportion at all: under ten, "more
- * than a tenth" says the same thing as "at least one point". The 24h window draws two.
- */
+/** Under ten drawn points, "more than a tenth" means "at least one". The 24h window draws two. */
 const MIN_POINTS_FOR_A_RATIO = 10;
 
 /**
- * By how much a per-account decomposition fails to add up to the curve it decomposes, and
- * null when it adds up well enough to be read as one.
+ * By how much a per-account decomposition fails to add up to the curve, or null when it
+ * can be read as one.
  *
- * Two thresholds rather than an exact comparison, plus a floor on the second
- * (`MIN_POINTS_FOR_A_RATIO`, above):
+ * - a point disagrees past one percent of the largest figure on screen: about two pixels
+ *   on this chart, while a few cents of Decimal-against-stored-sum mean nothing;
+ * - the sentence appears when more than a tenth of the drawn points disagree.
  *
- * - a point disagrees when the gap exceeds one percent of the largest figure on screen.
- *   The cent-exact test is the wrong one, because the bands are a Decimal walk over
- *   prices and balances and the curve is a stored sum, so a few cents mean nothing. One
- *   percent is read off the drawing: on a chart this tall it is about two pixels, just
- *   inside what an eye can separate from the total line's own stroke, so it errs towards
- *   naming a gap the reader cannot quite see.
- * - the sentence appears when more than a tenth of the drawn points disagree, because the
- *   question is whether the drawing can be trusted as a decomposition and not whether one
- *   day of it is off.
- *
- * The residual is deliberately not turned into a band of its own: it goes both ways, and
- * a negative band in a stack of positives is drawn under the axis, where it reads as a
- * debt. Words carry both signs and invent no quantity.
+ * The residual is not drawn as a band: it goes both ways, and a negative band reads as a
+ * debt.
  */
 function mismatchOf(
   series: { date: string; net: string }[],
@@ -340,8 +258,7 @@ function mismatchOf(
     const value = new Decimal(s.net).abs();
     if (value.gt(scale)) scale = value;
   }
-  // A curve that is zero all window long has no scale to take a percentage of, and a stack
-  // of zeros has nothing to disagree about.
+  // A curve that is zero all window long has no scale.
   if (scale.isZero()) return null;
   const floor = scale.mul('0.01');
   let points = 0;

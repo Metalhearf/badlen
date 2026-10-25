@@ -12,20 +12,10 @@ export interface KnownPrice {
  * The newest price of each of the reader's securities, in the valuation currency, and the
  * one place the API asks whether a line has a price at all.
  *
- * Two statements rather than one: the newest date per asset, then only those rows.
- * Reading the whole series and keeping the first row per asset gives the same answer and
- * carries every price ever stored across the wire, growing by one row per asset per day
- * for ever. A `latestPrice` column on Asset would be one statement and was not taken,
- * because it puts the freshness in the hands of every write path that stores a price and
- * a cache that misses a write is the stale price this read exists to prevent.
- *
- * The currency filter is part of the answer and not an optimisation: nothing converts
- * (see `valuation-currency.ts`), so a line quoted elsewhere is an unpriced line here and
- * the screen says so rather than offering a refresh that will never help.
- *
- * Read live rather than off the stored point the callers are about to subtract from,
- * because a stored point records how many lines it could not price and not which ones
- * (`snapshot-pricing.ts`). `seriesGap` on the performance page names that seam.
+ * Two statements, newest date per asset then those rows, so the whole series never
+ * crosses the wire. Nothing converts (`valuation-currency.ts`), so a line quoted elsewhere
+ * is unpriced here. Read live because a stored point counts its unpriced lines without
+ * naming them (`snapshot-pricing.ts`).
  */
 export async function latestPriceMap(
   prisma: PrismaService,
@@ -41,9 +31,7 @@ export async function latestPriceMap(
   );
   if (pairs.length === 0) return new Map();
   const rows = await prisma.priceHistory.findMany({
-    // The ownership filter stays on this statement too: `pairs` is already scoped to
-    // the reader's assets, and a guard that is only implied by an earlier query is a
-    // guard the next person to edit this can drop without noticing.
+    // The ownership filter stays here too, not only implied by the query above.
     where: { asset: { userId }, OR: pairs },
     select: { assetId: true, price: true, date: true },
   });
@@ -63,12 +51,9 @@ export interface HeldLine {
 }
 
 /**
- * Whether the reader has declared this line dead. That zero is a fact and beats whatever
- * the last quote said, because the last quote of a delisted share is the price it had
- * before it fell, so the declaration is asked before any price source.
- *
- * `?? null` rather than a bare comparison: a payload written before the column existed
- * carries no such field, and an absent one reads as "never declared".
+ * Whether the reader has declared this line dead. Asked before any price source: the last
+ * quote of a delisted share is its price before it fell. `?? null` because payloads
+ * written before the column existed carry no such field.
  */
 export function isDeclaredWorthless(line: HeldLine): boolean {
   return (line.worthlessAt ?? null) !== null;
@@ -78,20 +63,10 @@ export function isDeclaredWorthless(line: HeldLine): boolean {
  * The one rule deciding whether a held line brings its cost into a gain, and the only
  * place in the API allowed to answer it.
  *
- * Only a line that weighs its real value brings its cost along: counting what an unpriced
- * line cost against the zero it contributes invents a total loss on that line, and the
- * value and the cost must describe the same lines. A declared-worthless line does weigh
- * its real value, so its cost comes along and shows as the loss it is.
- *
- * Applied in one reader and not the other, it puts the same two lines on two screens with
- * the opposite sign, so a reader with a latent gain reads a latent loss.
- *
- * When the rule empties a book, what is left is a silence and not a zero: a book whose
- * every invested line is unpriced states no money-in, the gain tile shows a dash, and
- * `lotCoverage.linesWithoutPrice` carries the reason to the page.
- *
- * `priced` and not a price map, because the readers hold the quote in different shapes.
- * What they must not hold in different shapes is the decision.
+ * Only a line that weighs its real value brings its cost: the cost of an unpriced line
+ * against the zero it contributes invents a total loss. A declared-worthless line does
+ * weigh its real value, so its loss shows. A book the rule empties states no money-in,
+ * and `lotCoverage.linesWithoutPrice` carries the reason to the page.
  */
 export function bringsItsCost(line: HeldLine, priced: boolean): boolean {
   return isDeclaredWorthless(line) || priced;

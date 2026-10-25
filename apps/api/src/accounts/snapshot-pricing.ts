@@ -1,11 +1,7 @@
 /**
- * Reading back what a stored net-worth point rested on.
- *
- * `SnapshotsService.runForUser` writes the valuation freshness of the day into every point
- * it takes (`breakdown.pricing`). A point taken while a price source was down is
- * understated for good, since the lines it could not price weighed zero and no later
- * refresh fixes a past day, so without this a curve shows the hole a source left exactly
- * as it shows a real drop.
+ * Reading back the valuation freshness `SnapshotsService.runForUser` writes into every
+ * point (`breakdown.pricing`): a point taken while a source was down is understated for
+ * good, and without this a curve shows that hole as a real drop.
  */
 
 /** What one stored point says about the prices its figures rested on. */
@@ -15,9 +11,8 @@ export interface StoredPricing {
   /** Oldest price date the point rested on (YYYY-MM-DD), as recorded that day. */
   asOf: string | null;
   /**
-   * False when the point carries no record at all: written before the freshness
-   * was stored, or reconstructed from price history rather than valued live.
-   * Unknown is not the same as complete and must never be reported as such.
+   * False when the point carries no record (older, or reconstructed). Unknown is not
+   * complete and must never be reported as such.
    */
   recorded: boolean;
 }
@@ -41,10 +36,8 @@ export function readSnapshotPricing(breakdown: unknown): StoredPricing {
 }
 
 /**
- * Whether one stored point is known to have been taken on an incomplete valuation. The
- * same test `seriesGapOf` counts with, named because a curve needs it per point: the
- * sentence under a chart says how many points are understated, only the drawing says
- * which. A point that recorded nothing is false here, because unknown is not incomplete.
+ * Whether one stored point is known to have been taken on an incomplete valuation, per
+ * point so the drawing can mark it. Unrecorded is false: unknown is not incomplete.
  */
 export function isIncomplete(breakdown: unknown): boolean {
   const pricing = readSnapshotPricing(breakdown);
@@ -64,13 +57,8 @@ export interface SeriesGap {
 }
 
 /**
- * Rolls the stored freshness of the points a chart draws into the one sentence worth
- * showing under it. `null` when no drawn point is known to be incomplete, so a healthy
- * history carries no permanent warning.
- *
- * Points with no record are left out: flagging them would put a caveat under every chart
- * of every install that predates the record, which is the surest way to teach the reader
- * to stop reading the caveat.
+ * The stored freshness of the drawn points as one sentence, or null. Unrecorded points
+ * are left out, or every install predating the record would carry a permanent caveat.
  */
 export function seriesGapOf(points: { date: string; breakdown: unknown }[]): SeriesGap | null {
   let incompletePoints = 0;
@@ -87,16 +75,9 @@ export function seriesGapOf(points: { date: string; breakdown: unknown }[]): Ser
 }
 
 /**
- * Reading back the other thing a stored point rested on: the quantities.
- *
- * A live daily point values the lines as they are held today, which is what today
- * is. A reconstructed point values them at a past price, and the quantity it uses
- * comes from the dated lots when there are any and from *today's quantity* when
- * there are none. Nothing in the product writes a lot, so for a reader who typed
- * their lines by hand the whole reconstructed history says they have always owned
- * what they own now: a line bought last month gives a curve reaching back to the
- * fund's inception, and the change pill reads the price appreciation of shares
- * that were never held as growth of their wealth.
+ * Reading back the quantities a point rested on. A reconstructed point uses dated lots
+ * when there are any and today's quantity otherwise, so a hand-typed line bought last
+ * month draws a curve back to the fund's inception.
  */
 
 /** What one stored point says about the quantities its figures rested on. */
@@ -142,18 +123,11 @@ export interface SeriesAssumption {
 }
 
 /**
- * Rolls the assumption behind the points a chart actually draws into one sentence.
- * `null` when nothing drawn was assumed, so an exact history carries no caveat:
- * a reader whose accounts are all dated manual balances has one, and so does a
- * reader whose lines all carry lots.
+ * The assumption behind the drawn points as one sentence, or null.
  *
- * A reconstructed point carrying no record at all counts as assumed, the opposite
- * of the choice made above for the freshness. The reason is that the two unknowns
- * are not the same: an unrecorded *live* point is one of thousands taken over
- * years, most of them fine, whereas an unrecorded *reconstructed* point can only
- * have come from the one code path that has always assumed today's quantity when
- * lots were missing. And it costs nothing lasting: the nightly run deletes and
- * rewrites every reconstructed point, so the unknown clears itself within a day.
+ * An unrecorded reconstructed point counts as assumed, unlike the freshness above: only
+ * the code path that always assumed today's quantity produced such points, and the
+ * nightly run rewrites them all within a day.
  */
 export function seriesAssumptionOf(
   points: { date: string; breakdown: unknown }[],

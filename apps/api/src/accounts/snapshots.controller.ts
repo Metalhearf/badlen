@@ -7,11 +7,9 @@ export class SnapshotsController {
   constructor(private readonly snapshots: SnapshotsService) {}
 
   /**
-   * Manually record a snapshot for the current user (the scheduler does this daily).
-   *
-   * The one caller whose whole request is the point, so the one that says out loud when
-   * there is no point to record. Everywhere else the snapshot is taken on the way out of
-   * another write, and a figure too wide to store is a remark rather than a failure.
+   * Manually record a snapshot for the current user (the scheduler does this daily). The
+   * one caller that refuses when there is nothing to record; elsewhere a snapshot is a
+   * side effect and a figure too wide to store is a remark.
    */
   @Post('run')
   async run(@CurrentUser() user: AuthUser) {
@@ -23,14 +21,9 @@ export class SnapshotsController {
   /**
    * Reconstruct historical net worth from crypto/ETF price history.
    *
-   * The answer carries `unavailable`, one entry per source that did not answer during
-   * the run. A backfill exists to reach back, so a source that was down shortens the
-   * curve, and a shortened curve is exactly what nobody can tell from a true one.
-   *
-   * And `unpriced`, one entry per security the rebuilt points still could not price.
-   * That is the empty-handed run's own account of itself: a source whose history simply
-   * does not reach back far enough answers without an outage, so a reader re-running
-   * this because the marks are still on their curve would otherwise be told nothing.
+   * `unavailable` names each source that did not answer, since a shortened curve looks
+   * like a true one. `unpriced` names each security still unpriced, for a source whose
+   * history simply does not reach back and reports no outage.
    */
   @Post('backfill')
   async backfill(@CurrentUser() user: AuthUser) {

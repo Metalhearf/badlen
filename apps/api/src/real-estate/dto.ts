@@ -6,13 +6,9 @@ export interface AmortizationPoint {
 }
 
 /**
- * The MODEL a loan's terms imply: what each payment is made of and when they end.
- *
- * Everything here is derived from a principal, a rate, a term and a start day, nothing
- * here is a figure the reader stated. That is the whole reason it sits in a type of its
- * own, `null` on a loan whose terms cannot build one: what a loan OWES is
- * `LoanRow.remainingBalance` beside it, and the day this shape and that figure were one
- * type, the model quietly answered for the datum on every screen. See `LoanRow`.
+ * The MODEL a loan's terms imply: what each payment is made of and when they end. Derived
+ * from principal, rate, term and start day; what the loan OWES is
+ * `LoanRow.remainingBalance`, kept in another type so the model never answers for it.
  */
 export interface LoanSchedule {
   payoffDate: string;
@@ -20,11 +16,8 @@ export interface LoanSchedule {
   monthsElapsed: number;
   monthsRemaining: number;
   /**
-   * Where the schedule says the balance stands today, which is NOT what the loan owes.
-   *
-   * Named apart from `LoanRow.remainingBalance` and never mixed with it: a reader who
-   * repaid 30 000 early states 180 000 while this figure still reads 200 168,57. It is
-   * published because the two apart is the only way a screen can ever say "ahead of
+   * Where the schedule says the balance stands today, which is NOT what the loan owes:
+   * a reader who repaid early states less. Published so a screen can say "ahead of
    * schedule"; it answers no total.
    */
   modelledBalance: number;
@@ -39,21 +32,13 @@ export interface LoanSchedule {
 
 /**
  * A loan account: what it owes, the terms it was typed with, and the model they imply.
- *
- * The rule this shape holds: the stated balance is a datum, the schedule is a model, and a
- * model never replaces a datum. `remainingBalance` is therefore the stated balance and
- * nothing else, the figure `ValuationService` subtracts from net worth, so the
- * real-estate page and the wealth screen cannot hold two different debts. The schedule
- * answers the split, the payoff day and the chart, and answers no total.
+ * `remainingBalance` is the stated balance and nothing else, the one `ValuationService`
+ * subtracts, so the real-estate page and the wealth screen hold one debt.
  */
 export interface LoanRow {
   accountId: string;
   name: string;
-  /**
-   * Archiving is a shelf and not a settlement, so an archived loan is listed and counted
-   * like any other, marked, so the reader can see which. The reason lives in
-   * `RealEstateService.computeForUser`.
-   */
+  /** Archiving is a shelf, not a settlement: listed and counted, marked. */
   archived: boolean;
   /** What this loan owes: the latest balance the reader stated, absent one zero. */
   remainingBalance: number;
@@ -64,11 +49,8 @@ export interface LoanRow {
   /** Null when the reader never filled one in, which is a loan without a schedule. */
   termMonths: number | null;
   /**
-   * The day the reader typed, which is the datum and what the forms hand back.
-   *
-   * NOT a bound to count months with: the schedule is walked from the first of that
-   * month, so `points[0].date` and `payoffDate` sit on the first while this one may
-   * not. Counting from here to `payoffDate` gives 239.5 months for a 240-month loan.
+   * The day the reader typed. NOT a bound to count months with: the schedule starts on
+   * the first of that month, so counting from here gives 239.5 months for a 240-month loan.
    */
   startDate: string | null;
   /** The model, or null: a principal, a term and a start day are what one needs. */
@@ -89,9 +71,7 @@ export interface PropertyRow {
   archived: boolean;
   value: number;
   // Day the value above was stated (YYYY-MM-DD), null when the property carries no
-  // balance at all. A property is worth what it was last valued at, and a valuation
-  // written three years ago weighs in the net worth exactly like a quote taken this
-  // morning: the day travels with the figure so the reader can see which they have.
+  // balance: an old valuation weighs like a fresh one, so the day travels with it.
   balanceAsOf: string | null;
   loan: LoanRow | null; // financing loan, if linked
   equity: number; // value - what that loan owes
@@ -102,12 +82,8 @@ export interface RealEstateResponse {
   properties: PropertyRow[];
   loans: LoanRow[]; // every loan (including any not linked to a property)
   /**
-   * The three figures that page shows, computed once here so the page adds nothing up.
-   *
-   * The two sides have two perimeters on purpose: the value is the walls this page lists,
-   * paper real estate being a category of its own, while the debt is every loan, because
-   * what a reader owes does not depend on the nature of what it funded. A third answer
-   * recomputed in the browser is how part of a reader's debt ends up on no screen at all.
+   * The three figures that page shows, computed once here. The value covers the walls
+   * this page lists; the debt covers every loan, whatever it funded.
    */
   totals: {
     propertyValue: number;

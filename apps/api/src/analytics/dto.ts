@@ -5,11 +5,8 @@ import { says, saysLimit } from '../common/dto-message';
 import type { SeriesGap, SeriesAssumption } from '../accounts/snapshot-pricing';
 import { WEALTH_CATEGORIES, type WealthCategory } from '../accounts/snapshot-breakdown';
 
-// Cash side (liquidites) vs invested side (titres) of the net worth. Real estate,
-// collectibles and the catch-all category sit on the invested/asset side so the
-// stacked evolution fills to the net line: the two bands claim to be the whole of
-// the gross wealth, so a category in neither is a hole between the stack and the
-// line that nothing on the chart explains.
+// Real estate, collectibles and the catch-all sit on the invested side so the two bands
+// of the stacked evolution fill to the net line.
 export const CASH_CATEGORIES: WealthCategory[] = ['courant', 'livret'];
 export const INVESTED_CATEGORIES: WealthCategory[] = WEALTH_CATEGORIES.filter(
   (key) => !CASH_CATEGORIES.includes(key),
@@ -25,25 +22,13 @@ export interface MilestoneStep {
 }
 
 /**
- * The default net-worth milestones, taken from the distribution of French household
- * wealth rather than invented as round numbers.
+ * The default net-worth milestones: deciles of net wealth of households in ordinary
+ * housing, Insee "Histoire de vie et Patrimoine", France excluding Mayotte
+ * (https://www.insee.fr/fr/statistiques/2388851). `share` is the proportion of
+ * households below the figure. The million closes the ladder with no share.
  *
- * The figures carrying a share are the deciles of net wealth of households in ordinary
- * housing, from Insee's "Histoire de vie et Patrimoine" survey, scope France excluding
- * Mayotte (https://www.insee.fr/fr/statistiques/2388851). The share is the proportion of
- * households below the figure, and it is what makes a rung say something: crossing the
- * median is passing half the country, where crossing a round number is passing a round
- * number.
- *
- * The million closes the ladder with no share: it is a figure a reader carries in their
- * head, and the ninth decile above already says what the top looks like. The ladder stops
- * there rather than climbing further, because every rung past the ninth decile answers
- * someone who does not need answering while the low end, where nearly everyone starts,
- * has three rungs for its whole range.
- *
- * Two things this ladder is not, and the screen says both: the figures are per household
- * against a net worth kept per reader, and a French household's net wealth is mostly its
- * main home, so a reader who rents is composed differently rather than behind.
+ * The screen says the figures are per household against a per-reader net worth, and
+ * mostly the main home, so a renter is composed differently rather than behind.
  */
 export const MILESTONE_STEPS: readonly MilestoneStep[] = [
   { threshold: 4600, share: 10 },
@@ -60,8 +45,7 @@ export const MILESTONE_STEPS: readonly MilestoneStep[] = [
 
 /** Query params for GET /analytics. rate is the annual growth rate in %. */
 export class AnalyticsQueryDto {
-  // Only used for milestone projection. The service falls back to
-  // DEFAULT_GROWTH_RATE_PCT, which the projections page opens on too.
+  // Milestone projection only; defaults to DEFAULT_GROWTH_RATE_PCT, as the page does.
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, says('analytics.rateNotNumber'))
@@ -82,10 +66,8 @@ export interface SeriesPoint {
   liquidites: number;
   dettes: number; // outstanding debts, positive; 0 when there is none
   /**
-   * True when this point was taken while at least one line had no price, as the
-   * point itself recorded that day. `seriesGap` says how many such points a curve
-   * carries; this says which ones, because a sentence under a chart cannot point at
-   * a day and the drawing has to.
+   * True when this point recorded at least one unpriced line. `seriesGap` counts them;
+   * this says which, for the drawing.
    */
   incomplete: boolean;
 }
@@ -97,9 +79,8 @@ export interface DriftPoint {
 
 export interface DrawdownPoint {
   date: string; // YYYY-MM-DD (month end)
-  // Percentage below the running peak, <= 0. Null while there is no peak to be below:
-  // a drawdown is a ratio, and a reader whose net worth is still under water has no
-  // positive high to divide by. A zero there would read as "at your best".
+  // Percentage below the running peak, <= 0. Null while there is no positive peak to
+  // divide by; zero would read as "at your best".
   dd: number | null;
 }
 
@@ -114,11 +95,10 @@ export interface Milestone {
   threshold: number;
   reached: string | null; // YYYY-MM
   projected: string | null; // YYYY-MM
-  // Share of French households below this figure, or null on a rung that stands for
-  // nothing but itself: the million, and the one the reader set.
+  // Share of French households below this figure, or null on the million and on the
+  // reader's own rung.
   share: number | null;
-  // The rung the reader set for themselves, which the ladder marks as theirs. A figure
-  // that lands exactly on a default rung takes it over rather than doubling it.
+  // The reader's own rung; one landing on a default rung takes it over.
   custom: boolean;
 }
 
@@ -129,19 +109,15 @@ export interface AnalyticsResponse {
   drift: DriftPoint[];
   drawdown: Drawdown;
   milestones: Milestone[];
-  // Month-end points drawn here that were taken while a line had no price. Every
-  // chart of the page rests on the same sampled points, so one gap describes them
-  // all. Null when none of them is known to be incomplete.
+  // Month-end points taken while a line had no price; null when none is known.
   seriesGap: SeriesGap | null;
-  // Drawn month ends rebuilt from price history on a line with no dated lot, hence
-  // valued at the quantity held today. Null when the drawn history was really held.
+  // Month ends valued at today's quantity for want of a dated lot; null when really held.
   seriesAssumption: SeriesAssumption | null;
 }
 
 /** Query params for GET /analytics/performance. rate is the risk-free rate in %. */
 export class PerformanceQueryDto {
-  // Annual risk-free rate used by the Sharpe ratio. The service falls back to
-  // DEFAULT_RISK_FREE_PCT and returns whichever rate it used in the summary.
+  // Annual risk-free rate for the Sharpe ratio; defaults to DEFAULT_RISK_FREE_PCT.
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, says('analytics.rateNotNumber'))
@@ -155,13 +131,8 @@ export class PerformanceQueryDto {
   lang?: string;
 
   /**
-   * Which reference index the comparison block is drawn against. The reader's choice is
-   * stored with their preferences and the service reads it there; this parameter is how
-   * the page that just changed it asks for the matching answer without waiting on its own
-   * write.
-   *
-   * Nothing here for a caller to invent: the list is closed, every entry is a public price
-   * series, and no figure of the reader's own portfolio depends on which is named.
+   * The reference index to compare against. Stored in the preferences; this lets the page
+   * that just changed it ask without waiting on its own write.
    */
   @IsOptional()
   @IsIn(BENCHMARK_KEYS as readonly string[], saysLimit('preferences.benchmarkUnknown'))
@@ -171,16 +142,11 @@ export class PerformanceQueryDto {
 interface PerformanceSummary {
   totalValue: number; // latest net worth
   investedValue: number; // latest titres (invested value)
-  // The money that went into the book, from one of two sources, and never from both at
-  // once: the dated buy/sell lots of the Trade table when they cover every invested line,
-  // or, on a book that carries no lot at all, the cost basis the reader typed on each line
-  // (the same quantity, to the date apart). Null in between, where the two would have to be
-  // mixed: half a book from the lots and half from the forms describes neither.
+  // From the dated lots when they cover every invested line, or from the typed cost basis
+  // on a book with no lot at all. Null in between: half from each describes neither.
   contributionsNet: number | null; // cumulative net investment contributions
-  // Which of the two answered, so the page can say so beside the figure. Null exactly when
-  // contributionsNet is. `costBasis` comes with dashes on tri/ttwr/volatility/sharpe below:
-  // a rate over time needs the dates a stated amount does not carry, and two figures of
-  // unlike provenance sitting side by side unannounced is the defect this names.
+  // Which of the two answered. `costBasis` leaves tri/ttwr/volatility/sharpe null: a rate
+  // over time needs dates a stated amount does not carry.
   contributionsSource: 'lots' | 'costBasis' | null;
   unrealizedGain: number | null; // investedValue - contributionsNet, exact on either source
   unrealizedGainPct: number | null; // gain / contributions * 100
@@ -188,14 +154,10 @@ interface PerformanceSummary {
   ttwr: number | null; // time-weighted return, annualized %, dated lots only
   volatility: number | null; // stdev of monthly TWR * sqrt(12), %, dated lots only
   sharpe: number | null; // (annualized TWR - riskFree) / volatility, dated lots only
-  // The annual risk-free rate the Sharpe above was measured against, in %: either the
-  // caller's `?rate=` or DEFAULT_RISK_FREE_PCT. Returned rather than assumed, because the
-  // tile's tooltip has to name the rate that was actually used.
+  // The rate the Sharpe above used, so the tooltip can name it.
   riskFreePct: number;
-  // Sum of the hand-entered Holding.feesTotal of the invested lines: brokerage fees the
-  // reader typed, in euros. The ongoing charges of a fund are NOT in here (they live as a
-  // percentage on the Asset and only ever become euros in the forward projection of the
-  // fees page), so this is a floor on what holding the book has cost, not the total.
+  // Sum of the typed Holding.feesTotal of the invested lines. Fund ongoing charges are
+  // not in it, so this is a floor on what holding the book cost.
   feesTotal: number;
 }
 
@@ -210,8 +172,7 @@ export interface AnnualPerfRow {
   start: number; // net worth at the year start (prior Dec close if available)
   end: number; // net worth at the year end
   perfPct: number | null; // organic equity gain / starting net worth * 100
-  // Splitting the year between market gain and household savings needs the
-  // contributions, so both are null when the lots do not cover the invested lines.
+  // Null when the lots do not cover the invested lines: the split needs contributions.
   gainEur: number | null; // equity market gain (change in invested value minus contributions)
   apports: number | null; // net-worth change not explained by equity gain (savings, crypto, ...)
 }
@@ -223,13 +184,9 @@ export interface BenchmarkPoint {
 }
 
 /**
- * The comparison block of /performance: the reader's own return and a reference index
- * over the same months, both rebased to 100 so the two curves start together.
- *
- * The answer names its own index rather than leaving the caller to remember what it
- * asked for, and it names the tracker whose closes were really read: the label is an
- * index, the series is an exchange-traded fund replicating it, and the two are not the
- * same number. `BENCHMARKS` in the shared package holds the pairing and why.
+ * The comparison block of /performance: the reader's return and a reference index over
+ * the same months, both rebased to 100. It names the tracker whose closes were read,
+ * which is not the index itself (`BENCHMARKS` in the shared package).
  */
 export interface Benchmark {
   key: BenchmarkKey; // which reference this is, as the reader's preference names it
@@ -243,22 +200,13 @@ export interface Benchmark {
 }
 
 /**
- * What the money-in figures of this page rest on: which of the reader's invested lines
- * they describe, and how much of that is backed by dated buy/sell lots.
+ * Which invested lines the money-in figures describe, and how many are backed by dated
+ * lots: without lots, money-in reads as zero and the whole value as gain, so the page
+ * states the absence.
  *
- * A reader who typed their lines by hand carries no lot, and every money-in computed from
- * lots would then read as zero invested, turning the whole value of the portfolio into a
- * gain. The block says what the figures rest on so the page can state the absence.
- *
- * `linesWithoutLots` at zero is what releases everything chronological: the monthly
- * returns, the volatility, the Sharpe, the IRR and the annual split. The money-in has a
- * second source on a book carrying no lot at all, the typed cost basis (see
- * `contributionsSource`), so a total absence answers a figure while a partial coverage
- * answers none.
- *
- * The counts below describe the lines the figures cover and not every line held: a line
- * nothing quotes weighs zero in the invested value, so its cost is left out with its
- * value (`accounts/counted-cost.ts`) and `linesWithoutPrice` says how many.
+ * `linesWithoutLots` at zero releases the chronological figures (monthly returns,
+ * volatility, Sharpe, IRR, annual split). An unquoted line is left out of value and cost
+ * alike (`accounts/counted-cost.ts`), counted in `linesWithoutPrice`.
  */
 export interface LotCoverage {
   investedLines: number; // held lines of an invested account (PEA/AV/CTO) these figures cover
@@ -275,17 +223,13 @@ export interface PerformanceResponse {
   monthlyNet: MonthlyPerfRow[];
   annual: AnnualPerfRow[];
   drawdownPerf: Drawdown; // drawdown on the TWR performance index (excluding contributions)
-  // The portfolio against the reference index the reader chose. Null when the comparison
-  // cannot be made honestly: no price source wired, a source that refused, an empty
-  // history, a series quoted in another currency, or fewer than two shared months.
+  // Null when the comparison cannot be made honestly: no source, a refusal, an empty
+  // history, another currency, or fewer than two shared months.
   benchmark: Benchmark | null;
   note: string; // known approximation caveat
-  // Month-end points whose valuation was missing a price. Every figure on the page
-  // is chained from those points: an understated month reads as a loss and the next
-  // month as the matching gain, which inflates the volatility and the drawdown.
+  // An understated month reads as a loss and the next as the matching gain, inflating
+  // volatility and drawdown.
   seriesGap: SeriesGap | null;
-  // Drawn month ends valued at today's quantity for want of a dated lot. The return
-  // figures are already withheld in that case (see lotCoverage); the euro net-worth
-  // heatmap is not, and it is drawn over the whole reconstructed history.
+  // The return figures are already withheld then (lotCoverage); the euro heatmap is not.
   seriesAssumption: SeriesAssumption | null;
 }

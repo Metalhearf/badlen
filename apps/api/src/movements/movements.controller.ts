@@ -9,16 +9,9 @@ export class MovementsController {
   constructor(private readonly movements: MovementsService) {}
 
   /**
-   * What happened inside a set of accounts, month by month, newest first.
-   *
-   * The perimeter travels in the query string and never in the path, which is the point
-   * of this route existing at all: the question is asked about one account and about a
-   * whole category of them, and a path segment would have forced one of the two to be
-   * assembled client-side out of several answers.
-   *
-   * Every id is checked against the caller inside the service rather than here, and both
-   * reads carry it, so an id lifted from somebody else's address matches nothing. There is
-   * no 404 to give: a perimeter is a set, and a set may legitimately be empty.
+   * What happened inside a set of accounts, month by month, newest first. The perimeter
+   * is in the query, not the path, so one account and a whole category are one question.
+   * Ownership is checked in the service on both reads; an empty set is no 404.
    */
   @Get()
   list(@CurrentUser() user: AuthUser, @Query() query: ListMovementsQueryDto) {

@@ -5,16 +5,10 @@ import { round2 } from '@badlen/shared';
  * The rate the long-term projection falls back to, a conservative broad-ETF ongoing
  * charge, and the only number this file invents.
  *
- * A whole-portfolio fallback and not a per-line one, which is the opposite of what a
- * substitution rate usually means: it is read only at `avgTer ?? DEFAULT_TER_PCT`, and
- * `avgTer` is null only when the lines declaring a TER add up to no value at all. The
- * moment one priced line declares a rate, the projection runs at the value-weighted
- * average of the lines that declare one and multiplies every invested euro by it,
- * including euros on lines that declare nothing, so a single cheap line pulls the
- * projection of an entire undeclared portfolio down with it.
- *
- * The web copy branches on the same null and says which of the two it is showing; the
- * Analyse tab says it in its own words, off the same null.
+ * A whole-portfolio fallback, not a per-line one: used only when no priced line declares
+ * a TER. Once one does, its value-weighted average is applied to every invested euro,
+ * undeclared lines included, so one cheap line pulls the whole projection down. The web
+ * copy says which of the two it shows, off the same null.
  */
 const DEFAULT_TER_PCT = 0.2;
 
@@ -22,11 +16,8 @@ const DEFAULT_TER_PCT = 0.2;
 const PROJECTION_YEARS = 20;
 
 /**
- * The line kinds an ongoing charge and a sector breakdown can be read off.
- *
- * A crypto line has neither: no fund charges an annual percentage for holding bitcoin,
- * and a coin sits in no sector. It is left out of both readings rather than counted as
- * a zero, which would put a portfolio's average charge below what it really pays.
+ * The line kinds an ongoing charge and a sector breakdown can be read off. Crypto has
+ * neither, and counting it as zero would lower the average charge.
  */
 export const INVESTED_KINDS = ['etf', 'fund', 'stock'];
 
@@ -49,27 +40,20 @@ export interface OngoingCharges {
   /** Today's value held flat, charged at `ter` every year for `years`. */
   projected: { years: number; ter: number; amount: number };
   /**
-   * The same cost accumulating, one point per year from 0 to `years`.
-   *
-   * Its last point is `projected.amount` by construction rather than by coincidence: a
-   * curve drawn from its own second formula is how a chart comes to end somewhere other
-   * than the figure printed above it.
+   * The same cost accumulating, one point per year from 0 to `years`, ending on
+   * `projected.amount` by construction.
    */
   costCurve: { year: number; cost: number }[];
 }
 
 /**
- * The cost of ongoing charges, projected: one rule, read by everything that shows it, so
- * the fees page and the Analyse tab cannot answer differently about the same euros.
+ * The cost of ongoing charges, projected: one rule, so the fees page and the Analyse tab
+ * cannot answer differently about the same euros. Today's value held flat for
+ * `PROJECTION_YEARS` at the average TER (or `DEFAULT_TER_PCT`); lines with no price are
+ * outside the base. An order of magnitude, not a total anyone will pay.
  *
- * It guesses one thing, which is the point of a projection rather than an oversight:
- * today's value is held flat for `PROJECTION_YEARS` and multiplied by the value-weighted
- * average TER, or by `DEFAULT_TER_PCT` when nothing declares one. That rate applies to
- * lines declaring no TER as well, and lines with no price are outside the base entirely.
- * An order of magnitude, not a total anyone will pay.
- *
- * The projection runs at the unrounded average and only what is shown is rounded: rounding
- * first is how a projection comes to disagree with the rate printed beside it.
+ * Runs at the unrounded average; only what is shown is rounded, so the projection agrees
+ * with the rate printed beside it.
  */
 export function projectOngoingCharges(lines: RatedLine[]): OngoingCharges {
   let investedValue = new Decimal(0);
@@ -77,8 +61,7 @@ export function projectOngoingCharges(lines: RatedLine[]): OngoingCharges {
   let ratedAnnual = new Decimal(0);
 
   for (const line of lines) {
-    // A line with no price adds nothing to the invested base and no annual cost:
-    // counting it as zero would quietly lower the average TER.
+    // Counting an unpriced line as zero would quietly lower the average TER.
     if (line.value === null) continue;
     investedValue = investedValue.plus(line.value);
     if (line.ter === null) continue;

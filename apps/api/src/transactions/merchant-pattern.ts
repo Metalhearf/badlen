@@ -1,41 +1,22 @@
 /**
- * The merchant inside a bank label, offered as a categorization pattern.
- *
- * A bank label is not a merchant name: the date, the terminal number and the invoice
- * reference change on every visit, so a pattern cut from the whole label matches exactly
- * one row. What is stable is the span in the middle, and finding it is all this file does.
- *
- * Three families cover the labels French banks produce:
+ * The merchant inside a bank label, offered as a categorization pattern: the date,
+ * terminal and invoice reference change on every visit, the middle span does not.
  *
  *   CARTE <date> <merchant> [<terminal>] CB*<digits>
  *   CB [<reference>] <merchant> FACT <digits>
  *   VIR|PRLV [SEPA|INST] <merchant> [<free text>]
  *
- * The extraction is subtractive and never generative: strip the operation words at the
- * front, strip the references around the edges, keep what is left whole. Nothing is
- * shortened to a stem and nothing is looked up in a table of brands, which is the
- * property that matters: `BOULANGER` is an electronics chain and `BOULANGERI` a bakery,
- * and any step trimming either towards the other would file one as the other.
- *
- * The span is kept whole rather than reduced to its first word, which is the cautious
- * direction and means the offer sometimes proposes more than the merchant, such as a
- * branch code the next payment may not carry.
- *
- * Two things it cannot do at all: a transfer has no marker between the payee and the
- * reference the payer typed, so a reference written in capitals is kept and the reader
- * has to shorten it; and two different things can arrive under one label, where no
- * pattern on the name can separate them. Both are why the caller shows the pattern and
- * lets it be edited, and why nothing here is ever saved on its own.
+ * Subtractive only: strip the operation words and references, keep the rest whole. No
+ * stemming, no brand table: `BOULANGER` is an electronics chain and `BOULANGERI` a bakery.
+ * A transfer's reference typed in capitals cannot be told from the payee, which is why
+ * the caller lets the pattern be edited and never saves it on its own.
  */
 
 import { normalizeLabel } from './auto-categorize';
 
 /**
- * The words a bank puts in front of the merchant to say how the money moved.
- *
- * A means of payment, never a merchant, which is why they can be dropped without
- * reading what follows. Compared against the uppercased token, so `PayPal` is not one
- * of them and `prlv` is.
+ * The words a bank puts in front of the merchant to say how the money moved, compared
+ * against the uppercased token.
  */
 const OPERATION_WORDS = new Set([
   'CARTE',
@@ -66,12 +47,9 @@ const DATE_TOKEN = /^\d{1,2}\/\d{1,2}(\/\d{2,4})?$/;
 const NUMBER_TOKEN = /^\d+$/;
 
 /**
- * A reference the bank staples on: `481203SC`, `EU204517`, `58210394`, `BB12`.
- *
- * Letters and digits only, at least one digit, at least four characters. The two
- * bounds are what keeps real names out: `G20` is three characters and stays, and any
- * token carrying a dot, a star or an underscore (`KRAKEN.COM`, `ADEO*LEROY`,
- * `UBERFR_EATS`, `S.a.r.l.`) is not alphanumeric and stays too.
+ * A reference the bank staples on: `481203SC`, `EU204517`, `58210394`, `BB12`. At least
+ * one digit and four characters keep `G20` out; a dot, star or underscore (`KRAKEN.COM`,
+ * `ADEO*LEROY`) keeps a name out.
  */
 const REFERENCE_TOKEN = /^(?=[a-z0-9]*\d)[a-z0-9]{4,}$/i;
 
@@ -102,13 +80,9 @@ function tokenize(label: string): Token[] {
 const isShouted = (text: string) => /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text);
 
 /**
- * Cuts a shouted name off the mixed-case reference that follows it.
- *
- * `VIR SEPA ATELIER GRIFFON Salaire mai 2025`: the payee is in capitals and the payer's
- * own wording is not, so the first lowercase word after a capitalised one ends the
- * merchant. Guarded on there being a shouted word before it, which is what leaves
- * `PayPal Europe S.a.r.l. et C` alone: its very first word is mixed-case, so there is
- * no transition to read and the whole span is kept.
+ * Cuts a shouted name off the mixed-case reference that follows it:
+ * `VIR SEPA ATELIER GRIFFON Salaire mai 2025`. Only after a shouted word, which leaves
+ * `PayPal Europe S.a.r.l. et C` whole.
  */
 function cutAtLowercase(tokens: Token[]): Token[] {
   for (let i = 1; i < tokens.length; i++) {
@@ -120,33 +94,25 @@ function cutAtLowercase(tokens: Token[]): Token[] {
 }
 
 /**
- * The merchant of a bank label as a pattern the rule engine can match, or null when
- * the label yields nothing usable.
- *
- * The answer is a slice of the label itself, normalized the way `matchCategory` and
- * `autoCategorize` normalize what they match against, so a non-null answer always
- * matches the label it came from. `merchant-pattern.test.ts` holds that as an
- * invariant over the whole corpus rather than as a promise made here.
+ * The merchant of a bank label as a pattern the rule engine can match, or null. Normalized
+ * like `matchCategory` reads labels, so a non-null answer always matches the label it
+ * came from (`merchant-pattern.test.ts` holds that over the corpus).
  */
 export function suggestMerchantPattern(label: string): string | null {
   let tokens = tokenize(label);
 
-  // Front: the operation words and the references behind them, in any order and as
-  // many as there are. `RETRAIT DAB 01/03/26` and `CB 481203SC` are both two rounds.
+  // `RETRAIT DAB 01/03/26` and `CB 481203SC` are both two rounds.
   let cut = 0;
   while (cut < tokens.length) {
     const token = tokens[cut]!;
     if (!OPERATION_WORDS.has(token.upper) && !isReference(token.text)) break;
     cut++;
   }
-  // Everything looked like a prefix: the label is a reference and nothing else, or a
-  // merchant that happens to be called `CARTE`. Either way, keep the label whole and
-  // let the guards at the bottom decide.
+  // Everything looked like a prefix: keep the label whole and let the guards decide.
   if (cut < tokens.length) tokens = tokens.slice(cut);
 
-  // End: the card or invoice marker, and what it introduces. A label whose marker
-  // comes first names no merchant at all (`CARTE 05/09/25 CB*0000`), and `CB*0000`
-  // as a pattern would file every card payment the account ever received.
+  // A label whose marker comes first names no merchant, and `CB*0000` as a pattern would
+  // file every card payment.
   const marker = tokens.findIndex((t) => isEndMarker(t.upper));
   if (marker === 0) return null;
   if (marker > 0) tokens = tokens.slice(0, marker);
@@ -159,19 +125,14 @@ export function suggestMerchantPattern(label: string): string | null {
   const first = tokens[0];
   const last = tokens[tokens.length - 1];
   if (!first || !last) return null;
-  // Nothing but operation words survived, which happens when the front strip had to
-  // give up (a label that is `CARTE` and no more). `CARTE` as a pattern would file
-  // every card payment in the account under one category.
+  // `CARTE` alone as a pattern would file every card payment under one category.
   if (tokens.every((t) => OPERATION_WORDS.has(t.upper))) return null;
 
-  // Sliced out of the label rather than joined back together, so the pattern is a
-  // substring of the label character for character, whatever whitespace sat between
-  // the words. `normalizeLabel` maps each character on its own, so normalizing the
-  // slice gives the same span of the normalized label the matcher will read.
+  // Sliced rather than joined, and `normalizeLabel` maps characters one by one, so the
+  // pattern is a span of the normalized label whatever whitespace sat between words.
   const pattern = normalizeLabel(label.slice(first.start, last.end)).trim();
 
-  // A pattern of one or two characters matches most of an account, and a pattern with
-  // no letter in it is a reference that survived. Neither is a merchant.
+  // Too short to be a merchant, or a reference with no letter that survived.
   if (pattern.length < 3) return null;
   if (!/\p{L}/u.test(pattern)) return null;
   return pattern;
