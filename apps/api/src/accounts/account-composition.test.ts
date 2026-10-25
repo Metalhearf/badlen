@@ -297,3 +297,55 @@ describe('The fold past ten bands', () => {
     expect(first!.bands.map((b) => b.key)).toEqual(second!.bands.map((b) => b.key));
   });
 });
+
+describe('The debt the real-estate band is drawn net of', () => {
+  function estate(loans: Array<{ id: string; linkedAccountId: string | null }>) {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
+    db.seed('account', [
+      { ...account('house', 'real_estate'), realEstateKind: 'residence_principale' },
+      { ...account('scpi', 'real_estate'), realEstateKind: 'scpi' },
+      account('pea', 'pea'),
+      ...loans.map((l) => ({ ...account(l.id, 'loan'), linkedAccountId: l.linkedAccountId })),
+    ]);
+    db.seed(
+      'manualBalance',
+      loans.flatMap((l, i) => [
+        balance(`${l.id}-1`, l.id, '2026-01-01', String(100000 + i)),
+        balance(`${l.id}-2`, l.id, '2026-03-01', String(98000 + i)),
+      ]),
+    );
+    return new AccountPerformanceService(db.client());
+  }
+
+  it("counts a loan linked to a property, day by day, as that day's balance", async () => {
+    const res = await estate([{ id: 'mortgage', linkedAccountId: 'house' }]).securedDebtOf(
+      'alice',
+      DATES,
+    );
+
+    expect(res!.map((d) => d.toFixed(2))).toEqual([
+      '100000.00',
+      '100000.00',
+      '98000.00',
+      '98000.00',
+      '98000.00',
+    ]);
+  });
+
+  it('leaves out a loan linked to nothing, or to paper real estate', async () => {
+    const res = await estate([
+      { id: 'mortgage', linkedAccountId: 'house' },
+      { id: 'car', linkedAccountId: null },
+      { id: 'paper', linkedAccountId: 'scpi' },
+    ]).securedDebtOf('alice', DATES);
+
+    expect(res![0]!.toFixed(2)).toBe('100000.00');
+  });
+
+  it('answers nothing when no property carries a loan', async () => {
+    const res = await estate([{ id: 'car', linkedAccountId: null }]).securedDebtOf('alice', DATES);
+
+    expect(res).toBeNull();
+  });
+});

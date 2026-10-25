@@ -167,7 +167,14 @@ export function NetWorthChartCard({
    * figure is understated for good. The curve draws such a point apart instead of
    * letting the dip it leaves read as a fall that happened.
    */
-  chartData: { date: string; value: number; incomplete: boolean; byCat?: Record<string, number> }[];
+  chartData: {
+    date: string;
+    value: number;
+    incomplete: boolean;
+    byCat?: Record<string, number>;
+    /** Owed on the loans linked to the properties, drawn out of the real-estate band. */
+    secured?: number;
+  }[];
   /**
    * The asset categories the drawn points can be taken apart into, in the order the API
    * lists them. Null or shorter than two means there is nothing to decompose, and the
@@ -264,10 +271,18 @@ export function NetWorthChartCard({
     },
   ];
   const marked = hasOutagePoint(chartData);
+  // The real estate net of its loans, so the top of the stack is the net worth it is titled.
   const stackPoints = useMemo<StackPoint[]>(
-    () => chartData.map((p) => ({ ...p, parts: p.byCat ?? {} })),
+    () =>
+      chartData.map((p) => {
+        const parts = { ...p.byCat };
+        if (p.secured && parts.immobilier !== undefined) parts.immobilier -= p.secured;
+        return { ...p, parts };
+      }),
     [chartData],
   );
+  const lastPoint = chartData[chartData.length - 1];
+  const secured = chartData.some((p) => p.secured);
   /* Built here rather than inside the drawing, because the drawing answers at two levels
      a category's own curve divides into accounts, and a component that knew a category
      from an account would be two drawings sharing a file. */
@@ -275,15 +290,16 @@ export function NetWorthChartCard({
     () =>
       (stackCategories ?? []).map((key) => ({
         key,
-        label: categoryLabel(key),
+        label:
+          key === 'immobilier' && secured ? t('netWorth.stack.realEstateNet') : categoryLabel(key),
         color: CATEGORY_COLOR[key] ?? 'var(--c-other)',
       })),
-    [stackCategories],
+    [stackCategories, secured, t],
   );
   const latestGross = useMemo(() => {
-    const last = chartData[chartData.length - 1]?.byCat ?? {};
+    const last = stackPoints[stackPoints.length - 1]?.parts ?? {};
     return Object.values(last).reduce((acc, v) => acc + v, 0);
-  }, [chartData]);
+  }, [stackPoints]);
   // Compact ticks: day + month for the local format, otherwise the preferred format. The
   // formatter is built once and not per tick: constructing an `Intl.DateTimeFormat` costs
   // about a millisecond, and a dozen of them per redraw was an eighth of the time a resize
@@ -414,6 +430,16 @@ export function NetWorthChartCard({
             net={mode === 'net'}
             latestGross={latestGross}
           />
+          {secured && lastPoint?.byCat?.immobilier !== undefined && (
+            <p className="mt-2 measure-note text-xs text-ink-faint">
+              <MoneyText>
+                {t('netWorth.stack.realEstateNetNote', {
+                  value: formatEur(lastPoint.byCat.immobilier, { decimals: 0 }),
+                  debt: formatEur(lastPoint.secured ?? 0, { decimals: 0 }),
+                })}
+              </MoneyText>
+            </p>
+          )}
         </div>
       ) : (
         <>

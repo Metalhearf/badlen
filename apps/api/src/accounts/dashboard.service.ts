@@ -135,10 +135,21 @@ export class DashboardService {
       ? mismatchOf(visibleSeries, accountComposition.byDate)
       : null;
 
-    const drawnSeries = visibleSeries.map((s) => {
+    // The loans financing the properties, so the net reading can draw the real estate net of
+    // them. Only where both sides are on the drawing: a filter without the debts reads gross.
+    const secured =
+      stackCategories?.includes('immobilier') && (!categories || categories.includes('passif'))
+        ? await this.performance.securedDebtOf(
+            userId,
+            visibleSeries.map((s) => s.date),
+          )
+        : null;
+
+    const drawnSeries = visibleSeries.map((s, i) => {
       const point: (typeof visibleSeries)[number] & {
         byCat?: Record<string, string>;
         byAccount?: Record<string, string>;
+        secured?: string;
       } = { ...s };
       if (stackCategories !== null) {
         const assets = assetsByCat(breakdownByDate.get(s.date));
@@ -148,6 +159,14 @@ export class DashboardService {
           if (value) byCat[key] = value.toFixed(2);
         }
         point.byCat = byCat;
+        if (secured) {
+          const owed = securedShare(
+            secured[i]!,
+            assets.immobilier ?? new Decimal(0),
+            new Decimal(s.gross).minus(s.net),
+          );
+          if (owed.gt(0)) point.secured = owed.toFixed(2);
+        }
       }
       if (accountComposition) point.byAccount = accountComposition.byDate[s.date] ?? {};
       return point;
@@ -272,4 +291,13 @@ function mismatchOf(
   }
   if (points * 10 <= series.length) return null;
   return { points, of: series.length, worstEur: worst.toFixed(2) };
+}
+
+/**
+ * How much of a day's debt the real-estate band can carry: the linked loans, never more than
+ * the properties are worth (the band stops at zero) nor than the point's own debts, so the
+ * stack top never falls below the net line. What is left stays the gap under the stack.
+ */
+function securedShare(linked: Decimal, property: Decimal, debts: Decimal): Decimal {
+  return Decimal.max(0, Decimal.min(linked, property, debts));
 }

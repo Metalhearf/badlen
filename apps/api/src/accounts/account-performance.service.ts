@@ -3,6 +3,7 @@ import { Decimal } from 'decimal.js';
 import {
   accountCategoryOf,
   computeWindowChange,
+  isLiabilityAccount,
   MAX_STACK_BANDS,
   STACK_FOLD_KEY,
   recordsDatedFlows,
@@ -389,6 +390,41 @@ export class AccountPerformanceService {
       // line no price row reaches weighs zero in the figure, and a curve that does not say
       // so draws the hole exactly as it draws a fall.
       return { date, gross: gross.toFixed(2), net: net.toFixed(2), incomplete: unpriced > 0 };
+    });
+  }
+
+  /**
+   * What the reader owed on each day against their real estate: the outstanding balance of
+   * every loan linked to an `immobilier` account, unsigned, valued by the rule the stored
+   * history is written with. Null when no loan is linked to a property.
+   */
+  async securedDebtOf(userId: string, dates: string[]): Promise<Decimal[] | null> {
+    const accounts = await this.prisma.account.findMany({
+      where: { userId },
+      select: { id: true, type: true, realEstateKind: true, linkedAccountId: true },
+    });
+    const properties = new Set(
+      accounts.filter((a) => accountCategoryOf(a) === 'immobilier').map((a) => a.id),
+    );
+    const loans = accounts.filter(
+      (a) => isLiabilityAccount(a.type) && a.linkedAccountId && properties.has(a.linkedAccountId),
+    );
+    if (loans.length === 0) return null;
+    const valuers = (await this.factsOf(loans)).map((it) =>
+      historyValuer({
+        holdings: it.holdings,
+        balances: it.balances.map((b) => ({ ...b, accountType: it.type })),
+        prices: it.prices,
+        lots: it.lots,
+      }),
+    );
+    return dates.map((date) => {
+      const time = Date.parse(`${date}T00:00:00.000Z`);
+      let owed = new Decimal(0);
+      for (const valueDay of valuers) {
+        for (const part of valueDay(time).parts) owed = owed.minus(part.value);
+      }
+      return owed;
     });
   }
 

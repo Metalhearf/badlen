@@ -50,6 +50,8 @@ export interface DashboardData {
     incomplete: boolean;
     byCat?: Record<string, string>;
     byAccount?: Record<string, string>;
+    /** What the properties owed that day on the loans linked to them, when any. */
+    secured?: string;
   }[];
   /** Asset categories the drawn points hold something under, in stacking order. */
   stackCategories: string[] | null;
@@ -172,6 +174,8 @@ export function NetWorthOverviewCard({
     incomplete: s.incomplete,
     // Chart coordinates: the one place a decimal string becomes a number.
     byCat: s.byCat && Object.fromEntries(Object.entries(s.byCat).map(([k, v]) => [k, Number(v)])),
+    // A debt only the net reading subtracts: the gross one draws the properties whole.
+    secured: reading === 'net' && s.secured ? Number(s.secured) : 0,
   }));
 
   return (

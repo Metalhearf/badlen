@@ -25,7 +25,9 @@ import { Chip } from './ui';
  *
  * A debt is not a band: the bands are what is owned, so their top is the gross total, and
  * on the net side the total line runs below the stack by exactly the outstanding debts.
- * The tooltip names that gap in words rather than leaving it to be measured by eye.
+ * The tooltip names that gap in words rather than leaving it to be measured by eye. A
+ * caller may hand in a band already net of its own debts (real estate less the loans linked
+ * to it); the gap is then only what no band carries.
  */
 
 /** A drawn point, with what it was made of when the API could say. */

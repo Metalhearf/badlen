@@ -128,6 +128,33 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     expect(screen.getByText('0,7 %')).toBeTruthy();
   });
 
+  it('draws the real estate net of the loans linked to it, and says what it took off', () => {
+    const secured = POINTS.map((p, i) => ({ ...p, secured: [128000, 130000][i] }));
+    render(
+      <NetWorthChartCard
+        mode="net"
+        onModeChange={() => {}}
+        netWorthValue="218669.67"
+        changeAbs={9573.03}
+        changePct={12.3714}
+        period={overWindow('1y')}
+        chartData={secured}
+        stackCategories={THREE}
+        gradientId="t"
+        chartHeightClass="h-72"
+      />,
+    );
+
+    expect(screen.getByText('Immobilier net')).toBeTruthy();
+    expect(screen.queryByText('Immobilier')).toBeNull();
+    // 155 000 of the 219 069,33 the net bands add up to.
+    expect(screen.getByText(/^155\s000\s€$/)).toBeTruthy();
+    expect(screen.getByText('70,8 %')).toBeTruthy();
+    expect(
+      screen.getByText(/Valeur des biens 285\s000\s€, moins 130\s000\s€ de capital restant dû/),
+    ).toBeTruthy();
+  });
+
   /**
    * The curve drawn over the bands is the one the header is set to. On the gross side it
    * rides the top of the stack; on the net side it runs below it by the debts, and it was

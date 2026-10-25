@@ -725,7 +725,9 @@
       "folded": "Autres ({{count}} comptes)",
       "staleBand": "« {{band}} » : compte clos. Sa bande répète sa dernière figure saisie depuis le {{date}}.",
       "mismatch": "Les bandes ne retombent pas sur la courbe : jusqu'à {{amount}}, sur {{points}} des {{of}} points.",
-      "mismatchWhy": "L'historique enregistré ne descend pas au compte : les bandes sont recalculées depuis les soldes et les cours, et là où ceux-ci ne remontent pas aussi loin, la décomposition est incomplète."
+      "mismatchWhy": "L'historique enregistré ne descend pas au compte : les bandes sont recalculées depuis les soldes et les cours, et là où ceux-ci ne remontent pas aussi loin, la décomposition est incomplète.",
+      "realEstateNet": "Immobilier net",
+      "realEstateNetNote": "Valeur des biens {{value}}, moins {{debt}} de capital restant dû."
     },
     "flowsUnknown": "Les versements sur ces comptes ne sont datés nulle part : la variation les comprend."
   },

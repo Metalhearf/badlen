@@ -114,6 +114,7 @@ function stack(db: FakePrisma, quote: () => Promise<{ price: number; currency: s
   );
   const dashboard = new DashboardService(valuation, prisma, {
     curveOfCategories: vi.fn(),
+    securedDebtOf: vi.fn().mockResolvedValue(null),
   } as never);
   return { prisma, snapshots, positions, dashboard, valuation, etfPrice };
 }
@@ -288,7 +289,10 @@ describe('POST /data/import: the restore takes the point of the day', () => {
     );
     return {
       controller,
-      dashboard: new DashboardService(valuation, prisma, { curveOfCategories: vi.fn() } as never),
+      dashboard: new DashboardService(valuation, prisma, {
+        curveOfCategories: vi.fn(),
+        securedDebtOf: vi.fn().mockResolvedValue(null),
+      } as never),
     };
   }
 

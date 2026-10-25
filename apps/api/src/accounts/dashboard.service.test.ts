@@ -84,6 +84,7 @@ function makeService(snapshots: unknown[], trades: unknown[] = []) {
 const composition = () => ({
   compositionOf: vi.fn().mockResolvedValue(null),
   curveOfCategories: vi.fn().mockResolvedValue([]),
+  securedDebtOf: vi.fn().mockResolvedValue(null),
 });
 
 /** A dated lot as the service selects it: the day, the direction and the amount. */
@@ -830,6 +831,7 @@ describe('DashboardService.build: a share of paper real estate is not a wall', (
     const performance = {
       compositionOf: vi.fn().mockResolvedValue(null),
       curveOfCategories: vi.fn().mockResolvedValue(curve),
+      securedDebtOf: vi.fn().mockResolvedValue(null),
     };
     const service = new DashboardService(valuation as never, prisma as never, performance as never);
     return { service, performance };
@@ -905,5 +907,62 @@ describe('DashboardService.build: a share of paper real estate is not a wall', (
       immobilier: '227000.00',
       livret: '12000.00',
     });
+  });
+});
+
+describe('DashboardService.build: the real estate net of its loans', () => {
+  function withSecured(owed: number[] | null, snapshots = history()) {
+    const svc = makeService(snapshots);
+    const spy = vi.fn().mockResolvedValue(owed && owed.map((v) => new Decimal(v)));
+    (svc as unknown as { performance: { securedDebtOf: Mock } }).performance.securedDebtOf = spy;
+    return { svc, spy };
+  }
+
+  it('carries the linked loan on each point, so the stack top is the net', async () => {
+    const { svc } = withSecured([128000, 124400, 123323.87]);
+
+    const res = await svc.build('user-1', overWindow('all'), null);
+
+    expect(res.series.map((s) => s.secured)).toEqual(['128000.00', '124400.00', '123323.87']);
+    const last = res.series[res.series.length - 1]!;
+    const bands = Object.values(last.byCat!).reduce((acc, v) => acc + Number(v), 0);
+    expect((bands - Number(last.secured)).toFixed(2)).toBe(Number(last.net).toFixed(2));
+  });
+
+  it('leaves an unlinked loan as the gap under the stack', async () => {
+    // 100 000 of the 128 000 owed finances the house; the rest is linked to nothing.
+    const { svc } = withSecured([100000, 100000, 100000]);
+
+    const res = await svc.build('user-1', overWindow('all'), null);
+
+    expect(res.series[0]!.secured).toBe('100000.00');
+  });
+
+  it('marks nothing when no property carries a loan', async () => {
+    const { svc } = withSecured(null);
+
+    const res = await svc.build('user-1', overWindow('all'), null);
+
+    expect(res.series.every((s) => !('secured' in s))).toBe(true);
+  });
+
+  it('stops the band at zero when a loan outweighs the property', async () => {
+    // A 40 000 studio under a 150 000 loan: the band can give up 40 000 and no more.
+    const { svc } = withSecured(
+      [150000],
+      [snap('2026-07-29', 60000, 150000, { immobilier: '40000.00', courant: '20000.00' })],
+    );
+
+    const res = await svc.build('user-1', overWindow('all'), null);
+
+    expect(res.series[0]!.secured).toBe('40000.00');
+  });
+
+  it('asks nothing when the filter leaves the debts out', async () => {
+    const { svc, spy } = withSecured([128000, 124400, 123323.87]);
+
+    await svc.build('user-1', overWindow('all'), ['immobilier', 'courant']);
+
+    expect(spy).not.toHaveBeenCalled();
   });
 });
