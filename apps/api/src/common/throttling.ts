@@ -9,28 +9,14 @@ import type { AppConfig } from '../config/configuration';
 import { formatRetryDelay, msgWith } from './errors';
 
 /**
- * Rate limiting, in three tiers. @nestjs/throttler keys its counters on the handler plus
- * the caller's address, so every budget below is per route per address.
- *
- * The global tier stays generous, because a self-hosted instance is a handful of people
- * and a cold dashboard load fires a lot of requests at once.
- *
- * The second tier covers the interactive routes that check a secret, which are the ones
- * worth guessing at. Nobody types their password fifty times a minute, and the wall
- * behind the tier is argon2id.
- *
- * The third covers the routes that make or reset an account. It stops bulk rather than
- * guessing: accounts created in a loop, reset tokens minted on somebody else's account.
- * The completing end of a reset checks a secret and still sits here, because its ceiling
- * is the stricter of the two anyway.
+ * Rate limiting, in three tiers, keyed per route per address: a generous global tier
+ * (a cold dashboard fires many requests at once), one for routes that check a secret, and
+ * one for the routes that make or reset an account.
  *
  * Deliberately absent: per-account lockout. Freezing an account on failures hands an
- * attacker a denial of service against an owner who has no support desk to call. Per-IP
- * throttling fails in the safe direction, one address waiting out a window.
+ * attacker a denial of service against an owner who has no support desk to call.
  *
- * The counters live in memory, so a restart clears them: no Redis to run, and a restart
- * is not something an attacker triggers. Which address spends a budget behind a reverse
- * proxy is what TRUSTED_PROXY_HOPS answers, further down.
+ * The counters live in memory, so a restart clears them.
  */
 
 /** Generous global budget: ordinary reads must never hit a wall. */
@@ -59,30 +45,17 @@ export const ACCOUNT_LIMIT = 10;
 export const CREDENTIAL_ROUTE = 'badlen:credential-route';
 
 /**
- * Who spends a budget, behind a reverse proxy. Without this, every request comes from the
- * proxy and one person mistyping their password locks out everybody reading through the
- * same nginx.
+ * Who spends a budget behind a reverse proxy; without it one person mistyping a password
+ * locks out everybody behind the same nginx.
  *
- * Deliberately not "read `X-Forwarded-For` when it is there": anyone who can reach this
- * process directly writes whatever they like in it, and an attacker rotating the value
- * would get a fresh budget per request on exactly the routes the strict tiers protect. So
- * the trust comes from the operator, who alone knows the topology; unset, nothing changes.
+ * The trust comes from the operator (TRUSTED_PROXY_HOPS), never from the header alone:
+ * a client writes whatever it likes in `X-Forwarded-For` and would get a fresh budget per
+ * request. Each hop appends what it received from, so the address is read from the right,
+ * `hops` entries in; the first entry is exactly the one a client controls.
  *
- * Each hop appends the address it received the request from, so reading from the right by
- * as many hops as were declared reads an address a vouched-for proxy wrote, never one the
- * client wrote. Reading the first entry, which is the usual reflex, is precisely the
- * reading a client controls.
- *
- * The chain's length says nothing about how many proxies are really in front, since a
- * client can write entries of its own before the first one sees the request: a
- * declaration of two with a single nginx would read the entry the client wrote. What a
- * client cannot forge is the entries to the right of the one read, which each proxy
- * writes about the proxy before it. So a declaration above one is believed only while
- * those are addresses of this instance's own network. A chain shorter than the
- * declaration, or a stranger standing where a proxy of yours should, leaves no address
- * to trust, so the counter falls back to the connecting address and says so in the log:
- * falling back is safe, falling back invisibly leaves a household sharing one budget
- * with nothing to explain why.
+ * A client can prepend entries, so a declaration above one is believed only while the
+ * entries to the right of the one read are addresses of this instance's own network.
+ * Otherwise the counter falls back to the connecting address and says so in the log.
  */
 
 /**
@@ -101,10 +74,8 @@ export function trustedForwardedIp(
 }
 
 /**
- * Whether an address is one a proxy of this instance plausibly has: a private or loopback
- * network, which is where a Docker stack or an nginx on the host puts one. Anything else
- * standing in a proxy's place is a client's invention, since that is the only other thing
- * that writes into this header.
+ * Whether an address is one a proxy of this instance plausibly has: private or loopback,
+ * where a Docker stack or a host nginx puts one.
  */
 function isOwnProxy(address: string): boolean {
   const family = isIP(address);
@@ -126,10 +97,8 @@ const OWN_NETWORKS = (() => {
 })();
 
 /**
- * The same answer for a whole request, which is what a caller outside this file wants: it
- * keeps the header's own name in one place. The sessions list under Settings shows the
- * address a sign-in came from, and a second reader of the header would be a second
- * judgement of who to trust; `session-ip.test.ts` fails when one appears.
+ * The same answer for a whole request. The sessions list must not judge trust a second
+ * way; `session-ip.test.ts` fails when another reader of the header appears.
  */
 export function trustedRequestIp(
   headers: IncomingHttpHeaders | undefined,
@@ -140,8 +109,7 @@ export function trustedRequestIp(
 
 /** The `X-Forwarded-For` addresses in the order the proxies appended them. */
 function forwardedChain(header: string | string[] | undefined): string[] {
-  // Node joins repeated header lines into one comma-separated value; an array is
-  // joined the same way here so that either shape reads in proxy order.
+  // Node joins repeated header lines with commas; an array is joined the same way.
   const raw = Array.isArray(header) ? header.join(',') : (header ?? '');
   return raw
     .split(',')
@@ -149,11 +117,7 @@ function forwardedChain(header: string | string[] | undefined): string[] {
     .filter(Boolean);
 }
 
-/**
- * How often the fallback above is allowed to say so: once immediately, then at most once
- * a minute with a count of what it covers, so a lasting misconfiguration stays visible
- * without becoming the log.
- */
+/** The fallback warns once, then at most once a minute with a count of what it covers. */
 const FORWARDED_WARNING_INTERVAL_MS = 60_000;
 
 /** The global tier, wired in AppModule and reused as-is by the tests. */
@@ -178,27 +142,17 @@ export function ThrottleAccountRequests(): MethodDecorator & ClassDecorator {
 }
 
 /**
- * The stock guard answers a blocked request with "ThrottlerException: Too Many Requests",
- * which tells the reader nothing they can act on. This one says what happened and how
- * long the wait is, in the language of the request, and decides which address the count
- * is charged to.
+ * Says what was blocked and how long to wait, in the request's language, and decides
+ * which address the count is charged to.
  */
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
-  /**
-   * On the property rather than through a constructor this class would only be
-   * redeclaring, and optional so a guard wired into a testing module without a
-   * ConfigModule keeps working: a missing config means no proxy declared.
-   */
+  /** Optional so a testing module without ConfigModule works: no config, no proxy. */
   @Optional()
   @Inject(ConfigService)
   private readonly appConfig?: ConfigService<AppConfig, true>;
 
-  /**
-   * The base guard owns a logger of its own since 6.7.1, and warns through it when no
-   * throttler is configured. Overriding it rather than shadowing it keeps that line and
-   * the proxy warning below under one name, this class's.
-   */
+  /** Overrides the base guard's logger (6.7.1+) so both its warnings carry this name. */
   protected override readonly logger = new Logger(AppThrottlerGuard.name);
   /** When the fallback last wrote a line, and how many requests it has covered since. */
   private lastForwardedWarningAt = 0;
@@ -207,16 +161,13 @@ export class AppThrottlerGuard extends ThrottlerGuard {
   /** The address this request's budget is spent from. */
   protected override async getTracker(req: Record<string, unknown>): Promise<string> {
     const hops = this.appConfig?.get('TRUSTED_PROXY_HOPS', { infer: true }) ?? 0;
-    // Nothing declared: delegate rather than re-read `req.ip`, so this cannot drift
-    // from how the stock guard counts.
+    // Delegate rather than re-read `req.ip`, so this cannot drift from the stock guard.
     if (hops < 1) return super.getTracker(req);
 
     const header = (req.headers as IncomingHttpHeaders | undefined)?.['x-forwarded-for'];
     const forwarded = trustedForwardedIp(header, hops);
-    // Through the same collapse the branch above inherits: the stock tracker keys one
-    // IPv6 /64 as one caller, and a forwarded address left whole would hand a reader as
-    // many budgets as they have addresses. The sessions screen still shows the whole
-    // address, through `trustedRequestIp`, which this does not touch.
+    // The stock tracker keys one IPv6 /64 as one caller; a forwarded address left whole
+    // would hand a reader as many budgets as addresses.
     if (forwarded) return normalizeIp(forwarded, this.ipv6SubnetPrefix);
 
     const connecting = await super.getTracker(req);
@@ -238,8 +189,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     this.unforwardedSinceWarning = 0;
     const chain = forwardedChain(header);
     const seen = chain.length;
-    // Which of the two refusals this was: too few entries, or a stranger standing where
-    // one of this instance's own proxies should be.
+    // Too few entries, or a stranger where one of this instance's proxies should be.
     const stranger = chain.slice(Math.max(seen - hops + 1, 0)).find((ip) => !isOwnProxy(ip));
     const disagreement = stranger
       ? `but ${stranger} stands between it and this process where a proxy of yours should, ` +
@@ -263,8 +213,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
       context.getHandler(),
       context.getClass(),
     ]);
-    // timeToBlockExpire is in seconds, and the base guard has already put it in the
-    // Retry-After header; this is the same number, phrased for a person.
+    // Seconds, the same number the base guard put in Retry-After.
     const delay = formatRetryDelay(detail.timeToBlockExpire);
     return msgWith(credential ? 'throttle.tooManyAttempts' : 'throttle.tooManyRequests', delay);
   }

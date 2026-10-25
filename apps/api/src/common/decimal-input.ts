@@ -6,31 +6,19 @@ import { msg, msgWith, type ParameterizedKey } from './errors';
 /**
  * The shapes an amount is allowed to take on the way in, one per column shape.
  *
- * The wire is where "money never floats" is kept or lost: once a value has been through
- * `JSON.parse` as a number it is a double, and no Decimal downstream puts back the digits
- * it dropped. So every route writing to a Decimal column takes a decimal string, and a
- * JSON number is refused rather than quantized, since a decorator that rounds keeps an
- * old caller working at the price of writing a rounded figure nobody can see is rounded.
- *
- * The digit counts are the columns' own (see schema.prisma): a wider value reaches
- * PostgreSQL and comes back a numeric overflow, which is a 500 for a bad request.
+ * A JSON number is refused rather than quantized: once through `JSON.parse` it is a
+ * double, and no Decimal downstream puts back the digits it dropped. The digit counts are
+ * the columns' own (schema.prisma); a wider value would come back a numeric overflow 500.
  */
 
-/**
- * One accepted shape: the pattern a field is held to, the sentence that says so, and the
- * figures that sentence quotes. `quoted` and the pattern are built from the same
- * constants, so a column that grows a decimal changes both in one edit.
- */
+/** One accepted shape: the pattern, its sentence, and the figures the sentence quotes. */
 export interface DecimalShape {
   readonly pattern: RegExp;
   readonly key: ParameterizedKey;
   readonly quoted: readonly string[];
 }
 
-/**
- * A plain decimal shape: so many digits before the point, so many after, signed or not.
- * Generated rather than spelled so `quoted` and the regex cannot disagree.
- */
+/** Generated rather than spelled so `quoted` and the regex cannot disagree. */
 function decimalShape(
   key: ParameterizedKey,
   { integerDigits, decimals, signed = false }: DecimalShapeSpec,
@@ -60,9 +48,6 @@ export const LOT_DECIMAL = decimalShape('decimal.lotDecimal', {
   decimals: 8,
 });
 
-// The money columns' own shape, from `packages/shared`: the canonical import schema is
-// held to the same figure from the other side of the wire, and a bound spelled twice is
-// a bound the two surfaces can disagree on.
 const AMOUNT_DIGITS = MONEY_COLUMN;
 
 /** An amount that may be negative (a balance, a signed operation): Decimal(38,2). */
@@ -75,15 +60,9 @@ export const POSITIVE_AMOUNT = decimalShape('decimal.positiveAmount', AMOUNT_DIG
 export const AMOUNT_CEILING = MONEY_CEILING;
 
 /**
- * Does a figure nobody typed fit a money column?
- *
- * The decorators above hold what a caller may send; this holds what a figure computed
- * from rows they were allowed to send may reach, and the two read the same digit count.
- * The two are not the same bound: a line is a Decimal(38,18) quantity times a
- * Decimal(38,8) price, so one holding reaches fifty digits without a single field of it
- * ever having been refused, and a portfolio is the sum of those. A derived figure is
- * therefore out of range for reasons no input check can see, and the write that carries
- * it is the last place it can be noticed before PostgreSQL answers a numeric overflow.
+ * Does a figure nobody typed fit a money column? A line is a Decimal(38,18) quantity
+ * times a Decimal(38,8) price, so a derived figure can overflow with every input valid;
+ * the write is the last place to notice before PostgreSQL does.
  */
 export function fitsAmountColumn(value: Decimal.Value): boolean {
   return fitsMoneyColumn(value);
@@ -91,8 +70,7 @@ export function fitsAmountColumn(value: Decimal.Value): boolean {
 
 /**
  * A percentage between 0 and its ceiling, up to four decimals: the Decimal(n,4) columns.
- * Its own builder because the ceiling is a value and not a digit count: `100.0000` is in
- * and `100.0001` is out, which no `\d{1,3}` says.
+ * Its own builder because `100.0000` is in and `100.0001` is out, which no `\d{1,3}` says.
  */
 function percentShape(max: number, decimals: number): DecimalShape {
   const belowCeiling = String(max).length - 1;
@@ -111,22 +89,16 @@ export const PERCENT = percentShape(100, 4);
 export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * A money or quantity field. One decorator, so a route cannot half-apply the rule.
- *
- * The pattern only matches a string, so a JSON number fails it like any wrong shape. What
- * the message adds is the reason: told "wrong format" about `12.34`, a caller reads a
- * quarrel over the separator and sends `12,34` next.
+ * A money or quantity field. The pattern only matches a string, so a JSON number fails it
+ * too; the message names why, or a caller told "wrong format" about `12.34` sends `12,34`.
  */
 export function DecimalString(shape: DecimalShape): PropertyDecorator {
   return Matches(shape.pattern, saysDecimal(shape));
 }
 
 /**
- * The same field, on a column an empty string is allowed to empty again: a figure the
- * reader states about themselves can be wrong, and taking it back has to be possible or
- * the first typo is permanent. The same contract the optional text fields already have.
- *
- * A field whose value comes from a source keeps `DecimalString` and no way to blank it.
+ * The same field on a column an empty string may clear again, for a figure the reader
+ * states about themselves. A field whose value comes from a source keeps `DecimalString`.
  */
 export function ClearableDecimalString(shape: DecimalShape): PropertyDecorator {
   return Matches(new RegExp(`^$|${shape.pattern.source}`), saysDecimal(shape));

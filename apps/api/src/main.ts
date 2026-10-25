@@ -13,17 +13,9 @@ import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
 
 /**
- * How loud the framework is allowed to be. A first production start otherwise writes
- * hundreds of lines of Nest mapping its own routes, which is a debugging aid for whoever
- * is adding one and noise for a self-hoster looking for the line that says why the
- * container restarted.
- *
- * Two costs, accepted: the route map is gone on the day it is wanted, and the two
- * environments no longer behave the same. Development stays verbose, which is where the
- * map is read.
- *
- * Read from `process.env` and not from the validated config, because the logger has to be
- * chosen before the application that holds the config exists.
+ * Production logs warnings and errors only, so Nest's route map does not bury the line
+ * that says why a container restarted. Read from `process.env` because the logger is
+ * chosen before the config exists.
  */
 const PRODUCTION = process.env.NODE_ENV === 'production';
 const LOG_LEVELS: LogLevel[] = ['warn', 'error'];
@@ -35,43 +27,31 @@ async function bootstrap(): Promise<void> {
   });
   const config = app.get(ConfigService<AppConfig, true>);
 
-  // First in the chain, so every response carries them: the app shell, its assets,
-  // the API's JSON and the errors thrown before any route runs. That last one is why
-  // this sits above the body parsers rather than under them: `useBodyParser` mounts
-  // its middleware there and then, and a body over the limit or one that is not the
-  // JSON it claims to be is refused inside that middleware, which hands the error
-  // straight to Nest's error handler and so skips every ordinary middleware mounted
-  // after the parser. Registered second, this one was skipped with them, and the 413
-  // and the 400 went out bare.
+  // First, above the body parsers: they refuse an oversized or malformed body by handing
+  // the error straight to Nest, skipping every middleware mounted after them, and the 413
+  // and 400 would go out bare.
   app.use(securityHeaders());
 
-  // Raise body limit for the JSON restore and the batches POST /v1/import takes. No file is
-  // parsed here: the CSV and statement paths that once justified this limit are gone, and what
-  // is left large is a whole export coming back in and a long batch of canonical transactions.
+  // The JSON restore and the batches POST /v1/import takes; no CSV is parsed here.
   app.useBodyParser('json', { limit: '25mb' });
   app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
 
-  // Compress everything: the SPA chunks served below, and the API's own JSON, which
-  // gets large on the course, analytics and export routes. Nothing else in the stack
-  // would do it, since this process is what faces the client.
+  // This process faces the client, so nothing else in the stack would compress.
   app.use(compression());
 
-  // Serve the compiled SPA when it is bundled next to the API (the container), so
-  // one process answers both the app and its API on one origin. Nothing to do in
-  // development: Vite owns :5173 and proxies /api here.
+  // The container serves the compiled SPA from this process; in development Vite owns
+  // :5173 and proxies /api here.
   const webRoot = resolveWebRoot(__dirname, config.get('WEB_DIST', { infer: true }));
   if (webRoot) app.use(spaHandler(webRoot));
 
   app.use(cookieParser());
-  // Opens an async context holding the request's language, so an error thrown deep
-  // in a service can be phrased in the reader's language (see common/errors.ts).
+  // Lets an error thrown deep in a service speak the reader's language (common/errors.ts).
   app.use(localeContext());
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
-  // Registered after the locale middleware above, so the sentence it answers with is
-  // phrased in the language the reader is looking at.
+  // After the locale middleware, so its sentence is in the reader's language.
   app.useGlobalFilters(new UnexpectedFailureFilter());
   app.enableCors({
     origin: config.get('WEB_ORIGIN', { infer: true }),
@@ -80,10 +60,8 @@ async function bootstrap(): Promise<void> {
 
   const port = config.get('PORT', { infer: true });
   await app.listen(port);
-  // The one line that survives a quiet production start, and the reason it gets its
-  // own logger: a boot that prints nothing at all is not quiet, it is mute, and the
-  // reader watching `docker compose logs` needs to see that the process came up.
-  // Everything Nest itself had to say on the way here is what the levels above drop.
+  // The one line a quiet production start prints, so `docker compose logs` shows the
+  // process came up.
   new ConsoleLogger('Bootstrap', { logLevels: ['log', ...LOG_LEVELS] }).log(
     webRoot
       ? `Badlen listening on http://localhost:${port} (API under /api, app from ${webRoot})`

@@ -2,16 +2,9 @@ import type { ValidationArguments, ValidationOptions } from 'class-validator';
 import { msg, msgWith, type MessageKey, type ParameterizedKey } from './errors';
 
 /**
- * A schema refusal in the reader's language.
- *
- * class-validator renders its own message in English, and a schema refusal lands
- * verbatim in the banner above the fields, so every validating decorator here carries one
- * of the options below and the sentence lives in `errors.ts` with every other sentence
- * the API says.
- *
- * They take a function rather than a string because class-validator calls it while the
- * request is being served, and `msg()` then reads the locale the middleware resolved. A
- * plain string would be frozen at import time.
+ * A schema refusal in the reader's language. Every option below takes a function rather
+ * than a string because class-validator calls it during the request, when `msg()` can
+ * read the locale; a string would be frozen at import time.
  */
 
 /** Options a decorator may need beside the message. `each` applies it per array item. */
@@ -25,12 +18,9 @@ export function says(key: MessageKey, extra?: Extra): ValidationOptions {
 }
 
 /**
- * A sentence that quotes the threshold, taken from the decorator that refused, so a
- * `@MaxLength(80)` grown to 120 cannot keep a sentence saying eighty. A message quoting a
- * bound nobody enforces is worse than an English one, because a reader who obeys it is
- * still refused.
- *
- * `@IsIn` lands here too, its constraint being the accepted set rather than a bound.
+ * A sentence that quotes the threshold from the decorator that refused, so a
+ * `@MaxLength(80)` grown to 120 cannot keep a sentence saying eighty. `@IsIn` lands here
+ * too, its constraint being the accepted set.
  */
 export function saysLimit(key: ParameterizedKey, extra?: Extra): ValidationOptions {
   return {
@@ -52,11 +42,7 @@ export function saysAbout(
   return { message: () => msgWith(key, value) };
 }
 
-/**
- * The decorator's own arguments, as the sentence quotes them. One bound is one figure
- * (`@MaxLength(80)`), two are two (`@Length(3, 30)`), and an accepted set is the list
- * comma-separated, which is how both languages read it.
- */
+/** The decorator's arguments as the sentence quotes them; a set reads comma-separated. */
 function readConstraint(constraints: unknown[]): string | string[] {
   if (constraints.length > 1) return constraints.map(String);
   const only = constraints[0];

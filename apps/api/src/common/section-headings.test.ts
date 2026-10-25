@@ -4,43 +4,16 @@ import { join } from 'node:path';
 import { tree } from './sources';
 
 /**
- * The guard on the section heading that is an interrogative clause.
+ * The guard on the section heading that is an interrogative clause: "What it totals"
+ * names nothing, so the reader pays two readings for one section.
  *
- * A heading names what is under it, so a reader who is scanning can decide whether to
- * stop. "What it totals" names nothing: the title is the question and the answer is
- * inside, so the reader pays two readings for one section. The sweep that landed with
- * this test found thirty-eight of them across the documentation site, on twenty-six of
- * its fifty-five pages, and the shape was always the same one.
+ * Refused: the pronoun standing where the subject or object belongs (`What`, `Where`,
+ * `Which`, `Who`; `Ce que`, `Où`, `Quel`, `Vers quoi`...). `Why`, `When` and `How` keep
+ * their subject in the title and stay. A whole question with its question mark is
+ * accepted, for the FAQ and troubleshooting pages.
  *
- * The line is grammatical rather than a matter of taste, which is what makes it worth a
- * test. The forbidden form is the interrogative pronoun standing where the subject or
- * the object belongs: `What`, `Where`, `Which`, `Who`, and in French `Ce que`, `Ce qui`,
- * `Ce qu'`, `Où`, `Qui`, `Quel` with the fronted spellings French adds on top
- * (`Vers quoi`, `D'où`, `À quelle`). Nothing names its subject, so nothing is announced.
- *
- * `Why`, `When` and `How` are a different object and are left alone. There the pronoun
- * is circumstantial and the subject is already in the title: "Why every account is
- * listed" says the section is about the list of accounts and only the angle is
- * interrogative. One reading is enough, so those headings stay.
- *
- * A heading may be a whole question, in the reader's own person, with its question mark,
- * and this guard accepts one. That heading belongs on the FAQ and on the troubleshooting
- * page, which is where a reader arrives carrying a question of their own; nothing else
- * on the site should be written that way, and nothing here can tell the difference.
- *
- * Three things it cannot do, so that the next reader does not trust it for them:
- *
- *  1. It judges a form, never a quality. It cannot tell whether "The total" is a better
- *     heading than "What it totals", and it will take a noun phrase that announces a
- *     count the section does not contain. Writing "The six metrics" over five metrics
- *     passes here and is worse than the heading it replaced.
- *  2. It does not see the clause in disguise. "Everything it totals" and "All that it
- *     holds" are the same heading with the pronoun swapped, and both pass.
- *  3. It reads headings and nothing else. The same reflex writes the frontmatter
- *     `description:` of a page and the column header of a table, and the sweep found it
- *     in both. Neither is read here.
- *
- * It holds a form, not a page. The form is what came back thirty-eight times.
+ * It judges a form, never a quality, misses the clause in disguise ("Everything it
+ * totals"), and reads headings only, not frontmatter descriptions or table headers.
  */
 
 const REPO = join(__dirname, '..', '..', '..', '..');
@@ -48,15 +21,9 @@ const DOCS = join(REPO, 'docs', 'src', 'content', 'docs');
 
 /**
  * The openings refused. Every page is read against both lists: an English heading left
- * on a French page is the commonest residue of a half-finished translation.
- *
- * French is not the English list translated. It fronts the preposition where English
- * leaves it at the end, so "What the proxy points at" is "Vers quoi pointe le proxy" and
- * the English list sees nothing. The pairing of the two trees, page by page, is what
- * found those; a prefix list alone missed two of them and will miss the next one.
- *
- * `Combien` is deliberately absent. Its English twin is "How many", which names its
- * subject and is a heading this rule keeps.
+ * on a French page is the commonest residue of a half-finished translation. French
+ * fronts the preposition ("Vers quoi pointe le proxy"). `Combien` is absent: its twin
+ * "How many" names its subject.
  */
 const REFUSED: { opening: RegExp }[] = [
   { opening: /^(?:What|Where|Which|Who)(?=[\s,:'’]|$)/ },
@@ -68,15 +35,8 @@ const REFUSED: { opening: RegExp }[] = [
 ];
 
 /**
- * The headings that keep one of those openings, and why.
- *
- * These are data rather than a cleverer regex on purpose, as on the em dash: an
- * exception hidden inside a pattern is an exception nobody can count. Each one is named
- * by its page and its own text, never by a line number. A line number is the obvious
- * anchor and the wrong one here, because inserting a paragraph higher up the page moves
- * the heading without changing a word of it and the exemption would then excuse
- * whatever had drifted into its place. The text is what the rule judges, so the text is
- * what the exemption names.
+ * The headings that keep one of those openings, and why. Named by page and text, never
+ * by line number, so an exemption cannot drift onto another heading.
  */
 const KEPT: { where: string; heading: string; why: string }[] = [
   {
@@ -105,14 +65,7 @@ interface Heading {
   text: string;
 }
 
-/**
- * Every ATX heading of every documentation page, frontmatter and code blocks left out.
- *
- * A fenced block holds shell comments and Markdown samples that open on a `#`, and the
- * YAML frontmatter holds the page title, which is not a section heading and is written
- * as a field rather than as one. Reading either would report headings no reader ever
- * meets.
- */
+/** Every ATX heading of every documentation page, frontmatter and code blocks left out. */
 function headings(): Heading[] {
   return tree(DOCS, (file) => file.endsWith('.md') || file.endsWith('.mdx')).flatMap(
     ({ file, text }) => {
@@ -152,8 +105,7 @@ function isClause({ text }: Heading): boolean {
 
 describe('a section heading', () => {
   it('is really being read, on both sides of the site', () => {
-    // A walk that found nothing would pass the assertion below in silence. These are
-    // floors, not counts: they move with every page written.
+    // A walk that found nothing would pass in silence. Floors, not counts.
     const all = headings();
     expect(all.filter((h) => !h.where.startsWith('fr/')).length).toBeGreaterThan(200);
     expect(all.filter((h) => h.where.startsWith('fr/')).length).toBeGreaterThan(200);
@@ -169,9 +121,7 @@ describe('a section heading', () => {
   });
 
   it('still carries each heading that was kept on purpose', () => {
-    // An exemption outlives what it excused: a heading rewritten or a page renamed
-    // leaves a line in KEPT that quietly excuses nothing, and the next clause to land
-    // under that name is excused by it.
+    // An exemption that excuses nothing would excuse the next clause landing under it.
     const clauses = new Set(
       headings()
         .filter(isClause)

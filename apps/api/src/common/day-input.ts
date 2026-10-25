@@ -7,16 +7,9 @@ import { msg, msgWith, type MessageKey } from './errors';
  * A day a figure may be stated for: the `ISO_DAY` shape, a day the calendar has, and a
  * day inside the window `isStatableDay` draws.
  *
- * `@Matches(ISO_DAY)` is only the first of the three, and the two it leaves out are the
- * two that cost. A 31 February passes the pattern and `new Date` moves it to the 3rd of
- * March in silence. And a balance dated in the year 2999 passes everything: the account
- * is valued at its newest dated balance, so that row stays the newest for ever and the
- * account shows its figure — ten euros where two thousand were posted the same minute —
- * until somebody finds the row and deletes it by hand.
- *
- * The three answer separately, because a caller told "wrong format" about `2026-02-31`
- * will send `2026-02-31` again in another notation. Which half failed is read in the
- * message rather than in a second decorator, so one field carries one rule.
+ * `@Matches(ISO_DAY)` alone lets 31 February through (`new Date` moves it to 3 March in
+ * silence), and a balance dated 2999 would stay the account's newest for ever. Each of
+ * the three answers with its own sentence.
  */
 export function StatableDay(shape: MessageKey, options?: ValidationOptions): PropertyDecorator {
   return (target, property) =>
@@ -25,9 +18,7 @@ export function StatableDay(shape: MessageKey, options?: ValidationOptions): Pro
       target: target.constructor,
       propertyName: property as string,
       options: {
-        // A function, not a string: `msg` reads the language of the request being served,
-        // and a string computed here would be fixed in whatever language the module was
-        // loaded in.
+        // A function: `msg` reads the language of the request being served.
         message: ({ value }: { value: unknown }) => {
           if (typeof value !== 'string' || !ISO_DAY.test(value)) return msg(shape);
           if (!isRealDay(value)) return msg('date.notADay');

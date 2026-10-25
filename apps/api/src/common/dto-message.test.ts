@@ -3,21 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { readSource, sources } from './sources';
 
 /**
- * The guard on the 240-odd schema refusals: every one of them is translated, and none
- * of them quotes a threshold it typed itself.
- *
- * class-validator writes its own message in English, and a schema refusal is not a log
- * line: it is serialised into the response body and the web app puts it in the red
- * banner above the form, verbatim. So a decorator with no `message` option is an English
- * sentence in front of a French reader, and the compiler cannot see one.
- *
- * The second half is the part that matters more over time. A central `exceptionFactory`
- * reformulating by constraint type is a tenth of the text and loses the field name, so
- * the sentences are translated one by one instead. The cost of that is that a sentence
- * and its constraint can come apart: a `@MaxLength`
- * whose column grows to 120 while its sentence still says eighty is worse than English,
- * because a reader who obeys it is still refused. `saysLimit` closes that by reading the
- * figure off the decorator, and this file makes using it the only way to land.
+ * The guard on the 240-odd schema refusals: every one is translated, since the web app
+ * shows it verbatim in the form's banner, and none quotes a threshold it typed itself,
+ * since a sentence saying eighty over a bound grown to 120 refuses the reader who obeys
+ * it. `saysLimit` reads the figure off the decorator; this file makes it the only way.
  */
 
 /** Decorators that can refuse, and therefore need a sentence. */
@@ -38,14 +27,8 @@ const SILENT = new Set([
 ]);
 
 /**
- * `@DecimalString(SHAPE)` carries its message by construction (decimal-input.ts), which
- * is the whole reason the five amount shapes are one decorator rather than a `@Matches`
- * with an option beside it that somebody could forget.
- *
- * The two password decorators are the same bargain for the same reason. Composed in
- * auth/dto.ts out of `@MinLength`/`@MaxLength` and their `saysLimit` sentences, they are
- * what makes one password policy rather than seven copies of a pair of bounds, and the
- * rule below applies to the decorators inside them.
+ * Decorators that carry their message by construction: `@DecimalString` (decimal-input.ts)
+ * and the two password decorators composed in auth/dto.ts.
  */
 const CARRIES_ITS_OWN = new Set(['DecimalString', 'IsChosenPassword', 'IsPasswordProof']);
 
@@ -57,12 +40,8 @@ interface Decorator {
 }
 
 /**
- * Every decorator call in the file, with its arguments.
- *
- * Balanced by hand rather than by regex because the arguments hold parentheses of their
- * own: `@IsIn(TIME_WINDOWS as readonly string[], saysLimit('preferences.windowUnknown'))`
- * is one call, and a lazy `\(([^)]*)\)` would cut it in the middle and read the rest as
- * an untranslated decorator.
+ * Every decorator call in the file, with its arguments, balanced by hand: arguments hold
+ * parentheses of their own, which a lazy `\(([^)]*)\)` would cut in the middle.
  */
 function decorators(source: string, relative: string): Decorator[] {
   const out: Decorator[] = [];
@@ -84,12 +63,8 @@ function decorators(source: string, relative: string): Decorator[] {
 }
 
 /**
- * The file with its comments blanked out, line for line.
- *
- * Every sentence in errors.ts and dto-message.ts explains itself by naming the decorator
- * it is about, so a scanner reading comments finds `@MaxLength` in prose and reports the
- * documentation as an untranslated decorator. Blanked rather than removed so the line
- * numbers it reports still point at the code.
+ * The file with its comments blanked out, line for line: comments name decorators in
+ * prose, and blanking keeps the reported line numbers.
  */
 function withoutComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m) => m.replace(/[^\n]/g, ' '));
@@ -111,8 +86,7 @@ const speaks = (d: Decorator): boolean =>
 
 describe('The schema refusals', () => {
   it('really finds the decorators it claims to watch', () => {
-    // A scanner that silently matched nothing would pass every assertion below. The
-    // count is a floor rather than a figure: it moves with every route added.
+    // A scanner that matched nothing would pass everything below. A floor, not a figure.
     const found = refusing();
     expect(found.length).toBeGreaterThan(200);
     expect(found.map((d) => d.name)).toContain('MaxLength');
@@ -127,10 +101,7 @@ describe('The schema refusals', () => {
   });
 
   it('quote their threshold from the decorator, never from the sentence', () => {
-    // The one rule that makes drift structural rather than a matter of care: a decorator
-    // carrying a bound goes through `saysLimit`, which renders the message from
-    // `ValidationArguments.constraints`. `says` there would be a fixed sentence beside a
-    // moving number, which is the failure this whole file exists for.
+    // `says` here would be a fixed sentence beside a moving number.
     const spelled = refusing()
       .filter((d) => HAS_A_THRESHOLD.test(d.name))
       .filter((d) => !/\bsaysLimit\(/.test(d.args))
@@ -139,10 +110,7 @@ describe('The schema refusals', () => {
   });
 
   it('leave no hand-written figure inside a saysAbout', () => {
-    // `saysAbout` is the escape hatch for `@Matches`, whose constraint is a pattern and
-    // not a bound, so the caller hands the figure over. What keeps its guarantee is that
-    // it hands over the named constant the pattern was built from: a literal there is
-    // exactly the second copy `saysLimit` exists to prevent.
+    // `saysAbout` must hand over the named constant the pattern was built from.
     const literals = everyDecorator()
       .flatMap((d) =>
         [...d.args.matchAll(/\bsaysAbout\(([^)]*)\)/g)].map((m) => [d, m[1]!] as const),
@@ -153,10 +121,8 @@ describe('The schema refusals', () => {
   });
 
   it('do not go back through a global exceptionFactory', () => {
-    // The route not taken, named so a later "this would be so much shorter" has to argue
-    // with the decision rather than rediscover it. Reformulating by constraint type in
-    // one place cannot name the field in French, and the field name is what a reader with
-    // six boxes on screen needs first.
+    // A global factory cannot name the field in French, which a reader facing six boxes
+    // needs first.
     const main = readSource('main.ts');
     expect(main).toContain('new ValidationPipe(');
     expect(main).not.toContain('exceptionFactory');

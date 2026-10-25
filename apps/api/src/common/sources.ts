@@ -2,23 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The one walk of a source tree, for the guards that still have to read one.
- *
- * Sixteen test files under this app wrote their own recursive `readdirSync`, each with its
- * own idea of which files count and which directories to skip. The quality review counted
- * thirty-one across the repository; what they cost is not the duplication but the drift,
- * since a rule enforced over one walk and not over another is a rule with a hole in it
- * that nothing names, the DTO guard read the files called `dto.ts` and so never saw the
- * seven DTO classes declared inside a controller.
- *
- * What still reads the sources here reads them as a syntax tree (controller-routes.ts,
- * decimal-input.test.ts, valuation-currency.test.ts): a decorator is a node, a comment is
- * not, and a quote is not part of a string's value. `tree` is for the guards that ask a
- * question about files rather than about code, which ones mention a table, which ones
- * are prose.
- *
- * The web app has its own copy, in apps/web/src/test/sources.ts: nothing under apps/web
- * can import from apps/api, and the reverse is true of everything but a path on disk.
+ * The one walk of a source tree, for the guards that ask a question about files rather
+ * than code. Guards about code read a syntax tree instead (controller-routes.ts). The web
+ * app has its own copy in apps/web/src/test/sources.ts, since it cannot import from here.
  */
 const ROOT = join(__dirname, '..');
 

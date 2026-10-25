@@ -1,12 +1,7 @@
 /**
  * The migration step of the image's start, between the configuration check and the
- * server (see Dockerfile.api).
- *
- * Deliberately not a Nest application, for the reason preflight.ts is not one: this runs
- * before the schema it is about to change could be wired into anything. The work is in
- * prisma/migrator.ts, which a live suite exercises against a real database; what is here
- * is the shell the CMD calls -- read the variable, say what happened, and exit non-zero
- * on a failure so the `&&` chain stops and the port never serves.
+ * server (see Dockerfile.api). Not a Nest application, like preflight.ts; the work is in
+ * prisma/migrator.ts. Exits non-zero on failure so the CMD's `&&` chain stops.
  */
 import { applyMigrations } from './prisma/migrator';
 
