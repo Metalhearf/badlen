@@ -358,9 +358,7 @@ it is generated from a migrated database rather than from `schema.prisma`: `pg_d
 built either way is the same file.
 
 Five of those migrations also repaired rows. A database created from now on has no rows to repair, so
-the baseline carries none of them. Three are kept whole in `apps/api/prisma/retired-backfills`,
-outside the path Prisma reads, because a live suite runs each statement as it shipped rather than
-retyping it; the two that no suite reads are in the history, under the parent of the commit
+the baseline carries none of them. All five are in the history, under the parent of the commit
 `git log --diff-filter=D -1 -- apps/api/prisma/migrations` names.
 
 **A database that already ran those 38 has to be told the baseline is done, once, before the

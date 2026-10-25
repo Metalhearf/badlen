@@ -66,8 +66,7 @@ export const TRANSACTION_SEARCH_MAX_LENGTH = 120;
  * a refold. Not the database's job: `unaccent` needs superuser.
  *
  * Both sides of the comparison pass through here; changing it needs a migration of the
- * stored rows (`search-fold.live.test.ts`). Not the API's `normalizeLabel`, which folds to
- * UPPERCASE for categorization.
+ * stored rows. Not the API's `normalizeLabel`, which folds to UPPERCASE for categorization.
  */
 export function foldForSearch(text: string): string {
   return text

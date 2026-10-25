@@ -6,8 +6,7 @@ import { join } from 'node:path';
 const PRISMA = join(__dirname, '..', '..', 'prisma');
 
 // Prisma's checksum of an applied migration is this sha256: a changed byte, comment included,
-// makes `migrate dev` offer to reset a database holding real data. The retired backfills are
-// run as shipped by two live suites. Append a new migration's line; never edit one.
+// makes `migrate dev` offer to reset a database holding real data. Append a new migration's line; never edit one.
 const SHIPPED: Record<string, string> = {
   'migrations/0_init/migration.sql':
     'dc802845d9c1b44aee961a34ba9083cb6bb75e6b271f4f6a2cac08230563c04c',
@@ -21,20 +20,12 @@ const SHIPPED: Record<string, string> = {
     '5ce89f877e84ba5d62c8320654eafe39a38c7db7f620307e4fcfd90ebded5cf6',
   'migrations/20261018210000_refresh_token_last_used/migration.sql':
     '7b30289e57105d3a4192b3b0eb9634bf0abd72855e5e52275ca36278994dfac9',
-  'retired-backfills/20260803120000_transaction_search_text.sql':
-    '8c5215e3fde32f3fb7cf5ecba09bf3769af68d975a85bc26f381e6f02998db3a',
-  'retired-backfills/20260814090000_search_text_separators.sql':
-    '9148e8a8c5df2fc172bed0db78fd4d71918504a66a7808a6fcc06eb7f171d572',
-  'retired-backfills/20260815090000_session_ip_unverifiable.sql':
-    '56db7375e4ae743439ff903b9252b2dd145dcc08a8e8dabf1a5c6f28373001e4',
 };
 
-const onDisk = [
-  ...readdirSync(join(PRISMA, 'migrations'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => `migrations/${entry.name}/migration.sql`),
-  ...readdirSync(join(PRISMA, 'retired-backfills')).map((name) => `retired-backfills/${name}`),
-].sort();
+const onDisk = readdirSync(join(PRISMA, 'migrations'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `migrations/${entry.name}/migration.sql`)
+  .sort();
 
 const sha256 = (file: string) =>
   createHash('sha256')
