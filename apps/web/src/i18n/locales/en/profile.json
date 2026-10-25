@@ -8,7 +8,7 @@
   },
   "risk": {
     "title": "Risk profile",
-    "info": "The score runs from 0 to 100: the average of the weights below, weighted by each class's share of your gross wealth. Nothing else enters it, not your age, not your income, not your contributions.\n\nCash 0 · Bonds 25 · Real estate 40 · Other 50 · Objects & collections 60 · Equities / ETFs 85 · Crypto 100\n\nUnder 25, Cautious: the value moves little from month to month, and grows slowly.\n25 to 50, Balanced: part of the wealth moves, the rest cushions it.\n50 to 75, Dynamic: rises and falls read clearly on the total.\n75 and above, Aggressive: the total can lose a large share of its value and take years to win it back.\n\nNo band is better than another: yours fits if it matches your horizon and the fall you can sit through without selling. This score is not investment advice.",
+    "info": "The score runs from 0 to 100: the average of the weights below, weighted by each class's share of your gross wealth. Nothing else enters it, including your age, your income and your contributions.\n\nCash 0 · Bonds 25 · Real estate 40 · Other 50 · Objects & collections 60 · Equities / ETFs 85 · Crypto 100\n\nUnder 25, Cautious: the value moves little from month to month, and grows slowly.\n25 to 50, Balanced: part of the wealth moves, the rest cushions it.\n50 to 75, Dynamic: rises and falls read clearly on the total.\n75 and above, Aggressive: the total can lose a large share of its value and take years to win it back.\n\nNo band is better than another: yours fits if it matches your horizon and the fall you can sit through without selling. This score is not investment advice.",
     "score": "Risk exposure",
     "cautious": "Cautious",
     "balanced": "Balanced",

@@ -5,11 +5,11 @@ description: Restaurer une sauvegarde dans une instance jetable qui ne touche à
 
 import { Steps } from '@astrojs/starlight/components';
 
-Une sauvegarde que personne n'a restaurée est une hypothèse. La tester ne touche pas à votre
-instance, mais cela ne peut pas non plus être un second `docker compose up` : le fichier compose
-épingle son nom de projet, si bien qu'un second lancement depuis lui recrée la pile que vous faites
-tourner au lieu d'en dresser une copie à côté. Construisez l'image sous un nom à vous et lancez la
-paire à la main.
+On ne sait pas qu'une sauvegarde marche tant que personne ne l'a restaurée. La tester ne touche pas
+à votre instance, mais cela ne peut pas non plus être un second `docker compose up` : le fichier
+compose épingle son nom de projet, si bien qu'un second lancement depuis lui recrée la pile que
+vous faites tourner au lieu d'en dresser une copie à côté. Construisez l'image sous un nom à vous
+et lancez la paire à la main.
 
 ## Dresser une copie à côté de votre instance
 
@@ -58,9 +58,9 @@ caractères, et un conteneur qu'il refuse sort aussitôt, après avoir appliqué
 rien n'écoute alors sur 8099, si bien que le navigateur qu'on vous a dit d'ouvrir ne répond rien du
 tout, et que le refus n'est que dans `docker logs badlen-restore-app`, où il nomme la variable.
 
-La clé de chiffrement de la ligne du dessous est une clé neuve à chaque fois, et c'est le fond de
-l'exercice plutôt qu'un raccourci : un fichier scellé s'ouvre ici, sur une instance qui n'a jamais
-vu la clé de celle qui l'a écrit.
+La clé de chiffrement de la ligne du dessous est une clé neuve à chaque fois, parce que c'est ce
+que l'exercice vérifie : un fichier scellé s'ouvre ici, sur une instance qui n'a jamais vu la clé
+de celle qui l'a écrit.
 
 ## Patrimoine net, opérations et prix de revient
 

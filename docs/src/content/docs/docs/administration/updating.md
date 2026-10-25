@@ -22,9 +22,9 @@ Installing happens once, at [First start](/docs/install/first-start/). This is t
 
 ## The cost of the second command
 
-Not the seconds a restart takes. The pull changed the sources, so the image is built from them
-again, which on a small home machine is minutes rather than seconds, most of it the interface being
-compiled, and Docker prints the build as it goes.
+The pull changed the sources, so the image is built from them again, which on a small home machine
+takes minutes rather than seconds, most of it the interface being compiled, and Docker prints the
+build as it goes.
 
 The instance keeps answering throughout, from the container still running the previous image. The
 interruption is the swap at the end: for a few seconds the address answers nothing, which is the new
@@ -39,12 +39,11 @@ it is serving, roughly every half hour and whenever the tab comes back to the fo
 answer is not the version the page itself was built from, one line appears at the bottom of the
 screen offering to reload.
 
-It is an offer and never more than that. It takes no focus, it sits under the dialogs so it cannot
-land over a form being filled in, and its Later button sends it away for good for that version, in
-this tab and in the next one. The reload it offers is the one worth taking: it refreshes the service
-worker first, so the page that comes back is the new build rather than the cached one, and the
-session and the figures survive it. Ignoring it entirely costs nothing beyond staying on the old
-interface until the next reload.
+The line takes no focus, it sits under the dialogs so it cannot land over a form being filled in,
+and its Later button sends it away for good for that version, in this tab and in the next one. The
+reload it offers is the one worth taking: it refreshes the service worker first, so the page that
+comes back is the new build rather than the cached one, and the session and the figures survive it.
+Ignoring it entirely costs nothing beyond staying on the old interface until the next reload.
 
 ## The running version
 

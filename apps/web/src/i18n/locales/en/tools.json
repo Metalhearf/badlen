@@ -89,11 +89,11 @@
       "coverEmployee": "Company health cover, employee share",
       "coverEmployer": "Company health cover, employer share",
       "withholding": "Income tax withholding rate",
-      "withholdingHelp": "This rate is printed on your payslip and on your tax assessment. It is not guessed here: the default scale is voted every year, and an estimated rate is a figure you would believe.",
+      "withholdingHelp": "This rate is printed on your payslip and on your tax assessment. Badlen does not estimate it: the default scale is voted every year, and you would take an estimated rate for your real one.",
       "unstated": "not stated"
     },
     "hoursBasis": "The three amounts follow one another. The hour is counted on the legal week of {{weekly}} h, which is {{hours}} h a month.",
-    "hoursBasisPartTime": "The three amounts follow one another. The hour is counted on the legal week of {{weekly}} h cut to your contractual share of {{share}}, which is {{hours}} h a month: part time does not change the hourly rate, it changes what that rate makes in a month.",
+    "hoursBasisPartTime": "The three amounts follow one another. The hour is counted on the legal week of {{weekly}} h cut to your contractual share of {{share}}, which is {{hours}} h a month: part time leaves the hourly rate as it is and lowers what that rate makes in a month.",
     "status": {
       "nonExecutive": "Non-executive",
       "executive": "Executive (cadre)"
@@ -105,7 +105,7 @@
     },
     "netTitle": "Net before tax, per month",
     "covers": "For an employee of the private sector.",
-    "coversDetail": "Under the general scheme: a French contract in mainland France, paid monthly, executive (cadre) or not, full time or part time. Not the public sector and not the self-employed: their pay follows another model, and this figure would be wrong for them.",
+    "coversDetail": "Under the general scheme: a French contract in mainland France, paid monthly, executive (cadre) or not, full time or part time. The public sector and the self-employed are not covered: their pay follows another model, and this figure would be wrong for them.",
     "netAlso": "{{hour}} an hour · {{year}} over twelve months",
     "netAfterTax": "Net after tax, at {{rate}}: {{amount}}",
     "pill": {
@@ -412,7 +412,7 @@
         },
         {
           "title": "Tax, fees and spending are absent",
-          "body": "No tax, no management charge, and a withdrawal that never varies. Your real spending, on the other hand, will change."
+          "body": "The model counts no tax and no management charge, and its withdrawal never varies, whereas your real spending will change."
         },
         {
           "title": "This is not your life",

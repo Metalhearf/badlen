@@ -86,9 +86,9 @@ la répètent sur la page où un taux de réussite se lirait le plus facilement 
 ### Aucune mesure dans l'application
 
 Une instance installée ne contacte aucun serveur de ce projet et n'envoie de mesure nulle
-part. Il n'y a aucun réglage de télémétrie à trouver, parce qu'il n'y a rien à éteindre : un
-lecteur qui regarde son propre patrimoine n'est pas une audience à compter. Le site que vous
-lisez est servi en ligne et mesuré, ce qui est autre chose ; la
+part. Il n'y a aucun réglage de télémétrie à trouver, parce qu'il n'y a rien à éteindre : le
+projet ne compte pas les personnes qui s'en servent pour lire leur propre patrimoine. Le site
+que vous lisez est servi en ligne et mesuré, ce qui est autre chose ; la
 [page de confidentialité](/fr/privacy/) dit ce qu'une visite y laisse.
 
 ### Aucun Badlen hébergé officiel

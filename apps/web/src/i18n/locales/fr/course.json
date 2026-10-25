@@ -36,7 +36,7 @@
           "items": [
             {
               "lead": "Un capital placé ne suit pas une droite",
-              "body": "mais une courbe : le capital initial multiplié par (1 + r) élevé à la puissance n, où le taux entre en base et la durée en exposant. À 7 % par an, 1 000 € valent environ 2 000 € après dix ans, 3 900 € après vingt ans et 7 600 € après trente ans. Tripler la durée ne triple pas le résultat, elle l'élève au cube."
+              "body": "mais une courbe : le capital initial multiplié par (1 + r) élevé à la puissance n, où le taux entre en base et la durée en exposant. À 7 % par an, 1 000 € valent environ 2 000 € après dix ans, 3 900 € après vingt ans et 7 600 € après trente ans. Tripler la durée élève le résultat au cube au lieu de le tripler."
             },
             {
               "body": "La règle des 72 convertit un taux en durée de doublement : 72 divisé par le taux annuel exprimé en pourcentage donne le nombre d'années. À 7 %, un placement double en une dizaine d'années. À 3 %, il lui faut 24 ans, à 2 % il en faut 36. L'approximation tient entre 2 et 12 % environ et dérive au-delà; son usage réel est de traduire un écart de rendement en années perdues."
@@ -252,11 +252,11 @@
           "title": "Prime de risque et rendement attendu",
           "items": [
             {
-              "body": "La prime de risque est l'écart entre le rendement attendu d'un actif et le taux sans risque de même durée, seule justification recevable d'un rendement supérieur. Sur longue période, les actions ont dégagé face au sans risque une prime de l'ordre de 3 à 5 points par an. Elle se paie par des séquences de pertes : c'est une contrepartie, pas un supplément."
+              "body": "La prime de risque est l'écart entre le rendement attendu d'un actif et le taux sans risque de même durée, seule justification recevable d'un rendement supérieur. Sur longue période, les actions ont dégagé face au sans risque une prime de l'ordre de 3 à 5 points par an. C'est la contrepartie des séquences de pertes qu'il faut traverser."
             },
             {
-              "lead": "Le taux sans risque n'est pas un taux nul,",
-              "body": "c'est la rémunération d'un emprunt d'État de la durée considérée, porté jusqu'à son terme : le remboursement y est certain en euros, jamais en pouvoir d'achat. Ce taux fixe le point de départ de toute comparaison et change avec la durée retenue, si bien qu'une prime se mesure toujours contre une échéance équivalente. Comparer un placement à dix ans au taux du jour le jour surestime mécaniquement la prime offerte. Et un taux sans risque nominalement positif mais inférieur à l'inflation garantit une perte réelle à celui qui s'y réfugie."
+              "lead": "Le taux sans risque est la rémunération d'un emprunt d'État",
+              "body": "de la durée considérée, porté jusqu'à son terme : le remboursement y est certain en euros, jamais en pouvoir d'achat. Ce taux fixe le point de départ de toute comparaison et change avec la durée retenue, si bien qu'une prime se mesure toujours contre une échéance équivalente. Comparer un placement à dix ans au taux du jour le jour surestime mécaniquement la prime offerte. Et un taux sans risque nominalement positif mais inférieur à l'inflation garantit une perte réelle à celui qui s'y réfugie."
             },
             {
               "body": "Un rendement élevé annoncé sans risque cache l'un de quatre mécanismes : une illiquidité, un levier, une probabilité de défaut ou une fraude. Le test consiste à demander qui paie ce rendement et qui perd si l'hypothèse casse. Un rendement obligataire supérieur au sans risque rémunère une probabilité de défaut, il ne l'annule pas, et une prime d'illiquidité paie une contrainte réelle, l'impossibilité de sortir avant plusieurs années."
@@ -302,7 +302,7 @@
           "title": "Deux risques qui ne se mesurent pas de la même façon",
           "items": [
             {
-              "body": "La volatilité annualise la dispersion des rendements autour de leur moyenne. Elle décrit une amplitude, pas une probabilité de ruine. Les repères bougent peu d'un cycle à l'autre : proche de 0 % pour un support monétaire, 3 à 6 % pour la dette d'État, 15 à 20 % pour un portefeuille d'actions mondiales, 20 à 30 % sur les petites capitalisations et les pays émergents, 60 à 100 % sur les actifs numériques. À 18 % de volatilité, une année à -20 % n'a rien d'une anomalie : c'est un tirage attendu environ une année sur dix."
+              "body": "La volatilité annualise la dispersion des rendements autour de leur moyenne. Elle décrit une amplitude, pas une probabilité de ruine. Les repères bougent peu d'un cycle à l'autre : proche de 0 % pour un support monétaire, 3 à 6 % pour la dette d'État, 15 à 20 % pour un portefeuille d'actions mondiales, 20 à 30 % sur les petites capitalisations et les pays émergents, 60 à 100 % sur les actifs numériques. À 18 % de volatilité, une année à -20 % est un tirage ordinaire, attendu environ une année sur dix."
             },
             {
               "body": "Le risque de perte définitive a une autre origine : le défaut de l'émetteur, la disparition de l'actif, la fraude. Il ne se lit pas dans la volatilité. Un indice large très volatil ne tombe pas à zéro tant que ses composants sont renouvelés, alors qu'un titre isolé peu agité peut être radié. Les deux risques appellent des réponses distinctes, l'horizon contre l'amplitude, la diversification et le refus d'acheter contre la disparition."
@@ -337,7 +337,7 @@
                 "Parce que sa valeur est estimée, lissée et révisée avec retard"
               ],
               "answer": 2,
-              "why": "Le prix n'est pas constaté en continu par des transactions : il est estimé périodiquement. Le calme affiché vient du calendrier de valorisation, pas d'un risque plus faible."
+              "why": "Le prix est estimé périodiquement au lieu d'être constaté en continu par des transactions. Le calme affiché vient du calendrier de valorisation, pas d'un risque plus faible."
             }
           ]
         },
@@ -346,7 +346,7 @@
           "items": [
             {
               "lead": "Le risque propre à une entreprise, un secteur ou un pays n'est pas rémunéré,",
-              "body": "parce que le marché ne paie que le risque qu'aucun investisseur ne peut supprimer. Détenir un grand nombre de lignes fait disparaître ce risque spécifique sans réduire le rendement attendu. La diversification n'est donc pas un arbitrage entre performance et sécurité : c'est le seul gain sans contrepartie de la construction de portefeuille."
+              "body": "parce que le marché ne paie que le risque qu'aucun investisseur ne peut supprimer. Détenir un grand nombre de lignes fait disparaître ce risque spécifique sans réduire le rendement attendu. La diversification ne sacrifie donc aucune performance à la sécurité, ce qui en fait le seul gain sans contrepartie de la construction de portefeuille."
             },
             {
               "body": "La diversification s'empile sur six niveaux qui ne se remplacent pas : les titres, les secteurs, les zones géographiques, les devises, les classes d'actifs, et l'étalement des achats dans le temps. Un support indiciel mondial règle les deux premiers en une ligne, avec plus de mille sociétés. Il ne règle ni la répartition entre classes ni le calendrier d'entrée, qui restent des décisions à prendre."
@@ -528,7 +528,7 @@
               "body": "soit 25 fois les dépenses à 4 % et environ 33 fois à 3 %. Le point de départ est le budget réel, pas le salaire actuel, et la cible se réindexe chaque année sur l'inflation. Le dénominateur ne compte que le capital mobilisable : la résidence principale, une épargne bloquée ou une poche illiquide ne financent aucun retrait mensuel."
             },
             {
-              "body": "Un taux de retrait n'est pas une propriété du capital, c'est un résultat statistique. Il vient de simulations de portefeuilles actions-obligations rejouées sur de longues séries de marché, inflation déduite, dont on lit la part de scénarios où le capital survit à l'horizon testé. Trois paramètres sont liés : l'allocation, l'horizon et le taux. Allonger l'horizon impose de baisser le taux, et une allocation très prudente échoue elle aussi, par manque de rendement. Les séries utilisées sont surtout américaines et hors frais, ce que la fiscalité et les frais français dégradent."
+              "body": "Un taux de retrait est un résultat statistique : il vient de simulations de portefeuilles actions-obligations rejouées sur de longues séries de marché, inflation déduite, dont on lit la part de scénarios où le capital survit à l'horizon testé. Trois paramètres sont liés : l'allocation, l'horizon et le taux. Allonger l'horizon impose de baisser le taux, et une allocation très prudente échoue elle aussi, par manque de rendement. Les séries utilisées sont surtout américaines et hors frais, ce que la fiscalité et les frais français dégradent."
             },
             {
               "lead": "La majoration fiscale du capital cible ne porte que sur la fraction imposable des retraits,",
@@ -850,7 +850,7 @@
           "items": [
             {
               "lead": "La gestion active cherche à faire mieux qu'un indice,",
-              "body": "soit en sélectionnant des titres, soit en choisissant ses moments d'entrée et de sortie. Les comparaisons publiées périodiquement par les fournisseurs d'indices convergent : plus l'horizon s'allonge, plus la proportion de gérants battus par leur référence augmente, et elle dépasse les quatre cinquièmes à dix ans dans la plupart des catégories. Les moyens ne sont pas en cause. La recherche, les données et l'accès aux émetteurs sont du côté du gérant."
+              "body": "soit en sélectionnant des titres, soit en choisissant ses moments d'entrée et de sortie. Les comparaisons publiées périodiquement par les fournisseurs d'indices convergent : plus l'horizon s'allonge, plus la proportion de gérants battus par leur référence augmente, et elle dépasse les quatre cinquièmes à dix ans dans la plupart des catégories. Le gérant a pourtant pour lui la recherche, les données et l'accès aux émetteurs."
             },
             {
               "body": "Ces proportions sont mesurées de façon indulgente. Un fonds liquidé ou absorbé après plusieurs mauvaises années disparaît des bases de données, si bien qu'une statistique calculée sur les fonds encore en vie oppose à l'indice une population de rescapés. La première vérification à faire sur un chiffre de gestion active porte donc sur le sort réservé aux fonds éteints."
@@ -1132,7 +1132,7 @@
             },
             {
               "lead": "L'arbitrage entre acheter et louer",
-              "body": "se ramène à deux variables. La première est le rapport entre la mensualité chargée (taxe foncière, charges non récupérables et provision d'entretien comprises) et le loyer de marché équivalent; la seconde, l'horizon de stabilité géographique. Comparer un loyer à une mensualité nue surévalue systématiquement l'achat. La part affective de la décision n'est pas illégitime. Elle se budgète comme une dépense de confort, pas comme un rendement."
+              "body": "se ramène à deux variables. La première est le rapport entre la mensualité chargée (taxe foncière, charges non récupérables et provision d'entretien comprises) et le loyer de marché équivalent; la seconde, l'horizon de stabilité géographique. Comparer un loyer à une mensualité nue surévalue systématiquement l'achat. La part affective de la décision est légitime et se budgète comme une dépense de confort, pas comme un rendement."
             },
             {
               "body": "Le rapport du loyer annuel au prix mesure localement ce que coûte l'usage par rapport au capital : 2 à 4 % dans les métropoles les plus chères, 6 à 10 % dans des villes à prix bas. Un ratio bas favorise la location, un ratio élevé rend la propriété rationnelle, sachant que les marchés à faible rendement portent plus souvent le potentiel d'appréciation. S'y ajoute une asymétrie d'indexation. Un loyer se révalorise une fois l'an selon un indice; une mensualité à taux fixe reste figée en euros courants et peut être renégociée ou rachetée."
@@ -1305,7 +1305,7 @@
             },
             {
               "lead": "L'amortissement est une écriture comptable, pas un décaissement, et",
-              "body": "il étale la valeur du bâti et des équipements sur leur durée d'usage. Le terrain n'est jamais amortissable, le mobilier se déprécie sur quelques années, le bâti sur des durées longues et par composant. Il peut annuler le résultat fiscal pendant une décennie sans rien changer à la valeur du bien, la fraction non utilisée se reportant sans limite de temps, en échange d'une comptabilité, d'une déclaration d'activité et d'une cotisation foncière des entreprises due dès la deuxième année. Depuis la réforme applicable aux cessions intervenues à compter de février 2025, les amortissements déduits sont réintégrés au calcul de la plus-value. L'avantage devient un report, pas une exonération."
+              "body": "il étale la valeur du bâti et des équipements sur leur durée d'usage. Le terrain n'est jamais amortissable, le mobilier se déprécie sur quelques années, le bâti sur des durées longues et par composant. Il peut annuler le résultat fiscal pendant une décennie sans rien changer à la valeur du bien, la fraction non utilisée se reportant sans limite de temps, en échange d'une comptabilité, d'une déclaration d'activité et d'une cotisation foncière des entreprises due dès la deuxième année. Depuis la réforme applicable aux cessions intervenues à compter de février 2025, les amortissements déduits sont réintégrés au calcul de la plus-value, ce qui fait de l'avantage un report d'impôt."
             },
             {
               "body": "Le statut de loueur professionnel ne se choisit pas : il s'impose dès que deux critères objectifs sont franchis ensemble, plus de 23 000 € de recettes meublées annuelles et des recettes supérieures aux autres revenus d'activité du foyer fiscal. Une baisse de salaire ou un congé peuvent donc faire basculer le statut sans décision de l'investisseur. Les effets sont l'imputation élargie des déficits sur le revenu global, le régime des plus-values professionnelles à la revente avec exonération possible après cinq ans d'activité sous conditions de recettes et l'affiliation aux cotisations sociales des indépendants, coût le plus souvent absent des simulations."
@@ -1342,7 +1342,7 @@
           "title": "Pierre-papier",
           "items": [
             {
-              "body": "Trois véhicules donnent une exposition immobilière sans gestion : la société civile de placement immobilier, non cotée, qui détient surtout de l'immobilier d'entreprise et distribue des loyers; une foncière cotée, qui se comporte comme une action et supporte la volatilité boursière en échange d'obligations de distribution; un organisme collectif mixte, qui mêle immeubles et titres financiers et dilue donc l'exposition recherchée. Le sous-jacent est proche, les risques sont opposés. La faible volatilité affichée par la société civile est un artefact de valorisation par expertise, pas une absence de risque."
+              "body": "Trois véhicules donnent une exposition immobilière sans gestion : la société civile de placement immobilier, non cotée, qui détient surtout de l'immobilier d'entreprise et distribue des loyers; une foncière cotée, qui se comporte comme une action et supporte la volatilité boursière en échange d'obligations de distribution; un organisme collectif mixte, qui mêle immeubles et titres financiers et dilue donc l'exposition recherchée. Les trois détiennent un sous-jacent proche mais portent des risques opposés, et la faible volatilité affichée par la société civile est un artefact de valorisation par expertise, pas une absence de risque."
             },
             {
               "lead": "Le prix de souscription d'une société civile de placement immobilier intègre une commission de 8 à 12 % qui n'est pas récupérable,",
@@ -1493,7 +1493,7 @@
               "body": "La courbe en J décrit le profil normal des premières années : les frais sont prélevés dès le départ, le capital est déployé à son prix d'achat et rien n'est distribué. Les flux nets cumulés atteignent leur point bas entre la troisième et la cinquième année, à hauteur de 50 à 80 % du montant engagé, avec un retour à l'équilibre vers la sixième ou la septième. Une moins-value à ce stade ne sépare pas un bon gérant d'un mauvais, et revendre sur le marché secondaire au creux cristallise la décote."
             },
             {
-              "body": "Les frais combinent une commission annuelle de l'ordre de 2 %, souvent assise sur le capital engagé plutôt que sur le capital investi, et une part d'environ 20 % de la plus-value au-delà d'un seuil contractuel de 7 à 8 % par an. Le seuil aligne partiellement les intérêts, la commission se perçoit sans performance. L'empilement fait le reste : un contrat d'assurance vie logeant un fonds de fonds qui souscrit lui-même des fonds sous-jacents peut absorber quatre à cinq points de rendement annuel."
+              "body": "Les frais combinent une commission annuelle de l'ordre de 2 %, souvent assise sur le capital engagé plutôt que sur le capital investi, et une part d'environ 20 % de la plus-value au-delà d'un seuil contractuel de 7 à 8 % par an. Le seuil aligne partiellement les intérêts, la commission se perçoit sans performance. L'empilement des enveloppes ajoute ses propres frais : un contrat d'assurance vie logeant un fonds de fonds qui souscrit lui-même des fonds sous-jacents peut absorber quatre à cinq points de rendement annuel."
             },
             {
               "lead": "Deux moteurs opposés cohabitent sous la même étiquette,",
@@ -1677,7 +1677,7 @@
               "body": "Le revenu net imposable n'est pas la seule assiette qui suit un foyer. Un agrégat plus large, le revenu fiscal de référence, réintègre notamment les revenus du capital taxés au forfait et les plus-values. C'est lui qui commande l'éligibilité aux bourses, à certaines aides et à des exonérations locales. Une cession importante le gonfle pour l'année de réalisation, avec des effets sur les droits ouverts les deux années suivantes."
             },
             {
-              "body": "L'impôt est prélevé à la source sur un taux calculé par l'administration, puis régularisé l'année suivante, et ce taux se module en déclarant un changement de situation. Un trop-versé n'est pas neutre : c'est une avance de trésorerie sans intérêt jusqu'à la régularisation. Un revenu exceptionnel non reproductible, prime ou indemnité, relève de la même logique déclarative. Le système du quotient n'ajoute qu'une fraction de ce revenu au revenu habituel pour calculer le supplément d'impôt, puis multiplie ce supplément par le même diviseur. L'option se demande dans la déclaration, elle n'est jamais appliquée d'office."
+              "body": "L'impôt est prélevé à la source sur un taux calculé par l'administration, puis régularisé l'année suivante, et ce taux se module en déclarant un changement de situation. Un trop-versé revient à consentir une avance de trésorerie sans intérêt jusqu'à la régularisation. Un revenu exceptionnel non reproductible, prime ou indemnité, relève de la même logique déclarative. Le système du quotient n'ajoute qu'une fraction de ce revenu au revenu habituel pour calculer le supplément d'impôt, puis multiplie ce supplément par le même diviseur. L'option se demande dans la déclaration, elle n'est jamais appliquée d'office."
             },
             {
               "lead": "Le taux d'impôt sur le revenu ne dit pas ce que coûte un euro de salaire",
@@ -1895,7 +1895,7 @@
               "body": "et il échappe aux droits sans consommer aucun abattement, à condition de rester proportionné à la fortune et aux ressources de celui qui l'offre. Aucun texte ne fixe de seuil chiffré. L'appréciation revient au juge, au cas par cas, et les décisions publiées se situent le plus souvent à quelques pour cent du revenu annuel du donateur. Répété à chaque anniversaire, diplôme ou mariage, pour chaque descendant, ce canal transporte des montants significatifs, au prix d'une insécurité juridique réelle : un montant jugé disproportionné se requalifie en donation taxable, avec rappel des droits."
             },
             {
-              "body": "Aucun outil ne suffit seul, c'est leur superposition dans le temps qui transmet. Abattements de donation renouvelables, don familial d'argent, présents d'usage annuels, démembrement, abattement d'assurance vie par bénéficiaire et abattement successoral final sont indépendants et se cumulent. La variable qui commande le résultat est le nombre de cycles encore disponibles : commencer à quarante-cinq ans laisse deux renouvellements de quinze ans avant quatre-vingts ans, commencer à soixante-quinze n'en laisse aucun. Les clés d'âge du démembrement se dégradent en parallèle, et le seuil de soixante-dix ans referme le régime favorable de l'assurance vie."
+              "body": "La transmission se fait en superposant ces outils dans le temps. Abattements de donation renouvelables, don familial d'argent, présents d'usage annuels, démembrement, abattement d'assurance vie par bénéficiaire et abattement successoral final sont indépendants et se cumulent. La variable qui commande le résultat est le nombre de cycles encore disponibles : commencer à quarante-cinq ans laisse deux renouvellements de quinze ans avant quatre-vingts ans, commencer à soixante-quinze n'en laisse aucun. Les clés d'âge du démembrement se dégradent en parallèle, et le seuil de soixante-dix ans referme le régime favorable de l'assurance vie."
             },
             {
               "lead": "Les héritiers paient les droits en numéraire, dans les six mois du décès",
@@ -1990,7 +1990,7 @@
             },
             {
               "lead": "Le budget base zéro affecte chaque euro à une fonction",
-              "body": "jusqu'à ce que le solde à allouer tombe à zéro, la règle de bouclage étant revenus nets moins somme des affectations égale zéro. Le signe du solde dicte la lecture : nul, la période est cadrée; positif, l'excédent attend un fléchage; négatif, la consommation entame du capital ou de la dette. Un solde nul ne signifie pas un compte vide en fin de mois, c'est une affectation et non une dépense. Le coût de tenue est le point faible, puisqu'il faut pointer chaque transaction et reconstruire la maquette à chaque période."
+              "body": "jusqu'à ce que le solde à allouer tombe à zéro, la règle de bouclage étant revenus nets moins somme des affectations égale zéro. Le signe du solde dicte la lecture : nul, la période est cadrée; positif, l'excédent attend un fléchage; négatif, la consommation entame du capital ou de la dette. Un solde nul signifie que tout le revenu est affecté; une affectation n'est pas une sortie d'argent, si bien que le compte n'est pas forcément vide en fin de mois. Le coût de tenue est le point faible, puisqu'il faut pointer chaque transaction et reconstruire la maquette à chaque période."
             },
             {
               "body": "La méthode des enveloppes retire d'abord les charges non pilotables à court terme (loyer, mensualités de crédit, impôts) puis dote chaque catégorie discrétionnaire d'un montant fini. Enveloppe épuisée signifie catégorie fermée, et tout transfert d'une enveloppe vers une autre devient un arbitrage explicite au détriment de quelque chose. Restent deux angles morts : elle ne touche pas aux charges fixes, où se trouve souvent le vrai gisement d'économies, et elle plafonne la consommation sans organiser aucun fléchage vers l'investissement."
@@ -2031,7 +2031,7 @@
               "body": "parce qu'elle conditionne la survie du plan plutôt qu'elle n'en améliore le rendement. Sans elle, le premier arrêt de travail ou la première réparation impose de vendre des actifs risqués au moment le moins favorable, ou de basculer en découvert. Sa seconde fonction est cognitive : disposer d'une somme mobilisable réduit l'anxiété financière, donc la probabilité de liquider un portefeuille en pleine baisse. Loger cette réserve sur un compte distinct, si possible dans un autre établissement, ajoute une friction volontaire et un délai de virement sans rendre l'accès impossible, et répartit du même coup les avoirs entre deux garanties de dépôts."
             },
             {
-              "body": "La cible se compte en mois de dépenses courantes réelles, pas en mois de revenus : en cas de perte d'emploi, c'est le train de vie qui doit être financé, et un raisonnement en mois de salaire surdimensionne les gros revenus épargnants tout en sous-dimensionnant les foyers à charges fixes lourdes. Le nombre de mois se lit au croisement de deux axes, la stabilité des revenus et l'aversion au risque : environ 1 à 6 mois en situation très stable, 3 à 9 mois en situation intermédiaire, 6 à 12 mois quand les revenus sont irréguliers. La cible est un intervalle. Deux revenus décorrélés réduisent le besoin, deux revenus dans la même entreprise ou le même secteur ne le réduisent pas."
+              "body": "La cible se compte en mois de dépenses courantes réelles, pas en mois de revenus : en cas de perte d'emploi, c'est le train de vie qui doit être financé, et un raisonnement en mois de salaire surdimensionne les gros revenus épargnants tout en sous-dimensionnant les foyers à charges fixes lourdes. Le nombre de mois se lit au croisement de deux axes, la stabilité des revenus et l'aversion au risque : environ 1 à 6 mois en situation très stable, 3 à 9 mois en situation intermédiaire, 6 à 12 mois quand les revenus sont irréguliers. Deux revenus décorrélés réduisent le besoin, deux revenus dans la même entreprise ou le même secteur ne le réduisent pas."
             },
             {
               "body": "Le choix d'un support de réserve se règle par trois filtres éliminatoires : un retrait effectif sous 24 à 72 heures sans frais ni pénalité, un capital garanti en nominal et une rémunération non nulle. Le troisième écarte le compte courant, le deuxième écarte tout support susceptible de valoir 8 % de moins le jour où on l'appelle, le premier écarte les produits à préavis ou à fenêtre de sortie. Bloquer la réserve sur un compte à terme pour quelques dixièmes de point détruit précisément la propriété qui la rend utile, et ces quelques dixièmes ne sont même pas acquis selon la forme de la courbe des taux."
@@ -2203,7 +2203,7 @@
           ]
         }
       ],
-      "takeaway": "Le rendement se subit, le taux d'épargne se décide. Une réserve dimensionnée en mois de dépenses réelles, des frais d'incident supprimés et des versements automatisés produisent un effet mesurable là où le choix du moment d'entrée n'en produit pas."
+      "takeaway": "Un foyer ne fixe pas son rendement, mais il décide de son taux d'épargne. Une réserve dimensionnée en mois de dépenses réelles, des frais d'incident supprimés et des versements automatisés produisent un effet mesurable là où le choix du moment d'entrée n'en produit pas."
     }
   ],
   "quizHint": "Choisissez une réponse. Vous pouvez en changer."

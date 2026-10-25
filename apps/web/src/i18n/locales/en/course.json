@@ -36,7 +36,7 @@
           "items": [
             {
               "lead": "Invested capital does not follow a straight line",
-              "body": "but a curve: the initial amount multiplied by (1 + r) raised to the power n, where the rate sits in the base and the duration in the exponent. At 7 % a year, 1 000 EUR is worth roughly 2 000 EUR after ten years, 3 900 EUR after twenty and 7 600 EUR after thirty. Tripling the duration does not triple the result, it cubes it."
+              "body": "but a curve: the initial amount multiplied by (1 + r) raised to the power n, where the rate sits in the base and the duration in the exponent. At 7 % a year, 1 000 EUR is worth roughly 2 000 EUR after ten years, 3 900 EUR after twenty and 7 600 EUR after thirty. Tripling the duration cubes the result instead of tripling it."
             },
             {
               "body": "The rule of 72 turns a rate into a doubling time: 72 divided by the annual rate in percent gives the number of years. At 7 % a holding doubles in about a decade. At 3 % it takes 24 years, at 2 % it takes 36. The approximation holds between roughly 2 and 12 % and drifts beyond that; its practical use is translating a difference in return into years lost."
@@ -252,11 +252,11 @@
           "title": "Risk premium and expected return",
           "items": [
             {
-              "body": "The risk premium is the gap between an asset's expected return and the risk-free rate of the same duration, and it is the only acceptable justification for a higher return. Over long periods equities have delivered a premium of roughly 3 to 5 points a year over the risk-free rate. It is paid for through sequences of losses: it is compensation, not a bonus."
+              "body": "The risk premium is the gap between an asset's expected return and the risk-free rate of the same duration, and it is the only acceptable justification for a higher return. Over long periods equities have delivered a premium of roughly 3 to 5 points a year over the risk-free rate. It is the compensation paid for living through sequences of losses."
             },
             {
-              "lead": "The risk-free rate is not a zero rate,",
-              "body": "it is the return on a government loan of the duration considered, held to term: repayment there is certain in euros, never in purchasing power. That rate sets the starting point of any comparison and moves with the maturity chosen, so a premium is always measured against an equivalent term. Comparing a ten-year holding with the overnight rate mechanically overstates the premium on offer. And a risk-free rate that is nominally positive but below inflation guarantees a real loss to whoever shelters there."
+              "lead": "The risk-free rate is the return on a government loan",
+              "body": "of the duration considered, held to term: repayment there is certain in euros, never in purchasing power. That rate sets the starting point of any comparison and moves with the maturity chosen, so a premium is always measured against an equivalent term. Comparing a ten-year holding with the overnight rate mechanically overstates the premium on offer. And a risk-free rate that is nominally positive but below inflation guarantees a real loss to whoever shelters there."
             },
             {
               "body": "A high return advertised as risk-free hides one of four mechanisms: illiquidity, leverage, a probability of default or fraud. The test is to ask who pays that return and who loses if the assumption breaks. A bond yield above the risk-free rate compensates a probability of default, it does not cancel it, and an illiquidity premium pays for a real constraint, the impossibility of exiting for several years."
@@ -302,7 +302,7 @@
           "title": "Two risks that are not measured the same way",
           "items": [
             {
-              "body": "Volatility annualises the dispersion of returns around their average. It describes amplitude, not a probability of ruin. The benchmarks move little from one cycle to the next: close to 0 % for a money market fund, 3 to 6 % for government debt, 15 to 20 % for a global equity portfolio, 20 to 30 % for small caps and emerging markets, 60 to 100 % for digital assets. At 18 % volatility, a year at -20 % is no anomaly: it is a draw expected about one year in ten."
+              "body": "Volatility annualises the dispersion of returns around their average. It describes amplitude, not a probability of ruin. The benchmarks move little from one cycle to the next: close to 0 % for a money market fund, 3 to 6 % for government debt, 15 to 20 % for a global equity portfolio, 20 to 30 % for small caps and emerging markets, 60 to 100 % for digital assets. At 18 % volatility, a year at -20 % is an ordinary draw, expected about one year in ten."
             },
             {
               "body": "Permanent loss has a different origin: issuer default, disappearance of the asset, fraud. It does not show up in volatility. A broad index can be very volatile and still not go to zero as long as its components are refreshed, whereas one quiet single stock can be delisted. The two risks call for different tools, horizon against amplitude, diversification and the refusal to buy against disappearance."
@@ -337,7 +337,7 @@
                 "Because its value is estimated, smoothed and revised late"
               ],
               "answer": 2,
-              "why": "The price is not set continuously by trades, it is estimated from time to time. The calm on the chart comes from the valuation calendar rather than from lower risk."
+              "why": "The price is estimated from time to time instead of being set continuously by trades. The calm on the chart comes from the valuation calendar rather than from lower risk."
             }
           ]
         },
@@ -346,7 +346,7 @@
           "items": [
             {
               "lead": "The risk specific to one company, one sector or one country is not rewarded,",
-              "body": "because the market only pays for the risk no investor can remove. Holding a large number of positions makes that specific risk disappear without lowering the expected return. Diversification is therefore not a trade-off between performance and safety: it is the one gain in portfolio construction that comes without a cost."
+              "body": "because the market only pays for the risk no investor can remove. Holding a large number of positions makes that specific risk disappear without lowering the expected return. Diversification therefore gives up no performance for its safety, which makes it the one gain in portfolio construction that comes without a cost."
             },
             {
               "body": "Diversification stacks on six levels that do not substitute for one another: securities, sectors, regions, currencies, asset classes and the spreading of purchases over time. A single global index fund settles the first two in one line, with more than a thousand companies. It settles neither the split between classes nor the entry schedule, which remain decisions to be made."
@@ -528,7 +528,7 @@
               "body": "so 25 times spending at 4 % and about 33 times at 3 %. The starting point is the real budget, not the current salary, and the target is reindexed on inflation each year. The denominator only counts capital that can be mobilised: a main residence, locked-up savings or an illiquid sleeve fund no monthly withdrawal."
             },
             {
-              "body": "A withdrawal rate is not a property of the capital, it is a statistical result. It comes from simulations of equity and bond portfolios replayed over long market series, net of inflation, from which one reads the share of scenarios where the capital survives the horizon tested. Three parameters are tied together: allocation, horizon and rate. A longer horizon forces a lower rate, and a very cautious allocation also fails, for lack of return. The series used are mostly American and gross of fees, which French fees and taxes degrade."
+              "body": "A withdrawal rate is a statistical result: it comes from simulations of equity and bond portfolios replayed over long market series, net of inflation, from which one reads the share of scenarios where the capital survives the horizon tested. Three parameters are tied together: allocation, horizon and rate. A longer horizon forces a lower rate, and a very cautious allocation also fails, for lack of return. The series used are mostly American and gross of fees, which French fees and taxes degrade."
             },
             {
               "lead": "The tax uplift on the target capital applies only to the taxable fraction of withdrawals,",
@@ -850,7 +850,7 @@
           "items": [
             {
               "lead": "Active management tries to do better than an index,",
-              "body": "either by picking securities or by timing entries and exits. The comparisons index providers publish at regular intervals converge: the longer the horizon, the larger the share of managers beaten by their own benchmark, and that share passes four fifths at ten years in most categories. Resources are not the issue. Research, data and access to issuers all sit on the manager's side."
+              "body": "either by picking securities or by timing entries and exits. The comparisons index providers publish at regular intervals converge: the longer the horizon, the larger the share of managers beaten by their own benchmark, and that share passes four fifths at ten years in most categories. This happens even though research, data and access to issuers all sit on the manager's side."
             },
             {
               "body": "Those proportions are measured generously. A fund wound up or merged away after several bad years drops out of the databases, so a statistic computed on funds still alive sets a population of survivors against the index. The first thing to check on any active management figure is therefore how extinct funds were treated."
@@ -1132,7 +1132,7 @@
             },
             {
               "lead": "The buy or rent decision",
-              "body": "comes down to two variables. The first is the ratio between the fully loaded monthly instalment (property tax, non-recoverable charges and a maintenance provision included) and the equivalent market rent; the second is the horizon of geographic stability. Comparing a rent with a bare instalment systematically flatters buying. The emotional share of the decision is not illegitimate. It belongs in the budget as a comfort expense rather than as a return."
+              "body": "comes down to two variables. The first is the ratio between the fully loaded monthly instalment (property tax, non-recoverable charges and a maintenance provision included) and the equivalent market rent; the second is the horizon of geographic stability. Comparing a rent with a bare instalment systematically flatters buying. The emotional share of the decision is legitimate and goes into the budget as a comfort expense rather than as a return."
             },
             {
               "body": "Annual rent divided by price measures locally what use costs relative to capital: 2 to 4 % in the most expensive metropolitan areas, 6 to 10 % in low-price towns. A low ratio favours renting, a high ratio makes ownership rational, bearing in mind that low-yield markets more often carry the appreciation potential. An indexation asymmetry follows. A rent is revised once a year against an index; a fixed-rate instalment stays frozen in nominal euros and can be renegotiated or refinanced."
@@ -1305,7 +1305,7 @@
             },
             {
               "lead": "Depreciation is an accounting entry rather than a cash outflow, and",
-              "body": "it spreads the value of the structure and the equipment over their useful life. Land is never depreciable, furniture writes down over a few years, the structure over long periods and by component. It can wipe out taxable income for a decade without changing the value of the property, with any unused fraction carried forward indefinitely, in exchange for bookkeeping, a business registration and a cotisation foncière des entreprises (local business tax) due from the second year. Under the reform applying to sales from February 2025, depreciation already deducted is added back into the capital gain. The advantage becomes a deferral, not an exemption."
+              "body": "it spreads the value of the structure and the equipment over their useful life. Land is never depreciable, furniture writes down over a few years, the structure over long periods and by component. It can wipe out taxable income for a decade without changing the value of the property, with any unused fraction carried forward indefinitely, in exchange for bookkeeping, a business registration and a cotisation foncière des entreprises (local business tax) due from the second year. Under the reform applying to sales from February 2025, depreciation already deducted is added back into the capital gain, which turns the advantage into a deferral of tax."
             },
             {
               "body": "Professional landlord status is not chosen: it applies as soon as two objective tests are crossed together, more than 23,000 € of annual furnished rental receipts and receipts above the household's other earned income. A pay cut or a career break can therefore flip the status with no decision by the investor. The effects are broader offsetting of losses against overall income, the professional capital gains regime on resale with a possible exemption after five years of activity subject to receipt limits and affiliation to the self-employed social contributions, a cost usually missing from projections."
@@ -1342,7 +1342,7 @@
           "title": "Paper property",
           "items": [
             {
-              "body": "Three vehicles give property exposure without management: the société civile de placement immobilier or SCPI, an unlisted collective property fund holding mostly commercial real estate and distributing rents; a listed property company, which behaves like a share and carries stock market volatility in exchange for distribution obligations; a mixed collective vehicle, which blends buildings with financial securities and therefore dilutes the exposure sought. The underlying assets are close, the risks are opposite. The low volatility displayed by the SCPI is an artefact of appraisal-based valuation, not an absence of risk."
+              "body": "Three vehicles give property exposure without management: the société civile de placement immobilier or SCPI, an unlisted collective property fund holding mostly commercial real estate and distributing rents; a listed property company, which behaves like a share and carries stock market volatility in exchange for distribution obligations; a mixed collective vehicle, which blends buildings with financial securities and therefore dilutes the exposure sought. The three hold similar underlying assets but carry opposite risks, and the low volatility displayed by the SCPI is an artefact of appraisal-based valuation, not an absence of risk."
             },
             {
               "lead": "The subscription price of an SCPI embeds an 8 to 12 % entry commission that is not recoverable,",
@@ -1493,7 +1493,7 @@
               "body": "The J-curve describes the normal shape of the early years: fees are taken from the start, capital is deployed at cost and nothing is distributed. Cumulative net flows reach their low point between the third and fifth year, at 50 to 80 % of the committed amount, and return to break even around the sixth or seventh. A paper loss at that stage does not separate a good manager from a bad one, and selling on the secondary market at the trough locks in the discount."
             },
             {
-              "body": "Fees combine an annual charge of about 2 %, often based on committed rather than invested capital, with a share of about 20 % of the gain above a contractual hurdle of 7 to 8 % per year. The hurdle partly aligns interests, the annual charge is collected without performance. Stacking does the rest: an assurance vie (French life insurance wrapper) holding a fund of funds that itself subscribes to underlying funds can absorb four to five points of annual return."
+              "body": "Fees combine an annual charge of about 2 %, often based on committed rather than invested capital, with a share of about 20 % of the gain above a contractual hurdle of 7 to 8 % per year. The hurdle partly aligns interests, the annual charge is collected without performance. Stacked wrappers add their own fees: an assurance vie (French life insurance wrapper) holding a fund of funds that itself subscribes to underlying funds can absorb four to five points of annual return."
             },
             {
               "lead": "Two opposite engines share the same label,",
@@ -1677,7 +1677,7 @@
               "body": "Taxable income is not the only base that follows a household. A broader aggregate, the revenu fiscal de référence (reference taxable income), adds back investment income taxed at the flat rate and capital gains. That aggregate governs eligibility for study grants, some benefits and certain local exemptions. A large disposal inflates it for the year of the sale, with effects on entitlements for the following two years."
             },
             {
-              "body": "Income tax is withheld at source using a rate computed by the administration, then trued up the next year, and that rate can be adjusted by reporting a change of situation. Overpaying is not neutral: it is an interest free cash advance until the true up. A one off exceptional income, a bonus or an indemnity, follows the same declarative logic. The quotient mechanism adds only a fraction of it to ordinary income to compute the extra tax, then multiplies that extra tax by the same divisor. The option has to be claimed on the return, it is never applied automatically."
+              "body": "Income tax is withheld at source using a rate computed by the administration, then trued up the next year, and that rate can be adjusted by reporting a change of situation. Overpaying amounts to an interest free cash advance until the true up. A one off exceptional income, a bonus or an indemnity, follows the same declarative logic. The quotient mechanism adds only a fraction of it to ordinary income to compute the extra tax, then multiplies that extra tax by the same divisor. The option has to be claimed on the return, it is never applied automatically."
             },
             {
               "lead": "The income tax rate says nothing about what a euro of salary costs",
@@ -1891,7 +1891,7 @@
               "body": "and it escapes duties without consuming any allowance, provided it stays proportionate to the wealth and the resources of whoever offers it. No statute sets a figure. The assessment is left to the courts, case by case, and published decisions mostly land at a few percent of the donor's annual income. Repeated at every birthday, graduation or wedding, for every descendant, this channel carries meaningful amounts at the price of genuine legal uncertainty: an amount held to be disproportionate is reclassified as a taxable gift, with duties clawed back."
             },
             {
-              "body": "No single tool is enough, it is their stacking over time that transfers wealth. Renewable gift allowances, the family cash gift, yearly customary gifts, split ownership, the assurance vie allowance per beneficiary and the final inheritance allowance are independent and cumulative. The variable that drives the outcome is how many cycles remain: starting at forty five leaves two fifteen year renewals before eighty, starting at seventy five leaves none. The age keys for split ownership deteriorate in parallel, and the seventy year mark closes the favourable assurance vie regime."
+              "body": "Wealth is passed on by stacking these tools over time. Renewable gift allowances, the family cash gift, yearly customary gifts, split ownership, the assurance vie allowance per beneficiary and the final inheritance allowance are independent and cumulative. The variable that drives the outcome is how many cycles remain: starting at forty five leaves two fifteen year renewals before eighty, starting at seventy five leaves none. The age keys for split ownership deteriorate in parallel, and the seventy year mark closes the favourable assurance vie regime."
             },
             {
               "lead": "Heirs pay duties in cash, within six months of the death",
@@ -1986,7 +1986,7 @@
             },
             {
               "lead": "Zero-based budgeting assigns every euro a function",
-              "body": "until the amount left to allocate reaches zero, the closing rule being net income minus the sum of allocations equals zero. The sign of that balance dictates the reading: zero, the period is framed; positive, the surplus awaits a destination; negative, consumption is eating into capital or debt. A zero balance does not mean an empty account at month end, it is an allocation and not an outflow. Its weakness is the cost of upkeep, since every transaction must be ticked off and the whole plan rebuilt each period."
+              "body": "until the amount left to allocate reaches zero, the closing rule being net income minus the sum of allocations equals zero. The sign of that balance dictates the reading: zero, the period is framed; positive, the surplus awaits a destination; negative, consumption is eating into capital or debt. A zero balance means the income has all been allocated; allocated money has not gone out, so the account need not be empty at month end. Its weakness is the cost of upkeep, since every transaction must be ticked off and the whole plan rebuilt each period."
             },
             {
               "body": "The envelope method first removes charges that cannot be steered in the short term (rent, loan instalments, taxes) then gives each discretionary category a finite amount. An empty envelope means the category is closed, and any transfer from one envelope to another becomes an explicit trade-off against something else. Two blind spots remain: it leaves fixed charges untouched, where the real savings usually sit, and it caps consumption without organising any flow towards investment."
@@ -2027,7 +2027,7 @@
               "body": "because it governs whether the plan survives rather than how much it returns. Without it, the first sick leave or the first urgent repair forces a sale of risky assets at the worst possible moment, or a slide into overdraft. Its second function is cognitive: holding a mobilisable sum lowers financial anxiety and therefore the odds of liquidating a portfolio mid-fall. Keeping the reserve on a separate account, ideally at another institution, adds deliberate friction and a transfer delay without making access impossible, and spreads the holdings across two deposit guarantees at the same time."
             },
             {
-              "body": "The target is counted in months of actual current spending, not months of income: after a job loss it is the standard of living that must be funded, and reasoning in months of salary oversizes high earners who save and undersizes households with heavy fixed charges. The number of months sits at the intersection of two axes, income stability and risk aversion: around 1 to 6 months in a very stable situation, 3 to 9 months in an intermediate one, 6 to 12 months when income is irregular. The target is a range. Two uncorrelated incomes reduce the need, two incomes at the same employer or in the same sector do not."
+              "body": "The target is counted in months of actual current spending, not months of income: after a job loss it is the standard of living that must be funded, and reasoning in months of salary oversizes high earners who save and undersizes households with heavy fixed charges. The number of months sits at the intersection of two axes, income stability and risk aversion: around 1 to 6 months in a very stable situation, 3 to 9 months in an intermediate one, 6 to 12 months when income is irregular. Two uncorrelated incomes reduce the need, two incomes at the same employer or in the same sector do not."
             },
             {
               "body": "Picking a reserve vehicle is settled by three eliminating filters: effective withdrawal within 24 to 72 hours with no fee or penalty, nominal capital guarantee and a non-zero yield. The third rules out the current account, the second rules out anything that might be worth 8 % less on the day it is called, the first rules out products with notice periods or exit windows. Locking the reserve into a term deposit for a few tenths of a point destroys exactly the property that makes it useful, and depending on the shape of the yield curve those few tenths are not even earned."
@@ -2199,7 +2199,7 @@
           ]
         }
       ],
-      "takeaway": "Returns are endured, the savings rate is decided. A reserve sized in months of actual spending, incident fees eliminated and contributions automated produce a measurable effect where the choice of entry point does not."
+      "takeaway": "A household cannot set its returns but decides its savings rate. A reserve sized in months of actual spending, incident fees eliminated and contributions automated produce a measurable effect where the choice of entry point does not."
     }
   ],
   "quizHint": "Pick an answer. You can change it."

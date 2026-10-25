@@ -84,9 +84,9 @@ figures it estimates follow French rules and are indicative.
 
 ## Accessibility
 
-No conformance level is claimed: not WCAG A, not AA, not AAA. What there is instead is four tools
-in `tools/` that walk all 54 pages of a running instance and state facts, and one page carrying
-what they measured, on which day, and everything none of it covers:
+Badlen claims no WCAG conformance level, whether A, AA or AAA. It has four tools in `tools/` that
+walk all 54 pages of a running instance and state facts, and one page carrying what they measured,
+on which day, and everything none of it covers:
 [Accessibility](https://badlen.fr/docs/help/accessibility/).
 
 ## Run it

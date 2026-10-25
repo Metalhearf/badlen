@@ -29,7 +29,7 @@ détenue est nommé par `accounts:read`, et une carte de réalisations n'est ser
 portant la portée de la figure sur laquelle elle repose (`dashboard:read` pour le patrimoine
 net, son évolution sur un an et la répartition, `accounts:read` pour la plus-value latente,
 `transactions:read` pour les plus grosses dépenses et les principales catégories). Deux
-choses sont assumées plutôt qu'oubliées : `analytics:read` répond les séries de valeur et
+choses sont voulues : `analytics:read` répond les séries de valeur et
 la dérive que l'écran des réglages nomme sous elle, c'est-à-dire le patrimoine net dans le
 temps, et `GET /api/v1/accounts` répond ce que vaut chaque compte sans son `iban`, son
 `bic` ni l'adresse d'un bien, que cette portée ne nomme nulle part.
@@ -42,21 +42,21 @@ Authorization: Bearer sk_...
 ```
 
 A missing, unknown, revoked or expired key is answered `401`. A key that is valid but
-does not carry the scope the route declares is answered `403`, and this is the failure
-worth knowing about: it happens when the key is _called_, never when it is created, so a
+does not carry the scope the route declares is answered `403`. That only happens
+when the key is _called_, never when it is created, so a
 key issued one scope short looks healthy until the route it cannot reach is the one asked
 for. The table below is what a key has to be issued against.
 
 Money and quantities are _sent_ as decimal strings, never as JSON numbers: a number is a
 double by the time it is read, and a quantity of coins loses its last digits on the way
-in, so a JSON number is refused with `400` rather than quietly rounded. What comes back
+in, so a JSON number is refused with `400` instead of being rounded. What comes back
 says which it is shape by shape below: `string (decimal)` where the figure is a stored
 column handed over untouched, a plain `number` where this API computed it.
 
 A day is _sent_ as the ten characters `YYYY-MM-DD`, which is what `Matches(ISO_DAY)` means
 in the tables below. An instant is refused with `400` rather than truncated, and that is
 deliberate: the body carries no offset, so a server truncating one would be guessing, and
-a guess here is a day of drift dressed up as a success.
+a wrong guess would shift the day while the request still succeeded.
 
 Bodies go through a global validating pipe with `whitelist` and `forbidNonWhitelisted`,
 so a key the route does not declare is refused by name with a `400` rather than ignored.

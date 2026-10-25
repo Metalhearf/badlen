@@ -8,7 +8,7 @@ than answer against a schema or a configuration it does not match. Docker restar
 that is misconfigured still looks alive: `docker compose ps` goes on reporting the app as `Up`, with
 its health check `starting`, because the container never lives long enough to fail one.
 
-**The status is not the signal, the log is:**
+**Read the log instead:**
 
 ```bash
 docker compose logs app | tail -30
@@ -39,10 +39,10 @@ the command exits 1 having named only the container it stopped on, and the datab
 docker compose ps      # what survived the failure: the database, without the app
 ```
 
-The application container survives too, and in a state worth knowing about. It was created and never
-started, and what failed was Docker attaching it to the network, so it is attached to none. Compose
-starts a container it has already created rather than building it again, so freeing the port by hand
-and repeating the same `up` starts that one: it comes up with no route to the database and loops on
+The application container survives too, attached to no network: it was created and never started,
+and what failed was Docker attaching it to the network. Compose starts a container it has already
+created rather than building it again, so freeing the port by hand and repeating the same `up`
+starts that one: it comes up with no route to the database and loops on
 `P1001: Can't reach database server at db:5432` while the database is running beside it.
 
 Changing `WEB_PORT` and `PUBLIC_URL` avoids that, because an edit to `.env` is what makes compose

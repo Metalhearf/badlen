@@ -3,21 +3,19 @@ title: Limitations
 description: 'The two structural limits Badlen will not grow out of (no bank sync, with the law behind it, and balances you type), and the two things it simply does not have yet: one currency, and no statement import from the interface.'
 ---
 
-Four things Badlen does not do. They are not of the same kind, and sorting them is the
-point of this page.
+This page lists four things Badlen does not do and sorts them into two kinds.
 
-**Two are structural.** They follow from what a self-hosted program is allowed to do, not
-from how much of it has been written, and no amount of work on this codebase removes them.
-Knowing them before you install is what matters most here.
+**Two are structural.** They follow from what a self-hosted program is allowed to do, so
+no amount of work on this codebase removes them. They are the two to know before you
+install.
 
-**Two are gaps.** Nothing in the design stands in the way of any of them; they are
-simply not built. No version has been promised and no date is announced anywhere: a gap
-named here is a piece of work that is possible, not one that is scheduled.
+**Two are gaps.** Nothing in the design stands in the way of either; they are simply not
+built yet, and no version or date has been announced for them anywhere.
 
-Trying it before you install is not among them, but it is not a public site either: the
-read-only demonstration account is one your own instance carries, and
-[The demo account](/docs/administration/try-the-demo/) is the administrator's page for
-switching it on.
+There is no public site to try Badlen on before you install it: the read-only
+demonstration account is one your own instance carries, and [The demo
+account](/docs/administration/try-the-demo/) is the administrator's page for switching it
+on.
 
 ## Two structural limits
 
@@ -30,21 +28,21 @@ Nothing in Badlen synchronises with a bank, because nothing in it signs in to on
 is no aggregator, no screen-scraper and no open-banking connector, so no balance and no
 operation ever arrives on its own from an account you hold elsewhere.
 
-This is not a gap, and it is not particular to this product. Four facts carry the answer:
+This limit is structural, and it applies to every self-hosted project as much as to this
+one. Four facts explain it:
 
-- the gate on a European bank's interface is **not a price, it is an identity**. A
-  registered entity reaches an account, never a piece of software;
-- **no self-hosted open-source project holds that registration.** Not one;
+- a European bank's interface **answers only a registered entity**. No piece of software
+  reaches an account on its own, whatever it is willing to pay;
+- **no self-hosted open-source project holds that registration**;
 - the projects that do synchronise **hand the compliance to you**, and the free tier that
   made this practical in Europe stopped taking new sign-ups;
 - and the one thing this product is built not to do is ask you to put your bank access
   in the hands of a company you have never heard of: your credentials with some
   providers, and in every case a copy of your accounts on their servers.
 
-One exception, and only one: a crypto wallet is declared by its chain and its public
-address, and the **Synchronise** button on that account's settings tab reads the chain
-for what the address holds. It needs no credential of yours, because a public address is
-not one.
+The one exception is a crypto wallet. It is declared by its chain and its public address,
+and the **Synchronise** button on that account's settings tab reads the chain for what the
+address holds. It needs no credential of yours, because a public address is not one.
 
 <details>
 <summary>The law, the other projects and the choice, with sources</summary>
@@ -66,8 +64,8 @@ the national supervisor, which in France is the ACPR, under
 [article L. 522-11-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035410415)
 of the monetary and financial code.
 
-So far this reads like paperwork and an insurance premium. The part that makes it
-impossible is the next one, and it is technical.
+Up to here, it is paperwork and an insurance premium. What makes it impossible is a
+technical requirement.
 
 Regulation (EU) [2018/389](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32018R0389),
 the technical standards that go with PSD2, says what a bank checks when something calls
@@ -80,8 +78,8 @@ or a certificate for website authentication. Article 34(2) says what has to be i
 > of the home Member State pursuant to Article 14 of Directive (EU) 2015/2366
 
 The certificate carries a registration number, and that number is looked up in a public
-register of registered entities. No number, no certificate; no certificate, no answer from
-any bank in the Union, however good the software asking.
+register of registered entities. Without a number there is no certificate, and without a
+certificate no bank in the Union answers, however good the software asking.
 
 The seal goes further than the live calls. Article 30(3) requires a bank to hand the
 technical documentation of its interface over "upon request by authorised payment
@@ -93,13 +91,13 @@ registered or in the process of becoming so.
 Banks say the same thing in their own words. OP Financial Group, publishing its PSD2
 interface, tells a developer that going to production means applying "for an AISP/PISP
 license from a financial authority" and obtaining "valid QWAC and QSEAL certificates";
-the sandbox is open to anyone, and it is a sandbox
+only the sandbox is open to anyone
 ([op-developer.fi](https://op-developer.fi/p/psd2-tpp-setup)).
 
-**So the barrier is not a wall of money. It is a wall of identity.** PSD2 nowhere says
-that free software may not read an account. It organises access around a named,
-registered, insured entity, and the technical standards turn that registration into a
-cryptographic object the bank verifies on every single call.
+**So the barrier is the registration itself.** PSD2 nowhere says that free software may
+not read an account. It organises access around a named, registered, insured entity, and
+the technical standards turn that registration into a cryptographic object the bank
+verifies on every call.
 
 #### The certificate a self-hosted program cannot hold
 
@@ -109,22 +107,20 @@ through it.
 
 Badlen is a program a thousand people install on a thousand machines. There is no entity
 behind those thousand instances, so there is no registration number, so there is no
-certificate, so there is no bank on the other end of the line. What fails is not the code:
-it is the shape of the distribution. Shipping a connector that works out of the box would
-mean shipping a secret belonging to one registered entity to every reader, which is
-exactly the thing a certificate exists to prevent.
+certificate, so there is no bank on the other end of the line. The way the software is
+distributed rules it out, whatever the quality of the code. Shipping a connector that
+works out of the box would mean shipping a secret belonging to one registered entity to
+every reader, which is exactly the thing a certificate exists to prevent.
 
-Putting a real entity in the middle is possible, and it is the other half of the answer.
-It would mean one operator standing between every reader and their bank, holding the
-registration, seeing the accesses, carrying the liability. That is a centralised service
-with a self-hosted front end, and it is the opposite of what installing the software on
-your own machine was for.
+Putting a real entity in the middle is possible. It would mean one operator standing
+between every reader and their bank, holding the registration, seeing the accesses,
+carrying the liability. That is a centralised service with a self-hosted front end, and it
+is the opposite of what installing the software on your own machine was for.
 
 #### Three routes the other projects take
 
-The useful check is not what Badlen does. It is what everybody comparable does, and the
-answer is unanimous: **no self-hosted open-source finance project holds an account
-information registration.** They fall into three cases.
+Every comparable project gives the same answer: **no self-hosted open-source finance
+project holds an account information registration.** They fall into three cases.
 
 **They do not connect at all.** [Ghostfolio](https://github.com/ghostfolio/ghostfolio)
 lists no bank synchronisation; its data comes in by import and export, and its outside
@@ -149,7 +145,8 @@ work at all. Germany is the real exception: since 1 August 2019 FinTS access req
 registered _product_, that registration is granted free of charge by the Deutsche
 Kreditwirtschaft and processed in ten to fifteen working days
 ([fints.org](https://www.fints.org/de/hersteller/faq-produktregistrierung)). It registers
-the client software, not a provider status. One country, one protocol.
+the client software rather than granting a provider status, and it covers one protocol in
+one country.
 
 ##### And the bring-your-own-key route has narrowed
 
@@ -169,8 +166,8 @@ a monthly minimum ([enablebanking.com](https://enablebanking.com/docs/faq)). A r
 mode exists for linking your own accounts only, and it is built for a personal tool or a
 prototype rather than for a product thousands of people install.
 
-So the route is not merely inconvenient today. For the reader Badlen is written for, a
-household rather than a business, it is closed.
+For the reader Badlen is written for, a household rather than a business, that route is
+now closed.
 
 #### Why Badlen chose differently
 
@@ -185,10 +182,9 @@ name you learned on that screen to reach your bank for you, read every account a
 the contents along. Every figure in this product would then exist twice: once on your
 server, and once in a database you have no claim on.
 
-**That is a choice, not a consolation.** The connector is not a feature sitting on a shelf
-waiting for a free afternoon. It is the one thing this product would have to stop being
-itself to ship. If that ever changes, it will change in a legal text, and this page will
-say so.
+**This is a deliberate choice.** Shipping a connector would mean giving up what this
+product is for, so it is on no list of work waiting to be done. If that ever changes, it
+will change in a legal text, and this page will say so.
 
 #### Sources
 
@@ -221,12 +217,12 @@ every stated balance and builds the history from them; it never guesses one.
 
 What it does resolve by itself is the price of a security. One security held inside an
 account is what Badlen calls **a line**: you declare it by its ISIN and a quantity, and
-the quote comes from an outside source without you typing it. So the arithmetic is
-automatic and the input is declarative. A portfolio left untouched for
-six months therefore reports six-month-old balances, honestly labelled as such.
+the quote comes from an outside source without you typing it. So Badlen does the
+arithmetic and you declare what it works on. A portfolio left untouched for six months
+therefore reports six-month-old balances, honestly labelled as such.
 
-Ten servers answer, and none of them is an account you open. This is the whole list of
-what a running instance calls, and it calls nothing else:
+A running instance calls ten servers, none of which needs an account of yours, and nothing
+else:
 
 | Server                        | Asked for                                                                 |
 | ----------------------------- | ------------------------------------------------------------------------- |
@@ -258,21 +254,21 @@ book, a loan. Those have no listing anywhere, so their value is the figure you s
 
 ### One currency, and no conversion
 
-Every total in Badlen is expressed in euros, and nothing anywhere converts money: there
-is no exchange-rate source. A quote arriving in another currency is stored with the
-currency it came in and kept out of every figure, because summing a dollar close into a
-euro total is a wrong figure rather than a missing one.
+Every total in Badlen is expressed in euros, and nothing anywhere converts money: there is
+no exchange-rate source. A quote arriving in another currency is stored with the currency
+it came in and kept out of every figure, because adding a dollar close to a euro total
+would make that total wrong.
 
-The consequence is the part to weigh. A line quoted outside the euro is one no total can
-value. It is counted among the unpriced lines and the currency is named next to it, on
-each account and in the table of your lines. An account declared in another currency
-is refused at creation rather than added one for one.
+In practice, no total can value a line quoted outside the euro. It is counted among the
+unpriced lines and the currency is named next to it, on each account and in the table of
+your lines. An account declared in another currency is refused at creation rather than
+added one for one.
 
-What is missing is a rate source and the reading that would go with it, not a redesign.
-Every table that carries money already carries its own currency beside it, so there is
-nothing to undo first. The possibility was left open on purpose. Taking it up is still real
-work (every converted figure in the history would have to say which rate it rests on), and
-it is not started.
+What is missing is a rate source and the reading that would go with it. Every table that
+carries money already carries its own currency beside it, so nothing has to be redesigned
+or undone first; that door was left open on purpose. Taking it up is still real work
+(every converted figure in the history would have to say which rate it rests on), and it
+is not started.
 
 ### No statement import from the interface
 
@@ -293,9 +289,9 @@ treat it as the main road.
 
 The part that moves on its own needs nothing: a nightly run refreshes every quote and
 records the day's net worth, and a wallet's **Synchronise** button reads the chain. The
-part that does not is the hand: one balance per account whose value you state, entered
-when it moves, and the operations, typed one at a time from the register or written in
-batches through `/api/v1`.
+rest is yours to enter: one balance per account whose value you state, entered when it
+moves, and the operations, typed one at a time from the register or written in batches
+through `/api/v1`.
 
 How long that takes is not a figure this project has measured, and it follows what you
 hold: an instance of three savings books and an ETF is a few balances a quarter, one that

@@ -44,11 +44,11 @@ Each one opens a fixed set of routes and nothing else. The full request and resp
 every route is in the [REST API reference](/docs/automation/api-reference/), which lists the
 thirteen routes a key reaches and the scope each of them requires.
 
-A permission also bounds what the answers carry, not only which routes open. A figure another
-permission names travels only with that permission: a key ticked for the achievement cards
-alone is answered the cards whose figures that permission covers, and not the net worth or the
-labels of your biggest expenses, and the account an operation or a holding sits in is named
-only with `accounts:read`.
+A permission also bounds what the answers carry. A figure another permission names travels
+only with that permission: a key ticked for the achievement cards alone is answered the cards
+whose figures that permission covers, and not the net worth or the labels of your biggest
+expenses, and the account an operation or a holding sits in is named only with
+`accounts:read`.
 
 | Permission           | What it opens                                                            |
 | -------------------- | ------------------------------------------------------------------------ |
@@ -62,11 +62,10 @@ only with `accounts:read`.
 | `transactions:write` | Importing a batch of operations into an account, and its dry run         |
 | `accounts:write`     | Creating an account, setting a balance, adding a holding                 |
 
-Nothing on that list deletes, which is a decision of the project rather than an omission:
-what a leaked key can do to your data is additive, and additive damage stays visible. It is
-not the same as nothing being overwritten: a balance replaces the one already set for that
-day, and adding a holding sets the fund's expense ratio, which every line of that fund then
-reads.
+Nothing on that list deletes, on purpose: what a leaked key can do to your data is additive,
+and additive damage stays visible. It is not the same as nothing being overwritten: a balance
+replaces the one already set for that day, and adding a holding sets the fund's expense ratio,
+which every line of that fund then reads.
 
 ## Living with a key
 

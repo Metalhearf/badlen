@@ -115,8 +115,8 @@ closes it. Its whole configuration is two environment variables the client hands
 | `reconcile_transactions` | Dry run: compare a batch against the account without writing                     |
 | `import_transactions`    | Write the batch, deduplicated                                                    |
 
-None of them deletes anything. What a second, identical call does is worth knowing before
-a client is allowed to retry:
+None of them deletes anything. Before you let a client retry, know what a second, identical
+call does:
 
 - `set_balance` keeps **one balance per account per day**, so a second call for the same
   day replaces the first and the earlier figure is gone. The account is also valued at its
@@ -141,10 +141,10 @@ purchase sent twice, as long as it carries its entry day, as above. What that se
 does with the batch is on the [import page](/docs/automation/import-statements/).
 
 **One statement is one call.** Duplicate detection does not cross calls: two identical
-operations on the same day (two card payments to the same merchant, for the same amount)
-are told apart by their rank inside the batch. A statement split over several calls
-therefore loses one of each identical pair, and the answer calls it a duplicate it skipped,
-which looks like the protection working. Send a statement whole.
+operations on the same day (two card payments to the same merchant, for the same amount) are
+told apart by their rank inside the batch. A statement split over several calls therefore
+loses one of each identical pair, and the answer calls it a duplicate it skipped, which
+looks like the protection working.
 
 ## When a call fails
 

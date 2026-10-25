@@ -7,11 +7,11 @@ sidebar:
 
 Le dépôt reçoit les signalements à deux endroits, et ce que vous tenez décide lequel vous prenez.
 Un défaut que vous savez reproduire et une fonctionnalité que vous voulez vont au
-[gestionnaire d'issues](https://github.com/Metalhearf/badlen/issues), sous l'un des deux
-modèles. Une question, un problème que vous ne savez pas encore nommer et une demande d'aide
-à l'installation vont aux [Discussions](https://github.com/Metalhearf/badlen/discussions).
-Ni l'une ni l'autre n'est un service d'assistance : une réponse est faite au mieux, pas
-un engagement de service, dans les discussions comme ailleurs.
+[gestionnaire d'issues](https://github.com/Metalhearf/badlen/issues), sous l'un des deux modèles.
+Une question, un problème que vous ne savez pas encore nommer et une demande d'aide à
+l'installation vont aux [Discussions](https://github.com/Metalhearf/badlen/discussions). Ni l'une
+ni l'autre n'est un service d'assistance : les réponses sont faites au mieux, dans les
+discussions comme ailleurs.
 
 :::danger[Une vulnérabilité n'est ni une issue ni une discussion]
 Signalez-la en privé, par

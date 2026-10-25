@@ -3,7 +3,7 @@ title: Taking backups
 description: The two copies a Badlen instance can produce, how to take the pg_dump one, and how often each is worth taking.
 ---
 
-Two ways out of a Badlen instance, and they are not interchangeable.
+There are two ways to get your data out of a Badlen instance, and they do different jobs.
 
 |                       | JSON export                                                            | `pg_dump`                                                  |
 | --------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -54,10 +54,10 @@ transactions, categories, snapshots, provider keys and the investor questionnair
 email, your password, your second factor, your API keys and your achievements, so you stay signed in
 and can restore a file straight afterwards.
 
-Its confirmation offers the same full export, and taking it is the whole point. One thing it removes
-is not re-typed but re-downloaded: the price history goes with the securities, so a portfolio held
-for years loses years of daily quotes, one provider call per day to get back. An export taken a
-minute earlier hands them back at once.
+Its confirmation offers the same full export, and you should take it, because one thing the erasure
+removes cannot be typed back in: the price history goes with the securities, so a portfolio held for
+years loses years of daily quotes, one provider call per day to get back. An export taken a minute
+earlier hands them back at once.
 
-A copy nobody has restored is still a hypothesis. [Testing a backup](/docs/administration/backup-drill/)
-turns it into something you have checked.
+Until a copy has been restored once, you do not know it works;
+[Testing a backup](/docs/administration/backup-drill/) shows how to check one.

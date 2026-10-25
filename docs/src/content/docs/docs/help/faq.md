@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-A short answer and a link. An answer that needs a paragraph is on the page behind the link, and
-that page is the one to read.
+Each answer here is short and ends on a link; an answer that needs a paragraph is on the page
+behind the link, and that page is the one to read.
 
 ## Getting data in
 
@@ -14,8 +14,8 @@ that page is the one to read.
 are typed one at a time, or pushed in batches. [Import statements](/docs/automation/import-statements/)
 shows how.
 
-**Does Badlen sync with my bank?** No aggregator, no screen-scraper, no open banking. The one
-thing it reads alone is a crypto wallet, from its public address.
+**Does Badlen sync with my bank?** No: it uses no aggregator, screen-scraper or open banking.
+The one thing it reads alone is a crypto wallet, from its public address.
 [Limitations](/docs/start-here/limits/#no-bank-sync) explains what the law asks and what
 every comparable project does about it.
 

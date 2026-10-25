@@ -26,8 +26,8 @@ Un compte dont la 2FA est active n'est plus accessible avec son authentificateur
 juste et le secret auquel on le compare ne peut pas être ouvert, si bien que la réponse est
 `Code requis`, la même qu'obtient un champ vide.
 
-Connectez-vous avec un des **codes de récupération** affichés quand la 2FA a été activée. Cela
-marche, et c'est la seule chose qui marche.
+Connectez-vous avec un des **codes de récupération** affichés quand la 2FA a été activée, seul
+moyen d'entrer qui reste.
 
 Chaque connexion dépense un code de récupération, on s'en sort donc en désactivant la 2FA une fois
 entré. Réglages → Sécurité dit que le secret stocké est illisible et demande votre **mot de passe**

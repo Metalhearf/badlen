@@ -23,10 +23,9 @@ qui se répète.
 
 ## Le coût de la seconde commande
 
-Pas les secondes d'un redémarrage. Le `pull` a changé les sources, donc l'image est de nouveau
-bâtie à partir d'elles, ce qui sur une petite machine de maison se compte en minutes plutôt qu'en
-secondes, la compilation de l'interface pour l'essentiel, et Docker affiche la construction au fur
-et à mesure.
+Le `pull` a changé les sources, donc l'image est de nouveau bâtie à partir d'elles, ce qui sur une
+petite machine de maison se compte en minutes plutôt qu'en secondes, la compilation de l'interface
+pour l'essentiel, et Docker affiche la construction au fur et à mesure.
 
 L'instance continue de répondre pendant tout ce temps, depuis le conteneur qui fait encore tourner
 l'image précédente. L'interruption, c'est l'échange de la fin : pendant quelques secondes l'adresse
@@ -43,13 +42,13 @@ chaque fois que l'onglet revient au premier plan ; quand la réponse n'est pas 
 laquelle la page a elle-même été bâtie, une ligne apparaît en bas de l'écran et propose de
 recharger.
 
-C'est une proposition et jamais plus que cela. Elle ne prend pas le focus, elle se place sous les
-fenêtres de dialogue pour ne pas pouvoir tomber par-dessus un formulaire en cours de saisie, et son
-bouton **Plus tard** la renvoie pour de bon pour cette version, dans cet onglet et dans le suivant.
-Le rechargement qu'elle propose est celui qui vaut d'être pris : il rafraîchit d'abord le service
-worker, si bien que la page qui revient est la nouvelle construction plutôt que celle du cache, et
-la session comme les chiffres y survivent. L'ignorer entièrement ne coûte rien de plus que de rester
-sur l'ancienne interface jusqu'au rechargement suivant.
+La ligne ne prend pas le focus, elle se place sous les fenêtres de dialogue pour ne pas pouvoir
+tomber par-dessus un formulaire en cours de saisie, et son bouton **Plus tard** la renvoie pour de
+bon pour cette version, dans cet onglet et dans le suivant. Le rechargement qu'elle propose est
+celui qui vaut d'être pris : il rafraîchit d'abord le service worker, si bien que la page qui
+revient est la nouvelle construction plutôt que celle du cache, et la session comme les chiffres y
+survivent. L'ignorer entièrement ne coûte rien de plus que de rester sur l'ancienne interface
+jusqu'au rechargement suivant.
 
 ## La version en cours
 

@@ -24,17 +24,16 @@ docker compose up -d app
 
 ## Pourquoi chaque ligne est là
 
-La première est celle par laquelle le dump avait commencé, et elle est répétée plutôt que supposée :
-une restauration se fait dans un terminal ouvert longtemps après la prise de la sauvegarde, et
+La première est celle par laquelle le dump avait commencé, et elle est répétée ici parce qu'une
+restauration se fait dans un terminal ouvert longtemps après la prise de la sauvegarde, et
 `-e PGPASSWORD` transmet une variable qui n'y est pas. Ce que vous obtenez alors est
 `password authentication failed for user "badlen"`, qui se lit comme un mauvais mot de passe dans
 `.env` plutôt que comme un export absent de ce shell.
 
-`--wait` n'est pas une politesse. Le volume que vous venez de supprimer était tout l'espace de
-données de la base, c'est donc le démarrage où elle crée son cluster à partir de rien, et cela prend
-une dizaine de secondes pendant lesquelles le conteneur tourne et le serveur n'écoute pas. Sans
-elle, `up -d` vous rend la main dès que le conteneur existe et `psql` tombe sur
-`Connection refused`.
+`--wait` compte parce que le volume que vous venez de supprimer était tout l'espace de données de la
+base : c'est le démarrage où elle crée son cluster à partir de rien, et cela prend une dizaine de
+secondes pendant lesquelles le conteneur tourne et le serveur n'écoute pas. Sans elle, `up -d` vous
+rend la main dès que le conteneur existe et `psql` tombe sur `Connection refused`.
 
 `ON_ERROR_STOP=1` compte tout autant : sans lui, `psql` rapporte chaque erreur et sort quand même
 avec le code 0, et une restauration qui a échoué en chemin ressemble à une qui a marché.
@@ -43,8 +42,7 @@ Le décompte est à la restauration ce que la marque de complétion est au dump,
 l'application plutôt qu'après elle : lecteurs, comptes, opérations. Trois zéros, ou une erreur
 nommant une relation qui n'existe pas, veulent dire que rien n'a été restauré. Démarrez
 l'application sur une base vide et elle applique les migrations et sert une page d'inscription, ce
-qui ressemble exactement à une première installation, la seule chose à quoi une restauration n'est
-pas censée ressembler.
+qui ressemble exactement à une première installation.
 
 :::caution
 Une fois le volume parti, le fichier de dump est la seule copie. Gardez-le jusqu'à ce que vous vous

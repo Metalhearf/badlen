@@ -27,8 +27,7 @@ une machine à deux cœurs : compiler l'interface a culminé près de 800 Mo da
 processus et compiler l'API près de 660 Mo, tandis que l'application tourne ensuite
 autour de 225 Mo et un PostgreSQL au repos autour de 50 Mo. Ce sont des chiffres d'une
 machine et non un minimum certifié, et ce qu'ils tranchent est l'ordre de grandeur : des
-centaines de mégaoctets pour tourner, près d'un gigaoctet pour compiler. La compilation
-est le plancher, pas le service.
+centaines de mégaoctets pour tourner, près d'un gigaoctet pour compiler.
 
 ## Deux conteneurs
 

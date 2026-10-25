@@ -21,7 +21,7 @@ It seals exactly two things:
 - **Your provider API keys**, today the Moralis key, used to find the tokens held at a wallet
   address.
 
-That list is the whole of it, and it is also the answer to what a leaked key would expose.
+It seals nothing else, so those two are all a leaked key would expose.
 
 Everything else is stored in the clear: your accounts, balances, operations, holdings, lots,
 prices, daily net worth points, categories, rules, preferences and achievements. So are your
@@ -36,10 +36,10 @@ else. The key is derived from it with argon2id, over 64 MiB of memory, three pas
 fresh salt per file. The salt and those parameters travel inside the file, so it opens on any
 Badlen without you writing anything down.
 
-It never touches `SECRET_ENCRYPTION_KEY`. That is the point: a backup whose readability depended
-on a key in a `.env` would stop opening the day that key was regenerated. A sealed export opens
-on a machine that never saw the original instance, and the secrets it carries are re-encrypted
-under the key of the instance doing the restoring.
+It never touches `SECRET_ENCRYPTION_KEY`, on purpose: a backup whose readability depended on a
+key in a `.env` would stop opening the day that key was regenerated. A sealed export opens on a
+machine that never saw the original instance, and the secrets it carries are re-encrypted under
+the key of the instance doing the restoring.
 
 [Export your data](/docs/settings-and-security/export-your-data/) is where you choose between a
 sealed file and a plain one, and what each carries.

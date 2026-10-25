@@ -25,8 +25,8 @@ An account with 2FA on cannot be signed into with its authenticator any more: th
 and the secret it is checked against cannot be opened, so the answer is `Code required`, the same one
 an empty field gets.
 
-Sign in with one of the **recovery codes** printed when 2FA was turned on. That works, and it is the
-only thing that does.
+Sign in with one of the **recovery codes** printed when 2FA was turned on, the only way in that is
+left.
 
 Each sign-in spends one recovery code, so the way out is to turn 2FA off once you are in. Settings
 -> Security says the stored secret is unreadable and asks for your **password** instead of a code,

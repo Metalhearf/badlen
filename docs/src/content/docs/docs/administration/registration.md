@@ -12,7 +12,7 @@ and the login screen stops offering the link; sessions already open are untouche
 
 ## Default in `.env`, override in the database
 
-Two places, and the order between them is what surprises people.
+The setting is read from two places, and the order between them surprises people.
 
 `REGISTRATION_ENABLED` in `.env` is the **default**, read only while the switch has never been
 moved. The moment it is moved, the choice is stored in the database under the key
@@ -20,8 +20,8 @@ moved. The moment it is moved, the choice is stored in the database under the ke
 been touched, closing sign-ups in `.env` and restarting changes nothing.
 
 :::caution
-`REGISTRATION_ENABLED=false` is not a lock. It is the value used until an administrator overrides
-it, and the override survives restarts, rebuilds and updates.
+`REGISTRATION_ENABLED=false` only sets the value used until an administrator overrides it, and
+the override survives restarts, rebuilds and updates.
 :::
 
 Close them from the screen, or check the screen after editing the file.
@@ -36,13 +36,12 @@ account row behind on purpose, so turning it back on is instant.
 ## Why the tab may not be there
 
 The Administration tab is drawn only for an account whose role is `admin`. A reader without that
-role sees seven tabs instead of eight and no switch anywhere, which is the intended outcome and not
-a missing feature.
+role sees seven tabs instead of eight and no switch anywhere, which is intended.
 
-The address exists for everyone, since it is a path rather than a permission: `/reglages/administration`
-on an account that is not an administrator redirects to the landing tab rather than showing an empty
-page with no way out. Those two together are why "I cannot find the setting" and "I am not an
-administrator on this instance" look identical from the browser.
+The address exists for everyone: `/reglages/administration` on an account that is not an
+administrator redirects to the landing tab rather than showing an empty page with no way out. Those
+two together are why "I cannot find the setting" and "I am not an administrator on this instance"
+look identical from the browser.
 
 The role itself comes from whoever created the instance's first account, which
 [First start](/docs/install/first-start/) covers.

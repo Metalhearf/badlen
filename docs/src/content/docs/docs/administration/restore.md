@@ -15,9 +15,9 @@ passphrase before anything is written; a wrong one is refused outright, with not
 because the file authenticates itself before a single byte of it is read back. It never produces a
 half-plausible restore to clean up after.
 
-What comes back is stated, not assumed: the page prints **which of the two shapes it received**, one
-count per table, and under it every line the restore declined to write with the reason it declined.
-Read that list. A restore that came back short says so there.
+Once it is done, the page prints **which of the two shapes it received**, one count per table, and
+under it every line the restore declined to write with the reason it declined. Read that list. A
+restore that came back short says so there.
 
 Restoring the same file twice changes nothing. Every table is matched on a natural key before it is
 written, so a second restore reports zeroes.
@@ -29,13 +29,12 @@ single database transaction, so a browser closed halfway, a container restarted 
 leaves the account in an intermediate state: some tables back, some not, and no error page to tell
 you which.
 
-The recovery is one line: **import the same file again.** That is enough, and it is enough for the
-same reason a second restore of a complete file reports zeroes. Every row is matched on a natural
-key before it is written, never on a database id: an account by its name, a balance by its account
-and its date, an operation by its fingerprint, a category by its name and its parent, a price by its
-asset and its day. Rows that landed the first time are recognised and skipped; rows that never
-landed are written. It is the same code path either way, so there is no special recovery mode to get
-wrong.
+To recover, **import the same file again.** That is enough, for the same reason a second restore of
+a complete file reports zeroes. Every row is matched on a natural key before it is written, never on
+a database id: an account by its name, a balance by its account and its date, an operation by its
+fingerprint, a category by its name and its parent, a price by its asset and its day. Rows that
+landed the first time are recognised and skipped; rows that never landed are written. It is the same
+code path either way, so there is no special recovery mode to get wrong.
 
 Read the counts the second run prints. Anything it reports is what the interrupted run had not yet
 written.

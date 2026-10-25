@@ -22,7 +22,8 @@ Elle scelle exactement deux choses :
 - **Vos clés de fournisseur**, aujourd'hui la clé Moralis, qui sert à trouver les tokens
   détenus à une adresse de portefeuille.
 
-Cette liste est exhaustive, et c'est aussi la réponse à ce qu'une clé fuitée exposerait.
+Elle ne scelle rien d'autre, si bien que ces deux choses sont tout ce qu'une clé fuitée
+exposerait.
 
 Tout le reste est stocké en clair : vos comptes, vos soldes, vos opérations, vos lignes,
 vos lots, les cours, les points quotidiens de patrimoine net, les catégories, les règles,
@@ -39,11 +40,11 @@ mémoire, trois passes et un sel neuf par fichier. Le sel et ces paramètres voy
 l'intérieur du fichier, de sorte qu'il s'ouvre sur n'importe quel Badlen sans que vous
 ayez rien à noter.
 
-Elle ne touche jamais à `SECRET_ENCRYPTION_KEY`. C'est bien là l'intention : une
-sauvegarde dont la lisibilité dépendrait d'une clé posée dans un `.env` cesserait de
-s'ouvrir le jour où cette clé serait régénérée. Un export scellé s'ouvre sur une machine
-qui n'a jamais vu l'instance d'origine, et les secrets qu'il porte sont rechiffrés sous la
-clé de l'instance qui restaure.
+Elle ne touche jamais à `SECRET_ENCRYPTION_KEY`, et c'est voulu : une sauvegarde dont la
+lisibilité dépendrait d'une clé posée dans un `.env` cesserait de s'ouvrir le jour où
+cette clé serait régénérée. Un export scellé s'ouvre sur une machine qui n'a jamais vu
+l'instance d'origine, et les secrets qu'il porte sont rechiffrés sous la clé de l'instance
+qui restaure.
 
 [Exporter vos données](/fr/docs/settings-and-security/export-your-data/) est l'endroit où vous
 choisissez entre un fichier scellé et un fichier clair, et ce que chacun emporte.

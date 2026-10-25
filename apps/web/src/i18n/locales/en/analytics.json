@@ -122,7 +122,7 @@
       "standing": "Your net worth puts you ahead of {{share}} % of French households.",
       "standingHalf": "Your net worth puts you ahead of half of all French households.",
       "source": "Reference points: deciles of household net wealth, Insee, Histoire de vie et Patrimoine survey, early 2024, France excluding Mayotte.",
-      "caveat": "A household is one or several people, and its net wealth is mostly its main home. If you rent, or your home is not tracked here, you are not behind: you are made up differently.",
+      "caveat": "A household is one or several people, and its net wealth is mostly its main home. If you rent, or your home is not tracked here, a lower place on this scale comes from how your wealth is made up and does not mean you are behind.",
       "beyond": "beyond {{years}} years"
     },
     "own": {

@@ -24,24 +24,23 @@ docker compose up -d app
 
 ## Why each line is there
 
-The first is the one the dump began with, and it is repeated rather than assumed: a restore happens
-in a terminal opened long after the backup was taken, and `-e PGPASSWORD` passes a variable that is
-not there. What you get then is `password authentication failed for user "badlen"`, which reads as a
+The first is the one the dump began with, and it is repeated here because a restore happens in a
+terminal opened long after the backup was taken, and `-e PGPASSWORD` passes a variable that is not
+there. What you get then is `password authentication failed for user "badlen"`, which reads as a
 wrong password in `.env` rather than as an export missing from this shell.
 
-`--wait` is not a nicety. The volume you just deleted was the database's whole data home, so this is
-the start where it creates its cluster from nothing, and that takes some ten seconds during which
-the container is up and the server is not listening. Without it, `up -d` hands back the moment the
+`--wait` matters because the volume you just deleted was the database's whole data home: this is the
+start where it creates its cluster from nothing, and that takes some ten seconds during which the
+container is up and the server is not listening. Without it, `up -d` hands back the moment the
 container exists and `psql` lands on `Connection refused`.
 
 `ON_ERROR_STOP=1` matters too: without it `psql` reports every error and exits 0 anyway, and a
 restore that failed halfway looks like one that worked.
 
 The count is to the restore what the completion marker is to the dump, and it comes before the app
-rather than after it: readers, accounts, operations. Three zeroes, or an error naming a relation that
-does not exist, mean nothing was restored. Bring the app up on an empty database and it applies the
-migrations and serves a sign-up page, which looks exactly like a first install, the one thing a
-restore is not supposed to look like.
+rather than after it: readers, accounts, operations. Three zeroes, or an error naming a relation
+that does not exist, mean nothing was restored. Bring the app up on an empty database and it applies
+the migrations and serves a sign-up page, which looks exactly like a first install.
 
 :::caution
 Once the volume is gone the dump file is the only copy. Keep it until you have signed in and seen

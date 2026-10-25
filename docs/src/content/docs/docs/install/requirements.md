@@ -25,7 +25,7 @@ two-core machine: compiling the interface peaked near 800 MB in one process and
 compiling the API near 660 MB, while the application afterwards sits around 225 MB and
 an idle PostgreSQL around 50 MB. Those are figures from one machine rather than a
 certified minimum, and what they settle is the order of magnitude: hundreds of
-megabytes to run, close to a gigabyte to build. The build is the floor, not the service.
+megabytes to run, close to a gigabyte to build.
 
 ## Two containers
 

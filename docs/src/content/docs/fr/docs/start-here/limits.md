@@ -3,21 +3,20 @@ title: Limites
 description: "Les deux limites de structure dont Badlen ne sortira pas (aucune synchronisation bancaire, avec le droit qui la commande, et des soldes que vous saisissez), et les deux choses qu'il n'a simplement pas encore : une seule devise, et aucun import de relevé depuis l'interface."
 ---
 
-Quatre choses que Badlen ne fait pas. Elles ne sont pas de la même nature, et les trier est
-tout l'objet de cette page.
+Cette page énumère quatre choses que Badlen ne fait pas et les range en deux sortes.
 
 **Deux sont de structure.** Elles découlent de ce qu'un programme auto-hébergé a le droit
-de faire, pas de la quantité de travail accomplie, et aucun effort sur ce code ne les
-lève. Les connaître avant d'installer est ce qui compte le plus ici.
+de faire, si bien qu'aucun effort sur ce code ne les lève. Ce sont les deux à connaître
+avant d'installer.
 
 **Deux sont des manques.** Rien dans la conception ne s'y oppose ; ils ne sont simplement
-pas construits. Aucune version n'a été promise et aucune date n'est annoncée nulle part :
-un manque nommé ici est un chantier possible, pas un chantier programmé.
+pas encore construits, et aucune version ni aucune date n'a été annoncée nulle part pour
+eux.
 
-Essayer avant d'installer n'en fait pas partie, mais ce n'est pas non plus un site public :
-le compte de démonstration en lecture seule est porté par votre propre instance, et
-[Le compte de démonstration](/fr/docs/administration/try-the-demo/) est la page de
-l'administrateur pour l'allumer.
+Il n'existe pas de site public pour essayer Badlen avant de l'installer : le compte de
+démonstration en lecture seule est porté par votre propre instance, et [Le compte de
+démonstration](/fr/docs/administration/try-the-demo/) est la page de l'administrateur pour
+l'allumer.
 
 ## Deux limites de structure
 
@@ -31,12 +30,12 @@ Il n'y a ni agrégateur, ni robot de collecte d'écran, ni connecteur open banki
 aucun solde et aucune opération n'arrive jamais tout seul depuis un compte que vous tenez
 ailleurs.
 
-Ce n'est pas un manque, et ce n'est pas propre à ce produit. Quatre faits portent la
-réponse :
+Cette limite est de structure, et elle vaut pour tout projet auto-hébergé autant que pour
+celui-ci. Quatre faits l'expliquent :
 
-- la serrure posée sur l'interface d'une banque européenne **n'est pas un prix, c'est une
-  identité**. C'est une entité enregistrée qui accède à un compte, jamais un logiciel ;
-- **aucun logiciel libre auto-hébergé ne détient cet enregistrement.** Pas un seul ;
+- l'interface d'une banque européenne **ne répond qu'à une entité enregistrée**. Aucun
+  logiciel n'accède seul à un compte, quoi qu'il soit prêt à payer ;
+- **aucun logiciel libre auto-hébergé ne détient cet enregistrement** ;
 - ceux qui synchronisent **délèguent la conformité à leur lecteur**, et le palier gratuit
   qui rendait cela praticable en Europe a cessé d'accepter des inscriptions ;
 - et la seule chose que ce produit est fait pour ne pas faire est de demander à quelqu'un
@@ -44,7 +43,7 @@ réponse :
   à l'écran : ses identifiants chez certains fournisseurs, et dans tous les cas une copie
   de ses comptes sur leurs serveurs.
 
-Une exception, une seule : un portefeuille crypto se déclare par sa chaîne et son adresse
+La seule exception est le portefeuille crypto. Il se déclare par sa chaîne et son adresse
 publique, et le bouton **Synchroniser** de l'onglet Réglages de ce compte lit la chaîne
 pour savoir ce que l'adresse détient. Il ne demande aucun de vos identifiants, parce
 qu'une adresse publique n'en est pas un.
@@ -71,8 +70,8 @@ national, qui est en France l'ACPR, au titre de
 l'[article L. 522-11-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035410415)
 du code monétaire et financier.
 
-Jusqu'ici cela ressemble à de la paperasse et à une prime d'assurance. Ce qui rend la chose
-impossible vient ensuite, et c'est technique.
+Jusque-là, il s'agit de paperasse et d'une prime d'assurance. Ce qui rend la chose
+impossible est une exigence technique.
 
 Le règlement délégué (UE) [2018/389](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32018R0389),
 les normes techniques qui accompagnent la DSP2, dit ce qu'une banque vérifie quand on
@@ -87,9 +86,8 @@ trouver dedans :
 > à l'article 14 de la directive (UE) 2015/2366
 
 Le certificat porte un numéro d'enregistrement, et ce numéro se lit dans un registre
-public d'entités enregistrées. Pas de numéro, pas de certificat ; pas de certificat,
-aucune réponse d'aucune banque de l'Union, quelle que soit la qualité du logiciel qui
-demande.
+public d'entités enregistrées. Sans numéro, pas de certificat, et sans certificat aucune
+banque de l'Union ne répond, quelle que soit la qualité du logiciel qui demande.
 
 Le verrou va plus loin que les appels eux-mêmes. L'article 30, § 3 oblige la banque à
 mettre gratuitement la documentation technique de son interface à la disposition, sur
@@ -98,16 +96,15 @@ de leurs autorités compétentes. Même lire comment l'interface fonctionne est 
 est enregistré, ou en train de le devenir.
 
 Les banques le disent dans leurs propres termes. OP Financial Group, qui publie son
-interface DSP2, prévient un développeur que passer en production suppose de demander
-« _an AISP/PISP license from a financial authority_ » et d'obtenir « _valid QWAC and QSEAL
-certificates_ » ; le bac à sable est ouvert à tous, et c'est un bac à sable
+interface DSP2, prévient un développeur que passer en production suppose de demander « _an
+AISP/PISP license from a financial authority_ » et d'obtenir « _valid QWAC and QSEAL
+certificates_ » ; seul le bac à sable est ouvert à tous
 ([op-developer.fi](https://op-developer.fi/p/psd2-tpp-setup)).
 
-**La barrière n'est donc pas un mur d'argent. C'est un mur d'identité.** La DSP2 ne dit
-nulle part qu'un logiciel libre n'aurait pas le droit de lire un compte. Elle organise
-l'accès autour d'une entité nommée, enregistrée, assurée, et les normes techniques
-transforment cet enregistrement en un objet cryptographique que la banque vérifie à chaque
-appel.
+**La barrière est donc l'enregistrement lui-même.** La DSP2 ne dit nulle part qu'un
+logiciel libre n'aurait pas le droit de lire un compte. Elle organise l'accès autour d'une
+entité nommée, enregistrée, assurée, et les normes techniques transforment cet
+enregistrement en un objet cryptographique que la banque vérifie à chaque appel.
 
 #### Le certificat qu'un logiciel auto-hébergé ne peut pas détenir
 
@@ -117,23 +114,21 @@ fait à travers lui.
 
 Badlen est un programme que mille personnes installent sur mille machines. Il n'y a pas
 d'entité derrière ces mille instances, donc pas de numéro d'enregistrement, donc pas de
-certificat, donc personne au bout du fil côté banque. Ce qui échoue n'est pas le code :
-c'est la forme même de la distribution. Livrer un connecteur qui marche à l'installation
-reviendrait à livrer à chaque lecteur un secret appartenant à une entité enregistrée,
-soit exactement ce qu'un certificat existe pour empêcher.
+certificat, donc personne au bout du fil côté banque. C'est la façon dont le logiciel est
+distribué qui l'exclut, quelle que soit la qualité du code. Livrer un connecteur qui
+marche à l'installation reviendrait à livrer à chaque lecteur un secret appartenant à une
+entité enregistrée, soit exactement ce qu'un certificat existe pour empêcher.
 
-Mettre une vraie entité au milieu est possible, et c'est l'autre moitié de la réponse.
-Cela supposerait un opérateur unique entre chaque lecteur et sa banque, qui détiendrait
-l'enregistrement, verrait les accès et porterait la responsabilité. C'est un service
-centralisé avec une façade auto-hébergée, et c'est le contraire de ce pour quoi on
-installe un logiciel sur sa propre machine.
+Mettre une vraie entité au milieu est possible. Cela supposerait un opérateur unique entre
+chaque lecteur et sa banque, qui détiendrait l'enregistrement, verrait les accès et
+porterait la responsabilité. C'est un service centralisé avec une façade auto-hébergée, et
+c'est le contraire de ce pour quoi on installe un logiciel sur sa propre machine.
 
 #### Trois voies que prennent les autres logiciels libres
 
-La vérification utile n'est pas ce que fait Badlen. C'est ce que font tous les logiciels
-comparables, et la réponse est unanime : **aucun logiciel libre auto-hébergé ne détient
-d'enregistrement de prestataire d'information sur les comptes.** Ils se répartissent en
-trois cas.
+Tous les logiciels comparables donnent la même réponse : **aucun logiciel libre
+auto-hébergé ne détient d'enregistrement de prestataire d'information sur les comptes.**
+Ils se répartissent en trois cas.
 
 **Ils ne se connectent pas du tout.**
 [Ghostfolio](https://github.com/ghostfolio/ghostfolio) n'annonce aucune synchronisation
@@ -163,7 +158,8 @@ exception : depuis le 1er août 2019, l'accès FinTS exige un _produit_ enregis
 enregistrement est accordé gratuitement par la Deutsche Kreditwirtschaft et traité en dix
 à quinze jours ouvrés
 ([fints.org](https://www.fints.org/de/hersteller/faq-produktregistrierung)). Il porte sur
-le logiciel client, pas sur un statut de prestataire. Un pays, un protocole.
+le logiciel client et non sur un statut de prestataire, et il ne couvre qu'un protocole
+dans un pays.
 
 ##### Et la voie « apportez votre clé » s'est rétrécie
 
@@ -184,8 +180,8 @@ facture au volume avec un minimum mensuel
 ne lier que ses propres comptes, et il est fait pour un outil personnel ou un prototype,
 pas pour un produit que des milliers de personnes installent.
 
-La voie n'est donc pas seulement malcommode aujourd'hui. Pour le lecteur auquel Badlen
-s'adresse, un foyer plutôt qu'une entreprise, elle est fermée.
+Pour le lecteur auquel Badlen s'adresse, un foyer plutôt qu'une entreprise, cette voie est
+aujourd'hui fermée.
 
 #### Pourquoi Badlen a choisi autrement
 
@@ -201,10 +197,9 @@ lire chacun de vos comptes et à en transmettre le contenu. Chaque chiffre de ce
 existerait alors deux fois : une fois sur votre serveur, et une fois dans une base sur
 laquelle vous n'avez aucun droit.
 
-**C'est un choix, pas une consolation.** Le connecteur n'est pas une fonctionnalité posée
-sur une étagère en attendant un après-midi libre. C'est la seule chose que ce produit
-devrait cesser d'être lui-même pour livrer. Si cela change un jour, cela changera dans un
-texte de loi, et cette page le dira.
+**C'est un choix délibéré.** Livrer un connecteur reviendrait à renoncer à ce pour quoi ce
+produit existe, si bien qu'il ne figure sur aucune liste de travaux en attente. Si cela
+change un jour, cela changera dans un texte de loi, et cette page le dira.
 
 #### Les sources
 
@@ -239,12 +234,12 @@ jamais un.
 
 Ce qu'il résout seul, c'est le cours d'un titre. Un titre détenu dans un compte est ce que
 Badlen appelle **une ligne** : elle se déclare par son ISIN et une quantité, et le cours
-vient d'une source extérieure sans que vous le saisissiez. Le calcul
-est donc automatique et la saisie déclarative. Un portefeuille laissé intact pendant six
-mois rapporte donc des soldes vieux de six mois, honnêtement étiquetés comme tels.
+vient d'une source extérieure sans que vous le saisissiez. Badlen fait donc le calcul, et
+c'est vous qui déclarez ce sur quoi il porte. Un portefeuille laissé intact pendant six
+mois rapporte ainsi des soldes vieux de six mois, honnêtement étiquetés comme tels.
 
-Dix serveurs répondent, et aucun n'est un compte que vous ouvrez. Voici la liste entière
-de ce qu'une instance en marche appelle, et elle n'appelle rien d'autre :
+Une instance en marche appelle dix serveurs, dont aucun ne demande de compte à votre nom,
+et rien d'autre :
 
 | Serveur                       | Ce qui lui est demandé                                                         |
 | ----------------------------- | ------------------------------------------------------------------------------ |
@@ -280,20 +275,18 @@ part, donc leur valeur est le chiffre que vous énoncez.
 Chaque total dans Badlen s'exprime en euros, et rien nulle part ne convertit d'argent : il
 n'y a aucune source de taux de change. Un cours qui arrive dans une autre devise est
 enregistré avec la devise dans laquelle il est venu et tenu hors de chaque chiffre, parce
-qu'additionner une clôture en dollars dans un total en euros donne un chiffre faux plutôt
-qu'un chiffre manquant.
+qu'ajouter une clôture en dollars à un total en euros rendrait ce total faux.
 
-La conséquence est la partie à peser. Une ligne cotée hors euro est une ligne qu'aucun
-total ne peut valoriser. Elle est comptée parmi les lignes sans cours et la devise est
-nommée à côté d'elle, sur chaque compte et sur chaque rangée du tableau des lignes. Un compte
-déclaré dans une autre devise est refusé à la création plutôt qu'ajouté à raison d'une
-unité pour une.
+En pratique, aucun total ne peut valoriser une ligne cotée hors euro. Elle est comptée
+parmi les lignes sans cours et la devise est nommée à côté d'elle, sur chaque compte et
+sur chaque rangée du tableau des lignes. Un compte déclaré dans une autre devise est
+refusé à la création plutôt qu'ajouté à raison d'une unité pour une.
 
-Ce qui manque est une source de taux et la lecture qui irait avec, pas une refonte. Chaque
-table qui porte de l'argent porte déjà sa devise à côté, il n'y a donc rien à défaire
-d'abord. La possibilité a été ménagée exprès. La saisir reste un vrai chantier (chaque
-chiffre converti de l'historique devrait dire sur quel taux il repose), et il n'est pas
-commencé.
+Ce qui manque est une source de taux et la lecture qui irait avec. Chaque table qui porte
+de l'argent porte déjà sa devise à côté, si bien que rien n'est à refondre ni à défaire
+d'abord ; cette porte a été laissée ouverte exprès. La saisir reste un vrai chantier
+(chaque chiffre converti de l'historique devrait dire sur quel taux il repose), et il
+n'est pas commencé.
 
 ### Aucun import de relevé depuis l'interface
 
@@ -314,9 +307,9 @@ des outils de finances libres en font la voie principale.
 
 La part qui bouge toute seule ne demande rien : une passe nocturne rafraîchit tous les
 cours et enregistre le patrimoine net du jour, et le bouton **Synchroniser** d'un
-portefeuille lit la chaîne. La part qui ne bouge pas toute seule, c'est la main : un solde
-par compte dont vous énoncez la valeur, saisi quand il change, et les opérations, saisies
-une à une depuis le registre ou écrites par paquets à travers `/api/v1`.
+portefeuille lit la chaîne. Le reste est à saisir par vous : un solde par compte dont vous
+énoncez la valeur, saisi quand il change, et les opérations, saisies une à une depuis le
+registre ou écrites par paquets à travers `/api/v1`.
 
 Le temps que cela prend n'est pas un chiffre que ce projet a mesuré, et il suit ce que
 vous détenez : une instance de trois livrets et d'un ETF, c'est quelques soldes par

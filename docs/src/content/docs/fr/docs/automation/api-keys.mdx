@@ -45,11 +45,10 @@ Chacun ouvre un ensemble fixe de routes et rien d'autre. La requête et la répo
 chaque route sont dans la [référence de l'API REST](/fr/docs/automation/api-reference/), qui
 énumère les treize routes qu'une clé atteint et la portée que chacune exige.
 
-Un droit borne aussi ce que les réponses portent, et pas seulement les routes qui s'ouvrent. Une
-figure que nomme un autre droit ne voyage qu'avec ce droit : une clé cochée pour les seules
-cartes de succès reçoit les cartes dont ce droit couvre les figures, et ni le patrimoine net ni
-les libellés de vos plus grosses dépenses, et le compte où se trouve une opération ou une ligne
-détenue n'est nommé qu'avec `accounts:read`.
+Un droit borne aussi ce que les réponses portent. Une figure que nomme un autre droit ne voyage
+qu'avec ce droit : une clé cochée pour les seules cartes de succès reçoit les cartes dont ce droit
+couvre les figures, et ni le patrimoine net ni les libellés de vos plus grosses dépenses, et le
+compte où se trouve une opération ou une ligne détenue n'est nommé qu'avec `accounts:read`.
 
 | Droit                | Ce qu'il ouvre                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------- |
@@ -63,11 +62,10 @@ détenue n'est nommé qu'avec `accounts:read`.
 | `transactions:write` | L'import d'un envoi d'opérations dans un compte, et sa simulation                      |
 | `accounts:write`     | La création d'un compte, la pose d'un solde, l'ajout d'une ligne                       |
 
-Rien dans cette liste ne supprime, et c'est une décision du projet plutôt qu'un oubli : ce qu'une
-clé fuitée peut faire à vos données s'ajoute, et un dégât qui s'ajoute reste visible. Ce n'est pas
-la même chose que de dire que rien n'est écrasé : un solde remplace celui déjà posé pour ce
-jour-là, et ajouter une ligne renseigne les frais courants du fonds, que toutes les lignes de ce
-fonds lisent ensuite.
+Rien dans cette liste ne supprime, et c'est voulu : ce qu'une clé fuitée peut faire à vos données
+s'ajoute, et un dégât qui s'ajoute reste visible. Ce n'est pas la même chose que de dire que rien
+n'est écrasé : un solde remplace celui déjà posé pour ce jour-là, et ajouter une ligne renseigne les
+frais courants du fonds, que toutes les lignes de ce fonds lisent ensuite.
 
 ## Vivre avec une clé
 

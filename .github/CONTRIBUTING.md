@@ -134,12 +134,12 @@ A few notes on what those steps are:
   before the two packages that depend on it, so those two steps refresh its `dist` on their
   own. It is a build artifact and nothing else keeps it honest: a rebase or a branch switch moves
   `packages/shared/src` and leaves yesterday's `dist` behind it, and the API then reads the package
-  through a `.d.ts` missing every export written since. What that looks like is not a stale build.
-  It is a typecheck denying a name that is plainly in `domain.ts`, a suite throwing
+  through a `.d.ts` missing every export written since. Nothing in the failure names a stale build:
+  it shows as a typecheck denying a name that is plainly in `domain.ts`, a suite throwing
   `is not a function` out of a helper that exists, and `pnpm api:reference:check` reporting that the
   REST API reference drifted from a field it describes correctly. Run
   `pnpm --filter @badlen/shared build` yourself before anything that is not one of those two
-  steps -- `pnpm api:reference`, `pnpm knip`, a single `vitest` invocation inside a package.
+  steps: `pnpm api:reference`, `pnpm knip`, a single `vitest` invocation inside a package.
 - The Prisma client is generated, not committed: it lands in `apps/api/src/generated/prisma` and the
   API's `postinstall` writes it, so `pnpm install` is enough on a fresh clone. After editing
   `schema.prisma`, run `pnpm --filter @badlen/api prisma:generate` yourself, or the client still
@@ -165,15 +165,15 @@ That is [`tools/live-suites.mjs`](https://github.com/Metalhearf/badlen/blob/main
 and it is the `Against a real database` job step for step: a
 postgres container of its own, one server and three databases, the file list found on disk, and the
 roundtrip file invoked twice because its two phases cannot share a database. It removes the
-container when it is done. About a minute, against a push and a wait. Each suite's own header also
-names a container and a command for running that one file alone.
+container when it is done. It takes about a minute, against a push and a wait. Each suite's own
+header also names a container and a command for running that one file alone.
 
 One more thing the five commands do cover, and that is worth knowing before it fails on you: the
 documentation site's REST API reference is generated, not written. Both language versions of it are
-pages of the site -- `docs/src/content/docs/docs/automation/api-reference.md` and its French twin --
+pages of the site (`docs/src/content/docs/docs/automation/api-reference.md` and its French twin),
 and `apps/api/src/api-keys/public-api-reference.test.ts` re-runs the generator on every `pnpm test`
-and fails on any difference, so a route added to `PublicApiController` -- or a DTO field, a
-validator, a scope -- reddens the API suite until they are rewritten:
+and fails on any difference, so a route added to `PublicApiController` (or a DTO field, a
+validator, a scope) reddens the API suite until they are rewritten:
 
 ```sh
 pnpm api:reference          # write the reference page, in both languages
@@ -192,7 +192,7 @@ optional and the run is green without them.
 End-to-end tests (Playwright) are not part of the gate, because they need a running instance with
 data. Their sources are: `apps/web/e2e` is linted by `pnpm -r lint` and typed by `pnpm -r typecheck`
 like any other directory, the latter through `apps/web/tsconfig.e2e.json`, which is a project of its
-own because this runner's ambient types are not vite's or vitest's -- the reason is written in the
+own because this runner's ambient types are not vite's or vitest's; the reason is written in the
 file. Whether the suite passes is a nightly question; whether it is still sound is answered on every
 push.
 
@@ -209,8 +209,8 @@ it matters instead:
 - from the Actions tab (`workflow_dispatch`), against any branch;
 - on a pull request labelled `e2e`, which is the one to reach for when a change touches the
   interface and you want the proof before it lands;
-- every night at 03:17 UTC on `main`, which is the only one of the four nobody has to remember —
-  the other three each need somebody to act, and `main` needs none of them, which is how this suite
+- every night at 03:17 UTC on `main`, which is the only one of the four nobody has to remember.
+  The other three each need somebody to act, and `main` needs none of them, which is how this suite
   came to rot unseen on the branch every change lands on.
 
 What a night costs, and why `check` and the live-database job sit the schedule out, is written
@@ -221,7 +221,7 @@ No test in this suite is switched off, and none should be. One that has become w
 rewritten to walk what replaced the screen it walked; it is never made to pass again by
 weakening what it asserts.
 
-Run them locally for anything in between — that is what the command above is for.
+Run them locally, with the command above, for anything in between.
 
 Four spec files carry tests that need a real account, and they skip themselves unless you point them
 at one with `E2E_USER` and `E2E_PASSWORD`: the three write paths (`accounts`, `transactions`,
@@ -294,10 +294,9 @@ git commit -am 'Back to a pre-release version on main'
 The second one is what keeps the file from lying between two releases: `main` says `0.3.0-dev`, an
 instance built from it says so too, and nobody reads it as 0.2.0.
 
-Forgetting the first one is caught rather than trusted. Pushing a `v*` tag runs the whole of CI, end
-to end tests and production image included, and `check` has a step that refuses a tag whose name
-does not match `VERSION`. The tag is therefore the enforcement point, and the file cannot quietly
-drift from it. What no machine can catch is a release cut without a tag, which is why the tag is the
+CI catches a forgotten first gesture. Pushing a `v*` tag runs the whole of CI, end to end tests
+and production image included, and `check` has a step that refuses a tag whose name does not match
+`VERSION`. The tag is therefore the enforcement point, and the file cannot drift from it unnoticed. What no machine can catch is a release cut without a tag, which is why the tag is the
 gesture the paragraph above puts in the middle.
 
 The format is asserted too, by `apps/api/src/version/version.test.ts`: one line, semantic versioning,
@@ -331,14 +330,14 @@ the CLI. That is the one place this repository reimplements a tool it depends on
 the record: the CLI cannot be carried alone. Its entry point requires Prisma Studio's data layer on
 the first line it runs, and Studio brings a charting stack, a WebAssembly database for local
 development and a functional-programming runtime. Deploying the API with `prisma` as a `dependency`
-put all of it in the image -- 245 MB of packages, for a command that reads one table, runs five files
+put all of it in the image: 245 MB of packages, for a command that reads one table, runs five files
 of SQL and writes five rows. Pruning the CLI's own subtree was tried before this and does not work:
 delete Studio and the CLI stops starting.
 
 So `prisma` is a devDependency, where `migrate dev` and `migrate status` still use it, and nothing in
-the runtime image loads it. Everything the migrator does is an agreement with that absent tool --
-the bookkeeping table and its columns, the SHA-256 checksum of each `migration.sql`, the advisory
-lock `72707369`, the refusals before it writes -- and none of it is asserted from a constant.
+the runtime image loads it. Everything the migrator does is an agreement with that absent tool (the
+bookkeeping table and its columns, the SHA-256 checksum of each `migration.sql`, the advisory lock
+`72707369`, the refusals before it writes), and none of it is asserted from a constant.
 `src/prisma/migrator.live.test.ts` runs the real CLI into one empty database and the migrator into
 another, compares every column of every table and every bookkeeping row, and then asks the CLI to
 read a database only the migrator has touched. A release that changes any of that format reddens that
@@ -560,8 +559,8 @@ It signs in through the demo button, sets the language, theme and appearance in 
 (`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots each page at a 1280x820 viewport
 and a device scale factor of 2, assembles a composite when one is named (`dashboard-split`,
 `mobile`, `theme-gallery`), then encodes each as WebP at quality 0.9 in the browser that took it
-(`FORMAT=png` keeps the raw capture). A page shot lands around 160 kB. Not `pngquant`: its
-256-colour palette turned the logo's sock grey and its coin green.
+(`FORMAT=png` keeps the raw capture). A page shot lands around 160 kB. The script does not use
+`pngquant`, whose 256-colour palette turned the logo's sock grey and its coin green.
 
 **Why a script and not a browser driven by hand.** The app self-hosts its two typefaces through
 `@fontsource` (IBM Plex Sans for text, JetBrains Mono for every figure). A capture whose browser

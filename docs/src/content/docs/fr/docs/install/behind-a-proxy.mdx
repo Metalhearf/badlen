@@ -61,9 +61,9 @@ elle a été ouverte, si bien que chaque appareil de la maison est listé à la 
 Caddy, un de plus pour chacun de vos proxies supplémentaires derrière lui. Il se lit comme un
 décompte depuis la fin de l'en-tête `X-Forwarded-For`, parce que chaque proxy y ajoute
 l'adresse dont il a reçu la requête : avec un proxy devant, la dernière adresse de cet
-en-tête est celle qu'a écrite votre proxy. Un client qui invente un en-tête à lui ne fait
-que pousser cette invention plus à gauche, et c'est toute la raison pour laquelle le
-décompte vient de vous et non de l'en-tête.
+en-tête est celle qu'a écrite votre proxy. Un client qui invente un en-tête à lui ne fait que
+pousser cette invention plus à gauche, et c'est pourquoi le décompte vient de vous et non de
+l'en-tête.
 
 Trop bas, et c'est le proxy extérieur qui est compté. Trop haut, et le décompte irait
 au-delà de vos proxies jusque dans la part de la chaîne qu'écrit un client : le nombre
@@ -84,7 +84,7 @@ docker compose logs app | grep TRUSTED_PROXY_HOPS
   lecteur, et les limites se comptent par façade.
 </Aside>
 
-<Aside type="caution" title="Une valeur positive est une promesse">
+<Aside type="caution" title="Une valeur positive suppose que rien ne contourne le proxy">
   Elle dit qu'un proxy est devant **et** que rien n'atteint l'application en le contournant. Si
   l'application est aussi atteignable directement, quiconque l'atteint ainsi écrit cet en-tête
   lui-même : une limite de débit neuve à chaque requête, et une connexion qu'il peut faire lister à

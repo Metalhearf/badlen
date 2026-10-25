@@ -30,11 +30,11 @@ is no HTTPS in front, as [Behind a proxy](/docs/install/behind-a-proxy/) explain
 
 ## One person's mistyping locks out the house
 
-The limit above is counted per address, and behind a reverse proxy every request arrives
-from the proxy, so the whole household shares one budget of ten. The same reading makes
-every session under **Settings → Security** show the same address. `TRUSTED_PROXY_HOPS`
-gives both the reader back, and [Behind a proxy](/docs/install/behind-a-proxy/) says what number
-to put there and why it is a promise rather than a setting.
+The limit above is counted per address, and behind a reverse proxy every request arrives from
+the proxy, so the whole household shares one budget of ten. The same reading makes every session
+under **Settings → Security** show the same address. `TRUSTED_PROXY_HOPS` gives both the reader
+back, and [Behind a proxy](/docs/install/behind-a-proxy/) says what number to put there and what
+a positive value assumes about your network.
 
 ## A price will not move
 

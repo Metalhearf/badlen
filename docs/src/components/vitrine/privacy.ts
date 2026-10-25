@@ -231,7 +231,7 @@ const en: PrivacyCopy = {
         },
       ],
       tail: [
-        'There is no fifth: no advertising cookie, no tracking pixel, no social button. The ' +
+        'There is no advertising cookie, tracking pixel or social button. The ' +
           'typefaces are served from badlen.fr rather than fetched from a font service. And ' +
           'the search box in the documentation sends nothing anywhere. It downloads pieces ' +
           'of an index from this site and searches them inside your browser, so no server ' +
@@ -247,8 +247,7 @@ const en: PrivacyCopy = {
             'advertising. Nothing here falls under that. The cookie is placed by the host to ' +
             'tell a reader from a robot, the four other keys carry nothing but a display ' +
             'setting (a theme, a folded menu, a chosen tab), and the audience measurement ' +
-            'stores nothing at all. A banner asking for “I accept” would be a rite with ' +
-            'no object.',
+            'stores nothing at all, so a banner would have nothing to ask you to accept.',
         ],
       ],
     },
@@ -276,8 +275,7 @@ const en: PrivacyCopy = {
             'they hold here as everywhere. Exercising a right of access means someone being ' +
             'able to find your data, and there is nothing in these counters that designates ' +
             'you: no account, no identifier, no name, nothing you could be asked to prove ' +
-            'you are. A request would find nothing to show you, because there is nothing to ' +
-            'find.',
+            'you are, so a request would find nothing to show you.',
         ],
         [
           'If you think otherwise, or want to ask all the same, the channel is the project’s ' +
@@ -291,10 +289,10 @@ const en: PrivacyCopy = {
       body: [],
       bullets: [
         'No account and no sign-in. There is nothing to create here.',
-        'No form. Not one page asks for your name, your address or anything else.',
+        'No form: no page asks for your name, your address or anything else.',
         'No newsletter, so no list to be on.',
         'No advertising, no ad network, no advertiser’s pixel.',
-        'Nothing is sold, rented or shared. There is no buyer, because there is no merchandise.',
+        'Nothing is sold, rented or shared.',
       ],
     },
   ],
@@ -454,8 +452,8 @@ const fr: PrivacyCopy = {
         },
       ],
       tail: [
-        'Il n’y en a pas une cinquième : pas de cookie publicitaire, pas de pixel de ' +
-          'traçage, pas de bouton de réseau social. Les polices sont servies depuis ' +
+        'Il n’y a ni cookie publicitaire, ni pixel de traçage, ni bouton de réseau ' +
+          'social. Les polices sont servies depuis ' +
           'badlen.fr au lieu d’être demandées à un service de polices. Et le champ de ' +
           'recherche de la documentation n’envoie rien nulle part. Il télécharge des ' +
           'morceaux d’index depuis ce site et les parcourt dans votre navigateur, si bien ' +
@@ -472,7 +470,7 @@ const fr: PrivacyCopy = {
             'est posé par l’hébergeur pour distinguer un lecteur d’un robot, les quatre ' +
             'autres clés ne portent rien d’autre qu’un réglage d’affichage (un thème, un ' +
             'menu replié, un onglet choisi), et la mesure d’audience ne dépose rien du ' +
-            'tout. Un bandeau demandant « j’accepte » serait un rite sans objet.',
+            'tout, si bien qu’un bandeau n’aurait rien à vous faire accepter.',
         ],
       ],
     },
@@ -501,8 +499,8 @@ const fr: PrivacyCopy = {
             'd’opposition, et il s’applique ici comme partout. Exercer un droit d’accès ' +
             'suppose que quelqu’un puisse retrouver vos données, et il n’y a dans ces ' +
             'compteurs rien qui vous désigne : pas de compte, pas d’identifiant, pas de nom, ' +
-            'rien dont on pourrait vous demander de prouver que c’est vous. Une demande ne ' +
-            'trouverait rien à vous montrer, parce qu’il n’y a rien à trouver.',
+            'rien dont on pourrait vous demander de prouver que c’est vous, si bien qu’une ' +
+            'demande ne trouverait rien à vous montrer.',
         ],
         [
           'Si vous pensez le contraire, ou si vous voulez poser la question malgré tout, le ' +
@@ -520,10 +518,10 @@ const fr: PrivacyCopy = {
       body: [],
       bullets: [
         'Pas de compte et pas de connexion. Il n’y a rien à créer ici.',
-        'Pas de formulaire. Aucune page ne demande votre nom, votre adresse ni quoi que ce soit.',
+        'Pas de formulaire : aucune page ne demande votre nom, votre adresse ni quoi que ce soit.',
         'Pas de lettre d’information, donc aucune liste où figurer.',
         'Pas de publicité, pas de régie, pas de pixel d’annonceur.',
-        'Rien n’est vendu, loué ni partagé. Il n’y a pas d’acheteur, parce qu’il n’y a pas de marchandise.',
+        'Rien n’est vendu, loué ni partagé.',
       ],
     },
   ],

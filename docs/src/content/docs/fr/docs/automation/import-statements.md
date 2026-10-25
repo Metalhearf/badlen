@@ -5,10 +5,10 @@ sidebar:
   order: 3
 ---
 
-Un relevé entier entre dans Badlen par une seule route, `POST /api/v1/import`, atteinte avec une
-clé API portant `transactions:write`. C'est toute la surface. Il n'y a pas d'analyseur CSV, pas de
-lecteur OFX ou QIF, pas de connexion bancaire, et aucun écran qui prenne un fichier de relevé : le
-seul formulaire d'opération de l'application web écrit une ligne à la fois.
+Un relevé entier entre dans Badlen par une seule route, `POST /api/v1/import`, atteinte avec une clé
+API portant `transactions:write`. Il n'y a pas d'analyseur CSV, pas de lecteur OFX ou QIF, pas de
+connexion bancaire, et aucun écran qui prenne un fichier de relevé : le seul formulaire d'opération
+de l'application web écrit une ligne à la fois.
 
 En pratique, la route est pilotée par le [serveur MCP](/fr/docs/automation/mcp-server/), où votre propre
 client MCP fait la lecture et l'extraction. La piloter depuis un script à vous, c'est la même route
@@ -22,8 +22,8 @@ de tout votre compte par `POST /api/data/import`. Voyez
 
 ## La forme d'une ligne
 
-La route ne prend aucun fichier brut. Elle prend un identifiant de compte et un tableau de lignes
-normalisées, et transformer un fichier de courtier en celles-ci est le travail de l'appelant.
+La route prend un identifiant de compte et un tableau de lignes normalisées, et transformer un
+fichier de courtier en celles-ci est le travail de l'appelant.
 
 | Champ      | Obligatoire | Forme                                                   |
 | ---------- | ----------- | ------------------------------------------------------- |
@@ -42,13 +42,12 @@ Un envoi est pris en entier ou pas du tout. Une seule ligne que le schéma rejet
 le refus nomme la ligne par son rang dans ce que vous avez envoyé et dit ce qui cloche dans la
 valeur. Rien n'a été écrit, les lignes peuvent donc être corrigées et le même envoi renvoyé.
 
-Le schéma accepte aussi `type` et `counterparty`, mais l'import ne les écrit pas sur la ligne. Il
-ne prend pas non plus de catégorie, et n'en a pas besoin : ranger une opération est le travail de
+Le schéma accepte aussi `type` et `counterparty`, mais l'import ne les écrit pas sur la ligne. Il ne
+prend pas non plus de catégorie, et n'en a pas besoin : ranger une opération est le travail de
 l'application elle-même, sur toutes les opérations quelle que soit leur provenance, et l'import
 range donc chaque ligne au moment où il l'écrit, par vos propres règles d'abord et les mots-clés
 fournis ensuite. La réponse dit combien de lignes ont été rangées, dans `categorized` ; une ligne
-qu'aucune règle ne reconnaît reste rangée nulle part, ce qui est la réponse honnête plutôt qu'une
-supposition.
+qu'aucune règle ne reconnaît reste rangée nulle part, et Badlen ne lui devine pas de catégorie.
 
 Les opérations importées avant que cela existe sont rattrapées par **Recatégoriser** sur
 **Réglages → Catégories**, qui lit ce qui n'est rangé nulle part et ne réécrit jamais une
@@ -61,9 +60,8 @@ minuscules. Une ligne dont le compte porte déjà l'empreinte est écartée, et 
 danger le renvoi du même relevé.
 
 Deux opérations identiques le même jour (deux paiements par carte du même montant chez le même
-commerçant) ne sont pas doublons l'une de l'autre. Elles sont rangées séparément au sein de
-l'envoi, si bien que les deux atterrissent. Ce rang n'appartient qu'à l'envoi, ce qui a une
-conséquence qu'il vaut mieux connaître :
+commerçant) ne sont pas doublons l'une de l'autre. Elles sont rangées séparément au sein de l'envoi,
+si bien que les deux atterrissent. Ce rang ne vaut qu'au sein d'un envoi, avec cette conséquence :
 
 :::caution[Un relevé, un seul envoi]
 Le rang dépend de l'envoi et jamais de ce qui est stocké. Deux lignes identiques réparties sur deux

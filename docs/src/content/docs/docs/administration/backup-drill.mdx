@@ -5,10 +5,10 @@ description: Restoring a backup into a throwaway instance that touches nothing, 
 
 import { Steps } from '@astrojs/starlight/components';
 
-A backup nobody has restored is a hypothesis. Testing it does not touch your instance, but it cannot
-be a second `docker compose up` either: the compose file pins its project name, so a second one from
-it recreates the stack you are running rather than standing a copy beside it. Build the image under
-a name of your own and run the pair by hand.
+You do not know a backup works until someone has restored it. Testing it does not touch your
+instance, but it cannot be a second `docker compose up` either: the compose file pins its project
+name, so a second one from it recreates the stack you are running rather than standing a copy beside
+it. Build the image under a name of your own and run the pair by hand.
 
 ## Standing a copy beside your instance
 
@@ -57,9 +57,9 @@ exits at once, after applying the migrations. Nothing then listens on 8099, so t
 told to open answers nothing at all, and the refusal is only in `docker logs badlen-restore-app`,
 where it names the variable.
 
-The encryption key on the line under it is a new one every time, and that is the point of the drill
-rather than a shortcut: a sealed file opens here, on an instance that has never seen the key of the
-one that wrote it.
+The encryption key on the line under it is a new one every time, because that is what the drill
+tests: a sealed file opens here, on an instance that has never seen the key of the one that wrote
+it.
 
 ## Net worth, operations and cost basis
 

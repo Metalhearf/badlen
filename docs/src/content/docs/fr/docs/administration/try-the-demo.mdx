@@ -54,10 +54,10 @@ requête qu'il émet. Tout ce qui n'est pas un `GET`, un `HEAD` ou un `OPTIONS` 
 par un `403` et cette phrase : *La démonstration est en lecture seule : vous pouvez tout
 consulter, mais rien ne peut être modifié sur ce compte partagé.*
 
-Deux routes sont sur une liste d'autorisation, deux seulement : se déconnecter, et prendre
-l'export JSON, qui n'écrit rien et ne scelle aucune clé de fournisseur puisque ce compte
-ne peut en détenir aucune. Tout le reste est refusé, renommer le compte et changer son mot
-de passe compris.
+Deux routes sont sur une liste d'autorisation : se déconnecter, et prendre l'export JSON,
+qui n'écrit rien et ne scelle aucune clé de fournisseur puisque ce compte ne peut en
+détenir aucune. Tout le reste est refusé, renommer le compte et changer son mot de passe
+compris.
 
 <Aside type="caution" title="La démo n'est pas administrateur">
   Il porte le rôle `user`, donc l'onglet Administration n'est pas dessiné pour lui et son adresse le

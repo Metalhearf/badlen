@@ -17,12 +17,12 @@ sidebar:
   order: 2
 ---
 
-Cette page s'adresse à qui modifie le code. C'est la carte : ce que chaque module possède, ce que
-la base contient, comment une requête est authentifiée, comment une valeur est calculée, et où un
-chiffre lu de plus d'un côté est écrit une fois pour toutes. Si vous êtes venu vous servir de
-Badlen plutôt que le modifier, l'[introduction](/fr/docs/introduction/) est la page qu'il vous
-faut, et [Contribuer](/fr/docs/contributing/) est celle d'à côté si ce qu'il vous manque est une
-copie qui tourne.
+Cette page s'adresse à qui modifie le code : ce que chaque module possède, ce que la base contient,
+comment une requête est authentifiée, comment une valeur est calculée, et où un chiffre lu de plus
+d'un côté est écrit une fois pour toutes. Si vous êtes venu vous servir de Badlen plutôt que le
+modifier, l'[introduction](/fr/docs/introduction/) est la page qu'il vous faut, et
+[Contribuer](/fr/docs/contributing/) est celle d'à côté si ce qu'il vous manque est une copie qui
+tourne.
 
 Badlen est un gestionnaire de patrimoine personnel auto-hébergé, bâti comme un monorepo pnpm :
 
@@ -373,8 +373,8 @@ le patrimoine net est donc le brut moins leur solde.
 Le chiffre énoncé est une donnée, le tableau est un modèle, et `real-estate` publie les deux sous
 des noms qu'on ne peut pas prendre l'un pour l'autre (`LoanRow.remainingBalance` contre
 `LoanSchedule.modelledBalance`). Les deux services lisent le même périmètre, comptes archivés
-compris, parce qu'archiver est une étagère et non un solde de tout compte. La règle, la raison et
-les six gestes de lecteur qui la cassaient autrefois sont dans `real-estate.service.ts` et
+compris, parce qu'archiver un prêt ne le solde pas. La règle, la raison et les six gestes de
+lecteur qui la cassaient autrefois sont dans `real-estate.service.ts` et
 `who-answers-the-debt.test.ts`.
 :::
 
@@ -413,20 +413,20 @@ l'estimation sur l'onglet d'un compte, la carte de maturité du moteur de consei
 départ du simulateur de patrimoine. Un endroit est laissé littéral exprès : le matériel
 pédagogique, `course.json` et `learn.json` dans les deux langues, dont les chapitres expliquent ce
 qu'est un taux et comment il en est venu à être ce qu'il est plutôt que de calculer quoi que ce
-soit. La frontière passe à l'intérieur de ces fichiers plutôt qu'autour : les deux entrées de
-glossaire qui récitent les chiffres sans aucune histoire autour sont confrontées à la table par
+soit. Une partie de ces fichiers est tout de même sous test : les deux entrées de glossaire qui
+récitent les chiffres sans aucune histoire autour sont confrontées à la table par
 `apps/web/src/i18n/taxRates.test.ts`, si bien que déplacer un taux sans les déplacer fait rougir un
 test, tandis que le corps des chapitres reste un résidu édité à la main. Le commentaire en tête de
 `tax.ts` plaide cette exception et est la note à lire avant de déplacer un chiffre.
 
-Ces taux sont une valeur par défaut et non une règle. Trois colonnes nullables sur le compte
-(`taxSocialPct`, `taxIncomePct`, `taxMaturedIncomePct`) les surchargent une par une, nul voulant
-dire « le cas ordinaire » et jamais « rien de dû », et la carte qui dessine l'estimation dit quels
-taux elle a appliqués. Ce qui n'est délibérément pas modélisé, c'est le reste du régime : la date
-de chaque versement (la réforme de 2017 bascule au 27 septembre 2017 et sur le versement, pas sur
-le contrat), le foyer dont dépend l'abattement annuel, et le total versé sur tous les contrats que
-le lecteur détient où que ce soit. Aucun de ces trois n'est un fait que cette base porte, et en
-deviner un serait une façon plus élaborée de se tromper.
+Ces taux sont une valeur par défaut que chaque compte peut surcharger. Trois colonnes nullables sur
+le compte (`taxSocialPct`, `taxIncomePct`, `taxMaturedIncomePct`) les surchargent une par une, nul
+voulant dire « le cas ordinaire » et jamais « rien de dû », et la carte qui dessine l'estimation
+dit quels taux elle a appliqués. Ce qui n'est délibérément pas modélisé, c'est le reste du régime :
+la date de chaque versement (la réforme de 2017 bascule au 27 septembre 2017 et sur le versement,
+pas sur le contrat), le foyer dont dépend l'abattement annuel, et le total versé sur tous les
+contrats que le lecteur détient où que ce soit. Aucun de ces trois n'est un fait que cette base
+porte, si bien que l'estimation n'en devine aucun.
 
 ### Conseils et contenu pédagogique
 
@@ -540,7 +540,7 @@ aucun séparateur de milliers :
 
 Une chaîne atterrit dans sa colonne `Decimal` exactement telle qu'écrite.
 
-:::caution[Un nombre JSON est refusé, et ce refus est le fond de l'affaire]
+:::caution[Un nombre JSON est refusé exprès]
 Un nombre est passé par un double avant même que le serveur le lise, l'accepter reviendrait donc à
 stocker le décimal que ce double est vraiment, arrondi à ce que la colonne garde, sans que rien à
 l'entrée ne le dise. Le 400 dit pourquoi.
@@ -552,13 +552,12 @@ dans `apps/api/src/common/decimal-input.ts`, une forme par forme de colonne.
 
 ## Le faire tourner, et le modifier
 
-Cette page est la carte, et elle s'arrête au code. Deux directions la prolongent. Le reste de ce
-site fait tourner ce qui est décrit plus haut :
-[Docker Compose](/fr/docs/install/docker-compose/) et
-[Configuration](/fr/docs/install/configuration/) sont le fichier compose et l'environnement qu'il
-lit, [Mettre à jour une instance](/fr/docs/administration/updating/) passe à une nouvelle image
-sans perdre le volume, et [Sauvegarder](/fr/docs/administration/backups/) est l'export JSON, la
-copie `pg_dump` et ce que ni l'un ni l'autre n'emporte.
+Cette page s'arrête au code. Le reste de ce site fait tourner ce qui est décrit plus haut : [Docker
+Compose](/fr/docs/install/docker-compose/) et [Configuration](/fr/docs/install/configuration/) sont
+le fichier compose et l'environnement qu'il lit, [Mettre à jour une
+instance](/fr/docs/administration/updating/) passe à une nouvelle image sans perdre le volume, et
+[Sauvegarder](/fr/docs/administration/backups/) est l'export JSON, la copie `pg_dump` et ce que ni
+l'un ni l'autre n'emporte.
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md)
 sert à le modifier : l'installation locale, les contrôles de qualité, et les règles de migration
 qui empêchent le schéma ci-dessus de dériver de la base.

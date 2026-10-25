@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-Une réponse courte et un lien. Une réponse qui demande un paragraphe se trouve sur la page
-derrière le lien, et c'est cette page qu'il faut lire.
+Chaque réponse ici est courte et finit sur un lien ; une réponse qui demande un paragraphe
+se trouve sur la page derrière le lien, et c'est cette page qu'il faut lire.
 
 ## Faire entrer les données
 
@@ -14,8 +14,8 @@ derrière le lien, et c'est cette page qu'il faut lire.
 écran de dépôt. Les opérations se saisissent une à une, ou se poussent par paquets.
 [Importer des relevés](/fr/docs/automation/import-statements/) montre comment.
 
-**Est-ce que Badlen se synchronise avec ma banque ?** Aucun agrégateur, aucun robot de
-collecte d'écran, aucun open banking. La seule chose qu'il lit tout seul est un
+**Est-ce que Badlen se synchronise avec ma banque ?** Non : il n'utilise ni agrégateur,
+ni robot de collecte d'écran, ni open banking. La seule chose qu'il lit tout seul est un
 portefeuille crypto, depuis son adresse publique.
 [Limites](/fr/docs/start-here/limits/#aucune-synchronisation-bancaire) explique ce que le
 droit exige et ce que fait chaque logiciel comparable.

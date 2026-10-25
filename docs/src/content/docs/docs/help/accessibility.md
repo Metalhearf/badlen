@@ -3,7 +3,7 @@ title: Accessibility
 description: 'No conformance level is claimed here: what four tools measure on every page of a running instance, what one run of them reported, and the whole half of an audit none of it covers.'
 ---
 
-No conformance level is claimed here: not WCAG A, not AA, not AAA. Nobody who depends on a
+No conformance level is claimed here, whether WCAG A, AA or AAA. Nobody who depends on a
 screen reader, a switch or magnification has tried this application, and four automated
 measurements are not an audit.
 
@@ -47,4 +47,4 @@ captions and transcripts have no subject here.
 If something does not work with your assistive technology, please open an
 [issue](https://github.com/Metalhearf/badlen/issues); the bug template has an
 accessibility area, and [Getting help](/docs/help/getting-help/) says what makes a report
-actionable. A defect somebody hits is worth more than a clean report.
+actionable.

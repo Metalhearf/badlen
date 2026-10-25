@@ -355,16 +355,15 @@ const en: Copy = {
       [
         { strong: 'Learn' },
         ' is a finance course in eight chapters with quizzes, a glossary of concepts and a ' +
-          'wealth pyramid. It is part of the product rather than a manual, and three screens ' +
-          'read their thresholds from it. A ring at the top of the sidebar tracks twenty-four ' +
-          'light achievements, in four tiers: nothing to catch you out, just a tour of the ' +
-          'application one step at a time.',
+          'wealth pyramid. It is part of the product: three screens read their thresholds ' +
+          'from it. A ring at the top of the sidebar tracks twenty-four light achievements, ' +
+          'in four tiers, which take you round the application one step at a time.',
       ],
       [
         'One button, ',
         { strong: 'Hide amounts' },
-        ', blanks every figure in the whole application. It is the privacy switch of the ' +
-          'product, and this is its only switch.',
+        ', blanks every figure in the whole application. It is the only privacy switch ' +
+          'in the product.',
       ],
     ],
   },
@@ -461,15 +460,15 @@ const en: Copy = {
           href: '/docs/start-here/limits/#no-bank-sync',
           name: 'That is the law, on the page that says why there is no bank sync',
         },
-        ' rather than a corner left unfinished. Reading a payment account in the European ' +
-          'Union is reserved to registered entities, identified to the bank by a certificate ' +
-          'carrying their registration number, and no free program you install on your own ' +
-          'machine holds one. The figures get in the four ways above instead.',
+        ': reading a payment account in the European Union is reserved to registered ' +
+          'entities, identified to the bank by a certificate carrying their registration ' +
+          'number, and no free program you install on your own machine holds one. The ' +
+          'figures get in the four ways above instead.',
       ],
       [
         'What follows from it is that ',
         { strong: 'balances are what you type' },
-        '. That is the product and not a hole in it: the estate Badlen reads is the one its ' +
+        '. That is by design: the estate Badlen reads is the one its ' +
           'owner states, which is why it holds no bank credential of yours and why nothing of ' +
           'it has to leave the machine. Where that ends is written out limit by limit, each ' +
           'one with its reason.',
@@ -646,16 +645,16 @@ const fr: Copy = {
       [
         { strong: 'Apprendre' },
         ' est un cours de finance en huit chapitres, avec des quiz, un glossaire de concepts ' +
-          'et une pyramide du patrimoine. Il fait partie du produit plutôt qu’il n’en est le ' +
-          'manuel, et trois écrans y lisent leurs seuils. Un anneau en haut de la barre ' +
-          'latérale suit vingt-quatre accomplissements légers, en quatre paliers : rien de ' +
-          'piégeux, juste un tour de l’application une étape à la fois.',
+          'et une pyramide du patrimoine. Il fait partie du produit : trois écrans y lisent ' +
+          'leurs seuils. Un anneau en haut de la barre latérale suit vingt-quatre ' +
+          'accomplissements légers, en quatre paliers, qui font faire le tour de ' +
+          'l’application une étape à la fois.',
       ],
       [
         'Un seul bouton, ',
         { strong: 'Masquer les montants' },
-        ', efface tous les chiffres de l’application. C’est l’interrupteur de confidentialité ' +
-          'du produit, et c’est son seul interrupteur.',
+        ', efface tous les chiffres de l’application. C’est le seul interrupteur de ' +
+          'confidentialité du produit.',
       ],
     ],
   },
@@ -759,7 +758,7 @@ const fr: Copy = {
             'C’est le droit qui le dit, sur la page qui explique l’absence de ' +
             'synchronisation bancaire',
         },
-        ', pas un coin laissé inachevé. Lire un compte de paiement dans l’Union ' +
+        ' : lire un compte de paiement dans l’Union ' +
           'européenne est réservé aux entités enregistrées, identifiées auprès de la banque ' +
           'par un certificat qui porte leur numéro d’enregistrement, et aucun programme ' +
           'libre que vous installez chez vous n’en détient. Les chiffres entrent par les ' +
@@ -768,7 +767,7 @@ const fr: Copy = {
       [
         'Il en découle que ',
         { strong: 'les soldes se saisissent' },
-        '. C’est le produit, et non un trou dedans : le patrimoine que Badlen lit est celui ' +
+        '. C’est voulu : le patrimoine que Badlen lit est celui ' +
           'que son propriétaire énonce, et c’est pourquoi il ne détient aucun de vos ' +
           'identifiants bancaires et pourquoi rien n’a besoin de quitter la machine. Où cela ' +
           's’arrête est écrit limite par limite, chacune avec sa raison.',

@@ -73,7 +73,9 @@ describe('NetSalary : pour qui le chiffre vaut', () => {
     expect(body).toContain('Pour un salarié du secteur privé');
     // The qualification is what the mark carries, and it still names the two readers the
     // figure is not for.
-    expect(behindMark(/Régime général/)).toContain('Ni la fonction publique, ni les indépendants');
+    expect(behindMark(/Régime général/)).toContain(
+      'La fonction publique et les indépendants ne sont pas couverts',
+    );
   });
 
   /** And nothing asks the question any more, in either of the two shapes it had. */
@@ -275,7 +277,7 @@ describe('NetSalary : ce qui est replie derriere une marque', () => {
       'Alsace-Moselle, temps partiel, mutuelle',
       'cotisation maladie salariale',
       'Ce taux est imprimé sur votre bulletin',
-      'Ni la fonction publique, ni les indépendants',
+      'La fonction publique et les indépendants ne sont pas couverts',
     ]) {
       expect(body).not.toContain(sentence);
     }

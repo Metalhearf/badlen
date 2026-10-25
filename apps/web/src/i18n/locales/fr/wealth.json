@@ -23,7 +23,7 @@
     "loading": "Chargement des performances…",
     "lots": {
       "fromCostBasis": "Sans lot daté : l'investi vient de vos prix de revient, les rendements restent vides.",
-      "missingWhy": "Sans lot daté, ce que vous avez versé est inconnu et non nul : ces figures restent vides plutôt que d'annoncer un chiffre que rien ne soutient.",
+      "missingWhy": "Sans lot daté, ce que vous avez versé est inconnu et non nul, donc ces figures restent vides.",
       "missing_one": "{{count}} ligne investie sur {{total}} n'a aucun lot daté : ce que vous avez versé reste inconnu.",
       "missing_other": "{{count}} lignes investies sur {{total}} n'ont aucun lot daté : ce que vous avez versé reste inconnu.",
       "unpriced_one": "{{count}} ligne investie sur {{total}} n'est cotée : elle ne compte pas dans ces montants.",
@@ -54,7 +54,7 @@
     },
     "volatility": {
       "label": "Volatilité",
-      "info": "Amplitude des variations mensuelles, annualisée. Plus c'est élevé, plus ça bouge (risque). Mesurée comme l'écart type de vos rendements mensuels, multiplié par la racine de douze pour la ramener à l'année. Le mois en cours n'y entre qu'une fois terminé : tant qu'il court, il n'est pas un mois."
+      "info": "Amplitude des variations mensuelles, annualisée. Plus c'est élevé, plus ça bouge (risque). Mesurée comme l'écart type de vos rendements mensuels, multiplié par la racine de douze pour la ramener à l'année. Le mois en cours n'y entre qu'une fois terminé."
     },
     "sharpe": {
       "label": "Sharpe",

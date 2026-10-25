@@ -5,12 +5,12 @@ sidebar:
   order: 3
 ---
 
-The repository takes reports in two places, and what you hold decides which one you use. A defect you can
-reproduce and a feature you want go to the
+The repository takes reports in two places, and what you hold decides which one you use. A defect
+you can reproduce and a feature you want go to the
 [issue tracker](https://github.com/Metalhearf/badlen/issues), under one of two templates. A
 question, a problem you cannot name yet and help getting an installation up go to
-[Discussions](https://github.com/Metalhearf/badlen/discussions). Neither is a support desk: an
-answer is a best effort, not a service commitment, in the discussions as anywhere else.
+[Discussions](https://github.com/Metalhearf/badlen/discussions). Neither is a support desk: answers
+are given on a best-effort basis, in the discussions as anywhere else.
 
 :::danger[A vulnerability is neither an issue nor a discussion]
 Report it privately, through

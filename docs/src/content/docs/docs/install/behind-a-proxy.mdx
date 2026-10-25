@@ -59,8 +59,7 @@ or Caddy, one more for each further proxy of yours behind it. It is read as a co
 the end of the `X-Forwarded-For` header, because each proxy appends the address it
 received the request from: with one proxy in front, the last address in that header is
 the one your proxy wrote. A client inventing a header of its own only pushes that
-invention further left, which is the whole reason the count comes from you and not from
-the header.
+invention further left, which is why the count comes from you and not from the header.
 
 Too low and the outer proxy is what gets counted. Too high and the count would reach
 past your proxies into the part of the chain a client writes, so the number alone is not
@@ -80,7 +79,7 @@ docker compose logs app | grep TRUSTED_PROXY_HOPS
   CDN's edge rather than the reader, and the limits are counted per edge.
 </Aside>
 
-<Aside type="caution" title="A positive value is a promise">
+<Aside type="caution" title="A positive value assumes nothing goes around the proxy">
   It says a proxy is in front **and** that nothing reaches the app around it. If the app is also
   reachable directly, whoever reaches it that way writes that header themselves: a fresh rate limit
   on every request, and a sign-in they can list at any address they like. `BIND_ADDRESS=127.0.0.1`

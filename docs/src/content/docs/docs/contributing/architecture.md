@@ -17,11 +17,11 @@ sidebar:
   order: 2
 ---
 
-This page is for whoever is changing the code. It is the map: what each module owns, what the
-database holds, how a request is authenticated, how a value is computed, and where a figure read
-on more than one side is written down once. If you came here to use Badlen rather than to change
-it, the [introduction](/docs/introduction/) is the page you want, and
-[Contributing](/docs/contributing/) is the one next door if what you need is a checkout that runs.
+This page is for whoever is changing the code: what each module owns, what the database holds, how
+a request is authenticated, how a value is computed, and where a figure read on more than one side
+is written down once. If you came here to use Badlen rather than to change it, the
+[introduction](/docs/introduction/) is the page you want, and [Contributing](/docs/contributing/)
+is the one next door if what you need is a checkout that runs.
 
 Badlen is a self-hosted personal wealth manager built as a pnpm monorepo:
 
@@ -344,10 +344,9 @@ gross minus their balance.
 :::caution[A loan owes the balance its reader stated, never the one the schedule implies]
 The stated figure is a datum, the schedule is a model, and `real-estate` publishes the two under
 names that cannot be mistaken for one another (`LoanRow.remainingBalance` against
-`LoanSchedule.modelledBalance`). Both services read the same perimeter, archived accounts
-included, because archiving is a shelf and not a settlement. The rule, the reason and the six
-reader gestures that used to break it are in `real-estate.service.ts` and
-`who-answers-the-debt.test.ts`.
+`LoanSchedule.modelledBalance`). Both services read the same perimeter, archived accounts included,
+because archiving a loan does not settle it. The rule, the reason and the six reader gestures that
+used to break it are in `real-estate.service.ts` and `who-answers-the-debt.test.ts`.
 :::
 
 ### Fees
@@ -376,25 +375,23 @@ and said to be, so a total the module cannot complete never reads as complete.
 The French tax treatment of a gain is declared once, in `packages/shared/src/tax.ts`: the social
 levies, the income tax owed before an envelope's threshold, the income tax left once it is behind,
 and the two thresholds themselves. It was written in thirteen places until 6 September 2026, eight
-of them executable, and two of them already disagreed about a mature assurance-vie. Every reader
-of the figures now goes through that table: the estimate on an account's own tab, the advice
-engine's maturity card, and the wealth simulator's starting rates. One place is deliberately left
-literal: the teaching material, `course.json` and `learn.json` in both locales, whose chapters
-explain what a rate is and how it came to be what it is rather than computing anything. The line
-runs inside those files rather than around them: the two glossary entries that recite the figures
-with no history around them are pinned against the table by `apps/web/src/i18n/taxRates.test.ts`,
-so moving a rate without moving them reddens a test, while the chapter bodies stay a residue
-edited by hand. The docblock at the head of `tax.ts` argues that exception and is the note to read
-before moving a figure.
+of them executable, and two of them already disagreed about a mature assurance-vie. Every reader of
+the figures now goes through that table: the estimate on an account's own tab, the advice engine's
+maturity card, and the wealth simulator's starting rates. One place is deliberately left literal:
+the teaching material, `course.json` and `learn.json` in both locales, whose chapters explain what
+a rate is and how it came to be what it is rather than computing anything. Part of those files is
+under test all the same: the two glossary entries that recite the figures with no history around
+them are pinned against the table by `apps/web/src/i18n/taxRates.test.ts`, so moving a rate without
+moving them reddens a test, while the chapter bodies stay a residue edited by hand. The docblock at
+the head of `tax.ts` argues that exception and is the note to read before moving a figure.
 
-Those rates are a default and not a rule. Three nullable columns on the account (`taxSocialPct`,
-`taxIncomePct`, `taxMaturedIncomePct`) override them one at a time, null meaning "the ordinary
-case" and never "nothing owed", and the card that draws the estimate says which rates it applied.
-What is deliberately not modelled is the rest of the regime: the date of each premium (the 2017
-reform turns on 27 September 2017 and on the payment, not on the contract), the household the
-annual allowance depends on, and the total paid across every contract the reader holds anywhere.
-None of the three is a fact this database holds, and guessing one would be a more elaborate way of
-being wrong.
+Those rates are a default that each account can override. Three nullable columns on the account
+(`taxSocialPct`, `taxIncomePct`, `taxMaturedIncomePct`) override them one at a time, null meaning
+"the ordinary case" and never "nothing owed", and the card that draws the estimate says which rates
+it applied. What is deliberately not modelled is the rest of the regime: the date of each premium
+(the 2017 reform turns on 27 September 2017 and on the payment, not on the contract), the household
+the annual allowance depends on, and the total paid across every contract the reader holds
+anywhere. None of the three is a fact this database holds, so the estimate guesses none of them.
 
 ### Recommendations and learning content
 
@@ -501,7 +498,7 @@ thousands separator:
 
 A string lands in its `Decimal` column exactly as written.
 
-:::caution[A JSON number is refused, and the refusal is the point]
+:::caution[A JSON number is refused on purpose]
 A number has been through a double before the server ever reads it, so taking one would mean
 storing the decimal that double really is, rounded to what the column keeps, with nothing on the
 way in saying so. The 400 says why.
@@ -513,12 +510,11 @@ eighteen for a held quantity, four for a rate), and they live in
 
 ## Running it, and changing it
 
-This page is the map, and stops at the code. Two directions carry on from it. The rest of this
-site runs what is described above: [Docker Compose](/docs/install/docker-compose/) and
-[Configuration](/docs/install/configuration/) are the compose file and the environment it reads,
-[Updating an instance](/docs/administration/updating/) moves to a new image without losing the
-volume, and [Taking backups](/docs/administration/backups/) is the JSON export, the `pg_dump` copy
-and what neither of them carries.
+This page stops at the code. The rest of this site runs what is described above: [Docker
+Compose](/docs/install/docker-compose/) and [Configuration](/docs/install/configuration/) are the
+compose file and the environment it reads, [Updating an instance](/docs/administration/updating/)
+moves to a new image without losing the volume, and [Taking backups](/docs/administration/backups/)
+is the JSON export, the `pg_dump` copy and what neither of them carries.
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md)
-is for changing it: the local setup, the quality gate, and the migration rules that keep the
-schema above from drifting from the database.
+is for changing it: the local setup, the quality gate, and the migration rules that keep the schema
+above from drifting from the database.

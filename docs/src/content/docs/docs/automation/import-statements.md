@@ -5,10 +5,10 @@ sidebar:
   order: 3
 ---
 
-A whole statement enters Badlen through one route, `POST /api/v1/import`, reached with an
-API key carrying `transactions:write`. That is the entire surface. There is no CSV parser,
-no OFX or QIF reader, no bank connection, and no screen that takes a statement file: the
-web app's only operation form writes a single line at a time.
+A whole statement enters Badlen through one route, `POST /api/v1/import`, reached with an API
+key carrying `transactions:write`. There is no CSV parser, no OFX or QIF reader, no bank
+connection, and no screen that takes a statement file: the web app's only operation form
+writes a single line at a time.
 
 In practice the route is driven by the [MCP server](/docs/automation/mcp-server/), where your
 own MCP client does the reading and the extracting. Driving it from a script of your own is
@@ -22,8 +22,8 @@ JSON export of your whole account over `POST /api/data/import`. See
 
 ## The shape of a line
 
-The route takes no raw file. It takes an account id and an array of normalised lines, and
-turning a broker file into them is the caller's work.
+The route takes an account id and an array of normalised lines, and turning a broker file
+into them is the caller's work.
 
 | Field      | Required | Shape                                                  |
 | ---------- | -------- | ------------------------------------------------------ |
@@ -47,7 +47,7 @@ the line. It takes no category either, and needs none: filing an operation is th
 application's own work, over every operation however it arrived, so the import files each
 line as it writes it, by your own rules first and the built-in keywords after. The answer
 says how many lines that filed, in `categorized`; a line no rule recognises is left filed
-nowhere, which is the honest answer rather than a guess.
+nowhere, and Badlen does not guess a category for it.
 
 Operations imported before this existed are caught up by **Recategorize** on
 **Settings → Categories**, which reads what is filed nowhere and never rewrites an
@@ -60,8 +60,8 @@ case. A line whose fingerprint the account already holds is skipped, which is wh
 re-sending the same statement safe.
 
 Two identical operations on one day (two card payments of the same amount to the same
-merchant) are not a duplicate of each other. They are ranked apart within the batch, so
-both land. That ranking is the batch's alone, which has one consequence worth knowing:
+merchant) are not a duplicate of each other. They are ranked apart within the batch, so both
+land. That ranking holds within one batch only, with this consequence:
 
 :::caution[Send a statement as one batch]
 The rank depends on the batch and never on what is stored. Two identical lines sent as two

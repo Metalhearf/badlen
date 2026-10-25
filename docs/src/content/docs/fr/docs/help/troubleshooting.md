@@ -35,8 +35,8 @@ La limite ci-dessus se compte par adresse, et derrière un reverse proxy chaque 
 arrive du proxy, si bien que tout le foyer partage un seul budget de dix. La même lecture
 fait que chaque session sous **Réglages → Sécurité** montre la même adresse.
 `TRUSTED_PROXY_HOPS` rend son lecteur à chacune des deux, et
-[Derrière un proxy](/fr/docs/install/behind-a-proxy/) dit quel nombre y mettre et pourquoi
-c'est une promesse plutôt qu'un réglage.
+[Derrière un proxy](/fr/docs/install/behind-a-proxy/) dit quel nombre y mettre et ce
+qu'une valeur positive suppose de votre réseau.
 
 ## Un cours ne bouge pas
 

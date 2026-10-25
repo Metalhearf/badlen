@@ -114,8 +114,8 @@ passe, `BADLEN_URL` et `BADLEN_API_KEY`, posées là où ce client déclare le s
 | `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire                       |
 | `import_transactions`    | Écrire l'envoi, dédoublonné                                                     |
 
-Aucun d'eux ne supprime quoi que ce soit. Ce que fait un second appel identique vaut
-d'être su avant de laisser un client réessayer :
+Aucun d'eux ne supprime quoi que ce soit. Avant de laisser un client réessayer, sachez ce que fait
+un second appel identique :
 
 - `set_balance` ne garde **qu'un solde par compte et par jour** : un second appel sur le
   même jour remplace le premier, et le chiffre précédent est perdu. Le compte est par
@@ -144,7 +144,7 @@ est sur la [page de l'import](/fr/docs/automation/import-statements/).
 identiques le même jour (deux paiements par carte chez le même commerçant, du même montant) se
 distinguent par leur rang dans l'envoi. Un relevé découpé en plusieurs appels perd donc une
 opération sur deux identiques, et la réponse annonce un doublon écarté, ce qui ressemble à la
-protection qui fonctionne. Envoyez un relevé d'un seul tenant.
+protection qui fonctionne.
 
 ## Quand un appel échoue
 

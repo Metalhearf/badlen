@@ -50,9 +50,9 @@ it makes. Anything that is not a `GET`, `HEAD` or `OPTIONS` is refused with `403
 sentence: *The demonstration is read-only: you can browse everything, but nothing can be
 changed on this shared account.*
 
-Two routes are on an allow list and only two: signing out, and taking the JSON export,
-which writes nothing and seals no provider key because this account can hold none.
-Everything else is refused, renaming the account and changing its password included.
+Two routes are on an allow list: signing out, and taking the JSON export, which writes
+nothing and seals no provider key because this account can hold none. Everything else
+is refused, renaming the account and changing its password included.
 
 <Aside type="caution" title="The demo is not an administrator">
   It carries the role `user`, so the Administration tab is not drawn for it and its address sends it

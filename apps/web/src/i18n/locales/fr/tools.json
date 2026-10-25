@@ -89,11 +89,11 @@
       "coverEmployee": "Mutuelle, part salariale",
       "coverEmployer": "Mutuelle, part employeur",
       "withholding": "Taux de prélèvement à la source",
-      "withholdingHelp": "Ce taux est imprimé sur votre bulletin et sur votre avis d'imposition. Il n'est pas deviné ici : le barème par défaut est voté chaque année, et un taux estimé est un chiffre que vous croiriez.",
+      "withholdingHelp": "Ce taux est imprimé sur votre bulletin et sur votre avis d'imposition. Badlen ne l'estime pas : le barème par défaut est voté chaque année, et vous prendriez un taux estimé pour le vôtre.",
       "unstated": "non renseigné"
     },
     "hoursBasis": "Les trois montants se suivent. L'heure est comptée sur la durée légale de {{weekly}} h par semaine, soit {{hours}} h par mois.",
-    "hoursBasisPartTime": "Les trois montants se suivent. L'heure est comptée sur la durée légale de {{weekly}} h par semaine ramenée à votre quotité de {{share}}, soit {{hours}} h par mois : un temps partiel ne change pas le taux horaire, il change ce qu'il fait par mois.",
+    "hoursBasisPartTime": "Les trois montants se suivent. L'heure est comptée sur la durée légale de {{weekly}} h par semaine ramenée à votre quotité de {{share}}, soit {{hours}} h par mois : un temps partiel laisse le taux horaire tel quel et réduit ce qu'il fait par mois.",
     "status": {
       "nonExecutive": "Non-cadre",
       "executive": "Cadre"
@@ -105,7 +105,7 @@
     },
     "netTitle": "Net avant impôt, par mois",
     "covers": "Pour un salarié du secteur privé.",
-    "coversDetail": "Régime général : contrat de droit français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel. Ni la fonction publique, ni les indépendants : leur paie suit un autre modèle, et ce chiffre serait faux pour eux.",
+    "coversDetail": "Régime général : contrat de droit français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel. La fonction publique et les indépendants ne sont pas couverts : leur paie suit un autre modèle, et ce chiffre serait faux pour eux.",
     "netAlso": "{{hour}} de l'heure · {{year}} sur douze mois",
     "netAfterTax": "Net à payer après impôt, à {{rate}} : {{amount}}",
     "pill": {
@@ -412,7 +412,7 @@
         },
         {
           "title": "Fiscalité, frais et dépenses sont absents",
-          "body": "Aucun impôt, aucun frais de gestion, et un retrait qui ne varie jamais. Vos dépenses réelles, elles, changeront."
+          "body": "Le modèle ne compte ni impôt ni frais de gestion, et son retrait ne varie jamais, alors que vos dépenses réelles changeront."
         },
         {
           "title": "Ce n'est pas votre vie",

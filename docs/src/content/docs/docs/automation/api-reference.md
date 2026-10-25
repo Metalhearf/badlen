@@ -21,7 +21,7 @@ optional: the account an operation or a held line sits in is named by `accounts:
 an insights card is served only to a key carrying the scope of the figure it rests on
 (`dashboard:read` for the net worth, its change over the year and the allocation,
 `accounts:read` for the unrealised gain, `transactions:read` for the biggest expenses and
-the main categories). Two things are deliberate rather than oversights: `analytics:read`
+the main categories). Two things are deliberate: `analytics:read`
 answers the value series and the drift the settings screen names under it, which is the net
 worth over time, and `GET /api/v1/accounts` answers what each account is worth without its
 `iban`, its `bic` or a property's address, which that scope names nowhere.
@@ -34,21 +34,21 @@ Authorization: Bearer sk_...
 ```
 
 A missing, unknown, revoked or expired key is answered `401`. A key that is valid but
-does not carry the scope the route declares is answered `403`, and this is the failure
-worth knowing about: it happens when the key is _called_, never when it is created, so a
+does not carry the scope the route declares is answered `403`. That only happens
+when the key is _called_, never when it is created, so a
 key issued one scope short looks healthy until the route it cannot reach is the one asked
 for. The table below is what a key has to be issued against.
 
 Money and quantities are _sent_ as decimal strings, never as JSON numbers: a number is a
 double by the time it is read, and a quantity of coins loses its last digits on the way
-in, so a JSON number is refused with `400` rather than quietly rounded. What comes back
+in, so a JSON number is refused with `400` instead of being rounded. What comes back
 says which it is shape by shape below: `string (decimal)` where the figure is a stored
 column handed over untouched, a plain `number` where this API computed it.
 
 A day is _sent_ as the ten characters `YYYY-MM-DD`, which is what `Matches(ISO_DAY)` means
 in the tables below. An instant is refused with `400` rather than truncated, and that is
 deliberate: the body carries no offset, so a server truncating one would be guessing, and
-a guess here is a day of drift dressed up as a success.
+a wrong guess would shift the day while the request still succeeded.
 
 Bodies go through a global validating pipe with `whitelist` and `forbidNonWhitelisted`,
 so a key the route does not declare is refused by name with a `400` rather than ignored.

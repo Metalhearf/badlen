@@ -3,7 +3,8 @@ title: Sauvegarder
 description: Les deux copies qu'une instance Badlen sait produire, comment prendre celle de pg_dump, et à quelle fréquence chacune vaut d'être prise.
 ---
 
-Deux façons de sortir ses données d'une instance Badlen, et elles ne sont pas interchangeables.
+Il y a deux façons de sortir ses données d'une instance Badlen, et elles ne font pas le même
+travail.
 
 |                         | Export JSON                                                             | `pg_dump`                                                  |
 | ----------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -56,12 +57,10 @@ fournisseur et le questionnaire investisseur, et laisse votre email, votre mot d
 second facteur, vos clés API et vos succès, si bien que vous restez connecté et pouvez restaurer un
 fichier dans la foulée.
 
-Sa confirmation propose le même export complet, et le prendre est tout l'intérêt. Une des choses
-qu'elle enlève ne se retape pas mais se retélécharge : l'historique des cours part avec les titres,
-si bien qu'un portefeuille détenu des années perd des années de cours quotidiens, à raison d'un
-appel au fournisseur par jour pour les ravoir. Un export pris une minute plus tôt les rend d'un
-coup.
+Sa confirmation propose le même export complet, et il faut le prendre, parce qu'une des choses que
+l'effacement enlève ne peut pas se retaper : l'historique des cours part avec les titres, si bien
+qu'un portefeuille détenu des années perd des années de cours quotidiens, à raison d'un appel au
+fournisseur par jour pour les ravoir. Un export pris une minute plus tôt les rend d'un coup.
 
-Une copie que personne n'a restaurée n'est encore qu'une hypothèse.
-[Tester une sauvegarde](/fr/docs/administration/backup-drill/) en fait quelque chose que vous avez
-vérifié.
+Tant qu'une copie n'a pas été restaurée une fois, vous ne savez pas si elle marche ;
+[Tester une sauvegarde](/fr/docs/administration/backup-drill/) montre comment en vérifier une.

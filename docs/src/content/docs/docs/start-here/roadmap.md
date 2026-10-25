@@ -83,10 +83,10 @@ page where a success rate could most easily be read as a promise.
 ### No measurement inside the application
 
 An installed instance contacts no server of this project's and sends no measurement
-anywhere. There is no telemetry switch to find, because there is nothing to switch off: a
-reader looking at their own wealth is not an audience to count. The site you are reading is
-served online and measured, which is a different thing; the [privacy page](/privacy/) says
-what a visit to it leaves behind.
+anywhere. There is no telemetry switch to find, because there is nothing to switch off: the
+project does not count the people who use it to read their own wealth. The site you are
+reading is served online and measured, which is a different thing; the
+[privacy page](/privacy/) says what a visit to it leaves behind.
 
 ### No official hosted Badlen
 

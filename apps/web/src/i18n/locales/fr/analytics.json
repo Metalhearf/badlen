@@ -122,7 +122,7 @@
       "standing": "Votre patrimoine net vous place devant {{share}} % des ménages français.",
       "standingHalf": "Votre patrimoine net vous place devant la moitié des ménages français.",
       "source": "Repères : déciles de patrimoine net des ménages, Insee, enquête Histoire de vie et Patrimoine, début 2024, France hors Mayotte.",
-      "caveat": "Un patrimoine de ménage couvre une ou plusieurs personnes et tient surtout à la résidence principale. Locataire, ou logement non suivi ici, vous n'êtes pas en retard : vous n'êtes pas composé pareil.",
+      "caveat": "Un patrimoine de ménage couvre une ou plusieurs personnes et tient surtout à la résidence principale. Locataire, ou logement non suivi ici, une place plus basse sur cette échelle tient à la composition de votre patrimoine et ne veut pas dire que vous êtes en retard.",
       "beyond": "au-delà de {{years}} ans"
     },
     "own": {

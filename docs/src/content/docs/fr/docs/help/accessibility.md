@@ -3,9 +3,9 @@ title: Accessibilité
 description: "Aucun niveau de conformité n'est revendiqué ici : ce que quatre outils mesurent sur chacune des 54 pages d'une instance en marche, ce qu'une exécution a rapporté, et tout ce que rien de cela ne couvre."
 ---
 
-Aucun niveau de conformité n'est revendiqué ici : ni WCAG A, ni AA, ni AAA. Personne qui
-dépend d'un lecteur d'écran, d'un contacteur ou d'un agrandissement n'a essayé cette
-application, et quatre mesures automatiques ne font pas un audit.
+Aucun niveau de conformité n'est revendiqué ici, qu'il s'agisse de WCAG A, AA ou AAA.
+Personne qui dépend d'un lecteur d'écran, d'un contacteur ou d'un agrandissement n'a
+essayé cette application, et quatre mesures automatiques ne font pas un audit.
 
 ## Les quatre mesures, et comment les rejouer
 
@@ -51,5 +51,4 @@ sans objet.
 Si quelque chose ne marche pas avec votre technologie d'assistance, ouvrez une
 [issue](https://github.com/Metalhearf/badlen/issues) : le modèle de rapport de bogue a un
 domaine « accessibilité », et [Obtenir de l'aide](/fr/docs/help/getting-help/) dit ce qui
-rend un signalement exploitable. Un défaut que quelqu'un rencontre vaut mieux qu'un rapport
-propre.
+rend un signalement exploitable.

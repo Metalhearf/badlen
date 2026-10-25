@@ -9,7 +9,7 @@ Docker le redémarre, si bien qu'une pile mal configurée a quand même l'air vi
 `docker compose ps` continue d'afficher l'application en `Up`, avec son contrôle de santé à
 `starting`, parce que le conteneur ne vit jamais assez longtemps pour en rater un.
 
-**Le statut n'est pas le signal, le journal l'est :**
+**Lisez plutôt le journal :**
 
 ```bash
 docker compose logs app | tail -30
@@ -41,12 +41,11 @@ continue de tourner.
 docker compose ps      # ce qui a survécu à l'échec : la base, sans l'application
 ```
 
-Le conteneur de l'application survit lui aussi, et dans un état qu'il vaut mieux connaître. Il a été
-créé et jamais démarré, et ce qui a échoué, c'est Docker l'attachant au réseau : il n'est donc
-attaché à aucun. Compose démarre un conteneur qu'il a déjà créé plutôt que de le construire de
-nouveau, si bien que libérer le port à la main et répéter le même `up` démarre celui-là : il monte
-sans route vers la base et boucle sur `P1001: Can't reach database server at db:5432` pendant que
-la base tourne à côté de lui.
+Le conteneur de l'application survit lui aussi, sans aucun réseau : il a été créé et jamais démarré,
+et ce qui a échoué, c'est Docker l'attachant au réseau. Compose démarre un conteneur qu'il a déjà
+créé plutôt que de le construire de nouveau, si bien que libérer le port à la main et répéter le
+même `up` démarre celui-là : il monte sans route vers la base et boucle sur
+`P1001: Can't reach database server at db:5432` pendant que la base tourne à côté de lui.
 
 Changer `WEB_PORT` et `PUBLIC_URL` évite cela, parce que c'est une modification de `.env` qui pousse
 compose à remplacer le conteneur. Libérer le port à la place veut dire nettoyer d'abord la pile à
