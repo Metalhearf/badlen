@@ -1505,5 +1505,20 @@
         "exact": { "en": "€1,312.54", "fr": "1 312,54 €" }
       }
     ]
+  },
+  "phone": {
+    "mask": { "en": "€••••", "fr": "•••• €" },
+    "over": { "en": "Change over the period", "fr": "Variation sur la période" },
+    "show": { "en": "Show amounts", "fr": "Afficher les montants" },
+    "menu": { "en": "Open menu", "fr": "Ouvrir le menu" },
+    "allocation": { "en": "Allocation", "fr": "Allocation" },
+    "groupBy": { "en": "By asset class", "fr": "Par classe d'actifs" },
+    "toast": {
+      "mark": "🌿",
+      "title": { "en": "Achievement unlocked", "fr": "Succès débloqué" },
+      "label": { "en": "Try privacy mode", "fr": "Essayer le mode privé" },
+      "cta": { "en": "See my progress", "fr": "Voir ma progression" },
+      "close": { "en": "Close", "fr": "Fermer" }
+    }
   }
 }

@@ -36,15 +36,15 @@
  *    a step of this series covers. A panel that reads every other point of its own path
  *    says so here rather than placing the rule a step off the figure it is naming; both
  *    default to the path's own grid;
- *  - `g`, optionally, which of those columns add up to the gross wealth. It is what a
- *    share is a share of, and what the gap to the first column calls a debt;
+ *  - `g`, optionally, which of those columns add up to the whole. It is what a share is a
+ *    share of;
  *  - `cents`, optionally, the columns written in cents rather than whole euros. A figure
  *    the card also prints in its header has to come back the same down to the cent, and
  *    a column of differences in cents is a fifth of a kilobyte where a whole series is
  *    four.
  *
  * and, inside it, the cells to fill: `data-v` names a column by its index, or `g` for that
- * total and `d` for the gap under it; `data-d` is how many decimals the amount takes, and
+ * total; `data-d` is how many decimals the amount takes, and
  * `data-pct` asks for the share instead of the amount. `data-when` is the title.
  *
  * ## Pointer, finger and keyboard
@@ -122,7 +122,7 @@
         const gross = cfg.g ? cfg.g.reduce((sum, k) => sum + cols[k][i], 0) : 0;
         for (const cell of cells) {
           const key = cell.dataset.v;
-          const v = key === 'g' ? gross : key === 'd' ? cols[0][i] - gross : cols[+key][i];
+          const v = key === 'g' ? gross : cols[+key][i];
           cell.textContent = cell.hasAttribute('data-pct')
             ? gross
               ? share.format((v / gross) * 100) + ' %'
@@ -304,8 +304,7 @@
     color: var(--ink);
   }
 
-  /* The total the card's header is showing, and the debts between it and the stack: the
-     two figures the rows are read against, so each takes a rule of its own. */
+  /* The total the card's header is showing, which the rows are read against. */
   .hv__total {
     margin-bottom: 0.25rem;
     padding-bottom: 0.25rem;
@@ -317,12 +316,6 @@
   .hv__total .hv__what,
   .hv__total .hv__amount {
     color: var(--ink);
-  }
-
-  .hv__debts {
-    margin-top: 0.25rem;
-    padding-top: 0.25rem;
-    border-top: 1px solid var(--line);
   }
 
   /* What a screen reader is handed: the bubble above, read out flat. */

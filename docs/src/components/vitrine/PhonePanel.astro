@@ -5,22 +5,23 @@
  * It replaces `mobile-dashboard.webp`, and the reason is scale rather than weight. That
  * file is a 414 CSS pixel wide phone screen captured at 2x, hung in a column 112 pixels
  * wide on a phone and 160 on a desk: the interface inside it was drawn at 0,39 of the size
- * it was designed to be read at, so its 14 pixel type landed at five. No `sizes` value and
- * no variant reaches that -- the browser was already fetching 1,13 source pixels per device
- * pixel at 1x and at 2x. What was wrong was the picture, not its resolution.
+ * it was designed to be read at, so its 14 pixel type landed at five. Drawn, the type is
+ * type: it stays sharp at any density and turns with the palette like every other panel.
+ * `NetWorthPanel.astro` says the rest of why a panel beats a picture; the figures here are
+ * the same `demo-series.json` that panel reads, so the phone and the card cannot disagree.
  *
- * Drawn, the type is type: it is set for the width the frame really has, it stays sharp at
- * any density, and it turns with the palette like every other panel. `NetWorthPanel.astro`
- * says the rest of why a panel beats a picture; the figures here are the same
- * `demo-series.json` that panel reads, so the phone and the card beside it cannot disagree.
- *
- * What it leaves out is what a hand-sized frame cannot hold: the window chips, the two
- * views, and three of the six legend rows. The three it keeps are the biggest, and they are
- * the rows the application draws first.
+ * It shows the application in private mode a moment after the reader turned it on: the
+ * amounts masked the way `maskedEur` masks them, the percentage left visible as the
+ * application leaves it, and the achievement toast that switch raises, its words read from
+ * the progress locale by `tools/demo-series.mjs`. The eye beside the figure is a checkbox,
+ * so the amounts come back without a script. The bar on top is the application's own below
+ * 768 px: the menu, the mark and the name.
  */
 import series from './demo-series.json';
+import panels from './demo-panels.json';
 import { SKIN_SCOPE } from './skins';
 import { copy, type Lang } from './copy';
+import { chartArea, chartLine, chevronDown, close, eye, eyeOff, funnel } from './icons';
 
 interface Props {
   /** Which half of the site this is: it picks the words, the figures are one set. */
@@ -29,6 +30,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const c = copy[lang].panel;
+const p = panels.phone;
 const head = series.headline[lang];
 const over = series.window.label[lang];
 
@@ -37,47 +39,58 @@ const over = series.window.label[lang];
 const W = 300;
 const H = 150;
 
-/* One point a week rather than one a day. The card beside this one is 900 pixels wide and
-   draws all 366; here the whole chart is 130, so six points in seven are the same pixel. */
-const points = series.points.filter((_p, i) => i % 7 === 0 || i === series.points.length - 1);
+/* Every third day: the chart is 130 pixels wide here, against 900 for the card's 366. */
+const points = series.points.filter((_p, i) => (series.points.length - 1 - i) % 3 === 0);
 
-const [lo, hi] = series.axes.stack.domain as [number, number];
+const nets = points.map((point) => point.net);
+const [lo, hi] = [Math.min(...nets), Math.max(...nets)];
 const y = (v: number) => Math.round(((hi - v) / (hi - lo)) * H * 10) / 10;
 const at = (i: number) => Math.round((i / (points.length - 1)) * W * 10) / 10;
-const run = (ys: number[]) => ys.map((v, i) => `${at(i)} ${v}`).join(' ');
+const curve = nets.map((v, i) => `${at(i)} ${y(v)}`).join(' ');
 
-/** Each band's top edge: the ones below it added up, which is what a stack is. */
-let running = points.map(() => 0);
-const edges = series.bands.map((_band, b) => {
-  running = running.map((total, i) => total + points[i]!.parts[b]!);
-  return running.map(y);
-});
-const ribbon = (top: number[], bottom: number[]) =>
-  `M${run(top)}L${bottom
-    .map((v, i) => `${at(i)} ${v}`)
-    .reverse()
-    .join(' ')}Z`;
-const net = points.map((p) => y(p.net));
-
-const legend = series.bands.slice(0, 3);
+/* Every other date of the card's axis, the three a phone has room for, today the last. */
+const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
 ---
 
 <div class="ph">
   <div class:list={['ph__shell', SKIN_SCOPE]}>
     <div class="ph__screen">
-      <span class="ph__notch" aria-hidden="true"></span>
-
       <div class="ph__bar">
         <span class="ph__burger" aria-hidden="true"></span>
+        <img class="ph__logo" src="/brand/badlen-symbol-colour.svg" alt="" />
         <span class="ph__mark">Badlen</span>
       </div>
 
       <div class="ph__card">
-        <p class="ph__reading">{c.reading}</p>
-        <p class="ph__value">{head.total}</p>
+        <p class="ph__reading">{c.reading}<Fragment set:html={chevronDown} /></p>
+
+        <div class="ph__controls" aria-hidden="true">
+          <span class="ph__chip"><Fragment set:html={chartArea} /></span>
+          <span class="ph__chip ph__chip--on"><Fragment set:html={chartLine} /></span>
+          <span class="ph__chip ph__chip--box">
+            <Fragment set:html={funnel} /><Fragment set:html={chevronDown} />
+          </span>
+          <span class="ph__chip ph__chip--box">
+            {over}<Fragment set:html={chevronDown} />
+          </span>
+        </div>
+
+        <p class="ph__value">
+          <span class="ph__masked">{p.mask[lang]}</span>
+          <span class="ph__shown">{head.value}</span>
+          <label class="ph__eye" title={p.show[lang]}>
+            <input type="checkbox" aria-label={p.show[lang]} />
+            <Fragment set:html={eye} />
+            <Fragment set:html={eyeOff} />
+          </label>
+        </p>
         <p class="ph__change">
-          <span class="ph__pct">{head.pct}</span>
-          <span class="ph__over">{over}</span>
+          <span class="ph__gain">
+            <span class="ph__masked">{`+${p.mask[lang]}`}</span>
+            <span class="ph__shown">{head.change}</span>
+          </span>
+          <span class="ph__pct"><Fragment set:html={chevronDown} />{head.pct}</span>
+          <span class="ph__over">{p.over[lang]}</span>
         </p>
 
         <svg
@@ -85,57 +98,42 @@ const legend = series.bands.slice(0, 3);
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={`${c.view.stack} — ${over}`}
+          aria-label={`${c.view.line} — ${over}`}
         >
           <defs>
-            {
-              series.bands.map((band) => (
-                <linearGradient id={`ph-${band.key}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color={band.color} stop-opacity="0.32" />
-                  <stop offset="30%" stop-color={band.color} stop-opacity="0.1" />
-                  <stop offset="100%" stop-color={band.color} stop-opacity="0.015" />
-                </linearGradient>
-              ))
-            }
+            <linearGradient id="ph-net" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.22"></stop>
+              <stop offset="100%" stop-color="var(--brand)" stop-opacity="0"></stop>
+            </linearGradient>
           </defs>
-          {
-            edges.map((edge, b) => (
-              <path
-                d={ribbon(edge, b === 0 ? points.map(() => H) : edges[b - 1]!)}
-                fill={`url(#ph-${series.bands[b]!.key})`}
-              />
-            ))
-          }
-          {
-            edges.map((edge, b) => (
-              <path
-                d={`M${run(edge)}`}
-                fill="none"
-                stroke={series.bands[b]!.color}
-                stroke-width="1.25"
-                vector-effect="non-scaling-stroke"
-              />
-            ))
-          }
+          <path d={`M${curve}L${W} ${H} 0 ${H}Z`} fill="url(#ph-net)"></path>
           <path
-            d={`M${run(net)}`}
+            d={`M${curve}`}
             fill="none"
-            stroke="var(--ink)"
-            stroke-width="1.25"
+            stroke="var(--brand)"
+            stroke-width="1.5"
             vector-effect="non-scaling-stroke"></path>
         </svg>
+        <div class="ph__dates" aria-hidden="true">
+          {dates.map((tick) => <span>{tick.label[lang]}</span>)}
+        </div>
+      </div>
 
-        <ul class="ph__legend">
-          {
-            legend.map((band) => (
-              <li>
-                <span class="ph__dot" style={`background:${band.color}`} />
-                <span class="ph__name">{band.label[lang]}</span>
-                <span class="ph__amount">{band.amount[lang]}</span>
-              </li>
-            ))
-          }
-        </ul>
+      <div class="ph__card ph__card--next" aria-hidden="true">
+        <p class="ph__reading">{p.allocation[lang]}</p>
+        <span class="ph__select">{p.groupBy[lang]}<Fragment set:html={chevronDown} /></span>
+      </div>
+
+      {/* `AchievementToasts.tsx`, as it stands over the bottom of the screen. */}
+      <div class="ph__toast">
+        <span class="ph__medal" aria-hidden="true">{p.toast.mark}</span>
+        <div class="ph__toast-text">
+          <p class="ph__toast-title">{p.toast.title[lang]}</p>
+          <p class="ph__toast-label">{p.toast.label[lang]}</p>
+          <p class="ph__toast-cta">{p.toast.cta[lang]}</p>
+        </div>
+        <span class="ph__close" aria-hidden="true"><Fragment set:html={close} /></span>
+        <span class="ph__timer" aria-hidden="true"></span>
       </div>
     </div>
   </div>
@@ -146,8 +144,7 @@ const legend = series.bands.slice(0, 3);
     The frame is the query container and paints nothing; everything inside it is a share of
     its width, so one component serves the 136 pixels this column has on a phone and the 160
     it has above the step. The two have to be separate elements: an element's own rules
-    cannot read the container it declares, and `11cqw` written on this one resolved against
-    the window instead -- a 158 pixel radius, which drew the phone as an oval.
+    cannot read the container it declares.
   */
   .ph {
     container-type: inline-size;
@@ -166,47 +163,52 @@ const legend = series.bands.slice(0, 3);
   }
 
   .ph__screen {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 2.5cqw;
+    gap: 3cqw;
     height: 100%;
-    padding: 3cqw;
     overflow: hidden;
     border-radius: 6.6cqw;
     background: var(--paper);
   }
 
-  /* The speaker slot of a phone, which is the one thing in here that is not the product. */
-  .ph__notch {
-    width: 22%;
-    height: 1.4cqw;
-    margin: 0.4cqw auto 1cqw;
-    border-radius: 999px;
-    background: var(--line-strong);
+  .ph :global(svg:not(.ph__chart)) {
+    flex: none;
+    width: 4.4cqw;
+    height: 4.4cqw;
+    stroke-width: 2.4;
   }
 
+  /* The application's top bar under 768 px, on the surface with its hairline. */
   .ph__bar {
     display: flex;
     align-items: center;
-    gap: 2.5cqw;
-    padding-bottom: 2.5cqw;
+    gap: 3cqw;
+    padding: 6cqw 4.5cqw 3.5cqw;
     border-bottom: 1px solid var(--line);
+    background: var(--surface);
   }
 
-  /* Three rules of a menu glyph, drawn rather than imported: at this size an icon file
-     would be a 24-pixel path shown eight pixels wide. */
+  /* Three rules of a menu glyph, drawn: at this size an icon file is a 24-pixel path
+     shown eight pixels wide. */
   .ph__burger {
     flex: none;
-    width: 7cqw;
-    height: 5cqw;
+    width: 5.5cqw;
+    height: 4.2cqw;
     background:
       linear-gradient(var(--ink-soft) 0 0) 0 0 / 100% 1px no-repeat,
       linear-gradient(var(--ink-soft) 0 0) 0 50% / 100% 1px no-repeat,
       linear-gradient(var(--ink-soft) 0 0) 0 100% / 100% 1px no-repeat;
   }
 
+  .ph__logo {
+    width: 6.4cqw;
+    height: 6.4cqw;
+  }
+
   .ph__mark {
-    font-size: 6.6cqw;
+    font-size: 5.4cqw;
     font-weight: 600;
     letter-spacing: -0.02em;
   }
@@ -216,23 +218,63 @@ const legend = series.bands.slice(0, 3);
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 1cqw;
+    gap: 2.6cqw;
     min-height: 0;
-    padding: 3cqw;
+    margin: 0 3cqw;
+    padding: 4cqw;
     border: 1px solid var(--line);
-    border-radius: 4cqw;
+    border-radius: 3cqw;
     background: var(--surface);
   }
 
+  .ph__card--next {
+    flex: none;
+    height: 58cqw;
+  }
+
   .ph__reading {
+    display: flex;
+    align-items: center;
+    gap: 1.5cqw;
     margin: 0;
+    font-size: 4.6cqw;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .ph__controls {
+    display: flex;
+    gap: 2cqw;
+  }
+
+  .ph__chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1cqw;
+    min-width: 9.2cqw;
+    height: 9.2cqw;
+    padding: 0 1.6cqw;
+    border-radius: 1.6cqw;
     color: var(--ink-soft);
-    font-size: 5.6cqw;
-    font-weight: 500;
+    font-size: 3.8cqw;
+  }
+
+  .ph__chip--on {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  .ph__chip--box {
+    padding: 0 3cqw;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
   }
 
   .ph__value {
-    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    margin: 1cqw 0 0;
     font-family: var(--mono);
     font-size: 8.4cqw;
     font-variant-numeric: tabular-nums;
@@ -240,29 +282,83 @@ const legend = series.bands.slice(0, 3);
     white-space: nowrap;
   }
 
+  .ph__eye {
+    display: inline-flex;
+    margin-left: auto;
+    padding: 1.2cqw;
+    border-radius: 999px;
+    color: var(--ink-faint);
+    cursor: pointer;
+  }
+
+  .ph__eye:hover {
+    color: var(--ink-soft);
+  }
+
+  .ph__eye:has(:focus-visible) {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .ph__eye input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Masked until the eye is pressed, which is the private mode the application was left in. */
+  .ph__shown,
+  .ph__eye :global(svg:last-of-type),
+  .ph:has(.ph__eye :checked) .ph__masked,
+  .ph:has(.ph__eye :checked) .ph__eye :global(svg:first-of-type) {
+    display: none;
+  }
+
+  .ph:has(.ph__eye :checked) .ph__shown,
+  .ph:has(.ph__eye :checked) .ph__eye :global(svg:last-of-type) {
+    display: inline;
+  }
+
   .ph__change {
     display: flex;
     align-items: center;
-    gap: 1.6cqw;
+    gap: 2cqw;
     min-width: 0;
     margin: 0;
+    font-size: 3.6cqw;
+  }
+
+  .ph__gain {
+    flex: none;
+    color: var(--positive);
+    font-family: var(--mono);
+    font-weight: 500;
   }
 
   .ph__pct {
+    display: inline-flex;
     flex: none;
-    padding: 0.3cqw 1.6cqw;
+    align-items: center;
+    gap: 0.8cqw;
+    padding: 0.4cqw 2cqw;
     border-radius: 999px;
     background: var(--surface-2);
     color: var(--positive);
     font-family: var(--mono);
-    font-size: 5cqw;
+    font-size: 3.2cqw;
     font-weight: 500;
+  }
+
+  .ph__pct :global(svg) {
+    transform: rotate(180deg);
   }
 
   .ph__over {
     overflow: hidden;
     color: var(--ink-faint);
-    font-size: 5cqw;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -272,45 +368,92 @@ const legend = series.bands.slice(0, 3);
     flex: 1;
     width: 100%;
     min-height: 0;
-    margin: 1.5cqw 0;
+    margin-top: 3cqw;
   }
 
-  .ph__legend {
+  .ph__dates {
     display: flex;
-    flex: none;
-    flex-direction: column;
-    gap: 1.4cqw;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 5.4cqw;
+    justify-content: space-between;
+    color: var(--ink-faint);
+    font-family: var(--mono);
+    font-size: 3cqw;
   }
 
-  .ph__legend li {
-    display: flex;
+  .ph__select {
+    display: inline-flex;
     align-items: center;
-    gap: 1.8cqw;
+    justify-content: space-between;
+    width: 70%;
+    padding: 2cqw 3cqw;
+    border-radius: 1.6cqw;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--ink-soft);
+    font-size: 3.6cqw;
+  }
+
+  .ph__toast {
+    position: absolute;
+    right: 3cqw;
+    bottom: 3cqw;
+    left: 3cqw;
+    display: flex;
+    align-items: flex-start;
+    gap: 3cqw;
+    padding: 3cqw;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 3cqw;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ph__medal {
+    font-size: 6cqw;
+    line-height: 1;
+  }
+
+  .ph__toast-text {
+    flex: 1;
     min-width: 0;
   }
 
-  .ph__dot {
-    flex: none;
-    width: 3cqw;
-    height: 3cqw;
-    border-radius: 999px;
+  .ph__toast-text p {
+    margin: 0;
   }
 
-  .ph__name {
+  .ph__toast-title {
+    color: var(--brand);
+    font-family: var(--mono);
+    font-size: 3cqw;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .ph__toast-label {
     overflow: hidden;
-    color: var(--ink-soft);
+    font-size: 3.8cqw;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .ph__amount {
-    margin-left: auto;
-    font-family: var(--mono);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  .ph__toast-text .ph__toast-cta {
+    margin-top: 1.2cqw;
+    color: var(--brand);
+    font-size: 3.2cqw;
+    font-weight: 500;
+  }
+
+  .ph__close {
+    color: var(--ink-faint);
+  }
+
+  /* The bar that counts the toast down, caught two thirds of the way. */
+  .ph__timer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 70%;
+    height: 3px;
+    background: color-mix(in srgb, var(--brand) 60%, transparent);
   }
 </style>

@@ -98,9 +98,8 @@ const software = softwareApplication({
  * the product's own model and the product's own arithmetic.
  */
 const panels = [
-  // The wealth card again, in the other of its two readings: the first screen above draws
-  // the net as one curve, and this stop is where the composition by category is shown.
-  { draw: NetWorthPanel, props: { view: 'stack' } },
+  // The wealth card again, with both of its views behind the toggle, composition first.
+  { draw: NetWorthPanel, props: { toggle: true } },
   { draw: WealthPanel, props: {} },
   { draw: PerformancePanel, props: {} },
   { draw: ProjectionsPanel, props: {} },

@@ -128,6 +128,7 @@ const {
   formatPct,
   loanFromInstalment,
   loanInstalment,
+  maskedEur,
   payrollBreakdown,
   realToNominalPct,
   taxRateOnGains,
@@ -211,29 +212,43 @@ const from = ymd(windowStart(anchor, WINDOW));
 const points = model.snapshots.filter((s) => ymd(s.date) >= from);
 
 /**
+ * The real estate net of the loans that finance it, as the application's net reading draws
+ * it (`DashboardService.securedShare`). Both of the household's loans are linked to its two
+ * properties (`demo-seed.service.ts`), so every debt it carries comes off that band.
+ */
+const secured = (p) => Math.min(p.liabilities, p.byCat.immobilier ?? 0);
+const partOf = (p, key) => (p.byCat[key] ?? 0) - (key === 'immobilier' ? secured(p) : 0);
+
+/**
  * The bands, in the order the application stacks them: heaviest at the bottom, so the base
  * of the stack is its steadiest part (`NetWorthStack.stackOrder`). Which categories earn
- * one at all is the API's rule, not a list written here -- a category that is only ever a
- * debt or a zero is the gap between the stack and the line, never a band of its own.
+ * one at all is the API's rule, not a list written here.
  */
 const last = points[points.length - 1];
 const bands = categoriesHoldingAssets(points)
-  .sort((a, b) => (last.byCat[b] ?? 0) - (last.byCat[a] ?? 0))
+  .sort((a, b) => partOf(last, b) - partOf(last, a))
   .map((key) => ({
     key,
     color: CATEGORY_COLOR[key],
-    label: Object.fromEntries(LANGS.map((lang) => [lang, categoryLabel(key, lang)])),
-    latest: cents(last.byCat[key] ?? 0),
-    // What the legend prints: the share of the gross wealth and the amount, in whole
-    // euros, exactly as `NetWorthStack.StackLegend` prints them.
+    label: Object.fromEntries(
+      LANGS.map((lang) => [
+        lang,
+        key === 'immobilier'
+          ? say('wealth', 'netWorth.stack.realEstateNet', lang)
+          : categoryLabel(key, lang),
+      ]),
+    ),
+    latest: cents(partOf(last, key)),
+    // What the legend prints: the share of the stack, which is the net worth, and the
+    // amount, in whole euros, exactly as `NetWorthStack.StackLegend` prints them.
     share: Object.fromEntries(
       LANGS.map((lang) => [
         lang,
-        formatPct(((last.byCat[key] ?? 0) / last.gross) * 100, { decimals: 1, locale: lang }),
+        formatPct((partOf(last, key) / last.net) * 100, { decimals: 1, locale: lang }),
       ]),
     ),
     amount: Object.fromEntries(
-      LANGS.map((lang) => [lang, formatEur(last.byCat[key] ?? 0, { decimals: 0, locale: lang })]),
+      LANGS.map((lang) => [lang, formatEur(partOf(last, key), { decimals: 0, locale: lang })]),
     ),
   }));
 
@@ -291,14 +306,14 @@ function niceAxis(
 }
 
 /** The lowest and the highest line the stacked view draws: every band's top edge, and the
- * net curve running below them by the debts (`NetWorthStack.stackSpan`). */
+ * net curve (`NetWorthStack.stackSpan`). */
 const stackSpan = points.reduce(
   ([lo, hi], p) => {
     let edge = 0;
     let bottom = Math.min(lo, p.net);
     let top = Math.max(hi, p.net);
     for (const band of bands) {
-      edge += p.byCat[band.key] ?? 0;
+      edge += partOf(p, band.key);
       bottom = Math.min(bottom, edge);
       top = Math.max(top, edge);
     }
@@ -355,7 +370,6 @@ const data = {
       },
     ]),
   ),
-  gross: cents(last.gross),
   net: cents(last.net),
   // One axis per view, because each frames what it draws: the line view on the net worth
   // alone, the stacked one on every band edge and the line under them.
@@ -365,30 +379,30 @@ const data = {
     x: xTicks,
   },
   bands,
-  /** The row the hover bubble ends on where the stack stands above the net line. */
-  debts: both((lang) => say('wealth', 'netWorth.stack.debts', lang)),
+  /** The note under the legend: what the real-estate band was taken net of. */
+  realEstate: both((lang) =>
+    say('wealth', 'netWorth.stack.realEstateNetNote', lang, {
+      value: formatEur(last.byCat.immobilier, { decimals: 0, locale: lang }),
+      debt: formatEur(secured(last), { decimals: 0, locale: lang }),
+    }),
+  ),
   // `parts` follows `bands`, so a point is one date and seven numbers rather than a map
   // repeating six keys three hundred and sixty-six times.
   points: points.map((p) => ({
     date: ymd(p.date),
     net: cents(p.net),
-    parts: bands.map((b) => cents(p.byCat[b.key] ?? 0)),
+    parts: bands.map((b) => cents(partOf(p, b.key))),
   })),
 };
 
 // The one claim this file makes that nothing downstream can check: the bands add up to the
-// gross wealth, and the line under them is that gross less the debts. A stack that does
-// not add up to its own total is the one thing the drawing may not do in silence.
+// net worth the card is titled, on every day, to the rounding of each band to the cent.
 for (const point of data.points) {
   const stacked = point.parts.reduce((a, b) => a + b, 0);
-  if (stacked < point.net) {
-    console.error(`${point.date}: the stack (${stacked}) runs under the net line (${point.net}).`);
+  if (Math.abs(stacked - point.net) > 0.05) {
+    console.error(`${point.date}: the stack (${stacked}) is not the net worth (${point.net}).`);
     process.exit(1);
   }
-}
-if (Math.abs(data.bands.reduce((a, b) => a + b.latest, 0) - data.gross) > 0.01) {
-  console.error('the bands do not add up to the gross wealth on the last point.');
-  process.exit(1);
 }
 // And the two axes: the page places a tick by where it falls inside the domain, so a tick
 // outside one would be drawn off the chart.
@@ -1486,6 +1500,36 @@ function budget() {
   };
 }
 
+/**
+ * The overview on a phone in private mode, a moment after the reader tried it: the
+ * achievement toast `AchievementToasts.tsx` raises then, read from the catalogue
+ * (`registry.ts`), the tier marks (`TierRing.tsx`) and the progress locale.
+ */
+async function phone() {
+  const { ACHIEVEMENTS } = await import(join(ROOT, 'apps/api/src/achievements/registry.ts'));
+  const tier = ACHIEVEMENTS.find((a) => a.key === 'privacy_tried').tier;
+  // A `.tsx` Node cannot load, so the array literal is read out of its text.
+  const marks = readFileSync(join(ROOT, 'apps/web/src/components/progress/TierRing.tsx'), 'utf8')
+    .match(/TIER_MARKS = \[([^\]]+)\]/)[1]
+    .match(/'([^']+)'/g)
+    .map((mark) => mark.slice(1, -1));
+  return {
+    mask: both((lang) => maskedEur(lang)),
+    over: both((lang) => say('wealth', 'netWorth.variationOverPeriod', lang)),
+    show: both((lang) => say('common', 'menu.showAmounts', lang)),
+    menu: both((lang) => say('common', 'menu.openMenu', lang)),
+    allocation: both((lang) => say('wealth', 'allocation.title', lang)),
+    groupBy: both((lang) => say('wealth', 'allocation.groupByClass', lang)),
+    toast: {
+      mark: marks[tier - 1],
+      title: both((lang) => plural('progress', 'toast.title', lang, 1)),
+      label: both((lang) => say('progress', 'items.privacy_tried.label', lang)),
+      cta: both((lang) => say('progress', 'toast.cta', lang)),
+      close: both((lang) => say('progress', 'toast.close', lang)),
+    },
+  };
+}
+
 const panels = {
   anchor: ymd(anchor),
   generator: 'tools/demo-series.mjs',
@@ -1496,6 +1540,7 @@ const panels = {
   projections: projections(),
   performance: performance(),
   budget: budget(),
+  phone: await phone(),
 };
 
 const panelsJson = await format(JSON.stringify(panels), {

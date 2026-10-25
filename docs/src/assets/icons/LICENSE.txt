@@ -17,6 +17,11 @@ glyphs it files a current account, a passbook, a securities account and a buildi
 the panels of the front page draw the icons the application draws them with
 (`apps/web/src/components/icons.tsx`).
 
+`eye.svg`, `eye-off.svg`, `funnel.svg`, `chevron-down.svg` and `x.svg` are the controls of
+the phone panel, copied the same way from the modules of the same names. All five are
+among the icons derived from Feather (Feather's `funnel` is `filter`), so both the ISC
+and the MIT notice below apply to them.
+
 `house.svg` and `building-complex.svg` are named after their modules and not after the
 drawings they replace: in this version of Lucide `home` is an alias of `house` and
 `building-2` an alias of `building-complex` (each alias re-exports the other module), and

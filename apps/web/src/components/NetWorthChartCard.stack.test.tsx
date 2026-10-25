@@ -155,6 +155,32 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     ).toBeTruthy();
   });
 
+  it('drops the net line once the stack top is the net worth all along', () => {
+    // Every debt is a linked loan: the top edge already is the net, so a line on it and a
+    // legend row for it would only repeat the header.
+    const secured = POINTS.map((p) => ({
+      ...p,
+      secured: Object.values(p.byCat).reduce((a, v) => a + v, 0) - p.value,
+    }));
+    render(
+      <NetWorthChartCard
+        mode="net"
+        onModeChange={() => {}}
+        netWorthValue="218669.67"
+        changeAbs={9573.03}
+        changePct={12.3714}
+        period={overWindow('1y')}
+        chartData={secured}
+        stackCategories={THREE}
+        gradientId="t"
+        chartHeightClass="h-72"
+      />,
+    );
+
+    expect(screen.getByText('Immobilier net')).toBeTruthy();
+    expect(screen.getAllByText('Patrimoine net')).toHaveLength(1);
+  });
+
   /**
    * The curve drawn over the bands is the one the header is set to. On the gross side it
    * rides the top of the stack; on the net side it runs below it by the debts, and it was

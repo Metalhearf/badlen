@@ -142,8 +142,9 @@ export interface Copy {
   panel: {
     /** The heading over the figure: which quantity the card is reading. */
     reading: string;
-    /** The two drawings of one wealth, each naming the chart it is the label of. */
-    view: { line: string; stack: string };
+    /** The two drawings of one wealth, each naming the chart it is the label of, and the
+     *  toggle between them (`group`), in the application's own words. */
+    view: { group: string; line: string; stack: string };
     /** What the two figures under the amount are a change over; the panel appends the
      *  window's own name to it, there being no chip here to show which window it is. */
     change: string;
@@ -283,6 +284,7 @@ const en: Copy = {
   panel: {
     reading: 'Net worth',
     view: {
+      group: 'Chart reading',
       line: 'Total as a curve',
       stack: 'Composition by category',
     },
@@ -571,6 +573,7 @@ const fr: Copy = {
   panel: {
     reading: 'Patrimoine net',
     view: {
+      group: 'Lecture du graphique',
       line: 'Courbe du total',
       stack: 'Composition par catégorie',
     },

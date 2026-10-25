@@ -207,7 +207,17 @@ export function NetWorthStack({
   // The outage mark is drawn on the total line, so it has nothing to explain while that
   // line is off the drawing.
   const marked = hasOutagePoint(points) && !filtered;
-  const span = useMemo(() => stackSpan(points, drawn, !filtered), [points, drawn, filtered]);
+  // A net line that rides the stack top all along says nothing the top edge does not: it is
+  // drawn only where a debt no band carries keeps it under the stack, or to carry an outage.
+  const lined = useMemo(() => {
+    if (filtered) return false;
+    if (!net || hasOutagePoint(points)) return true;
+    return points.some((p) => {
+      const top = order.reduce((acc, band) => acc + (p.parts[band.key] ?? 0), 0);
+      return Math.abs(top - p.value) >= 0.5;
+    });
+  }, [filtered, net, points, order]);
+  const span = useMemo(() => stackSpan(points, drawn, lined), [points, drawn, lined]);
 
   return (
     <>
@@ -307,7 +317,7 @@ export function NetWorthStack({
               chosen bands and a curve an order of magnitude above them would take the whole
               height back. The figure it stands for is the one in the card's header, the
               legend keeps naming it, and the sentence under the bands says so. */}
-          {!filtered && (
+          {lined && (
             <>
               <Line
                 type="monotone"
@@ -340,6 +350,7 @@ export function NetWorthStack({
         points={points}
         latestGross={latestGross}
         totalLabel={totalLabel}
+        lined={lined}
         marked={marked}
         active={focus}
         dim={dim}
@@ -393,6 +404,7 @@ function StackLegend({
   points,
   latestGross,
   totalLabel,
+  lined,
   marked,
   active,
   dim,
@@ -408,6 +420,8 @@ function StackLegend({
   points: StackPoint[];
   latestGross: number;
   totalLabel: string;
+  /** Whether the total line is on the drawing, which is what its row names. */
+  lined: boolean;
   marked: boolean;
   /** The band the pointer is resting on, or null. The allocation ring's own rule. */
   active: string | null;
@@ -515,7 +529,7 @@ function StackLegend({
             total is not one of them, exactly as the allocation legend leaves its red
             balances at full strength under the shares of the ring. The line it names
             keeps its full strength on the drawing too, so the two agree. */}
-        {latest && !filtered && (
+        {latest && lined && (
           <li className="flex items-center gap-2">
             <span
               className="h-0.5 w-2.5 shrink-0 rounded-full"
