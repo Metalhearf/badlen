@@ -649,7 +649,7 @@
     },
     "lotEdit": {
       "fee": "Fee",
-      "feeOptional": "none",
+      "feeOptional": "0 if none",
       "actions": "Actions",
       "editTitle": "Correct this lot",
       "delete": "Delete",

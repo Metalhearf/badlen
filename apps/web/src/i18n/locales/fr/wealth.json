@@ -649,7 +649,7 @@
     },
     "lotEdit": {
       "fee": "Frais",
-      "feeOptional": "aucun",
+      "feeOptional": "0 si aucun",
       "actions": "Actions",
       "editTitle": "Corriger ce lot",
       "delete": "Supprimer",
