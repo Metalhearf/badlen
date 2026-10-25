@@ -17,7 +17,7 @@ import { activeLocale, formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/preferences';
 import { Money, MoneyText } from '../../lib/privacy';
 import { ValueAgeMark } from '../ValueAge';
-import { Button, Card, Loading, SectionTitle, TextField } from '../ui';
+import { Button, Card, Loading, Saved, SectionTitle, TextField } from '../ui';
 import { InfoDot } from '../HoverCard';
 
 /**
@@ -187,7 +187,11 @@ function StateContributions({
   const mut = useMutation({
     mutationFn: (contributions: string) => api.patch(`/accounts/${account.id}`, { contributions }),
     onSuccess: (_data, contributions) => {
-      setSaved(contributions === '' ? t('accounts.cap.cleared') : t('accounts.cap.saved'));
+      setSaved(
+        contributions === ''
+          ? t('accounts.cap.cleared')
+          : t('accounts.cap.saved', { amount: formatEur(contributions) }),
+      );
       setAmount('');
       onChanged();
     },
@@ -228,11 +232,7 @@ function StateContributions({
           {error}
         </p>
       )}
-      {saved && (
-        <p role="status" className="text-sm text-positive">
-          {saved}
-        </p>
-      )}
+      {saved && <Saved>{saved}</Saved>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={mut.isPending}>
           {t('save')}

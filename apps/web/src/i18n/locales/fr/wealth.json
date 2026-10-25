@@ -261,7 +261,7 @@
       "none": "Le compte espèces de cette enveloppe est vide : tout ce qu'elle vaut est dans ses lignes.",
       "add": "Saisir un solde espèces",
       "amount": "Solde espèces",
-      "saved": "Solde espèces enregistré.",
+      "saved": "Solde espèces enregistré : {{amount}} au {{date}}.",
       "share": "dont {{amount}} en espèces",
       "historyTitle": "Historique des espèces",
       "historyHint": "Chaque solde espèces saisi, avec sa date. Le crayon corrige, la corbeille retire.",
@@ -299,7 +299,7 @@
       "update": "Mettre à jour",
       "amount": "Total versé depuis l'ouverture",
       "badAmount": "Saisissez un montant en euros, positif, avec deux décimales au plus.",
-      "saved": "Total versé enregistré.",
+      "saved": "Total versé enregistré : {{amount}}.",
       "clear": "Effacer",
       "cleared": "Total versé effacé : Badlen ne sait de nouveau pas.",
       "estimate_one": "Votre ordre d'achat enregistré, du {{from}}, totalise {{amount}}.",
@@ -328,7 +328,7 @@
       "cleared": "Type de livret effacé : Badlen ne sait de nouveau pas."
     },
     "balanceAdd": "Saisir un solde",
-    "balanceSaved": "Solde enregistré.",
+    "balanceSaved": "Solde enregistré : {{amount}} au {{date}}.",
     "noBalance": "Aucun solde daté : le montant reste à zéro jusqu'à votre première saisie.",
     "sheet": {
       "title": "Fiche du compte",
@@ -391,7 +391,8 @@
         "state": "Ce que porte cette ligne",
         "fields": "L'ordre",
         "save": "Enregistrer l'ordre",
-        "saved": "Ordre enregistré.",
+        "saved_one": "Ordre enregistré : la ligne compte désormais {{quantity}} part.",
+        "saved_other": "Ordre enregistré : la ligne compte désormais {{quantity}} parts.",
         "noLine": "Aucune ligne ici, et un ordre se date sur une ligne. Créez-la d'abord.",
         "addLineTo": "Ajouter une ligne dans {{account}}"
       }

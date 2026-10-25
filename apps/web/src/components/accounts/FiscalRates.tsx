@@ -8,7 +8,7 @@ import type { AccountRow } from '../../lib/accounts';
 import { holdsLines } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { activeLocale, formatPercent } from '../../lib/format';
-import { Button, Card, TextField } from '../ui';
+import { Button, Card, Saved, TextField } from '../ui';
 
 /**
  * What Badlen assumes this account's gains are taxed at, and the reader's way to say
@@ -337,11 +337,7 @@ function StateRates({
           {error}
         </p>
       )}
-      {saved && (
-        <p role="status" className="text-sm text-positive">
-          {saved}
-        </p>
-      )}
+      {saved && <Saved>{saved}</Saved>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={mut.isPending}>
           {t('save')}

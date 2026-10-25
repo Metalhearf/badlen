@@ -10,7 +10,7 @@ import { activeLocale, formatEur, formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import type { LoanRow, RealEstateResponse } from '../../lib/realEstate';
 import { LoadError } from '../LoadError';
-import { Button, Card, Loading, SectionTitle, TextField } from '../ui';
+import { Button, Card, Loading, Saved, SectionTitle, TextField } from '../ui';
 
 /**
  * What a loan was borrowed on: the amount, the rate and the term, the three columns the
@@ -237,11 +237,7 @@ function TermsForm({
           {error}
         </p>
       )}
-      {saved && (
-        <p role="status" className="text-sm text-positive">
-          {saved}
-        </p>
-      )}
+      {saved && <Saved>{saved}</Saved>}
     </form>
   );
 }

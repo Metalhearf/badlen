@@ -261,7 +261,7 @@
       "none": "This envelope's cash account is empty: everything it is worth is in its lines.",
       "add": "State a cash balance",
       "amount": "Cash balance",
-      "saved": "Cash balance saved.",
+      "saved": "Cash balance saved: {{amount}} on {{date}}.",
       "share": "of which {{amount}} in cash",
       "historyTitle": "Cash history",
       "historyHint": "Every cash balance stated, with its date. The pencil corrects, the bin removes.",
@@ -299,7 +299,7 @@
       "update": "Update",
       "amount": "Total paid in since it was opened",
       "badAmount": "Enter an amount in euros, positive, with at most two decimals.",
-      "saved": "Total paid in saved.",
+      "saved": "Total paid in saved: {{amount}}.",
       "clear": "Clear",
       "cleared": "Total paid in cleared: Badlen does not know again.",
       "estimate_one": "Your recorded buy order, from {{from}}, adds up to {{amount}}.",
@@ -328,7 +328,7 @@
       "cleared": "Savings product cleared: Badlen does not know again."
     },
     "balanceAdd": "State a balance",
-    "balanceSaved": "Balance saved.",
+    "balanceSaved": "Balance saved: {{amount}} on {{date}}.",
     "noBalance": "No dated balance: the figure stays at zero until you state your first.",
     "sheet": {
       "title": "Account details",
@@ -391,7 +391,8 @@
         "state": "What this line holds",
         "fields": "The order",
         "save": "Record the order",
-        "saved": "Order recorded.",
+        "saved_one": "Order recorded: the line now holds {{quantity}} unit.",
+        "saved_other": "Order recorded: the line now holds {{quantity}} units.",
         "noLine": "No line here, and an order is dated onto a line. Create it first.",
         "addLineTo": "Add a line to {{account}}"
       }

@@ -6,7 +6,7 @@ import { api, ApiError } from '../lib/api';
 import { invalidateValuation } from '../lib/invalidate';
 import { parseDateInput, renderDateInput } from '../lib/date';
 import { formatDate } from '../lib/preferences';
-import { Button, DateField, Refusal, TextField } from './ui';
+import { Button, DateField, Refusal, Saved, TextField } from './ui';
 import { useRefusalFocus } from '../lib/useRefusalFocus';
 import { InfoDot } from './HoverCard';
 import type { EditableHolding } from '../lib/positions';
@@ -389,11 +389,7 @@ export function HoldingRepairForm({
         </span>
       </label>
       {error && <Refusal className="mt-3">{error}</Refusal>}
-      {saved && !error && (
-        <p role="status" className="mt-3 text-sm text-positive">
-          {t('positions.repair.saved')}
-        </p>
-      )}
+      {saved && !error && <Saved className="mt-3">{t('positions.repair.saved')}</Saved>}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button type="submit" busy={save.isPending}>
           {t('save')}

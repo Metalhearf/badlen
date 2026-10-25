@@ -13,7 +13,7 @@ import {
   type Ref,
 } from 'react';
 import { Link, NavLink, useMatch } from 'react-router';
-import { Money } from '../lib/privacy';
+import { Money, MoneyText } from '../lib/privacy';
 import {
   dateInputPattern,
   dateRefusal,
@@ -994,6 +994,15 @@ export function Refusal({ children, className }: { children: ReactNode; classNam
   return (
     <p role="alert" tabIndex={-1} data-refusal className={clsx('text-sm text-negative', className)}>
       {children}
+    </p>
+  );
+}
+
+/** What a save just wrote, announced; an amount in it follows the privacy switch. */
+export function Saved({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p role="status" className={clsx('text-sm text-positive', className)}>
+      <MoneyText>{children}</MoneyText>
     </p>
   );
 }

@@ -360,6 +360,25 @@ describe('what the line carries is on screen, before and after', () => {
     expect(said).toContain('12');
     expect(said).not.toMatch(/Ce que porte cette ligne (.*)100/);
   });
+
+  it('says what the line now holds, once the refreshed answer has it', async () => {
+    let recorded = false;
+    serve({
+      lines: () => (recorded ? [line({ quantity: '625.052', quantityFromLots: true })] : [line()]),
+    });
+    post.mockImplementation(() => {
+      recorded = true;
+      return Promise.resolve({});
+    });
+    await openDialog();
+
+    fillOrder();
+    await click("Enregistrer l'ordre");
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Ordre enregistré\u202f: la ligne compte désormais 625,052 parts.',
+    );
+  });
 });
 
 describe('the switch of the first lot is announced here too', () => {

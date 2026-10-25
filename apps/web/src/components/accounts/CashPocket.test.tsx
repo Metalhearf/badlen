@@ -3,7 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-const { get } = await import('../../test/doubles/api');
+const { get, post } = await import('../../test/doubles/api');
+const { formatEur } = await import('../../lib/format');
+const { renderDateInput } = await import('../../lib/date');
 
 const { AccountContents } = await import('./AccountContents');
 const i18n = (await import('../../i18n')).default;
@@ -123,6 +125,30 @@ describe('the cash inside an account', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(text(dialog)).toContain('Saisir un solde espèces');
+  });
+
+  it('reads back the amount and the day it stated, since the box empties', async () => {
+    post.mockResolvedValue({});
+    renderTab({});
+    await settle();
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Corriger la ligne Espèces'));
+    });
+    await settle();
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Saisir un solde espèces' }));
+    fireEvent.change(dialog.querySelector('#account-cash-amount')!, {
+      target: { value: '1234,5' },
+    });
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    });
+    await settle();
+
+    const today = new Date().toISOString().slice(0, 10);
+    expect(within(dialog).getByRole('status').textContent).toBe(
+      `Solde espèces enregistré\u202f: ${formatEur('1234.5')} au ${renderDateInput(today)}.`,
+    );
   });
 
   it('announces an empty pocket in one sentence, with no amount to read', async () => {

@@ -13,7 +13,17 @@ import { activeLocale, formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/preferences';
 import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
-import { Button, Card, DateField, DialogShell, Loading, SectionTitle, TextField } from '../ui';
+import {
+  Button,
+  Card,
+  DateField,
+  DialogShell,
+  Loading,
+  Saved,
+  SectionTitle,
+  TextField,
+} from '../ui';
+import { renderDateInput } from '../../lib/date';
 import { BalanceHistory } from '../BalanceHistory';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
@@ -346,7 +356,7 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
         hint={t('accounts.balanceHint')}
         addLabel={t('accounts.balanceAdd')}
         amountLabel={t('balances.amount')}
-        savedLabel={t('accounts.balanceSaved')}
+        savedKey="accounts.balanceSaved"
       />
 
       {/* The dated balances, each one repairable, from the component the edit dialog
@@ -407,7 +417,7 @@ function CashRowDialog({
           hint={empty ? t('accounts.cash.none') : t('accounts.cash.hint')}
           addLabel={t('accounts.cash.add')}
           amountLabel={t('accounts.cash.amount')}
-          savedLabel={t('accounts.cash.saved')}
+          savedKey="accounts.cash.saved"
         />
         <BalanceHistory
           accountId={account.id}
@@ -444,7 +454,7 @@ function StateABalance({
   hint,
   addLabel,
   amountLabel,
-  savedLabel,
+  savedKey,
   children,
 }: {
   account: AccountRow;
@@ -454,7 +464,8 @@ function StateABalance({
   hint: string;
   addLabel: string;
   amountLabel: string;
-  savedLabel: string;
+  /** Said with the amount and the day just written, since the amount box empties. */
+  savedKey: string;
   children?: ReactNode;
 }) {
   const { t } = useTranslation('wealth');
@@ -463,12 +474,12 @@ function StateABalance({
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
 
   const mut = useMutation({
     mutationFn: (balance: string) => api.post(`/accounts/${account.id}/balance`, { balance, date }),
-    onSuccess: () => {
-      setSaved(true);
+    onSuccess: (_data, balance) => {
+      setSaved(t(savedKey, { amount: formatEur(balance), date: renderDateInput(date) }));
       setAmount('');
       void qc.invalidateQueries({ queryKey: qk.balances(account.id) });
       onChanged();
@@ -478,7 +489,7 @@ function StateABalance({
 
   const submit = () => {
     setError(null);
-    setSaved(false);
+    setSaved(null);
     const balance = decimalInput(amount, activeLocale());
     // The two shapes the API accepts, checked here so the reader is told which of the
     // two they got wrong rather than handed one 400 for both.
@@ -503,7 +514,7 @@ function StateABalance({
             onClick={() => {
               setOpen((it) => !it);
               setError(null);
-              setSaved(false);
+              setSaved(null);
             }}
           >
             {addLabel}
@@ -537,11 +548,7 @@ function StateABalance({
               {error}
             </p>
           )}
-          {saved && (
-            <p role="status" className="text-sm text-positive">
-              {savedLabel}
-            </p>
-          )}
+          {saved && <Saved>{saved}</Saved>}
           <div className="flex gap-2">
             <Button type="submit" disabled={mut.isPending}>
               {t('save')}

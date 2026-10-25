@@ -8,11 +8,12 @@ import { Money } from '../../lib/privacy';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { formatQty, type PositionRow } from '../../lib/positions';
-import { Button, DialogShell, Refusal, Select } from '../ui';
+import { Button, DialogShell, Refusal, Saved, Select } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { IconClose } from '../icons';
 import { EMPTY_LOT, LotFields, lotBody, type LotDraft, type LotProblem } from '../lotEditing';
 import { invalidateLots } from '../../lib/invalidate';
+import { qk } from '../../lib/queryKeys';
 
 /** One account of the perimeter that can hold lines, and the form that adds one to it. */
 export interface LineHome {
@@ -87,13 +88,19 @@ export function AddLotDialog({
   const write = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Record<string, string | null> }) =>
       api.post(`/positions/${id}/lots`, body),
-    onSuccess: (_data, { id }) => {
-      setSaved(true);
+    onSuccess: async (_data, { id }) => {
       // Emptied, and the line kept: a reader filing a statement enters several orders on
       // the same security one after another, and re-picking it each time would be a
       // control to fight rather than a form to fill.
       setDraft(EMPTY_LOT);
       invalidateLots(qc, id);
+      // The sentence names the quantity the line now holds, which only the refreshed
+      // answer knows: the button stays busy until it lands.
+      await qc.refetchQueries(
+        { queryKey: qk.positions(), type: 'active' },
+        { cancelRefetch: false },
+      );
+      setSaved(true);
     },
     onError: (e) => {
       setError(e instanceof ApiError ? e.message : t('common:actionError'));
@@ -252,10 +259,13 @@ export function AddLotDialog({
             </fieldset>
 
             {error && <Refusal className="mt-3">{error}</Refusal>}
-            {saved && !error && (
-              <p role="status" className="mt-3 text-sm text-positive">
-                {t('accounts.movements.order.saved')}
-              </p>
+            {saved && !error && line && (
+              <Saved className="mt-3">
+                {t('accounts.movements.order.saved', {
+                  count: Number(line.quantity),
+                  quantity: formatQty(line.quantity),
+                })}
+              </Saved>
             )}
 
             <div className="mt-5 flex flex-wrap items-center justify-end gap-2">

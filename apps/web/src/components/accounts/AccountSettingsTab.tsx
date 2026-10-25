@@ -8,7 +8,7 @@ import type { AccountRow } from '../../lib/accounts';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
 import { formatDate } from '../../lib/preferences';
-import { Button, Card, DateField, SectionTitle, TextField } from '../ui';
+import { Button, Card, DateField, Saved, SectionTitle, TextField } from '../ui';
 import { AccountSheet } from './AccountSheet';
 import { AccountActions } from './AccountActions';
 import { ContributionCap } from './ContributionCap';
@@ -273,11 +273,7 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
               {error}
             </p>
           )}
-          {saved && (
-            <p role="status" className="text-sm text-positive">
-              {saved}
-            </p>
-          )}
+          {saved && <Saved>{saved}</Saved>}
         </form>
       )}
     </Card>

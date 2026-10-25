@@ -262,6 +262,10 @@ describe("the PEA's payment ceiling", () => {
     // A French keyboard comma arrives as a point, and the amount travels as text: nothing
     // here goes through a float.
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { contributions: '42000.50' });
+    // The box empties on success, so the sentence is where the figure is read back.
+    expect(screen.getByRole('status').textContent).toBe(
+      `Total versé enregistré\u202f: ${formatEur('42000.50')}.`,
+    );
   });
 
   it('accepts a grouped amount the way the reader reads it', async () => {
