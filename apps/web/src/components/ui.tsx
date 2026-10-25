@@ -25,6 +25,7 @@ import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { decimalNumber } from '../lib/decimal';
 import { activeLocale, formatNumber } from '../lib/format';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
+import { useScrollFade } from '../lib/useScrollFade';
 import { useEscapeLayer } from '../lib/useDialogFocus';
 import {
   IconArrowLeft,
@@ -876,6 +877,41 @@ export function Card({
       )}
     >
       {children}
+    </div>
+  );
+}
+
+/**
+ * A card's legend that takes the height the card has left and scrolls past it, its cut
+ * edge faded. From `lg` only, where the overview's row fixes that height; stacked, the
+ * card simply grows. `contain-size` is what keeps the list from asking the row for its
+ * own height.
+ */
+export function ScrollingLegend({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const { ref, fade } = useScrollFade();
+  return (
+    // Overflowing, the scroller is a tab stop of the browser's making. Its ring is drawn
+    // here, since the fade's mask would cut one drawn on the scroller itself.
+    <div
+      className={clsx(
+        'flex min-h-0 flex-1 flex-col rounded-[var(--radius-sm)] has-[>:focus-visible]:outline-2 has-[>:focus-visible]:outline-offset-4 has-[>:focus-visible]:outline-brand',
+        className,
+      )}
+    >
+      {/* 8px either side, the bleed of a row's hover background, or the box scrolls sideways. */}
+      <div
+        ref={ref}
+        data-scroll-fade={fade}
+        className="focus-visible:outline-none lg:-mx-2 lg:flex-1 lg:overflow-y-auto lg:px-2 lg:contain-size"
+      >
+        {children}
+      </div>
     </div>
   );
 }

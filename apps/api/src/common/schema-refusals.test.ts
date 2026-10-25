@@ -217,6 +217,19 @@ describe('What a form reads when its body is refused', () => {
     expect(await fr(UpdatePreferencesDto, { overviewSplit: 55 })).toEqual([]);
   });
 
+  it('takes the three-card row as two whole percentages, bounded the same way', async () => {
+    expect(await fr(UpdatePreferencesDto, { overviewSplitWide: [47] })).toContain(
+      'Les séparations de la synthèse sur trois cartes se transmettent en 2 pourcentages.',
+    );
+    expect(await en(UpdatePreferencesDto, { overviewSplitWide: [47, 95] })).toContain(
+      'A rule of the three-card overview sits at 90\u202f% at the largest.',
+    );
+    expect(await fr(UpdatePreferencesDto, { overviewSplitWide: [47.5, 71] })).toContain(
+      'Les séparations de la synthèse sur trois cartes se transmettent en pourcentages entiers.',
+    );
+    expect(await fr(UpdatePreferencesDto, { overviewSplitWide: [47, 71] })).toEqual([]);
+  });
+
   it('answers in French outside the wealth forms too', async () => {
     expect(await fr(CreateApiKeyDto, { name: 'clé', scopes: [] })).toContain(
       'Au moins un droit est requis.',

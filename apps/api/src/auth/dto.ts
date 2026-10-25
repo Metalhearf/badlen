@@ -11,6 +11,7 @@ import {
   IsInt,
   IsArray,
   ArrayMaxSize,
+  ArrayMinSize,
   Min,
   Max,
 } from 'class-validator';
@@ -303,4 +304,13 @@ export class UpdatePreferencesDto {
   @Min(10, saysLimit('preferences.overviewSplitTooSmall'))
   @Max(90, saysLimit('preferences.overviewSplitTooLarge'))
   overviewSplit?: number;
+
+  /** Where the two rules of the three-card row sit, in percent; bounded as above. */
+  @IsOptional()
+  @ArrayMinSize(2, saysLimit('preferences.overviewSplitWideNotPair'))
+  @ArrayMaxSize(2, saysLimit('preferences.overviewSplitWideNotPair'))
+  @IsInt(says('preferences.overviewSplitWideNotWhole', { each: true }))
+  @Min(10, saysLimit('preferences.overviewSplitWideTooSmall', { each: true }))
+  @Max(90, saysLimit('preferences.overviewSplitWideTooLarge', { each: true }))
+  overviewSplitWide?: number[];
 }

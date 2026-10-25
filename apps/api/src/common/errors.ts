@@ -86,6 +86,8 @@ const FR = {
   'preferences.amountsHiddenNotBoolean': 'Le masquage des montants se transmet en booléen.',
   'preferences.overviewSplitNotWhole':
     'La part de la courbe dans la synthèse se transmet en pourcentage entier.',
+  'preferences.overviewSplitWideNotWhole':
+    'Les séparations de la synthèse sur trois cartes se transmettent en pourcentages entiers.',
 
   // Administration
   'admin.only': "Réservé à l'administrateur",
@@ -518,6 +520,8 @@ const EN: Record<keyof typeof FR, string> = {
   'preferences.amountsHiddenNotBoolean': 'Hiding the amounts travels as a boolean.',
   'preferences.overviewSplitNotWhole':
     "The curve's share of the overview travels as a whole percentage.",
+  'preferences.overviewSplitWideNotWhole':
+    "The three-card overview's rules travel as whole percentages.",
 
   'admin.only': 'Administrators only',
   'admin.registrationEnabledNotBoolean': 'Opening registration travels as a boolean.',
@@ -1150,6 +1154,21 @@ const PARAMETERIZED = {
   'preferences.overviewSplitTooLarge': {
     fr: (n: string) => `La part de la courbe dans la synthèse fait ${n}\u202f% au maximum.`,
     en: (n: string) => `The curve's share of the overview is ${n}\u202f% at the largest.`,
+  },
+  'preferences.overviewSplitWideNotPair': {
+    fr: (n: string) =>
+      `Les séparations de la synthèse sur trois cartes se transmettent en ${n} pourcentages.`,
+    en: (n: string) => `The three-card overview's rules travel as ${n} percentages.`,
+  },
+  'preferences.overviewSplitWideTooSmall': {
+    fr: (n: string) =>
+      `Une séparation de la synthèse sur trois cartes fait ${n}\u202f% au minimum.`,
+    en: (n: string) => `A rule of the three-card overview sits at ${n}\u202f% at the smallest.`,
+  },
+  'preferences.overviewSplitWideTooLarge': {
+    fr: (n: string) =>
+      `Une séparation de la synthèse sur trois cartes fait ${n}\u202f% au maximum.`,
+    en: (n: string) => `A rule of the three-card overview sits at ${n}\u202f% at the largest.`,
   },
 
   // Accounts.

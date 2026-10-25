@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { DonutTooltip, type DonutShare } from './DonutTooltip';
 import { LoadError } from './LoadError';
-import { Card } from './ui';
+import { Card, ScrollingLegend } from './ui';
 import { formatEur, formatPercent } from '../lib/format';
 import { PALETTE } from '../lib/assetClasses';
 import { Money } from '../lib/privacy';
@@ -55,7 +55,19 @@ interface ExpenseShare extends DonutShare {
  * honest answer is often "not enough happened to divide", so a period with nothing in it
  * says so in words and one with a handful of operations draws its ring under a note.
  */
-export function ExpensesDonutCard({ period, className }: { period: Period; className?: string }) {
+export function ExpensesDonutCard({
+  period,
+  className,
+  compact,
+}: {
+  period: Period;
+  className?: string;
+  /**
+   * Bars in place of the ring, for the overview's row beside the allocation: two rings side
+   * by side read as two halves of one split, where one divides a stock and this a flow.
+   */
+  compact?: boolean;
+}) {
   const { t } = useTranslation('wealth');
   const { active, dim, highlight } = useActiveSegment();
 
@@ -114,18 +126,22 @@ export function ExpensesDonutCard({ period, className }: { period: Period; class
     [folded, total],
   );
 
+  const largest = Math.max(...shares.map((s) => s.value));
+
   // The ring, its legend and its heading drawn from the page's sample answer, at the
   // height they will have, rather than one line of "Chargement…" that becomes a 500px
   // card under a page that is otherwise already there.
   if (asGhost)
     return (
       <GhostBlock label={t('expenses.loading')}>
-        <ExpensesDonutCard period={period} className={className} />
+        <ExpensesDonutCard period={period} className={className} compact={compact} />
       </GhostBlock>
     );
 
   return (
-    <Card className={`@container animate-rise ${className ?? ''}`}>
+    <Card
+      className={`@container animate-rise ${compact ? 'flex flex-col' : ''} ${className ?? ''}`}
+    >
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
           <h2 className="font-display text-lg tracking-tight">{t('expenses.title')}</h2>
@@ -155,6 +171,43 @@ export function ExpensesDonutCard({ period, className }: { period: Period; class
         // Not a ring of one grey slice, and not a 100 % of nothing: a window can
         // simply hold no spending, and 24h holds none most days.
         <p className="py-6 text-sm text-ink-faint">{t('expenses.empty')}</p>
+      ) : compact ? (
+        <ScrollingLegend>
+          <ul>
+            {shares.map((s) => (
+              <li
+                key={s.key}
+                {...highlight(s.key)}
+                className={`-mx-2 rounded px-2 py-1 text-sm transition-colors pointer-coarse:min-h-9 ${
+                  active === s.key ? 'bg-surface-2' : ''
+                }`}
+                style={{ opacity: dim(s.key) }}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
+                    {s.label}
+                  </span>
+                  <span className="shrink-0 tnum text-ink-faint">{formatPercent(s.pct, 0)}</span>
+                  <span className="w-24 shrink-0 text-right tnum font-medium">
+                    <Money>{formatEur(s.value)}</Money>
+                  </span>
+                </div>
+                {/* Against the largest share, so the first bar runs the full width. */}
+                <div className="mt-1 h-1 rounded-full bg-surface-2">
+                  <div
+                    className="h-1 rounded-full"
+                    style={{ width: `${(s.value / largest) * 100}%`, background: s.color }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          {operations < FEW_OPERATIONS && (
+            <p className="mt-4 text-xs leading-snug text-ink-faint">
+              {t('expenses.fewOperations', { count: operations })}
+            </p>
+          )}
+        </ScrollingLegend>
       ) : (
         <>
           {/* The window this row splits on is the card's own width, not the

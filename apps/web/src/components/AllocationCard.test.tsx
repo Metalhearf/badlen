@@ -127,6 +127,28 @@ describe('AllocationCard', () => {
   });
 
   /**
+   * Past six entries the legend may take two columns, name and share, the amount left to
+   * the ring's bubble. As classes, because jsdom answers no container query.
+   */
+  it('lays a long legend in two columns where the card is wide enough', async () => {
+    const many = Array.from({ length: 7 }, (_, i) =>
+      account(`a${i}`, `Compte ${i}`, 'checking', 'cash', `${1000 * (i + 1)}.00`),
+    );
+    const total = { gross: '28000.00', liabilities: '0.00', net: '28000.00' };
+    const { container } = render(<AllocationCard accounts={many.slice(0, 6)} netWorth={total} />);
+    await groupBy('Par actif');
+    const legend = () => container.querySelector('ul')!;
+    expect(legend().className).not.toContain('grid-cols-2');
+
+    cleanup();
+    const again = render(<AllocationCard accounts={many} netWorth={total} />);
+    await groupBy('Par actif');
+    expect(again.container.querySelector('ul')!.className).toContain('@min-[26rem]:grid-cols-2');
+    const amount = [...again.container.querySelector('li')!.querySelectorAll('span')].at(-1)!;
+    expect(amount.className).toContain('@min-[26rem]:hidden');
+  });
+
+  /**
    * The legend is a column of shares under a ring that is all of the assets, so it has
    * to add up to a hundred. Rounding each share on its own does not: on both of the
    * real portfolios this was measured against, the four shares came to a hundred and

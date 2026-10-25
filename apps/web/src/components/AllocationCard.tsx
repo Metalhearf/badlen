@@ -8,7 +8,7 @@ import {
   splitAllocation,
   type AssetClass,
 } from '@badlen/shared';
-import { Card, Chip, Select } from './ui';
+import { Card, Chip, ScrollingLegend, Select } from './ui';
 import { DonutTooltip } from './DonutTooltip';
 import { InfoDot } from './HoverCard';
 import { IconPie, IconGrid } from './icons';
@@ -139,9 +139,12 @@ export function AllocationCard({
   const gap = netWorth ? Number(netWorth.gross) - Number(netWorth.net) : 0;
   // The blocks are painted in the hue itself, so the label is written on the hue itself.
   const hueOf = new Map(segments.map((s) => [s.key, s.color]));
+  // Past six entries a card wide enough lays the legend in two columns of name and share,
+  // and the amount is read in the ring's bubble.
+  const twoCols = segments.length > 6;
 
   return (
-    <Card className={`animate-rise ${className ?? ''}`}>
+    <Card className={`@container flex animate-rise flex-col ${className ?? ''}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         {/* The title and its mark are one item of the wrapping row, not two: the row
             below still has to be able to drop under them whole at a narrow width,
@@ -288,25 +291,32 @@ export function AllocationCard({
       </div>
 
       {/* Repeated legend, always readable even when blocks are tiny */}
-      <ul className="mt-4 space-y-1.5">
-        {segments.map((s) => (
-          <li
-            key={s.key}
-            {...highlight(s.key)}
-            className={`flex items-center gap-2 rounded px-1 py-0.5 text-sm transition-colors pointer-coarse:min-h-9 ${
-              active === s.key ? 'bg-surface-2' : ''
-            }`}
-            style={{ opacity: dim(s.key) }}
-          >
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-            {/* This card is a narrow column, so the row cannot hold a long class
+      <ScrollingLegend className="mt-4">
+        <ul
+          className={
+            twoCols
+              ? 'grid grid-cols-1 gap-y-1.5 @min-[26rem]:grid-cols-2 @min-[26rem]:gap-x-5'
+              : 'space-y-1.5'
+          }
+        >
+          {segments.map((s) => (
+            <li
+              key={s.key}
+              {...highlight(s.key)}
+              className={`flex items-center gap-2 rounded px-1 py-0.5 text-sm transition-colors pointer-coarse:min-h-9 ${
+                active === s.key ? 'bg-surface-2' : ''
+              }`}
+              style={{ opacity: dim(s.key) }}
+            >
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+              {/* This card is a narrow column, so the row cannot hold a long class
                 name, a share and a full amount at once. The share is what an
                 allocation is read for, the amount is abbreviated, and the name
                 keeps its full form one hover away (and in the chart tooltip). */}
-            <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
-              {s.label}
-            </span>
-            {/* A minimum, not a width, and that is the whole fix. Both columns hold
+              <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
+                {s.label}
+              </span>
+              {/* A minimum, not a width, and that is the whole fix. Both columns hold
                 mono figures whose length is not bounded by the class that sizes
                 them: `290,3 k€` is 8 glyphs of JetBrains Mono at 14px, past 64px,
                 and a fixed 64px box clipped the euro sign clean off at 390px and at
@@ -315,40 +325,43 @@ export function AllocationCard({
                 figure when one runs long. The name is the flexible column and
                 already truncates with its full form in a `title`, so the row cannot
                 grow past the card either way. */}
-            <span className="min-w-14 shrink-0 whitespace-nowrap text-right tnum text-ink-faint">
-              {formatPercent(s.pct)}
-            </span>
-            <span className="min-w-16 shrink-0 whitespace-nowrap text-right tnum text-ink">
-              <Money>{formatEur(s.value, { compact: true })}</Money>
-            </span>
-          </li>
-        ))}
+              <span className="min-w-14 shrink-0 whitespace-nowrap text-right tnum text-ink-faint">
+                {formatPercent(s.pct)}
+              </span>
+              <span
+                className={`min-w-16 shrink-0 whitespace-nowrap text-right tnum text-ink ${twoCols ? '@min-[26rem]:hidden' : ''}`}
+              >
+                <Money>{formatEur(s.value, { compact: true })}</Money>
+              </span>
+            </li>
+          ))}
 
-        {/* An account in the red cannot be an arc, but it is not dropped either:
+          {/* An account in the red cannot be an arc, but it is not dropped either:
             it keeps its real amount and its negative share of the assets, below
             the ring's own rows. */}
-        {overdrawn.map((s) => (
-          <li
-            key={s.key}
-            title={t('allocation.overdrawnHint')}
-            className="flex items-center gap-2 rounded border-t border-line px-1 pb-0.5 pt-1.5 text-sm"
-          >
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full border"
-              style={{ borderColor: s.color }}
-            />
-            <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
-              {s.label}
-            </span>
-            <span className="min-w-14 shrink-0 whitespace-nowrap text-right tnum text-negative">
-              {formatPercent(s.pct)}
-            </span>
-            <span className="min-w-16 shrink-0 whitespace-nowrap text-right tnum text-negative">
-              <Money>{formatEur(s.value, { compact: true })}</Money>
-            </span>
-          </li>
-        ))}
-      </ul>
+          {overdrawn.map((s) => (
+            <li
+              key={s.key}
+              title={t('allocation.overdrawnHint')}
+              className="flex items-center gap-2 rounded border-t border-line px-1 pb-0.5 pt-1.5 text-sm"
+            >
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full border"
+                style={{ borderColor: s.color }}
+              />
+              <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
+                {s.label}
+              </span>
+              <span className="min-w-14 shrink-0 whitespace-nowrap text-right tnum text-negative">
+                {formatPercent(s.pct)}
+              </span>
+              <span className="min-w-16 shrink-0 whitespace-nowrap text-right tnum text-negative">
+                <Money>{formatEur(s.value, { compact: true })}</Money>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </ScrollingLegend>
     </Card>
   );
 }

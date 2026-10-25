@@ -56,6 +56,8 @@ export interface UserPreferences {
   // What share of the overview's top row the wealth curve takes, in percent. Read by
   // nothing here: the browser is the only thing that lays that row out.
   overviewSplit?: number;
+  // Where the two rules of the three-card row a wide window draws sit, in percent.
+  overviewSplitWide?: number[];
 }
 
 export interface PublicUser {

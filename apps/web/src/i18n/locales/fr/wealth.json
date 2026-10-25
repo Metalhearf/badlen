@@ -14,7 +14,8 @@
     },
     "categoryFilter": "Catégories affichées",
     "categoryFilterActive": "Catégories affichées : {{names}}",
-    "splitLabel": "Partage de la rangée entre la courbe et la répartition"
+    "splitLabel": "Partage de la rangée entre la courbe et la répartition",
+    "splitLabelSpending": "Partage de la rangée entre la répartition et les dépenses"
   },
   "perf": {
     "title": "Performance des investissements",

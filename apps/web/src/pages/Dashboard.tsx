@@ -7,9 +7,10 @@ import { LoadError } from '../components/LoadError';
 import { readDefaultWindow } from '../lib/preferences';
 import { overWindow, type Period } from '../lib/period';
 import { usePersistentState } from '../lib/usePersistentState';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { categoryOptions } from '../lib/wealthScreen';
 import { AllocationCard } from '../components/AllocationCard';
-import { OverviewSplit } from '../components/OverviewSplit';
+import { OverviewSplit, THREE_COLUMNS } from '../components/OverviewSplit';
 import { ExpensesDonutCard } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
 import { InsightsGrid } from '../components/InsightsGrid';
@@ -44,6 +45,7 @@ export function categoryParam(picked: string[]): string {
 
 export function Dashboard() {
   const { t } = useTranslation('wealth');
+  const wide = useMediaQuery(THREE_COLUMNS);
   const [period, setPeriod] = useState<Period>(() => overWindow(readDefaultWindow()));
   const [categories, setCategories] = usePersistentState<string[]>(
     PREF_DASHBOARD_CATEGORIES_KEY,
@@ -106,7 +108,8 @@ export function Dashboard() {
         <OnboardingCard />
 
         {/* Top row: net-worth chart beside allocation, equal height, 70/30 until the
-          reader moves the rule between them. */}
+          reader moves the rule between them, and the spending beside them from a 1600px
+          window. */}
         <OverviewSplit
           /* Net-worth card: gross/net + category + window all live here */
           left={
@@ -144,13 +147,13 @@ export function Dashboard() {
           right={
             <AllocationCard accounts={data.accounts} netWorth={data.netWorth} className="h-full" />
           }
+          /* Where the money went, over the same window the curve is set to: a third card,
+             drawn as bars, where the window has room for it. */
+          third={wide && <ExpensesDonutCard period={period} compact className="h-full" />}
         />
 
-        {/* Where the money went, over the same window the row above is set to. A row of
-          its own rather than a third card beside the allocation: the two rings answer
-          different questions on different denominators, one a stock and the other a flow,
-          and side by side they read as two halves of one split. */}
-        <ExpensesDonutCard period={period} />
+        {/* Narrower, a row of its own, where the ring has the width it needs. */}
+        {!wide && <ExpensesDonutCard period={period} />}
 
         {/* Investor profile + headline figures (one personalizable grid) */}
         <InsightsGrid title={t('dashboard.insightsTitle')} />

@@ -55,6 +55,8 @@ export interface Preferences {
    * clamps whatever is stored, so a value from a build with other bounds costs nothing.
    */
   overviewSplit?: number;
+  /** The same for the three-card row a wide window draws: where its two rules sit. */
+  overviewSplitWide?: number[];
 }
 
 /**
@@ -77,6 +79,7 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
   customMilestone: 'badlen:pref:customMilestone',
   benchmark: 'badlen:pref:benchmark',
   overviewSplit: 'badlen:pref:overviewSplit',
+  overviewSplitWide: 'badlen:pref:overviewSplitWide',
 };
 
 /**

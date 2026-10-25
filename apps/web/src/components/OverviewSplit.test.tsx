@@ -9,7 +9,8 @@ installLocalStorage();
 // handle would have no travel at all and every case below would read the default.
 stubElementRect(1144, 400);
 
-const { OverviewSplit, splitAt, travel, DEFAULT_SPLIT } = await import('./OverviewSplit');
+const { OverviewSplit, splitAt, travel, DEFAULT_SPLIT, DEFAULT_WIDE } =
+  await import('./OverviewSplit');
 const { clearPreferences, getPreferences, setPreference } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
@@ -34,10 +35,10 @@ const ROW = 1144;
 
 describe('how far the rule may travel', () => {
   it('is what the row has room for, once both panels have their floor', () => {
-    expect(travel(ROW)).toEqual({ min: 37, max: 73 });
-    // A 1024 window, where the breakdown is already drawn narrower than its own floor:
+    expect(travel(ROW)).toEqual({ min: 49, max: 73 });
+    // A 1280 window, where the breakdown is already drawn narrower than its own floor:
     // the rule may give it room and never take more away.
-    expect(travel(728)).toEqual({ min: 58, max: DEFAULT_SPLIT });
+    expect(travel(984)).toEqual({ min: 57, max: DEFAULT_SPLIT });
   });
 
   it('leaves the handle where it was on a row too narrow for both floors', () => {
@@ -50,7 +51,7 @@ describe('how far the rule may travel', () => {
 describe('where the rule lands under a pointer', () => {
   it('follows it, in percent of the row, read from where the row starts', () => {
     expect(splitAt(572, 0, ROW)).toBe(50);
-    expect(splitAt(600, 100, ROW)).toBeCloseTo(43.7, 1);
+    expect(splitAt(700, 100, ROW)).toBeCloseTo(52.4, 1);
   });
 
   // The magnet: 14px of travel either side of the default.
@@ -70,15 +71,14 @@ describe('where the rule lands under a pointer', () => {
 
 describe('the rule between the two panels', () => {
   /**
-   * jsdom lays nothing out, so the height itself is measured in a browser
-   * (`proof/after.json`: 640px at every step of the travel, at 1024, 1280, 1440 and
-   * 1920). What is held here is that the row has a height of its own at all: take it
+   * jsdom lays nothing out, so the height itself is measured in a browser: 468px at
+   * both stops and the default, at 1280 and 1440. What is held here is that the row has a height of its own at all: take it
    * away and the row goes back to stretching to its tallest panel, which is the walk
    * this change is about and which no unit test would notice.
    */
   it('carries a height of its own, so neither panel sets the row height', () => {
     installMatchMedia(true);
-    expect(render0().className).toContain('lg:min-h-160');
+    expect(render0().className).toContain('lg:min-h-117');
   });
 
   it('is not in the document at all where the panels stack', () => {
@@ -131,7 +131,7 @@ describe('the rule between the two panels', () => {
     render0();
     expect(handle().getAttribute('aria-orientation')).toBe('vertical');
     expect(now()).toBe(DEFAULT_SPLIT);
-    expect(handle().getAttribute('aria-valuemin')).toBe('37');
+    expect(handle().getAttribute('aria-valuemin')).toBe('49');
     expect(handle().getAttribute('aria-valuemax')).toBe('73');
     expect(handle().getAttribute('aria-label')).toMatch(/courbe/i);
   });
@@ -189,5 +189,78 @@ describe('the rule between the two panels', () => {
     setPreference('overviewSplit', 5000);
     render0();
     expect(now()).toBe(travel(ROW).max);
+  });
+});
+
+describe('the three-card row and its two rules', () => {
+  /** A 1920 window with the sidebar open, the row these figures are of. */
+  const WIDE_ROW = 1624;
+  const atWidth = (width: number) => {
+    Element.prototype.getBoundingClientRect = () =>
+      ({ width, height: 400, top: 0, left: 0, right: width, bottom: 400, x: 0, y: 0 }) as DOMRect;
+  };
+  const render3 = () =>
+    render(
+      <OverviewSplit left={<p>courbe</p>} right={<p>répartition</p>} third={<p>dépenses</p>} />,
+    ).container.firstElementChild as HTMLElement;
+  const rules = () => screen.getAllByRole('separator');
+  const at = (el: HTMLElement) =>
+    ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map((a) => Number(el.getAttribute(a)));
+
+  /** Measured in a browser: 500px at every combination of the two stops, at 1600 and 1920. */
+  it('carries a height of its own, and a rule between each pair of cards', () => {
+    installMatchMedia(true);
+    atWidth(WIDE_ROW);
+    const row = render3();
+    expect(row.className).toContain('lg:min-h-125');
+    expect(row.style.gridTemplateColumns).toBe('calc(47% - 8px) calc(24% - 16px) minmax(0, 1fr)');
+    expect(rules().map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Partage de la rangée entre la courbe et la répartition',
+      'Partage de la rangée entre la répartition et les dépenses',
+    ]);
+    expect(rules().map(at)).toEqual([
+      [DEFAULT_WIDE[0], 35, 52],
+      [DEFAULT_WIDE[1], 66, 77],
+    ]);
+  });
+
+  it('stops each rule at the floor of the card between it and the other', () => {
+    installMatchMedia(true);
+    atWidth(WIDE_ROW);
+    render3();
+    const [first, second] = rules() as [HTMLElement, HTMLElement];
+    for (let i = 0; i < 20; i++) fireEvent.keyDown(second, { key: 'ArrowLeft' });
+    expect(at(second)[0]).toBe(66);
+    // The allocation is at its floor, so the first rule has nowhere left to go.
+    expect(at(first)).toEqual([47, 35, 47]);
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(at(first)[0]).toBe(47);
+  });
+
+  it('saves both rules together, apart from the two-card row', () => {
+    installMatchMedia(true);
+    atWidth(WIDE_ROW);
+    render3();
+    const second = rules()[1]!;
+    fireEvent.keyDown(second, { key: 'ArrowRight' });
+    fireEvent.keyUp(second, { key: 'ArrowRight' });
+    expect(getPreferences().overviewSplitWide).toEqual([47, 72]);
+    expect(getPreferences().overviewSplit).toBeUndefined();
+  });
+
+  /**
+   * The narrowest row the layout is drawn on. Rounded as one sum, the first rule's
+   * bound came out at 48 and the second's minimum at 72 against a maximum of 71, which
+   * left the allocation 284px of its 290.
+   */
+  it('settles a stored pair no row could hold without shorting the card between', () => {
+    installMatchMedia(true);
+    atWidth(1304);
+    setPreference('overviewSplitWide', [99, 99]);
+    render3();
+    expect(rules().map(at)).toEqual([
+      [47, 43, 47],
+      [71, 71, 71],
+    ]);
   });
 });
