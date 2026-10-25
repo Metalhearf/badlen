@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Cell, Pie, PieChart, Tooltip } from 'recharts';
+import { Cell, Pie, PieChart } from 'recharts';
 import { progressRatio } from '@badlen/shared';
 import { ChartFrame } from '../ChartFrame';
-import { DonutTooltip } from '../DonutTooltip';
 import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
-import { useActiveSegment } from '../../lib/useActiveSegment';
+import type { useActiveSegment } from '../../lib/useActiveSegment';
 import {
   familyHue,
   pocketShade,
@@ -40,9 +39,16 @@ function Swatch({ color }: { color: string }) {
  * The drawing is hidden from assistive technology because the legend under it says the
  * same thing in words, and the legend is where the keyboard reaches what the pointer does.
  */
-export function WealthRing({ split }: { split: CategorySplit }) {
+export function WealthRing({
+  split,
+  segment,
+}: {
+  split: CategorySplit;
+  /** Shared with the statement under it, so a row pointed at there lights its arc here. */
+  segment: ReturnType<typeof useActiveSegment>;
+}) {
   const { t } = useTranslation('wealth');
-  const { dim, highlight } = useActiveSegment();
+  const { active, dim, highlight } = segment;
   const pockets = splitIntoPockets(split.assets);
   // A current account in the red is still filed with the assets; it has no arc to draw.
   const drawn = (total: string) => Math.max(0, Number(total));
@@ -67,17 +73,45 @@ export function WealthRing({ split }: { split: CategorySplit }) {
   );
   // A family stays lit while its own pocket is the one pointed at.
   const lit = (key: string, pocket: string) => Math.max(dim(key), dim(pocket));
+  const pocket = pockets.find((p) => p.key === active);
+  const shown = pocket
+    ? {
+        label: t(`accounts.pocket.${pocket.key}`),
+        total: pocket.total,
+        families: pocket.groups.length,
+      }
+    : pockets.flatMap((p) => p.groups).find((g) => g.key === active);
 
   return (
     <>
       <div className="relative mt-4 h-64 @[72rem]:mt-0 @[72rem]:w-64 @[72rem]:shrink-0">
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-            {t('allocation.assets')}
-          </span>
-          <span className="tnum font-display text-xl leading-none tracking-tight">
-            <Money>{formatEur(split.assetTotal, { compact: true })}</Money>
-          </span>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          {shown ? (
+            // An echo of the legend entry in focus, which says the same words itself.
+            <div aria-hidden className="flex max-w-28 flex-col items-center gap-0.5">
+              <span className="max-w-full truncate text-xs font-medium text-ink-soft">
+                {shown.label}
+              </span>
+              <span className="tnum font-display text-xl leading-none tracking-tight">
+                <Money>{formatEur(shown.total, { compact: true })}</Money>
+              </span>
+              <span className="tnum text-xs text-ink-faint">{share(shown.total)}</span>
+              {'families' in shown && (
+                <span className="text-xs text-ink-faint">
+                  {t('accounts.familyCount', { count: shown.families })}
+                </span>
+              )}
+            </div>
+          ) : (
+            <>
+              <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t('allocation.assets')}
+              </span>
+              <span className="tnum font-display text-xl leading-none tracking-tight">
+                <Money>{formatEur(split.assetTotal, { compact: true })}</Money>
+              </span>
+            </>
+          )}
         </div>
         <ChartFrame aria-hidden className="h-full">
           <PieChart>
@@ -121,7 +155,6 @@ export function WealthRing({ split }: { split: CategorySplit }) {
                 />
               ))}
             </Pie>
-            <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
           </PieChart>
         </ChartFrame>
       </div>
@@ -138,6 +171,9 @@ export function WealthRing({ split }: { split: CategorySplit }) {
               >
                 <Swatch color={pocketShade(pocket.key)} />
                 {t(`accounts.pocket.${pocket.key}`)}
+                <span className="sr-only">
+                  <Money>{formatEur(pocket.total)}</Money>
+                </span>
                 <span className="tnum ml-auto">{share(pocket.total)}</span>
               </p>
               {/* The families hang off a rule under the pocket's swatch, their swatches under its name. */}
@@ -152,6 +188,9 @@ export function WealthRing({ split }: { split: CategorySplit }) {
                   >
                     <Swatch color={familyHue(group.key)} />
                     <span className="min-w-0">{group.label}</span>
+                    <span className="sr-only">
+                      <Money>{formatEur(group.total)}</Money>
+                    </span>
                     <span className="tnum ml-auto whitespace-nowrap">{share(group.total)}</span>
                   </li>
                 ))}

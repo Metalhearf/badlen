@@ -70,6 +70,8 @@
     "liabilitiesNote": "A debt is not an asset: listed apart, it counts towards none of the shares above.",
     "accountCount_one": "{{count}} account",
     "accountCount_other": "{{count}} accounts",
+    "familyCount_one": "{{count}} family",
+    "familyCount_other": "{{count}} families",
     "shareOfAssets": "{{pct}} of assets",
     "railLabel": "Your account categories",
     "railHome": "Overview",

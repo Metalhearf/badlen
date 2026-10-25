@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, type SelectOption } from './ui';
 import { IconArrowUp, IconArrowDown } from './icons';
@@ -40,7 +40,8 @@ export function RecordCard({
   muted,
   indented,
   className,
-}: {
+  ...rest
+}: Omit<HTMLAttributes<HTMLLIElement>, 'title'> & {
   title: ReactNode;
   amount: ReactNode;
   /** The secondary facts, under the pair above. */
@@ -55,6 +56,7 @@ export function RecordCard({
 }) {
   return (
     <li
+      {...rest}
       className={clsx(
         'border-b border-line px-5 py-3 last:border-0',
         indented && 'pl-9',

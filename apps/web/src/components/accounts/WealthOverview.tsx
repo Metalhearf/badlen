@@ -8,6 +8,7 @@ import { CATEGORY_ICON, IconPlus } from '../icons';
 import { Button, Card, fitFigure } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
+import { useActiveSegment } from '../../lib/useActiveSegment';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { WealthRing } from './WealthRing';
 import {
@@ -32,7 +33,12 @@ import {
  * amount a drawing writes goes through `Money` like any other, so the shape of the wealth
  * survives the switch and the size of it does not.
  */
-function NetWorthCard({ split }: { split: CategorySplit }) {
+type Segment = ReturnType<typeof useActiveSegment>;
+
+/** Lit while the ring or the legend points at the same pocket or family. */
+const lit = (segment: Segment, key: string) => segment.active === key && 'bg-surface-2';
+
+function NetWorthCard({ split, segment }: { split: CategorySplit; segment: Segment }) {
   const { t } = useTranslation('wealth');
   const worth = netWorthOf(split);
   const owes = compareAmounts(worth.liabilities, '0') > 0;
@@ -68,7 +74,9 @@ function NetWorthCard({ split }: { split: CategorySplit }) {
           </dl>
         </div>
         {/* Nothing to share out at 0 €: an empty ring and a legend of 0,0 % say nothing true. */}
-        {compareAmounts(split.assetTotal, '0') > 0 && <WealthRing split={split} />}
+        {compareAmounts(split.assetTotal, '0') > 0 && (
+          <WealthRing split={split} segment={segment} />
+        )}
       </div>
     </Card>
   );
@@ -165,12 +173,15 @@ function LedgerRow({
   assetTotal,
   cumulative,
   scale,
+  segment,
 }: {
   group: AccountCategoryGroup;
   assetTotal: string;
   cumulative: number | null;
   /** The length of a full bar, or nothing on a row that draws none. */
   scale?: string;
+  /** The ring's highlight, on the asset rows that have an arc. */
+  segment?: Segment;
 }) {
   const { t } = useTranslation('wealth');
   const sign = compareAmounts(group.total, '0');
@@ -178,6 +189,8 @@ function LedgerRow({
 
   return (
     <RecordCard
+      {...segment?.highlight(group.key)}
+      className={clsx(segment && lit(segment, group.key))}
       title={<FamilyLabel group={group} />}
       amount={
         <RecordFact
@@ -225,11 +238,13 @@ function LedgerTable({
   split,
   cumulative,
   scale,
+  segment,
 }: {
   pockets: PocketGroup[];
   split: CategorySplit;
   cumulative: Map<string, number>;
   scale: string;
+  segment: Segment;
 }) {
   const { t } = useTranslation('wealth');
   const head = 'py-2.5 font-medium';
@@ -250,7 +265,10 @@ function LedgerTable({
         const share = progressRatio(pocket.total, split.assetTotal);
         return (
           <tbody key={pocket.key}>
-            <tr className="border-b border-line">
+            <tr
+              {...segment.highlight(pocket.key)}
+              className={clsx('border-b border-line', lit(segment, pocket.key))}
+            >
               <th scope="rowgroup" className="py-2.5 pl-5 text-left font-medium">
                 <span className="inline-flex items-center gap-1.5">
                   {t(`accounts.pocket.${pocket.key}`)}
@@ -271,7 +289,11 @@ function LedgerTable({
             {pocket.groups.map((group) => {
               const ratio = progressRatio(group.total, split.assetTotal);
               return (
-                <tr key={group.key} className="border-b border-line last:border-0">
+                <tr
+                  key={group.key}
+                  {...segment.highlight(group.key)}
+                  className={clsx('border-b border-line last:border-0', lit(segment, group.key))}
+                >
                   <td className="py-2 pl-9">
                     <FamilyLabel group={group} />
                   </td>
@@ -318,11 +340,13 @@ function LedgerRecords({
   split,
   cumulative,
   scale,
+  segment,
 }: {
   pockets: PocketGroup[];
   split: CategorySplit;
   cumulative: Map<string, number>;
   scale: string;
+  segment: Segment;
 }) {
   const { t } = useTranslation('wealth');
 
@@ -332,7 +356,13 @@ function LedgerRecords({
         const share = progressRatio(pocket.total, split.assetTotal);
         return (
           <section key={pocket.key}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line px-5 pt-4 pb-2">
+            <div
+              {...segment.highlight(pocket.key)}
+              className={clsx(
+                'flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line px-5 pt-4 pb-2',
+                lit(segment, pocket.key),
+              )}
+            >
               <h3 className="inline-flex items-center gap-1.5 text-sm font-medium">
                 {t(`accounts.pocket.${pocket.key}`)}
                 <InfoDot text={t(`accounts.pocket.${pocket.key}Hint`)} />
@@ -355,6 +385,7 @@ function LedgerRecords({
                   assetTotal={split.assetTotal}
                   cumulative={cumulative.get(group.key) ?? 0}
                   scale={scale}
+                  segment={segment}
                 />
               ))}
             </RecordList>
@@ -383,7 +414,7 @@ function LedgerRecords({
  * window's: the sidebar appears at `md`, so a breakpoint would ask for columns at the
  * moment this box loses a quarter of its room.
  */
-function Ledger({ split }: { split: CategorySplit }) {
+function Ledger({ split, segment }: { split: CategorySplit; segment: Segment }) {
   const pockets = splitIntoPockets(split.assets);
   // Left empty at 0 € of assets, where no row is a share of anything.
   const cumulative = new Map<string, number>();
@@ -400,7 +431,7 @@ function Ledger({ split }: { split: CategorySplit }) {
     (max, pocket) => (compareAmounts(pocket.total, max) > 0 ? pocket.total : max),
     '0',
   );
-  const shape = { pockets, split, cumulative, scale };
+  const shape = { pockets, split, cumulative, scale, segment };
 
   return (
     <Card ref={ref} className="overflow-hidden !p-0">
@@ -419,6 +450,7 @@ function Ledger({ split }: { split: CategorySplit }) {
  */
 export function WealthOverview({ split }: { split: CategorySplit }) {
   const { t } = useTranslation('wealth');
+  const segment = useActiveSegment();
 
   return (
     <div className="flex flex-col gap-6">
@@ -449,14 +481,14 @@ export function WealthOverview({ split }: { split: CategorySplit }) {
         </Link>
       </div>
 
-      <NetWorthCard split={split} />
+      <NetWorthCard split={split} segment={segment} />
 
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-xl tracking-tight">{t('accounts.assetsTitle')}</h2>
         {split.assets.length === 0 ? (
           <p className="text-sm text-ink-soft">{t('accounts.empty')}</p>
         ) : (
-          <Ledger split={split} />
+          <Ledger split={split} segment={segment} />
         )}
       </section>
 

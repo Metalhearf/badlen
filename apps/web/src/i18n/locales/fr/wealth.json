@@ -70,6 +70,8 @@
     "liabilitiesNote": "Une dette n'est pas un actif : listée à part, elle n'entre dans aucune part ci-dessus.",
     "accountCount_one": "{{count}} compte",
     "accountCount_other": "{{count}} comptes",
+    "familyCount_one": "{{count}} famille",
+    "familyCount_other": "{{count}} familles",
     "shareOfAssets": "{{pct}} des actifs",
     "railLabel": "Vos catégories de comptes",
     "railHome": "Vue d'ensemble",

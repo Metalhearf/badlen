@@ -93,3 +93,23 @@ describe("a pocket's description", () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });
+
+describe('a statement row pointed at', () => {
+  it('writes its family in the centre of the ring, and the total again on release', async () => {
+    await renderWith([
+      ACCOUNT,
+      { ...ACCOUNT, id: 'acc-2', type: 'livret_a', valueEur: '2000.00' } as AccountRow,
+    ]);
+    const row = screen.getAllByRole('link')[1]!.closest<HTMLElement>('[data-segment]')!;
+    const centre = () => document.querySelector('.pointer-events-none')!.textContent;
+    expect(centre()).toMatch(/^Actifs10\s*k€$/);
+
+    fireEvent.mouseEnter(row);
+    expect(row.className).toContain('bg-surface-2');
+    expect(centre()).toMatch(/\d\s*k€\d+\s*%$/);
+    expect(centre()).not.toContain('Actifs');
+
+    fireEvent.mouseLeave(row);
+    expect(centre()).toMatch(/^Actifs/);
+  });
+});
