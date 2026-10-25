@@ -54,12 +54,12 @@ qu'elle remplace.
 ## Récupérer les sources
 
 Il n'existe aucune image publiée : la pile se construit depuis un clone du dépôt, que
-[Docker Compose](/fr/docs/install/docker-compose/) prend pour première étape avec les quatre
+[Configuration](/fr/docs/install/configuration/) prend pour première étape avec les
 commandes qui la suivent. Cette page est la procédure ; rien ici n'a à être lancé.
 
 Une archive des sources téléchargée sans l'historique git fonctionne aussi : la version
 que l'instance annonce vient du fichier `VERSION` commité dans le dépôt, que l'image
 emporte, et non d'une étiquette.
 
-Ensuite : [Configuration](/fr/docs/install/configuration/), les trois secrets qu'il faut poser
-avant le premier démarrage.
+Ensuite : [Configuration](/fr/docs/install/configuration/), les commandes qui montent la pile
+et le fichier qu'elles lisent.

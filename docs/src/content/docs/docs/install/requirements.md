@@ -49,12 +49,12 @@ The built image is close to 800 MB, and every later update builds another one be
 ## Getting the sources
 
 There is no published image: the stack builds from a clone of the repository, which
-[Docker Compose](/docs/install/docker-compose/) takes as its first step along with the four
+[Configuration](/docs/install/configuration/) takes as its first step along with the
 commands that follow it. That page is the one procedure; nothing here has to be run.
 
 A source archive downloaded without git history works too: the version the instance
 reports comes from the `VERSION` file committed in the repository, which the image
 carries, rather than from a tag.
 
-Next: [Configuration](/docs/install/configuration/), the three secrets that have to be set
-before the first start.
+Next: [Configuration](/docs/install/configuration/), the commands that put the stack up and
+the file they read.

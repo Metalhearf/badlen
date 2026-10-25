@@ -51,9 +51,7 @@ const PAGES = process.env.ROUTES
       '/',
       // Prose, a card grid and the two pickers in the header.
       '/docs/introduction/',
-      // Mostly code: five frames, one a long compose file.
-      '/docs/install/docker-compose/',
-      // Tables, and the tabbed blocks around them.
+      // Tables, numbered steps and code, one frame a long compose file.
       '/docs/install/configuration/',
       // Asides, code and a table on one page.
       '/docs/getting-data-in/with-your-assistant/',

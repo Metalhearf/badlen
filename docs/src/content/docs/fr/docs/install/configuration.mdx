@@ -1,15 +1,53 @@
 ---
 title: Configuration
-description: Les trois secrets sans lesquels Badlen refuse de démarrer, et les variables qui décident comment l'instance est atteinte.
+description: Les commandes qui montent une instance Badlen, le seul fichier qu'elles lisent, chaque variable qu'il porte, et trois réglages remplis pour les cas courants.
 sidebar:
   order: 2
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Code, Steps } from '@astrojs/starlight/components';
+import compose from '../../../../../../../docker-compose.yml?raw';
 
 Tout se règle dans un seul fichier, `.env`, copié depuis le `.env.example` que le dépôt
-livre. [Docker Compose](/fr/docs/install/docker-compose/) place cette copie à son rang dans la
-séquence ; cette page est ce qui va dans le fichier.
+livre, et lu par le `docker-compose.yml` posé à côté.
+
+<Steps>
+  1. Récupérez les sources et copiez le fichier d'environnement.
+
+     ```bash
+     git clone https://github.com/Metalhearf/badlen.git
+     cd badlen
+     cp .env.example .env
+     ```
+
+  2. Renseignez [les trois secrets](#les-trois-secrets). La pile ne montera pas avant qu'ils
+     soient posés, et [le reste du fichier](#le-reste-du-fichier) peut rester tel qu'il est
+     livré.
+
+     ```bash
+     $EDITOR .env
+     ```
+
+  3. Construisez l'image et démarrez les deux conteneurs.
+
+     ```bash
+     docker compose up -d --build
+     ```
+
+     La première compilation prend des minutes. L'application applique ensuite elle-même
+     ses migrations en attente et se met à servir ; rien n'a à être lancé à la main contre
+     la base de données.
+
+  4. Ouvrez **`http://localhost:8080`**, ou le `WEB_PORT` que vous avez choisi. Le premier
+     écran est la page de connexion, et [Premier démarrage](/fr/docs/install/first-start/) est
+     ce qui s'y passe.
+</Steps>
+
+<details>
+  <summary>Le `docker-compose.yml` que cela démarre</summary>
+
+  <Code code={compose} lang="yaml" title="docker-compose.yml" />
+</details>
 
 ## Les trois secrets
 
@@ -63,8 +101,10 @@ sa propre base au lieu de changer quoi que ce soit.
 | `TRUSTED_PROXY_HOPS`                     | `0`                     | combien de vos reverse proxies se tiennent devant (voir [Derrière un proxy](/fr/docs/install/behind-a-proxy/)) |
 | `REGISTRATION_ENABLED`                   | `true`                  | si l'inscription publique est ouverte, en recours seulement                                                    |
 | `DEMO_SEED_ENABLED`                      | `false`                 | installe au démarrage le [compte de démonstration en lecture seule](/fr/docs/administration/try-the-demo/)     |
+| `DEMO_SEED_LOCALE`                       | `fr`                    | la langue des données de ce compte, `en` ou `fr`, fixée au moment où il est installé                           |
 | `ACCESS_TOKEN_TTL`                       | `15m`                   | combien de temps vit un jeton de session avant d'être rafraîchi                                                |
 | `REFRESH_TOKEN_TTL_DAYS`                 | `7`                     | combien de temps une session survit sans être utilisée                                                         |
+| `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                | l'utilisateur et le nom de la base, lus une fois à sa création, comme son mot de passe                         |
 | `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | vide                    | clés d'intégration gratuites facultatives ; les deux sources fonctionnent sans                                 |
 
 Les deux dernières appartiennent à l'exploitant et se posent ici seulement : l'écran des
@@ -72,6 +112,50 @@ réglages n'a de champ ni pour l'une ni pour l'autre. `REGISTRATION_ENABLED` et
 `DEMO_SEED_ENABLED` sont des recours : les interrupteurs équivalents dans
 **Réglages → Administration** sont enregistrés dans la base et l'emportent sur ces valeurs
 dès que l'un ou l'autre est utilisé une première fois.
+
+Dans le conteneur, `PUBLIC_URL` s'appelle `WEB_ORIGIN` : le fichier compose transmet l'une
+sous le nom de l'autre, et une image lancée à la main, comme dans
+[Tester une sauvegarde](/fr/docs/administration/backup-drill/), prend le second nom. Le
+fichier compose pose aussi lui-même `NODE_ENV`, `PORT` et `DATABASE_URL`, à partir des
+valeurs ci-dessus, si bien qu'aucune des trois n'a sa place dans `.env`. Deux autres sont
+lues par l'application sans que le fichier compose les transmette, toutes deux pour
+travailler sur les sources : `WEB_DIST`, où trouver l'interface compilée hors de l'image,
+et `DEMO_RESEED`, qui efface et réinstalle le compte de démonstration à chaque démarrage.
+
+## Trois réglages remplis
+
+Les secrets sont omis de chacun ; ce sont les trois mêmes lignes dans tous les cas.
+
+Sur cette machine seulement, sans que personne d'autre sur le réseau ne l'atteigne :
+
+```ini
+BIND_ADDRESS=127.0.0.1
+WEB_PORT=8080
+PUBLIC_URL=http://localhost:8080
+```
+
+Sur le réseau de la maison, à un port de votre choix, depuis un téléphone ou un autre
+ordinateur :
+
+```ini
+BIND_ADDRESS=0.0.0.0
+WEB_PORT=9000
+PUBLIC_URL=http://192.168.1.20:9000
+```
+
+Derrière un reverse proxy sur le même hôte, servi en HTTPS sous votre propre domaine :
+
+```ini
+BIND_ADDRESS=127.0.0.1
+WEB_PORT=8080
+PUBLIC_URL=https://money.example.org
+COOKIE_SECURE=true
+TRUSTED_PROXY_HOPS=1
+```
+
+L'adresse du deuxième est celle de la machine sur votre réseau, et le domaine du troisième
+est le vôtre. [Derrière un proxy](/fr/docs/install/behind-a-proxy/) dit ce qu'il faut au
+proxy lui-même.
 
 ## Le serveur de messagerie
 
@@ -113,3 +197,31 @@ si bien que restaurer une base sous une autre clé oblige à le ressaisir. Un se
 injoignable, qui refuse la connexion ou qui présente un certificat que rien ne reconnaît
 n'empêche jamais l'application de démarrer et ne fait jamais échouer une demande de
 réinitialisation ; le lien retombe dans le journal.
+
+## Vérifier qu'elle est montée
+
+```bash
+docker compose ps
+docker compose logs app | tail -30
+```
+
+<Aside type="caution" title="Lisez le journal, pas le statut">
+  Une pile qui ne démarre pas annonce malgré tout l'application comme `Up`. [Échecs au
+  démarrage](/fr/docs/administration/startup-failures/) dit pourquoi, quelles deux pannes n'atteignent
+  jamais ce journal, et les cinq lignes qui expliquent la plupart des premiers démarrages.
+</Aside>
+
+Une modification de `.env` est lue à la création des conteneurs : après l'une d'elles,
+relancez `docker compose up -d` ; un simple redémarrage garde les anciennes valeurs.
+
+## Arrêter et redémarrer
+
+```bash
+docker compose stop       # conteneurs arrêtés, rien de supprimé
+docker compose down       # conteneurs et réseau supprimés ; le volume reste intact
+docker compose up -d      # de retour, sans reconstruire l'image
+docker compose down -v    # le volume aussi : tout ce que porte la base, perdu
+```
+
+Ensuite : [Premier démarrage](/fr/docs/install/first-start/), où le premier compte est créé et
+prend possession de l'instance.

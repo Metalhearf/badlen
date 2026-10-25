@@ -510,9 +510,8 @@ eighteen for a held quantity, four for a rate), and they live in
 
 ## Running it, and changing it
 
-This page stops at the code. The rest of this site runs what is described above: [Docker
-Compose](/docs/install/docker-compose/) and [Configuration](/docs/install/configuration/) are the
-compose file and the environment it reads, [Updating an instance](/docs/administration/updating/)
+This page stops at the code. The rest of this site runs what is described above:
+[Configuration](/docs/install/configuration/) is the compose file and the environment it reads, [Updating an instance](/docs/administration/updating/)
 moves to a new image without losing the volume, and [Taking backups](/docs/administration/backups/)
 is the JSON export, the `pg_dump` copy and what neither of them carries.
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md)

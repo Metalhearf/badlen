@@ -552,9 +552,8 @@ dans `apps/api/src/common/decimal-input.ts`, une forme par forme de colonne.
 
 ## Le faire tourner, et le modifier
 
-Cette page s'arrête au code. Le reste de ce site fait tourner ce qui est décrit plus haut : [Docker
-Compose](/fr/docs/install/docker-compose/) et [Configuration](/fr/docs/install/configuration/) sont
-le fichier compose et l'environnement qu'il lit, [Mettre à jour une
+Cette page s'arrête au code. Le reste de ce site fait tourner ce qui est décrit plus haut :
+[Configuration](/fr/docs/install/configuration/) est le fichier compose et l'environnement qu'il lit, [Mettre à jour une
 instance](/fr/docs/administration/updating/) passe à une nouvelle image sans perdre le volume, et
 [Sauvegarder](/fr/docs/administration/backups/) est l'export JSON, la copie `pg_dump` et ce que ni
 l'un ni l'autre n'emporte.

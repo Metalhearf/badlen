@@ -24,7 +24,9 @@ et lancez la paire à la main.
      ```
 
   2. L'application, sur un port que rien d'autre n'occupe. Elle applique les migrations elle-même
-     avant de servir, il n'y a donc pas d'étape de schéma séparée.
+     avant de servir, il n'y a donc pas d'étape de schéma séparée. Lancée à la main, elle lit
+     l'adresse sous le nom `WEB_ORIGIN`, celui que le fichier compose donne à
+     [`PUBLIC_URL`](/fr/docs/install/configuration/#le-reste-du-fichier).
 
      ```bash
      docker build -t badlen-restore-test -f Dockerfile.api --target runtime .

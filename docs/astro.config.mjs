@@ -81,6 +81,8 @@ export default defineConfig({
     '/fr/docs/start-here/try-the-demo': '/fr/docs/administration/try-the-demo/',
     '/docs/automation/mcp-server': '/docs/getting-data-in/with-your-assistant/',
     '/fr/docs/automation/mcp-server': '/fr/docs/getting-data-in/with-your-assistant/',
+    '/docs/install/docker-compose': '/docs/install/configuration/',
+    '/fr/docs/install/docker-compose': '/fr/docs/install/configuration/',
     '/docs/automation/import-statements':
       '/docs/getting-data-in/with-your-assistant/#the-import-route',
     '/fr/docs/automation/import-statements':

@@ -23,7 +23,8 @@ it. Build the image under a name of your own and run the pair by hand.
      ```
 
   2. The application, on a port nothing else uses. It applies the migrations itself before it serves,
-     so there is no separate schema step.
+     so there is no separate schema step. Run by hand, it reads the address as `WEB_ORIGIN`, the
+     name the compose file gives [`PUBLIC_URL`](/docs/install/configuration/#the-rest-of-the-file).
 
      ```bash
      docker build -t badlen-restore-test -f Dockerfile.api --target runtime .
