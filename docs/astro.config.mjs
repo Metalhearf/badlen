@@ -214,12 +214,19 @@ export default defineConfig({
       sidebar: [
         {
           // Written out so the section keeps its shape. The introduction first, where
-          // `/docs/` and `/fr/docs/` land; then `Limitations`, and `Roadmap`, which sorts
-          // what will never be built from what is only missing. No `Changelog` until a
-          // version is cut. The order below is the order: pages carry no `sidebar.order`.
+          // `/docs/` and `/fr/docs/` land; then the screens, so a visitor sees the product
+          // before its limits; then `Limitations`, and `Roadmap`, which sorts what will never
+          // be built from what is only missing. No `Changelog` until a version is cut. The
+          // order below is the order: pages carry no `sidebar.order`. `Screens` is labelled,
+          // since its title is a sentence in a column of nouns.
           label: 'Start here',
           translations: { fr: 'Pour commencer' },
-          items: ['docs/introduction', 'docs/start-here/limits', 'docs/start-here/roadmap'],
+          items: [
+            'docs/introduction',
+            { slug: 'docs/screens', label: 'Screens', translations: { fr: 'Écrans' } },
+            'docs/start-here/limits',
+            'docs/start-here/roadmap',
+          ],
         },
         {
           label: 'Install',
@@ -285,10 +292,6 @@ export default defineConfig({
           translations: { fr: 'Aide' },
           items: [{ autogenerate: { directory: 'docs/help' } }],
         },
-        // A page, not a section: a catalogue of windows is an extra, and a one-page section
-        // promises a second. Before `Contributing`, which addresses developers. Labelled,
-        // since its title is a sentence in a column of nouns.
-        { slug: 'docs/screens', label: 'Screens', translations: { fr: 'Écrans' } },
         {
           label: 'Contributing',
           translations: { fr: 'Contribuer' },
