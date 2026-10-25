@@ -287,7 +287,8 @@
         "subtitle": {
           "en": "What multiplies capital, what erodes it without ever appearing on a statement and how to read a return without fooling yourself.",
           "fr": "Ce qui multiplie un capital, ce qui l'érode sans apparaître sur un relevé et comment lire un rendement sans se tromper."
-        }
+        },
+        "pct": 33
       },
       {
         "emoji": "⚖️",
@@ -300,7 +301,8 @@
         "subtitle": {
           "en": "Telling price variation apart from permanent loss, then sizing each sleeve by its horizon and by the loss it can absorb.",
           "fr": "Séparer la variation de prix de la perte définitive, puis dimensionner chaque poche selon son horizon et la perte acceptable."
-        }
+        },
+        "pct": 0
       }
     ]
   },

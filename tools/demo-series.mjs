@@ -666,10 +666,9 @@ function compoundInterest() {
  * Two and not four: the column they are drawn in is a third of the page beside a
  * photograph of a phone, so a card is a card and four of them would run off the section.
  *
- * No progress on them, because this page has no reader: a card carries the count of its
- * teaching points until the day somebody has read it, and that is the card a visitor
- * meets. `course.json` is 200 kB a language and stays where it is -- what is taken from it
- * is four titles, four summaries and four counts.
+ * The first under way, two sections of its six read, and the second untouched: a course
+ * nobody has opened shows nothing of what reading it looks like. `course.json` is 200 kB a
+ * language and stays where it is -- what is taken from it is titles, summaries and counts.
  */
 function courseChapters() {
   const chapters = LANGS.map((lang) => locales[lang]('course').chapters);
@@ -683,6 +682,7 @@ function courseChapters() {
     ),
     title: both((lang) => chapters[LANGS.indexOf(lang)][i].title),
     subtitle: both((lang) => chapters[LANGS.indexOf(lang)][i].subtitle),
+    pct: i === 0 ? Math.round((2 / chapter.sections.length) * 100) : 0,
   }));
 }
 
