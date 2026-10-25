@@ -1,24 +1,14 @@
 /**
- * Where the shared test doubles put themselves back to their starting state, and where
- * they let go of the module they stand in front of.
+ * Where the shared test doubles reset themselves and release the module they stand in
+ * front of.
  *
- * The suite runs with `isolate: false`, so one module registry serves every file a
- * worker runs and a double lives as long as the worker does. A double that kept what
- * the previous file taught it would make a green test out of its neighbour's setup,
- * which is the one thing this suite cannot afford. `vitest.setup.ts` runs the whole
- * reset registry before each test, and it runs before any hook a test file registers,
- * so a file still has the last word on how its own double answers, from a
- * `beforeEach`, never from a `beforeAll` or from module scope, both of which this
- * wipes.
+ * Under `isolate: false` a double lives as long as the worker, so `vitest.setup.ts` runs
+ * every reset before each test, ahead of any hook a file registers: a file sets its own
+ * double from a `beforeEach`, never from `beforeAll` or module scope, which this wipes.
  *
- * The reload registry answers a different need. A double that delegates holds the real
- * module it delegates to, and `vi.resetModules()` does not re-run a mock factory, so
- * that copy would outlive the page load a suite was staging. `reloadModuleGraph()` in
- * ../modules.ts is what a suite calls instead, and it comes through here.
- *
- * Both sets are on `globalThis`, for that same reason: after a reset the setup file
- * would otherwise hold one copy of this module and the reloaded doubles register into
- * another.
+ * The reloads exist because `vi.resetModules()` does not re-run a mock factory, so a
+ * delegating double would keep its old real module; `reloadModuleGraph()` in ../modules.ts
+ * comes through here. Both on `globalThis`, so a reset does not split this module in two.
  */
 declare global {
   var __badlenDoubleResets: Set<() => void> | undefined;

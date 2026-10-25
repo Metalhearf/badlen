@@ -1,18 +1,10 @@
 // @vitest-environment node
-// Nothing here renders: it reads the app's own stylesheet.
 import { describe, expect, it } from 'vitest';
 import { readSource } from './sources';
 
 /**
- * The entrance animation under a reader who asked for less movement.
- *
- * `.animate-rise` is posted on ninety call sites across sixty files, so the guard cannot
- * live at any of them: it is one media block in `index.css`, and this is what holds it
- * there. The app honours the preference in four other places already; this is the fifth,
- * and the only one that covers something every screen paints.
- *
- * Reduced motion is not no feedback: the fade stays, because the card still has to say it
- * has arrived. What goes is the 8px of travel, which is the part that moves the picture.
+ * `.animate-rise`, on ninety call sites, under prefers-reduced-motion: one media block in
+ * `index.css`. The fade stays, since a card still says it arrived; the 8px of travel goes.
  */
 describe('the entrance animation under prefers-reduced-motion', () => {
   const css = readSource('index.css');

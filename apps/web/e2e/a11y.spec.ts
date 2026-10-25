@@ -4,76 +4,37 @@ import { test, expect, type Page } from '@playwright/test';
 import { loginDemo, APP_ROUTES, PUBLIC_ROUTES } from './helpers';
 
 /**
- * The accessibility audit: axe-core run on every page, in the real browser.
- *
- * axe finds a subset of what a screen-reader user hits (a missing label, a
- * control that is not a control, a contrast the eye forgives and the standard
- * does not) and it finds it without anyone reading the page. That is what makes
- * it worth having in the suite rather than in a checklist: a new page arrives
- * audited, and a regression fails here instead of shipping.
- *
- * Two things about the shape of this file:
- *
- * - The whole app is walked in one test each side of the sign-in, not one test
- *   per route. Signing in forty-odd times to audit forty-odd pages costs minutes
- *   and buys nothing: a violation names its page in the failure message either
- *   way, and every count lands in the report below.
- * - Only `critical` and `serious` fail. `moderate` and `minor` are counted,
- *   printed and written to the report, deliberately without a gate: they are the
- *   long tail, and a suite that fails on all of them at once gets switched off
- *   instead of read.
+ * The accessibility audit: axe-core run on every page, in the real browser, so a new page
+ * arrives audited. One test each side of the sign-in rather than one per route: a
+ * violation names its page either way. Only `critical` and `serious` fail; the long tail
+ * is counted and reported, since a suite failing on all of it gets switched off.
  */
 
 /** WCAG 2.1 A and AA. `best-practice` is measured too, see BEST_PRACTICE below. */
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
-/**
- * axe's own house rules (region, landmark uniqueness, heading order...). They are
- * not WCAG failures, so they are reported next to the standard ones rather than
- * mixed into them, and they never fail the run.
- */
+/** axe's own house rules: reported beside WCAG, never failing the run. */
 const BEST_PRACTICE = 'best-practice';
 
 /** The two impacts that fail: what axe calls a blocker or close to one. */
 const FAILING_IMPACTS = ['critical', 'serious'] as const;
 
 /**
- * Rules that fail whatever impact axe gives them.
- *
- * `heading-order` is `moderate`, so it never reached the gate on impact alone, and two
- * pages went out announcing an h1 followed by an h3. A reader moving from heading to
- * heading is told there that a section sits inside one that does not contain it: the
- * page's map, not its styling. The tree was walked page by page and driven to zero, and
- * this list is what keeps the next skipped level a failure rather than a line in the
- * report nobody reads.
+ * Rules that fail whatever impact axe gives them. `heading-order` is `moderate`, and two
+ * pages once announced an h1 then an h3; the tree was driven to zero and this keeps it so.
  */
 const GATED_RULES = ['heading-order'];
 
 /**
- * Measured, printed, written to the report, and not gated.
- *
- * `color-contrast` is the whole list, and it is here for one reason: every one of
- * its nodes is a colour, and repainting is a design decision that belongs to the
- * owner of the palette, not to a gate. So the rule is run, counted per page and
- * written to the report, and it never fails the run. Leaving it measured but
- * unenforced is the opposite of hiding it: taking it out of the audit is what
- * would hide it.
- *
- * What is left is not a badly tuned palette. Each ink token is compliant on the
- * background it was tuned for and short on one it never was, so the remaining
- * nodes cost either a new token defined across every palette or a change to the
- * visual hierarchy that deliberately mutes those labels. Both are arbitrations,
- * which is why the count is reported rather than acted on here.
+ * Measured, reported, and not gated: `color-contrast`, whose every node is a colour, a
+ * design decision for the palette's owner. Each ink is compliant on the ground it was tuned
+ * for; the rest costs a new token across every palette or a change of hierarchy.
  */
 const REPORTED_NOT_GATED = ['color-contrast'];
 
 /**
- * Cards fade in (`.animate-rise`, half a second of opacity), and axe reads the
- * colour that is on screen at the instant it looks: mid-fade, a text is measured
- * against a contrast it only has while it appears. That put the contrast count
- * within a few nodes of itself from one run to the next. Fast-forwarding every
- * animation to its end state measures what the reader actually sees, and makes the
- * numbers repeat.
+ * Every animation fast-forwarded: axe reads colour mid-fade (`.animate-rise`), which made
+ * the contrast count drift between runs.
  */
 const SETTLED = `*, *::before, *::after {
   animation-duration: 0s !important;
@@ -97,19 +58,13 @@ function tally(audit: PageAudit): Record<Impact, number> {
 }
 
 /**
- * Navigates, waits for the page to have finished rendering, and runs axe.
- *
- * The wait matters twice over. axe on an empty `#root` reports a clean page, so an
- * audit that does not wait is an audit that passes by arriving early, and the
- * shell renders before the data does. On `domcontentloaded` alone the transactions
- * page reports nothing, its unnamed selects simply not in the document yet. Hence
- * waiting for the requests to settle, which is what makes two runs of this file
- * report the same numbers.
+ * Navigates, waits for the page to finish rendering, and runs axe. axe on an empty `#root`
+ * reports a clean page, and on `domcontentloaded` alone the transactions page's selects
+ * are not there yet, hence `networkidle`.
  */
 async function auditRoute(page: Page, route: string): Promise<PageAudit> {
   await page.goto(route, { waitUntil: 'domcontentloaded' });
-  // Named, because the walk audits forty-odd pages and a bare `#root > *` timeout
-  // says which assertion failed but never which page was open.
+  // Named, so a timeout says which page was open.
   await expect(page.locator('#root > *').first(), route).toBeVisible();
   await page.waitForLoadState('networkidle');
   await page.addStyleTag({ content: SETTLED });
@@ -152,11 +107,7 @@ function report(title: string, audits: PageAudit[]): string {
   return lines.join('\n');
 }
 
-/**
- * The machine-readable copy, under the gitignored results directory. The printed
- * table is for whoever runs the suite; this is for whoever writes down the count
- * or compares it to the last run.
- */
+/** The machine-readable copy, under the gitignored results directory. */
 function writeReport(name: string, audits: PageAudit[]): void {
   const dir = new URL('../test-results/', import.meta.url);
   mkdirSync(dir, { recursive: true });
@@ -198,19 +149,13 @@ test.describe('accessibility', () => {
   });
 
   test('every page behind the sign-in', async ({ page }) => {
-    // Forty-odd pages, each one navigated, rendered and audited: the default
-    // per-test budget is for a test that visits one.
+    // Forty-odd pages audited: the default budget is for one.
     test.setTimeout(600_000);
     await loginDemo(page);
 
-    // A tab of its own per page, and not one tab walked over sixty-five addresses.
-    // The dev server serves every source module as its own request, so one of these
-    // pages costs the browser hundreds of them, and Chromium budgets those per
-    // renderer process: a tab that has loaded nineteen of them has spent the budget
-    // and answers everything after it, `favicon.svg` included, with
-    // net::ERR_INSUFFICIENT_RESOURCES. What that looks like from here is an empty
-    // `#root` on whichever address happened to be next, which is how it was found.
-    // The tab inherits the session with the context, so nothing signs in again.
+    // A tab per page: the dev server serves each module as its own request, and Chromium
+    // budgets those per renderer, so a tab past nineteen pages answered everything with
+    // net::ERR_INSUFFICIENT_RESOURCES (an empty `#root`). The tab inherits the session.
     const audits: PageAudit[] = [];
     for (const route of APP_ROUTES) {
       const tab = await page.context().newPage();

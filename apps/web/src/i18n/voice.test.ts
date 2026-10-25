@@ -1,20 +1,12 @@
 // @vitest-environment node
-// Nothing here renders, so nothing here needs a browser.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tree } from '../test/sources';
 
 /**
- * The French app addresses its reader as `vous`, everywhere.
- *
- * It drifted once already, and silently: twenty-nine strings had slipped into
- * `tu`, concentrated in the projections and in the progress cards, so the same
- * reader was addressed both ways on one screen. The Data tab showed it best, with
- * "Vos données" sitting directly above a "Réinitialiser ma progression" card that
- * said "ta place dans le cours". Nothing failed, because nothing was looking.
- *
- * This is that missing look. English has no such distinction and is not checked.
+ * The French app addresses its reader as `vous`, everywhere: it once drifted silently,
+ * twenty-nine strings in `tu`, both forms on one screen. English is not checked.
  */
 
 const LOCALES_DIR = join(__dirname, 'locales', 'fr');
@@ -27,28 +19,14 @@ function flatten(value: Json, prefix = ''): [string, Json][] {
 }
 
 /**
- * The markers that mean `tu` and cannot mean anything else.
+ * The markers that mean `tu` and cannot mean anything else, each run over the whole
+ * French corpus (course included) and matching only real tutoiement; one that fired on
+ * ordinary prose would get this file deleted.
  *
- * Each one was run over the whole French corpus, the eight course chapters
- * included, and each one matched nothing but real tutoiement. That is the bar for
- * being in this list: a marker that also fires on ordinary prose would redden the
- * course content and get this file deleted rather than obeyed.
- *
- * Two families are deliberately absent, and it is worth saying why so nobody adds
- * them back:
- *
- *  - `tien`, `tiens`, `tienne`, `tiennes` are also `tenir`. A string ending on "pour
- *    que la comparaison tienne" is a subjunctive and perfectly good vouvoiement.
- *    Nobody writes "le tien" in a user interface, so the marker costs a false
- *    positive and buys nothing.
- *  - a bare imperative, "Découvre Badlen" against "Découvrez Badlen", cannot be told
- *    from a noun by spelling alone: this app's own strings carry "Règle des 72",
- *    "Note (optionnel)" and "Sauvegarde téléchargée", which any imperative pattern
- *    reads as commands. An imperative that pronominalises, "Connecte-toi", is caught
- *    below by `toi`; a bare one is not caught at all, and is left to review.
- *
- * `t'` is matched only before a vowel or an h, where it can only be an elided `te`
- * or `toi`.
+ * Deliberately absent: `tien(s)`, `tienne(s)`, also `tenir` ("pour que la comparaison
+ * tienne"); and a bare imperative ("Découvre Badlen"), which spelling cannot tell from a
+ * noun ("Règle des 72"). A pronominal one is caught by `toi`. `t'` only before a vowel or
+ * an h.
  */
 const TUTOIEMENT: [name: string, pattern: RegExp][] = [
   ['tu', /(?<![\p{L}’'-])tu(?![\p{L}])/iu],
@@ -61,11 +39,8 @@ const TUTOIEMENT: [name: string, pattern: RegExp][] = [
 ];
 
 /**
- * Where a marker above is a word of the language rather than an address to the
- * reader. Empty, and expected to stay nearly so: `ton` the musical tone is the one
- * that could plausibly turn up in a course chapter one day. Declare the key here
- * with the sentence that justifies it rather than weakening a pattern, which is how
- * the other inventories in this repository carry their exceptions.
+ * Where a marker is a word of the language rather than an address (`ton`, a musical tone,
+ * some day): declare the key here with its reason rather than weakening a pattern.
  */
 const NOT_AN_ADDRESS = new Set<string>([]);
 

@@ -1,21 +1,13 @@
 // @vitest-environment node
-// Nothing here renders: the claim is about what one glossary entry says, and the locale
-// bundle says it without a browser.
 import { describe, expect, it } from 'vitest';
 import { HCSF_MAX_DEBT_RATIO_PCT } from '@badlen/shared';
 import fr from './locales/fr/learn.json';
 import en from './locales/en/learn.json';
 
 /**
- * The one place in the Learn content that restates the HCSF ceiling as a bare number.
- *
- * The ceiling lives once, in `HCSF_MAX_DEBT_RATIO_PCT`, and the screens that apply it read
- * it from there. This sentence cannot: the Learn content is rendered as plain strings, and
- * an interpolation mechanism for one glossary line is machinery nobody asked for. So the
- * divergence is made loud instead.
- *
- * The teaching paragraphs are NOT pinned: they are prose about a rule rather than an
- * instance of a number, which is an accepted residue and not an oversight.
+ * The one glossary line that restates the HCSF ceiling as a bare number, since Learn
+ * content is plain strings: held to `HCSF_MAX_DEBT_RATIO_PCT`. The teaching prose about the
+ * rule is not pinned.
  */
 const GLOSSARY_TERM = { fr: "Taux d'effort", en: 'Effort ratio (debt to income)' };
 

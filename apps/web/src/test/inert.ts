@@ -1,15 +1,7 @@
 /**
- * What a keyboard can still reach inside a rendered region.
- *
- * `DemoLock` puts `inert` on the veiled subtree, and `inert` is the whole of the lock:
- * a blur is a picture, and a field under a picture still takes Tab, still takes typing,
- * and still throws it away. So the assertion worth writing is not "the veil is drawn"
- * but "nothing focusable is left outside it".
- *
- * jsdom does not implement `inert`: `focus()` on a button inside an `inert` div still
- * moves `document.activeElement`, and the button still answers `getByRole`. So this reads
- * the attribute rather than trusting the environment to honour it, and the browser half of
- * the proof is a real Chromium pressing Tab.
+ * What a keyboard can still reach inside a rendered region. `inert` is the whole of
+ * `DemoLock` (a blur is only a picture), and jsdom does not implement it, so this reads
+ * the attribute; a real Chromium pressing Tab is the browser half of the proof.
  */
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';

@@ -3,30 +3,17 @@ import { ApiError as RealApiError } from '../../lib/apiError';
 import { onDoubleReset } from './registry';
 
 /**
- * The one double of `lib/api`, shared by every suite that replaces the transport.
+ * The one double of `lib/api`, reset before each test: under `isolate: false` the first
+ * file served a module keeps it for the worker.
  *
- * A double per file, each closing over its own `vi.fn()`s, cannot work under
- * `isolate: false`: the first file served a module keeps it for the whole worker, so
- * whichever suite runs first imposes its doubles on everyone after it, and which suite
- * that is depends on how the files were shared out between workers. One double, put back
- * to its starting state before each test, answers the same way whatever the order.
- *
- * `ApiError` is the real class rather than a copy: five components ask
- * `err instanceof ApiError` before reading a status, and a look-alike thrown by a test
- * takes the other branch. It is pinned beside the verbs for the same reason, a second
- * import after `vi.resetModules()` hands back a second class, and the component would
- * then be comparing against one the test never threw.
- *
- * Never through `vi.importActual('lib/api')`: run inside this mock's factory, it evaluated
- * `lib/preferences` there, and vitest then bypasses the mock for that module's `import()`.
+ * `ApiError` is the real class, pinned here: components ask `err instanceof ApiError`,
+ * and a second import after `vi.resetModules()` would be a second class. Never
+ * `vi.importActual('lib/api')` inside this factory: it evaluated `lib/preferences` there,
+ * and vitest then bypassed the mock for that module.
  */
 type Verb = ReturnType<typeof makeVerb>;
 
-/**
- * Each verb answers `undefined` until a test says otherwise, which is what a bare
- * `vi.fn()` did in the suites this replaces; it is a promise, so a call site that
- * chains onto the answer does not fall over on the way to the assertion.
- */
+/** Each verb resolves `undefined` until a test says otherwise. */
 const makeVerb = () => vi.fn(async (_path: string, _body?: unknown): Promise<unknown> => undefined);
 
 interface Store {
@@ -44,11 +31,8 @@ declare global {
 }
 
 /**
- * Held on `globalThis` rather than in module scope, because ten suites stage a page
- * load between tests (`reloadModuleGraph()`). That empties the registry this module
- * lives in too, so a second copy of it would be handed to the code under test while the
- * test kept its handles on the first, and every assertion on a call would read an
- * untouched spy.
+ * On `globalThis`: suites stage page loads (`reloadModuleGraph()`), which empty the
+ * registry, and a second copy of this module would leave the test holding untouched spies.
  */
 const store: Store = (globalThis.__badlenApiDouble ??= {
   ApiError: RealApiError,
@@ -63,9 +47,8 @@ const store: Store = (globalThis.__badlenApiDouble ??= {
 export const { ApiError, get, post, put, patch, del } = store;
 
 /**
- * The body is forwarded as a rest argument, never as an explicit `undefined`: a suite
- * asserting `toHaveBeenCalledWith('/accounts/acc-1')` on a delete counts the arguments,
- * and a second one the call site never wrote fails it.
+ * The body as a rest argument, never an explicit `undefined`: `toHaveBeenCalledWith` counts
+ * arguments.
  */
 type Rest = [body?: unknown];
 

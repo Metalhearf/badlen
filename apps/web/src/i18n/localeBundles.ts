@@ -1,24 +1,13 @@
 /**
- * Fetching the interface strings for one language.
- *
- * Globbing every locale file with `eager: true` puts both languages in the
- * first-screen bundle: a French reader then downloads the whole English translation on
- * every cold load, and the other way round, for 108,8 kB raw. Here a language is one
- * dynamic import, so only the one being read comes down.
- *
- * Each language gathers its own namespaces in `locales/<lng>/index.ts`, and this
- * module reaches for those rather than for the JSON directly, see that file for why.
- * Adding a namespace is still just dropping a JSON file.
- *
- * Nothing here touches the i18next store: it only fetches and remembers. The store is
- * `index.ts`'s business, so this module has no import cycle with it.
+ * Fetching the interface strings for one language, one dynamic import each: eager, both
+ * languages were in the first bundle (108,8 kB). Each language gathers its namespaces in
+ * `locales/<lng>/index.ts`. Fetches only; the store is `index.ts`'s, so no import cycle.
  */
 export type LocaleBundle = Record<string, Record<string, unknown>>;
 
 /**
- * The two languages, named. A glob would find them by itself, but through a generated
- * re-export module per match: the browser fetches a tiny file and only then learns which
- * chunk to fetch, so every language costs two round trips instead of one.
+ * The two languages, named: a glob would cost a generated re-export module per match,
+ * two round trips per language.
  */
 const loaders: Record<string, () => Promise<{ default: LocaleBundle }>> = {
   fr: () => import('./locales/fr'),
@@ -37,9 +26,8 @@ export function peekLocale(lng: string): LocaleBundle | undefined {
 }
 
 /**
- * Fetches a language once: two switches in a row share the one in-flight promise rather
- * than fetching twice. A failure drops that promise, so a later attempt is a real retry
- * and not a replay of the same rejection.
+ * Fetches a language once, sharing an in-flight promise; a failure drops it, so a later
+ * attempt really retries.
  */
 export function loadLocale(lng: string): Promise<LocaleBundle> {
   const hit = loaded.get(lng);
