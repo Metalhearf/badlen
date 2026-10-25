@@ -470,6 +470,7 @@ function wealthPanel() {
     share: cents((total / assetTotal) * 100),
     label: both((lang) => categoryLabel(key, lang)),
     amount: both((lang) => formatEur(total, { locale: lang })),
+    compact: both((lang) => formatEur(total, { compact: true, locale: lang })),
     count: counts[key] ?? 0,
     accounts: both((lang) => plural('wealth', 'accounts.accountCount', lang, counts[key] ?? 0)),
     // Whole percent except under one, where a whole percent would call a family nothing.
@@ -493,6 +494,8 @@ function wealthPanel() {
       label: both((lang) => say('wealth', `accounts.pocket.${key}`, lang)),
       hint: both((lang) => say('wealth', `accounts.pocket.${key}Hint`, lang)),
       amount: both((lang) => formatEur(total, { locale: lang })),
+      compact: both((lang) => formatEur(total, { compact: true, locale: lang })),
+      familyCount: both((lang) => plural('wealth', 'accounts.familyCount', lang, own.length)),
       pct: both((lang) => formatPct((total / assetTotal) * 100, { decimals: 0, locale: lang })),
       families: own.map(([category, value]) => {
         seen += (value / assetTotal) * 100;

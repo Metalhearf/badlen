@@ -6,8 +6,9 @@
  * `NetWorthPanel.astro` says why a panel beats a picture, and all of it holds here: this
  * follows the day/night switch, it follows the palette the bar sets, and its figures are
  * the model's rather than a photograph's. What it adds is a net worth, two rings drawn at
- * build time, a table of text, and a script linking ring and legend as `useActiveSegment`
- * does: without it nothing is hidden, only nothing steps back.
+ * build time, a table of text, and a script linking ring, legend and table as
+ * `useActiveSegment` does, the ring's centre and a bubble naming what is pointed at:
+ * without it nothing is hidden, only nothing steps back.
  *
  * The figures are `demo-panels.json`, written by `tools/demo-series.mjs`: the
  * demonstration household's families in the pockets the application files them under,
@@ -71,9 +72,29 @@ const rings = wealth.pockets.map((pocket) => {
 const pocketShare = (p: (typeof wealth.pockets)[number]) => p.families.reduce((sum, f) => sum + f.share, 0);
 const scale = Math.max(...wealth.pockets.map(pocketShare));
 const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
+// What the centre and the table's bubble say of each pocket and family, keyed as `data-seg`.
+const detail = Object.fromEntries(
+  wealth.pockets.flatMap((p) => [
+    [p.key, { n: p.label[lang], a: p.amount[lang], m: p.compact[lang], p: p.pct[lang], f: p.familyCount[lang], c: p.shade }],
+    ...p.families.map((f) => [
+      f.key,
+      {
+        n: f.label[lang],
+        a: f.amount[lang],
+        m: f.compact[lang],
+        p: f.pct[lang],
+        k: f.cumulative[lang],
+        x: f.accounts[lang],
+        c: f.color,
+      },
+    ]),
+  ]),
+);
 ---
 
 <div class:list={['wp', SKIN_SCOPE]}>
+  <script is:inline type="application/json" set:html={JSON.stringify(detail)} />
+  <span class="wp__sr" data-said role="status"></span>
   <div class="wp__lead">
     <p class="wp__leadlabel">{wealth.net.label[lang]}</p>
     <p class="wp__leadfig">{wealth.net.amount[lang]}</p>
@@ -99,6 +120,8 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
       <p class="wp__centre">
         <span class="wp__leadlabel">{wealth.ring.label[lang]}</span>
         <span class="wp__centrefig">{wealth.ring.amount[lang]}</span>
+        <span class="wp__centrepct"></span>
+        <span class="wp__centrepct"></span>
       </p>
     </div>
     <div class="wp__legendbox">
@@ -140,7 +163,7 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
     {
       wealth.pockets.map((pocket) => (
         <tbody>
-          <tr class="wp__pocket">
+          <tr class="wp__pocket" data-seg={pocket.key}>
             <th class="wp__l">
               {pocket.label[lang]}
               <span class="wp__tip">
@@ -158,7 +181,7 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
             <td />
           </tr>
           {pocket.families.map((f) => (
-            <tr>
+            <tr data-seg={f.key} data-in={pocket.key}>
               <td class="wp__l wp__name">
                 <span class="wp__swatch" style={`background:color-mix(in oklab, ${f.color} 62%, transparent)`} />
                 <span class="wp__ico" aria-hidden="true" set:html={ICON[f.key]} />
@@ -190,24 +213,64 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
       </tr>
     </tfoot>
   </table>
+  {/* Moved by the script into the bar cell of the row pointed at; never shown without it. */}
+  <div class="hv__bub" data-bubble aria-hidden="true" hidden>
+    <p class="hv__when hv__row">
+      <span class="hv__dot" data-f="c"></span><span data-f="n"></span><span class="hv__pct" data-f="x"></span>
+    </p>
+    <div class="hv__row"><span class="hv__what">{columns.value}</span><span class="hv__amount" data-f="a"></span></div>
+    <div class="hv__row"><span class="hv__what">{columns.share}</span><span class="hv__pct" data-f="p"></span></div>
+    <div class="hv__row" data-row="k">
+      <span class="hv__what">{columns.cumulative}</span><span class="hv__pct" data-f="k"></span>
+    </div>
+  </div>
 </div>
 
 <script is:inline>
   (() => {
-    for (const lead of document.querySelectorAll('.wp__lead')) {
-      const segs = lead.querySelectorAll('[data-seg]');
+    for (const wp of document.querySelectorAll('.wp')) {
+      const lead = wp.querySelector('.wp__lead');
+      const segs = wp.querySelectorAll('[data-seg]');
+      const info = JSON.parse(wp.querySelector('script').textContent);
+      const centre = lead.querySelectorAll('.wp__centre > span');
+      const total = [...centre].map((s) => s.textContent);
+      const bubble = wp.querySelector('[data-bubble]');
+      const said = wp.querySelector('[data-said]');
+      const rows = [...wp.querySelectorAll('tr[data-seg]')];
+      const heads = [...bubble.querySelectorAll('.hv__what')].map((s) => s.textContent + ' ');
       // A pocket lights its families with it, as `WealthRing`'s `lit` does.
-      const set = (key) => {
-        lead.toggleAttribute('data-on', key != null);
-        for (const s of segs) s.classList.toggle('is-lit', s.dataset.seg === key || s.dataset.in === key);
+      const set = (key, row) => {
+        const d = info[key];
+        wp.toggleAttribute('data-on', !!d);
+        for (const s of segs) s.classList.toggle('is-lit', !!d && (s.dataset.seg === key || s.dataset.in === key));
+        const text = d ? [d.n, d.m, d.p, d.f] : total;
+        centre.forEach((s, i) => (s.textContent = text[i]));
+        said.textContent = d
+          ? [d.n, d.x || d.f, heads[0] + d.a, heads[1] + d.p, d.k && heads[2] + d.k].filter(Boolean).join(', ')
+          : '';
+        bubble.hidden = !(d && row);
+        if (bubble.hidden) return;
+        for (const f of bubble.querySelectorAll('[data-f]'))
+          f.dataset.f === 'c' ? (f.style.background = d.c) : (f.textContent = d[f.dataset.f] || '');
+        bubble.querySelector('[data-row]').hidden = !d.k;
+        const cell = row.querySelector('.wp__bar');
+        const end = cell.firstElementChild.getBoundingClientRect().right - cell.getBoundingClientRect().left;
+        cell.style.setProperty('--hv-at', end + 'px');
+        cell.classList.toggle('hv--flip', end * 2 > cell.offsetWidth);
+        cell.classList.toggle('wp__up', rows.indexOf(row) * 2 >= rows.length);
+        cell.append(bubble);
       };
-      const at = (e) => e.target.closest('[data-seg]')?.dataset.seg ?? null;
-      for (const row of lead.querySelectorAll('.wp__legend [data-seg]')) row.tabIndex = 0;
-      lead.addEventListener('pointerover', (e) => set(at(e)));
-      lead.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && set(null));
-      lead.addEventListener('focusin', (e) => set(at(e)));
-      lead.addEventListener('focusout', () => set(null));
-      document.addEventListener('pointerdown', (e) => lead.contains(e.target) || set(null));
+      const at = (e) => {
+        const seg = !e.target.closest('.wp__tip') && e.target.closest('[data-seg]');
+        set(seg ? seg.dataset.seg : null, seg && seg.closest('tr'));
+      };
+      for (const row of wp.querySelectorAll('.wp__legend [data-seg], tr[data-seg]')) row.tabIndex = 0;
+      wp.addEventListener('pointerover', at);
+      wp.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && set(null));
+      wp.addEventListener('focusin', at);
+      wp.addEventListener('focusout', () => set(null));
+      wp.addEventListener('keydown', (e) => e.key === 'Escape' && set(null));
+      document.addEventListener('pointerdown', (e) => wp.contains(e.target) || set(null));
     }
     // Hover and focus open a bubble in CSS alone; a tap pins it, Escape shuts it until left.
     for (const tip of document.querySelectorAll('.wp__tip')) {
@@ -311,6 +374,30 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
     letter-spacing: -0.025em;
   }
 
+  /* A pocket or family pointed at, as `WealthRing` writes it: its name, compact amount,
+     share and, for a pocket, how many families, in place of the total. */
+  .wp[data-on] .wp__centre > .wp__leadlabel {
+    max-width: 7rem;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+    text-transform: none;
+    white-space: nowrap;
+  }
+
+  .wp__centrepct {
+    margin-top: 0.125rem;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wp__centrepct:empty {
+    display: none;
+  }
+
   .wp__legend {
     display: grid;
     gap: 0.75rem;
@@ -346,15 +433,15 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
   }
 
   /* `useActiveSegment`'s 0.3: what is not pointed at steps back, ring and legend alike. */
-  .wp__lead[data-on] .wp__legend [data-seg]:not(.is-lit) {
+  .wp[data-on] .wp__legend [data-seg]:not(.is-lit) {
     opacity: 0.3;
   }
 
-  .wp__lead[data-on] .wp__ring [data-seg]:not(.is-lit) {
+  .wp[data-on] .wp__ring [data-seg]:not(.is-lit) {
     fill-opacity: 0.3;
   }
 
-  .wp__legend [data-seg]:focus-visible {
+  .wp [data-seg]:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
@@ -585,6 +672,29 @@ const bar = (share: number) => `width:${((share / scale) * 100).toFixed(2)}%`;
   .wp__table .wp__bar {
     width: 40%;
     padding-right: 0;
+  }
+
+  .wp__table tr[data-seg]:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .wp__table tr.is-lit {
+    background: color-mix(in oklab, var(--ink) 4%, transparent);
+  }
+
+  .wp__table .wp__bar {
+    position: relative;
+  }
+
+  /* Under the bar, or over it in the lower half, where the card's foot would clip it. */
+  .wp .hv__bub {
+    top: calc(100% - 0.25rem);
+    opacity: 1;
+  }
+
+  .wp .wp__up .hv__bub {
+    top: auto;
+    bottom: calc(100% - 0.25rem);
   }
 
   .wp__bar > span {
