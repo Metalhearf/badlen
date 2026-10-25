@@ -126,6 +126,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 
 <Site
   title={c.meta.title}
+  shareTitle={c.meta.shareTitle}
   description={c.meta.description}
   lang={lang}
   paths={{ en: copy.en.home, fr: copy.fr.home }}

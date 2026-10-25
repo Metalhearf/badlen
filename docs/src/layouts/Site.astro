@@ -48,6 +48,8 @@
 interface Props {
   /** The browser-tab title. */
   title: string;
+  /** The link-preview title, which can be a sentence where the tab names the site. */
+  shareTitle?: string;
   /** The meta description. */
   description: string;
   /** The language this half is written in, for the document and for its `hreflang`. */
@@ -78,7 +80,7 @@ import { umamiAttrs } from '../umami';
 import { SITE_SKIN } from '../components/vitrine/skins';
 import ShareCard from '../components/ShareCard.astro';
 
-const { title, description, lang, paths } = Astro.props;
+const { title, shareTitle = title, description, lang, paths } = Astro.props;
 
 /**
  * The two halves and the fallback, absolute as the specification wants them.
@@ -126,8 +128,9 @@ const alternates = paths && [
       The link preview, which these six pages had none of while every documentation page
       had one: a reader pasting `badlen.fr` into a message got the bare address back.
 
-      The title and the description are the ones above rather than a second pair, so the
-      card and the search result cannot say different things about the same page, and the
+      The description is the one above rather than a second one, so the card and the search
+      result cannot say different things about the same page. The title may differ: the tab
+      and the search result name what the site is, the card can say why to open it. The
       address is the canonical one for the reason the canonical one is what it is -- the
       address this half is served at, never the one the reader typed.
 
@@ -142,13 +145,13 @@ const alternates = paths && [
     */}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Badlen" />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={shareTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:locale" content={lang} />
     {paths && <meta property="og:url" content={new URL(paths[lang], Astro.site)} />}
     {paths && <meta property="og:locale:alternate" content={lang === 'en' ? 'fr' : 'en'} />}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
+    <meta name="twitter:title" content={shareTitle} />
     <meta name="twitter:description" content={description} />
     <ShareCard lang={lang} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />

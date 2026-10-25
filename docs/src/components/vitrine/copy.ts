@@ -71,7 +71,7 @@ export interface Copy {
   htmlLang: Lang;
   /** The address this half is served at. */
   home: string;
-  meta: { title: string; description: string };
+  meta: { title: string; shareTitle: string; description: string };
   /** The other half: where it is, and what it calls itself on the switch. */
   other: { lang: Lang; href: string; code: string; label: string };
   /**
@@ -237,7 +237,8 @@ const en: Copy = {
   htmlLang: 'en',
   home: '/',
   meta: {
-    title: 'Badlen keeps your whole estate on your own machine',
+    title: 'Badlen – Self-hosted personal wealth manager',
+    shareTitle: 'Badlen keeps your whole estate on your own machine',
     description:
       'A self-hosted personal wealth manager. Accounts, investments, property and loans, ' +
       'with their history and their performance, a budget and projections.',
@@ -525,7 +526,8 @@ const fr: Copy = {
   htmlLang: 'fr',
   home: '/fr/',
   meta: {
-    title: 'Badlen garde tout votre patrimoine sur votre machine',
+    title: 'Badlen – Gestionnaire de patrimoine auto-hébergé',
+    shareTitle: 'Badlen garde tout votre patrimoine sur votre machine',
     description:
       'Un gestionnaire de patrimoine personnel auto-hébergé. Comptes, placements, ' +
       'immobilier et emprunts, avec historique, performance, budget et projections.',
