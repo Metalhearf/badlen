@@ -1,8 +1,8 @@
 ---
-title: MCP server
-description: Register Badlen's MCP server with your own MCP client so it reads your statements and pushes the operations in.
+title: With your assistant
+description: Register Badlen's MCP server with your own MCP client so it reads your statements and pushes the operations in, and what the import route does with each batch.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -29,8 +29,9 @@ closes it. Its whole configuration is two environment variables the client hands
 `BADLEN_URL` and `BADLEN_API_KEY`, set where that client declares the server.
 
 <Aside type="note">
-  With no MCP client, this page buys you nothing: operations are then typed one at a time
-  from the ledger of an account.
+  With no MCP client, the setup below buys you nothing: operations are then typed
+  [by hand](/docs/getting-data-in/by-hand/), or brought in
+  [from a file](/docs/getting-data-in/from-a-file/) you write or convert yourself.
 </Aside>
 
 ## Set it up
@@ -137,14 +138,77 @@ Point your client at the files and ask it, in plain words, to import them into B
 normalises the operations, calls `reconcile_transactions` to see the duplicates and raise
 its questions with you, then calls `import_transactions` once you have answered.
 Re-running the same statement is safe: duplicates are skipped. The same holds for a
-purchase sent twice, as long as it carries its entry day, as above. What that second call
-does with the batch is on the [import page](/docs/automation/import-statements/).
+purchase sent twice, as long as it carries its entry day, as above.
 
 **One statement is one call.** Duplicate detection does not cross calls: two identical
 operations on the same day (two card payments to the same merchant, for the same amount) are
 told apart by their rank inside the batch. A statement split over several calls therefore
 loses one of each identical pair, and the answer calls it a duplicate it skipped, which
 looks like the protection working.
+
+## The import route
+
+Both import tools call one route, `POST /api/v1/import`, and its dry run,
+`POST /api/v1/import/reconcile`, with the key's `transactions:write`. Driving them from a
+script of your own is the same route and the same key; this section is what they do with a
+batch, whoever sends it.
+
+### The shape of a line
+
+The route takes an account id and an array of normalised lines, and turning a broker file
+into them is the caller's work.
+
+| Field      | Required | Shape                                                  |
+| ---------- | -------- | ------------------------------------------------------ |
+| `date`     | yes      | `YYYY-MM-DD`, a day the calendar has, 1900 to tomorrow |
+| `amount`   | yes      | Signed decimal string; negative is money out           |
+| `label`    | yes      | Non-empty text                                         |
+| `currency` | no       | Three letters; `EUR` when absent                       |
+| `fee`      | no       | Non-negative decimal string                            |
+| `tax`      | no       | Non-negative decimal string                            |
+
+Money travels as a decimal string, never as a JSON number: a number is a double by the time
+the API reads it, and a quantity loses its last digits on the way in. A body that sends one
+is refused, and so is a figure past what a money column holds.
+
+A batch is taken whole or not at all. One line the schema turns down refuses the batch, and
+the refusal names the line by its rank in what you sent and says what is wrong with the
+value. Nothing was written, so the lines can be corrected and the same batch sent again.
+
+The schema also accepts `type` and `counterparty`, but the import does not write them onto
+the line. It takes no category either, and needs none: filing an operation is the
+application's own work, over every operation however it arrived, so the import files each
+line as it writes it, by your own rules first and the built-in keywords after. The answer
+says how many lines that filed, in `categorized`; a line no rule recognises is left filed
+nowhere, and Badlen does not guess a category for it.
+
+Operations imported before this existed are caught up by **Recategorize** on
+**Settings → Categories**, which reads what is filed nowhere and never rewrites an
+operation that already carries a category.
+
+### Duplicates
+
+Each line gets a fingerprint built from its date, its amount and its label folded to lower
+case. A line whose fingerprint the account already holds is skipped, which is what makes
+re-sending the same statement safe. Two identical lines of one batch are ranked apart, so
+both land; that rank depends on the batch and never on what is stored, which is why a
+statement goes in one call.
+
+An operation you deleted after an earlier import is remembered. Badlen keeps a gravestone
+for the fingerprint, and the same line in a later import of the same statement is not
+written back.
+
+### The dry run
+
+`POST /api/v1/import/reconcile` takes exactly the same body and writes nothing. It answers
+with the split of the batch (how many lines are new, how many are already there, how many
+are buried), plus its date range, the inflow and outflow totals, how many operations the
+account already holds and up to what date, and the lines that match an existing date and
+amount under a different label. It also returns the questions worth putting to you before
+committing.
+
+Both calls count through the same function and the import answers with the same figures,
+so what the dry run announces is what the write does.
 
 ## When a call fails
 

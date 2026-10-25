@@ -62,7 +62,7 @@ export default defineConfig({
   // Both locale roots are pages, `src/pages/` and `src/pages/fr/`, and neither redirects.
 
   // Addresses that still have to lead somewhere: the documentation's old splash front
-  // door, now the introduction, and three renamed or merged pages still in bookmarks. With
+  // door, now the introduction, and renamed, moved or merged pages still in bookmarks. With
   // no adapter Astro writes each as an HTML meta refresh with `noindex` and a canonical
   // link, which this asset-only Cloudflare deployment needs (docs.astro.build,
   // configuration reference, `redirects`).
@@ -79,6 +79,12 @@ export default defineConfig({
     '/fr/docs/start-here/accessibility': '/fr/docs/help/accessibility/',
     '/docs/start-here/try-the-demo': '/docs/administration/try-the-demo/',
     '/fr/docs/start-here/try-the-demo': '/fr/docs/administration/try-the-demo/',
+    '/docs/automation/mcp-server': '/docs/getting-data-in/with-your-assistant/',
+    '/fr/docs/automation/mcp-server': '/fr/docs/getting-data-in/with-your-assistant/',
+    '/docs/automation/import-statements':
+      '/docs/getting-data-in/with-your-assistant/#the-import-route',
+    '/fr/docs/automation/import-statements':
+      '/fr/docs/getting-data-in/with-your-assistant/#la-route-dimport',
   },
   // Fonts served from this site, downloaded at build time into `_astro/fonts/`: a product
   // promising nothing leaves your machine asks no font service. The application's own
@@ -208,7 +214,8 @@ export default defineConfig({
           href: 'https://github.com/Metalhearf/badlen',
         },
       ],
-      // The sections in the reader's order: decide, install, first steps, use, operate.
+      // The sections in the reader's order: decide, install, first steps, bring data in,
+      // use, operate.
       // This array is the order; `autogenerate` only orders pages inside a section, so a
       // batch adding files to a directory edits nothing here.
       sidebar: [
@@ -237,6 +244,11 @@ export default defineConfig({
           label: 'First steps',
           translations: { fr: 'Premiers pas' },
           items: [{ autogenerate: { directory: 'docs/first-steps' } }],
+        },
+        {
+          label: 'Getting data in',
+          translations: { fr: 'Faire entrer vos données' },
+          items: [{ autogenerate: { directory: 'docs/getting-data-in' } }],
         },
         {
           label: 'Your wealth',

@@ -273,13 +273,15 @@ is not started.
 ### No statement import from the interface
 
 There is no CSV upload, no bank-statement parser and no import screen in the web
-application. Operations get into Badlen one of two ways: typed one at a time from the
-operations register, or written in batches through the `/api/v1` surface, which is the
-path the [MCP server](/docs/automation/mcp-server/) uses with an API key carrying the
-`transactions:write` scope.
+application. Operations get into Badlen one of three ways: typed one at a time from the
+operations register, written in batches through the `/api/v1` surface, which is the path
+[your assistant](/docs/getting-data-in/with-your-assistant/) takes with an API key carrying
+the `transactions:write` scope, or merged [from a file](/docs/getting-data-in/from-a-file/)
+already written in Badlen's own JSON format.
 
 The route that writes a batch already exists, and
-[Import statements](/docs/automation/import-statements/) documents it. What is missing is
+[With your assistant](/docs/getting-data-in/with-your-assistant/#the-import-route) documents
+it. What is missing is
 the half in front of it: something that reads a CSV, OFX or QIF file your bank hands you,
 and a screen to drop it on. That is the one way of getting data in that works for
 everybody, everywhere, with no third party, which is why most open-source finance tools

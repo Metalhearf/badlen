@@ -1,5 +1,5 @@
 /*
- * One mark per heading of the documentation sidebar: the ten sections and the sub-group
+ * One mark per heading of the documentation sidebar: the eleven sections and the sub-group
  * inside Administration, not the hundred pages.
  *
  * A stylesheet, not configuration: a sidebar group takes no `attrs` (typed `never`), and
@@ -73,7 +73,7 @@
     }
   }
 
-  /* The eleven, in the column's order; none collapse into another at sixteen pixels. */
+  /* The twelve, in the column's order; none collapse into another at sixteen pixels. */
 
   .sidebar-content ul.top-level > li:has(a[href*='/docs/start-here/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/signpost.svg');
@@ -85,6 +85,10 @@
 
   .sidebar-content ul.top-level > li:has(a[href*='/docs/first-steps/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/footprints.svg');
+  }
+
+  .sidebar-content ul.top-level > li:has(a[href*='/docs/getting-data-in/']) {
+    --sidebar-section-mark: url('../assets/icons/sidebar/inbox.svg');
   }
 
   .sidebar-content ul.top-level > li:has(a[href*='/docs/your-wealth/']) {

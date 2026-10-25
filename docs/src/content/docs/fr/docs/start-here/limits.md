@@ -291,13 +291,16 @@ n'est pas commencé.
 ### Aucun import de relevé depuis l'interface
 
 Il n'y a ni dépôt de CSV, ni lecteur de relevé bancaire, ni écran d'import dans
-l'application web. Les opérations entrent dans Badlen de deux façons : saisies une à une
-depuis le registre des opérations, ou écrites par paquets à travers la surface `/api/v1`,
-qui est le chemin qu'emprunte le [serveur MCP](/fr/docs/automation/mcp-server/) avec une
-clé API portant la portée `transactions:write`.
+l'application web. Les opérations entrent dans Badlen de trois façons : saisies une à une
+depuis le registre des opérations, écrites par paquets à travers la surface `/api/v1`, qui
+est le chemin qu'emprunte [votre assistant](/fr/docs/getting-data-in/with-your-assistant/)
+avec une clé API portant la portée `transactions:write`, ou fusionnées
+[depuis un fichier](/fr/docs/getting-data-in/from-a-file/) déjà écrit au format JSON propre à
+Badlen.
 
 La route qui écrit un paquet existe déjà, et
-[Importer des relevés](/fr/docs/automation/import-statements/) la documente. Ce qui manque
+[Avec votre assistant](/fr/docs/getting-data-in/with-your-assistant/#la-route-dimport) la
+documente. Ce qui manque
 est la moitié qui se tient devant : de quoi lire un fichier CSV, OFX ou QIF tel que votre
 banque vous le remet, et un écran où le déposer. C'est la seule façon de faire entrer des
 données qui marche pour tout le monde, partout, sans tiers, et c'est pourquoi la plupart

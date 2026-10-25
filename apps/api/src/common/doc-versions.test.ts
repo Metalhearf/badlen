@@ -115,9 +115,9 @@ describe('the versions the documentation states', () => {
     const generated = swept.filter((s) => s.text.includes('NODE_MIN')).map((s) => s.file);
     expect(generated).toEqual(
       expect.arrayContaining([
-        'docs/src/content/docs/docs/automation/mcp-server.mdx',
+        'docs/src/content/docs/docs/getting-data-in/with-your-assistant.mdx',
         'docs/src/content/docs/docs/contributing/index.mdx',
-        'docs/src/content/docs/fr/docs/automation/mcp-server.mdx',
+        'docs/src/content/docs/fr/docs/getting-data-in/with-your-assistant.mdx',
         'docs/src/content/docs/fr/docs/contributing/index.mdx',
       ]),
     );

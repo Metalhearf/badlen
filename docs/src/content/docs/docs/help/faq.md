@@ -11,7 +11,7 @@ behind the link, and that page is the one to read.
 ## Getting data in
 
 **Where do I upload my CSV?** Nowhere: no CSV, OFX or QIF reader, and no upload screen. Operations
-are typed one at a time, or pushed in batches. [Import statements](/docs/automation/import-statements/)
+are typed one at a time, or pushed in batches. [The five ways in](/docs/getting-data-in/ways-in/)
 shows how.
 
 **Does Badlen sync with my bank?** No: it uses no aggregator, screen-scraper or open banking.

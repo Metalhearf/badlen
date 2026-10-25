@@ -20,7 +20,8 @@ under it every line the restore declined to write with the reason it declined. R
 restore that came back short says so there.
 
 Restoring the same file twice changes nothing. Every table is matched on a natural key before it is
-written, so a second restore reports zeroes.
+written, so a second restore reports zeroes. [From a file](/docs/getting-data-in/from-a-file/) gives
+the key of each table and what merging means, including for a file you wrote yourself.
 
 ## If a restore is interrupted
 
@@ -31,9 +32,8 @@ you which.
 
 To recover, **import the same file again.** That is enough, for the same reason a second restore of
 a complete file reports zeroes. Every row is matched on a natural key before it is written, never on
-a database id: an account by its name, a balance by its account and its date, an operation by its
-fingerprint, a category by its name and its parent, a price by its asset and its day. Rows that
-landed the first time are recognised and skipped; rows that never landed are written. It is the same
+a database id, so rows that landed the first time are recognised and skipped, and rows that never
+landed are written. It is the same
 code path either way, so there is no special recovery mode to get wrong.
 
 Read the counts the second run prints. Anything it reports is what the interrupted run had not yet

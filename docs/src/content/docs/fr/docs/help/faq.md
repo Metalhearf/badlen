@@ -12,7 +12,7 @@ se trouve sur la page derrière le lien, et c'est cette page qu'il faut lire.
 
 **Où est-ce que je dépose mon CSV ?** Nulle part : aucun lecteur CSV, OFX ou QIF, et aucun
 écran de dépôt. Les opérations se saisissent une à une, ou se poussent par paquets.
-[Importer des relevés](/fr/docs/automation/import-statements/) montre comment.
+[Les cinq voies d'entrée](/fr/docs/getting-data-in/ways-in/) montre comment.
 
 **Est-ce que Badlen se synchronise avec ma banque ?** Non : il n'utilise ni agrégateur,
 ni robot de collecte d'écran, ni open banking. La seule chose qu'il lit tout seul est un

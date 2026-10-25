@@ -450,7 +450,7 @@ const en: Copy = {
     tail:
       'And a Badlen export goes back in whole, which is how an instance moves to another ' +
       'machine.',
-    jump: { label: 'How a statement comes in', href: '/docs/automation/mcp-server/' },
+    jump: { label: 'How a statement comes in', href: '/docs/getting-data-in/with-your-assistant/' },
   },
   limits: {
     title: 'And now what it does not do',
@@ -747,7 +747,10 @@ const fr: Copy = {
     tail:
       'Et un export Badlen rentre en entier, ce qui est la façon dont une instance déménage ' +
       'vers une autre machine.',
-    jump: { label: 'Comment un relevé entre', href: '/fr/docs/automation/mcp-server/' },
+    jump: {
+      label: 'Comment un relevé entre',
+      href: '/fr/docs/getting-data-in/with-your-assistant/',
+    },
   },
   limits: {
     title: 'Et maintenant ce qu’il ne fait pas',

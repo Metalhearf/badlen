@@ -22,6 +22,8 @@ du refus. Lisez cette liste. Une restauration revenue incomplète le dit là.
 
 Restaurer deux fois le même fichier ne change rien. Chaque table est appariée sur une clé naturelle
 avant d'être écrite, si bien qu'une seconde restauration rapporte des zéros.
+[Depuis un fichier](/fr/docs/getting-data-in/from-a-file/) donne la clé de chaque table et ce que
+fusionner veut dire, y compris pour un fichier que vous avez écrit vous-même.
 
 ## Si une restauration est interrompue
 
@@ -33,10 +35,8 @@ lesquelles.
 
 Pour reprendre, **importez de nouveau le même fichier.** Cela suffit, pour la même raison qu'une
 seconde restauration d'un fichier complet rapporte des zéros. Chaque ligne est appariée sur une clé
-naturelle avant d'être écrite, jamais sur un identifiant de base : un compte par son nom, un solde
-par son compte et sa date, une opération par son empreinte, une catégorie par son nom et son parent,
-un cours par son actif et son jour. Les lignes arrivées la première fois sont reconnues et
-écartées ; celles qui ne sont jamais arrivées sont écrites. C'est le même chemin de code dans les
+naturelle avant d'être écrite, jamais sur un identifiant de base, si bien que les lignes arrivées la
+première fois sont reconnues et écartées, et que celles qui ne sont jamais arrivées sont écrites. C'est le même chemin de code dans les
 deux cas, il n'y a donc aucun mode de reprise particulier à rater.
 
 Lisez les décomptes qu'affiche la seconde passe. Tout ce qu'elle rapporte est ce que la passe

@@ -27,13 +27,13 @@ drawings they replace: in this version of Lucide `home` is an alias of `house` a
 `building-2` an alias of `building-complex` (each alias re-exports the other module), and
 neither alias is an icon of its own.
 
-The eleven icons under `sidebar/` come from the same place and the same way: one per
+The twelve icons under `sidebar/` come from the same place and the same way: one per
 heading of the documentation sidebar, copied out of `lucide-react/dist/esm/icons/` by
 hand. They differ from `terminal.svg` in two details only, both because they are drawn
 as CSS masks rather than inlined in the markup: the stroke is a flat `#000` instead of
 `currentColor`, since a mask reads a shape and not a colour and the colour is applied
 under it, and the `width`/`height` attributes are left off so the mask scales to the box
-it is given. They are `signpost`, `download`, `footprints`, `wallet`, `trending-up`,
+it is given. They are `signpost`, `download`, `footprints`, `inbox`, `wallet`, `trending-up`,
 `shield`, `plug`, `server`, `wrench`, `life-buoy` and `heart`. The ISC and MIT notices
 below cover them, as they do `terminal.svg`.
 

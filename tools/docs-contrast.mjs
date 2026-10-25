@@ -56,7 +56,7 @@ const PAGES = process.env.ROUTES
       // Tables, and the tabbed blocks around them.
       '/docs/install/configuration/',
       // Asides, code and a table on one page.
-      '/docs/automation/mcp-server/',
+      '/docs/getting-data-in/with-your-assistant/',
       // Asides and numbered steps.
       '/docs/help/getting-help/',
       // The same shape in the other language: a French page with two tables.
