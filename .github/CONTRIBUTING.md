@@ -312,7 +312,9 @@ development:
 pnpm --filter @badlen/api exec prisma migrate dev --name my_change
 ```
 
-Commit the generated migration folder under `apps/api/prisma/migrations`. The datasource URL lives in
+Commit the generated migration folder under `apps/api/prisma/migrations`, and append its
+`sha256sum` to `apps/api/src/prisma/applied-migrations.test.ts`: once applied, a migration is never
+edited, comments included, or `migrate dev` offers to reset the database. The datasource URL lives in
 `apps/api/prisma.config.ts`, not in the schema: Prisma 7 removed the `url` field from
 `schema.prisma`, and the running API connects through the driver adapter in
 `src/prisma/prisma.service.ts` instead.
