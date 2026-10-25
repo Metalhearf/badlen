@@ -203,21 +203,25 @@ export function AdminTab() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[48rem] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
+              <tr className="whitespace-nowrap border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
                 <th className="px-5 py-2.5 font-medium">{t('admin.colUser')}</th>
-                <th className="px-3 py-2.5 font-medium">{t('admin.colRole')}</th>
-                <th className="px-3 py-2.5 font-medium">{t('admin.colSecurity')}</th>
-                <th className="px-3 py-2.5 font-medium">{t('admin.colCreated')}</th>
-                <th className="px-3 py-2.5 font-medium">{t('admin.colLastSeen')}</th>
+                <th className="px-2.5 py-2.5 font-medium">{t('admin.colRole')}</th>
+                <th className="px-2.5 py-2.5 font-medium">{t('admin.colSecurity')}</th>
+                <th className="px-2.5 py-2.5 font-medium">{t('admin.colCreated')}</th>
+                {/* The one header allowed two lines: the sessions sit under the date below,
+                    which is what leaves the dates and the other headers room for one line. */}
+                <th className="whitespace-normal px-2.5 py-2.5 font-medium">
+                  {t('admin.colLastSeen')}
+                </th>
                 {/* Counted, right-aligned and tabular, like the two beside it: the
                     keys as a pill inside "Security" put a figure inside a sentence
                     ("1 clé API") in a column otherwise made of states, and said nothing
                     about which readers had none. A column of its own answers both, and
                     it answers by scanning down rather than by reading across. */}
-                <th className="px-3 py-2.5 text-right font-medium">{t('admin.colKeys')}</th>
-                <th className="px-3 py-2.5 text-right font-medium">{t('admin.colAccounts')}</th>
-                <th className="px-3 py-2.5 text-right font-medium">{t('admin.colTx')}</th>
-                <th className="px-3 py-2.5" />
+                <th className="px-2.5 py-2.5 text-right font-medium">{t('admin.colKeys')}</th>
+                <th className="px-2.5 py-2.5 text-right font-medium">{t('admin.colAccounts')}</th>
+                <th className="px-2.5 py-2.5 text-right font-medium">{t('admin.colTx')}</th>
+                <th className="px-2.5 py-2.5" />
               </tr>
             </thead>
             <tbody>
@@ -237,7 +241,7 @@ export function AdminTab() {
                         {name ? `${name} · ${u.email}` : u.email}
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-2.5 py-3">
                       {u.isDemo ? (
                         <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft">
                           {t('admin.demo')}
@@ -265,7 +269,7 @@ export function AdminTab() {
                         </button>
                       )}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-2.5 py-3">
                       {/*
                           The column is scanned down, so the two states have to differ
                           before they are read. They differ by shape first: a checked
@@ -298,13 +302,15 @@ export function AdminTab() {
                         {u.totpEnabled ? t('admin.totpOn') : t('admin.totpOff')}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-ink-soft">{formatDate(u.createdAt)}</td>
-                    <td className="px-3 py-3 text-ink-soft">
+                    <td className="whitespace-nowrap px-2.5 py-3 text-ink-soft">
+                      {formatDate(u.createdAt)}
+                    </td>
+                    <td className="px-2.5 py-3 text-ink-soft">
                       {u.lastSeenAt ? (
                         <>
-                          {formatDate(u.lastSeenAt)}
+                          <span className="whitespace-nowrap">{formatDate(u.lastSeenAt)}</span>
                           {u.sessions > 0 && (
-                            <span className="ml-2 text-xs text-ink-faint">
+                            <span className="block text-xs text-ink-faint">
                               {t('admin.sessions', { count: u.sessions })}
                             </span>
                           )}
@@ -313,14 +319,16 @@ export function AdminTab() {
                         <span className="text-ink-faint">{t('admin.never')}</span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">{u.apiKeys}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                    <td className="px-2.5 py-3 text-right tabular-nums text-ink-soft">
+                      {u.apiKeys}
+                    </td>
+                    <td className="px-2.5 py-3 text-right tabular-nums text-ink-soft">
                       {u.accounts}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                    <td className="px-2.5 py-3 text-right tabular-nums text-ink-soft">
                       {u.transactions}
                     </td>
-                    <td className="px-3 py-3 text-right">
+                    <td className="px-2.5 py-3 text-right">
                       {!isSelf && (
                         <button
                           onClick={() => ask(u, 'delete')}
