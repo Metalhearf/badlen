@@ -1,11 +1,12 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 
 const { get, post, patch, del } = await import('../../test/doubles/api');
 
 const { AccountContents } = await import('./AccountContents');
+const { HeldLinesOverview } = await import('./HeldLinesOverview');
 const i18n = (await import('../../i18n')).default;
 
 /**
@@ -103,7 +104,13 @@ const DETAIL = {
 
 function serve() {
   get.mockImplementation((path: string) => {
-    if (path === '/positions') return Promise.resolve({ positions: [LINE] });
+    if (path === '/positions') {
+      return Promise.resolve({
+        summary: { unrealized: '5000.00', realized: null, total: null },
+        positions: [LINE],
+        pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: null },
+      });
+    }
     if (path === '/positions/h1') return Promise.resolve(DETAIL);
     if (path === '/positions/h1/composition') return Promise.resolve(null);
     return Promise.resolve([]);
@@ -119,17 +126,35 @@ async function settle() {
   }
 }
 
-/** What a reader does: open the line by its name, from the tab that lists it. */
-async function openPanel() {
+/** The address the screen is at, and the browser's Back button. */
+function Browser() {
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <button type="button" data-search={search} onClick={() => void navigate(-1)}>
+      Précédent
+    </button>
+  );
+}
+
+const address = () => screen.getByText('Précédent').dataset.search;
+
+async function mount(at = '/', screenUnder = <AccountContents account={ACCOUNT as never} />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/comptes', at]}>
       <QueryClientProvider client={client}>
-        <AccountContents account={ACCOUNT as never} />
+        {screenUnder}
+        <Browser />
       </QueryClientProvider>
     </MemoryRouter>,
   );
   await settle();
+}
+
+/** What a reader does: open the line by its name, from the tab that lists it. */
+async function openPanel() {
+  await mount();
   await act(async () => {
     screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ }).click();
   });
@@ -207,5 +232,57 @@ describe('the name of the line opens a reading of the line', () => {
     });
 
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('the open line is in the address', () => {
+  it('opens as a new entry, which the cross walks back over', async () => {
+    serve();
+    await openPanel();
+    expect(address()).toBe('?ligne=h1');
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Fermer' }).click();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(address()).toBe('');
+  });
+
+  it('closes on Back instead of leaving the screen', async () => {
+    serve();
+    await openPanel();
+
+    await act(async () => {
+      screen.getByText('Précédent').click();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ })).toBeTruthy();
+    expect(address()).toBe('');
+  });
+
+  it('reopens from a link, and closing it only drops the parameter', async () => {
+    serve();
+    await mount('/?ligne=h1');
+    expect(screen.getByRole('dialog').textContent).toContain('Mappemonde Actions');
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Fermer' }).click();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Replaced rather than walked back: the entry behind a shared link is another screen.
+    expect(address()).toBe('');
+  });
+
+  it('shows the screen without a panel for a line it does not hold', async () => {
+    serve();
+    await mount('/?ligne=nope');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ })).toBeTruthy();
+  });
+
+  it('opens the same way on the page of every line', async () => {
+    serve();
+    await mount('/?ligne=h1', <HeldLinesOverview />);
+    expect(screen.getByRole('dialog').textContent).toContain('Mappemonde Actions');
   });
 });

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useDialogFocus } from '../../lib/useDialogFocus';
@@ -28,6 +29,41 @@ import { LineValueOverTime } from './LineValueOverTime';
  * **Width.** `max-w-4xl` for the composition alone: a donut beside two columns of names is
  * what asks for the room, and the curve fills whatever it is given.
  */
+/**
+ * The line whose panel is open, held in the address as `?ligne=<id>`: Back closes the panel
+ * instead of leaving the screen, and a reload or a shared link opens it again.
+ *
+ * Closing walks back over the entry that opening pushed, so Back and the cross leave the
+ * same history. A panel reached by a link has no such entry behind it, and closing it only
+ * drops the parameter.
+ */
+export function useOpenedLine() {
+  const [params, setParams] = useSearchParams();
+  const pushed = (useLocation().state as { linePushed?: boolean } | null)?.linePushed;
+  const navigate = useNavigate();
+  const open = (id: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('ligne', id);
+        return next;
+      },
+      { state: { linePushed: true } },
+    );
+  const close = () => {
+    if (pushed) return void navigate(-1);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('ligne');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  return [params.get('ligne'), open, close] as const;
+}
+
 export function LinePanel({
   name,
   holdingId,

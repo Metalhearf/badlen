@@ -31,7 +31,7 @@ import { IconPlus } from '../icons';
 import { AssetsTable } from './AssetsTable';
 import { LISTS_LINES } from '../../lib/wealthScreen';
 
-import { LinePanel } from './LinePanel';
+import { LinePanel, useOpenedLine } from './LinePanel';
 import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
 import { useDialogFocus } from '../../lib/useDialogFocus';
@@ -109,7 +109,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
   // Held here and not on the row, so one dialog of each is drawn for the list rather than
   // one per line. The id and not the row: every write refreshes this query, and a row
   // captured at opening time would go on showing the figures the reader just changed.
-  const [opened, setOpened] = useState<string | null>(null);
+  const [opened, openLine, closeLine] = useOpenedLine();
   const [correcting, setCorrecting] = useState<string | null>(null);
 
   // The lines of this account alone, kept rather than derived twice: the table draws
@@ -206,7 +206,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
         // The name of the line is the way into what it has been worth and what it holds,
         // opened here rather than on a page of every line. An archived account is read and
         // not written, and its rows stay text.
-        onOpenRow={account.archived ? undefined : (row) => setOpened(row.id)}
+        onOpenRow={account.archived ? undefined : (row) => openLine(row.id)}
         // And the pencil beside it is the way into what was declared about the line. Two
         // controls because they are two questions; the table draws neither on a row held in
         // a closed account.
@@ -217,9 +217,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
         footer={<AddLine account={account} />}
       />
 
-      {onSheet && (
-        <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={() => setOpened(null)} />
-      )}
+      {onSheet && <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={closeLine} />}
 
       {/* The pencil of the cash row: the form and the dated history it repairs outlived
           the card that first held them. */}

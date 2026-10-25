@@ -17,7 +17,7 @@ import ghostFixture from '../ghost/fixtures/lines.json';
 import { PriceFreshnessNote } from '../PriceFreshness';
 import { AssetsTable } from './AssetsTable';
 import { LISTS_LINES } from '../../lib/wealthScreen';
-import { LinePanel } from './LinePanel';
+import { LinePanel, useOpenedLine } from './LinePanel';
 import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
 
@@ -48,7 +48,7 @@ export function HeldLinesOverview() {
   // Two states because they are two dialogs onto two questions, and the id rather than the
   // row in both: every write refreshes this query, and a row captured at opening time would
   // go on showing the figures the reader just corrected.
-  const [opened, setOpened] = useState<string | null>(null);
+  const [opened, openLine, closeLine] = useOpenedLine();
   const [repairing, setRepairing] = useState<string | null>(null);
 
   const archived = useMemo(
@@ -154,16 +154,14 @@ export function HeldLinesOverview() {
         withInstitution
         institutionLabel={t('accounts.assets.filterAccount')}
         emptyLabel={t('accounts.noLines')}
-        onOpenRow={(row) => setOpened(row.id)}
+        onOpenRow={(row) => openLine(row.id)}
         // The pencil beside each line, which is the one door onto the seven figures
         // declared about it. A line held in a closed account does not get one, and the
         // table reads `archived` off the row to decide that.
         onRepairRow={(row) => setRepairing(row.id)}
       />
 
-      {onSheet && (
-        <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={() => setOpened(null)} />
-      )}
+      {onSheet && <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={closeLine} />}
 
       {onRepair && (
         <LineRepairDialog
