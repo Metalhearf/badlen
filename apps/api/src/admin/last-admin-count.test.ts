@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { AdminService } from './admin.service';
 
 /**
@@ -21,6 +21,7 @@ interface Row {
 
 function makeService(rows: Row[]) {
   const deleted: string[] = [];
+  const updated: { id: string; role: string }[] = [];
   const prisma = {
     user: {
       findUnique: ({ where }: { where: { id: string } }) =>
@@ -37,6 +38,10 @@ function makeService(rows: Row[]) {
         deleted.push(where.id);
         return Promise.resolve({ id: where.id });
       },
+      update: ({ where, data }: { where: { id: string }; data: { role: string } }) => {
+        updated.push({ id: where.id, role: data.role });
+        return Promise.resolve({ id: where.id });
+      },
     },
   };
   const service = new AdminService(
@@ -46,7 +51,7 @@ function makeService(rows: Row[]) {
     {} as never,
     {} as never,
   );
-  return { service, deleted };
+  return { service, deleted, updated };
 }
 
 describe('deleting the last administrator from the admin tab', () => {
@@ -67,5 +72,46 @@ describe('deleting the last administrator from the admin tab', () => {
     ]);
     await service.deleteUser('a2', 'a1');
     expect(deleted).toEqual(['a1']);
+  });
+});
+
+describe('naming and un-naming an administrator', () => {
+  it('names an ordinary user', async () => {
+    const { service, updated } = makeService([
+      { id: 'a1', role: 'admin', isDemo: false },
+      { id: 'u2', role: 'user', isDemo: false },
+    ]);
+    await service.setRole('a1', 'u2', 'admin');
+    expect(updated).toEqual([{ id: 'u2', role: 'admin' }]);
+  });
+
+  it('refuses to un-name the last real administrator, the demo admin notwithstanding', async () => {
+    const { service, updated } = makeService([
+      { id: 'a1', role: 'admin', isDemo: false },
+      { id: 'demo', role: 'admin', isDemo: true },
+    ]);
+    await expect(service.setRole('demo', 'a1', 'user')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(updated).toEqual([]);
+  });
+
+  it('un-names one administrator while another remains', async () => {
+    const { service, updated } = makeService([
+      { id: 'a1', role: 'admin', isDemo: false },
+      { id: 'a2', role: 'admin', isDemo: false },
+    ]);
+    await service.setRole('a1', 'a2', 'user');
+    expect(updated).toEqual([{ id: 'a2', role: 'user' }]);
+  });
+
+  it('touches neither the acting administrator nor the demonstration account', async () => {
+    const { service, updated } = makeService([
+      { id: 'a1', role: 'admin', isDemo: false },
+      { id: 'demo', role: 'user', isDemo: true },
+    ]);
+    await expect(service.setRole('a1', 'a1', 'user')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.setRole('a1', 'demo', 'admin')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(updated).toEqual([]);
   });
 });

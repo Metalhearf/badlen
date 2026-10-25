@@ -6,7 +6,7 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { get } = await import('../../test/doubles/api');
+const { get, put } = await import('../../test/doubles/api');
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u-admin', username: 'ada', role: 'admin' } }));
 const { AdminTab } = await import('./AdminTab');
@@ -73,7 +73,9 @@ describe('the confirmation that deletes a user', () => {
   });
 
   const openIt = async () => {
-    const bin = root.querySelector<HTMLElement>('tbody button')!;
+    const bin = root.querySelector<HTMLElement>(
+      `tbody button[aria-label="${i18n.t('settings:admin.deleteUser')}"]`,
+    )!;
     bin.focus();
     await act(async () => bin.click());
     return bin;
@@ -99,5 +101,33 @@ describe('the confirmation that deletes a user', () => {
 
     expect(document.querySelector('[role=dialog]')).toBeNull();
     expect(document.activeElement).toBe(bin);
+  });
+});
+
+describe('naming an administrator', () => {
+  it('asks under the role of the row, then writes the role', async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path === '/admin/users' ? USERS : { smtp: { source: null, settings: null } }),
+    );
+    await act(() => i18n.changeLanguage('fr'));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const root = render(
+      <QueryClientProvider client={qc}>
+        <AdminTab />
+      </QueryClientProvider>,
+    ).container;
+    await settle();
+
+    const name = root.querySelector<HTMLElement>(
+      `tbody button[aria-label="${i18n.t('settings:admin.makeAdminOf', { username: 'bob' })}"]`,
+    )!;
+    expect(name.closest('td')!.textContent).toContain(i18n.t('settings:admin.user'));
+    await act(async () => name.click());
+
+    const dialog = document.querySelector('[role=dialog]')!;
+    expect(dialog.textContent).toContain('bob');
+    const confirm = [...dialog.querySelectorAll('button')].at(-1)!;
+    await act(async () => confirm.click());
+    expect(put).toHaveBeenCalledWith('/admin/users/u-bob/role', { role: 'admin' });
   });
 });

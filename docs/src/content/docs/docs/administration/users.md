@@ -1,6 +1,6 @@
 ---
 title: Managing users
-description: The administration tab lists every account on the instance, what each one holds, and the two deletions it refuses.
+description: The administration tab lists every account on the instance, what each one holds, who administers it, and the two deletions it refuses.
 ---
 
 **Settings → Administration.** The tab is drawn only for an account whose role is `admin`;
@@ -25,6 +25,22 @@ One row per account on the instance, oldest first:
 A session counts while its refresh token is neither revoked nor expired, so that figure is live
 sessions rather than sign-ins ever made. An account that has never signed in reads `Never`.
 
+## Naming an administrator
+
+Under the role of every other real account sits one gesture: **Make admin** on an ordinary user,
+**Remove admin** on an administrator. Each asks to confirm and names the username. An
+administrator can do everything you can on this tab, including remove the role from you.
+
+Three changes are refused:
+
+- **Your own role.** `You cannot change your own role.` Have another administrator do it.
+- **The last administrator.** `The last administrator cannot be made an ordinary user.` Counted
+  as for deletion below, without the demonstration account.
+- **The demonstration account.** `The demonstration account keeps its role.`
+
+This is the way out for an administrator who wants to leave: name somebody else, then delete your
+own account from Settings → Data.
+
 ## Deleting an account
 
 The bin at the end of a row asks to confirm, names the username, and deletes that account with
@@ -41,7 +57,7 @@ Two deletions are refused outright:
 
 ## The automatic promotion at start
 
-Nothing grants the role from the interface. On every start the application counts the real,
+On every start the application counts the real,
 non-demonstration administrators, and when there are none it promotes the oldest account on the
 instance and says so in `docker compose logs app`:
 
@@ -52,19 +68,14 @@ Promoted "<username>" to admin (no admin existed)
 That is how a single-reader install older than this screen ends up with one. The check is skipped
 rather than fatal when the database is not up yet, and runs again at the next start.
 
-:::caution
-A _second_ administrator is not something this screen can make, and is made by hand against
-the database. [First start](/docs/install/first-start/) carries the command with the rest of
-where the role comes from.
-:::
-
 ## The routes behind it
 
-| Route                         | What it does                        |
-| ----------------------------- | ----------------------------------- |
-| `GET /api/admin/users`        | the table above                     |
-| `DELETE /api/admin/users/:id` | one deletion, with the two refusals |
-| `GET /api/admin/settings`     | the two switches on this tab        |
-| `PUT /api/admin/settings`     | moves whichever switch was sent     |
+| Route                           | What it does                                           |
+| ------------------------------- | ------------------------------------------------------ |
+| `GET /api/admin/users`          | the table above                                        |
+| `PUT /api/admin/users/:id/role` | `{ "role": "admin" }` or `"user"`, with three refusals |
+| `DELETE /api/admin/users/:id`   | one deletion, with the two refusals                    |
+| `GET /api/admin/settings`       | the two switches on this tab                           |
+| `PUT /api/admin/settings`       | moves whichever switch was sent                        |
 
-All four answer `403 Administrators only` to anyone else, whatever the session carries.
+All five answer `403 Administrators only` to anyone else, whatever the session carries.

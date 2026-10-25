@@ -1,6 +1,6 @@
 ---
 title: Gérer les utilisateurs
-description: L'onglet d'administration liste chaque compte de l'instance, ce que chacun porte, et les deux suppressions qu'il refuse.
+description: L'onglet d'administration liste chaque compte de l'instance, ce que chacun porte, qui l'administre, et les deux suppressions qu'il refuse.
 ---
 
 **Réglages → Administration.** L'onglet n'est dessiné que pour un compte dont le rôle est `admin` ;
@@ -26,6 +26,24 @@ Une session compte tant que son jeton de rafraîchissement n'est ni révoqué ni
 chiffre est celui des sessions vivantes, et non celui de toutes les connexions passées. Un compte
 qui ne s'est jamais connecté affiche `Jamais`.
 
+## Nommer un administrateur
+
+Sous le rôle de chaque autre compte réel se trouve un geste : **Nommer admin** sur un utilisateur
+ordinaire, **Retirer admin** sur un administrateur. Chacun demande confirmation et nomme le nom
+d'utilisateur. Un administrateur peut tout ce que vous pouvez sur cet onglet, y compris vous retirer
+le rôle.
+
+Trois changements sont refusés :
+
+- **Votre propre rôle.** `Vous ne pouvez pas changer votre propre rôle.` Demandez-le à un autre
+  administrateur.
+- **Le dernier administrateur.** `Le dernier administrateur ne peut pas redevenir simple utilisateur.`
+  Compté comme pour la suppression ci-dessous, sans le compte de démonstration.
+- **Le compte de démonstration.** `Le compte de démonstration ne change pas de rôle.`
+
+C'est la sortie d'un administrateur qui veut partir : nommez quelqu'un d'autre, puis supprimez
+votre propre compte depuis Réglages → Données.
+
 ## Supprimer un compte
 
 La corbeille au bout d'une ligne demande confirmation, nomme le nom d'utilisateur, et supprime ce
@@ -42,7 +60,7 @@ Deux suppressions sont refusées net :
 
 ## La promotion automatique au démarrage
 
-Rien n'accorde le rôle depuis l'interface. À chaque démarrage l'application compte les
+À chaque démarrage l'application compte les
 administrateurs réels, hors démonstration, et quand il n'y en a aucun elle promeut le plus ancien
 compte de l'instance et le dit dans `docker compose logs app` :
 
@@ -54,20 +72,15 @@ C'est ainsi qu'une installation à un seul lecteur plus ancienne que cet écran 
 Le contrôle est sauté plutôt que fatal quand la base n'est pas encore démarrée, et il recommence au
 démarrage suivant.
 
-:::caution
-Un _second_ administrateur n'est pas quelque chose que cet écran sache faire ; il se fait à la main,
-directement dans la base. [Premier démarrage](/fr/docs/install/first-start/) porte la commande avec
-le reste de l'origine du rôle.
-:::
-
 ## Les routes qui sont derrière
 
-| Route                         | Ce qu'elle fait                         |
-| ----------------------------- | --------------------------------------- |
-| `GET /api/admin/users`        | le tableau ci-dessus                    |
-| `DELETE /api/admin/users/:id` | une suppression, avec les deux refus    |
-| `GET /api/admin/settings`     | les deux interrupteurs de cet onglet    |
-| `PUT /api/admin/settings`     | bascule celui des deux qui a été envoyé |
+| Route                           | Ce qu'elle fait                                         |
+| ------------------------------- | ------------------------------------------------------- |
+| `GET /api/admin/users`          | le tableau ci-dessus                                    |
+| `PUT /api/admin/users/:id/role` | `{ "role": "admin" }` ou `"user"`, avec les trois refus |
+| `DELETE /api/admin/users/:id`   | une suppression, avec les deux refus                    |
+| `GET /api/admin/settings`       | les deux interrupteurs de cet onglet                    |
+| `PUT /api/admin/settings`       | bascule celui des deux qui a été envoyé                 |
 
-Toutes les quatre répondent `403 Réservé à l'administrateur` à quiconque d'autre, quoi que porte la
+Toutes les cinq répondent `403 Réservé à l'administrateur` à quiconque d'autre, quoi que porte la
 session.

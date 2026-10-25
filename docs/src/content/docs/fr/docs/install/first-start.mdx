@@ -22,10 +22,9 @@ Le compte de démonstration ne compte pas. Il est créé avec `isDemo` posé et 
 `user`, si bien qu'une instance remplie avec la démo confie malgré tout l'administration à
 la première personne réelle qui s'inscrit.
 
-C'est le seul endroit où le rôle est attribué. Aucun écran ne l'accorde ensuite, si bien
-qu'un second administrateur se fabrique en écrivant `role = 'admin'` sur la ligne de ce
-compte, à la main, directement dans la base de données. [Gérer les
-utilisateurs](/fr/docs/administration/users/) est ce que reçoit le premier.
+Ensuite, c'est un administrateur qui attribue le rôle : **Nommer admin**, sous le rôle d'un
+compte dans [Gérer les utilisateurs](/fr/docs/administration/users/), qui est ce que reçoit le
+premier.
 
 <Steps>
   1. Sur la page de connexion, suivez **Créer un compte**. Email, nom d'utilisateur et un
@@ -48,11 +47,8 @@ utilisateurs](/fr/docs/administration/users/) est ce que reçoit le premier.
 ## Si vous vous êtes inscrit en second
 
 Un utilisateur ordinaire ne peut pas se promouvoir, et l'onglet Administration n'est pas
-dessiné pour lui. Rien dans l'interface n'accorde le rôle : il est donné une fois, à la
-première inscription, et la seule chose qui le redistribue jamais est une instance qui
-démarre sans aucun administrateur.
-[Gérer les utilisateurs](/fr/docs/administration/users/) traite ce cas, et ce que fabriquer un
-second administrateur demande vraiment.
+dessiné pour lui. Un administrateur le nomme depuis cet onglet, comme le décrit
+[Gérer les utilisateurs](/fr/docs/administration/users/).
 
 ## Mot de passe oublié
 

@@ -22,9 +22,8 @@ The demonstration account does not count. It is created with `isDemo` set and ca
 role `user`, so an instance seeded with the demo still hands administration to the first
 real person who signs up.
 
-That is the only place the role is handed out. No screen grants it afterwards, so a second
-administrator is made by writing `role = 'admin'` on that account's row against the
-database by hand. [Managing users](/docs/administration/users/) is what the first one gets.
+After that, the role is handed out by an administrator: **Make admin**, under the role of
+an account in [Managing users](/docs/administration/users/), which is what the first one gets.
 
 <Steps>
   1. On the login page, follow **Create an account**. Email, username and a password of at
@@ -45,10 +44,8 @@ database by hand. [Managing users](/docs/administration/users/) is what the firs
 ## If you registered second
 
 An ordinary user cannot promote themselves, and the Administration tab is not drawn for
-them. Nothing in the interface grants the role: it is given once, at the first
-registration, and the only thing that ever hands it out again is an instance starting
-with no administrator at all. [Managing users](/docs/administration/users/) has that case, and
-what making a second administrator really takes.
+them. An administrator names them from that tab, as
+[Managing users](/docs/administration/users/) describes.
 
 ## Forgotten password
 

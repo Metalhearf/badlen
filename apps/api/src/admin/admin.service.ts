@@ -148,6 +148,23 @@ export class AdminService implements OnApplicationBootstrap {
     await this.prisma.user.delete({ where: { id: targetId } });
   }
 
+  async setRole(actingUserId: string, targetId: string, role: 'admin' | 'user'): Promise<void> {
+    if (actingUserId === targetId) throw new BadRequestException(msg('admin.cannotChangeOwnRole'));
+    const target = await this.prisma.user.findUnique({
+      where: { id: targetId },
+      select: { role: true, isDemo: true },
+    });
+    if (!target) throw new NotFoundException(msg('user.notFound'));
+    if (target.isDemo) throw new BadRequestException(msg('admin.demoRoleFixed'));
+    if (target.role === role) return;
+    if (role === 'user') {
+      // The same count the deletion guard uses: the demonstration account never stands in.
+      const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
+      if (admins <= 1) throw new ForbiddenException(msg('admin.lastAdminDemote'));
+    }
+    await this.prisma.user.update({ where: { id: targetId }, data: { role } });
+  }
+
   async getSettings() {
     return {
       registrationEnabled: await this.settings.getBool(

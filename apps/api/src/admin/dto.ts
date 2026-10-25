@@ -1,5 +1,5 @@
-import { IsBoolean, IsOptional } from 'class-validator';
-import { says } from '../common/dto-message';
+import { IsBoolean, IsIn, IsOptional } from 'class-validator';
+import { says, saysLimit } from '../common/dto-message';
 
 /** Partial update: the panel sends only the toggle that moved. */
 export class AdminSettingsDto {
@@ -10,4 +10,9 @@ export class AdminSettingsDto {
   @IsOptional()
   @IsBoolean(says('admin.demoEnabledNotBoolean'))
   demoEnabled?: boolean;
+}
+
+export class UserRoleDto {
+  @IsIn(['admin', 'user'], saysLimit('admin.roleUnknown'))
+  role!: 'admin' | 'user';
 }

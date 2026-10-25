@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nes
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
-import { AdminSettingsDto } from './dto';
+import { AdminSettingsDto, UserRoleDto } from './dto';
 import { SmtpSettingsDto } from '../mail/dto';
 
 /** Admin-only surface (role === 'admin'), on top of the global JWT auth. */
@@ -19,6 +19,12 @@ export class AdminController {
   @Delete('users/:id')
   async deleteUser(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     await this.admin.deleteUser(user.id, id);
+    return { ok: true };
+  }
+
+  @Put('users/:id/role')
+  async setRole(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UserRoleDto) {
+    await this.admin.setRole(user.id, id, dto.role);
     return { ok: true };
   }
 

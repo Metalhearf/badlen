@@ -633,7 +633,8 @@ const CASES: {
  * the provider name is shared vocabulary, and writing one's own line is legitimate. What
  * has to hold is that it writes Bob's line and never reaches Alice's.
  * `DELETE /admin/users/:id` is an administration route and is covered by the cascade
- * block below, where what it really erases is the question.
+ * block below, where what it really erases is the question. `PUT /admin/users/:id/role`
+ * is one too, its rules tested in admin/last-admin-count.test.ts.
  * `GET /analysis/category/:key` carries an identifier that identifies nothing anybody
  * owns: a category is a grouping of account types, shared vocabulary like a provider
  * name, and asking for one is always legitimate. What has to hold is that it weighs the
@@ -642,6 +643,7 @@ const CASES: {
 const ROUTES_PROVED_ELSEWHERE = [
   'PUT /credentials/:provider',
   'DELETE /admin/users/:id',
+  'PUT /admin/users/:id/role',
   'GET /analysis/category/:key',
 ];
 

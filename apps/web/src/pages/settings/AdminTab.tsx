@@ -28,14 +28,39 @@ interface AdminUser {
   transactions: number;
 }
 
+const ASK = {
+  delete: {
+    title: 'admin.deleteTitle',
+    body: 'admin.deleteBody',
+    confirm: 'admin.confirmDelete',
+  },
+  admin: {
+    title: 'admin.makeAdminTitle',
+    body: 'admin.makeAdminBody',
+    confirm: 'admin.makeAdmin',
+  },
+  user: {
+    title: 'admin.revokeAdminTitle',
+    body: 'admin.revokeAdminBody',
+    confirm: 'admin.revokeAdmin',
+  },
+} as const;
+
 export function AdminTab() {
   const { t } = useTranslation('settings');
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [toDelete, setToDelete] = useState<AdminUser | null>(null);
+  // One confirmation for the row's two gestures: deleting the account, or moving its role.
+  const [asked, setAsked] = useState<{ user: AdminUser; act: 'delete' | 'admin' | 'user' } | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
+  const ask = (user: AdminUser, act: 'delete' | 'admin' | 'user') => {
+    setError(null);
+    setAsked({ user, act });
+  };
   const titleId = useId();
-  const panel = useDialogFocus<HTMLDivElement>(() => setToDelete(null));
+  const panel = useDialogFocus<HTMLDivElement>(() => setAsked(null));
 
   const { data: users } = useQuery({
     queryKey: qk.adminUsers(),
@@ -63,10 +88,13 @@ export function AdminTab() {
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
-  const del = useMutation({
-    mutationFn: (id: string) => api.del(`/admin/users/${id}`),
+  const apply = useMutation({
+    mutationFn: ({ user, act }: NonNullable<typeof asked>) =>
+      act === 'delete'
+        ? api.del(`/admin/users/${user.id}`)
+        : api.put(`/admin/users/${user.id}/role`, { role: act }),
     onSuccess: () => {
-      setToDelete(null);
+      setAsked(null);
       setError(null);
       void qc.invalidateQueries({ queryKey: qk.adminUsers() });
     },
@@ -221,6 +249,21 @@ export function AdminTab() {
                       ) : (
                         <span className="text-xs text-ink-soft">{t('admin.user')}</span>
                       )}
+                      {/* Under the role it moves, as the email sits under the name, so the
+                          gesture costs no column of its own. */}
+                      {!u.isDemo && !isSelf && (
+                        <button
+                          type="button"
+                          onClick={() => ask(u, u.role === 'admin' ? 'user' : 'admin')}
+                          aria-label={t(
+                            u.role === 'admin' ? 'admin.revokeAdminOf' : 'admin.makeAdminOf',
+                            { username: u.username },
+                          )}
+                          className="mt-1 block whitespace-nowrap rounded text-xs font-medium text-ink-soft underline underline-offset-2 hover:text-ink pointer-coarse:min-h-9"
+                        >
+                          {t(u.role === 'admin' ? 'admin.revokeAdmin' : 'admin.makeAdmin')}
+                        </button>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       {/*
@@ -280,7 +323,7 @@ export function AdminTab() {
                     <td className="px-3 py-3 text-right">
                       {!isSelf && (
                         <button
-                          onClick={() => setToDelete(u)}
+                          onClick={() => ask(u, 'delete')}
                           aria-label={t('admin.deleteUser')}
                           className="inline-flex items-center justify-center rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative pointer-coarse:min-h-9 pointer-coarse:min-w-9"
                         >
@@ -296,8 +339,8 @@ export function AdminTab() {
         </div>
       </Card>
 
-      {toDelete && (
-        <DialogShell onClose={() => setToDelete(null)}>
+      {asked && (
+        <DialogShell onClose={() => setAsked(null)}>
           <div
             ref={panel}
             role="dialog"
@@ -306,11 +349,17 @@ export function AdminTab() {
             className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id={titleId} className="font-display text-lg tracking-tight text-negative">
-              {t('admin.deleteTitle')}
+            <h2
+              id={titleId}
+              className={clsx(
+                'font-display text-lg tracking-tight',
+                asked.act === 'delete' && 'text-negative',
+              )}
+            >
+              {t(ASK[asked.act].title)}
             </h2>
             <p className="mt-2 text-sm text-ink-soft">
-              {t('admin.deleteBody', { username: toDelete.username })}
+              {t(ASK[asked.act].body, { username: asked.user.username })}
             </p>
             {error && (
               <p role="alert" className="mt-3 text-sm text-negative">
@@ -318,17 +367,20 @@ export function AdminTab() {
               </p>
             )}
             <div className="mt-5 flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setToDelete(null)} disabled={del.isPending}>
+              <Button variant="outline" onClick={() => setAsked(null)} disabled={apply.isPending}>
                 {t('admin.cancel')}
               </Button>
               <button
                 type="button"
-                onClick={() => !del.isPending && del.mutate(toDelete.id)}
-                aria-disabled={del.isPending || undefined}
-                className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 aria-disabled:opacity-70"
+                onClick={() => !apply.isPending && apply.mutate(asked)}
+                aria-disabled={apply.isPending || undefined}
+                className={clsx(
+                  'inline-flex items-center gap-2 rounded-[var(--radius-sm)] px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 aria-disabled:opacity-70',
+                  asked.act === 'delete' ? 'bg-negative' : 'bg-brand',
+                )}
               >
-                {del.isPending && <Spinner />}
-                {t('admin.confirmDelete')}
+                {apply.isPending && <Spinner />}
+                {t(ASK[asked.act].confirm)}
               </button>
             </div>
           </div>

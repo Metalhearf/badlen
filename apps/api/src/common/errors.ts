@@ -37,7 +37,7 @@ const FR = {
    */
   'auth.passwordGuessable': 'Ce mot de passe se devine trop vite.',
   'auth.lastAdminSelfDelete':
-    "Vous êtes le dernier administrateur\u202f: promouvez un autre utilisateur depuis l'onglet Administration avant de supprimer votre compte.",
+    "Vous êtes le dernier administrateur\u202f: nommez un autre utilisateur administrateur depuis l'onglet Administration avant de supprimer votre compte.",
   'auth.totpAlreadyEnabled': '2FA déjà active',
   'auth.totpNoPendingSetup': 'Aucune configuration 2FA en attente',
   'auth.totpNotEnabled': "2FA n'est pas active",
@@ -95,6 +95,9 @@ const FR = {
   'admin.demoEnabledNotBoolean': 'La démonstration se transmet en booléen.',
   'admin.cannotDeleteSelf': 'Vous ne pouvez pas supprimer votre propre compte ici.',
   'admin.lastAdmin': 'Impossible de supprimer le dernier administrateur.',
+  'admin.cannotChangeOwnRole': 'Vous ne pouvez pas changer votre propre rôle.',
+  'admin.lastAdminDemote': 'Le dernier administrateur ne peut pas redevenir simple utilisateur.',
+  'admin.demoRoleFixed': 'Le compte de démonstration ne change pas de rôle.',
   'user.notFound': 'Utilisateur introuvable',
 
   // Accounts, holdings and positions
@@ -489,7 +492,7 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.demoCannotBeDeleted': 'The demonstration account cannot be deleted',
   'auth.passwordGuessable': 'This password is guessed too quickly.',
   'auth.lastAdminSelfDelete':
-    'You are the last administrator: promote another user from the Administration tab before deleting your account.',
+    'You are the last administrator: make another user an administrator from the Administration tab before deleting your account.',
   'auth.totpAlreadyEnabled': 'Two-factor authentication is already on',
   'auth.totpNoPendingSetup': 'No two-factor setup pending',
   'auth.totpNotEnabled': 'Two-factor authentication is not on',
@@ -530,6 +533,9 @@ const EN: Record<keyof typeof FR, string> = {
   'admin.demoEnabledNotBoolean': 'Enabling the demonstration travels as a boolean.',
   'admin.cannotDeleteSelf': 'You cannot delete your own account here.',
   'admin.lastAdmin': 'The last administrator cannot be deleted.',
+  'admin.cannotChangeOwnRole': 'You cannot change your own role.',
+  'admin.lastAdminDemote': 'The last administrator cannot be made an ordinary user.',
+  'admin.demoRoleFixed': 'The demonstration account keeps its role.',
   'user.notFound': 'User not found',
 
   'account.notFound': 'Account not found',
@@ -1120,6 +1126,10 @@ const PARAMETERIZED = {
   'preferences.themeModeUnknown': {
     fr: (modes: string) => `Le thème se choisit parmi\u202f: ${modes}.`,
     en: (modes: string) => `The theme is one of: ${modes}.`,
+  },
+  'admin.roleUnknown': {
+    fr: (roles: string) => `Le rôle se choisit parmi\u202f: ${roles}.`,
+    en: (roles: string) => `The role is one of: ${roles}.`,
   },
   'preferences.colorVisionUnknown': {
     fr: (modes: string) => `La vision des couleurs se choisit parmi\u202f: ${modes}.`,
