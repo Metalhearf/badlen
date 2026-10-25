@@ -2,20 +2,10 @@ import type { AstroIntegration } from 'astro';
 import { copyFile } from 'node:fs/promises';
 
 /**
- * `sitemap.xml`, the address crawlers ask for without being told.
- *
- * `@astrojs/sitemap` writes its index as `filenameBase` + `-index.xml`, and that suffix
- * is hard-coded (`dist/index.js` of the installed 3.7.4), so no option of the
- * integration produces an index at the plain name. Two of the three SEO tools the site
- * was run through asked for `/sitemap.xml` and concluded there was no sitemap at all.
- *
- * A `redirects` entry is the trap, not the fix: with no adapter Astro writes each one as
- * an HTML file carrying a meta refresh, so a crawler asking for XML would get HTML and
- * read the sitemap as broken, which is worse than the 404.
- *
- * So the index is copied under the second name, after the build. A copy rather than a
- * second file written from the pages: the two cannot disagree about what the site holds,
- * and both go on pointing at the same `sitemap-0.xml` with its language pairs intact.
+ * `sitemap.xml`, the address crawlers ask for unprompted: `@astrojs/sitemap` hard-codes
+ * the `-index.xml` suffix (3.7.4). Not a `redirects` entry, which without an adapter is an
+ * HTML meta refresh a crawler reads as a broken sitemap. A copy of the index after the
+ * build, so the two cannot disagree.
  */
 export function sitemapRoot(): AstroIntegration {
   return {

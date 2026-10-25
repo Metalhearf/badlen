@@ -4,41 +4,17 @@ import { DEFAULT_SKIN } from '../../../../apps/web/src/theme/skins';
 export { SKINS } from '../../../../apps/web/src/theme/skins';
 
 /**
- * The application's twelve palettes, read out of the application's own stylesheet at build
- * time and scoped to the elements of this site that are drawn as the product.
+ * The application's twelve palettes, read out of `apps/web/src/index.css` at build time and
+ * scoped to what this site draws as the product: a copied palette would go wrong on the
+ * first change.
  *
- * The front page shows a panel of Badlen and lets a reader change its skin. A panel painted
- * in colours copied into this repository would be a drawing of the product, and it would be
- * wrong on the first palette anyone touched. So nothing is copied: `apps/web/src/index.css`
- * is the one place a palette is described, and this reads the part of it that describes
- * them.
+ * Taken: everything between Tailwind's import and `@theme inline`, comments stripped; not
+ * the type scale, the border rules or a second `@import 'tailwindcss'`. Those two markers
+ * move least; a build that cannot find them stops rather than ship a colourless page.
  *
- * ## What is taken, and what is left
- *
- * Everything between Tailwind's import and `@theme inline`, which is the palettes and the
- * comments between them, stripped. What is left behind is the half of that file that is not
- * colour: Tailwind itself, the type scale, the unlayered border rules, the component
- * classes. None of it has anything to say to one panel, and `@import 'tailwindcss'` inside
- * it would land a second reset on a page that already has one.
- *
- * The two markers are the two lines of that file least likely to move, and deliberately not
- * the name of a palette: the default one is a product decision that changes. A build that
- * cannot find either marker stops rather than shipping a page with no colour, which is the
- * whole of the maintenance this costs -- a palette added, removed or recoloured in the
- * application reaches this page on the next build with nothing to do here.
- *
- * ## Why every selector gains a class
- *
- * This site has a palette of its own -- `src/styles/tokens.css`, which dresses both halves
- * of it -- and the two name some of the same tokens (`--ink`, `--line`) for different
- * colours. Dropped on `:root`, the application's palette would repaint the whole page.
- * So every selector is scoped to `.badlen-ui`, the class the panel carries, and the colour
- * stops at its edge.
- *
- * Each selector gains exactly one class, so their specificities keep the order they have in
- * the application: the generic dark block beats the default, a skin beats the generic dark
- * block, and a skin's own dark block beats everything. `data-skin` and `data-theme` are read
- * from the document, which is where `Boot.astro` writes them.
+ * Every selector gains `.badlen-ui`: this site's own `src/styles/tokens.css` names some of
+ * the same tokens (`--ink`, `--line`) for other colours. One class each, so specificities
+ * keep the application's order. `data-skin` and `data-theme` are written by `Boot.astro`.
  */
 const SOURCE = new URL('../../../../apps/web/src/index.css', import.meta.url);
 
@@ -49,18 +25,12 @@ const UNTIL = '@theme inline {';
 /** The class the palettes are scoped to. Everything drawn as the product carries it. */
 export const SKIN_SCOPE = 'badlen-ui';
 
-/**
- * The class one entry's swatch carries, painted by `SKIN_SWATCH_CSS` at the foot of this
- * file. `SkinPicker.astro` draws it.
- */
+/** The class one picker entry's swatch carries, painted by `SKIN_SWATCH_CSS`. */
 export const SWATCH_SCOPE = 'skin-swatch';
 
 /**
- * Which palette the front page opens on, and the one word to change to open on another.
- *
- * The application's own default, so the page shows what a reader meeting Badlen for the
- * first time would see rather than a palette this site picked for itself. Any of the
- * twelve ids in `apps/web/src/theme/skins.ts` can stand here instead.
+ * Which palette the front page opens on: the application's default, what a newcomer to
+ * Badlen sees. Any id in `apps/web/src/theme/skins.ts` can stand here.
  */
 export const SITE_SKIN: string = DEFAULT_SKIN;
 
@@ -75,15 +45,11 @@ function palettes(): string {
         'they moved.',
     );
   }
-  // The prose between the blocks says why each token exists, which is worth reading in the
-  // application and is weight on every page of this site.
+  // The prose between the blocks is weight on every page of this site.
   return css.slice(from + FROM.length, until).replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
-/**
- * Every selector of the slice, scoped. A declaration carries no brace, so only the rules
- * are rewritten, and the blank lines the stripped comments left behind go with them.
- */
+/** Every selector of the slice, scoped; blank lines left by stripped comments go too. */
 export const SKIN_CSS = palettes()
   .replace(
     /(^|\})([^{}]*)\{/g,
@@ -98,20 +64,10 @@ export const SKIN_CSS = palettes()
   .trim();
 
 /**
- * The same palettes once more, reduced to the two colours one entry of the picker's list
- * shows, and attached to the swatch rather than to a ground around it.
- *
- * `SKIN_CSS` above cannot do this job. Its selectors are the stylesheet's own, so a swatch
- * painted by them needs an ancestor carrying `data-skin` and, for the night half of a
- * palette, that same ancestor carrying `data-theme` too -- which inside an `<option>` is
- * nobody. And it is 17 kB, injected by the front page alone, while the bar that opens the
- * list stands on three pages.
- *
- * So the skin moves onto the swatch and the appearance stays on the document: a selector
- * rewrite, not a table of hex values, and the slice is still read from
- * `apps/web/src/index.css`. The order of the four kinds of block is the stylesheet's and
- * so are their weights -- base, the generic night, a palette, a palette's own night --
- * which is why a recoloured palette still reaches this list on the next build.
+ * The same palettes reduced to the two colours a picker entry shows, on the swatch itself:
+ * `SKIN_CSS` needs an ancestor carrying `data-skin`, which an `<option>` lacks, and weighs
+ * 17 kB on a bar shown on three pages. A selector rewrite, not a hex table, keeping the
+ * stylesheet's order and weights.
  */
 export const SKIN_SWATCH_CSS = [...palettes().matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(([, selectors, body]) => {

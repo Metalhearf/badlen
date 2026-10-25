@@ -1,16 +1,8 @@
 ---
 /**
- * The image half of a link preview, for whichever half of the site is drawing it.
- *
- * Only the image. The rest of the card -- the title, the description, the address, the
- * type and the language -- is written by whoever owns the `<head>`: `layouts/Site.astro`
- * for the front page, the privacy page and the four error pages, and Starlight itself for
- * the 114 documentation pages, which already emitted every tag but this one and so
- * declared a `summary_large_image` card with no image to put in it.
- *
- * Absolute addresses, because a crawler reading these tags has no document to resolve a
- * relative one against. They are built from `site` in `astro.config.mjs`, the same origin
- * the canonical address and the sitemap come from.
+ * The image half of a link preview; the rest of the card is written by whoever owns the
+ * `<head>` (`layouts/Site.astro`, or Starlight). Absolute addresses from `site` in
+ * `astro.config.mjs`: a crawler has nothing to resolve a relative one against.
  */
 import { shareCard } from '../share';
 import type { ScreenLang } from '../screens';

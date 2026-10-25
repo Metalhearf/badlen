@@ -1,25 +1,9 @@
 ---
 /**
- * The error page of the showcase, in English, written as `dist/404.html`.
- *
- * The file name is not a detail: Cloudflare serves the `404.html` nearest the address a
- * reader missed, and it looks for a file by that name rather than a directory holding an
- * `index.html`. Astro writes it that way for `/404` and for `/404` alone -- every other
- * route becomes a directory -- so this page lands correctly on its own and its three
- * siblings are put in place afterwards by `src/errorPages.ts`.
- *
- * This one is the last resort as well as the English one: an address under no locale and
- * no section -- `/nexiste-pas` -- finds nothing nearer, and so does anything Cloudflare
- * cannot match at all.
- *
- * It was the documentation's error page until the showcase took the root over, and that
- * page is `docs/404.astro` beside it now, in the section it apologises for. A reader who
- * mistypes an address on the front page meets the front page's dressing rather than the
- * documentation's, which is the whole of the change.
- *
- * It is one line for the reason `index.astro` beside it is one line: there is one page,
- * `NotFound.astro` draws it, `copy.ts` holds both languages of it, and this file names a
- * language.
+ * The error page of the showcase, in English, written as `dist/404.html`: Cloudflare
+ * serves the nearest `404.html` file, and Astro writes `/404` alone as a file; its three
+ * siblings are moved into place by `src/errorPages.ts`. Also the last resort for any
+ * address under no locale or section. `NotFound.astro` draws it.
  */
 import NotFound from '../components/vitrine/NotFound.astro';
 ---

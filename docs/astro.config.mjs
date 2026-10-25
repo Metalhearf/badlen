@@ -12,30 +12,15 @@ import { shareCards } from './src/share';
 
 import tailwindcss from '@tailwindcss/vite';
 
-// English is served under /docs/ and French under /fr/docs/, which is what `root` as
-// the default locale buys for the language half: the repository stays English-only, and
-// the bilingual half of the product lives here.
+// English under /docs/, French under /fr/docs/: `root` is the default locale. Starlight has
+// no base of its own, so the collection is nested one level deeper (src/content/docs/docs/,
+// src/content/docs/fr/docs/), as withastro/starlight discussion #966 suggests; Astro's
+// `base` would move the front page in `src/pages/` too.
 //
-// The /docs/ half comes from the directory the pages sit in. Starlight injects its route
-// at `[...slug]` from the site root and carries no base of its own, so the documented way
-// to serve it from a sub-path is to nest the collection one level deeper -- every page
-// under `src/content/docs/docs/` answers at `/docs/...`, and the French ones under
-// `src/content/docs/fr/docs/` at `/fr/docs/...`, the locale segment first.
-// (withastro/starlight discussion #966; a `base` option is proposed there, not shipped.)
-// Astro's own `base` was the other candidate and is the wrong tool: it prefixes the whole
-// deployment, which would take the product's front page in `src/pages/` down to /docs/
-// with the documentation instead of leaving the root to it.
-// Every section of the sidebar is drawn with a mark of its own, and
-// `src/styles/sidebar-sections.css` says how. It recognises a section by the address its
-// pages answer at -- `/docs/<directory>/` -- because that is the one thing about a
-// section that is the same in both languages and that no rename of a label, no section
-// added and no section moved up the column can take away.
-//
-// A directory rename can, and silently: the rule would simply stop matching and the mark
-// would be gone from a sidebar nobody is looking at. So the two files are held against
-// each other here, in both directions, and the build fails rather than ships a section
-// with no mark or a rule that draws for nobody. This is the whole price of the stylesheet
-// knowing an address; it is paid once, at build time.
+// Each sidebar section draws its own mark from `src/styles/sidebar-sections.css`, which
+// recognises a section by its `/docs/<directory>/` address. A renamed directory would
+// silently lose its mark, so the build fails here on a section without a rule or a rule
+// without a section.
 const SECTION_STYLESHEET = './src/styles/sidebar-sections.css';
 
 const sectionDirectories = readdirSync(new URL('./src/content/docs/docs', import.meta.url), {
@@ -69,46 +54,18 @@ if (orphaned.length > 0) {
 }
 
 export default defineConfig({
-  // The origin the site is published under. Nothing in the pages depends on it, and the
-  // development server does not need it, but three things a published site owes a reader
-  // and a crawler are built from it and are silently skipped without it:
-  //
-  //  - the sitemap. Starlight wires `@astrojs/sitemap` itself, and that integration
-  //    refuses to run without an origin (`The Sitemap integration requires the 'site'
-  //    astro.config option. Skipping.`), so the 108 addresses were declared nowhere;
-  //  - the canonical address of every page, which Starlight only emits when it knows
-  //    `Astro.site` (`utils/head.ts`);
-  //  - the `<link rel="alternate" hreflang>` pair that tells a search engine the English
-  //    page and its French twin are two versions of one text. Starlight derives them from
-  //    the canonical address, so they came with it or not at all -- until now the only
-  //    thing joining the two halves of the site was the language `<select>` in the body,
-  //    which no crawler reads.
+  // The origin the site is published under. Without it the sitemap is skipped (Starlight
+  // wires `@astrojs/sitemap`, which requires it), and so are the canonical address of every
+  // page (`utils/head.ts`) and the `hreflang` pair joining each page to its twin.
   site: 'https://badlen.fr',
 
-  // Both locale roots are pages and neither redirects. `/` is the English front page and
-  // `/fr/` the French one, in `src/pages/` and `src/pages/fr/`.
-  //
-  // Each had a redirect here once, to `/docs/` and to `/fr/docs/`, for as long as there was
-  // nothing at the root to serve. They went one at a time as each half of the front page
-  // landed, and for the same reason both times: two routes cannot claim one address, and a
-  // reader who trims an address back to the root of their language should meet the product
-  // rather than be bounced into the documentation.
+  // Both locale roots are pages, `src/pages/` and `src/pages/fr/`, and neither redirects.
 
-  // Addresses that still have to lead somewhere, and the pages behind them that no longer
-  // exist. Two kinds:
-  //
-  //  - the documentation's own front door. `/docs/` and `/fr/docs/` were a splash page
-  //    whose job was to orient a reader; the front page at the root does that job now, so
-  //    the splash was one screen and one click between a reader arriving from it and the
-  //    page they came for. It is gone, and the address it held lands on the introduction;
-  //  - three pages that were renamed or merged, whose addresses are in bookmarks, in
-  //    search results and in whatever has linked to them.
-  //
-  // In a static build with no adapter Astro writes each of these as an HTML file carrying
-  // a zero-delay `<meta http-equiv="refresh">`, a `noindex` and a canonical link to the
-  // target. A file is what this deployment needs: Cloudflare serves `dist/` as assets with
-  // no Worker behind it, so an address with no file answers 404 whatever is configured
-  // here. (docs.astro.build, configuration reference, `redirects`.)
+  // Addresses that still have to lead somewhere: the documentation's old splash front
+  // door, now the introduction, and three renamed or merged pages still in bookmarks. With
+  // no adapter Astro writes each as an HTML meta refresh with `noindex` and a canonical
+  // link, which this asset-only Cloudflare deployment needs (docs.astro.build,
+  // configuration reference, `redirects`).
   redirects: {
     '/docs': '/docs/introduction/',
     '/fr/docs': '/fr/docs/introduction/',
@@ -123,32 +80,12 @@ export default defineConfig({
     '/docs/start-here/try-the-demo': '/docs/administration/try-the-demo/',
     '/fr/docs/start-here/try-the-demo': '/fr/docs/administration/try-the-demo/',
   },
-  // The front page chooses its type rather than inheriting the user agent's. Astro's own
-  // fonts API is what serves it: it downloads the family at build time and writes the
-  // files into `_astro/fonts/`, so a reader fetches them from badlen.fr and from nowhere
-  // else. That is not a detail of taste here -- the product's first promise is that
-  // nothing leaves the machine it runs on, and a front page that asks a font service for
-  // a file would break that promise on the way to making it.
-  //
-  // The two families are the application's own, declared in `apps/web/src/main.tsx` and
-  // named in `apps/web/src/index.css`: IBM Plex Sans for every word, JetBrains Mono for
-  // every figure. The site frames screenshots of the product, and a page that set its own
-  // numbers in whatever the reader's machine offered showed them in one face directly above
-  // a capture of the same numbers in another.
-  //
-  // One variable file each, so a page can use the whole weight axis for the price of one
-  // request; the application pulls three static weights of each instead, which is the
-  // bundler it has rather than a different decision. The `latin` subset only: the site is
-  // English and French, and both alphabets are inside it.
-  //
-  // Two more families stood here, a serif and its companion, for a second drawing of this
-  // page that was not picked. They are gone with it rather than left declared: a family
-  // nothing draws is still downloaded at build time and still written into the site.
-  //
-  // Both reach the documentation too: a family is only loaded by the page that draws
-  // `<Font>` in its head, and the Starlight pages draw them through
-  // `src/components/docs/Head.astro`. Both halves ask for the same files at the same
-  // addresses, so a reader who arrives through the front page already holds them.
+  // Fonts served from this site, downloaded at build time into `_astro/fonts/`: a product
+  // promising nothing leaves your machine asks no font service. The application's own
+  // families (`apps/web/src/main.tsx`, `apps/web/src/index.css`), since the site frames
+  // screenshots of it: IBM Plex Sans for words, JetBrains Mono for figures. One variable
+  // file each, `latin` only (English and French). The Starlight pages load them through
+  // `src/components/docs/Head.astro`, from the same addresses.
   fonts: [
     // Display, prose and labels, on both halves.
     {
@@ -160,8 +97,7 @@ export default defineConfig({
       subsets: ['latin'],
       fallbacks: ['ui-sans-serif', 'system-ui', 'sans-serif'],
     },
-    // Addresses and counters on the front page, every code span and code block in the
-    // documentation.
+    // Addresses and counters on the front page; code in the documentation.
     {
       provider: fontProviders.fontsource(),
       name: 'JetBrains Mono',
@@ -173,25 +109,11 @@ export default defineConfig({
     },
   ],
   integrations: [
-    // Declared here rather than left to Starlight, for the one option Starlight gives no
-    // way to pass: `filter`.
-    //
-    // Starlight wires `@astrojs/sitemap` itself unless it finds it already declared
-    // (`src/index.ts`), and what it passes is the `i18n` block repeated below -- the two
-    // locale keys of this site against the languages they are written in. That block is
-    // not decoration: the sitemap emits an `<xhtml:link>` alternate per page from it, and
-    // it is also what keeps an error page out of the file, since the integration drops
-    // `404` and `500` at the root and under every locale it is told about.
-    //
-    // Under every locale, and nowhere else. Two of this site's four error pages are
-    // `/docs/404/` and `/fr/docs/404/`, which no locale prefix matches, so they were
-    // declared as ordinary pages of the site -- and `src/errorPages.ts` then renames what
-    // they build into files Cloudflare can find, which leaves those two addresses
-    // answering nothing at all. A sitemap naming an address that 404s is the one thing a
-    // sitemap must not do, so the filter drops them.
-    //
-    // Held to rather than asserted: the file this builds is byte for byte the one
-    // Starlight's own wiring built before the four error pages existed.
+    // Declared here rather than left to Starlight, for `filter`, which Starlight cannot
+    // pass. The `i18n` block emits an `<xhtml:link>` alternate per page and drops the
+    // error pages at the root and under each locale; `/docs/404/` and `/fr/docs/404/`
+    // match no locale, and `src/errorPages.ts` renames what they build, so the filter
+    // keeps two dead addresses out of the sitemap.
     sitemap({
       i18n: {
         defaultLocale: 'root',
@@ -200,69 +122,34 @@ export default defineConfig({
       filter: (page) => !page.endsWith('/404/'),
     }),
     starlight({
-      // The site title is also the suffix Starlight appends to every page title
-      // (`${page} ${titleDelimiter} ${site}`, `utils/head.js`), so a reader who meets
-      // `Requirements` alone in a bookmark or a search result learns from it which site
-      // the page belongs to.
-      //
-      // It names the documentation rather than the product, which is what the move under
-      // `/docs/` makes possible: the product's front page at the root lives in
-      // `src/pages/` and writes its own title, so nothing outside this directory inherits
-      // the word. `Docs` over `Documentation` for the two reasons the string is
-      // read: it is drawn next to the logo in the header, where short is the whole job,
-      // and it is glued to a page title, where `Restaurer sous une autre clé | Badlen
-      // Docs` is already the longest title the site can produce -- 28 characters, plus
-      // ` | ` and 11, which is 42 of the sixty a search engine shows.
-      //
-      // One string and not one per language, because `Docs` is the same word in French:
-      // the French half of the site carries no English for it.
+      // Also the suffix Starlight appends to every page title (`utils/head.js`), so a
+      // bookmark says which site. The documentation's name, not the product's: the front
+      // page writes its own title. `Docs`, short beside the logo and in the longest title
+      // (42 of the sixty characters a search engine shows), and the same word in French.
       title: 'Badlen Docs',
-      // Starlight's `404` route is off for two reasons that arrived one after the other.
-      //
-      // The first: an entry at `src/content/docs/404.md` is read both by that route, which
-      // fills itself from `getEntry('docs', '404')`, and by the `getCollection` behind
-      // `[...slug]`. Two routes claimed `/404`, and the build warned about it on every run.
-      //
-      // The second: the route writes `dist/404.html`, which is the site root's error page,
-      // and the site root is not Starlight's -- the showcase lives there. So `/404` belongs
-      // to `src/pages/404.astro` now, and the documentation's own error pages are ordinary
-      // pages one level in, at `src/pages/docs/404.astro` and its French twin, rendered
-      // through `StarlightPage` so they come out exactly as Starlight would have drawn
-      // them. That is also where Cloudflare has to find them to serve them by proximity:
-      // see `src/errorPages.ts`.
+      // Off: a `404.md` entry was claimed by `[...slug]` too, and `dist/404.html` belongs to
+      // the showcase at the root. The documentation's error pages are
+      // `src/pages/docs/404.astro` and its French twin, through `StarlightPage`
+      // (see `src/errorPages.ts`).
       disable404Route: true,
-      // The one route datum the nesting above leaves wrong, corrected where Starlight
-      // offers it: see src/routeData.ts.
+      // The one route datum the nesting leaves wrong: see src/routeData.ts.
       routeMiddleware: './src/routeData.ts',
-      // The documentation wears the front page's drawing, and this is the documented way
-      // to say so: "Add the path to your CSS file to Starlight's `customCss` array"
-      // (https://starlight.astro.build/guides/css-and-tailwind/). The file sets Starlight's
-      // own custom properties from the tokens in `src/styles/tokens.css`, which the front
-      // page reads too, so one palette dresses both halves of the site. It explains every
-      // choice in it, and which cascade layer it sits in and why; read it before changing
-      // a colour here.
-      // The second file is the sidebar's section marks, and it comes after the first
-      // because the first is what declares the order of the cascade layers both sit in.
+      // The front page's drawing on the documentation, through `customCss`
+      // (https://starlight.astro.build/guides/css-and-tailwind/), from the shared
+      // `src/styles/tokens.css`. Read `starlight.css` before changing a colour here. The
+      // section marks come second: the first file declares the cascade layers.
       customCss: ['./src/styles/starlight.css', SECTION_STYLESHEET],
-      // Five of Starlight's components replaced, and only five. All are on its own list
-      // of overridable components (https://starlight.astro.build/reference/overrides/),
-      // and each file says at its head what it changes and what it leaves upstream's:
+      // Five overrides, all on Starlight's list
+      // (https://starlight.astro.build/reference/overrides/), each saying at its head what
+      // it changes:
       //
-      //  - `Head` renders Starlight's own and adds the `<Font>` declaration for the family
-      //    above, which no documentation page had;
-      //  - `ThemeProvider` reads the colour mode from the key the front page stores it
-      //    under, so a reader who turns one half to daylight does not walk into the other
-      //    half still at night;
-      //  - `ThemeSelect` draws the front page's two-position button in place of Starlight's
-      //    three-value menu, so the control is the same one on both halves;
-      //  - `SocialIcons` renders Starlight's own and adds the link back to the front page
-      //    beside it, which is the documentation's only way out;
-      //  - `Footer` renders Starlight's own and adds the link to the privacy page, which
-      //    every page of this site needs and only the front page's footer carried.
+      //  - `Head` adds the `<Font>` declarations;
+      //  - `ThemeProvider` reads the front page's colour-mode key, so both halves agree;
+      //  - `ThemeSelect` draws the front page's two-position button;
+      //  - `SocialIcons` adds the link back to the front page;
+      //  - `Footer` adds the link to the privacy page.
       //
-      // Nothing else is overridden. The search, the sidebar, the language picker, the
-      // asides, the tabs and the code frames are Starlight's and are only recoloured, by
-      // the stylesheet above.
+      // Search, sidebar, language picker, asides, tabs and code frames are only recoloured.
       components: {
         Head: './src/components/docs/Head.astro',
         ThemeProvider: './src/components/docs/ThemeProvider.astro',
@@ -271,93 +158,43 @@ export default defineConfig({
         Footer: './src/components/docs/Footer.astro',
       },
       description: 'Self-hosted open-source personal wealth manager',
-      // The `Edit page` link at the foot of every documentation page, and the trailing
-      // `docs/` in the base is the whole of the care it needs.
-      //
-      // Starlight builds the address as `editLink.baseUrl` + `entry.filePath`
-      // (`getEditUrl`, `utils/routing/data.js`), and `filePath` is Astro's: relative to
-      // the root of the Astro project. Not to the root of the collection -- so the
-      // nesting that serves this documentation under `/docs/` is already inside it, and
-      // an English page reads `src/content/docs/docs/start-here/limits.md` while its
-      // French twin reads `src/content/docs/fr/docs/start-here/limits.md`, each naming
-      // its own file and neither borrowing the other's.
-      //
-      // And not to the root of the repository, which is the one level that has to be
-      // added here: the Astro project is the `docs/` directory of a repository that also
-      // holds the application. Written without it, every link on the site would miss its
-      // file by that level and name a path that exists nowhere in the tree.
-      //
-      // The repository is private, so a reader without access meets GitHub's 404 rather
-      // than an editor. That is the same bargain as the GitHub link in the header above,
-      // and it is taken knowingly: the link is there for the people who can use it.
-      //
-      // No string to add here. The label is Starlight's own and comes translated --
-      // `Edit page` in English, `Modifier cette page` in French -- so the French half of
-      // the site reads French for it, like the rest of its chrome.
+      // `Edit page`: Starlight appends `entry.filePath` (`getEditUrl`,
+      // `utils/routing/data.js`), relative to the Astro project, which is the repository's
+      // `docs/` directory, hence the trailing `docs/` here. The repository is private, so
+      // readers without access meet GitHub's 404; the label is translated by Starlight.
       editLink: { baseUrl: 'https://github.com/Metalhearf/badlen/edit/main/docs/' },
       expressiveCode: {
-        // The syntax colouring is the one thing on a documentation page that `starlight.css`
-        // cannot reach: Expressive Code ships its own themes and writes their colours as
-        // inline custom properties. Left at Starlight's default it painted a code block in
-        // a gamut the rest of the site had left, so it is given the palette by name.
+        // Expressive Code writes its own colours inline, out of `starlight.css`'s reach, so
+        // its themes are named: a night/day pair switched on `data-theme` (written by
+        // `components/docs/ThemeProvider.astro` before the first paint).
         //
-        // A pair, the night one first. Expressive Code draws both and switches between them
-        // on the document's `data-theme`, which `components/docs/ThemeProvider.astro` writes
-        // before the first paint; Starlight's preprocessor is what turns a pair of opposite
-        // types into the `[data-theme='dark']` and `[data-theme='light']` selectors that
-        // reads. A daylight page carried night-coloured code until this second entry.
-        //
-        // `tokyo-night` is the application's own palette and the one Shiki bundles. The
-        // daylight half had to be chosen, and it was chosen by measurement on these pages'
-        // own blocks, which are bash and unlabelled fences:
-        //
-        //  - a hand-made Tokyo Night Day is not it. Measured on its own ground, the
-        //    published palette puts its comment grey at 2.5:1 and nine of its eleven hues
-        //    between 3.0 and 4.3 -- under the floor the rest of the site holds at 4.5;
-        //  - of the twenty-one daylight themes Shiki bundles, four clear 4.5:1 on every
-        //    character of these blocks: `github-light`, `github-light-default`,
-        //    `github-light-high-contrast` and `light-plus`. The other seventeen fail on
-        //    their comment grey before anything else;
-        //  - of those four, `github-light` is the nearest to this palette. Its blue is
-        //    `#005cc5` against the application's `--brand` `#005bc2` and its violet
-        //    `#6f42c1` against `#7847bd`, and its worst character measures 4.57:1.
-        //
-        // Its ground is white where the page is `--ground-2`, so a block reads as a sheet
-        // laid on the page -- which is what it is at night too, one step the other way.
+        // `tokyo-night` is the application's palette. The day theme was measured on these
+        // pages' own blocks (bash, unlabelled fences): a hand-made Tokyo Night Day puts its
+        // comments at 2.5:1; of Shiki's twenty-one light themes only four clear 4.5:1 on
+        // every character, and `github-light` is the nearest to this palette (`#005cc5`
+        // against `--brand` `#005bc2`), worst character 4.57:1.
         themes: ['tokyo-night', 'github-light'],
         defaultProps: {
           wrap: true,
           hangingIndent: 2,
           overridesByLang: {
-            // A fence opened with no language at all, which is all six of them today.
-            // The empty key is the one that matches: `rehype-expressive-code` reads the
-            // language off the `language-*` class and passes the empty string on when
-            // there is none, and the word `plaintext` is only put back at the very end,
-            // on the rendered `data-language` attribute. Matching on `plaintext` here
-            // silently matches nothing, which is how this was first written.
+            // A fence with no language: `rehype-expressive-code` passes the empty string, and
+            // `plaintext` only appears later on `data-language`, so matching it here
+            // matches nothing.
             '': { wrap: false },
-            // The same blocks, for the day one is given its language in so many words.
+            // The same blocks, once given a language.
             'plaintext,text,txt,ansi,log': { wrap: false },
           },
         },
       },
-      // Audience measurement for the documentation site, and for the documentation site
-      // only: the application in `apps/web` carries no tracker and is not to get one --
-      // a reader looking at their own wealth is not an audience to measure.
-      //
-      // `head` is Starlight's own place for this and its reference documents an
-      // analytics tag of exactly this shape as the example. Entries become HTML elements
-      // verbatim, without passing through Astro's script processing, so the tag lands in
-      // the built `<head>` of all 108 pages with its attributes intact.
-      //
-      // The attributes live in `src/umami.ts`, which says why: the front page in
-      // `src/pages/` writes its own head and has to declare the same tag.
+      // Audience measurement for the documentation site only: the application carries no
+      // tracker, and a reader looking at their own wealth is not an audience. `head`
+      // entries become elements verbatim, attributes intact; see `src/umami.ts`.
       head: [
         { tag: 'script', attrs: { ...umamiAttrs, defer: true } },
         { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '48x48' } },
       ],
-      // The full mark, which reads from 24 px up; only the favicon needs the 16 px cut. One
-      // file for both themes: the mark keeps its two colours on every ground.
+      // The full mark reads from 24 px up, on every ground.
       logo: { src: './public/brand/badlen-symbol-colour.svg', alt: 'Badlen' },
       defaultLocale: 'root',
       locales: {
@@ -371,36 +208,15 @@ export default defineConfig({
           href: 'https://github.com/Metalhearf/badlen',
         },
       ],
-      // The ten sections of the navigation study, in the reader's order: a newcomer
-      // decides, installs, takes the first steps, then uses the product, then operates
-      // it. The order is this array's order; `autogenerate` only orders pages inside a
-      // section, and the directory names are never sorted against each other.
-      //
-      // Each section is a directory the writing batches fill on their own. A batch drops
-      // its files in and they appear; nothing here has to be edited again, which is what
-      // keeps eight parallel branches off this one file.
+      // The sections in the reader's order: decide, install, first steps, use, operate.
+      // This array is the order; `autogenerate` only orders pages inside a section, so a
+      // batch adding files to a directory edits nothing here.
       sidebar: [
         {
-          // The opening section, and the pages written out rather than autogenerated
-          // so that the section keeps a shape of its own as it is filled. The
-          // introduction comes first: it is where both `/docs/` and `/fr/docs/` land (see
-          // `redirects` above), and it is the page that says what the product is. It sat
-          // above every section for a while, so that the first line of the list would be
-          // the page the reader is already on; inside the section it still is the first
-          // line a reader sees under `Start here`, which Starlight renders open with that
-          // entry marked as the current page. Then `Limitations`, which is what is left
-          // of the section after accessibility moved to `Help`, where a disclosure
-          // belongs, and the demonstration account to `Administration`, whose operator is
-          // the only reader who can switch it on.
-          //
-          // `sidebar.order` is gone from the frontmatters it stood in: the order below is
-          // the order, and a number left in a page would be read by nobody.
-          // `Roadmap` comes straight after `Limitations` because it continues that
-          // conversation: the page sorts what will never be built from what is only
-          // missing, and its refusals are the permanent half of what the limits page
-          // states for today. There is no `Changelog` beside it: nothing has ever been
-          // released, so a journal of versions would have no entry to carry, and it joins
-          // the section the day a first version is cut.
+          // Written out so the section keeps its shape. The introduction first, where
+          // `/docs/` and `/fr/docs/` land; then `Limitations`, and `Roadmap`, which sorts
+          // what will never be built from what is only missing. No `Changelog` until a
+          // version is cut. The order below is the order: pages carry no `sidebar.order`.
           label: 'Start here',
           translations: { fr: 'Pour commencer' },
           items: ['docs/introduction', 'docs/start-here/limits', 'docs/start-here/roadmap'],
@@ -431,32 +247,17 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'docs/settings-and-security' } }],
         },
         {
-          // The reference of the /api/v1 surface is a page of this section like any
-          // other, and it is written by nobody: `tools/api-reference.mjs` generates both
-          // language versions from the controller, header included, and
-          // `public-api-reference.test.ts` regenerates them and fails on any difference.
-          // It linked out to the file in the repository until that generator learned to
-          // write into `src/content/docs/`, which is what a reader who has just issued a
-          // key needs: what the key opens, on the site that told them how to get one.
+          // The /api/v1 reference here is generated: `tools/api-reference.mjs` writes both
+          // languages from the controller, and `public-api-reference.test.ts` fails on any
+          // difference.
           label: 'Automation',
           translations: { fr: 'Automatisation' },
           items: [{ autogenerate: { directory: 'docs/automation' } }],
         },
         {
-          // The one section whose order is written out rather than autogenerated, and the
-          // reason is the sub-group at the end. A reader walking Administration meets the
-          // ordinary gestures first -- accounts, the demonstration account beside them
-          // because it is one more account this operator switches on, sign-ups, backing
-          // up, restoring, updating, and the log to read when a stack will not come up. What is left is three
-          // procedures run once or never: a database reloaded by hand, a dump restored
-          // under another key, a restore drill. The established arrangement for that kind
-          // of page is a section of its own, away from the daily gestures; here it is a group
-          // inside Administration, folded shut, because the pages belong to the same
-          // operator and an operator who needs one of them is already in this section.
-          //
-          // Grouping only. Every page keeps the address it had, so `sidebar.order` in the
-          // frontmatter would now be read by nobody: the order below is the order, and the
-          // pages carry none.
+          // Written out for the folded sub-group at the end: the daily gestures first (the
+          // demonstration account beside the accounts), then three procedures run once or
+          // never. Grouping only; addresses unchanged, and pages carry no `sidebar.order`.
           label: 'Administration',
           translations: { fr: 'Administration' },
           items: [
@@ -484,12 +285,9 @@ export default defineConfig({
           translations: { fr: 'Aide' },
           items: [{ autogenerate: { directory: 'docs/help' } }],
         },
-        // A page of its own rather than a section: a catalogue of whole windows is an extra
-        // a reader is glad to find, not something to read before anything else, and a
-        // section holding one page promises a second nobody has. It sits last but one
-        // because `Contributing` addresses a developer and this addresses whoever simply
-        // uses Badlen. The label is written out rather than left to the page title, which
-        // is a sentence and would be the only one in a column of nouns.
+        // A page, not a section: a catalogue of windows is an extra, and a one-page section
+        // promises a second. Before `Contributing`, which addresses developers. Labelled,
+        // since its title is a sentence in a column of nouns.
         { slug: 'docs/screens', label: 'Screens', translations: { fr: 'Écrans' } },
         {
           label: 'Contributing',
@@ -498,61 +296,33 @@ export default defineConfig({
         },
       ],
     }),
-    // Last, because it reads what the build wrote: it runs after Starlight's own
-    // integrations, which Starlight splices in immediately after itself, so the search
-    // index and the sitemap are both finished before a file moves.
+    // Last: Starlight splices its integrations in right after itself, so the search index
+    // and the sitemap are done before a file moves.
     errorPages(),
-    // After the sitemap, which is what it is copied from: `src/sitemapRoot.ts` says why
-    // the index cannot simply be named `sitemap.xml` in the first place.
+    // After the sitemap it copies (`src/sitemapRoot.ts`).
     sitemapRoot(),
-    // After the sitemap, which is what it is written from: `src/llmsTxt.ts` says why that
-    // one file and not a list of its own.
+    // After the sitemap it is written from (`src/llmsTxt.ts`).
     llmsTxt(),
     // The link preview, drawn into the output the tags already point at.
     shareCards(),
   ],
 
-  // Tailwind, as `astro add tailwind` wires it: version 4 is a Vite plugin and no longer
-  // an Astro integration, and `@astrojs/tailwind` is the version 3 path the documentation
-  // tells you not to take.
-  //
-  // The plugin being global is not the same as Tailwind being global, and the difference
-  // is the whole reason the Starlight pages carry none of it. The plugin only compiles
-  // the stylesheets that ask for it, a stylesheet only reaches the pages that import it,
-  // and the one that asks -- `src/styles/verre.css` -- is imported by the front page
-  // alone. Starlight's own pages import it nowhere, so neither Tailwind's preflight nor
-  // one utility lands on them. That is also what Starlight's
-  // own guidance says to do when Tailwind is wanted beside it rather than inside it, and
-  // it is why `@astrojs/starlight-tailwind`, the package for the other case, is not here.
-  //
-  // The two halves now share a palette and that did not change: `src/styles/tokens.css`
-  // holds the colour and asks for no Tailwind at all, `verre.css` imports it alongside
-  // Tailwind for the front page, and `starlight.css` imports it on its own for the
-  // documentation. Which is why the palette was cut out of `verre.css` rather than the
-  // documentation being pointed at `verre.css`.
+  // Tailwind 4 as a Vite plugin, as `astro add tailwind` wires it (`@astrojs/tailwind` is
+  // the version 3 path). It compiles only stylesheets that ask for it, and only
+  // `src/styles/verre.css` (the front page's) does, so no preflight or utility lands on
+  // the Starlight pages, as Starlight advises; hence no `@astrojs/starlight-tailwind`. The
+  // shared palette is `src/styles/tokens.css`, which asks for no Tailwind.
   vite: {
     plugins: [tailwindcss()],
 
     build: {
       rollupOptions: {
-        // The one warning this build has nothing to do about, dropped where it is raised
-        // rather than by turning the log down.
-        //
-        // Astro gives every content file that carries an asset -- an image, a component,
-        // a stylesheet -- a companion module at `<file>?astroPropagatedAssets`, and
-        // writes `"use astro:head-inject"` at the top of it
-        // (`astro/dist/content/vite-plugin-content-assets.js`). That string is a marker
-        // Astro reads itself, in its own plugin, before anything is bundled; the bundler
-        // sees an unknown module level directive and says, once per file, that its
-        // semantics may not survive bundling. Nothing is asked of the writer and nothing
-        // can be done in the page: the directive is not in any file of this repository.
-        // It fired 68 times -- one per `.mdx` -- and buried the one warning that did say
-        // something.
-        //
-        // Narrow on purpose: the bundler's code, Astro's own virtual module, and that
-        // exact directive, all three. A `"use client"` or a `"use server"` left in a real
-        // source file still reaches the log, and so does every other warning the build
-        // raises -- `defaultHandler` is what prints them.
+        // Drops the one warning this build can do nothing about, where it is raised.
+        // Astro writes `"use astro:head-inject"` into the `?astroPropagatedAssets` module
+        // of every content file carrying an asset
+        // (`astro/dist/content/vite-plugin-content-assets.js`), a marker it reads itself;
+        // the bundler warned once per `.mdx`, 68 times, burying real warnings. Narrow on
+        // purpose: code, module and directive must all match.
         onwarn(warning, defaultHandler) {
           const astroHeadInject =
             warning.code === 'MODULE_LEVEL_DIRECTIVE' &&

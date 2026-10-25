@@ -1,79 +1,21 @@
 ---
 /**
- * The first screen: the sentence and the product, side by side.
+ * The first screen: the sentence and the product, side by side. Everything below it is
+ * `VerrePage.astro`; the fold is the line between the page's claim and its evidence.
  *
- * It is the only part of the page a reader meets before scrolling, and everything under it
- * is `VerrePage.astro`, which renders this and owns the rest. The two are separate files
- * because they were argued over separately: the body was settled first and three different
- * first screens were drawn against it, so the page was cut along the fold. One of the three
- * was picked and the other two are gone from the site; the cut stays, because it is still
- * the line between the page's one claim and the evidence for it.
+ * The words keep the left edge, one measure, and the product sits beside them, so a claim
+ * and its evidence arrive at once. Three screens fanned like cards say "there are more of
+ * these"; only the front one carries the glow (`GlassFrame` has the switch). The back panes
+ * leave the column (see `.deck__front`); `overflow: clip` stops sideways scroll. No floating
+ * fragments of interface: they are drawings, and this page refuses invented things.
  *
- * The screen it was picked over stacks: a sentence, then a picture under it, both centred.
- * A centred column is read from its middle outwards and a reader's eye has to come back to
- * the left edge for every new line, which is why no newspaper, no book and no contract is
- * set that way. This one splits the screen instead. The words keep the left edge -- flush
- * left, one measure, the place a reader's eye returns to without being asked -- and the
- * product sits beside them rather than below, so the first two seconds carry a claim and
- * the evidence for it at once instead of one after the other.
+ * Nothing above the title: `TopBar.astro` carries the mark. Two buttons, "Get started" for
+ * the decided reader and a jump to the walk for the rest; the repository link is in the
+ * bar. Glyphs inlined at build time from the icon set `apps/web` draws
+ * (`src/assets/icons/LICENSE.txt`), before their labels.
  *
- * Three screens and not one, overlapped like a hand of cards half fanned out. One
- * screenshot says "here is a dashboard". Three say "there are more of these", which is the
- * thing a single centred screen does not manage to say before a reader has scrolled past
- * six sections. The two behind are turned further out of the plane and lit by nothing: only
- * the front one carries the glow, because three lights in one corner is a light show and
- * `GlassFrame` has a switch for exactly this.
- *
- * It runs off the right edge on purpose. A deck that fitted inside the measure would be a
- * picture of three windows; one that leaves the page is a surface that continues past what
- * is being shown, and it costs nothing -- `overflow: clip` on the section means the page
- * never gains a horizontal scrollbar for it.
- *
- * The split and the fan are both established arrangements: a claim on the left against a
- * surface on the right is how most software pages open, and overlapping the panels is how
- * they say there is more than one. What was deliberately left out is the other thing
- * nearly all of them do -- floating fragments of interface, a notification, a chart, a
- * menu pulled out of the product and scattered around the first screen. They are drawings
- * of an interface rather than the interface, and this page refuses invented things.
- *
- * Nothing stands above the title. The mark and the name were here, at the top of the
- * measure, until the bar took them over -- `TopBar.astro` draws them at the top left of
- * every screen of this page, 130 pixels higher and in the same column, and the same
- * lockup twice is a page introducing itself to a reader who has already read the
- * introduction. What outlived them there was one label in capitals, the hosting model
- * and the licence, and it left on the day the same pair left the share card: neither is
- * what a reader meets a product by, and set over the title they were the loudest thing
- * on the screen.
- *
- * Three facts under the buttons left with it. They were three parallel fragments, the
- * first of them carrying a figure, which is the cadence this page refuses everywhere
- * else. What they carried is still on the screen or one scroll under it: where the data
- * lives is the last clause of the lead, the licence is in the footer and in the section
- * that argues it, and what the product covers is the lead's own list, assets and the
- * loans against them.
- *
- * Two buttons, and the quieter one is the walk six sections below. "Get started" and the
- * screens: the first is for the reader who has decided, the second for the reader who has
- * not, and on a page that is six sections of evidence the second is the larger half. An
- * invitation to scroll was the objection to it -- the reader's hand is already doing
- * that -- and the answer is that this is a jump and not an invitation: it lands on the
- * walk, past the argument, which is a thing scrolling does not do in one gesture. The
- * repository was the second button and the bar carries it too, sixty pixels higher and on
- * every screen of the page rather than only the first; a page does not need the same link
- * twice, and the one that is always there is the one worth keeping.
- *
- * Both glyphs are inlined at build time as SVG files rather than resolved through an icon
- * integration, which would be two dependencies and a resolver for two glyphs. Both are
- * from the icon set `apps/web` draws, so the site and the product are drawn with one
- * hand, and `src/assets/icons/LICENSE.txt` says where each one was copied from. They sit
- * before their label: the terminal qualifies the action, the screen with its thumbnails
- * names where the second one lands, and neither is a direction the way the arrow they
- * replaced was.
- *
- * The limits of the drawing: between about 64rem and 80rem the measure and the deck are
- * both as narrow as they can usefully be, and that is the width where this screen is at its
- * worst. Below 64rem it stops splitting and stacks, the two back panels go, and what is
- * left is one screen under a sentence, which is the right thing for a phone.
+ * Between about 64rem and 80rem the screen is at its tightest; below 64rem it stacks and
+ * the two back panes go.
  */
 import GlassFrame from './GlassFrame.astro';
 import NetWorthPanel from './NetWorthPanel.astro';
@@ -82,34 +24,17 @@ import { copy, type Lang } from './copy';
 import { galleryThumbnails as screens, terminal } from './icons';
 
 /*
-  Three panes and not three windows, and the deck is the reason rather than an exception
-  to it. A pane here is drawn under 900 css pixels wide, the front one is cut by the right
-  edge of the page and the two behind are cut by the front one -- a whole 1440-wide window
-  put through that is a grey rectangle with a sidebar in it. So each pane carries one thing
-  a reader can name at a glance and at a third of the page's width: a total under a curve,
-  four accounts with their amounts, a row of figures.
-
-  The front one is no longer a photograph: it is the application's own wealth card, built
-  into this page. The two behind are still `tools/showcase.mjs`'s, taken wide enough for
-  this and arriving with a pixel to spare, and they stay photographs for a reason that is
-  not laziness. They are drawn at 0.32 and 0.58 of opacity, so every word of a panel put
-  there composites to a washed colour: the category cards tried there read between 2.2 and
-  4.4 against their ground on all twelve palettes, where the floor is 4.5, and
-  `pnpm docs:contrast` reported 776 targets under it. A faded pane is a picture of the
-  product, which is what a picture is for.
-
-  Each of those two is photographed in both languages and the page takes its own, because
-  the product's own words are in the picture. The English half drew the French set until
-  now, so the section called "Screen by screen" sat beside a card headed "Synthèse": the
-  first thing a reader saw of the product contradicted the words they had just been taught.
-
-  And in both modes, for the same reason: a night capture on a day page is two dark panes
-  behind a lit one. `deck.ts` holds the four.
+  Three panes, each showing one thing nameable at a third of the page's width. The front
+  one is the application's own wealth card, built in. The two behind are
+  `tools/showcase.mjs` photographs, drawn at 0.32 and 0.58 opacity: real panels there read
+  2.2 to 4.4 against their ground (`pnpm docs:contrast` reported 776 targets under 4.5), so
+  a faded pane is a picture. Each in both languages and both modes (`deck.ts`), since the
+  product's words and ground are in it.
 */
 import { deck } from './deck';
 
 interface Props {
-  /** Which half of the site this is, which is the only thing that differs between the two. */
+  /** Which half of the site this is. */
   lang: Lang;
 }
 
@@ -124,11 +49,8 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
 {/* ---- The claim, and the evidence beside it -------------------------------- */}
 {/*
-  A section and not a `<header>`, since `TopBar.astro` arrived. A `<header>` that is a
-  child of the body is the document's `banner` landmark, and a page with two banners is a
-  page where a reader listing the landmarks is asked which of them is the top of the page.
-  The bar is the banner -- it is what every one of the eleven pages measured puts there --
-  and this is the first screen of the content.
+  A section, not a `<header>`: a body-level `<header>` is a `banner` landmark, and the bar
+  (`TopBar.astro`) is the banner.
 */}
 <section class="split">
   <div class="split__halo" aria-hidden="true"></div>
@@ -140,11 +62,8 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
       <p class="mt-6 max-w-[34rem] text-base text-ink-soft">{c.lead}</p>
 
       {/*
-        One icon each, both before their words: the terminal qualifies the action, the
-        screen and its thumbnails name where the second one lands, and neither is a
-        direction. Both are hidden from assistive technology -- each one restates the
-        label beside it, and a second reading of the same thing is noise in a screen
-        reader.
+        Glyphs before their words, hidden from assistive technology since each repeats its
+        label.
       */}
       <div class="mt-9 flex flex-wrap items-center gap-3">
         <a
@@ -218,14 +137,9 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
         </div>
       </div>
       {/*
-        The front pane is the product and not a photograph of it. `NetWorthPanel.astro`
-        says what it is made of and what it costs; what it buys this screen is the three
-        things the picture could not do -- it follows the day/night switch, it follows the
-        palette the bar offers, and it cannot quietly disagree with the model it is drawn
-        from. The two behind it are pictures, one per mode, and `dark:` shows the one the
-        page is in. Both are lazy so the hidden one is never fetched; the visible pair is
-        preloaded from the head by `Boot.astro`, which knows the mode before the body
-        arrives, so it still lands as early as an eager image would.
+        The front pane is the product, not a photograph (`NetWorthPanel.astro`): it follows
+        the day/night switch and the palette, and cannot disagree with its model. The two
+        behind are one picture per mode, lazy, the visible pair preloaded by `Boot.astro`.
       */}
       <div class="deck__front">
         <GlassFrame>
@@ -240,48 +154,25 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     position: relative;
     display: flex;
     align-items: center;
-    /* A window tall less the band the next section rises into.
-
-       It was exactly `100svh`, and at 1280x900 the lowest thing painted on it ended at
-       642: 258 pixels, 28.7 % of the window, with nothing in them and nothing in them to
-       say the page went on -- and the page is 8 550 pixels long. The 176 taken off are the
-       walk's own top padding plus a third of its heading, so what stands under the deck is
-       the first words of "Screen by screen" rather than more ground.
-
-       A floor and not a height, as it was before: a window too short for the column still
-       gets the whole column, and the phone, where the column is taller than any window, is
-       not touched at all. */
+    /* A window tall less the band the next section rises into: at exactly `100svh`, 258
+       pixels of empty ground at 1280x900; now the walk's heading shows under the deck. A
+       floor, not a height, so a short window still gets the whole column. */
     min-height: calc(100svh - 11rem);
-    /* The content inset below the bar rather than under it.
-       The bar is fixed, so it takes no height out of the flow and nothing here would clear
-       it on its own: at phone width the measure is tall enough that the centred column
-       reaches the top of the window, and the mark and the name would be drawn behind it.
-       `--bar-h` is declared once in `verre.css` and read by both files.
-
-       `max` and not a sum, and the difference is the whole first screen on a phone. The
-       padding that stood here is breathing room between the content and the top of the
-       window; the bar is already that, so adding one to the other spends it twice. Summed,
-       the front pane of the deck lost 52 of the 220 pixels it shows under the fold at
-       390x844; this way it loses 22, and the content still clears the bar by three
-       quarters of a line. Above the phone the column is shorter than the window and
-       centred, so this only moves where the centring happens. */
+    /* Below the fixed bar (`--bar-h`, declared in `verre.css`). `max`, not a sum: the bar is
+       already the breathing room, and summing cost the front pane 52 of its 220 visible
+       pixels at 390x844 (22 this way). */
     padding-block: max(clamp(1.5rem, 5vh, 6rem), calc(var(--bar-h) + 0.75rem))
       clamp(1.5rem, 5vh, 6rem);
-    /* `clip` and not `hidden`, so the deck can leave the page without the page gaining a
-       scroll container. */
+    /* `clip`, not `hidden`: no scroll container. */
     overflow: clip;
   }
 
   /*
-     The light is off-centre here, because what it lights is. Behind the deck and level
-     with it rather than overhead: a wash across the top of the page would be an accent
-     patch of sky above a picture, which is a second thing in the frame and not a light
-     on the first one.
+     The light sits behind the deck, level with it, not overhead: it lights the picture.
   */
   .split__halo {
     position: absolute;
-    /* Below the split there is no right-hand half to light: the deck is at the bottom of
-       the first screen, and so is the light. */
+    /* Stacked, the deck is at the bottom of the first screen, and so is the light. */
     inset: 45% -16% 0 0;
     background: radial-gradient(54% 58% at 50% 60%, var(--glow-a), transparent 72%);
     opacity: 0.8;
@@ -296,9 +187,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
   }
 
   /*
-     Stacked, the measure is the whole page and the paragraph is six lines of 17px before
-     a reader has met a single screen. One step down puts the first pane back above the
-     fold on a 390-pixel window, which is the entire bet of this header.
+     Stacked, one step down puts the first pane back above the fold on a 390-pixel window.
   */
   @media (width <= 64rem) {
     .split__say > p {
@@ -313,10 +202,8 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
   }
 
   /*
-     The two button glyphs. They are drawn on a 24-unit grid against a label set at 13px,
-     so the size is given here rather than taken from the file: 16px is a glyph that reads
-     as a sign beside the words instead of as a third thing in the button. `flex: none` so
-     a label that wraps inside its button never takes the width out of the glyph.
+     16px on a 24-unit grid beside a 13px label; `flex: none`, so a wrapping label never
+     squeezes the glyph.
   */
   .ico {
     flex: none;
@@ -328,8 +215,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     height: 1rem;
   }
 
-  /* One step below the display size a full-width title would take: this one shares the
-     width with the deck. */
+  /* One step below a full-width title: this one shares the width. */
   .text-split {
     font-size: clamp(2.1rem, 3.9vw, 3.5rem);
     line-height: 1.03;
@@ -337,10 +223,8 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
   }
 
   /*
-     Below the split the deck is one screen: the two behind are turned further out of the
-     plane than the front one, and at phone width a turned pane the width of the page
-     loses its own content. They carry no `alt` and are hidden from assistive technology
-     for the same reason they can be dropped -- they are the depth, not the evidence.
+     Stacked, the two back panes go: turned out of the plane at phone width they lose their
+     content, and they are depth, not evidence (no `alt`, hidden from assistive technology).
   */
   .deck__back,
   .deck__mid {
@@ -361,8 +245,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     }
 
     /*
-       Wider than its own column, starting at the column's left edge: the overflow goes
-       right, off the page, and `overflow: clip` on the section absorbs it.
+       Wider than its column, overflowing right; `overflow: clip` on the section absorbs it.
     */
     .split__deck {
       position: relative;
@@ -391,18 +274,9 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     }
 
     /*
-       The one pane whose right edge is on the page, and it is the only one that has to be:
-       it is the product rather than a picture of it. A reader can press its two view
-       buttons, read the amount of every band in its legend and see the right end of the
-       curve, which is the day the figure above it is for -- and all three sat in the 81
-       pixels the deck used to put past the right edge of a 1440-wide window.
-
-       The fan is untouched. `.split__deck` is still the column plus 12vw and the two panes
-       behind still start outside the column; what changes is that this one gives that 12vw
-       back on its right, which lands its edge exactly on the page's own measure at every
-       width (1000 of 1024, 1256 of 1280, 1592 of 1920). The deck no longer runs off the
-       page, which was a deliberate effect and is the price: see the report of
-       `badlen-vitrine-graphe-fidele`.
+       The front pane ends on the page's own measure (1000 of 1024, 1256 of 1280, 1592 of
+       1920): it is the product, and its view buttons, legend amounts and the curve's right
+       end once sat in the 81 pixels past a 1440 window's edge. The fan behind is unchanged.
     */
     .deck__front {
       position: relative;

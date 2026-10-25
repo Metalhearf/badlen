@@ -1,20 +1,11 @@
 ---
 /**
- * La jumelle française de `src/pages/docs/404.astro`, qui dit pourquoi les deux pages
- * sont dans `src/pages/` et une marche plus bas que la racine.
- *
- * C'est la première fois qu'elle est servie à quelqu'un. Elle existait, elle se
- * construisait, et le site n'en montrait jamais rien : un hébergeur statique sert le
- * `404.html` le plus proche, et le fichier produit ici s'appelait `fr/404/index.html` --
- * un répertoire, quand Cloudflare cherche un fichier. Il remontait donc jusqu'à l'anglais
- * de la racine. `src/errorPages.ts` dit ce que la construction fait désormais de ce nom.
- *
- * Elle répond à toute adresse manquante sous `/fr/docs/`, et à rien d'autre : la vitrine
- * française a la sienne, à `/fr/404.html`.
+ * The French twin of `src/pages/docs/404.astro`, answering any miss under `/fr/docs/`
+ * (`src/errorPages.ts` gives the built file its name). The French showcase has its own,
+ * `/fr/404.html`.
  */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 
-// Out of the frontmatter object below only because the sentence does not fit beside it.
 const tagline =
   "Cette adresse n'existe pas. L'accueil de la documentation est un bon endroit pour reprendre.";
 ---

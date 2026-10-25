@@ -1,28 +1,15 @@
 ---
 /**
- * The second control, beside the day/night one: English page or French page.
+ * The second control beside the day/night one: English page or French page. Drawn as the
+ * sibling of `ThemeToggle.astro`, at the right end of `TopBar.astro`, where Starlight puts
+ * the same pair.
  *
- * Two states and not a menu, because the site has two halves. It is drawn as the sibling
- * of `ThemeToggle.astro` -- same disc, same size, same ground, same place -- so a reader
- * who has found one has found the other. Both sit at the right end of `TopBar.astro`,
- * which is where Starlight puts the same pair on the 114 documentation pages of this site
- * and where the four product pages measured with a colour switch put theirs. They floated
- * in the bottom-right corner of the window until the bar existed to hold them.
+ * An `<a>`, since it navigates (open in a tab, copy, see where it leads). Nothing stored,
+ * nothing detected: a reader arrives in English and switches if they want to.
  *
- * It is an `<a>` and not a `<button>`: it goes to another address, and a control that
- * navigates has to be a link or a reader cannot open it in a new tab, copy it, or see where
- * it leads. Nothing is stored and nothing is detected. The maintainer settled that: a reader
- * arrives in English and switches if they want to, so there is no sniffing of the browser's
- * languages and no redirect deciding for anybody.
- *
- * The glyph is the two-letter code of the language it leads to, which is the one label a
- * reader of either language reads without translating. Two letters are not a sentence, so
- * the accessible name is the language's own name for itself -- `Francais`, `English` --
- * which is what Starlight's own picker lists under `/docs/` and therefore the word this
- * site already uses for the thing. The element carries `lang` and `hreflang` so a screen
- * reader pronounces that name with the right voice instead of reading French with English
- * phonetics. `hreflang` is also what tells a crawler this pair is one text in two
- * languages, beside the `<link rel="alternate">` the layout writes in the head.
+ * The glyph is the target's two-letter code; the accessible name is the language's own
+ * name (`Francais`, `English`, as Starlight's picker lists them). `lang` makes a screen
+ * reader use the right voice; `hreflang` also tells a crawler the pair is one text.
  */
 import { copy, type Lang } from './copy';
 
@@ -30,14 +17,8 @@ interface Props {
   /** The page this switch sits on. The language it leads to is the other one. */
   lang: Lang;
   /**
-   * Where the other half of THIS page is, when the page has one of its own.
-   *
-   * The table below knows where the two halves of the site are, which is the right answer
-   * for the front page and for the error document -- a reader who switches language on a
-   * wrong address wants the other half of the site, not the other half of a 404. It is
-   * the wrong answer for any page that exists twice at an address of its own: the privacy
-   * page would send a reader home rather than across. So the table is the default and a
-   * page that has a twin names it.
+   * Where the other half of THIS page is, when it has a twin (the privacy page); else the
+   * table's other half of the site, right for the front page and a 404.
    */
   href?: string;
   /** The page's own classes for the control. */

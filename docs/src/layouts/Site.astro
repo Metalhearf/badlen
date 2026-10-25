@@ -1,49 +1,16 @@
 ---
 /**
- * The shell the front page sits in, and deliberately the thinnest one that can hold it.
+ * The shell the front page sits in, the thinnest that can hold it: the document (doctype,
+ * charset, viewport, title, description, link preview, favicon), no colour, type or
+ * layout.
  *
- * It owns the document -- doctype, charset, viewport, title, description, link preview,
- * favicon -- and
- * it owns no colour, no type and no layout. Everything a reader will judge is written by
- * the page itself and by `src/components/vitrine/`.
+ * Each half declares the address it is served at as canonical (never the one typed, so a
+ * query string cannot fork it), names both halves as `hreflang` alternates and the English
+ * one as `x-default`: one page in two languages, not duplicates. Nothing detects a language
+ * or redirects. Addresses come from `site` in `astro.config.mjs`, like the sitemap.
  *
- * It was a layout for eight drafts and it is a layout for one page served in two
- * languages. What went with the drafts is the furniture that only a comparison needs: the
- * bar that listed every mockup and linked back to the index, the `current` prop each page
- * passed to mark its own entry in it, and the `--switcher-height` a full-height first
- * screen subtracted so it would clear that bar. None of the three has anything left to
- * describe -- nothing sticks above the page, and the first screen is a window tall but for
- * the band the section under it rises into.
- *
- * The `noindex` went with them for the same reason and is the one worth saying out loud:
- * it was there because drafts should answer no search engine, and this page is what the
- * site is for. In its place go the canonical address and the `hreflang` set, which
- * Starlight emits on every documentation page and nothing was emitting here.
- *
- * Those two tags carry the one subtlety of serving one page twice. The English half and
- * the French one are the same page in two languages rather than two pages, and a search
- * engine told otherwise either picks one and drops the other or counts them as duplicates.
- * So each half declares the address it is served at -- never the one the reader typed, so
- * a query string or a campaign parameter cannot fork it into a second page -- then names
- * both halves as alternates and the English one as `x-default`, which is what to serve a
- * reader whose language matches neither.
- *
- * A reader meets the same pair as the two-letter switch in the bar. Nothing detects a
- * language and nothing redirects: arriving in English and staying there is a choice rather
- * than an accident, and the maintainer settled it that way.
- *
- * Both addresses are built from `site` in `astro.config.mjs`, the same origin the sitemap
- * is built from, so the two cannot disagree.
- *
- * The one thing it lets a page add is a `head` slot. The dressing needs it: a page that
- * declares its own typeface has to name the faces before the first paint, and one that
- * honours a stored colour mode has to read it before the first paint too. Both are head
- * work, and neither is something the shell could write for a page whose drawing it knows
- * nothing about.
- *
- * It also carries the audience-measurement tag, because it owns the `<head>` these pages
- * have and `src/umami.ts` says why it has to: the front page does not pass through
- * Starlight, so the tag Starlight injects into the documentation reaches nothing here.
+ * A `head` slot for what the page must settle before the first paint (fonts, colour mode).
+ * The measurement tag is here because this `<head>` is not Starlight's (`src/umami.ts`).
  */
 interface Props {
   /** The browser-tab title. */
@@ -55,23 +22,10 @@ interface Props {
   /** The language this half is written in, for the document and for its `hreflang`. */
   lang: 'en' | 'fr';
   /**
-   * Where each half of THIS page is served. This one's is its canonical address, and the
-   * pair is what the `hreflang` tags name.
-   *
-   * It is one prop and not this half's address alone, because the three tags are one
-   * statement: a page that named its own address without naming its twin would declare
-   * itself canonical and leave the other half looking like a duplicate of it. It was that
-   * address alone, with `/` and `/fr/` written into the alternates below, for as long as
-   * the front page was the only thing served twice. The privacy page is the second, and
-   * a page that pointed a crawler at the front page would be telling it something false.
-   *
-   * A page with no address of its own leaves it out, and the error document is the one
-   * such page: it is served at every address the site does not have, so there is no
-   * address for it to call canonical and no twin for it to be the alternate of. Naming
-   * the front page there would be the easy lie and the expensive one -- it would tell a
-   * search engine that a wrong address and the front page are the same document. What it
-   * gets instead is `noindex`, which is what it would deserve even if the host were not
-   * already answering 404 for it.
+   * Where each half of THIS page is served: this one's is canonical, and the pair is what
+   * `hreflang` names, one statement, so a page never declares itself canonical without its
+   * twin. The error document, served at every missing address, has none, and gets
+   * `noindex` rather than the lie that it is the front page.
    */
   paths?: Record<'en' | 'fr', string>;
 }
@@ -83,11 +37,8 @@ import ShareCard from '../components/ShareCard.astro';
 const { title, shareTitle = title, description, lang, paths } = Astro.props;
 
 /**
- * The two halves and the fallback, absolute as the specification wants them.
- *
- * `x-default` is the English one and not a third address: it names what a search engine
- * should serve a reader whose language matches neither, which is the half the maintainer
- * settled a visitor lands on.
+ * The two halves and the fallback, absolute; `x-default` is the English half, where a
+ * visitor lands.
  */
 const alternates = paths && [
   { hreflang: 'en', href: new URL(paths.en, Astro.site) },
@@ -97,13 +48,10 @@ const alternates = paths && [
 ---
 
 {/*
-  The two attributes the drawing hangs off, written here so they are on the document before
-  anything is fetched. `Boot.astro` overwrites both from what the reader last chose, before
-  the first paint; these are what a reader with no scripting gets, and they are the state the
-  page was drawn for -- night, and the palette the application itself opens on. They were
-  implicit until the first screen carried a panel of the product: the application's palettes
-  are written against `data-theme` with the opposite polarity to this site's, so a document
-  carrying neither attribute left that panel in daylight on a page drawn at night.
+  The attributes the drawing hangs off, for a reader with no scripting (`Boot.astro`
+  overwrites them before the first paint): night, and the application's default palette.
+  The application's palettes key `data-theme` with the opposite polarity, so without them
+  the product panel stayed in daylight on a night page.
 */}
 <!doctype html>
 <html lang={lang} data-theme="dark" data-skin={SITE_SKIN}>
@@ -125,23 +73,9 @@ const alternates = paths && [
       )
     }
     {/*
-      The link preview, which these six pages had none of while every documentation page
-      had one: a reader pasting `badlen.fr` into a message got the bare address back.
-
-      The description is the one above rather than a second one, so the card and the search
-      result cannot say different things about the same page. The title may differ: the tab
-      and the search result name what the site is, the card can say why to open it. The
-      address is the canonical one for the reason the canonical one is what it is -- the
-      address this half is served at, never the one the reader typed.
-
-      The error document declares no address, because it has none: it answers wherever the
-      site has nothing, and `og:url` is the one tag on this card that would have to name a
-      page. The rest of the card still stands, so a missed address shared in a message
-      still looks like this site rather than like nothing.
-
-      `og:locale` carries the language and no territory, the way `hreflang` above does and
-      the way Starlight writes it on the documentation: this site is published in English
-      and in French, and it has never claimed a country.
+      The link preview. The description is the one above, so card and search result agree;
+      the title may differ. The error document has no `og:url`, but the rest of the card
+      stands. `og:locale` names a language and no territory, as Starlight writes it.
     */}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Badlen" />
@@ -157,9 +91,8 @@ const alternates = paths && [
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {/*
-      `is:inline` because Astro otherwise bundles the script and drops `src` and the
-      `data-*` attributes with it. `data-domains` keeps it silent anywhere but badlen.fr,
-      so reading this page on localhost measures and sends nothing.
+      `is:inline`, or Astro drops `src` and the `data-*`; `data-domains` keeps it silent off
+      badlen.fr.
     */}
     <script is:inline defer {...umamiAttrs}></script>
     <slot name="head" />

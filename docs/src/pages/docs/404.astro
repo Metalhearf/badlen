@@ -1,38 +1,15 @@
 ---
 /**
- * The documentation's error page, in English: what a reader meets at an address under
- * `/docs/` that this site does not have.
+ * The documentation's error page, in English, for any miss under `/docs/`.
  *
- * Why it is a page in `src/pages/` and not an entry in the collection: a file at
- * `src/content/docs/404.md` is read twice -- once by the `404` route Starlight injects
- * and fills from `getEntry('docs', '404')`, and once by the `getCollection` behind
- * `[...slug]`, which then claims `/404` as an ordinary page. Two routes for one address,
- * and the build said so on every run:
+ * A page, not `src/content/docs/404.md`: that entry is also claimed by `[...slug]`, which
+ * warned on every build, and `draft: true` would print "This content is a draft" on it.
  *
- *   [WARN] [build] Could not render `/404` from route `/[...slug]` as it conflicts with
- *   higher priority route `/404`.
- *
- * It could not be settled from inside the collection. Starlight offers no way to keep an
- * entry out of `[...slug]`, and the one lever that exists, `draft: true`, is read by
- * `getEntry` too and would have drawn `This content is a draft` across the error page.
- *
- * Why it is one level in, under `docs/`, and no longer at the root: the root's error page
- * is the showcase's. `/docs/404` is this one, and the address is not decoration --
- * Cloudflare answers a miss with the NEAREST `404.html` (`wrangler.jsonc`,
- * `not_found_handling`), so a file at `dist/docs/404.html` is what answers every missing
- * address under `/docs/` and nothing else does. `src/errorPages.ts` is what gives the
- * built file that name: Astro writes this route as `docs/404/index.html`, a directory,
- * and Cloudflare is looking for a file.
- *
- * `StarlightPage` is what keeps the page Starlight's: the same splash template, header,
- * search box, language picker and head tags as every other page of the documentation, and
- * the front page's drawing with them, since `customCss` reaches this page like any other.
- * Held to rather than asserted -- the file this builds is byte for byte the one this page
- * built at the root, once its own addresses are rewritten to the ones it answers at now.
- *
- * The language picker here offers `/fr/docs/404/`, which is a miss now that the built
- * page is a file rather than a directory. What Cloudflare serves for it is this page's
- * French twin, which is the destination the picker was asking for.
+ * Under `docs/` because Cloudflare answers a miss with the NEAREST `404.html`
+ * (`wrangler.jsonc`, `not_found_handling`); `src/errorPages.ts` turns Astro's
+ * `docs/404/index.html` into that file. `StarlightPage` keeps it Starlight's: header,
+ * search, picker, head tags. The picker's `/fr/docs/404/` is a miss that lands on the
+ * French twin, as asked.
  */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 ---
@@ -42,8 +19,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
     title: 'Page not found',
     description: 'This address does not exist on the Badlen documentation site.',
     template: 'splash',
-    // A page nobody searches for, and one the reader lands on by accident: keeping it out
-    // of the index is what Starlight's own 404 does too.
+    // Kept out of the search index, as Starlight's own 404 is.
     pagefind: false,
     hero: {
       tagline:

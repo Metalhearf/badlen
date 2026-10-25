@@ -1,70 +1,37 @@
 /*
- * One mark per heading of the documentation sidebar.
+ * One mark per heading of the documentation sidebar: the ten sections and the sub-group
+ * inside Administration, not the hundred pages.
  *
- * Eleven marks -- the ten sections and the one sub-group inside Administration -- and they
- * are on the headings alone. Eleven pictograms give the column a rhythm a reader takes in
- * at a glance; one per page would be a wall in which nothing stands out, and the site has
- * more than a hundred pages, which is a hundred drawings to invent that do not look like
- * each other. The Introduction, which is a page and not a section, takes none for the
- * same reason.
+ * A stylesheet, not configuration: a sidebar group takes no `attrs` (typed `never`), and
+ * its HTML carries only a component hash that changes with every upgrade. Overriding the
+ * component would cost a manual merge at every release.
  *
- * WHY THIS IS A STYLESHEET AND NOT A FIELD IN THE CONFIGURATION. A sidebar link accepts
- * free HTML attributes (`attrs`), and a group does not: the schema spells that out, with
- * `attrs` typed as `never` on a group and a comment saying why. A section is a group, so
- * there is no field to put a mark in. The rendered HTML carries nothing usable either --
- * a group is a bare `<details><summary>` whose only extra class is the hash of the
- * component that drew it, which changes with every upgrade. Copying that component to add
- * the mark inside it was the other way, and it is the one that costs for ever: it would
- * have to be reconciled by hand at every release.
+ * A section is recognised by its address, `/docs/<directory>/`, the same in both languages
+ * and untouched by renaming or reordering labels. A directory rename fails the build in
+ * `astro.config.mjs`, which holds these addresses against `src/content/docs/docs/`.
  *
- * WHAT EACH SECTION IS RECOGNISED BY. Its own address. A section's pages all live under
- * `/docs/<directory>/`, the directory is written in `astro.config.mjs` right where the
- * section is declared, and both languages share it -- French pages answer at
- * `/fr/docs/<directory>/...`, the same segment. So one rule serves both sidebars, and it
- * reads nothing that is cheap to change: a section renamed in one language or in both, a
- * section added, a section moved up or down the column all leave these rules standing.
- * Matching a label would have meant twenty-two rules that break on the first rename, and
- * matching a position, eleven that shift the moment a section moves.
+ * The sub-group is told from its section by depth (child of `ul.top-level` or not); the
+ * mark is a custom property inherited from the list item, so an unnamed sub-group wears
+ * its section's.
  *
- * A directory rename is the one edit these rules do not survive on their own, and
- * `astro.config.mjs` fails the build for it: the check next to the sidebar holds the
- * directories of `src/content/docs/docs/` against the addresses named below, in both
- * directions.
- *
- * The sub-group is told from the section holding it by depth rather than by address: a
- * section is a child of `ul.top-level`, a sub-group is not. Each rule names its mark on
- * the list item, which is one selector instead of six, and the custom property reaches
- * the heading from there the way a custom property reaches anything -- by inheritance. A
- * sub-group that named none would wear its section's, which is a better answer than a
- * blank.
- *
- * THE MARK ITSELF is a mask over a background colour, so it takes the sidebar's own ink,
- * whatever `src/styles/starlight.css` sets that to, and is legible in both colour modes
- * without a second drawing. Being drawn by `::before` with no content, it is in no
- * accessibility tree and no screen reader announces it -- the label already carries the
- * meaning, and the caret keeps the whole of the summary to be clicked on. It is laid out
- * as a flex item of its own, which is what keeps it from ever pushing the label or
- * breaking it onto a second line: the words wrap against the words, beside the mark,
- * never underneath it.
+ * The mark is a mask over the sidebar's own ink, so it works in both modes. Drawn by an
+ * empty `::before`, it is in no accessibility tree; as its own flex item it never pushes
+ * or wraps the label.
  *
  * The icons are in `../assets/icons/sidebar/`; `../assets/icons/LICENSE.txt` says where
  * their path data was copied from and under which notice.
  */
 
-/* The order `src/styles/starlight.css` declares, repeated here so it holds whichever of
-   the two stylesheets a build loads first: a layer is ordered by where it first appears. */
+/* `starlight.css`'s layer order, repeated: a layer is ordered where it first appears. */
 @layer starlight, verre;
 
 @layer verre {
   .sidebar-content {
-    /* No mark until one of the rules at the end claims a section: an empty drawing masks
-       everything away, so a heading nobody illustrated keeps a blank of the right width
-       rather than a filled square. */
+    /* No mark until a rule below claims the section: an empty mask keeps a blank. */
     --sidebar-section-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E");
   }
 
-  /* The label becomes the row that holds the mark and the words, and is allowed to shrink
-     so the caret keeps its place at the end of the line. */
+  /* The row holding the mark and the words, shrinkable so the caret keeps its place. */
   .sidebar-content summary > .group-label {
     display: flex;
     align-items: center;
@@ -82,17 +49,13 @@
     content: '';
     flex: none;
 
-    /* Sized in `em` of the label, which Starlight sets one step larger in the slide-over
-       menu than in the column, so the mark follows the words to both sizes on its own. */
+    /* In `em`: Starlight sets the label larger in the slide-over menu. */
     width: 1em;
     height: 1em;
 
-    /* The ink of the label, a shade under it: the words lead, the mark seconds them. A
-       closed section dims to half, which reads as folded away without leaving the column
-       with a hole in it. Half and no less: at that share the mark measures 3.45:1 against
-       the day ground and 4.74:1 against the night one, so it stays above the three the
-       non-text rule asks for even though a mark that only repeats its label is exempt
-       from it. Open, it is at 9.62:1 and 10.62:1. */
+    /* A shade under the label's ink. Closed at half: 3.45:1 on the day ground and 4.74:1 at
+       night, above the non-text three though a mark repeating its label is exempt. Open,
+       9.62:1 and 10.62:1. */
     background-color: var(--sl-color-white);
     opacity: 0.5;
 
@@ -103,72 +66,56 @@
     opacity: 0.8;
   }
 
-  /* Folded and unfolded are a quarter of a turn of the caret, which Starlight animates
-     over the same fifth of a second; the mark fades on the same clock so the two read as
-     one gesture. */
+  /* On the caret's own fifth of a second. */
   @media (prefers-reduced-motion: no-preference) {
     .sidebar-content summary > .group-label > .large::before {
       transition: opacity 0.2s ease-in-out;
     }
   }
 
-  /*
-   * The eleven, in the column's order. Each one says what its heading is about without a
-   * caption, and no two of them collapse into each other at sixteen pixels.
-   */
+  /* The eleven, in the column's order; none collapse into another at sixteen pixels. */
 
-  /* Start here -- a signpost: the reader is pointed somewhere, not sold anything. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/start-here/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/signpost.svg');
   }
 
-  /* Install -- an arrow into a tray, the gesture of putting the thing on a machine. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/install/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/download.svg');
   }
 
-  /* First steps -- two footprints, the one drawing that says the words back literally. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/first-steps/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/footprints.svg');
   }
 
-  /* Your wealth -- a wallet: accounts, holdings, and what they are worth. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/your-wealth/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/wallet.svg');
   }
 
-  /* Planning -- a line climbing out of its frame, for projections, goals and performance. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/planning/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/trending-up.svg');
   }
 
-  /* Settings and security -- a shield, for the half of the section that weighs most:
-     encryption, the account's own keys, and deleting it. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/settings-and-security/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/shield.svg');
   }
 
-  /* Automation -- a plug: the section is about other programs being wired into this one. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/automation/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/plug.svg');
   }
 
-  /* Administration -- a rack: the pages an operator reads, not the ones a user does. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/administration/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/server.svg');
   }
 
-  /* Advanced procedures, inside it -- a wrench, for the three run once or never, by hand. */
+  /* Advanced procedures, inside Administration. */
   .sidebar-content ul:not(.top-level) > li:has(a[href*='/docs/administration/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/wrench.svg');
   }
 
-  /* Help -- a ring buoy, the one drawing a reader in trouble recognises at once. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/help/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/life-buoy.svg');
   }
 
-  /* Contributing -- a heart: the work in this section is given, not owed. */
   .sidebar-content ul.top-level > li:has(a[href*='/docs/contributing/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/heart.svg');
   }

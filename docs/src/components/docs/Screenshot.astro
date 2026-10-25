@@ -1,33 +1,15 @@
 ---
 /**
- * One screen of the application, inside a page that describes it.
+ * One screen of the application, inside a page that describes it; `src/screens.ts` holds
+ * the language pairs and reads the widths from the files.
  *
- * The page names the screen and what the image is of; everything else -- which language's
- * capture, how wide to draw it, what the browser should reserve for it before it arrives
- * -- is worked out here, because every one of those is a way to get it wrong once and
- * never notice. `src/screens.ts` says why the pair of languages sits on one line and why
- * the width is read from a file.
+ * The language comes from the route, never the page: a copied page would draw the English
+ * capture under French prose. `locale` is undefined on the English root, as in
+ * `Footer.astro`.
  *
- * ## The language is taken from the route, never from the page
- *
- * A page that stated its own language would be right until somebody copied it across,
- * and a French page drawing the English capture reads perfectly well: the prose is
- * French, the image is sharp, and only a reader who knows both notices that the screen
- * says *Wealth* where the sentence above it says *Patrimoine*. So the page cannot state
- * it. `locale` is Starlight's, undefined on the English half because English is the root
- * locale, which is the same read `Footer.astro` next door makes.
- *
- * ## Drawn at the size the reader's own screen would draw it
- *
- * Never enlarged past that, and never wider than the column of text. A frame of 353 css
- * pixels -- two rows of a table and the pencil on them -- is a small image on purpose:
- * blown up to the width of the column it would be a picture of a pencil the size of a
- * thumb, which is not what the reader is looking for on their screen.
- *
- * `densities` and not `widths`: the box is one size at every viewport under the column's,
- * so what varies is the reader's pixel density, not the layout. Astro writes the pair as
- * a `1x, 2x` srcset and sets `width` and `height` on the tag from the source, so the page
- * holds the image's room before it has loaded and nothing below it moves when it does.
+ * Drawn at the size the reader's own screen draws it, never enlarged, never wider than the
+ * column. `densities`, not `widths`: the box is one size, only pixel density varies, and
+ * Astro's `width`/`height` reserve its room before it loads.
  */
 import { Image } from 'astro:assets';
 
@@ -51,16 +33,14 @@ const width = widthOf(name, lang);
 
 <style>
   .screenshot {
-    /* Starlight's own vertical rhythm between blocks of a page, and no horizontal margin:
-       an image of a screen is a block of the page like a table or a code sample. */
+    /* Starlight's vertical rhythm, no horizontal margin: a block like a table. */
     margin: 1.5rem 0;
   }
 
   .screenshot :global(img) {
     display: block;
     height: auto;
-    /* `width` on the tag is the intrinsic size, in the application's own css pixels. The
-       column is narrower than that on most of these, and narrower still on a phone. */
+    /* `width` is the intrinsic size; the column is often narrower. */
     max-width: 100%;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.5rem;

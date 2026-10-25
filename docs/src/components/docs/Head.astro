@@ -1,39 +1,18 @@
 ---
 /**
- * Starlight's `<head>`, plus the three things the documentation now needs in it: the
- * family the whole site is set in, the picture of its link preview, and what the page is.
+ * Starlight's `<head>`, plus the site's font family, the link-preview picture, and what the
+ * page is: an override that renders upstream's own, then adds
+ * (https://starlight.astro.build/reference/overrides/).
  *
- * `Head` is on Starlight's list of overridable components
- * (https://starlight.astro.build/reference/overrides/), and the pattern below is the one
- * its guide to overriding components prescribes for adding to a component rather than
- * replacing it: render upstream's own, then add. Everything Starlight writes into the head
- * -- the canonical address, the `hreflang` pair, the open-graph tags, the audience-
- * measurement tag from the `head` option -- is still written by upstream, here.
+ * `<Font>` (Astro's fonts API, `astro.config.mjs`) declares `--font-plex-sans`, handed to
+ * `--sl-font` by `styles/starlight.css`, and `--font-jetbrains-mono`, handed to `--mono` by
+ * `styles/tokens.css`. Both are downloaded at build time and served from here: a product
+ * promising nothing leaves your machine asks no font service. `preload` on the reading face
+ * only, the same call as `vitrine/Boot.astro`, so both halves share the cached files.
  *
- * `<Font>` is Astro's fonts API, configured in `astro.config.mjs`. It emits the
- * `@font-face` rules for a family and the `:root` declaration of its variable --
- * `--font-plex-sans`, which `styles/starlight.css` hands to `--sl-font`, and
- * `--font-jetbrains-mono`, which `styles/tokens.css` hands to `--mono` and so to
- * `--sl-font-mono`. The files they point at are under `_astro/fonts/` on this site: both
- * families are downloaded once at build time and served from here, and a product whose
- * first promise is that nothing leaves your machine cannot ask a font service for a file
- * on the way to making that promise.
- *
- * `preload` on the reading face only, because it is what the title and every paragraph are
- * set in; the monospace is a code span and a code block, which a reader meets below the
- * fold. It is the same call `vitrine/Boot.astro` makes for the front page, and the two
- * halves fetch the same files from the same addresses: a reader who arrives through the
- * front page already holds them.
- *
- * `<ShareCard>` is the one tag missing from the card Starlight already declares. Upstream
- * writes `twitter:card` as `summary_large_image` and every open-graph tag but the image,
- * which is a card with a hole in it: a network asked for a large picture and given none
- * falls back to the bare address. One picture for all 114 pages, in the page's own
- * language -- a card per page would be 114 pictures nobody would keep current.
- *
- * The JSON-LD says what the page is, and `src/structuredData.ts` says what it is allowed
- * to claim. The breadcrumb is read off the sidebar Starlight has already built for this
- * page, so it is the config's sections in the config's order, in the page's own language.
+ * `<ShareCard>` fills the one tag Starlight's `summary_large_image` card lacks: one picture
+ * for all pages, in the page's language. The JSON-LD claims only what
+ * `src/structuredData.ts` allows, its breadcrumb read off Starlight's own sidebar.
  */
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
@@ -46,8 +25,7 @@ const route = Astro.locals.starlightRoute;
 const lang = route.locale === 'fr' ? 'fr' : 'en';
 const card = await shareCard(lang);
 
-// The two documentation error pages are rendered through `StarlightPage` and stand in no
-// section, so they get no breadcrumb rather than one that starts and ends at the root.
+// The two documentation error pages stand in no section, so they get no breadcrumb.
 const trail = sidebarTrail(route.sidebar);
 const article =
   trail.length > 0 &&
