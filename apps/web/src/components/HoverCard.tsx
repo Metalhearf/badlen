@@ -213,6 +213,13 @@ export function HoverCard({
       onPointerLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
+      // WCAG 1.4.13: a card that appears on focus must be dismissible without moving it.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return;
+        // Only the card: a dialog around it keeps its own Escape for the next press.
+        e.stopPropagation();
+        setOpen(false);
+      }}
     >
       {children}
       {card && detached ? createPortal(card, document.body) : card}

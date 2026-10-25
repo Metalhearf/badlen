@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../../test/localStorage';
 import type { AccountRow } from '../../lib/accounts';
@@ -76,5 +76,20 @@ describe('the sum under the net worth', () => {
       e.textContent?.replace(/\s/g, ' '),
     );
     expect(lines).toEqual(['Actifs', '8 000,00 €', 'Dettes', '-3 000,00 €']);
+  });
+});
+
+// Inline, the description wrapped a pocket's row onto a second line its families never take.
+describe("a pocket's description", () => {
+  it('sits behind a mark that opens on focus and closes on Escape', async () => {
+    await renderWith([ACCOUNT]);
+    const hint = i18n.t('wealth:accounts.pocket.investiHint');
+    expect(document.body.textContent).not.toContain(hint);
+
+    const mark = screen.getAllByRole('img', { name: hint })[0]!;
+    act(() => mark.focus());
+    expect(screen.getByRole('tooltip').textContent).toBe(hint);
+    fireEvent.keyDown(mark, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });

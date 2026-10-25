@@ -6,6 +6,7 @@ import { formatEur, formatPercent } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { CATEGORY_ICON, IconPlus } from '../icons';
 import { Button, Card, fitFigure } from '../ui';
+import { InfoDot } from '../HoverCard';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { WealthRing } from './WealthRing';
@@ -251,9 +252,9 @@ function LedgerTable({
           <tbody key={pocket.key}>
             <tr className="border-b border-line">
               <th scope="rowgroup" className="py-2.5 pl-5 text-left font-medium">
-                {t(`accounts.pocket.${pocket.key}`)}{' '}
-                <span className="text-xs font-normal text-ink-faint">
-                  {t(`accounts.pocket.${pocket.key}Hint`)}
+                <span className="inline-flex items-center gap-1.5">
+                  {t(`accounts.pocket.${pocket.key}`)}
+                  <InfoDot text={t(`accounts.pocket.${pocket.key}Hint`)} />
                 </span>
               </th>
               <td className="pl-3">
@@ -332,11 +333,9 @@ function LedgerRecords({
         return (
           <section key={pocket.key}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line px-5 pt-4 pb-2">
-              <h3 className="text-sm font-medium">
-                {t(`accounts.pocket.${pocket.key}`)}{' '}
-                <span className="text-xs font-normal text-ink-faint">
-                  {t(`accounts.pocket.${pocket.key}Hint`)}
-                </span>
+              <h3 className="inline-flex items-center gap-1.5 text-sm font-medium">
+                {t(`accounts.pocket.${pocket.key}`)}
+                <InfoDot text={t(`accounts.pocket.${pocket.key}Hint`)} />
               </h3>
               <span className="tnum text-sm">
                 <Money>{formatEur(pocket.total)}</Money>
