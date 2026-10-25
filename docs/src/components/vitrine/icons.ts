@@ -22,6 +22,7 @@ import galleryThumbnailsRaw from '../../assets/icons/gallery-thumbnails.svg?raw'
 import githubRaw from '../../assets/icons/github.svg?raw';
 import handCoinsRaw from '../../assets/icons/hand-coins.svg?raw';
 import houseRaw from '../../assets/icons/house.svg?raw';
+import infoRaw from '../../assets/icons/info.svg?raw';
 import landmarkRaw from '../../assets/icons/landmark.svg?raw';
 import notebookRaw from '../../assets/icons/notebook.svg?raw';
 import paletteRaw from '../../assets/icons/palette.svg?raw';
@@ -49,6 +50,7 @@ export const galleryThumbnails = decorative(galleryThumbnailsRaw);
 export const github = decorative(githubRaw);
 export const handCoins = decorative(handCoinsRaw);
 export const house = decorative(houseRaw);
+export const info = decorative(infoRaw);
 export const landmark = decorative(landmarkRaw);
 export const notebook = decorative(notebookRaw);
 export const palette = decorative(paletteRaw);
