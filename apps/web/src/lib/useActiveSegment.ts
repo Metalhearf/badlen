@@ -1,26 +1,13 @@
 import { useState } from 'react';
 
-/**
- * How far everything that is not the pointed-at segment steps back. One number in one
- * place: two legends whose dimming drifts apart look like a bug in one of them.
- */
+/** How far everything that is not the pointed-at segment steps back, in one place. */
 const DIMMED = 0.3;
 
 /**
  * The link between a drawing and its legend: whichever side the pointer is on, both light
- * up and everything else steps back.
- *
- * What a reader recognises is not "the legend highlights" but "the two are the same
- * thing", which only holds while the cards agree on what is hovered, how far the other
- * rows of the legend step back, and that the link runs both ways. The legend row itself is
- * deliberately not here: the legends are laid out differently, and a component covering
- * them all would be the thing that diverges instead. Neither is the shape on the drawing,
- * which `dim` offers and a caller may decline: an arc of a ring and a stacked ribbon under
- * a stroke do not go quiet at the same opacity.
- *
- * The dimming carries no information of its own, every name, colour, share and amount is
- * on screen at rest and stays there, so a reader with no pointer loses nothing. Focus
- * lights a segment too, for the one legend that asks to be a tab stop (`WealthRing`).
+ * up and everything else steps back. Not the legend row itself, laid out differently per
+ * card, and `dim` is optional on the drawing. The dimming carries no information, so a
+ * reader with no pointer loses nothing; focus lights a segment too (`WealthRing`).
  */
 export function useActiveSegment(): {
   /** Key of the segment under the pointer, or null when it is elsewhere. */

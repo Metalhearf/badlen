@@ -1,14 +1,7 @@
 /**
- * The shape of the course, without a word of its text: which chapters exist and how many
- * sections each one holds.
- *
- * It exists for the readers outside the Learn area, which must not drag the course in:
- * `course.json` is hundreds of kilobytes per language and deliberately kept out of the
- * eager locale glob, and a settings card summarising progress would otherwise fetch the
- * whole course to print two numbers.
- *
- * It is a copy, so it is inventoried: `courseOutline.test.ts` reads both `course.json`
- * files and fails the day a chapter is added, renamed, reordered or resized.
+ * The shape of the course without its text, for readers outside the Learn area:
+ * `course.json` is hundreds of kilobytes per language and lazy. A copy, inventoried by
+ * `courseOutline.test.ts`.
  */
 export const COURSE_OUTLINE: { slug: string; total: number }[] = [
   { slug: 'arithmetique-du-long-terme', total: 6 },

@@ -1,13 +1,8 @@
 /**
- * A refusal the API put words to.
- *
- * Every write in the app shows `e instanceof ApiError ? e.message : t('common:actionError')`:
- * the server's own sentence when it sent one, already translated, and otherwise the one
- * shared sentence in `common.json`. The `else` arm is never a screen's own wording, because
- * there is only one situation behind it -- a dropped connection, an unreadable response, an
- * exception in the browser -- and twenty-one spellings of "Échec" told the reader nothing
- * about it. A screen writes its own sentence there only when the failure genuinely means
- * something else; the import of a backup, which can stop half-applied, is the one that does.
+ * A refusal the API put words to. Writes show `e instanceof ApiError ? e.message :
+ * t('common:actionError')`: the else arm is one situation (a dropped connection, an
+ * unreadable answer), so one shared sentence. Only a failure that genuinely means
+ * something else, like a half-applied backup import, gets its own.
  */
 export class ApiError extends Error {
   constructor(

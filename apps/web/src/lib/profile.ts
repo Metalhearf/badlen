@@ -11,21 +11,13 @@ export interface Situation {
   fixedExpenses?: number;
   taxRate?: number;
   /**
-   * Months of expenses to hold, when the reader would rather say than be told. Unset means
-   * the figure is derived below from profession, ownership, dependents and age.
-   *
-   * Not part of the questionnaire the Profile tab saves: it is the safety cushion's
-   * `monthsCovered`, so the reader has one field for it and the two screens that show a
-   * target read the same number.
+   * Months of expenses to hold, as the reader states it: the safety cushion's
+   * `monthsCovered`, not a questionnaire answer. Unset: derived below.
    */
   targetMonthsOverride?: number;
 }
 
-/**
- * What `GET /profile` answers. It carries no months of cover and no liquid total to divide
- * into one: that figure has a single home, `cushionCoverage` in lib/goals, or two screens
- * end up stating two different figures.
- */
+/** What `GET /profile` answers; months of cover live only in `cushionCoverage` (lib/goals). */
 export interface ProfileData {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };
   monthlyExpenses: number;
@@ -46,9 +38,7 @@ export const PRO_OPTIONS = [
 
 /**
  * Baseline emergency-fund target (months) by employment stability. Three on a permanent
- * contract is the floor, the point the course calls covered rather than exposed; the
- * adjustments below only move a reader up from there. Every line is a chosen value, so
- * shifting the scale as a whole is never the right way to move one of them.
+ * contract is the course's floor of being covered; each line is a chosen value.
  */
 const TARGET_BASE: Record<string, number> = {
   cdi: 3,
@@ -61,28 +51,15 @@ const TARGET_BASE: Record<string, number> = {
 };
 
 /**
- * The age from which the target gains a month, and the age `targetWhy` names for it. A
- * chosen figure, not an external rule.
- *
- * A constant rather than a literal because two places read it for opposite purposes,
- * `deriveProfile` produces the month, `targetWhy` explains it, so a threshold moved in
- * one and not the other leaves the tile crediting an age that adds nothing.
- * `emergencyFund.whyAge` interpolates the same figure for the reader.
+ * The age from which the target gains a month, a chosen figure read by `deriveProfile`
+ * and explained by `targetWhy` and `emergencyFund.whyAge`.
  */
 export const AGE_BUMP_FROM = 55;
 
 /**
- * Which band a score falls in, and the colour that says so.
- *
- * The four colours are the asset-class ramp, in the order `RISK_WEIGHT` ranks those
- * classes, so the colour of a band is the colour of the holding that puts a reader in it
- * and the legend under this tile agrees with the band above it.
- *
- * Not `--positive` and `--negative` for two of them: that paints one band as good and
- * another as bad, which is a verdict this product does not have, the right band is the
- * one matching the reader's horizon and the fall they can sit through. Colour is the last
- * part of a tile a reader reads as an opinion and the first they take one from, so a
- * measure gets a ramp and not a traffic light.
+ * Which band a score falls in, coloured on the asset-class ramp in `RISK_WEIGHT` order, so
+ * the band's colour is the holding's that puts a reader in it. Not `--positive` and
+ * `--negative`: no band is good or bad, so a ramp, not a traffic light.
  */
 export function riskBand(score: number): { key: string; color: string } {
   if (score < 25) return { key: 'cautious', color: 'var(--c-cash)' };
@@ -103,10 +80,8 @@ export function ageFrom(birthDate?: string): number | null {
 }
 
 /**
- * The three standings of an emergency fund, as tokens. `InsightsGrid` writes the
- * standing's word in this colour, so all three have to be ink: a chart hue is not tuned to
- * hold text, and `--gold` is the token this app keeps for the middle of a three-band
- * verdict.
+ * The three standings of an emergency fund, as ink tokens: `InsightsGrid` writes the word
+ * in this colour, and a chart hue does not hold text.
  */
 export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
   good: 'var(--positive)',
@@ -116,19 +91,14 @@ export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
 
 export interface DerivedProfile {
   age: number | null;
-  /**
-   * What the situation alone comes to, before the reader's own figure replaces it. Exposed
-   * because the cushion form shows it beside the field that overrides it, so that a second
-   * copy of the scale never has to exist to answer "what would you have suggested?".
-   */
+  /** The situation's own figure, shown by the cushion form beside the field overriding it. */
   derivedMonths: number;
   targetMonths: number;
   /** True when `targetMonths` is the reader's own figure rather than the derived one. */
   targetIsCustom: boolean;
   /**
-   * What a month of living costs, for the cushion form to open on. A target and not a
-   * measurement: the reader's stated fixed expenses plus their loan payments, falling back
-   * to what they really spent.
+   * What a month costs, for the cushion form to open on: stated fixed expenses plus loan
+   * payments, else what was really spent.
    */
   monthlyNeed: number;
   debtRatio: number | null;
@@ -139,17 +109,9 @@ export interface DerivedProfile {
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
 /**
- * Why the target came out at this many months, in one sentence.
- *
- * Listing profession, ownership, dependents and age only explains the figure while the
- * figure is derived from them, so once the reader has set it themselves it says whose
- * number it is and where to change it instead of reciting reasons that became false.
- *
- * Here rather than in the tile that first needed it, because the cushion form names the
- * same figure beside the field that overrides it. Keys come from the `profile` namespace.
- *
- * A caller labelling the derived figure itself passes `targetIsCustom: false`: the factors
- * are exactly what produced the number it is labelling.
+ * Why the target came out at this many months, in one sentence: the factors while it is
+ * derived, whose figure it is once the reader set it. Shared by the tile and the cushion
+ * form; a caller labelling the derived figure passes `targetIsCustom: false`.
  */
 export function targetWhy(
   t: Translate,
@@ -157,8 +119,7 @@ export function targetWhy(
   d: Pick<DerivedProfile, 'age' | 'targetIsCustom'>,
 ): string {
   if (d.targetIsCustom) return t('emergencyFund.whyCustom');
-  // A status nobody stated is named as missing and never as 'autre': quoting a situation
-  // back at a reader who never gave one is the whole defect this guard exists for.
+  // A status nobody stated is named as missing, never quoted back as 'autre'.
   const reasons = [sit.pro ? t(`situation.pro.${sit.pro}`) : t('emergencyFund.whyNoPro')];
   if (sit.owner) reasons.push(t('emergencyFund.whyOwner'));
   if ((sit.dependents ?? 0) > 0)
@@ -171,19 +132,13 @@ export function targetWhy(
 export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile {
   const age = ageFrom(sit.birthDate);
 
-  // An unrecognised profession, and a reader who stated none, land on 'autre' rather than
-  // on a number written here: a literal would be a second copy of that baseline, and the
-  // two would move apart the first time the scale is shifted. `targetWhy` says which of
-  // the two it was, so the figure is never explained by a status nobody gave.
+  // Unknown or unstated lands on 'autre', not a literal second copy of it.
   let target = TARGET_BASE[sit.pro ?? 'autre'] ?? TARGET_BASE.autre!;
   if (sit.owner) target += 1;
   target += Math.min(sit.dependents ?? 0, 3) * 0.5;
   if (age !== null && age >= AGE_BUMP_FROM) target += 1;
-  // A stated figure replaces the derived one outright rather than nudging it: the
-  // point of saying "six months" is to get six months. Everything downstream (the
-  // status bands, the covered ratio, the advice) reads `targetMonths` and so follows
-  // without knowing which of the two it is. `targetIsCustom` exists only so the tile
-  // can stop explaining the number by factors that no longer produce it.
+  // A stated figure replaces the derived one outright; everything downstream reads
+  // `targetMonths`.
   const override = sit.targetMonthsOverride;
   const targetIsCustom = typeof override === 'number' && override > 0;
   const derivedMonths = Math.round(target);

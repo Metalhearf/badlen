@@ -1,25 +1,15 @@
 import { TRANSACTION_SEARCH_MAX_LENGTH } from '@badlen/shared';
 
 /**
- * What the reader is asking the transaction list for, and how that question reaches the
- * API.
- *
- * Its own module rather than state inside the page, because the same object is read three
- * ways: the bar renders it, the query key identifies it, and the route receives it as a
- * query string. One shape is what stops the third from drifting from the first.
- *
- * Everything is empty-by-default and empty means "do not ask": a blank search is not a
- * search for blankness, and no direction is both directions.
+ * What the reader is asking the transaction list for: rendered by the bar, used as the
+ * query key, and sent as a query string, from one shape. Empty means "do not ask".
  */
 export interface TransactionFilters {
   /** Free text, matched by the API against the bank's label and the reader's note. */
   q: string;
   /** An account id, or '' for every account. */
   accountId: string;
-  /**
-   * A category id, or ''. Naming a parent also brings back its sub-categories; the bar
-   * says so out loud rather than leaving it to be discovered.
-   */
+  /** A category id, or ''; a parent brings its sub-categories, and the bar says so. */
   categoryId: string;
   /** The operations nothing files. Never on at the same time as `categoryId`. */
   uncategorized: boolean;
@@ -41,12 +31,8 @@ export const NO_FILTERS: TransactionFilters = {
 };
 
 /**
- * A window whose end precedes its start, which is a question with no answer rather than a
- * question with no result. The route refuses it; naming it here is what lets the bar say
- * so and the page decline to ask.
- *
- * Any pair of days and not only a filter's, so the period selector refuses a plage by the
- * same rule it is already refused by here, under the same sentence.
+ * A window whose end precedes its start: a question with no answer, refused by the route,
+ * so the bar says so and the page does not ask. Also used by the period selector.
  */
 export function periodReversed(f: { from: string; to: string }): boolean {
   return f.from !== '' && f.to !== '' && f.from > f.to;
@@ -66,12 +52,8 @@ export function hasFilters(f: TransactionFilters): boolean {
 }
 
 /**
- * The filters as `GET /transactions` reads them, cursor included. Blank values are left
- * out entirely rather than sent empty, so a reader who cleared their filters makes the
- * request they made before touching anything.
- *
- * `uncategorized` and `categoryId` cannot both be sent: the route refuses the pair, and
- * the guard is repeated here so no caller can build the refused request by accident.
+ * The filters as `GET /transactions` reads them, cursor included, blanks left out. Never
+ * both `uncategorized` and `categoryId`, which the route refuses.
  */
 export function transactionsQuery(f: TransactionFilters, after?: string): string {
   const params = new URLSearchParams();
@@ -89,13 +71,8 @@ export function transactionsQuery(f: TransactionFilters, after?: string): string
 }
 
 /**
- * The names the filters carry in the address bar.
- *
- * French, like every other user-visible slug in this app: the address is read by the person
- * who owns the account, and `/transactions?recherche=plombier&sens=sorties` is a sentence
- * they can check, edit and send to themselves. The wire names stay English on the API side
- * and are translated by `transactionsQuery`; the two vocabularies are deliberately not the
- * same one.
+ * The names the filters carry in the address bar: French, like every user-visible slug
+ * (`?recherche=plombier&sens=sorties`); the API's wire names stay English.
  */
 const PARAM = {
   q: 'recherche',
@@ -112,13 +89,7 @@ const DIRECTION_SLUG = { in: 'entrees', out: 'sorties' } as const;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * A day that exists, and not merely a string shaped like one.
- *
- * The shape alone accepts `2026-13-45` and `2026-02-31`, which the route would take, hand
- * to `new Date`, and turn into a window nobody asked for: the second rolls forward to the
- * third of March. Round-tripping through `Date` is what tells the two apart.
- */
+/** A day that exists: `2026-02-31` has the shape and rolls to 3 March. */
 function isDay(value: string): boolean {
   if (!ISO_DAY.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
@@ -126,14 +97,9 @@ function isDay(value: string): boolean {
 }
 
 /**
- * The filters an address describes.
- *
- * Total rather than partial: an address is typed, truncated, pasted and kept in bookmarks,
- * so every value that is not one this app writes is read as absent. What that buys is the
- * one guarantee this codec owes its caller: the object it returns can always be sent. A
- * search longer than the column allows is cut to it, a day that is not a day is dropped,
- * and `sans-categorie` beats a category named beside it rather than the two travelling
- * together into the pair the route refuses.
+ * The filters an address describes, total rather than partial: anything this app does not
+ * write reads as absent, so the result can always be sent. A long search is cut, a
+ * non-day dropped, and `sans-categorie` beats a category beside it.
  */
 export function filtersFromParams(params: URLSearchParams): TransactionFilters {
   const day = (name: string) => {
@@ -154,11 +120,8 @@ export function filtersFromParams(params: URLSearchParams): TransactionFilters {
 }
 
 /**
- * The same filters written back into an address, on top of whatever else it carries.
- *
- * The seven names are cleared before the active ones are written, so a filter taken off
- * leaves the address rather than lingering in it, and an address with no filter left is the
- * bare route again. Everything the page did not put there is left alone.
+ * The same filters written back into an address: the seven names cleared first, so a
+ * removed filter leaves; everything else untouched.
  */
 export function filtersToParams(f: TransactionFilters, existing: URLSearchParams): URLSearchParams {
   const params = new URLSearchParams(existing);

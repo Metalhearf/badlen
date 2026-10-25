@@ -2,25 +2,14 @@ import { BCP47 } from '@badlen/shared';
 import { dateLocale, formatDate, readDateFormat, type DateFormat } from './preferences';
 
 /**
- * Reading and writing the dates a reader types.
+ * Reading and writing the dates a reader types. No `<input type="date">`: it follows the
+ * browser locale, not the reader's choice. Every date box is text, turned into a stored
+ * `YYYY-MM-DD` day and back.
  *
- * There is no `<input type="date">` anywhere in this application: the native box follows
- * the browser locale rather than the reader's own choice. So every date box is a text box,
- * and this file turns what was typed into a stored `YYYY-MM-DD` day, and back.
- *
- * One rule runs through everything below: **accept every notation, write back only the one
- * the reader chose.** Somebody who reads `2026-01-12` all day and types `12/01/2026` out
- * of habit is understood rather than refused.
- *
- * The price is ambiguity, and it is paid here rather than hidden. `03/04/2026` is two real
- * days and nothing about the text decides which, so the reader's own format decides it,
- * never an order of attempts, never the first reading that happens to be valid, and
- * `readDateInput` says so through `ambiguous`. A date read the wrong way raises no error
- * at all, it saves the wrong day, and the only defence a reader has is seeing what was
- * understood.
- *
- * A two-digit year is the one thing refused: no preference settles which century it is,
- * and guessing one is the silent mistake the rest of this file exists to prevent.
+ * **Accept every notation, write back only the one the reader chose.** `03/04/2026` is two
+ * real days: the reader's own format decides, never an order of attempts, and
+ * `readDateInput` reports `ambiguous`, since a wrong reading saves the wrong day silently.
+ * A two-digit year is refused: no preference settles its century.
  */
 
 /** A day as three numbers, before anything has been checked about it. */
@@ -52,12 +41,8 @@ const fold = (word: string): string =>
     .replace(/[^a-z]/g, '');
 
 /**
- * Every name a month answers to, in both languages and in both widths.
- *
- * Built from `Intl` rather than typed out, which is what makes the round trip hold: the
- * box writes the month back through `Intl` too, so whatever it displays is a name it can
- * read again. Both languages are always in the table, a French reader who types `March`
- * meant March, and there is no reason to refuse them.
+ * Every name a month answers to, both languages and both widths, built from `Intl` so
+ * whatever the box writes back it can read again.
  */
 let monthNames: Map<string, number> | undefined;
 
@@ -76,9 +61,8 @@ function monthByName(word: string): number | undefined {
 }
 
 /**
- * Whether the reader's format writes the day before the month, which is what settles an
- * ambiguous `03/04`. ISO writes the month first; a language's own order is asked of `Intl`
- * rather than assumed, so it stays true if a locale is ever added or changed.
+ * Whether the reader's format writes the day before the month, which settles an ambiguous
+ * `03/04`. A language's own order is asked of `Intl`.
  */
 export function dayFirst(fmt: DateFormat = readDateFormat()): boolean {
   if (fmt === 'dmy') return true;
@@ -104,8 +88,7 @@ export function dateInputPattern(
 /** A stored day, written the way the reader chose to read dates. */
 export function renderDateInput(iso?: string | null, fmt: DateFormat = readDateFormat()): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
-  // Built from the three numbers and not from the string: `new Date('2026-01-12')` is
-  // midnight UTC, and the local day it prints is the 11th for every reader west of here.
+  // From the three numbers: `new Date('2026-01-12')` is UTC midnight, the 11th west of here.
   return m ? formatDate(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), fmt) : '';
 }
 
@@ -121,12 +104,8 @@ export function spellDate(iso: string): string {
 }
 
 /**
- * The readings a text offers, best first.
- *
- * "Best" is the reader's own format and nothing else. The list is ordered before any of it
- * is checked against the calendar, so the answer never depends on which reading happened to
- * land on a real day first, only the ones that are real days survive, and if two of them
- * do, the reader's format is what picked between them.
+ * The readings a text offers, best first: ordered by the reader's format before any is
+ * checked against the calendar, so the format, not luck, picks between two real days.
  */
 function readings(tokens: string[], fmt: DateFormat): Reading[] {
   const digits = (s: string) => /^\d+$/.test(s);
@@ -141,8 +120,7 @@ function readings(tokens: string[], fmt: DateFormat): Reading[] {
           { year, month: b, day: a },
         ];
 
-  // Eight digits in one breath, `12012026` or `20260112`, which is how a date gets typed
-  // when nobody wants to reach for the slash key.
+  // Eight digits in one breath, `12012026` or `20260112`.
   if (tokens.length === 1 && /^\d{8}$/.test(tokens[0]!)) {
     const t = tokens[0]!;
     return [
@@ -154,8 +132,7 @@ function readings(tokens: string[], fmt: DateFormat): Reading[] {
   if (tokens.length !== 3) return [];
   const words = tokens.filter((tk) => !digits(tk));
 
-  // A named month settles the whole thing: the four-digit number is the year, and what is
-  // left can only be the day.
+  // A named month settles it: four digits are the year, the rest the day.
   if (words.length === 1) {
     const month = monthByName(fold(words[0]!));
     const numbers = tokens.filter(digits);
@@ -167,8 +144,7 @@ function readings(tokens: string[], fmt: DateFormat): Reading[] {
   if (words.length !== 0) return [];
 
   const [a, b, c] = tokens as [string, string, string];
-  // The year is the only part written in full, which is what tells the three apart. Year
-  // first is ISO and says its own order; year last leaves the day and the month to the
+  // The year is the part written in full: first is ISO, last leaves the order to the
   // reader's format.
   const out: Reading[] = [];
   if (c.length === 4) out.push(...dayAndMonth(Number(a), Number(b), Number(c)));
@@ -207,12 +183,8 @@ export const parseDateInput = (text: string, fmt?: DateFormat): string | undefin
 export type DateRefusal = 'incomplete' | 'noSuchDay';
 
 /**
- * What a box has to say about text it could not read, or nothing when it read a day.
- *
- * `29/02/2026` and `15/01` are both answered as the empty day, and a screen that says the
- * same sentence about the two is wrong about one of them: the first is a complete date,
- * typed by somebody who is not still typing, and what it needs to be told is that 2026 has
- * no 29th of February.
+ * What a box has to say about text it could not read: `29/02/2026` is a complete date
+ * naming no day, unlike `15/01`, still being typed.
  */
 export function dateRefusal(
   text: string,
@@ -224,12 +196,9 @@ export function dateRefusal(
 }
 
 /**
- * Whole days between a stored `YYYY-MM-DD` day and today, never negative.
- *
- * Both ends are taken as UTC calendar days, which is how every date in this
- * application is stored: a price day parsed in local time lands an hour off and
- * turns a same-day figure into a one-day-old one for anybody east of Greenwich.
- * A day in the future reads as 0 rather than as a negative age.
+ * Whole days between a stored `YYYY-MM-DD` day and today, never negative, both ends as UTC
+ * calendar days as stored: in local time a same-day price reads a day old east of
+ * Greenwich.
  */
 export function ageDays(day: string, now: Date = new Date()): number {
   const then = new Date(`${day}T00:00:00Z`).getTime();
@@ -241,45 +210,28 @@ export function ageDays(day: string, now: Date = new Date()): number {
 export type AgeUnit = 'today' | 'day' | 'month' | 'year';
 
 /**
- * An age in days, told in the largest unit that still says something true.
- *
- * "il y a 1 247 jours" is a fact nobody can read; "il y a 3 ans" is the same fact
- * at the precision the question deserves, because the question a stated value
- * raises is whether it is from this season or from another life. The unit changes
- * at a month and at a year, and both boundaries round down: 45 days is one month
- * and never two, so the age can only ever understate itself and never claim a
- * value is older than it is.
+ * An age in days, told in the largest unit that still says something true: "il y a 3 ans",
+ * not "il y a 1 247 jours". Both boundaries round down, so an age never overstates itself.
  */
 export function ageIn(days: number): { unit: AgeUnit; count: number } {
   if (days === 0) return { unit: 'today', count: 0 };
   if (days < 31) return { unit: 'day', count: days };
   if (days >= 365) return { unit: 'year', count: Math.floor(days / 365) };
-  // The average month rather than 30 days, so a year's worth of months stops at
-  // eleven and the reader never sees "il y a 12 mois" the day before "il y a 1 an".
+  // The average month, so "il y a 12 mois" never precedes "il y a 1 an".
   return { unit: 'month', count: Math.max(1, Math.floor(days / 30.44)) };
 }
 
 /**
- * Calendar days from the reader's today to a stored `YYYY-MM-DD` day, negative once
- * that day is behind them, and null when the string is not a day.
+ * Calendar days from the reader's today to a stored `YYYY-MM-DD` day, negative once past,
+ * null when not a day.
  *
- * Two decisions, and both are what keeps the figure honest.
+ * Calendar days, not elapsed time: at 23:00, a deadline tomorrow morning is one day away,
+ * not zero. Both ends reduced through `Date.UTC` on the triple, which stays exact across a
+ * daylight-saving change.
  *
- * Calendar days, never elapsed time. A deadline is a day, not an instant: subtracting
- * two timestamps and dividing by 86 400 000 answers "in 0 days" to a reader at 23:00
- * whose deadline is tomorrow morning, because one hour is less than a day. So both
- * ends are reduced to a calendar day first and subtracted only after. Reducing them
- * through `Date.UTC` on the triple, rather than through the local midnights, also
- * makes the division exact across a daylight-saving change, where one of those local
- * days is 23 or 25 hours long.
- *
- * The reader's own days, not UTC's, which is where this parts company with `ageDays`
- * above: `getDate()` and not `getUTCDate()`. How old a quote is belongs to the quote,
- * and is read in the calendar the data is stored in; how long a reader has left
- * belongs to the reader, and somebody in Auckland whose own calendar already says the
- * 1st must not be told the 1st is still tomorrow. The day itself is split rather than
- * parsed, since `new Date('2027-08-01')` is midnight UTC and is already 31/07 for
- * every reader west of Greenwich.
+ * The reader's days, unlike `ageDays`: `getDate()`, so Auckland's 1st is not called
+ * tomorrow. The day is split, not parsed: `new Date('2027-08-01')` is 31/07 west of
+ * Greenwich.
  */
 export function daysUntil(day: string, now: Date = new Date()): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day);
@@ -294,24 +246,9 @@ export type DelayUnit =
   'today' | 'tomorrow' | 'days' | 'years' | 'yesterday' | 'daysAgo' | 'yearsAgo';
 
 /**
- * A delay in days, told in the form that still says something to a reader.
- *
- * A day count is the point of the figure: the owner asked for "dans 487 jours" in as
- * many words, and at a year and a half that is what a horizon is worth saying in.
- * `ageIn` above coarsens at a month instead, for a question of its own (a stated price
- * is either from this season or from another life), but its complaint holds at the far
- * end of this scale too: "il y a 1 247 jours" is a fact nobody can read. Three digits
- * is exactly as far as a day count goes without needing a thousands separator to be
- * read at all, so 999 days is the last one, and past it the figure becomes the years a
- * reader actually plans in: an assurance-vie opened this month matures in 2 922 days.
- *
- * Those years are floored and said as "plus de", never rounded to the nearest. A
- * countdown that rounds up tells a reader they have longer to wait than they do, on a
- * card whose whole point is that withdrawing early costs them something.
- *
- * Today and tomorrow are named rather than counted, so no reader is ever shown "dans
- * 0 jour", and yesterday with them: a day that has just passed is the one case where a
- * negative count would read as an error rather than as a fact.
+ * A delay in days, told in a form a reader can use: days up to 999 ("dans 487 jours", as
+ * asked), then floored years said as "plus de", never rounded up on a card about the cost
+ * of withdrawing early. Today, tomorrow and yesterday are named, never "dans 0 jour".
  */
 export function delayIn(days: number): { unit: DelayUnit; count: number } {
   if (days === 0) return { unit: 'today', count: 0 };

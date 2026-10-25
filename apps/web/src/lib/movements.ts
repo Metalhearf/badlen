@@ -17,19 +17,9 @@ export interface TxRow {
   note?: string | null;
 }
 
-/**
- * What `GET /movements` answers, and how a perimeter is asked for.
- *
- * The three kinds are one union with a `kind` on it rather than three lists, because the
- * screen draws them in one calendar and three arrays would have to be interleaved by
- * whoever drew them.
- */
+/** What `GET /movements` answers: one union with a `kind`, drawn in one calendar. */
 
-/**
- * A cash flow of the perimeter. `TxRow` and not a shape of its own, so the operation's own
- * edit dialog can be opened on a movement without a second fetch and without a second idea
- * of what an operation is.
- */
+/** A cash flow of the perimeter: a `TxRow`, so its own edit dialog opens with no second fetch. */
 export interface CashMovement extends TxRow {
   kind: 'transaction';
   currency: string;
@@ -54,22 +44,14 @@ export interface LotMovement {
   fee: string | null;
   /** The held line this order belongs to, which is where it is corrected. */
   holdingId: string | null;
-  /**
-   * Percent since this purchase, against the last euro price known for the security.
-   * Null on a sale, on a line quoted in another currency, and on one nothing prices.
-   */
+  /** Percent since this purchase; null on a sale, a foreign quote, or an unpriced line. */
   perfSince: number | null;
 }
 
 /**
- * What one account's balance did between two of the days somebody typed it on.
- *
- * Nothing stores a step: it is the difference between a balance and the one before it, and
- * `id` is the balance it ends on, which is what the qualification is written against.
- *
- * No `label`: what this row is called is a sentence in the reader's language, decided from
- * `changeKind` and the direction of `amount`, and a label sent from the server would be a
- * French word printed to an English reader.
+ * What one account's balance did between two typed days: the difference of two balances,
+ * `id` being the one it ends on. No `label`: the row is named from `changeKind` in the
+ * reader's language.
  */
 export interface BalanceMovement {
   kind: 'balance';
@@ -107,17 +89,13 @@ export interface MovementMonth {
 
 export interface MovementsAnswer {
   months: MovementMonth[];
-  /**
-   * Every movement the perimeter holds, whether it came back or not. What lets the screen
-   * say its oldest month may be a partial one instead of drawing it as a finished month.
-   */
+  /** Every movement the perimeter holds, so the oldest month shown can be called partial. */
   total: number;
 }
 
 /**
- * The address of one perimeter's movements. The ids are joined rather than repeated, so
- * the react-query key that identifies the request is one string. `limit` is always sent,
- * since the page raises it to ask for more history.
+ * The address of one perimeter's movements, ids joined so the query key is one string.
+ * `limit` is always sent; the page raises it for more history.
  */
 export function movementsQuery(accountIds: readonly string[], limit: number): string {
   const params = new URLSearchParams({ accounts: accountIds.join(','), limit: String(limit) });
@@ -128,13 +106,8 @@ export function movementsQuery(accountIds: readonly string[], limit: number): st
 export const MOVEMENTS_STEP = MOVEMENTS_PAGE_SIZE;
 
 /**
- * A month as a heading: `2026-05` becomes `Mai 2026`.
- *
- * Through `formatMonthYear`, which is the one place this app turns a month into words, and
- * capitalised afterwards. French writes months in lower case mid-sentence and Intl obeys,
- * but this is a heading standing on its own line: `mai 2026` above a list reads as a
- * fragment of a sentence that never comes. Nothing else about the words is touched, so the
- * reader's language decides everything except the first letter.
+ * A month as a heading, `2026-05` becoming `Mai 2026`: `formatMonthYear`, capitalised,
+ * since French writes months in lower case and this heading stands alone.
  */
 export function monthHeading(month: string): string {
   const words = formatMonthYear(new Date(`${month}-01T00:00:00.000Z`));
