@@ -11,7 +11,6 @@ const RISK_WEIGHT: Record<AssetClass, number> = {
   bonds: 0.25,
   real_estate: 0.4,
   other: 0.5,
-  // Collectibles: illiquid and price-volatile, but not as speculative as crypto.
   collectible: 0.6,
   equities: 0.85,
   crypto: 1,
@@ -26,47 +25,29 @@ export interface Situation {
   fixedExpenses?: number;
   taxRate?: number;
   /**
-   * Months of expenses the reader chose to hold, replacing the target the web app derives.
-   *
-   * Not a questionnaire answer and not stored in this blob: it is the safety cushion's own
-   * `monthsCovered`, read off the goal row below on the way out, so the figure has one
-   * home and one screen that edits it.
-   *
-   * Mirrored into the blob it would not survive, because `saveSituation` replaces the blob
-   * wholesale and the questionnaire form does not carry the key: every save of a birth
-   * date would drop the mirror and leave two screens naming one fact with two numbers. A
-   * value left in this key is ignored rather than read as a fallback.
+   * The cushion's own `monthsCovered`, read off the goal row on the way out, never stored
+   * here: `saveSituation` replaces this blob wholesale. A value left in it is ignored.
    */
   targetMonthsOverride?: number;
 }
 
 /**
- * What this endpoint answers, and one thing it deliberately does not.
- *
- * No months of cover, and no liquid total to divide into one. That figure belongs to the
- * cushion, which names the account funding it, and the web app computes it there from
- * that account. Answered here as well, from every liquid account the reader owns, it
- * puts 37,1 months on the Synthèse tile where /objectifs shows 24,7 for the same
- * reader. One question cannot have two endpoints.
+ * No months of cover here: that figure belongs to the cushion and its funding account,
+ * computed by the web app. Answered here too, it would disagree with /objectifs.
  */
 export interface ProfileResponse {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };
   /**
-   * What a month costs this reader, over the twelve behind today. It is what the web app
-   * sizes an emergency fund on when the reader has stated no fixed expenses, so it is
-   * advice and not just a figure.
-   *
-   * Read through `averageMonthlyExpenses`, which is where the rule lives. Applying half of
-   * it here, the non-expense categories without the pairing of a transfer between the
-   * reader's own accounts, announces a monthly cost the budget screen contradicts.
+   * What a month costs this reader, over the twelve behind today, read through
+   * `averageMonthlyExpenses` so the budget screen agrees.
    */
   monthlyExpenses: number;
   loanMonthly: number;
   situation: Situation | null;
 }
 
-/** Investor profile facts: a risk score from the real allocation, plus the numbers the
- * debt-ratio view and the cushion form need (the personalization is client-side). */
+/** Investor profile facts: a risk score from the real allocation, plus the figures the
+ * debt-ratio view and the cushion form need. */
 @Injectable()
 export class ProfileService {
   constructor(
@@ -79,12 +60,8 @@ export class ProfileService {
     const v = await this.valuation.computeForUser(userId);
 
     let score = 0;
-    // The share the allocation already divided, and not this response's own division of
-    // the same money: `splitAllocation` owns "quelle part du patrimoine" and states it in
-    // `pct` (see `shareOfWealth`). Dividing here by `netWorth.gross` gave a risk score
-    // weighted on percentages the ring on /patrimoine never drew, because the two sums are
-    // not the same number, one adds accounts already rounded to the cent, the other adds
-    // holdings.
+    // The share `splitAllocation` already divided (`shareOfWealth`), so the score weighs
+    // the percentages the ring draws.
     const byClass = v.allocation.map((a) => {
       score += a.pct * (RISK_WEIGHT[a.assetClass] ?? 0.5);
       return { assetClass: a.assetClass, pct: round2(a.pct) };
@@ -93,16 +70,9 @@ export class ProfileService {
     const monthly = await averageMonthlyExpenses(this.prisma, userId);
 
     const re = await this.realEstate.computeForUser(userId);
-    /* What the reader pays every month on their borrowings, which is a FLOW and not the
-       debt: the two perimeters differ, deliberately, and both are named here.
-
-       A loan on the shelf is left out, `re.loans` carries archived accounts because an
-       archived loan still OWES what it owes, and the debt ratio asks a different question:
-       what is going out of the reader's account this month. A loan with no schedule is left
-       out too, and that one is a hole rather than a decision: nothing in this application
-       knows what a loan whose reader never filled in a term costs a month, so the ratio it
-       feeds is understated by exactly that loan's instalment. Naming a figure would be
-       inventing one. */
+    /* A monthly FLOW, not the debt: archived loans are out, though they still owe. A loan
+       with no schedule is out too, a hole: its instalment is unknown, so the ratio is
+       understated by it. */
     const loanMonthly = re.loans
       .filter((l) => !l.archived)
       .reduce((s, l) => s + (l.schedule?.monthlyPayment ?? 0), 0);
@@ -112,11 +82,8 @@ export class ProfileService {
       select: { investorProfile: true },
     });
 
-    // The months the reader stated, read where they stated them. Zero is a thing the
-    // cushion's slider can say and the derivation cannot: it means "I hold nothing",
-    // which that page answers with a warning band of its own. Here it leaves the target
-    // derived, since a form asserting that no emergency fund is fine is not something
-    // this response should hand to a tile with no room to argue.
+    // The months the reader stated on the cushion. Zero means "I hold nothing", which
+    // the cushion page warns about; here it leaves the target derived.
     const cushion = await this.prisma.goal.findFirst({
       where: { userId, kind: 'cushion' },
       select: { monthsCovered: true },
@@ -126,11 +93,7 @@ export class ProfileService {
         ? cushion.monthsCovered
         : undefined;
 
-    // Home ownership is not asked in the questionnaire anymore: it is derived from
-    // owning a "residence principale" in the real-estate section. An archived one does not
-    // count: `re.properties` carries them now, because what a property is WORTH does not
-    // depend on a shelf, but this is a question about the reader's situation today and a
-    // closed property account is how they say that chapter is over.
+    // Derived from owning a "residence principale" that is not archived.
     const ownsHome = re.properties.some((p) => !p.archived && p.kind === 'residence_principale');
     const stored = (user?.investorProfile as Situation | null) ?? null;
     const situation: Situation | null =

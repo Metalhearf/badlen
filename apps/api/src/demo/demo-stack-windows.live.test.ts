@@ -14,41 +14,16 @@ import { DemoSeedService } from './demo-seed.service';
 import { overWindow } from '../accounts/period-param';
 
 /**
- * What every category page of the demonstration says about its own decomposition, on each
- * of the windows the screen offers.
+ * Every category page of the demonstration, on every window the screen offers, must not
+ * say its account bands miss its curve: the demonstration is the image the README shows.
  *
- * The page draws the category's curve and, under it, one band per account, and it says so
- * in words when the bands miss that curve, naming the worst gap and how many points
- * carry it. That sentence is honest and
- * the image under it is not, and the demonstration is the image the README shows.
+ * Measured on a really seeded database through `DashboardService.build(..., true)` and its
+ * `stackMismatch`, not on the model: the bands come from `historyValuer`, the curve from
+ * the stored points, and the two only meet there. Every window, since the worst image sat
+ * on a short one.
  *
- * Measured here rather than on the model, and that is the whole point of the file. The
- * model can be made to add up on paper while the screen still speaks: the bands are
- * recomputed from the balances and the prices by `historyValuer`, the curve is read off
- * the stored points, and the two only meet inside `DashboardService.build`. So the
- * database is one `DemoSeedService` really seeded, the question is asked of
- * `build(..., composition = true)`, and the answer read is the payload's own
- * `stackMismatch`.
- *
- * Every window the screen offers, and not a sample of them: the worst image of all sits
- * on a short window. A window is cheap to ask, and a window nobody asks is where the bad
- * figure waits.
- *
- * What it caught, on 8 September 2026, before the two livrets and the two loans were given
- * a run deep enough and read often enough (`STATED_EVERY_MONTHS` carries the decision):
- *
- *   livret  24h  654.55 EUR on 1/2 points      passif  1m   2 294.24 EUR on 23/32 points
- *   livret  7d   670.85 EUR on 7/8             passif  3m   2 294.24 EUR on 23/93
- *   livret  1m   692.60 EUR on 31/32           passif  ytd  2 294.24 EUR on 23/126
- *   livret  3m   692.60 EUR on 75/93           passif  1y   2 294.24 EUR on 23/129
- *   livret  ytd  1 178.49 EUR on 105/126
- *   livret  1y   1 178.49 EUR on 108/129
- *   livret  all  14 983.48 EUR on 288/309
- *
- * Against a real PostgreSQL, because the seeding writes through Prisma and the two sources
- * this compares are the two real ones. Skipped unless `LIVE_DB_URL` is set: it needs a
- * database of its own that it is allowed to fill. From the repository root, with a spare
- * port and a container name of your own so the running instance is never touched:
+ * Skipped unless `LIVE_DB_URL` is set, on a database of its own. From the repository root,
+ * with a spare port and a container name of your own:
  *
  *   docker run -d --name badlen-db-demo-stack -e POSTGRES_USER=ds -e POSTGRES_PASSWORD=ds \
  *     -e POSTGRES_DB=ds -p 56731:5432 postgres:18-alpine
@@ -78,8 +53,7 @@ function seeder(client: PrismaClient): DemoSeedService {
       return Promise.resolve();
     },
   } as unknown as SettingsService;
-  // Held in memory rather than in the settings table, so this file leaves the database it
-  // was given exactly as it found it: no demo user and no admin setting behind it.
+  // In memory, so the database is left with no admin setting behind.
   const config = {
     get: (key: keyof AppConfig) => (key === 'DEMO_SEED_LOCALE' ? 'fr' : false),
   } as unknown as ConfigService<AppConfig, true>;
@@ -103,8 +77,7 @@ describe.skipIf(!LIVE_DB_URL)('the demonstration, taken apart by account', () =>
   }, 1_800_000);
 
   afterAll(async () => {
-    // The suites share one database when they are run the way CI runs them, so the demo
-    // account goes back out with this file rather than waiting for the next one to find it.
+    // CI runs the suites on one shared database.
     if (userId) await prisma?.user.delete({ where: { id: userId } }).catch(() => undefined);
     await prisma?.$disconnect();
   });
@@ -135,11 +108,8 @@ describe.skipIf(!LIVE_DB_URL)('the demonstration, taken apart by account', () =>
     }
     if (process.env.MEASURE_OUT) writeFileSync(process.env.MEASURE_OUT, rows.join('\n') + '\n');
     expect(speaking, speaking.join('\n')).toEqual([]);
-    // Not an empty guard. A demonstration whose categories all held one account would draw
-    // no band at all and pass the line above without ever asking the question: the four
-    // categories that hold two accounts or more, over every window the screen offers, and
-    // every one of those answers has to be a decomposition that adds up. Counted from the
-    // shared list, so a window added to it is a window this file measures.
+    // A demonstration whose categories each held one account would pass above without
+    // asking anything: four categories hold two or more, on every window.
     expect(decomposed).toBe(4 * TIME_WINDOWS.length);
   }, 1_800_000);
 });

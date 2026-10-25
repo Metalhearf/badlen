@@ -5,21 +5,12 @@ import { SecondFactorDto } from '../auth/dto';
 import { says, saysLimit } from '../common/dto-message';
 
 /**
- * What `POST /data/export` takes.
- *
- * The passphrase is optional and that is the decision, not a convenience: with none the
- * file stays the readable, hand-editable JSON it advertises and carries no provider API
- * key; with one it additionally carries those keys, and the whole file goes behind that
- * passphrase.
- *
- * Not the wallet addresses, which both files carry either way: they are not credentials,
- * they sit in the clear on `Account.connectorMeta`, and saying otherwise here is what put
- * "does not contain: your wallet addresses" on the export screen.
+ * What `POST /data/export` takes. Without a passphrase the file stays readable JSON and
+ * carries no provider API key; with one it carries those keys, sealed. Wallet addresses
+ * are in both: they are not credentials.
  */
 export class ExportRequestDto {
-  // Against the same list the GET's own check reads, so the two doors of one export
-  // cannot come to accept different words. `saysLimit` renders the refusal from this very
-  // constraint, which is what keeps the sentence naming the set that is really accepted.
+  // The same list the GET checks, so the two doors of one export accept the same words.
   @IsOptional()
   @IsIn(EXPORT_SCOPES as readonly string[], saysLimit('backup.scopeUnknown'))
   scope?: ExportScope;
@@ -32,11 +23,8 @@ export class ExportRequestDto {
 }
 
 /**
- * What `DELETE /data/financial` takes, and it is the same set of fields `DELETE /auth/me`
- * takes: the password, because the act is not undoable and the threat is an
- * unattended browser, and the second factor beside it when the account carries one.
- * It extends the same base class rather than restating it, since the two gestures differ
- * in what they destroy and not in how they are proved.
+ * What `DELETE /data/financial` takes: the same proof `DELETE /auth/me` asks, the password
+ * and the second factor when the account has one.
  */
 export class WipeFinancialDataDto extends SecondFactorDto {
   @IsString(says('backup.wipePasswordNotText'))

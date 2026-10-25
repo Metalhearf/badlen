@@ -4,26 +4,15 @@ import express from 'express';
 import type { RequestHandler } from 'express';
 
 /**
- * Serves the compiled SPA (`apps/web/dist`) from the API process, so the whole app is one
- * container and one origin. All a web server in front would add is the SPA fallback and
- * the no-cache header below, and a proxy hop to reach the API.
+ * Serves the compiled SPA (`apps/web/dist`) from the API process: one container, one
+ * origin. spa.test.ts covers the two properties that matter:
  *
- * Two properties matter, and spa.test.ts covers both:
+ *   - the fallback cannot swallow the API: `/api` and `/api/...` go to the router
+ *     untouched, so an unknown API path gets the API's 404. `/apidocs` is not `/api`.
+ *   - the service worker is never cached: a stale `sw.js` pins a browser to an old build.
  *
- *   - the fallback cannot swallow the API. Every Nest route lives under the `api` global
- *     prefix, and the handler returns to the router untouched for `/api` and `/api/...`,
- *     so an unknown API path still gets the API's own 404 rather than index.html with a
- *     200. `/apidocs` is not `/api`, hence the exact test rather than a prefix match.
- *   - the service worker is never cached. A stale `sw.js` pins a browser to an old build
- *     for as long as its cache lives, which is the one caching mistake a PWA cannot
- *     recover from on its own.
- *
- * Running as plain middleware, ahead of the Nest router, is what lets a page load be
- * answered without cookie-parsing and an async locale context being opened once per file.
- *
- * What it does not buy is sparing those files a rate limit: the global tier is per route
- * per caller address rather than one budget spent across the API, and an asset path
- * matches no Nest route, so no guard runs on it either way.
+ * Plain middleware ahead of the Nest router, so a page load opens no cookie parsing or
+ * locale context per file.
  */
 
 /** Entry points the browser re-reads to discover a new build. */
@@ -39,11 +28,8 @@ export function isApiPath(path: string): boolean {
 }
 
 /**
- * Where the built SPA lives. In the container the runtime image copies it next to
- * the compiled API (`/app/dist/main.js` + `/app/public`); `WEB_DIST` overrides that
- * for anyone running the API straight from a checkout. Returns null when there is
- * nothing to serve, which is the normal case in development: the Vite dev server on
- * :5173 owns the SPA then, and proxies /api here.
+ * Where the built SPA lives: next to the compiled API in the container, or `WEB_DIST` from
+ * a checkout. Null in development, where Vite on :5173 serves it and proxies /api here.
  */
 export function resolveWebRoot(dir: string, override?: string): string | null {
   const root = override ? resolve(override) : resolve(dir, '../public');
@@ -52,8 +38,7 @@ export function resolveWebRoot(dir: string, override?: string): string | null {
 
 export function spaHandler(root: string): RequestHandler {
   const serveFile = express.static(root, {
-    // The fallback below is the only thing that serves index.html, so a directory
-    // request and an unknown route take the same path.
+    // Only the fallback serves index.html.
     index: false,
     setHeaders: (res, filePath) => {
       const urlPath = `/${relative(root, filePath).split(sep).join('/')}`;
@@ -75,18 +60,14 @@ export function spaHandler(root: string): RequestHandler {
         next(err);
         return;
       }
-      // No such file: hand the route to the client router. Only for reads, so a
-      // stray POST to an unknown path still gets a 404 instead of the app shell.
+      // Only reads fall back to the app shell; a stray POST still gets a 404.
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         next();
         return;
       }
       res.setHeader('Cache-Control', 'no-cache');
-      // `root` plus a relative name, not the joined absolute path: `send` refuses any
-      // path with a dot-prefixed segment, and with an absolute path it tests the whole
-      // thing. A checkout under ~/.local or a worktree under ~/.something would then
-      // 404 every client route while still serving /index.html directly. Given a root,
-      // the rule only applies to what comes after it.
+      // `root` plus a relative name: `send` refuses any dot-prefixed segment of an absolute
+      // path, so a checkout under ~/.something would 404 every client route.
       res.sendFile('index.html', { root }, (sendErr) => {
         if (sendErr) next(sendErr);
       });

@@ -1,17 +1,13 @@
 import { createGuardrails, generateSecret, generateURI, verifySync } from 'otplib';
 import * as QRCode from 'qrcode';
 
-// Issuer shown in authenticator apps (Google Authenticator, Aegis, etc.).
 const ISSUER = 'Badlen';
 
-// One step (30s) of clock drift on each side. otplib counts this tolerance in seconds,
-// so a `1` here would be one second of drift rather than one step of it.
+// One 30 s step of drift each side; otplib counts this tolerance in seconds.
 const DRIFT_TOLERANCE_SECONDS = 30;
 
-// otplib refuses secrets shorter than RFC 4226's recommended 128 bits, and accounts
-// enrolled under an older release hold 80-bit ones, which the default guardrail would
-// lock out of their own authenticator. This only widens what verification accepts:
-// `generateSecret` below mints 160-bit secrets.
+// Accounts enrolled under an older release hold 80-bit secrets, below otplib's default
+// 128-bit guardrail. Verification only; `generateSecret` mints 160-bit secrets.
 const LEGACY_SECRET_GUARDRAILS = createGuardrails({ MIN_SECRET_BYTES: 10 });
 
 /** Generate a fresh base32 TOTP secret. */
@@ -19,10 +15,7 @@ export function generateTotpSecret(): string {
   return generateSecret();
 }
 
-/**
- * Build the otpauth:// URI used to seed an authenticator app. It omits any parameter
- * equal to the default, which the Key URI format defines and every authenticator applies.
- */
+/** Build the otpauth:// URI used to seed an authenticator app. */
 export function buildOtpauthUrl(username: string, secret: string): string {
   return generateURI({ issuer: ISSUER, label: username, secret });
 }
@@ -35,17 +28,13 @@ export interface TotpCheck {
 }
 
 /**
- * Verify a 6-digit code and, optionally, refuse any code already spent. Never throws.
- *
- * A bare verification keeps accepting a code for the whole window it is shown in, so one
- * read over a shoulder can be replayed. `afterStep` closes that: otplib rejects any code
- * whose step is at or below it, and the `timeStep` it returns is the watermark the caller
- * stores. Pass null when none exists yet.
+ * Verify a 6-digit code and, with `afterStep`, refuse any code at or below that step, so
+ * a code read over a shoulder cannot be replayed. The returned `timeStep` is the watermark
+ * to store. Never throws.
  */
 export function checkTotpCode(secret: string, code: string, afterStep?: number | null): TotpCheck {
   try {
-    // otplib returns `timeStep` at runtime, but the exported `VerifyResult` type omits
-    // it, so it is read through a narrow shape rather than off the union.
+    // `VerifyResult`'s type omits the runtime `timeStep`.
     const res = verifySync({
       secret,
       token: code,

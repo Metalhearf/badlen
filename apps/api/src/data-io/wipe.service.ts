@@ -6,9 +6,8 @@ import { AuthService, type SecondFactorProof } from '../auth/auth.service';
 import { msg } from '../common/errors';
 
 /**
- * How many rows each table lost. The keys are the report and not a debug aid: an erasure
- * that says nothing is indistinguishable from one that half-ran, and the reader who just
- * destroyed years of figures is entitled to the count.
+ * How many rows each table lost: an erasure that says nothing is indistinguishable from
+ * one that half-ran.
  */
 export interface WipeReport {
   deleted: {
@@ -32,33 +31,16 @@ export interface WipeReport {
 }
 
 /**
- * Erasing a reader's financial data without touching who they are: the middle ground
- * between resetting the course progress, which touches no figure, and deleting the
- * account, which takes the email, the password, the second factor and the API keys.
+ * Erasing a reader's financial data without touching who they are: between resetting the
+ * course and deleting the account.
  *
- * The line this service draws, each side of it a decision:
+ * Gone: every account and what hangs off it, securities and prices, categories and rules,
+ * net-worth points, `Credential` (the encrypted provider keys), `DeletedTransaction` (a
+ * register of what the reader held), goals, and `investorProfile`, the one column of
+ * `User` that goes, since "the User row stays" would keep the salary.
  *
- * Gone. Every account and everything hanging off one, every security and its price
- * history, the categories and their rules, the daily net-worth points. `Credential` too,
- * because those rows are the encrypted provider API keys and an erasure that leaves one
- * behind is not an erasure; a wallet address needs no separate mention, since it rides in
- * the clear on `Account.connectorMeta` and goes when the account does. `DeletedTransaction`
- * too, for the mirror reason: it is the tombstone table of import deduplication, so
- * leaving it leaves a register of what the reader held.
- *
- * Kept. The `User` row itself, which is the difference between this and deleting the
- * account. The display preferences, `RefreshToken` so the reader is not signed out of the
- * browser they are holding, `ApiKey` because those keys are theirs and they issued them by
- * hand, and `CourseProgress` and `UserAchievement`, which are not financial data.
- *
- * Achievements staying looks odd, a badge over zero accounts, and follows a decision made
- * elsewhere: an achievement once earned is never lost, which is what makes progression a
- * story rather than a state.
- *
- * `investorProfile` goes, and it is the one item the schema does not sort: it is a column
- * of `User`, so a rule reading "the User row stays" would keep the salary, the fixed
- * expenses and the tax rate. Only the questionnaire is cleared; the columns beside it that
- * say who the reader is are not touched.
+ * Kept: the `User` row, preferences, `RefreshToken` (not signed out), `ApiKey`,
+ * `CourseProgress` and `UserAchievement`; an achievement once earned is never lost.
  */
 @Injectable()
 export class WipeService {
@@ -70,16 +52,9 @@ export class WipeService {
   ) {}
 
   /**
-   * The password is asked for the way `DELETE /auth/me` asks for it, and for the same
-   * reason: an unattended browser is the threat, and this is not undoable. It is one
-   * step lighter than deleting the account, which also wants the username typed out,
-   * because this one leaves the reader able to sign in and restore a backup.
-   *
-   * The second factor is asked for the same way too, through `AuthService`, and that is
-   * the point of borrowing it rather than writing one here: the erasure and the deletion
-   * are the same class of act, so they must not be provable in two different ways. An
-   * account without 2FA is asked for nothing beyond the password, exactly as before.
-   * `requireSecondFactor` explains the rest of the reasoning.
+   * The password and, when the account has one, the second factor, asked as
+   * `DELETE /auth/me` asks them through `AuthService`, so the two acts are proved one way.
+   * No typed username: the reader can still sign in and restore a backup.
    */
   async wipeFinancialData(
     userId: string,
@@ -87,22 +62,16 @@ export class WipeService {
     proof: SecondFactorProof = {},
   ): Promise<WipeReport> {
     const user = await this.auth.requireUser(userId);
-    // ReadOnlyGuard already refuses every mutation from the demonstration account, so
-    // this line is the second lock rather than the first: it keeps the refusal true
-    // when the service is reached from anywhere the guard does not sit.
+    // The second lock behind ReadOnlyGuard, for callers the guard does not sit in front of.
     if (user.isDemo) throw new ForbiddenException(msg('auth.demoReadOnly'));
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
-    // After the password, so a wrong password never spends one of the reader's recovery
-    // codes, and before every count and every delete below, so a refused code leaves the
-    // database exactly as it found it.
+    // After the password, so a wrong password never spends a recovery code, and before
+    // anything is touched.
     await this.auth.requireSecondFactor(user, proof);
 
-    // Counted before the deletions rather than inside them: the numbers are a report
-    // for a person, and a report one row out has no consequence, whereas an erasure
-    // that half-ran does. So the atomicity is spent on the deletions below and not on
-    // the arithmetic. Every filter reaches this reader's rows only, by `userId` where
-    // the table carries one and through the account or the asset where it does not.
+    // Counted outside the transaction: a report one row out costs nothing, a half-run
+    // erasure does. Every filter reaches this reader's rows only.
     const owned = { account: { userId } };
     const [
       accounts,
@@ -135,21 +104,10 @@ export class WipeService {
     ]);
 
     /**
-     * One database transaction, so the erasure is whole or has not happened: a wipe
-     * that stopped between the accounts and the securities would leave a portfolio of
-     * orphan price series and no way to tell what went.
-     *
-     * The order is the schema's, not a preference. Deleting the accounts first carries
-     * away the held lines, the balances, the operations, their tombstones and the lots
-     * by cascade, which is what then lets the securities go: `Holding.asset` is
-     * `onDelete: Restrict`, so a security still held refuses to be deleted, and this
-     * list would fail on its second line if it were its first. The price history then
-     * follows its asset.
-     *
-     * The generous timeout is for the one reader this feature exists for: years of
-     * daily quotes across a real portfolio is the largest cascade in this database, and
-     * the five seconds Prisma allows by default would turn a slow erasure into a
-     * refused one.
+     * One database transaction: whole or not at all. Accounts first, which cascades to
+     * lines, balances, operations, tombstones and lots, because `Holding.asset` is
+     * `onDelete: Restrict` and would refuse the securities otherwise. The timeout covers
+     * years of daily quotes, past Prisma's five-second default.
      */
     await this.prisma.$transaction(
       [
@@ -159,13 +117,10 @@ export class WipeService {
         this.prisma.category.deleteMany({ where: { userId } }),
         this.prisma.netWorthSnapshot.deleteMany({ where: { userId } }),
         this.prisma.credential.deleteMany({ where: { userId } }),
-        // A goal is a target in euros and the accounts that fund it: it names what the
-        // reader earns, spends and holds, and the accounts it points at are going.
+        // A goal names what the reader earns and holds, and its accounts are going.
         this.prisma.goal.deleteMany({ where: { userId } }),
-        // The questionnaire, and nothing else of the row: naming the one column keeps
-        // the email, the password and the second factor out of reach of this write.
-        // `DbNull` and not `null`, which Prisma reads as "leave the column alone" on a
-        // nullable Json field, so the plain literal would have kept the salary.
+        // The questionnaire only. `DbNull`, not `null`, which Prisma reads as "leave
+        // alone" on a nullable Json field.
         this.prisma.user.update({
           where: { id: userId },
           data: { investorProfile: Prisma.DbNull },
@@ -174,8 +129,7 @@ export class WipeService {
       { timeout: 120_000 },
     );
 
-    // Logged because it is irreversible and nothing else records that it happened:
-    // the rows that would have proven it are the rows that just went.
+    // Irreversible, and the rows that would prove it just went.
     this.logger.warn(
       `Financial data erased for user ${userId}: ${accounts} accounts, ${transactions} transactions, ${prices} price points. Identity, sessions and API keys kept.`,
     );
