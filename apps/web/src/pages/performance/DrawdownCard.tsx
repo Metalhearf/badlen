@@ -28,7 +28,7 @@ export function DrawdownCard({
   formatTick,
 }: {
   drawdown: { current: number | null; max: number | null; series: DrawdownPoint[] };
-  formatTick: (v: string) => string;
+  formatTick: (v: number) => string;
 }) {
   const { t } = useTranslation('analytics');
   // Deepest point of the drawdown series, marked on the chart. Only the points that
@@ -83,7 +83,7 @@ export function DrawdownCard({
           />
           {trough && (
             <ReferenceDot
-              x={trough.date}
+              x={Date.parse(trough.date)}
               y={trough.dd}
               r={4}
               fill="var(--negative)"
@@ -127,7 +127,7 @@ function DrawdownTooltip({
   const p = payload?.[0]?.payload;
   if (!active || !p) return null;
   return (
-    <TooltipShell title={formatDate(String(label))}>
+    <TooltipShell title={formatDate(Number(label))}>
       <Row color="var(--negative)" label={t('evolution.drawdown.label')} value={ddPct(p.dd)} />
     </TooltipShell>
   );

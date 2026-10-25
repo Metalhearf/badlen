@@ -6,7 +6,7 @@ import { MoneyText, PlainAmounts } from '../../lib/privacy';
 // Compact ticks (month + year) respecting the date format preference.
 export function useMonthTick() {
   const dateFmt = readDateFormat();
-  return (v: string) =>
+  return (v: string | number) =>
     dateFmt === 'locale'
       ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: '2-digit' }).format(
           new Date(v),

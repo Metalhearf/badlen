@@ -6,7 +6,7 @@ import { TooltipShell } from './analytics/chartKit';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/preferences';
-import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
+import { AXIS, eurAxis, LINE_CURSOR, TIME_AXIS } from '../lib/chart';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { ChartFrame } from './ChartFrame';
 import { Chip } from './ui';
@@ -135,7 +135,7 @@ export function NetWorthStack({
   bands: StackBand[];
   gradientId: string;
   chartHeightClass: string;
-  formatTick: (v: string) => string;
+  formatTick: (v: number) => string;
   name: string;
   totalLabel: string;
   net: boolean;
@@ -238,7 +238,7 @@ export function NetWorthStack({
               </linearGradient>
             ))}
           </defs>
-          <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
           <YAxis
             {...eurAxis(pf, 48, span)}
             // The floor is the lowest line drawn (`stackSpan`), the ceiling recharts' own
@@ -603,7 +603,7 @@ function StackTooltip({
     .reduce((acc, band) => acc + (row.parts[band.key] ?? 0), 0);
   return (
     <TooltipShell
-      title={formatDate(String(label))}
+      title={formatDate(Number(label))}
       // Whole euros, as the bands and the legend already write them: a total in cents
       // over rows rounded to the euro cannot be checked against them.
       total={{ label: totalLabel, value: formatEur(row.value, { decimals: 0 }) }}

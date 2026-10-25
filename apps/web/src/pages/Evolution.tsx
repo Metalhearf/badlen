@@ -49,7 +49,7 @@ import {
   oneDecimal,
   useMonthTick,
 } from '../components/analytics/chartKit';
-import { AXIS, eurAxis, GRID } from '../lib/chart';
+import { AXIS, eurAxis, GRID, TIME_AXIS } from '../lib/chart';
 import { ChartFrame } from '../components/ChartFrame';
 
 // Field names mirror the /analytics DTO (titres = invested, liquidites = cash,
@@ -287,7 +287,7 @@ function PortfolioCard({
   series: SeriesPoint[];
   gap: SeriesGap | null;
   assumption: SeriesAssumption | null;
-  formatTick: (v: string) => string;
+  formatTick: (v: number) => string;
 }) {
   const { t } = useTranslation('analytics');
   const pf = usePrivacyFormat();
@@ -316,7 +316,7 @@ function PortfolioCard({
             </linearGradient>
           </defs>
           <CartesianGrid {...GRID} />
-          <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
           <YAxis {...eurAxis(pf)} />
           <Tooltip isAnimationActive={false} content={<PortfolioTooltip />} />
           <Area
@@ -395,7 +395,7 @@ function PortfolioTooltip({
   const p = payload[0]!.payload;
   return (
     <TooltipShell
-      title={formatDate(String(label))}
+      title={formatDate(Number(label))}
       total={{ label: t('evolution.portfolio.total'), value: formatEur(p.total) }}
     >
       <Row
@@ -434,7 +434,7 @@ function DriftCard({
 }: {
   drift: DriftPoint[];
   categories: { key: string; label: string }[];
-  formatTick: (v: string) => string;
+  formatTick: (v: number) => string;
 }) {
   const { t } = useTranslation('analytics');
   const rows = useMemo(
@@ -453,7 +453,7 @@ function DriftCard({
       <ChartFrame className="h-72" name={t('evolution.drift.title')}>
         <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid {...GRID} />
-          <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
           <YAxis
             width={40}
             domain={[0, 100]}
@@ -501,7 +501,7 @@ function DriftTooltip({
   if (!active || !payload?.length) return null;
   const row = payload[0]!.payload;
   return (
-    <TooltipShell title={formatDate(String(label))}>
+    <TooltipShell title={formatDate(Number(label))}>
       {categories.map((c) => (
         <Row
           key={c.key}

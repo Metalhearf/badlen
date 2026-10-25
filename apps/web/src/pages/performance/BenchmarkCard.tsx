@@ -47,7 +47,7 @@ export function BenchmarkCard({
   onSelect,
 }: {
   benchmark: PerformanceBenchmark;
-  formatTick: (v: string) => string;
+  formatTick: (v: number) => string;
   selected: BenchmarkKey;
   onSelect: (key: BenchmarkKey) => void;
 }) {
@@ -149,7 +149,7 @@ function BenchmarkTooltip({
   const p = payload?.[0]?.payload;
   if (!active || !p) return null;
   return (
-    <TooltipShell title={formatDate(String(label))}>
+    <TooltipShell title={formatDate(Number(label))}>
       <Row
         color="var(--brand)"
         label={t('evolution.benchmark.yourPortfolio')}

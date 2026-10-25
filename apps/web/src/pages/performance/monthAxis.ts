@@ -1,4 +1,4 @@
-import { AXIS } from '../../lib/chart';
+import { AXIS, TIME_AXIS } from '../../lib/chart';
 
 /**
  * The month x-axis of the two charts that share a row, so the pair reads as one figure.
@@ -8,4 +8,4 @@ import { AXIS } from '../../lib/chart';
  * date-format preference can set it half again as wide. Recharts measures the rendered
  * label before it thins, so one number covers both formats.
  */
-export const MONTH_AXIS = { dataKey: 'date', ...AXIS, minTickGap: 44 } as const;
+export const MONTH_AXIS = { ...TIME_AXIS, ...AXIS, minTickGap: 44 } as const;

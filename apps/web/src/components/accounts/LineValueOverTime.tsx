@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
-import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR } from '../../lib/chart';
+import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR, TIME_AXIS } from '../../lib/chart';
 import { dateLocale, formatDate, readDateFormat } from '../../lib/preferences';
 import { usePrivacyFormat } from '../../lib/privacy';
 import type { PositionDetail } from '../../lib/positions';
@@ -31,7 +31,7 @@ export function LineValueOverTime({
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
   const dateFmt = readDateFormat();
-  const formatTick = (v: string) =>
+  const formatTick = (v: number) =>
     dateFmt === 'locale'
       ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: '2-digit' }).format(
           new Date(v),
@@ -56,13 +56,13 @@ export function LineValueOverTime({
                 <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="date" {...AXIS} minTickGap={32} tickFormatter={formatTick} />
+            <XAxis {...TIME_AXIS} {...AXIS} minTickGap={32} tickFormatter={formatTick} />
             <YAxis {...eurAxis(pf)} />
             <Tooltip
               isAnimationActive={false}
               cursor={LINE_CURSOR}
               content={<ChartTooltip />}
-              labelFormatter={(label) => formatDate(String(label))}
+              labelFormatter={(label) => formatDate(Number(label))}
               formatter={eurTooltip(t('positions.tooltipValue'))}
             />
             <Area
@@ -84,7 +84,7 @@ export function LineValueOverTime({
               return (
                 <ReferenceDot
                   key={`${l.date}-${i}`}
-                  x={near.date}
+                  x={Date.parse(near.date)}
                   y={near.value}
                   r={3}
                   fill={l.type === 'sell' ? 'var(--negative)' : 'var(--brand)'}

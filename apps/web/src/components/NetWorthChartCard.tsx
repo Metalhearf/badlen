@@ -7,7 +7,7 @@ import { IconChartArea, IconLineChart, type AppIcon } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
-import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../lib/chart';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS } from '../lib/chart';
 import { formatEur } from '../lib/format';
 import { SignedEur, SignedPct } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
@@ -297,7 +297,7 @@ export function NetWorthChartCard({
     // it; the value itself is the dependency rather than the call.
     [dateFmt, locale],
   );
-  const formatTick = (v: string) =>
+  const formatTick = (v: number) =>
     tickFormat ? tickFormat.format(new Date(v)) : formatDate(v, dateFmt);
 
   return (
@@ -425,7 +425,7 @@ export function NetWorthChartCard({
                   <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+              <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
               <YAxis
                 {...eurAxis(pf, 48, span)}
                 // The data's own range, never zero. recharts anchors a numeric axis at
@@ -457,7 +457,7 @@ export function NetWorthChartCard({
                 isAnimationActive={false}
                 cursor={LINE_CURSOR}
                 content={<ChartTooltip />}
-                labelFormatter={(label) => formatDate(String(label))}
+                labelFormatter={(label) => formatDate(Number(label))}
                 // Named by the reading on screen rather than by the word "Patrimoine"
                 // alone: the menu above is what decides which of the two quantities this
                 // bubble is reporting, so the bubble says which one it got.

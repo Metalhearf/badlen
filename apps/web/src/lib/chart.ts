@@ -20,6 +20,21 @@ export const AXIS_TICK = { fill: 'var(--ink-faint)', fontSize: 11 };
  */
 export const AXIS = { tickLine: false, axisLine: false, tick: AXIS_TICK };
 
+/**
+ * A date x-axis that places each row at its date rather than one slot per row: a history
+ * is daily for its last year and monthly before, so a category axis gave the earlier years
+ * a sliver of the width. Ticks and tooltip labels receive the timestamp, not the string.
+ * Spread it beside `AXIS`.
+ */
+export const TIME_AXIS = {
+  dataKey: (row: { date: string }) => Date.parse(row.date),
+  type: 'number',
+  // Not linear: recharts would then draw evenly spaced instants, where a time scale keeps
+  // ticking at the rows' own dates, thinned by `minTickGap` as the category axis was.
+  scale: 'time',
+  domain: ['dataMin', 'dataMax'],
+} as const;
+
 /** Horizontal rules only, in the theme's hairline colour. */
 export const GRID = { vertical: false, stroke: 'var(--line)' };
 

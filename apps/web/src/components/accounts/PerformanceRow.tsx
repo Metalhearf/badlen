@@ -20,7 +20,7 @@ import { NetWorthStack, type StackBand, type StackPoint } from '../NetWorthStack
 import type { StackAccount } from '../NetWorthOverviewCard';
 import { PALETTE } from '../../lib/assetClasses';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../../lib/chart';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS } from '../../lib/chart';
 import { formatEur } from '../../lib/format';
 import { SignedEur, SignedPct } from '../SignedFigure';
 import { MoneyText, usePrivacyFormat } from '../../lib/privacy';
@@ -216,7 +216,7 @@ function PerformanceBody({
     return [Math.min(...values), Math.max(...values)];
   }, [data.series]);
   const marked = hasOutagePoint(data.series);
-  const formatTick = (v: string) =>
+  const formatTick = (v: number) =>
     dateFmt === 'locale'
       ? new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short' }).format(
           new Date(v),
@@ -369,7 +369,7 @@ function PerformanceBody({
                   <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+              <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
               <YAxis
                 {...eurAxis(pf, 48, span)}
                 // A category of debts is drawn where it belongs, below zero, so the domain
@@ -380,7 +380,7 @@ function PerformanceBody({
                 isAnimationActive={false}
                 cursor={LINE_CURSOR}
                 content={<ChartTooltip />}
-                labelFormatter={(label) => formatDate(String(label))}
+                labelFormatter={(label) => formatDate(Number(label))}
                 formatter={eurTooltip(t('accounts.perf.tooltipLabel'))}
               />
               <Area
