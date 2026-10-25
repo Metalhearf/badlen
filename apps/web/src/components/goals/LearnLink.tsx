@@ -3,19 +3,11 @@ import { LinkPill } from '../ui';
 import { crossRefHref, crossRefLabel, type CrossRef } from '../learn/crossRefs';
 
 /**
- * A link out to the passage that argues what the cushion just said.
- *
- * Drawn by the house `LinkPill`, like the Learn area's own `CrossRefs` row, but it does
- * not use that component: it reads its wording from the `learn` namespace, which is
- * registered lazily from the Learn chunk and holds the whole course text. Rendering it
- * here would either show raw keys or drag several hundred kilobytes of chapters into the
- * Objectifs bundle. What the two share is the pill, which carries no words. The
- * reference itself is the shared one, declared in `learn/crossRefs.ts` where the
- * integrity check lives, so a retitled section still fails a test rather than silently
- * pointing at its neighbour.
- *
- * The label out of context does not say what it leads to, so the kind is repeated in
- * the accessible name, exactly as the Learn row does it.
+ * A link out to the passage that argues what the cushion just said. The house `LinkPill`,
+ * not the Learn area's `CrossRefs`: that reads the lazily registered `learn` namespace,
+ * which would show raw keys here or drag the course into this bundle. The reference is
+ * the shared one in `learn/crossRefs.ts`, whose integrity check catches a retitled
+ * section. The kind is repeated in the accessible name, as in the Learn row.
  */
 export function LearnLink({ reference, className }: { reference: CrossRef; className?: string }) {
   const { t, i18n } = useTranslation('goals');

@@ -1,20 +1,8 @@
 /**
- * Cross references between the surfaces of the Learn area, for the ideas that more than one
- * of them covers.
- *
- * The sibling of `bridges.ts`, built the same way: a cross reference states a fact about
- * the content which does not change with the language, so it is authored once, in code,
- * and only its wording is translated. A translator can neither break a link nor forget to
- * port one, and no locale string carries markup or a URL.
- *
- * It exists because the same rule is covered on several surfaces at once, and a reader who
- * meets it on one has no way of reaching the others. Pointing at them is cheaper and more
- * honest than copying them, since the copy is what goes stale.
- *
- * Each entry carries the target's title in both languages, which does double duty: the
- * visible label of the link, and the integrity anchor, so retitling or reordering the
- * passage a reference was written for fails `crossRefs.test.ts` instead of quietly moving
- * the link onto its neighbour.
+ * Cross references between the surfaces of the Learn area, for ideas more than one covers.
+ * Like `bridges.ts`, authored once in code and only worded per language, so a translator
+ * can neither break a link nor forget one. Each target's title, in both languages, is the
+ * label and the integrity anchor: retitling the passage fails `crossRefs.test.ts`.
  */
 
 /** A place in the Learn area a passage can point at. */
@@ -27,15 +15,11 @@ export type CrossRef =
       section: number;
       title: [fr: string, en: string];
     }
-  /**
-   * A term of the vocabulary, by its wording in both languages: a definition, wherever the
-   * page chooses to render it.
-   */
+  /** A term of the vocabulary, by its wording in both languages. */
   | { to: 'glossary'; term: [fr: string, en: string] }
   /**
-   * A simulator, by the registry slug `/outils/:slug` resolves. The only kind of
-   * reference that leaves the Learn area, and the only one whose title is not a
-   * passage: it is the tool's own heading, `tools.registry.<key>.title`.
+   * A simulator, by the slug `/outils/:slug` resolves: the one kind leaving the Learn area,
+   * titled by the tool's own heading (`tools.registry.<key>.title`).
    */
   | { to: 'tool'; slug: string; title: [fr: string, en: string] };
 
@@ -60,22 +44,10 @@ const HORIZON_AND_SEQUENCE: CrossRef = {
   title: ['Horizon, séquence et désensibilisation', 'Horizon, sequence and de-risking'],
 };
 /**
- * The Monte Carlo simulator, offered from every passage that states the 4 % rule or names
- * the sequence: that is where a reader watches the order of the returns decide the outcome
- * on their own net worth.
- *
- * Its title names the destination rather than asking the question the simulator answers.
- * A reference is read out of context, as a chip at the foot of a passage, where "what if
- * the markets do not average out?" said neither where it led nor, to a reader meeting the
- * idea for the first time, what it was asking. The tool's own heading was that question,
- * and it is the anchor of this title, so the two were retitled together: the chip and the
- * page it lands on still say the same words, and the question itself survives where it
- * always belonged, in the lead of the simulator (`monteCarlo.introWhy`).
- *
- * A reference rather than a bridge (`bridges.ts`), even though it points at a tool,
- * because the glossary terms have to offer it too and a bridge only knows how to hang off
- * a course section or a concept card. The financial independence card of Projections
- * offers it for the same reason, on figures that are the reader's own.
+ * The Monte Carlo simulator, offered from every passage stating the 4 % rule or naming the
+ * sequence. Its title names the destination, since a chip is read out of context; the
+ * tool's heading was retitled with it, and the question lives in `monteCarlo.introWhy`.
+ * A reference rather than a bridge, because glossary terms offer it too.
  */
 export const MONTE_CARLO: CrossRef = {
   to: 'tool',
@@ -85,13 +57,9 @@ export const MONTE_CARLO: CrossRef = {
 
 /** Concept-card cross references, keyed by the index of the card in `learn.concepts.list`. */
 export const CONCEPT_CROSS_REFS: Record<number, CrossRef[]> = {
-  // "Horizon et risque". The card says equities swing in the short term and rise in the
-  // long one, which is the claim the simulator draws: the spread of where a portfolio
-  // lands, and how much of it the horizon closes.
+  // "Horizon et risque": the spread the simulator draws, and how the horizon closes it.
   6: [MONTE_CARLO],
-  // "La règle des 4 %": the section is where the arithmetic is worked, the two terms are
-  // where the withdrawal rate is defined, and the Monte Carlo page is where the "without
-  // depleting it" of the card stops being an assertion.
+  // "La règle des 4 %": the arithmetic, the definitions, and the simulator.
   10: [SPENDING_THE_CAPITAL, WITHDRAWAL_RATE, SEQUENCE_RISK, MONTE_CARLO],
 };
 
@@ -102,16 +70,10 @@ export const COURSE_CROSS_REFS: Record<string, CrossRef[]> = {
 };
 
 /**
- * The two passages the Objectifs page points at, and the only references in this file read
- * from outside the Learn area.
- *
- * Declared here rather than beside the page, because this file carries the integrity
- * check. The page renders them with its own small link, the Learn area's renderer reading
- * the lazily loaded `learn` namespace that the Objectifs chunk has no business pulling in.
- *
- * `CUSHION_INFLATION` is where the top band of the slider sends a reader, the section
- * stating that a guarantee covers the nominal and never the value; `CUSHION_RESERVE` is
- * the section the whole feature is about, and what the under-funded case links to.
+ * The two passages the Objectifs page points at, the only references read from outside
+ * Learn; declared here for the integrity check. `CUSHION_INFLATION`: a guarantee covers the
+ * nominal, never the value (the slider's top band). `CUSHION_RESERVE`: the feature's own
+ * section (the under-funded case).
  */
 export const CUSHION_INFLATION: CrossRef = {
   to: 'course',
@@ -126,11 +88,7 @@ export const CUSHION_RESERVE: CrossRef = {
   title: ['La réserve de précaution', 'The precautionary reserve'],
 };
 
-/**
- * Glossary cross references. Keyed by the term in both languages rather than by an index,
- * because the list is sorted alphabetically per language and so the same term sits at
- * different positions in `fr` and in `en`.
- */
+/** Glossary cross references, keyed by the term in both languages: each list sorts apart. */
 export const GLOSSARY_CROSS_REFS: { term: [fr: string, en: string]; refs: CrossRef[] }[] = [
   {
     term: ['Taux de retrait', 'Withdrawal rate'],
@@ -142,11 +100,7 @@ export const GLOSSARY_CROSS_REFS: { term: [fr: string, en: string]; refs: CrossR
   },
 ];
 
-/**
- * What the Monte Carlo page points back at, so it is not a dead end either: the two
- * passages that state the rule it puts to the test, and the term that names the effect it
- * draws.
- */
+/** What the Monte Carlo page points back at, so it is no dead end. */
 export const MONTE_CARLO_SOURCES: CrossRef[] = [
   SPENDING_THE_CAPITAL,
   HORIZON_AND_SEQUENCE,
@@ -163,15 +117,9 @@ export const glossaryCrossRefs = (term: string): CrossRef[] =>
   GLOSSARY_CROSS_REFS.find((e) => e.term[0] === term || e.term[1] === term)?.refs ?? [];
 
 /**
- * The fragment that identifies a term of the vocabulary inside `/apprendre/concepts`.
- *
- * Derived from the term as the reader sees it, so the link an English reader copies says
- * `withdrawal-rate` rather than a French word they never saw. The path stays French; this
- * is content, not a route.
- *
- * The same slug names a row of `/apprendre/glossaire`, an address that redirects here
- * with its query intact, and `lexicon.ts` is what turns the slug back into the card it
- * sits in.
+ * The fragment identifying a term inside `/apprendre/concepts`, from the term as the reader
+ * sees it (`withdrawal-rate` in English). `/apprendre/glossaire` redirects here with its
+ * query; `lexicon.ts` turns the slug back into its card.
  */
 export function termSlug(term: string): string {
   return term

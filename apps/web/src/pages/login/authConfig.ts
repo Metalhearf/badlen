@@ -13,19 +13,12 @@ interface AuthConfig {
 const UNANSWERED: AuthConfig = { registrationEnabled: true, demoAvailable: false };
 
 /**
- * With no answer the two flags hold their closed value rather than their open one: a
- * register form the instance refuses, or a demo button for an account nobody seeded,
- * both end on a refusal the reader can do nothing about. What `failed` adds is that the
- * screen can say so instead of quietly offering less than the instance does.
+ * With no answer the flags are closed: a register form the instance refuses, or a demo
+ * button for an unseeded account, ends on a refusal; `failed` lets the screen say so.
  */
 const UNREACHABLE: AuthConfig = { registrationEnabled: false, demoAvailable: false };
 
-/**
- * What the instance offers a visitor who is not signed in yet.
- *
- * Read through the app's query layer like everything else, so the sign-in screen gets the
- * cache, the retries and the failure handling the other twelve dozen reads already have.
- */
+/** What the instance offers a visitor not signed in yet, through the query layer. */
 export function useAuthConfig() {
   const query = useQuery({
     queryKey: qk.authConfig(),
