@@ -1,22 +1,25 @@
 ---
 /**
- * The calculators of `/outils`, with compound interest open, drawn here rather than
+ * The calculators of `/outils`, every one of them browsable, drawn here rather than
  * photographed. `NetWorthPanel.astro` says why a panel beats a picture.
  *
- * The rail is the registry's own: eleven calculators under three families, read out of
+ * The rail is the registry's own: the calculators under their three families, read out of
  * `components/tools/registry.tsx` at build time, so a calculator added to the application
- * appears here on the next build. The figures are `CompoundInterest.tsx` on the values it
- * opens on, computed by `tools/demo-series.mjs` and frozen in `demo-panels.json`.
+ * appears here on the next build -- and `tools/demo-series.mjs` refuses to write a rail
+ * entry it has no preview for. Each preview is that calculator on the values it opens on,
+ * computed by the same script with the application's arithmetic and frozen in
+ * `demo-panels.json`.
  *
- * Where it stops short of the application, and why:
+ * A preview is the calculator cut down to its point: the inputs that matter, the figure it
+ * answers with, and its chart. Two charts are not the application's: the budget's Sankey
+ * and the net salary's net-against-gross curve are drawn as one bar split by where the
+ * money goes, which says the same thing in a box a quarter of the size. The fields are
+ * text, the charts have no hover and straight segments stand in for recharts' splines:
+ * there is one set of figures and nothing to compute, so a control that did nothing
+ * would be worse than none.
  *
- *  - the fields are text rather than number inputs, and the rail is a list rather than
- *    eleven links. Nothing here is the calculator: there is one set of figures and nothing
- *    to compute, so a control that did nothing would be worse than none;
- *  - no hover. The curve has no tooltip, and the convention line loses the mark that opens
- *    one -- the sentence it would reveal is already under the chart;
- *  - straight segments where recharts draws a monotone spline. Twenty-one points across
- *    the box: the two are the same picture.
+ * Tabs, as the APG draws them: the rail selects, arrows and Home/End move along it. Without
+ * a script the first preview shows and the rail is still the whole list.
  */
 import panels from './demo-panels.json';
 import { SKIN_SCOPE } from './skins';
@@ -30,6 +33,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = panels.tools;
+const tools = t.families.flatMap((family) => family.tools);
 
 /** The glyph the application files each calculator under (`components/tools/registry.tsx`). */
 const ICON: Record<string, string> = {
@@ -45,7 +49,7 @@ const ICON: Record<string, string> = {
   'mensualite-pret': landmark,
   'capacite-emprunt': house,
 };
-const missing = t.families.flatMap((f) => f.tools.map((tool) => tool.slug)).filter((s) => !ICON[s]);
+const missing = tools.map((tool) => tool.slug).filter((s) => !ICON[s]);
 if (missing.length) {
   throw new Error(
     `the rail has gained ${missing.join(', ')} and this page has no glyph for it. ` +
@@ -53,161 +57,246 @@ if (missing.length) {
   );
 }
 
-/* ---- The drawing: two stacked areas, as the calculator draws them ------------------ */
+type Plot = {
+  axis: { domain: number[] };
+  areas?: { top: number[]; base?: number[]; color: string; opacity?: number; edge?: boolean }[];
+  lines?: { ys: number[]; color: string; dash?: boolean }[];
+  bars?: [number, string][][];
+};
+
+/* ---- The drawing: areas, lines and stacked bars in one stretched box ---------------- */
 
 const W = 1000;
 const H = 240;
-const [lo, hi] = t.axis.domain;
-const at = (i: number) => Math.round((i / (t.points.length - 1)) * W * 10) / 10;
-const y = (v: number) => Math.round(((hi! - v) / (hi! - lo!)) * H * 10) / 10;
+const r1 = (n: number) => Math.round(n * 10) / 10;
 
-const run = (ys: number[]) => ys.map((v, i) => `${at(i)} ${v}`).join(' ');
-/** A ribbon between two edges: its own top, then the edge under it walked back. */
-const between = (top: number[], bottom: number[]) =>
-  `M${run(top)}L${bottom
-    .map((v, i) => `${at(i)} ${v}`)
-    .reverse()
-    .join(' ')}Z`;
-
-const contributions = t.points.map(([c]) => y(c!));
-const total = t.points.map(([, v]) => y(v!));
-const floor = t.points.map(() => y(0));
+function draw(c: Plot) {
+  const [lo, hi] = c.axis.domain as [number, number];
+  const y = (v: number) => r1(((hi - v) / (hi - lo)) * H);
+  const n = (c.areas?.[0]?.top ?? c.lines?.[0]?.ys ?? []).length;
+  const run = (ys: number[]) => ys.map((v, i) => `${r1((i / (n - 1)) * W)} ${y(v)}`);
+  const slot = W / (c.bars?.length ?? 1);
+  return {
+    areas: (c.areas ?? []).map((a) => ({
+      ...a,
+      fill: `M${run(a.top).join(' ')}L${run(a.base ?? a.top.map(() => lo)).reverse().join(' ')}Z`,
+      line: `M${run(a.top).join(' ')}`,
+    })),
+    lines: (c.lines ?? []).map((l) => ({ ...l, d: `M${run(l.ys).join(' ')}` })),
+    rects: (c.bars ?? []).flatMap((stack, i) => {
+      let floor = lo;
+      return stack.map(([v, color]) => {
+        const rect = { x: r1(i * slot + slot * 0.15), w: r1(slot * 0.7), y: y(floor + v), h: r1(y(floor) - y(floor + v)), color };
+        floor += v;
+        return rect;
+      });
+    }),
+    at: (v: number) => `${r1(((hi - v) / (hi - lo)) * 100)}%`,
+  };
+}
 ---
 
-<div class:list={['tp', SKIN_SCOPE]}>
-  <div class="tp__layout">
-  {/* The rail: every calculator the application ships, under the family it files it
-      under, with the open one lit the way `railTab` lights a current tab. */}
-  <nav class="tp__rail" aria-label={t.heading[lang]}>
-    {
-      t.families.map((family) => (
-        <>
-          <p class="tp__family">{family.label[lang]}</p>
-          <ul class="tp__tabs">
-            {family.tools.map((tool) => (
-              <li class:list={['tp__tab', tool.slug === t.open && 'tp__tab--on']}>
-                <span class="tp__ico" aria-hidden="true" set:html={ICON[tool.slug]} />
-                {tool.label[lang]}
-              </li>
-            ))}
-          </ul>
-        </>
-      ))
-    }
-  </nav>
-
+<div class:list={['tp', SKIN_SCOPE]} data-tp>
   <div class="tp__card">
-    <div class="tp__inputs">
+    {/* The rail: every calculator the application ships, under the family it files it
+        under, the selected one lit the way `railTab` lights a current tab. One tablist a
+        family, so each heading names its own list; the arrows walk all of them as one. */}
+    <div class="tp__rail">
       {
-        t.fields.map((field) => (
-          <p class="tp__field">
-            <span class="tp__label">{field.label[lang]}</span>
-            <span class="tp__entry">
-              <span class="tp__num">{field.value}</span>
-              <span class="tp__unit">
-                {typeof field.unit === 'string' ? field.unit : field.unit[lang]}
-              </span>
-            </span>
-          </p>
+        t.families.map((family, f) => (
+          <>
+            <p class="tp__family" id={`tp-family-${f}`}>
+              {family.label[lang]}
+            </p>
+            <div class="tp__tabs" role="tablist" aria-orientation="vertical" aria-labelledby={`tp-family-${f}`}>
+              {family.tools.map((tool) => {
+                const on = tool.slug === tools[0]!.slug;
+                return (
+                  <button
+                    type="button"
+                    class="tp__tab"
+                    role="tab"
+                    id={`tp-tab-${tool.slug}`}
+                    aria-controls={`tp-${tool.slug}`}
+                    aria-selected={on ? 'true' : 'false'}
+                    tabindex={on ? 0 : -1}
+                  >
+                    <span class="tp__ico" aria-hidden="true" set:html={ICON[tool.slug]} />
+                    {tool.label[lang]}
+                  </button>
+                );
+              })}
+            </div>
+          </>
         ))
       }
     </div>
 
-    <div class="tp__result">
-      <p class="tp__caption">{t.heading[lang]}</p>
-      <p class="tp__value">{t.value[lang]}</p>
-      <p class="tp__caption">{t.after[lang]}</p>
+    <div class="tp__stage">
+      {
+        tools.map((tool, i) => {
+          const c = tool.chart as Plot & { split?: [number, string][]; x?: { at: number; label: Record<Lang, string> }[]; axis?: { ticks: { v: number; label: Record<Lang, string> }[] } };
+          const d = c.axis && draw(c);
+          return (
+            <div
+              class="tp__panel"
+              role="tabpanel"
+              id={`tp-${tool.slug}`}
+              aria-labelledby={`tp-tab-${tool.slug}`}
+              tabindex="0"
+              data-off={i > 0 ? '' : undefined}
+            >
+              <p class="tp__title">{tool.title[lang]}</p>
+              <p class="tp__desc">{tool.desc[lang]}</p>
 
-      <ul class="tp__pills">
-        {
-          t.pills.map((pill) => (
-            <li class="tp__pill">
-              <span class="tp__dot" style={`background:${pill.color}`} />
-              {pill.label[lang]}
-              <span class="tp__amount">{pill.value[lang]}</span>
-            </li>
-          ))
-        }
-      </ul>
+              <div class="tp__fields">
+                {tool.fields.map((field) => (
+                  <p class="tp__field">
+                    <span class="tp__label">{field.label[lang]}</span>
+                    <span class="tp__entry">
+                      <span class="tp__num">{field.value[lang]}</span>
+                      {field.unit && (
+                        <span class="tp__unit">{typeof field.unit === 'string' ? field.unit : field.unit[lang]}</span>
+                      )}
+                    </span>
+                  </p>
+                ))}
+              </div>
 
-      <div class="tp__plot">
-        <div class="tp__ticks" aria-hidden="true">
-          {
-            t.axis.ticks.map((tick) => (
-              <span
-                style={`--at:${Math.round(((hi! - tick.v) / (hi! - lo!)) * 1000) / 10}%`}
-              >
-                {tick.label[lang]}
-              </span>
-            ))
-          }
-        </div>
+              <div class="tp__result">
+                <p class="tp__caption">{tool.heading[lang]}</p>
+                <p class:list={['tp__value', 'tone' in tool && `tp__value--${tool.tone}`]}>{tool.value[lang]}</p>
+                <p class="tp__caption" set:html={tool.after[lang]} />
+              </div>
 
-        <div class="tp__chart">
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={`${t.heading[lang]} — ${t.after[lang]}`}
-          >
-            <path d={between(contributions, floor)} fill="var(--c-crypto)" fill-opacity="0.18" />
-            <path d={between(total, contributions)} fill="var(--brand)" fill-opacity="0.18" />
-            <path
-              d={`M${run(contributions)}`}
-              fill="none"
-              stroke="var(--c-crypto)"
-              stroke-width="2"
-              vector-effect="non-scaling-stroke"
-            />
-            <path
-              d={`M${run(total)}`}
-              fill="none"
-              stroke="var(--brand)"
-              stroke-width="2"
-              vector-effect="non-scaling-stroke"
-            />
-          </svg>
-        </div>
+              {c.split && (
+                <div class="tp__split" aria-hidden="true">
+                  {c.split.map(([v, color]) => (
+                    <span style={`flex-grow:${v};background:${color}`} />
+                  ))}
+                </div>
+              )}
 
-        <div class="tp__dates" aria-hidden="true">
-          {t.x.map((label) => <span>{label[lang]}</span>)}
-        </div>
-      </div>
+              {'pills' in tool && tool.pills.length > 0 && (
+                <ul class="tp__pills">
+                  {tool.pills.map((pill) => (
+                    <li class="tp__pill">
+                      <span class="tp__dot" style={`background:${pill.color}`} />
+                      {pill.label[lang]}
+                      {'value' in pill && pill.value && <span class="tp__amount">{pill.value[lang]}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-      <p class="tp__summary" set:html={t.summary[lang]} />
-      <p class="tp__note">{t.convention[lang]}</p>
+              {d && (
+                <div class="tp__plot">
+                  <div class="tp__ticks" aria-hidden="true">
+                    {c.axis!.ticks.map((tick) => (
+                      <span style={`--at:${d.at(tick.v)}`}>{tick.label[lang]}</span>
+                    ))}
+                  </div>
+
+                  <div class="tp__chart">
+                    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={tool.title[lang]}>
+                      {d.areas.map((a) => (
+                        <>
+                          <path d={a.fill} fill={a.color} fill-opacity={a.opacity ?? 0.18} />
+                          {a.edge && (
+                            <path d={a.line} fill="none" stroke={a.color} stroke-width="2" vector-effect="non-scaling-stroke" />
+                          )}
+                        </>
+                      ))}
+                      {d.rects.map((b) => (
+                        <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={b.color} />
+                      ))}
+                      {d.lines.map((l) => (
+                        <path
+                          d={l.d}
+                          fill="none"
+                          stroke={l.color}
+                          stroke-width={l.dash ? 1.5 : 2}
+                          stroke-dasharray={l.dash ? '4 4' : undefined}
+                          vector-effect="non-scaling-stroke"
+                        />
+                      ))}
+                    </svg>
+                  </div>
+
+                  <div class="tp__dates" aria-hidden="true">
+                    {c.x!.map((x) => (
+                      <span style={`--at:${x.at}`}>{x.label[lang]}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })
+      }
     </div>
-  </div>
   </div>
 </div>
 
+<script is:inline>
+  (() => {
+    const STEP = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    for (const root of document.querySelectorAll('[data-tp]')) {
+      const tabs = [...root.querySelectorAll('[role="tab"]')];
+      const pick = (tab) => {
+        for (const other of tabs) {
+          const on = other === tab;
+          other.setAttribute('aria-selected', String(on));
+          other.tabIndex = on ? 0 : -1;
+          document.getElementById(other.getAttribute('aria-controls')).toggleAttribute('data-off', !on);
+        }
+      };
+      root.addEventListener('click', (e) => {
+        const tab = e.target.closest('[role="tab"]');
+        if (tab) pick(tab);
+      });
+      root.addEventListener('keydown', (e) => {
+        const i = tabs.indexOf(e.target);
+        const to =
+          e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : STEP[e.key] && i + STEP[e.key];
+        if (i < 0 || typeof to !== 'number') return;
+        e.preventDefault();
+        const tab = tabs[(to + tabs.length) % tabs.length];
+        pick(tab);
+        tab.focus();
+      });
+    }
+  })();
+</script>
+
 <style>
-  /* The rail beside the calculator, as `Tools.tsx` arranges the pair, and the rail folded
-     into two columns above it where the pane is as narrow as a phone -- the application's
-     own `max-sm` step, asked of the pane rather than of the window since this one is seven
-     tenths of the page beside a paragraph and the whole of it on a phone. */
-  /* The box the two columns are measured against, and never the box that folds: a
-     `@container` query answers about an ancestor, so a rule inside one can never restyle
-     the element that declared it.
-     The ground has to turn with the ink: `data-skin` paints the text here and the page's own
-     ground is Tokyo Night's, which put faint ink on a foreign paper under the floor. `--paper`
-     and not `--surface`, which is what the cards inside are drawn in. */
+  /* One card, as `components/ui.tsx` draws one, with the rail inside its edge rather than
+     cut off by the pane: the rail beside the preview as `Tools.tsx` arranges the pair, and
+     folded into two columns above it where the pane is as narrow as a phone -- asked of the
+     pane rather than of the window, since this one is seven tenths of the page beside a
+     paragraph and the whole of it on a phone. */
+  /* The box the fold is measured against, and never the box that folds: a `@container`
+     query answers about an ancestor, so a rule inside one cannot restyle its declarer. */
   .tp {
     container-type: inline-size;
-    background: var(--paper);
-    color: var(--ink);
-    font-size: 0.875rem;
   }
 
-  .tp__layout {
+  .tp__card {
     display: flex;
-    gap: 1.5rem;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    color: var(--ink);
+    font-size: 0.875rem;
   }
 
   .tp__rail {
     flex: none;
     width: 13rem;
-    padding-right: 0.5rem;
+    padding-right: 1rem;
     border-right: 1px solid var(--line);
   }
 
@@ -229,26 +318,40 @@ const floor = t.points.map(() => y(0));
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   .tp__tab {
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    padding: 0.5rem 0.75rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    border: 0;
     border-radius: var(--radius-sm);
+    background: none;
     color: var(--ink-soft);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
 
-  /* The open one, lit as `railTab` lights a current tab: the brand's own wash under the
+  .tp__tab:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  /* The selected one, lit as `railTab` lights a current tab: the brand's own wash under the
      brand's own ink, which is the pair the application reserves for "you are here". */
-  .tp__tab--on {
+  .tp__tab[aria-selected='true'] {
     background: var(--brand-soft);
     color: var(--brand);
     font-weight: 500;
+  }
+
+  .tp__tab:focus-visible,
+  .tp__panel:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .tp__ico :global(svg) {
@@ -258,39 +361,56 @@ const floor = t.points.map(() => y(0));
     height: 17px;
   }
 
-  /* The card, as `components/ui.tsx` draws one. `ToolShell` splits it in two above the
-     application's `lg`, which no pane on this page is ever as wide as, so it is the one
-     column that split folds to. */
-  .tp__card {
-    display: flex;
+  /* Every preview in the one cell, the hidden ones keeping their room: the card is as tall
+     as its tallest preview, so choosing another moves nothing under it on the page. */
+  .tp__stage {
+    display: grid;
     flex: 1 1 auto;
-    flex-direction: column;
     min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-card);
   }
 
-  /* One field under another, which is the single column `ToolShell` folds to under the
-     application's `lg` -- and no pane on this page is ever as wide as that. */
-  .tp__inputs {
-    padding: 1.5rem;
-    border-bottom: 1px solid var(--line);
+  .tp__panel {
+    grid-area: 1 / 1;
+    min-width: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Not `hidden`, which the site's preflight turns into `display: none !important`. */
+  .tp__panel[data-off] {
+    visibility: hidden;
+  }
+
+  .tp__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .tp__desc {
+    margin: 0.25rem 0 0;
+    color: var(--ink-soft);
+  }
+
+  /* One row however many inputs the calculator keeps, and two columns on a phone. */
+  .tp__fields {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 0.75rem 1rem;
+    margin-top: 1rem;
   }
 
   .tp__field {
-    margin: 0 0 1rem;
-  }
-
-  .tp__field:last-child {
-    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0;
   }
 
   .tp__label {
-    display: block;
     color: var(--ink-faint);
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
@@ -306,7 +426,7 @@ const floor = t.points.map(() => y(0));
 
   .tp__num {
     font-family: var(--mono);
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -316,23 +436,43 @@ const floor = t.points.map(() => y(0));
   }
 
   .tp__result {
-    padding: 1.5rem;
+    margin-top: 1.25rem;
     text-align: center;
   }
 
   .tp__caption {
     margin: 0;
     color: var(--ink-faint);
-    font-size: 0.875rem;
+  }
+
+  .tp__caption :global(b) {
+    color: var(--ink);
   }
 
   .tp__value {
     margin: 0.25rem 0;
     font-family: var(--mono);
-    font-size: clamp(1.75rem, 7cqw, 3rem);
+    font-size: clamp(1.75rem, 6cqw, 2.5rem);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     line-height: 1.1;
+  }
+
+  .tp__value--negative {
+    color: var(--negative);
+  }
+
+  .tp__value--positive {
+    color: var(--positive);
+  }
+
+  .tp__split {
+    display: flex;
+    gap: 2px;
+    height: 2rem;
+    margin-top: 1.25rem;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
   }
 
   .tp__pills {
@@ -340,7 +480,7 @@ const floor = t.points.map(() => y(0));
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem;
-    margin: 1.25rem 0;
+    margin: 1rem 0;
     padding: 0;
     list-style: none;
   }
@@ -372,14 +512,14 @@ const floor = t.points.map(() => y(0));
   .tp__plot {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    text-align: left;
+    margin-top: 1rem;
   }
 
   .tp__ticks {
     position: relative;
     grid-column: 1;
     grid-row: 1;
-    width: 2.75rem;
+    width: 3.25rem;
   }
 
   .tp__ticks span,
@@ -399,11 +539,10 @@ const floor = t.points.map(() => y(0));
   }
 
   .tp__chart {
-    position: relative;
     grid-column: 2;
     grid-row: 1;
     min-width: 0;
-    height: 13rem;
+    height: 10rem;
   }
 
   .tp__chart svg {
@@ -419,61 +558,45 @@ const floor = t.points.map(() => y(0));
     height: 1.4rem;
   }
 
-  .tp__dates span:first-child {
+  /* Centred under its point, and pulled inside the box at either end. */
+  .tp__dates span {
     top: 0.5rem;
-    left: 0;
+    left: calc(var(--at) * 100%);
+    transform: translateX(calc(var(--at) * -100%));
   }
 
-  .tp__dates span:last-child {
-    top: 0.5rem;
-    right: 0;
-  }
-
-  .tp__summary {
-    margin: 1.25rem 0 0;
-    color: var(--ink-soft);
-    line-height: 1.6;
-  }
-
-  .tp__summary :global(b) {
-    color: var(--ink);
-  }
-
-  .tp__note {
-    margin: 0.75rem 0 0;
-    color: var(--ink-faint);
-    font-size: 0.75rem;
-  }
-
-  /* As narrow as a phone: the rail goes over the calculator in two columns, which is the
+  /* As narrow as a phone: the rail goes over the preview in two columns, which is the
      application's own `max-sm` arrangement. */
   @container (width < 40rem) {
-    .tp__layout {
+    .tp__card {
       flex-direction: column;
-      gap: 1rem;
+      padding: 1rem;
     }
 
     .tp__rail {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.25rem;
       width: auto;
-      padding-right: 0;
+      padding: 0 0 1rem;
       border-right: 0;
+      border-bottom: 1px solid var(--line);
     }
 
     .tp__family {
-      grid-column: 1 / -1;
       padding: 0;
     }
 
     .tp__tabs {
-      display: contents;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.125rem 0.25rem;
     }
 
-    .tp__inputs,
-    .tp__result {
-      padding: 1rem;
+    .tp__tab {
+      padding-inline: 0.5rem;
+    }
+
+    .tp__fields {
+      grid-template-columns: 1fr 1fr;
+      grid-auto-flow: row;
     }
   }
 </style>

@@ -7,13 +7,13 @@
     "en": {
       "value": "€242,896.26",
       "change": "+€23,941.22",
-      "pct": "+10.93 %",
+      "pct": "+10.93 %",
       "total": "€242,896"
     },
     "fr": {
       "value": "242 896,26 €",
       "change": "+23 941,22 €",
-      "pct": "+10,93 %",
+      "pct": "+10,93 %",
       "total": "242 896 €"
     }
   },
@@ -55,7 +55,7 @@
       "color": "var(--c-real-estate)",
       "label": { "en": "Real estate", "fr": "Immobilier" },
       "latest": 284000,
-      "share": { "en": "71.4 %", "fr": "71,4 %" },
+      "share": { "en": "71.4 %", "fr": "71,4 %" },
       "amount": { "en": "€284,000", "fr": "284 000 €" }
     },
     {
@@ -63,7 +63,7 @@
       "color": "var(--c-equities)",
       "label": { "en": "Stocks & funds", "fr": "Actions & fonds" },
       "latest": 86795.92,
-      "share": { "en": "21.8 %", "fr": "21,8 %" },
+      "share": { "en": "21.8 %", "fr": "21,8 %" },
       "amount": { "en": "€86,796", "fr": "86 796 €" }
     },
     {
@@ -71,7 +71,7 @@
       "color": "var(--c-livret)",
       "label": { "en": "Savings accounts", "fr": "Livrets" },
       "latest": 18000,
-      "share": { "en": "4.5 %", "fr": "4,5 %" },
+      "share": { "en": "4.5 %", "fr": "4,5 %" },
       "amount": { "en": "€18,000", "fr": "18 000 €" }
     },
     {
@@ -79,7 +79,7 @@
       "color": "var(--c-bonds)",
       "label": { "en": "Crowdlending", "fr": "Crowdlending" },
       "latest": 5300,
-      "share": { "en": "1.3 %", "fr": "1,3 %" },
+      "share": { "en": "1.3 %", "fr": "1,3 %" },
       "amount": { "en": "€5,300", "fr": "5 300 €" }
     },
     {
@@ -87,7 +87,7 @@
       "color": "var(--c-cash)",
       "label": { "en": "Current accounts", "fr": "Comptes courants" },
       "latest": 2500,
-      "share": { "en": "0.6 %", "fr": "0,6 %" },
+      "share": { "en": "0.6 %", "fr": "0,6 %" },
       "amount": { "en": "€2,500", "fr": "2 500 €" }
     },
     {
@@ -95,7 +95,7 @@
       "color": "var(--c-crypto)",
       "label": { "en": "Crypto", "fr": "Crypto" },
       "latest": 1000,
-      "share": { "en": "0.3 %", "fr": "0,3 %" },
+      "share": { "en": "0.3 %", "fr": "0,3 %" },
       "amount": { "en": "€1,000", "fr": "1 000 €" }
     }
   ],

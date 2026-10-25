@@ -77,7 +77,7 @@ const { buildDemoModel } = await import(join(ROOT, 'apps/api/src/demo/demo-model
 const { categoriesHoldingAssets } = await import(
   join(ROOT, 'apps/api/src/accounts/snapshot-breakdown.ts')
 );
-const { CATEGORY_COLOR, colourNodes } = await import(
+const { CATEGORY_COLOR, PALETTE, colourNodes } = await import(
   join(ROOT, 'apps/web/src/lib/assetClasses.ts')
 );
 // The pockets of the wealth screen, read from the application rather than restated here,
@@ -98,6 +98,13 @@ const { DEFAULT_TAXONOMY, isNonExpense } = await import(
   join(ROOT, 'apps/api/src/categories/default-taxonomy.ts')
 );
 const { demoTransactions } = await import(join(ROOT, 'apps/api/src/demo/demo-transactions.ts'));
+// The two calculators whose arithmetic is a module of its own rather than a component's body.
+const { DEFAULT_VOLATILITY_PCT, drawShocks, simulate } = await import(
+  join(ROOT, 'apps/web/src/lib/monteCarlo.ts')
+);
+const { salaryAgainstPrices } = await import(
+  join(ROOT, 'apps/web/src/components/tools/salaryInflation.ts')
+);
 // A script outside the workspaces reaches a workspace's dependency through a `require`
 // rooted in that workspace, which is how `edge-fixtures` and `roundtrip` reach theirs.
 const requireFromApi = createRequire(join(ROOT, 'apps/api/package.json'));
@@ -105,15 +112,25 @@ const { Decimal } = requireFromApi('decimal.js');
 const {
   BCP47,
   DEFAULT_GROWTH_RATE_PCT,
+  DEFAULT_TAX_RATES,
   EQUITY_REAL_RETURN_PCT,
+  HCSF_MAX_DEBT_RATIO_PCT,
+  INFLATION_PCT,
+  LEGAL_MONTHLY_HOURS,
+  SAFE_WITHDRAWAL_RATE_PCT,
   accountCategoryOf,
   categoryLabel,
   compareCategories,
   computeWindowChange,
+  defaultTaxRates,
   formatEur,
   formatNumber,
   formatPct,
+  loanFromInstalment,
+  loanInstalment,
+  payrollBreakdown,
   realToNominalPct,
+  taxRateOnGains,
   windowLabelLong,
   windowStart,
 } = await import(requireFromApi.resolve('@badlen/shared'));
@@ -247,7 +264,12 @@ const changeAbs = Number(change.abs);
  * replaced the photograph. This set, a SCPI lighter, lands on 200 k€ to 400 k€ in steps
  * of 50 k.
  */
-function niceAxis(min, max, maxTicks = 5) {
+function niceAxis(
+  min,
+  max,
+  maxTicks = 5,
+  label = (v, lang) => formatEur(v, { compact: true, locale: lang }),
+) {
   const span = max - min || Math.abs(max) || 1;
   const base = 10 ** Math.floor(Math.log10(span / maxTicks));
   let step = base;
@@ -263,9 +285,7 @@ function niceAxis(min, max, maxTicks = 5) {
     domain: [lo, hi],
     ticks: ticks.map((v) => ({
       v,
-      label: Object.fromEntries(
-        LANGS.map((lang) => [lang, formatEur(v, { compact: true, locale: lang })]),
-      ),
+      label: both((lang) => label(v, lang)),
     })),
   };
 }
@@ -576,6 +596,8 @@ function toolRail() {
   const tools = read('TOOLS').map((entry) => ({
     slug: field(entry, 'slug').text,
     labelKey: field(entry, 'labelKey').text,
+    titleKey: field(entry, 'titleKey').text,
+    descKey: field(entry, 'descKey').text,
     family: field(entry, 'family').text,
   }));
   if (families.length === 0 || tools.length === 0) {
@@ -588,75 +610,564 @@ function toolRail() {
       .map((tool) => ({
         slug: tool.slug,
         label: both((lang) => say('tools', tool.labelKey, lang)),
+        title: both((lang) => say('tools', tool.titleKey, lang)),
+        desc: both((lang) => say('tools', tool.descKey, lang)),
       })),
   }));
 }
 
 /**
- * The compound-interest calculator on the figures it opens on.
+ * Every calculator of `/outils` on the figures it opens on, for the panel to browse.
  *
- * The arithmetic is `CompoundInterest.tsx`'s `project()`, which is four lines and cannot
- * be imported out of a `.tsx` that pulls in React and recharts. The rate is not written
- * here either: it is the nominal that produces the application's own real equity return,
- * the same call that component makes.
+ * Each is cut down to what makes its point at a glance: the inputs that matter, the figure
+ * it answers with, and its chart. The arithmetic is the application's wherever it is a
+ * module (`@badlen/shared`, `lib/monteCarlo.ts`, `salaryInflation.ts`), and the
+ * component's own few lines where it lives in a `.tsx` that pulls in React and recharts.
  */
-function compoundInterest() {
-  const initial = 10_000;
-  const monthly = 100;
-  const years = 20;
-  const rate = realToNominalPct(EQUITY_REAL_RETURN_PCT);
+function toolPreviews() {
+  const eur = (n, opts = {}) => both((lang) => formatEur(n, { ...opts, locale: lang }));
+  const compact = (n) => eur(n, { compact: true });
+  const num = (n, opts = {}) => both((lang) => formatNumber(n, { ...opts, locale: lang }));
+  const tr = (key, vars = () => ({})) => both((lang) => say('tools', key, lang, vars(lang)));
+  const years = tr('common.unitYears');
+  const field = (key, value, unit) => ({ label: tr(key), value, unit });
+  const pill = (color, key, value) => ({ color, label: tr(key), value });
+  const span = (n) => [
+    { at: 0, label: tr('common.today') },
+    { at: 1, label: tr('common.axisFuture', () => ({ years: n })) },
+  ];
+  const yearsAxis = (max) =>
+    niceAxis(0, max, 5, (v, lang) => say('tools', 'common.yearsLabel', lang, { years: v }));
+  const month = (m, lang) =>
+    new Intl.DateTimeFormat(BCP47[lang], {
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${m}-01T00:00:00Z`));
+  const BRAND = 'var(--brand)';
+  const FAINT = 'var(--ink-faint)';
+  // `TOOL_COLORS` in `components/tools/toolkit.tsx`.
+  const C = { initial: 'var(--c-other)', contributions: 'var(--c-crypto)', interest: BRAND };
 
-  const r = rate / 100;
-  const rm = (1 + r) ** (1 / 12) - 1;
-  const points = Array.from({ length: years + 1 }, (_at, k) => {
-    const months = k * 12;
-    const value = initial * (1 + r) ** k + monthly * (((1 + rm) ** months - 1) / rm);
-    const contributions = initial + monthly * months;
-    return { year: k, contributions, value, interest: Math.max(0, value - contributions) };
-  });
-  const last = points[points.length - 1];
+  const compoundInterest = () => {
+    const initial = 10_000;
+    const monthly = 100;
+    const n = 20;
+    const rate = realToNominalPct(EQUITY_REAL_RETURN_PCT);
+    const r = rate / 100;
+    const rm = (1 + r) ** (1 / 12) - 1;
+    const points = Array.from({ length: n + 1 }, (_at, k) => {
+      const months = k * 12;
+      const value = initial * (1 + r) ** k + monthly * (((1 + rm) ** months - 1) / rm);
+      return { contributions: initial + monthly * months, value };
+    });
+    const last = points[n];
+    return {
+      fields: [
+        field('compound.field.initial', num(initial), '€'),
+        field('compound.field.monthly', num(monthly), '€'),
+        field('compound.field.horizon', num(n), years),
+        field('compound.field.rate', num(rate, { maxDecimals: 2 }), '%'),
+      ],
+      heading: tr('compound.finalCapital'),
+      value: eur(last.value),
+      after: tr('compound.afterYears', () => ({ years: n })),
+      pills: [
+        pill(C.interest, 'common.interest', compact(last.value - last.contributions)),
+        pill(C.contributions, 'common.contributions', compact(last.contributions)),
+      ],
+      chart: {
+        axis: niceAxis(0, last.value),
+        x: span(n),
+        areas: [
+          { top: points.map((p) => cents(p.contributions)), color: C.contributions, edge: true },
+          {
+            top: points.map((p) => cents(p.value)),
+            base: points.map((p) => cents(p.contributions)),
+            color: C.interest,
+            edge: true,
+          },
+        ],
+      },
+    };
+  };
 
+  // `WealthSim.tsx`: real returns, a tax on each side's gain, and a withdrawal rate on the net.
+  const wealthSim = () => {
+    const wealth = 100_000;
+    const annual = 6_000;
+    const n = 20;
+    const split = 0.5;
+    const deflate = (pct) => ((1 + pct / 100) / (1 + INFLATION_PCT / 100) - 1) * 100;
+    const sides = [
+      [
+        deflate(realToNominalPct(EQUITY_REAL_RETURN_PCT)),
+        taxRateOnGains(defaultTaxRates('pea'), true),
+      ],
+      [deflate(5), taxRateOnGains(DEFAULT_TAX_RATES, false)],
+    ];
+    const fv = (principal, yearly, ratePct, k) => {
+      const r = ratePct / 100;
+      return principal * (1 + r) ** k + (r === 0 ? yearly * k : yearly * (((1 + r) ** k - 1) / r));
+    };
+    const net = (k) =>
+      sides.reduce((sum, [rate, tax]) => {
+        const value = fv(wealth * split, annual * split, rate, k);
+        return sum + value - (Math.max(0, value - wealth * split - annual * split * k) * tax) / 100;
+      }, 0);
+    const ks = Array.from({ length: n + 1 }, (_at, k) => k);
+    const paid = ks.map((k) => wealth + annual * k);
+    const top = ks.map((k) => Math.max(net(k), paid[k]));
+    const value = net(n);
+    return {
+      fields: [
+        field('sim.field.wealth', num(wealth), '€'),
+        field('sim.field.annual', num(annual), '€'),
+        field('sim.field.years', num(n), years),
+        field('sim.field.withdrawal', num(SAFE_WITHDRAWAL_RATE_PCT, { maxDecimals: 2 }), '%'),
+      ],
+      heading: tr('sim.netValueIn', () => ({ years: n })),
+      value: eur(value),
+      after: both((lang) =>
+        say('tools', 'sim.passiveIncome', lang, {
+          monthly: formatEur((value * SAFE_WITHDRAWAL_RATE_PCT) / 100 / 12, { locale: lang }),
+        }),
+      ),
+      pills: [
+        pill(C.initial, 'sim.pill.initial', compact(wealth)),
+        pill(C.contributions, 'common.contributions', compact(annual * n)),
+        pill(C.interest, 'sim.pill.netInterest', compact(value - paid[n])),
+      ],
+      chart: {
+        axis: niceAxis(0, top[n]),
+        x: span(n),
+        areas: [
+          { top: ks.map(() => wealth), color: C.initial, edge: true },
+          { top: paid, base: ks.map(() => wealth), color: C.contributions, edge: true },
+          { top: top.map(cents), base: paid, color: C.interest, edge: true },
+        ],
+      },
+    };
+  };
+
+  // `SavingsGoal.tsx`: the monthly saving that lands the start capital on the target.
+  const savingsGoal = () => {
+    const target = 100_000;
+    const start = 5_000;
+    const rate = realToNominalPct(EQUITY_REAL_RETURN_PCT);
+    const n = 10;
+    const rm = (1 + rate / 100) ** (1 / 12) - 1;
+    const growth = (1 + rm) ** (n * 12);
+    const pmt = Math.max(0, (target - start * growth) / ((growth - 1) / rm));
+    const capital = Array.from({ length: n + 1 }, (_at, y) => {
+      const g = (1 + rm) ** (y * 12);
+      return cents(start * g + pmt * ((g - 1) / rm));
+    });
+    return {
+      fields: [
+        field('savings.field.target', num(target), '€'),
+        field('savings.field.start', num(start), '€'),
+        field('savings.field.rate', num(rate, { maxDecimals: 1 }), '%'),
+        field('savings.field.horizon', num(n), years),
+      ],
+      heading: tr('savings.monthlyRequired'),
+      value: eur(pmt),
+      after: both((lang) =>
+        say('tools', 'savings.resultReachable', lang, {
+          target: formatEur(target, { locale: lang }),
+          years: n,
+          monthly: formatEur(pmt, { locale: lang }),
+        }),
+      ),
+      pills: [
+        pill(C.initial, 'savings.pill.start', compact(start)),
+        pill(C.contributions, 'common.contributions', compact(pmt * n * 12)),
+        pill(C.interest, 'savings.pill.target', compact(target)),
+      ],
+      chart: {
+        axis: niceAxis(0, target),
+        x: span(n),
+        areas: [{ top: capital, color: BRAND, edge: true }],
+        lines: [{ ys: capital.map(() => target), color: FAINT, dash: true }],
+      },
+    };
+  };
+
+  // `MonteCarlo.tsx`, started from the household's own net worth as the page starts from
+  // the reader's, on the seeded markets every reader sees.
+  const monteCarlo = () => {
+    const capital = Math.max(0, Math.round(last.net));
+    const n = 30;
+    const run = simulate(drawShocks(), {
+      capital,
+      years: n,
+      volatilityPct: DEFAULT_VOLATILITY_PCT,
+      ratePct: SAFE_WITHDRAWAL_RATE_PCT,
+    });
+    const at = (pick) => run.band.map((b) => cents(pick(b)));
+    return {
+      fields: [
+        field('monteCarlo.controls.capital', num(capital), '€'),
+        field('monteCarlo.controls.rate', num(SAFE_WITHDRAWAL_RATE_PCT, { maxDecimals: 1 }), '%'),
+        field('monteCarlo.controls.horizon', num(n), years),
+        field('monteCarlo.controls.volatility', num(DEFAULT_VOLATILITY_PCT), '%'),
+      ],
+      heading: tr('monteCarlo.success.label'),
+      value: both((lang) => formatPct(run.successRate * 100, { decimals: 0, locale: lang })),
+      after: both((lang) =>
+        say('tools', 'monteCarlo.success.median', lang, {
+          amount: formatEur(run.final.median, { decimals: 0, locale: lang }),
+          years: n,
+        }),
+      ),
+      chart: {
+        axis: niceAxis(0, Math.max(...run.band.map((b) => b.outer[1]))),
+        x: span(n),
+        areas: [
+          { top: at((b) => b.outer[1]), base: at((b) => b.outer[0]), color: BRAND, opacity: 0.14 },
+          { top: at((b) => b.inner[1]), base: at((b) => b.inner[0]), color: BRAND, opacity: 0.3 },
+        ],
+        lines: [{ ys: at((b) => b.median), color: BRAND }],
+      },
+    };
+  };
+
+  // `RuleOf72.tsx`, its bars every third rate apart so the labels fit a phone.
+  const ruleOf72 = () => {
+    const RATES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20];
+    const rate = 7;
+    const doubling = (lang) => ({ years: formatNumber(72 / rate, { decimals: 1, locale: lang }) });
+    return {
+      fields: [field('rule72.field.rate', num(rate, { maxDecimals: 1 }), '%')],
+      heading: tr('rule72.doublingIn'),
+      value: tr('common.yearsLabel', doubling),
+      after: tr('rule72.resultSubtitle'),
+      chart: {
+        axis: yearsAxis(72),
+        x: RATES.flatMap((r, i) =>
+          i % 3
+            ? []
+            : [
+                {
+                  at: (i + 0.5) / RATES.length,
+                  label: both((lang) => formatPct(r, { decimals: 0, locale: lang })),
+                },
+              ],
+        ),
+        bars: RATES.map((r) => [[cents(72 / r), r === rate ? BRAND : 'var(--c-other)']]),
+      },
+    };
+  };
+
+  // `BudgetSankey.tsx`'s seeds, its flows laid end to end rather than as a Sankey.
+  const budgetTool = () => {
+    const income = 2_500;
+    const invest = 400;
+    const groups = [
+      ['housing', 500 + 120],
+      ['dailyLife', 300 + 100],
+      ['subscriptions', 50 + 20],
+    ];
+    const spent = groups.reduce((s, [, v]) => s + v, 0);
+    const left = income - invest - spent;
+    const named = ['var(--c-cash)', 'var(--c-other)', 'var(--c-crypto)', 'var(--c-livret)'];
+    const groupColors = PALETTE.filter((c) => !named.includes(c));
+    const parts = [
+      ...groups.map(([key, v], i) => [
+        tr(`budget.seed.${key}`),
+        v,
+        groupColors[i % groupColors.length],
+      ]),
+      [tr('budget.node.invest'), invest, 'var(--c-crypto)'],
+      [tr('budget.node.remainder'), left, 'var(--c-livret)'],
+    ];
+    return {
+      fields: [
+        field('budget.tab.income', num(income), '€'),
+        field('budget.tab.expenses', num(spent), '€'),
+        field('budget.tab.investments', num(invest), '€'),
+      ],
+      heading: tr('budget.node.remainder'),
+      value: eur(left),
+      after: both((lang) =>
+        say('tools', 'budget.summary', lang, {
+          rate: Math.round((invest / income) * 100),
+          possible: Math.round(((income - spent) / income) * 100),
+          income: formatEur(income, { locale: lang }),
+          expenses: formatEur(spent, { locale: lang }),
+          invest: formatEur(invest, { locale: lang }),
+          left: formatEur(left, { locale: lang }),
+        }),
+      ),
+      pills: parts.map(([label, v, color]) => ({ color, label, value: eur(v, { decimals: 0 }) })),
+      chart: { split: parts.map(([, v, color]) => [v, color]) },
+    };
+  };
+
+  // `NetSalary.tsx` on a non-executive full time, read by `payrollBreakdown`.
+  const netSalary = () => {
+    const r = payrollBreakdown({
+      monthlyGross: 3_000,
+      executive: false,
+      alsaceMoselle: false,
+      workingTimePct: 100,
+      healthCoverEmployee: null,
+      healthCoverEmployer: null,
+      withholdingPct: null,
+    });
+    return {
+      fields: [
+        field('netSalary.field.gross.month', num(r.monthlyGross), '€'),
+        field('netSalary.field.status', tr('netSalary.status.nonExecutive')),
+      ],
+      heading: tr('netSalary.netTitle'),
+      value: eur(r.netBeforeTax),
+      after: both((lang) =>
+        say('tools', 'netSalary.netAlso', lang, {
+          hour: formatEur(r.netBeforeTax / LEGAL_MONTHLY_HOURS, { locale: lang }),
+          year: formatEur((Math.round(r.netBeforeTax * 100) / 100) * 12, { locale: lang }),
+        }),
+      ),
+      pills: [
+        pill(C.initial, 'netSalary.pill.gross', eur(r.monthlyGross)),
+        pill(C.contributions, 'netSalary.pill.contributions', eur(r.employeeContributions)),
+        pill(
+          C.interest,
+          'netSalary.pill.share',
+          both((lang) => formatPct(100 - r.contributionRatePct, { locale: lang })),
+        ),
+      ],
+      chart: {
+        split: [
+          [cents(r.netBeforeTax), C.interest],
+          [cents(r.employeeContributions), C.contributions],
+        ],
+      },
+    };
+  };
+
+  // `SalaryInflation.tsx`'s default history, read against the embedded price index.
+  const salaryInflation = () => {
+    const history = [
+      { month: '2019-04', amount: 2000 },
+      { month: '2023-01', amount: 2200 },
+    ];
+    const read = salaryAgainstPrices(history);
+    if (!read || read.series.some((p) => p.indexed === null)) {
+      throw new Error('salaryAgainstPrices no longer reads the default history to its end.');
+    }
+    const values = read.series.flatMap((p) => [p.nominal, p.indexed]);
+    const lost = read.realChangePct < 0;
+    return {
+      fields: history.map((l) => ({
+        label: both((lang) => month(l.month, lang)),
+        value: num(l.amount),
+        unit: '€',
+      })),
+      heading: tr(`salaryInflation.changed.${lost ? 'lost' : 'gained'}`),
+      value: both((lang) => formatPct(Math.abs(read.realChangePct), { locale: lang })),
+      tone: lost ? 'negative' : 'positive',
+      after: both((lang) =>
+        say('tools', 'salaryInflation.ofPurchasingPower', lang, { month: month(read.from, lang) }),
+      ),
+      pills: [
+        pill(BRAND, 'salaryInflation.chart.nominal'),
+        pill(FAINT, 'salaryInflation.chart.indexed'),
+      ],
+      chart: {
+        axis: niceAxis(Math.min(...values), Math.max(...values), 5, (v, lang) =>
+          formatEur(v, { decimals: 0, locale: lang }),
+        ),
+        x: [
+          { at: 0, label: both((lang) => month(read.from, lang)) },
+          { at: 1, label: both((lang) => month(read.until, lang)) },
+        ],
+        areas: [
+          {
+            top: read.series.map((p) => cents(p.gain[1])),
+            base: read.series.map((p) => cents(p.gain[0])),
+            color: 'var(--positive)',
+            opacity: 0.16,
+          },
+          {
+            top: read.series.map((p) => cents(p.loss[1])),
+            base: read.series.map((p) => cents(p.loss[0])),
+            color: 'var(--negative)',
+            opacity: 0.16,
+          },
+        ],
+        lines: [
+          { ys: read.series.map((p) => cents(p.indexed)), color: FAINT, dash: true },
+          { ys: read.series.map((p) => p.nominal), color: BRAND },
+        ],
+      },
+    };
+  };
+
+  // `Inflation.tsx`: a sum left alone, deflated year by year.
+  const inflation = () => {
+    const capital = 10_000;
+    const n = 20;
+    const power = Array.from({ length: n + 1 }, (_at, k) =>
+      cents(capital / (1 + INFLATION_PCT / 100) ** k),
+    );
+    const residual = capital / (1 + INFLATION_PCT / 100) ** n;
+    return {
+      fields: [
+        field('inflation.field.capital', num(capital), '€'),
+        field('inflation.field.rate', num(INFLATION_PCT, { maxDecimals: 1 }), '%'),
+        field('inflation.field.horizon', num(n), years),
+      ],
+      heading: tr('inflation.residualPower'),
+      value: eur(residual),
+      after: both((lang) =>
+        say('tools', 'inflation.resultSubtitle', lang, {
+          capital: formatEur(capital, { locale: lang }),
+          years: n,
+          rate: formatNumber(INFLATION_PCT, { maxDecimals: 2, locale: lang }),
+          residual: formatEur(residual, { locale: lang }),
+        }),
+      ),
+      pills: [
+        pill(C.initial, 'inflation.pill.nominal', compact(capital)),
+        pill(C.interest, 'inflation.pill.power', compact(residual)),
+        pill(C.contributions, 'inflation.pill.lost', compact(capital - residual)),
+      ],
+      chart: {
+        axis: niceAxis(0, capital),
+        x: span(n),
+        areas: [{ top: power, color: BRAND, edge: true }],
+        lines: [{ ys: power.map(() => capital), color: FAINT, dash: true }],
+      },
+    };
+  };
+
+  // `MortgageLoan.tsx`'s `amortize`: each year's average month, split three ways.
+  const mortgage = () => {
+    const amount = 100_000;
+    const n = 20;
+    const rate = 3.5;
+    const insurancePct = 0.15;
+    const { payment, insurance, monthly } = loanInstalment({
+      principal: amount,
+      ratePct: rate,
+      termMonths: n * 12,
+      insurancePct,
+    });
+    let balance = amount;
+    const bars = Array.from({ length: n }, () => {
+      let interestY = 0;
+      for (let mo = 0; mo < 12; mo++) {
+        const interest = (balance * rate) / 100 / 12;
+        balance = Math.max(0, balance - (payment - interest));
+        interestY += interest;
+      }
+      return [
+        [cents(payment - interestY / 12), BRAND],
+        [cents(interestY / 12), 'var(--c-crypto)'],
+        [cents(insurance), 'var(--c-other)'],
+      ];
+    });
+    return {
+      fields: [
+        field('mortgage.field.amount', num(amount), '€'),
+        field('mortgage.field.years', num(n), years),
+        field('mortgage.field.rate', num(rate, { maxDecimals: 2 }), '%'),
+        field('mortgage.field.insurance', num(insurancePct, { maxDecimals: 2 }), '%'),
+      ],
+      heading: tr('mortgage.monthlyPayment'),
+      value: eur(monthly),
+      after: both((lang) =>
+        say('tools', 'mortgage.ofWhichInsurance', lang, {
+          amount: formatEur(insurance, { locale: lang }),
+        }),
+      ),
+      pills: [
+        pill(BRAND, 'mortgage.pill.capital'),
+        pill('var(--c-crypto)', 'mortgage.pill.interest'),
+        pill('var(--c-other)', 'mortgage.pill.insurance'),
+      ],
+      chart: {
+        axis: niceAxis(0, monthly),
+        x: [
+          { at: 0.5 / n, label: tr('common.today') },
+          { at: 1 - 0.5 / n, label: tr('common.yearsLabel', () => ({ years: n })) },
+        ],
+        bars,
+      },
+    };
+  };
+
+  // `BorrowingCapacity.tsx`: the HCSF ceiling on one income, priced over five terms.
+  const capacity = () => {
+    const DURATIONS = [10, 15, 20, 25, 30];
+    const income = 2_500;
+    const rate = 3.5;
+    const n = 20;
+    const maxMonthly = (income * HCSF_MAX_DEBT_RATIO_PCT) / 100;
+    const loan = (d) => loanFromInstalment(maxMonthly, rate, d * 12);
+    return {
+      fields: [
+        field('capacity.field.income1', num(income), '€'),
+        field('capacity.field.ratio', num(HCSF_MAX_DEBT_RATIO_PCT), '%'),
+        field('capacity.field.rate', num(rate, { maxDecimals: 2 }), '%'),
+        field('capacity.field.years', num(n), tr('capacity.yearsUnit')),
+      ],
+      heading: tr('capacity.resultTitle', () => ({ years: n })),
+      value: eur(loan(n)),
+      after: tr('capacity.resultSubtitle'),
+      pills: [
+        pill(
+          C.initial,
+          'capacity.pill.income',
+          both(
+            (lang) =>
+              `${formatEur(income, { locale: lang })}/${say('tools', 'capacity.perMonth', lang)}`,
+          ),
+        ),
+        pill(
+          C.interest,
+          'capacity.pill.ratio',
+          both((lang) => formatPct(HCSF_MAX_DEBT_RATIO_PCT, { decimals: 0, locale: lang })),
+        ),
+      ],
+      chart: {
+        axis: niceAxis(0, loan(DURATIONS.at(-1))),
+        x: DURATIONS.map((d, i) => ({
+          at: (i + 0.5) / DURATIONS.length,
+          label: tr('common.yearsLabel', () => ({ years: d })),
+        })),
+        bars: DURATIONS.map((d) => [[Math.round(loan(d)), d === n ? BRAND : 'var(--c-other)']]),
+      },
+    };
+  };
+
+  const previews = {
+    'simulateur-patrimoine': wealthSim,
+    'interets-composes': compoundInterest,
+    'objectif-epargne': savingsGoal,
+    'monte-carlo': monteCarlo,
+    'regle-72': ruleOf72,
+    'budget-mensuel': budgetTool,
+    'salaire-brut-net': netSalary,
+    'salaire-et-inflation': salaryInflation,
+    'erosion-monetaire': inflation,
+    'mensualite-pret': mortgage,
+    'capacite-emprunt': capacity,
+  };
+  const families = toolRail();
   return {
-    families: toolRail(),
-    open: 'interets-composes',
-    fields: [
-      ['compound.field.initial', String(initial), '€'],
-      ['compound.field.monthly', String(monthly), '€'],
-      ['compound.field.horizon', String(years), null],
-      ['compound.field.rate', formatNumber(rate, { maxDecimals: 2, locale: 'en' }), '%'],
-    ].map(([labelKey, value, unit]) => ({
-      label: both((lang) => say('tools', labelKey, lang)),
-      value,
-      unit: unit ?? both((lang) => say('tools', 'common.unitYears', lang)),
-    })),
-    heading: both((lang) => say('tools', 'compound.finalCapital', lang)),
-    value: both((lang) => formatEur(last.value, { locale: lang })),
-    after: both((lang) => say('tools', 'compound.afterYears', lang, { years })),
-    // `TOOL_COLORS` in `components/tools/toolkit.tsx`.
-    pills: [
-      ['var(--brand)', 'common.interest', last.interest],
-      ['var(--c-crypto)', 'common.contributions', last.contributions],
-    ].map(([color, labelKey, amount]) => ({
-      color,
-      label: both((lang) => say('tools', labelKey, lang)),
-      value: both((lang) => formatEur(amount, { compact: true, locale: lang })),
-    })),
-    axis: niceAxis(0, last.value),
-    x: [
-      both((lang) => say('tools', 'common.today', lang)),
-      both((lang) => say('tools', 'common.axisFuture', lang, { years })),
-    ],
-    points: points.map((p) => [cents(p.contributions), cents(p.value)]),
-    summary: both((lang) =>
-      say('tools', 'compound.summary', lang, {
-        initial: formatEur(initial, { locale: lang }),
-        monthly: formatEur(monthly, { locale: lang }),
-        years,
-        rate: formatNumber(rate, { maxDecimals: 2, locale: lang }),
-        final: formatEur(last.value, { locale: lang }),
+    families: families.map((family) => ({
+      ...family,
+      tools: family.tools.map((tool) => {
+        if (!previews[tool.slug]) {
+          throw new Error(
+            `The rail has gained ${tool.slug}, and toolPreviews() cannot draw it yet.`,
+          );
+        }
+        return { ...tool, ...previews[tool.slug]() };
       }),
-    ),
-    convention: both((lang) => say('tools', 'compound.convention', lang)),
+    })),
   };
 }
 
@@ -980,7 +1491,7 @@ const panels = {
   generator: 'tools/demo-series.mjs',
   bcp47: data.bcp47,
   wealth: wealthPanel(),
-  tools: compoundInterest(),
+  tools: toolPreviews(),
   learn: { chapters: courseChapters() },
   projections: projections(),
   performance: performance(),

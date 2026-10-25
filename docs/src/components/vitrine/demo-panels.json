@@ -151,35 +151,798 @@
         "tools": [
           {
             "slug": "simulateur-patrimoine",
-            "label": { "en": "Wealth simulator", "fr": "Patrimoine futur" }
+            "label": { "en": "Wealth simulator", "fr": "Patrimoine futur" },
+            "title": { "en": "Wealth simulator", "fr": "Simulateur de patrimoine" },
+            "desc": {
+              "en": "See the monthly passive income your wealth can generate.",
+              "fr": "Voyez le revenu passif mensuel que votre patrimoine peut générer."
+            },
+            "fields": [
+              {
+                "label": { "en": "Current wealth", "fr": "Patrimoine actuel" },
+                "value": { "en": "100,000", "fr": "100 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Annual investments", "fr": "Investissements annuels" },
+                "value": { "en": "6,000", "fr": "6 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Number of saving years", "fr": "Nombre d'années d'épargne" },
+                "value": { "en": "20", "fr": "20" },
+                "unit": { "en": "yrs", "fr": "ans" }
+              },
+              {
+                "label": { "en": "Withdrawal rate", "fr": "Taux de retrait" },
+                "value": { "en": "4", "fr": "4" },
+                "unit": "%"
+              }
+            ],
+            "heading": { "en": "Net value in 20 years", "fr": "Valeur nette dans 20 ans" },
+            "value": { "en": "€359,951.66", "fr": "359 951,66 €" },
+            "after": {
+              "en": "that is a passive income of about <b>€1,199.84</b> / month",
+              "fr": "soit un revenu passif d'environ <b>1 199,84 €</b> / mois"
+            },
+            "pills": [
+              {
+                "color": "var(--c-other)",
+                "label": { "en": "Initial wealth", "fr": "Patrimoine initial" },
+                "value": { "en": "€100k", "fr": "100 k€" }
+              },
+              {
+                "color": "var(--c-crypto)",
+                "label": { "en": "Contributions", "fr": "Versements" },
+                "value": { "en": "€120k", "fr": "120 k€" }
+              },
+              {
+                "color": "var(--brand)",
+                "label": { "en": "Net interest", "fr": "Intérêts nets" },
+                "value": { "en": "€140k", "fr": "140 k€" }
+              }
+            ],
+            "chart": {
+              "axis": {
+                "domain": [0, 400000],
+                "ticks": [
+                  { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+                  { "v": 100000, "label": { "en": "€100k", "fr": "100 k€" } },
+                  { "v": 200000, "label": { "en": "€200k", "fr": "200 k€" } },
+                  { "v": 300000, "label": { "en": "€300k", "fr": "300 k€" } },
+                  { "v": 400000, "label": { "en": "€400k", "fr": "400 k€" } }
+                ]
+              },
+              "x": [
+                { "at": 0, "label": { "en": "Today", "fr": "Aujourd'hui" } },
+                { "at": 1, "label": { "en": "in 20 years", "fr": "dans 20 ans" } }
+              ],
+              "areas": [
+                {
+                  "top": [
+                    100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000,
+                    100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000,
+                    100000
+                  ],
+                  "color": "var(--c-other)",
+                  "edge": true
+                },
+                {
+                  "top": [
+                    100000, 106000, 112000, 118000, 124000, 130000, 136000, 142000, 148000, 154000,
+                    160000, 166000, 172000, 178000, 184000, 190000, 196000, 202000, 208000, 214000,
+                    220000
+                  ],
+                  "base": [
+                    100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000,
+                    100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000,
+                    100000
+                  ],
+                  "color": "var(--c-crypto)",
+                  "edge": true
+                },
+                {
+                  "top": [
+                    100000, 109043.82, 118401.7, 128087.47, 138115.62, 148501.3, 159260.36,
+                    170409.38, 181965.73, 193947.54, 206373.83, 219264.46, 232640.26, 246522.99,
+                    260935.46, 275901.5, 291446.11, 307595.41, 324376.78, 341818.86, 359951.66
+                  ],
+                  "base": [
+                    100000, 106000, 112000, 118000, 124000, 130000, 136000, 142000, 148000, 154000,
+                    160000, 166000, 172000, 178000, 184000, 190000, 196000, 202000, 208000, 214000,
+                    220000
+                  ],
+                  "color": "var(--brand)",
+                  "edge": true
+                }
+              ]
+            }
           },
           {
             "slug": "interets-composes",
-            "label": { "en": "Compound interest", "fr": "Intérêts composés" }
+            "label": { "en": "Compound interest", "fr": "Intérêts composés" },
+            "title": {
+              "en": "Compound interest calculator",
+              "fr": "Calculatrice d'intérêts composés"
+            },
+            "desc": {
+              "en": "Compute the compound interest your investments can generate.",
+              "fr": "Calculez les intérêts composés que vos investissements peuvent générer."
+            },
+            "fields": [
+              {
+                "label": { "en": "Initial capital", "fr": "Capital initial" },
+                "value": { "en": "10,000", "fr": "10 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Monthly savings", "fr": "Épargne mensuelle" },
+                "value": { "en": "100", "fr": "100" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Investment horizon", "fr": "Horizon de placement" },
+                "value": { "en": "20", "fr": "20" },
+                "unit": { "en": "yrs", "fr": "ans" }
+              },
+              {
+                "label": { "en": "Interest rate", "fr": "Taux d'intérêt" },
+                "value": { "en": "7.1", "fr": "7,1" },
+                "unit": "%"
+              }
+            ],
+            "heading": { "en": "Final capital", "fr": "Capital final" },
+            "value": { "en": "€90,760.14", "fr": "90 760,14 €" },
+            "after": { "en": "after 20 years", "fr": "après 20 ans" },
+            "pills": [
+              {
+                "color": "var(--brand)",
+                "label": { "en": "Interest", "fr": "Intérêts" },
+                "value": { "en": "€56.8k", "fr": "56,8 k€" }
+              },
+              {
+                "color": "var(--c-crypto)",
+                "label": { "en": "Contributions", "fr": "Versements" },
+                "value": { "en": "€34k", "fr": "34 k€" }
+              }
+            ],
+            "chart": {
+              "axis": {
+                "domain": [0, 100000],
+                "ticks": [
+                  { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+                  { "v": 25000, "label": { "en": "€25k", "fr": "25 k€" } },
+                  { "v": 50000, "label": { "en": "€50k", "fr": "50 k€" } },
+                  { "v": 75000, "label": { "en": "€75k", "fr": "75 k€" } },
+                  { "v": 100000, "label": { "en": "€100k", "fr": "100 k€" } }
+                ]
+              },
+              "x": [
+                { "at": 0, "label": { "en": "Today", "fr": "Aujourd'hui" } },
+                { "at": 1, "label": { "en": "in 20 years", "fr": "dans 20 ans" } }
+              ],
+              "areas": [
+                {
+                  "top": [
+                    10000, 11200, 12400, 13600, 14800, 16000, 17200, 18400, 19600, 20800, 22000,
+                    23200, 24400, 25600, 26800, 28000, 29200, 30400, 31600, 32800, 34000
+                  ],
+                  "color": "var(--c-crypto)",
+                  "edge": true
+                },
+                {
+                  "top": [
+                    10000, 11948.57, 14035.48, 16270.57, 18664.34, 21228.08, 23973.84, 26914.55,
+                    30064.05, 33437.16, 37049.76, 40918.86, 45062.67, 49500.69, 54253.8, 59344.39,
+                    64796.41, 70635.52, 76889.2, 83586.9, 90760.14
+                  ],
+                  "base": [
+                    10000, 11200, 12400, 13600, 14800, 16000, 17200, 18400, 19600, 20800, 22000,
+                    23200, 24400, 25600, 26800, 28000, 29200, 30400, 31600, 32800, 34000
+                  ],
+                  "color": "var(--brand)",
+                  "edge": true
+                }
+              ]
+            }
           },
           {
             "slug": "objectif-epargne",
-            "label": { "en": "Savings goal", "fr": "Objectif d'épargne" }
+            "label": { "en": "Savings goal", "fr": "Objectif d'épargne" },
+            "title": { "en": "Savings goal", "fr": "Objectif d'épargne" },
+            "desc": {
+              "en": "Find the monthly savings needed to reach a capital goal.",
+              "fr": "Trouvez l'épargne mensuelle nécessaire pour atteindre un objectif de capital."
+            },
+            "fields": [
+              {
+                "label": { "en": "Goal", "fr": "Objectif" },
+                "value": { "en": "100,000", "fr": "100 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Starting capital", "fr": "Capital de départ" },
+                "value": { "en": "5,000", "fr": "5 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Annual rate", "fr": "Taux annuel" },
+                "value": { "en": "7.1", "fr": "7,1" },
+                "unit": "%"
+              },
+              {
+                "label": { "en": "Horizon", "fr": "Horizon" },
+                "value": { "en": "10", "fr": "10" },
+                "unit": { "en": "yrs", "fr": "ans" }
+              }
+            ],
+            "heading": { "en": "Required monthly savings", "fr": "Épargne mensuelle requise" },
+            "value": { "en": "€523.87", "fr": "523,87 €" },
+            "after": {
+              "en": "To reach €100,000.00 in 10 years, save €523.87 per month.",
+              "fr": "Pour atteindre 100 000,00 € en 10 ans, épargnez 523,87 € par mois."
+            },
+            "pills": [
+              {
+                "color": "var(--c-other)",
+                "label": { "en": "Starting capital", "fr": "Capital de départ" },
+                "value": { "en": "€5k", "fr": "5 k€" }
+              },
+              {
+                "color": "var(--c-crypto)",
+                "label": { "en": "Contributions", "fr": "Versements" },
+                "value": { "en": "€62.9k", "fr": "62,9 k€" }
+              },
+              {
+                "color": "var(--brand)",
+                "label": { "en": "Goal", "fr": "Objectif" },
+                "value": { "en": "€100k", "fr": "100 k€" }
+              }
+            ],
+            "chart": {
+              "axis": {
+                "domain": [0, 100000],
+                "ticks": [
+                  { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+                  { "v": 25000, "label": { "en": "€25k", "fr": "25 k€" } },
+                  { "v": 50000, "label": { "en": "€50k", "fr": "50 k€" } },
+                  { "v": 75000, "label": { "en": "€75k", "fr": "75 k€" } },
+                  { "v": 100000, "label": { "en": "€100k", "fr": "100 k€" } }
+                ]
+              },
+              "x": [
+                { "at": 0, "label": { "en": "Today", "fr": "Aujourd'hui" } },
+                { "at": 1, "label": { "en": "in 10 years", "fr": "dans 10 ans" } }
+              ],
+              "areas": [
+                {
+                  "top": [
+                    5000, 11843.45, 19172.79, 27022.51, 35429.57, 44433.52, 54076.75, 64404.66,
+                    75465.84, 87312.37, 100000
+                  ],
+                  "color": "var(--brand)",
+                  "edge": true
+                }
+              ],
+              "lines": [
+                {
+                  "ys": [
+                    100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000,
+                    100000
+                  ],
+                  "color": "var(--ink-faint)",
+                  "dash": true
+                }
+              ]
+            }
           },
-          { "slug": "monte-carlo", "label": { "en": "Monte Carlo", "fr": "Monte-Carlo" } },
-          { "slug": "regle-72", "label": { "en": "Rule of 72", "fr": "Règle des 72" } }
+          {
+            "slug": "monte-carlo",
+            "label": { "en": "Monte Carlo", "fr": "Monte-Carlo" },
+            "title": {
+              "en": "Your wealth tested against the markets",
+              "fr": "Votre patrimoine à l'épreuve des marchés"
+            },
+            "desc": {
+              "en": "Replay your wealth across thousands of randomly drawn markets.",
+              "fr": "Rejouez votre patrimoine sur des milliers de marchés tirés au sort."
+            },
+            "fields": [
+              {
+                "label": { "en": "Starting capital", "fr": "Capital de départ" },
+                "value": { "en": "242,896", "fr": "242 896" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Withdrawal rate", "fr": "Taux de retrait" },
+                "value": { "en": "4", "fr": "4" },
+                "unit": "%"
+              },
+              {
+                "label": { "en": "Horizon", "fr": "Horizon" },
+                "value": { "en": "30", "fr": "30" },
+                "unit": { "en": "yrs", "fr": "ans" }
+              },
+              {
+                "label": { "en": "Volatility", "fr": "Volatilité" },
+                "value": { "en": "15", "fr": "15" },
+                "unit": "%"
+              }
+            ],
+            "heading": { "en": "Scenarios that hold", "fr": "Scénarios qui tiennent" },
+            "value": { "en": "85 %", "fr": "85 %" },
+            "after": {
+              "en": "In half of the scenarios, more than €347,613 is left after 30 years.",
+              "fr": "Dans la moitié des scénarios, il reste plus de 347 613 € au bout de 30 ans."
+            },
+            "chart": {
+              "axis": {
+                "domain": [0, 2000000],
+                "ticks": [
+                  { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+                  { "v": 500000, "label": { "en": "€500k", "fr": "500 k€" } },
+                  { "v": 1000000, "label": { "en": "€1m", "fr": "1 M€" } },
+                  { "v": 1500000, "label": { "en": "€1.5m", "fr": "1,5 M€" } },
+                  { "v": 2000000, "label": { "en": "€2m", "fr": "2 M€" } }
+                ]
+              },
+              "x": [
+                { "at": 0, "label": { "en": "Today", "fr": "Aujourd'hui" } },
+                { "at": 1, "label": { "en": "in 30 years", "fr": "dans 30 ans" } }
+              ],
+              "areas": [
+                {
+                  "top": [
+                    242896, 297629.53, 324943.72, 350116.61, 381305.88, 409917.12, 428308.81,
+                    451296.95, 477111.66, 506415.01, 538010.79, 562011.08, 588377.6, 620397.62,
+                    667058.09, 706306.3, 758815.92, 791185.41, 841111.2, 877062.02, 933926.53,
+                    983156.18, 1039739.12, 1078224.66, 1128092.78, 1205290.28, 1269853.34,
+                    1350700.94, 1403654.42, 1554610.83, 1620545.56
+                  ],
+                  "base": [
+                    242896, 202872.53, 187776.65, 176771.38, 167592.01, 158877.91, 150267.94,
+                    145097.96, 138759.04, 129965.22, 124446.98, 114613.08, 112326, 103725.86,
+                    93937.94, 88178.25, 81264.38, 73766.28, 66505.19, 58899.9, 49472.29, 41595.98,
+                    33244.08, 23921.05, 14779.87, 4699.52, 0, 0, 0, 0, 0
+                  ],
+                  "color": "var(--brand)",
+                  "opacity": 0.14
+                },
+                {
+                  "top": [
+                    242896, 270676.4, 285166.18, 298569.45, 312205.14, 325693.49, 341501.59,
+                    349424.95, 360488.31, 372654.16, 385318.77, 398074.61, 417826.57, 426759.42,
+                    438741.43, 454358.12, 459797.76, 479258.02, 507225.91, 527612.73, 539229.33,
+                    562083.49, 584391.13, 608749.73, 634727.47, 655441.76, 690676.67, 721286.33,
+                    768352.42, 787719.65, 815317.98
+                  ],
+                  "base": [
+                    242896, 222538.57, 215616.78, 209208.7, 205596.06, 199433.22, 196133.03,
+                    191496.2, 189791.47, 185744.78, 178740.21, 175140.69, 174002.89, 168579.51,
+                    165238.73, 163837.56, 160250.77, 153962.23, 151749.46, 145502.68, 142607.58,
+                    138327.38, 132535.63, 128044.52, 122427.89, 120223.38, 114551.74, 108287.96,
+                    98191.22, 93130.98, 89061.39
+                  ],
+                  "color": "var(--brand)",
+                  "opacity": 0.3
+                }
+              ],
+              "lines": [
+                {
+                  "ys": [
+                    242896, 246590.58, 247049.59, 249386.19, 253164.89, 254789.65, 256117.71,
+                    260985.16, 263870.03, 265470.71, 264095.97, 267999.19, 269316.67, 271405.83,
+                    275129.6, 275535.43, 276445.28, 284702.4, 290755.54, 290221.7, 296343.89,
+                    302259.03, 305943.99, 307422.52, 309698.19, 310728.01, 321734.76, 326920.97,
+                    331325.58, 337530.91, 347612.92
+                  ],
+                  "color": "var(--brand)"
+                }
+              ]
+            }
+          },
+          {
+            "slug": "regle-72",
+            "label": { "en": "Rule of 72", "fr": "Règle des 72" },
+            "title": { "en": "Rule of 72", "fr": "Règle des 72" },
+            "desc": {
+              "en": "Estimate the time needed to double your capital at a given rate.",
+              "fr": "Estimez le temps nécessaire pour doubler votre capital à un taux donné."
+            },
+            "fields": [
+              {
+                "label": { "en": "Annual rate", "fr": "Taux annuel" },
+                "value": { "en": "7", "fr": "7" },
+                "unit": "%"
+              }
+            ],
+            "heading": { "en": "Your capital doubles in", "fr": "Votre capital double en" },
+            "value": { "en": "10.3 years", "fr": "10,3 ans" },
+            "after": {
+              "en": "Approximation: 72 / rate, in years.",
+              "fr": "Approximation : 72 / taux, en années."
+            },
+            "chart": {
+              "axis": {
+                "domain": [0, 80],
+                "ticks": [
+                  { "v": 0, "label": { "en": "0 years", "fr": "0 ans" } },
+                  { "v": 20, "label": { "en": "20 years", "fr": "20 ans" } },
+                  { "v": 40, "label": { "en": "40 years", "fr": "40 ans" } },
+                  { "v": 60, "label": { "en": "60 years", "fr": "60 ans" } },
+                  { "v": 80, "label": { "en": "80 years", "fr": "80 ans" } }
+                ]
+              },
+              "x": [
+                { "at": 0.038461538461538464, "label": { "en": "1 %", "fr": "1 %" } },
+                { "at": 0.2692307692307692, "label": { "en": "4 %", "fr": "4 %" } },
+                { "at": 0.5, "label": { "en": "7 %", "fr": "7 %" } },
+                { "at": 0.7307692307692307, "label": { "en": "10 %", "fr": "10 %" } },
+                { "at": 0.9615384615384616, "label": { "en": "20 %", "fr": "20 %" } }
+              ],
+              "bars": [
+                [[72, "var(--c-other)"]],
+                [[36, "var(--c-other)"]],
+                [[24, "var(--c-other)"]],
+                [[18, "var(--c-other)"]],
+                [[14.4, "var(--c-other)"]],
+                [[12, "var(--c-other)"]],
+                [[10.29, "var(--brand)"]],
+                [[9, "var(--c-other)"]],
+                [[8, "var(--c-other)"]],
+                [[7.2, "var(--c-other)"]],
+                [[6, "var(--c-other)"]],
+                [[4.8, "var(--c-other)"]],
+                [[3.6, "var(--c-other)"]]
+              ]
+            }
+          }
         ]
       },
       {
         "label": { "en": "Purchasing power", "fr": "Pouvoir d'achat" },
         "tools": [
-          { "slug": "budget-mensuel", "label": { "en": "Monthly budget", "fr": "Budget mensuel" } },
+          {
+            "slug": "budget-mensuel",
+            "label": { "en": "Monthly budget", "fr": "Budget mensuel" },
+            "title": { "en": "Monthly budget calculator", "fr": "Calculateur de budget mensuel" },
+            "desc": {
+              "en": "Visualize your budget and savings rate from your income and expenses.",
+              "fr": "Visualisez votre budget et votre taux d'épargne depuis vos revenus et dépenses."
+            },
+            "fields": [
+              {
+                "label": { "en": "Income", "fr": "Revenus" },
+                "value": { "en": "2,500", "fr": "2 500" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Expenses", "fr": "Dépenses" },
+                "value": { "en": "1,090", "fr": "1 090" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Investments", "fr": "Investissements" },
+                "value": { "en": "400", "fr": "400" },
+                "unit": "€"
+              }
+            ],
+            "heading": { "en": "Remaining available", "fr": "Reste disponible" },
+            "value": { "en": "€1,010.00", "fr": "1 010,00 €" },
+            "after": {
+              "en": "Your savings rate is <b>16 %</b> (possible savings rate: <b>56 %</b>). You have a total income of <b>€2,500.00</b>, expenses of <b>€1,090.00</b> and you invest <b>€400.00</b> every month, leaving you <b>€1,010.00</b> available.",
+              "fr": "Votre taux d'épargne est de <b>16 %</b> (taux d'épargne possible : <b>56 %</b>). Vous avez un revenu total de <b>2 500,00 €</b>, des dépenses de <b>1 090,00 €</b> et investissez <b>400,00 €</b> tous les mois, il vous reste <b>1 010,00 €</b> disponible."
+            },
+            "pills": [
+              {
+                "color": "var(--c-equities)",
+                "label": { "en": "Housing", "fr": "Logement" },
+                "value": { "en": "€620", "fr": "620 €" }
+              },
+              {
+                "color": "var(--c-real-estate)",
+                "label": { "en": "Daily life", "fr": "Vie quotidienne" },
+                "value": { "en": "€400", "fr": "400 €" }
+              },
+              {
+                "color": "var(--c-bonds)",
+                "label": { "en": "Subscriptions", "fr": "Abonnements" },
+                "value": { "en": "€70", "fr": "70 €" }
+              },
+              {
+                "color": "var(--c-crypto)",
+                "label": { "en": "Monthly investments", "fr": "Investissements mensuels" },
+                "value": { "en": "€400", "fr": "400 €" }
+              },
+              {
+                "color": "var(--c-livret)",
+                "label": { "en": "Remaining available", "fr": "Reste disponible" },
+                "value": { "en": "€1,010", "fr": "1 010 €" }
+              }
+            ],
+            "chart": {
+              "split": [
+                [620, "var(--c-equities)"],
+                [400, "var(--c-real-estate)"],
+                [70, "var(--c-bonds)"],
+                [400, "var(--c-crypto)"],
+                [1010, "var(--c-livret)"]
+              ]
+            }
+          },
           {
             "slug": "salaire-brut-net",
-            "label": { "en": "Gross to net salary", "fr": "Salaire brut en net" }
+            "label": { "en": "Gross to net salary", "fr": "Salaire brut en net" },
+            "title": { "en": "Gross to net salary", "fr": "Salaire brut en net" },
+            "desc": {
+              "en": "See what is left of a French private-sector salary once contributions are taken.",
+              "fr": "Voyez ce qui reste d'un salaire du privé une fois les cotisations retirées."
+            },
+            "fields": [
+              {
+                "label": { "en": "Gross per month", "fr": "Brut par mois" },
+                "value": { "en": "3,000", "fr": "3 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Status", "fr": "Statut" },
+                "value": { "en": "Non-executive", "fr": "Non-cadre" }
+              }
+            ],
+            "heading": { "en": "Net before tax, per month", "fr": "Net avant impôt, par mois" },
+            "value": { "en": "€2,374.79", "fr": "2 374,79 €" },
+            "after": {
+              "en": "€15.66 an hour · €28,497.48 over twelve months",
+              "fr": "15,66 € de l'heure · 28 497,48 € sur douze mois"
+            },
+            "pills": [
+              {
+                "color": "var(--c-other)",
+                "label": { "en": "Gross", "fr": "Brut" },
+                "value": { "en": "€3,000.00", "fr": "3 000,00 €" }
+              },
+              {
+                "color": "var(--c-crypto)",
+                "label": { "en": "Contributions", "fr": "Cotisations" },
+                "value": { "en": "€625.21", "fr": "625,21 €" }
+              },
+              {
+                "color": "var(--brand)",
+                "label": { "en": "Of the gross", "fr": "Du brut" },
+                "value": { "en": "79.2 %", "fr": "79,2 %" }
+              }
+            ],
+            "chart": {
+              "split": [
+                [2374.79, "var(--brand)"],
+                [625.21, "var(--c-crypto)"]
+              ]
+            }
           },
           {
             "slug": "salaire-et-inflation",
-            "label": { "en": "Salary and inflation", "fr": "Salaire et inflation" }
+            "label": { "en": "Salary and inflation", "fr": "Salaire et inflation" },
+            "title": {
+              "en": "Your salary against inflation",
+              "fr": "Votre salaire face à l'inflation"
+            },
+            "desc": {
+              "en": "Measure what your salary still buys, against the prices Insee publishes.",
+              "fr": "Mesurez ce que votre salaire achète encore, face aux prix publiés par l'Insee."
+            },
+            "fields": [
+              {
+                "label": { "en": "Apr 2019", "fr": "avr. 2019" },
+                "value": { "en": "2,000", "fr": "2 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Jan 2023", "fr": "janv. 2023" },
+                "value": { "en": "2,200", "fr": "2 200" },
+                "unit": "€"
+              }
+            ],
+            "heading": { "en": "Your salary has lost", "fr": "Votre salaire a perdu" },
+            "value": { "en": "8.0 %", "fr": "8,0 %" },
+            "tone": "negative",
+            "after": {
+              "en": "of purchasing power since Apr 2019",
+              "fr": "de pouvoir d'achat depuis avr. 2019"
+            },
+            "pills": [
+              { "color": "var(--brand)", "label": { "en": "Your salary", "fr": "Votre salaire" } },
+              {
+                "color": "var(--ink-faint)",
+                "label": { "en": "Indexed on prices", "fr": "Indexé sur les prix" }
+              }
+            ],
+            "chart": {
+              "axis": {
+                "domain": [2000, 2400],
+                "ticks": [
+                  { "v": 2000, "label": { "en": "€2,000", "fr": "2 000 €" } },
+                  { "v": 2100, "label": { "en": "€2,100", "fr": "2 100 €" } },
+                  { "v": 2200, "label": { "en": "€2,200", "fr": "2 200 €" } },
+                  { "v": 2300, "label": { "en": "€2,300", "fr": "2 300 €" } },
+                  { "v": 2400, "label": { "en": "€2,400", "fr": "2 400 €" } }
+                ]
+              },
+              "x": [
+                { "at": 0, "label": { "en": "Apr 2019", "fr": "avr. 2019" } },
+                { "at": 1, "label": { "en": "Sept 2026", "fr": "sept. 2026" } }
+              ],
+              "areas": [
+                {
+                  "top": [
+                    2000, 2002.09, 2006.73, 2003.02, 2012.3, 2005.34, 2004.41, 2005.57, 2014.39,
+                    2006.03, 2006.03, 2006.96, 2006.27, 2009.28, 2010.91, 2018.57, 2016.71, 2006.27,
+                    2005.57, 2009.75, 2014.16, 2017.18, 2017.18, 2029.24, 2031.33, 2037.83, 2040.62,
+                    2041.78, 2054.08, 2049.67, 2058.02, 2065.68, 2069.63, 2074.74, 2090.52, 2120.23,
+                    2129.51, 2143.67, 2159.92, 2165.95, 2175.7, 2163.4, 2185.68, 2192.64, 2190.55,
+                    2200, 2221.89, 2241.15, 2254.85, 2253.68, 2257.63, 2258.79, 2281.3, 2269.47,
+                    2272.72, 2268.77, 2271.79, 2268.07, 2287.57, 2292.45, 2304.05, 2304.75, 2306.6,
+                    2310.78, 2323.08, 2294.3, 2300.8, 2297.32, 2301.73, 2305.44, 2305.91, 2310.08,
+                    2323.08, 2320.06, 2328.88, 2333.76, 2343.51, 2320.76, 2322.39, 2318.21, 2319.83,
+                    2312.17, 2326.56, 2349.08, 2373.22, 2376.23, 2369.97, 2383.2, 2398.75, 2390.39
+                  ],
+                  "base": [
+                    2000, 2002.09, 2006.73, 2003.02, 2012.3, 2005.34, 2004.41, 2005.57, 2014.39,
+                    2006.03, 2006.03, 2006.96, 2006.27, 2009.28, 2010.91, 2018.57, 2016.71, 2006.27,
+                    2005.57, 2009.75, 2014.16, 2017.18, 2017.18, 2029.24, 2031.33, 2037.83, 2040.62,
+                    2041.78, 2054.08, 2049.67, 2058.02, 2065.68, 2069.63, 2074.74, 2090.52, 2120.23,
+                    2129.51, 2143.67, 2159.92, 2165.95, 2175.7, 2163.4, 2185.68, 2192.64, 2190.55,
+                    2199.14, 2221.89, 2241.15, 2254.85, 2253.68, 2257.63, 2258.79, 2281.3, 2269.47,
+                    2272.72, 2268.77, 2271.79, 2268.07, 2287.57, 2292.45, 2304.05, 2304.75, 2306.6,
+                    2310.78, 2323.08, 2294.3, 2300.8, 2297.32, 2301.73, 2305.44, 2305.91, 2310.08,
+                    2323.08, 2320.06, 2328.88, 2333.76, 2343.51, 2320.76, 2322.39, 2318.21, 2319.83,
+                    2312.17, 2326.56, 2349.08, 2373.22, 2376.23, 2369.97, 2383.2, 2398.75, 2390.39
+                  ],
+                  "color": "var(--positive)",
+                  "opacity": 0.16
+                },
+                {
+                  "top": [
+                    2000, 2002.09, 2006.73, 2003.02, 2012.3, 2005.34, 2004.41, 2005.57, 2014.39,
+                    2006.03, 2006.03, 2006.96, 2006.27, 2009.28, 2010.91, 2018.57, 2016.71, 2006.27,
+                    2005.57, 2009.75, 2014.16, 2017.18, 2017.18, 2029.24, 2031.33, 2037.83, 2040.62,
+                    2041.78, 2054.08, 2049.67, 2058.02, 2065.68, 2069.63, 2074.74, 2090.52, 2120.23,
+                    2129.51, 2143.67, 2159.92, 2165.95, 2175.7, 2163.4, 2185.68, 2192.64, 2190.55,
+                    2199.14, 2221.89, 2241.15, 2254.85, 2253.68, 2257.63, 2258.79, 2281.3, 2269.47,
+                    2272.72, 2268.77, 2271.79, 2268.07, 2287.57, 2292.45, 2304.05, 2304.75, 2306.6,
+                    2310.78, 2323.08, 2294.3, 2300.8, 2297.32, 2301.73, 2305.44, 2305.91, 2310.08,
+                    2323.08, 2320.06, 2328.88, 2333.76, 2343.51, 2320.76, 2322.39, 2318.21, 2319.83,
+                    2312.17, 2326.56, 2349.08, 2373.22, 2376.23, 2369.97, 2383.2, 2398.75, 2390.39
+                  ],
+                  "base": [
+                    2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
+                    2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
+                    2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
+                    2000, 2000, 2000, 2000, 2000, 2000, 2199.14, 2200, 2200, 2200, 2200, 2200, 2200,
+                    2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200,
+                    2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200,
+                    2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200
+                  ],
+                  "color": "var(--negative)",
+                  "opacity": 0.16
+                }
+              ],
+              "lines": [
+                {
+                  "ys": [
+                    2000, 2002.09, 2006.73, 2003.02, 2012.3, 2005.34, 2004.41, 2005.57, 2014.39,
+                    2006.03, 2006.03, 2006.96, 2006.27, 2009.28, 2010.91, 2018.57, 2016.71, 2006.27,
+                    2005.57, 2009.75, 2014.16, 2017.18, 2017.18, 2029.24, 2031.33, 2037.83, 2040.62,
+                    2041.78, 2054.08, 2049.67, 2058.02, 2065.68, 2069.63, 2074.74, 2090.52, 2120.23,
+                    2129.51, 2143.67, 2159.92, 2165.95, 2175.7, 2163.4, 2185.68, 2192.64, 2190.55,
+                    2199.14, 2221.89, 2241.15, 2254.85, 2253.68, 2257.63, 2258.79, 2281.3, 2269.47,
+                    2272.72, 2268.77, 2271.79, 2268.07, 2287.57, 2292.45, 2304.05, 2304.75, 2306.6,
+                    2310.78, 2323.08, 2294.3, 2300.8, 2297.32, 2301.73, 2305.44, 2305.91, 2310.08,
+                    2323.08, 2320.06, 2328.88, 2333.76, 2343.51, 2320.76, 2322.39, 2318.21, 2319.83,
+                    2312.17, 2326.56, 2349.08, 2373.22, 2376.23, 2369.97, 2383.2, 2398.75, 2390.39
+                  ],
+                  "color": "var(--ink-faint)",
+                  "dash": true
+                },
+                {
+                  "ys": [
+                    2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
+                    2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
+                    2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
+                    2000, 2000, 2000, 2000, 2000, 2000, 2200, 2200, 2200, 2200, 2200, 2200, 2200,
+                    2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200,
+                    2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200,
+                    2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200, 2200
+                  ],
+                  "color": "var(--brand)"
+                }
+              ]
+            }
           },
           {
             "slug": "erosion-monetaire",
-            "label": { "en": "Monetary erosion", "fr": "Érosion monétaire" }
+            "label": { "en": "Monetary erosion", "fr": "Érosion monétaire" },
+            "title": { "en": "Monetary erosion", "fr": "Érosion monétaire" },
+            "desc": {
+              "en": "See what inflation takes away from your purchasing power over the years.",
+              "fr": "Voyez ce que l'inflation retire à votre pouvoir d'achat au fil des années."
+            },
+            "fields": [
+              {
+                "label": { "en": "Initial capital", "fr": "Capital initial" },
+                "value": { "en": "10,000", "fr": "10 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Annual inflation rate", "fr": "Taux d'inflation annuel" },
+                "value": { "en": "2", "fr": "2" },
+                "unit": "%"
+              },
+              {
+                "label": { "en": "Horizon", "fr": "Horizon" },
+                "value": { "en": "20", "fr": "20" },
+                "unit": { "en": "yrs", "fr": "ans" }
+              }
+            ],
+            "heading": { "en": "Residual purchasing power", "fr": "Pouvoir d'achat résiduel" },
+            "value": { "en": "€6,729.71", "fr": "6 729,71 €" },
+            "after": {
+              "en": "€10,000.00 over 20 years at 2 % inflation: €6,729.71 in today's money.",
+              "fr": "10 000,00 € sur 20 ans à 2 % d'inflation : 6 729,71 € d'aujourd'hui."
+            },
+            "pills": [
+              {
+                "color": "var(--c-other)",
+                "label": { "en": "Nominal value", "fr": "Valeur nominale" },
+                "value": { "en": "€10k", "fr": "10 k€" }
+              },
+              {
+                "color": "var(--brand)",
+                "label": { "en": "Purchasing power", "fr": "Pouvoir d'achat" },
+                "value": { "en": "€6.7k", "fr": "6,7 k€" }
+              },
+              {
+                "color": "var(--c-crypto)",
+                "label": { "en": "Lost", "fr": "Perdu" },
+                "value": { "en": "€3.3k", "fr": "3,3 k€" }
+              }
+            ],
+            "chart": {
+              "axis": {
+                "domain": [0, 10000],
+                "ticks": [
+                  { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+                  { "v": 2500, "label": { "en": "€2.5k", "fr": "2,5 k€" } },
+                  { "v": 5000, "label": { "en": "€5k", "fr": "5 k€" } },
+                  { "v": 7500, "label": { "en": "€7.5k", "fr": "7,5 k€" } },
+                  { "v": 10000, "label": { "en": "€10k", "fr": "10 k€" } }
+                ]
+              },
+              "x": [
+                { "at": 0, "label": { "en": "Today", "fr": "Aujourd'hui" } },
+                { "at": 1, "label": { "en": "in 20 years", "fr": "dans 20 ans" } }
+              ],
+              "areas": [
+                {
+                  "top": [
+                    10000, 9803.92, 9611.69, 9423.22, 9238.45, 9057.31, 8879.71, 8705.6, 8534.9,
+                    8367.55, 8203.48, 8042.63, 7884.93, 7730.33, 7578.75, 7430.15, 7284.46, 7141.63,
+                    7001.59, 6864.31, 6729.71
+                  ],
+                  "color": "var(--brand)",
+                  "edge": true
+                }
+              ],
+              "lines": [
+                {
+                  "ys": [
+                    10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000,
+                    10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000
+                  ],
+                  "color": "var(--ink-faint)",
+                  "dash": true
+                }
+              ]
+            }
           }
         ]
       },
@@ -188,94 +951,244 @@
         "tools": [
           {
             "slug": "mensualite-pret",
-            "label": { "en": "Loan payment", "fr": "Mensualité de prêt" }
+            "label": { "en": "Loan payment", "fr": "Mensualité de prêt" },
+            "title": { "en": "A loan's payment and cost", "fr": "Mensualité et coût d'un prêt" },
+            "desc": {
+              "en": "Estimate your monthly payments and what a loan costs in total.",
+              "fr": "Estimez vos mensualités et ce qu'un crédit coûte au total."
+            },
+            "fields": [
+              {
+                "label": { "en": "Loan amount", "fr": "Montant emprunté" },
+                "value": { "en": "100,000", "fr": "100 000" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Repayment period", "fr": "Durée de remboursement" },
+                "value": { "en": "20", "fr": "20" },
+                "unit": { "en": "yrs", "fr": "ans" }
+              },
+              {
+                "label": { "en": "Interest rate", "fr": "Taux d'intérêt" },
+                "value": { "en": "3.5", "fr": "3,5" },
+                "unit": "%"
+              },
+              {
+                "label": { "en": "Insurance rate", "fr": "Taux d'assurance" },
+                "value": { "en": "0.15", "fr": "0,15" },
+                "unit": "%"
+              }
+            ],
+            "heading": { "en": "Monthly payment", "fr": "Mensualités" },
+            "value": { "en": "€592.46", "fr": "592,46 €" },
+            "after": {
+              "en": "Of which insurance €12.50/month",
+              "fr": "Dont assurance 12,50 €/mois"
+            },
+            "pills": [
+              { "color": "var(--brand)", "label": { "en": "Principal", "fr": "Capital" } },
+              { "color": "var(--c-crypto)", "label": { "en": "Interest", "fr": "Intérêts" } },
+              { "color": "var(--c-other)", "label": { "en": "Insurance", "fr": "Assurance" } }
+            ],
+            "chart": {
+              "axis": {
+                "domain": [0, 600],
+                "ticks": [
+                  { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+                  { "v": 200, "label": { "en": "€200", "fr": "200 €" } },
+                  { "v": 400, "label": { "en": "€400", "fr": "400 €" } },
+                  { "v": 600, "label": { "en": "€600", "fr": "600 €" } }
+                ]
+              },
+              "x": [
+                { "at": 0.025, "label": { "en": "Today", "fr": "Aujourd'hui" } },
+                { "at": 0.975, "label": { "en": "20 years", "fr": "20 ans" } }
+              ],
+              "bars": [
+                [
+                  [292.96, "var(--brand)"],
+                  [287, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [303.38, "var(--brand)"],
+                  [276.58, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [314.17, "var(--brand)"],
+                  [265.79, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [325.35, "var(--brand)"],
+                  [254.61, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [336.92, "var(--brand)"],
+                  [243.04, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [348.9, "var(--brand)"],
+                  [231.06, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [361.31, "var(--brand)"],
+                  [218.65, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [374.16, "var(--brand)"],
+                  [205.8, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [387.47, "var(--brand)"],
+                  [192.49, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [401.25, "var(--brand)"],
+                  [178.71, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [415.52, "var(--brand)"],
+                  [164.44, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [430.3, "var(--brand)"],
+                  [149.66, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [445.61, "var(--brand)"],
+                  [134.35, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [461.45, "var(--brand)"],
+                  [118.5, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [477.87, "var(--brand)"],
+                  [102.09, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [494.86, "var(--brand)"],
+                  [85.1, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [512.46, "var(--brand)"],
+                  [67.5, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [530.69, "var(--brand)"],
+                  [49.27, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [549.57, "var(--brand)"],
+                  [30.39, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ],
+                [
+                  [569.11, "var(--brand)"],
+                  [10.85, "var(--c-crypto)"],
+                  [12.5, "var(--c-other)"]
+                ]
+              ]
+            }
           },
           {
             "slug": "capacite-emprunt",
-            "label": { "en": "Borrowing capacity", "fr": "Capacité d'emprunt" }
+            "label": { "en": "Borrowing capacity", "fr": "Capacité d'emprunt" },
+            "title": { "en": "Borrowing capacity", "fr": "Capacité d'emprunt" },
+            "desc": {
+              "en": "Estimate how much you can borrow, from your income and your debts.",
+              "fr": "Estimez ce que vous pouvez emprunter, depuis vos revenus et vos charges."
+            },
+            "fields": [
+              {
+                "label": { "en": "Net monthly income 1", "fr": "Revenu net mensuel 1" },
+                "value": { "en": "2,500", "fr": "2 500" },
+                "unit": "€"
+              },
+              {
+                "label": { "en": "Max debt-to-income", "fr": "Taux d'endettement max" },
+                "value": { "en": "35", "fr": "35" },
+                "unit": "%"
+              },
+              {
+                "label": { "en": "Loan rate", "fr": "Taux du prêt" },
+                "value": { "en": "3.5", "fr": "3,5" },
+                "unit": "%"
+              },
+              {
+                "label": { "en": "Term", "fr": "Durée" },
+                "value": { "en": "20", "fr": "20" },
+                "unit": { "en": "yrs", "fr": "ans" }
+              }
+            ],
+            "heading": {
+              "en": "Borrowing capacity over 20 years",
+              "fr": "Capacité d'emprunt sur 20 ans"
+            },
+            "value": { "en": "€150,872.55", "fr": "150 872,55 €" },
+            "after": {
+              "en": "Amount you can borrow at the chosen rate and term.",
+              "fr": "Montant empruntable au taux et à la durée choisis."
+            },
+            "pills": [
+              {
+                "color": "var(--c-other)",
+                "label": { "en": "Total income", "fr": "Revenu total" },
+                "value": { "en": "€2,500.00/mo", "fr": "2 500,00 €/mois" }
+              },
+              {
+                "color": "var(--brand)",
+                "label": { "en": "Debt ratio", "fr": "Endettement" },
+                "value": { "en": "35 %", "fr": "35 %" }
+              }
+            ],
+            "chart": {
+              "axis": {
+                "domain": [0, 200000],
+                "ticks": [
+                  { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
+                  { "v": 50000, "label": { "en": "€50k", "fr": "50 k€" } },
+                  { "v": 100000, "label": { "en": "€100k", "fr": "100 k€" } },
+                  { "v": 150000, "label": { "en": "€150k", "fr": "150 k€" } },
+                  { "v": 200000, "label": { "en": "€200k", "fr": "200 k€" } }
+                ]
+              },
+              "x": [
+                { "at": 0.1, "label": { "en": "10 years", "fr": "10 ans" } },
+                { "at": 0.3, "label": { "en": "15 years", "fr": "15 ans" } },
+                { "at": 0.5, "label": { "en": "20 years", "fr": "20 ans" } },
+                { "at": 0.7, "label": { "en": "25 years", "fr": "25 ans" } },
+                { "at": 0.9, "label": { "en": "30 years", "fr": "30 ans" } }
+              ],
+              "bars": [
+                [[88486, "var(--c-other)"]],
+                [[122398, "var(--c-other)"]],
+                [[150873, "var(--brand)"]],
+                [[174782, "var(--c-other)"]],
+                [[194858, "var(--c-other)"]]
+              ]
+            }
           }
         ]
       }
-    ],
-    "open": "interets-composes",
-    "fields": [
-      {
-        "label": { "en": "Initial capital", "fr": "Capital initial" },
-        "value": "10000",
-        "unit": "€"
-      },
-      {
-        "label": { "en": "Monthly savings", "fr": "Épargne mensuelle" },
-        "value": "100",
-        "unit": "€"
-      },
-      {
-        "label": { "en": "Investment horizon", "fr": "Horizon de placement" },
-        "value": "20",
-        "unit": { "en": "yrs", "fr": "ans" }
-      },
-      { "label": { "en": "Interest rate", "fr": "Taux d'intérêt" }, "value": "7.1", "unit": "%" }
-    ],
-    "heading": { "en": "Final capital", "fr": "Capital final" },
-    "value": { "en": "€90,760.14", "fr": "90 760,14 €" },
-    "after": { "en": "after 20 years", "fr": "après 20 ans" },
-    "pills": [
-      {
-        "color": "var(--brand)",
-        "label": { "en": "Interest", "fr": "Intérêts" },
-        "value": { "en": "€56.8k", "fr": "56,8 k€" }
-      },
-      {
-        "color": "var(--c-crypto)",
-        "label": { "en": "Contributions", "fr": "Versements" },
-        "value": { "en": "€34k", "fr": "34 k€" }
-      }
-    ],
-    "axis": {
-      "domain": [0, 100000],
-      "ticks": [
-        { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
-        { "v": 25000, "label": { "en": "€25k", "fr": "25 k€" } },
-        { "v": 50000, "label": { "en": "€50k", "fr": "50 k€" } },
-        { "v": 75000, "label": { "en": "€75k", "fr": "75 k€" } },
-        { "v": 100000, "label": { "en": "€100k", "fr": "100 k€" } }
-      ]
-    },
-    "x": [
-      { "en": "Today", "fr": "Aujourd'hui" },
-      { "en": "in 20 years", "fr": "dans 20 ans" }
-    ],
-    "points": [
-      [10000, 10000],
-      [11200, 11948.57],
-      [12400, 14035.48],
-      [13600, 16270.57],
-      [14800, 18664.34],
-      [16000, 21228.08],
-      [17200, 23973.84],
-      [18400, 26914.55],
-      [19600, 30064.05],
-      [20800, 33437.16],
-      [22000, 37049.76],
-      [23200, 40918.86],
-      [24400, 45062.67],
-      [25600, 49500.69],
-      [26800, 54253.8],
-      [28000, 59344.39],
-      [29200, 64796.41],
-      [30400, 70635.52],
-      [31600, 76889.2],
-      [32800, 83586.9],
-      [34000, 90760.14]
-    ],
-    "summary": {
-      "en": "With an initial capital of <b>€10,000.00</b> and investing <b>€100.00</b> every month for <b>20 years</b> at <b>7.1 %</b>, you end up with a capital of <b>€90,760.14</b>.",
-      "fr": "Avec un capital initial de <b>10 000,00 €</b> et en investissant mensuellement <b>100,00 €</b> pendant <b>20 ans</b> à <b>7,1 %</b>, vous obtenez un capital de <b>90 760,14 €</b>."
-    },
-    "convention": {
-      "en": "Nominal rate: the final capital is in the euros of the final year.",
-      "fr": "Taux nominal : le capital final est en euros de l'année d'arrivée."
-    }
+    ]
   },
   "learn": {
     "chapters": [
@@ -317,8 +1230,8 @@
       { "en": "Conservative", "fr": "Prudent" }
     ],
     "legend": [
-      { "en": "Central (5 %)", "fr": "Central (5 %)" },
-      { "en": "Conservative / Optimistic (±2 %)", "fr": "Prudent / Optimiste (±2 %)" }
+      { "en": "Central (5 %)", "fr": "Central (5 %)" },
+      { "en": "Conservative / Optimistic (±2 %)", "fr": "Prudent / Optimiste (±2 %)" }
     ],
     "note": {
       "en": "Projection at a constant rate, without new contributions; dashed lines mark your milestones.",
@@ -399,7 +1312,7 @@
       },
       {
         "value": { "en": "€20,795.92", "fr": "20 795,92 €" },
-        "sub": { "en": "31.5 %", "fr": "31,5 %" },
+        "sub": { "en": "31.5 %", "fr": "31,5 %" },
         "sign": true,
         "label": {
           "en": "Unrealized gain on your envelopes",
@@ -407,17 +1320,17 @@
         }
       },
       {
-        "value": { "en": "+5.1 %", "fr": "+5,1 %" },
+        "value": { "en": "+5.1 %", "fr": "+5,1 %" },
         "sign": true,
         "label": { "en": "IRR", "fr": "TRI" }
       },
       {
-        "value": { "en": "+4.5 %", "fr": "+4,5 %" },
+        "value": { "en": "+4.5 %", "fr": "+4,5 %" },
         "sign": true,
         "label": { "en": "TWR", "fr": "TWR" }
       },
       {
-        "value": { "en": "14.1 %", "fr": "14,1 %" },
+        "value": { "en": "14.1 %", "fr": "14,1 %" },
         "label": { "en": "Volatility", "fr": "Volatilité" }
       },
       { "value": { "en": "0.17", "fr": "0,17" }, "label": { "en": "Sharpe", "fr": "Sharpe" } }
