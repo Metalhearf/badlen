@@ -1,22 +1,11 @@
 name: The two secrets this run needs
 description: JWT_ACCESS_SECRET and SECRET_ENCRYPTION_KEY, from the repository or made for the run.
 
-# They are throwaway on a runner: the database lives as long as the job, no instance
-# reuses them, and neither opens anything outside the run. That was the argument for
-# spelling them in the workflow, and it stops being one the day the repository is public:
-# nothing called a secret sits in the open in a public repository, whatever it happens to
-# be worth. So they come from the repository secrets now.
-#
-# The fallback is not a convenience. A pull request from a fork gets no repository secrets
-# at all: `secrets.*` is the empty string there, and an empty JWT_ACCESS_SECRET is a boot
-# failure, so an outside contributor's run would go red for a reason that has nothing to
-# do with their change. An absent secret is therefore generated here, once, for the job,
-# with the very commands configuration.ts names in its own refusals. Which also means the
-# secrets are optional: declaring neither leaves those jobs green.
-#
-# $GITHUB_ENV rather than step outputs, so every step of the calling job reads them as
-# ordinary environment variables, the way the app does. Values that came from `secrets.*`
-# stay masked in the log.
+# From the repository secrets: nothing called a secret sits in the open in a public
+# repository. A fork's pull request gets none, and an empty JWT_ACCESS_SECRET fails the
+# boot, so a missing one is generated for the job with the commands configuration.ts
+# names. Written to $GITHUB_ENV so every later step reads them as plain environment;
+# values from `secrets.*` stay masked.
 inputs:
   jwt:
     description: secrets.JWT_ACCESS_SECRET, or the empty string on a fork.
@@ -34,9 +23,8 @@ runs:
         set -euo pipefail
         jwt="${FROM_SECRETS_JWT:-$(openssl rand -hex 32)}"
         key="${FROM_SECRETS_KEY:-$(openssl rand -base64 32)}"
-        # One line each, by construction: hex, and base64 of 32 bytes. Stripped all
-        # the same, because a stray newline in a repository secret would write the
-        # rest of it into $GITHUB_ENV as further variables.
+        # Stripped of newlines: a stray one in a repository secret would write the rest
+        # into $GITHUB_ENV as further variables.
         printf 'JWT_ACCESS_SECRET=%s\n' "$(printf %s "$jwt" | tr -d '\r\n')" >> "$GITHUB_ENV"
         printf 'SECRET_ENCRYPTION_KEY=%s\n' "$(printf %s "$key" | tr -d '\r\n')" >> "$GITHUB_ENV"
       env:

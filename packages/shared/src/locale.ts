@@ -1,10 +1,4 @@
-/**
- * The languages the app ships, and the number formats that go with them.
- *
- * Both sides need this: the web renders every label and figure, and the API
- * composes sentences of its own (insight cards, advice, error messages). Keeping
- * the list here stops the two from drifting apart.
- */
+/** The languages the app ships, and their number formats, for the web and the API alike. */
 
 export const LOCALES = ['fr', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -15,9 +9,8 @@ export const DEFAULT_LOCALE: Locale = 'fr';
 export type Localized<T> = Record<Locale, T>;
 
 /**
- * BCP 47 tag used for numbers and dates. English maps to en-GB rather than en-US
- * so the day still leads in a date, as it does in French: changing language
- * changes the month name and the separators, not the reading order.
+ * BCP 47 tag used for numbers and dates. English maps to en-GB so the day still leads in
+ * a date, as in French.
  */
 export const BCP47: Localized<string> = { fr: 'fr-FR', en: 'en-GB' };
 

@@ -1,23 +1,13 @@
 /**
  * The reference indices /performance can draw the reader's portfolio against.
  *
- * Every one is read through a euro-quoted Paris-listed tracker rather than through the
- * index itself. Nothing in Badlen converts money (see the API's `VALUATION_CURRENCY`), so
- * the S&P 500 read in dollars would put an exchange rate inside a performance figure and
- * call the result a gap in returns.
+ * Each is read through a euro-quoted Paris-listed tracker: nothing converts money, and the
+ * S&P 500 in dollars would put an exchange rate inside a return. Every tracker is
+ * accumulating, comparable to a total-return portfolio index; a distributing class drifts
+ * by its dividend yield, hence `500.PA` and not `SP5.PA`, and no CAC 40.
  *
- * Every tracker named here is accumulating: its price carries the reinvested dividends,
- * which is what makes it comparable to a portfolio index chained from total returns. A
- * distributing share class drifts below its own index by the whole dividend yield, which
- * is why `500.PA` is here and `SP5.PA` is not, and why the CAC 40 trackers are absent.
- *
- * The series do not all start on the same month, so a comparison is rebased on the first
- * month the portfolio era and the chosen series share; `Benchmark.baseMonth` states it so
- * a shorter window is read rather than guessed.
- *
- * Three and not a dozen: each entry is a price series someone has to keep answering for.
- * The labels are index names and need no translation; that a tracker is read and not the
- * index is said with the card, next to the figure it qualifies.
+ * Series start on different months, so the comparison is rebased on the first shared one
+ * (`Benchmark.baseMonth`).
  */
 export const BENCHMARK_KEYS = ['world', 'sp500', 'eurostoxx50'] as const;
 
@@ -62,9 +52,8 @@ export function isBenchmarkKey(value: unknown): value is BenchmarkKey {
 }
 
 /**
- * The index a stored or requested key names, or the default one. Tolerant on purpose: the
- * preferences column is JSON written by builds this one knows nothing about, and a key it
- * cannot read must leave the reader with a comparison rather than an error.
+ * The index a key names, or the default one: the preferences JSON may come from any
+ * build, and an unknown key must still give a comparison.
  */
 export function benchmarkOf(key: unknown): BenchmarkIndex {
   return BENCHMARKS[isBenchmarkKey(key) ? key : DEFAULT_BENCHMARK];

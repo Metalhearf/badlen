@@ -2,52 +2,28 @@
  * What a private-sector salary loses between gross and net, under the French régime
  * général, and the dated schedule of rates it is computed from.
  *
- * ## Why the schedule is data and not a comment
+ * Every line moves on 1 January, so the schedule's date is a value (`since`), read by
+ * `payroll-freshness.test.ts` and printed under the result, rather than prose.
  *
- * `external-rules.ts` carries its effective dates in prose, which is right for figures a
- * regulator revises every few years. Payroll is not that: every line below moves on
- * 1 January, every year, without exception. A date nothing reads is the failure
- * `smic-freshness.test.ts` already caught once in this repository — the 1 November 2024
- * figure sitting under a comment that said 2026 — so `since` here is a value, read by
- * `payroll-freshness.test.ts` beside this file and printed on screen under the result.
+ * Scope: one private-sector employee of the régime général, metropolitan France, paid
+ * monthly, cadre or not, full or part time. The public sector and the self-employed are a
+ * second model; the screen states the scope beside the figure.
  *
- * ## What it covers, and what it refuses
- *
- * One employee of the private sector, affiliated to the régime général, on a French
- * contract in metropolitan France, paid monthly, cadre or not, full time or part time.
- * Nothing else: the public sector and the self-employed are a second model rather than
- * three more rates, and nothing here computes them. This module has no scheme parameter
- * to refuse one with, and never had: the scope is the whole module, so the screen that
- * reads it states it in words beside the figure rather than offering a choice whose other
- * values only ever say no.
- *
- * ## `number` rather than `Decimal`
- *
- * For the reason `loan.ts` gives: nothing here is a stored amount. It is an estimate of a
- * payslip, drawn as a curve and rounded at display. The arithmetic is nonetheless exact
- * enough to land on the Urssaf's own model to the last binary digit on every case
- * `payroll.test.ts` pins.
+ * `number` rather than `Decimal`, as in `loan.ts`: an estimate of a payslip, not a stored
+ * amount, which still matches the Urssaf's model exactly on every case `payroll.test.ts`
+ * pins.
  */
 
 /**
  * The legal full-time working week, in hours: article L3121-27 of the code du travail.
- *
- * Deliberately outside `PAYROLL_RATES`. That object is a schedule dated by its own
- * `since`, rewritten whole every 1 January and guarded by a freshness test for exactly
- * that reason; the 35-hour week is not on that calendar — it has not moved since 2000 and
- * a reform of it would not be a rate change. Filing it under a `since: '2026-01-01'`
- * would date a figure that carries no date.
+ * Outside `PAYROLL_RATES`, whose `since` is rewritten every January: this has not moved
+ * since 2000.
  */
 export const LEGAL_WEEKLY_HOURS = 35;
 
 /**
- * The same week as monthly hours: 35 × 52 / 12 = 151.666…, which every French payslip
- * prints rounded to 151,67 h.
- *
- * This is the basis a monthly gross is turned into an hourly rate against, and back. It
- * is a full time: a part time's own monthly hours are this figure times the contractual
- * share, and the screen applies that share once — an hourly rate does not change because
- * the contract is a half time, the monthly amount it makes does.
+ * The same week as monthly hours: 35 × 52 / 12 = 151.666…, printed 151,67 h on every
+ * payslip. A full time; a part time scales the monthly amount, not the hourly rate.
  */
 export const LEGAL_MONTHLY_HOURS = (LEGAL_WEEKLY_HOURS * 52) / 12;
 
@@ -58,11 +34,7 @@ export const LEGAL_MONTHLY_HOURS = (LEGAL_WEEKLY_HOURS * 52) / 12;
  * which is the employer's and is here only because the CSG bites on it.
  */
 export const PAYROLL_RATES = {
-  /**
-   * The day this whole schedule took effect, ISO. A value and not a comment: read by the
-   * freshness test beside this file, and printed under the result on screen so a reader
-   * knows which year's payslip they are being shown.
-   */
+  /** The day this whole schedule took effect, ISO, read by the freshness test and shown. */
   since: '2026-01-01',
 
   /**
@@ -72,10 +44,8 @@ export const PAYROLL_RATES = {
   pass: 48_060,
 
   /**
-   * Plafond mensuel, in euros — the PASS divided by twelve, as the arrêté states it. Every
-   * tranche below is a multiple of this and not of the annual figure, because a payslip is
-   * monthly: `48 060 / 12` happens to be exact here, and a year where it is not would make
-   * the monthly ceiling the published one rather than a quotient.
+   * Plafond mensuel, in euros: the PASS divided by twelve, as the arrêté states it. The
+   * tranches are multiples of this published figure, not of a quotient.
    */
   pmss: 4_005,
 
@@ -91,19 +61,12 @@ export const PAYROLL_RATES = {
   /**
    * Maladie, employee's share, under the régime local d'Alsace-Moselle: articles D242-10
    * and D325-8, at the rate the conseil d'administration of the régime local set.
-   *
-   * Everywhere else in France this line is zero, and has been since 1 January 2018, when
-   * the loi de financement de la sécurité sociale pour 2018 removed the employee's health
-   * and unemployment contributions and raised the CSG by 1.7 points in their place. The
-   * zero is shown on screen rather than hidden: it left a reader's payslip within living
-   * memory and its silent absence is a question they will ask.
+   * Elsewhere zero since 1 January 2018 (LFSS 2018 moved it onto the CSG); the zero is
+   * shown on screen.
    */
   sicknessLocalPct: 1.3,
 
-  /**
-   * Assurance chômage, employee's share: zero since 1 October 2018, same reform. Named
-   * here so the screen can print the line at zero with the date that emptied it.
-   */
+  /** Assurance chômage, employee's share: zero since 1 October 2018, same reform; shown. */
   unemploymentPct: 0,
 
   /**
@@ -129,11 +92,8 @@ export const PAYROLL_RATES = {
 
   /**
    * Contribution d'équilibre technique, on tranches 1 and 2 together: 0.35 % split
-   * 0.21 / 0.14. Same source.
-   *
-   * Owed only by an employee whose gross passes the monthly ceiling — that is the
-   * contribution's own condition, not a simplification — so a salary at or under the PMSS
-   * pays none of it however many months it lasts.
+   * 0.21 / 0.14. Same source. Owed only when the gross passes the PMSS, the
+   * contribution's own condition.
    */
   cetPct: 0.14,
 
@@ -144,10 +104,9 @@ export const PAYROLL_RATES = {
   apecPct: 0.024,
 
   /**
-   * How many monthly ceilings the APEC's base stops at. Tranches A and B of the old
-   * Agirc scheme, which is four ceilings and not the eight the Agirc-Arrco tranches run
-   * to. Measured against the Urssaf's model rather than assumed: at 20 000 EUR a month the
-   * two answers part company by 0.96 EUR, and this is the whole of it.
+   * How many monthly ceilings the APEC's base stops at: tranches A and B of the old Agirc
+   * scheme, four, not eight. Measured against the Urssaf's model (0.96 EUR apart at
+   * 20 000 EUR a month otherwise).
    */
   apecCeilings: 4,
 
@@ -156,11 +115,8 @@ export const PAYROLL_RATES = {
    * collective nationale du 14 mars 1947, carried over by the accord national
    * interprofessionnel of 17 November 2017. 1.50 % of tranche A, and at least 1.50 %.
    *
-   * It is in this table although no employee pays it, because the CSG-CRDS base counts an
-   * employer's welfare contributions with no abatement: 1.50 % × 4 005 = 60.075 EUR, and
-   * 9.7 % of that is 5.83 EUR a month that a cadre loses and a non-cadre does not. It is
-   * the entire difference between the two statuses on this product's own benchmark, and a
-   * schedule that leaves it out is wrong by that amount for every cadre.
+   * Here because the CSG-CRDS base counts it with no abatement: 9.7 % of 60.075 EUR is the
+   * 5.83 EUR a month a cadre loses and a non-cadre does not.
    */
   executiveDeathCoverT1Pct: 1.5,
 
@@ -190,11 +146,8 @@ export const PAYROLL_RATES = {
   crdsPct: 0.5,
 
   /**
-   * How many monthly ceilings the tranches of this schedule run to. Past eight, the
-   * Agirc-Arrco tranches end and other rules take over, so the screen stops drawing its
-   * curve there rather than extending a line it cannot defend. The figures themselves stay
-   * computable: a reader over the ceiling still gets an amount, it is only the curve that
-   * stops.
+   * How many monthly ceilings the tranches run to. Past eight other rules take over, so
+   * the screen stops its curve there; the figures stay computable.
    */
   tranche2Ceilings: 8,
 } as const;
@@ -208,39 +161,28 @@ export interface PayrollInput {
   /** Employed under the régime local d'Alsace-Moselle. */
   alsaceMoselle?: boolean;
   /**
-   * Contractual hours as a share of a full time, in percent. Prorates the monthly ceiling,
-   * and nothing else: a part-time employee's tranche 1 ends earlier, which is article
-   * R243-10 of the code de la sécurité sociale. Defaults to a full time.
+   * Contractual hours as a share of a full time, in percent. Prorates the monthly ceiling
+   * only (article R243-10 of the code de la sécurité sociale). Defaults to a full time.
    */
   workingTimePct?: number;
   /**
-   * The employee's share of the company health cover, in euros a month, or `null` when
-   * the reader has not said. It is never zero by default: cover has been compulsory since
-   * 1 January 2016 and every private-sector payslip carries a line for it, so assuming
-   * zero would be stating a figure rather than admitting one is missing.
+   * The employee's share of the company health cover, euros a month, or `null` when not
+   * said: never zero by default, since cover has been compulsory since 1 January 2016.
    */
   healthCoverEmployee?: number | null;
-  /**
-   * The employer's share of the same cover, same convention. It costs the employee
-   * nothing directly and still lowers their net, because it enters the CSG-CRDS base
-   * without abatement.
-   */
+  /** The employer's share of the same cover: it enters the CSG-CRDS base without abatement. */
   healthCoverEmployer?: number | null;
   /**
    * The reader's own withholding rate (prélèvement à la source), in percent, or `null`.
-   * Never guessed: the default rate is a scale voted every year and applying it would
-   * produce a figure the reader would believe. It is printed on their payslip.
+   * Never guessed: it is printed on their payslip.
    */
   withholdingPct?: number | null;
 }
 
 /**
  * The lines of the breakdown, in the order of the bulletin de paie clarifié set by the
- * arrêté of 25 February 2016, so a reader can follow their own payslip down the list.
- *
- * `csgNonDeductible` is the CSG and the CRDS together at 2.90 %, as that payslip prints
- * them. The two rates stay apart in `PAYROLL_RATES`, where they have two different texts
- * behind them.
+ * arrêté of 25 February 2016. `csgNonDeductible` is the CSG and the CRDS together at
+ * 2.90 %, as that payslip prints them.
  */
 export type PayrollLineKey =
   | 'sickness'
@@ -269,9 +211,8 @@ export interface PayrollLine {
 }
 
 /**
- * Something the employer pays that the employee never sees leave their salary, and that
- * still lowers their net because the CSG counts it. Shown apart from the lines above,
- * because adding it to them would make the column stop summing to the total.
+ * Something the employer pays that still lowers the employee's net through the CSG base.
+ * Apart from the lines, which must sum to the total.
  */
 export interface EmployerCharge {
   key: 'executiveDeathCover' | 'healthCover';
@@ -313,14 +254,9 @@ const pct = (rate: number, base: number) => (rate / 100) * base;
 /**
  * The gross-to-net of one month of a private-sector salary.
  *
- * Deliberately not rounded anywhere: every intermediate stays a full double and the
- * rounding happens once, at display. That is not a refinement, it is what makes the four
- * benchmark cases land on the Urssaf's published model digit for digit rather than within
- * a cent of it — rounding each line first moves the 5 000 EUR cadre case by one cent and
- * the 10 000 EUR one by two.
- *
- * A gross of zero or less gives a breakdown of zeros rather than a thrown error: the
- * screen is recomputed on every keystroke and an emptied field is an ordinary state.
+ * Never rounded inside: rounding each line moves the Urssaf's 5 000 EUR cadre case by a
+ * cent and the 10 000 EUR one by two. A gross of zero or less gives zeros, not an error:
+ * an emptied field is ordinary.
  */
 export function payrollBreakdown(input: PayrollInput): PayrollBreakdown {
   const {
@@ -335,16 +271,16 @@ export function payrollBreakdown(input: PayrollInput): PayrollBreakdown {
   const R = PAYROLL_RATES;
 
   const gross = Math.max(0, monthlyGross);
-  // The proration is of the ceiling and never of the salary: a half-time employee paid
-  // 5 000 EUR crosses their tranche 1 at 2 002.50, which is the point of the rule.
+  // The ceiling is prorated, never the salary: a half time at 5 000 EUR crosses tranche 1
+  // at 2 002.50.
   const monthlyCeiling = R.pmss * (Math.max(0, workingTimePct) / 100);
   const tranche2Top = monthlyCeiling * R.tranche2Ceilings;
   const tranche1 = Math.min(gross, monthlyCeiling);
   const tranche2 = Math.max(0, Math.min(gross, tranche2Top) - monthlyCeiling);
   const trancheTotal = tranche1 + tranche2;
 
-  // Paid by the employer, and in the employee's CSG base all the same. The death cover is
-  // a share of tranche A, which is the same prorated ceiling as tranche 1.
+  // In the employee's CSG base all the same; the death cover is on tranche A, the same
+  // prorated ceiling as tranche 1.
   const employerCharges: EmployerCharge[] = [];
   if (executive) {
     employerCharges.push({
@@ -357,8 +293,8 @@ export function payrollBreakdown(input: PayrollInput): PayrollBreakdown {
   }
   const employerInCsgBase = employerCharges.reduce((sum, c) => sum + c.amount, 0);
 
-  // The abatement runs out at four annual ceilings, so the monthly salary above
-  // 4 PASS / 12 enters the base whole. The employer's contributions never get it at all.
+  // Past 4 PASS / 12 the salary enters the base whole; employer contributions get no
+  // abatement at all.
   const abatementTop = (R.pass * R.csgAbatementCeilings) / 12;
   const abated = Math.min(gross, abatementTop);
   const csgBase =

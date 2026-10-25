@@ -1,28 +1,16 @@
 name: Price index
 
-# The one question this asks: does the consumer price index committed in
-# `apps/web/src/components/tools/priceIndex.ts` still match what Insee publishes?
-# tools/price-index.mjs carries the reasoning and the seven things it refuses to write
-# past.
+# Does the consumer price index committed in `apps/web/src/components/tools/priceIndex.ts`
+# still match what Insee publishes? tools/price-index.mjs carries the reasoning.
 #
-# A schedule and not a step in `check`, for the same two reasons the TypeScript 7 watch
-# gives. The answer changes when Insee publishes, never because of a commit here, so
-# hanging it off every push would pay a request per commit for an answer that moves once a
-# month. And it needs the network, which is what keeps it out of `pnpm test`: the staleness
-# a unit test can see is a different one, and
-# `apps/web/src/components/tools/priceIndex.freshness.test.ts` is where that lives.
-#
-# The 20th, because the index for a month is final around the 15th of the next one. A red
-# run here IS the notification: the fix is `pnpm price-index` and a commit of the file it
-# writes.
-#
-# GitHub disables a `schedule` after 60 days without activity in a repository, and
-# re-enabling it is a click. `workflow_dispatch` is there so the question can always be
-# asked by hand, and so can `pnpm price-index:check`.
+# A schedule, not a step in `check`: the answer moves when Insee publishes, and it needs
+# the network (the offline staleness check is `priceIndex.freshness.test.ts`). The 20th,
+# because a month's index is final around the 15th of the next. A red run is the
+# notification: run `pnpm price-index` and commit the file. GitHub disables a schedule
+# after 60 days of inactivity; `workflow_dispatch` and `pnpm price-index:check` remain.
 on:
   schedule:
-    # The 20th, 06:23 UTC. An odd minute on purpose: the top of the hour is when every
-    # cron on GitHub fires at once and runs are queued for a while.
+    # An odd minute: the top of the hour is when every cron on GitHub queues.
     - cron: '23 6 20 * *'
   workflow_dispatch:
 
@@ -36,8 +24,7 @@ jobs:
 
       - uses: ./.github/actions/node-toolchain
 
-      # The script formats what it generates with the repository's own prettier
-      # configuration, so it needs the workspace installed; it needs nothing built.
+      # The script formats its output with the repository's prettier.
       - run: pnpm install --frozen-lockfile
 
       - name: Read the series from Insee and compare

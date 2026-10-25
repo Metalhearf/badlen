@@ -1,22 +1,9 @@
 #!/usr/bin/env node
 /**
- * Every share card the product can draw, written into one directory to be looked at.
- *
- * The card is drawn by `docs/src/shareCard.ts` out of the mark, the palette, the type and
- * the words of the front page, and until now the only way to see one was to build the
- * whole site: `shareCards()` runs on `astro:build:done` and writes the two the site
- * ships. That is the wrong loop for the question this answers, which is "I have changed
- * the mark, what does it look like now" -- a mark reaches all four drawings, in both
- * languages, and the one that matters is the one a feed draws smallest.
- *
- * So the whole series comes out at once: the four drawings `DESIGNS` names, both halves
- * of the site, and both sizes. 1200 is what a network is served and what the card is
- * composed at; 400 is what a feed actually draws it at, and `shareCard.ts` says in its
- * own words that the second size is the test. A drawing that reads at 1200 and not at 400
- * is a drawing that failed, and the only way to know is to have both in front of you.
- *
- * It calls the product's own drawing and holds no copy of it: a palette change, a
- * reworded sentence or a new mark reaches these images with nothing to do here.
+ * Every share card the product can draw, written into one directory to be looked at,
+ * without building the site: the four `DESIGNS`, both languages, at 1200 (what a network
+ * is served) and 400 (what a feed draws, the real test). It calls `docs/src/shareCard.ts`
+ * and holds no copy of it.
  *
  *   pnpm share-cards              # the whole series into tools/share-cards-out/
  *   OUT_DIR=/tmp/cards pnpm share-cards
@@ -34,11 +21,9 @@ const WIDTHS = [1200, 400];
 const LANGS = ['en', 'fr'];
 
 readTypeScriptSources();
-// A literal specifier rather than one built from `HERE`: knip reads the string, and a
-// computed one leaves `DESIGNS` looking like an export nothing imports.
+// A literal specifier: knip reads the string, and a computed one hides the import.
 const { DESIGNS, SHIPPED, drawShareCard } = await import('../docs/src/shareCard.ts');
-// sharp is the site's dependency, reached the way a script outside a workspace has to
-// reach one: through that workspace's own package.json.
+// sharp is the site's dependency, resolved through its package.json.
 const require = createRequire(join(HERE, '../docs/package.json'));
 const sharp = (await import(require.resolve('sharp'))).default;
 

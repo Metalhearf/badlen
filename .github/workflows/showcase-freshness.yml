@@ -1,22 +1,15 @@
 name: Showcase freshness
 
-# The one question this asks: is a capture in `docs/showcase/` older than the screen it
-# shows? tools/showcase-status.mjs carries the reasoning and what it calls a screen.
+# Is a capture in `docs/showcase/` older than the screen it shows?
+# tools/showcase-status.mjs carries the reasoning.
 #
-# A schedule and not a step in `check`, for the reason the translation report gives: the
-# commit that redraws a control has done nothing wrong, and a gate that goes red on the
-# correct act is a gate people learn to skip. The answer becomes true at that commit and
-# stays true until somebody retakes the set, so a daily run is what turns twelve silent
-# hours into one red mail. Retaking needs a live instance and a browser; reading these
-# dates needs neither, which is why this job is seconds and `pnpm showcase` is not in it.
-#
-# GitHub disables a `schedule` after 60 days without activity in a repository, and
-# re-enabling it is a click. `workflow_dispatch` is there so the question can always be
-# asked by hand, and so can `pnpm showcase:status`.
+# A schedule, not a step in `check`: the commit that redraws a control did nothing wrong,
+# and a daily run turns it into one red mail. Reading dates needs no live instance, unlike
+# `pnpm showcase`. GitHub disables a schedule after 60 days of inactivity;
+# `workflow_dispatch` and `pnpm showcase:status` remain.
 on:
   schedule:
-    # Every day, 06:41 UTC. An odd minute on purpose: the top of the hour is when every
-    # cron on GitHub fires at once and runs are queued for a while.
+    # An odd minute: the top of the hour is when every cron on GitHub queues.
     - cron: '41 6 * * *'
   workflow_dispatch:
 
@@ -28,14 +21,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The whole history: the script dates every file from the last commit that
-          # touched it, and a shallow clone makes them all the same day.
+          # Files are dated from their last commit; a shallow clone dates them all today.
           fetch-depth: 0
 
       - uses: ./.github/actions/node-toolchain
 
-      # The script reads the routes of the web app, and `ACCOUNT_CATEGORIES` from the
-      # built shared package, the way every tool in that directory does.
+      # The script reads the web routes and `ACCOUNT_CATEGORIES` from the built shared package.
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @badlen/shared build
 

@@ -1,54 +1,25 @@
 /**
  * Whether the live suites really ran, read from their reports rather than from an exit
- * code. Both things that orchestrate them end here: the `Against a real database` job of
- * ci.yml, and `tools/live-suites.mjs`, which is that job on a PostgreSQL of your own.
+ * code: vitest exits 0 on a suite that skipped itself, and without `LIVE_DB_URL` every
+ * one of these does. Used by the `Against a real database` job of ci.yml and by
+ * `tools/live-suites.mjs`.
  *
- * Green exit codes are not the property. vitest exits 0 on a suite it skipped entirely,
- * and without `LIVE_DB_URL` every one of these files skips itself, so a run against no
- * database at all is green from end to end. One of them was red for 81 commits and no run
- * ever mentioned it.
+ * No exact count, ever: a total goes red on the next live test added, and a guard that
+ * cries wolf gets deleted. Being loaded (`fileRuns`) is not having run. What is asserted:
  *
- * What is asserted is that no test was left unrun, test by test. An exact total
- * (`{ passed: 54, skipped: 3, failed: 0 }`) goes red on the next commit that adds a live
- * test, which is a false alarm on a guard whose whole value is being believed when it
- * speaks, and the cure for a guard that cries wolf is always to delete it and reopen the
- * hole. A total is not the property anyway: it is a consequence of how many tests happen
- * to be written, and it moves for reasons that have nothing to do with whether they ran.
- * So: do not put a count back. Adding a live test must leave this silent. If you want the
- * numbers, they are printed below, unasserted.
- *
- * `fileRuns` in particular proves nothing on its own: with no LIVE_DB_URL the files are
- * still loaded and still reported, so all the runs are there and every one of them is
- * green and empty. Being loaded and having run are different facts.
- *
- * The four that carry the meaning:
- *
- *   - the walk found something, and found the two-phase file where TWO_PHASE says it is,
- *     since the steps running that one still name it by hand;
- *   - every file on disk was invoked, as many times as a step invokes it, so a file that
- *     runs nowhere is caught by name and not as a lowered number that reads like a
- *     deleted test;
+ *   - the walk found something, including the two-phase file where TWO_PHASE says;
+ *   - every file on disk was invoked as many times as a step invokes it;
  *   - nothing failed;
- *   - nothing was skipped except the roundtrip's two phases seeing each other's tests.
- *     That last one is the whole point: "skipped" is what a missing LIVE_DB_URL looks
- *     like, so the single-phase files must skip nothing at all, and every test of the
- *     two-phase file must have passed in one phase or the other. Should one of them ever
- *     gain a test that is legitimately skipped, name that test here rather than relaxing
- *     the rule.
+ *   - nothing was skipped, except the roundtrip's two phases seeing each other's tests:
+ *     every test of that file passed in one phase or the other. Name a legitimately
+ *     skipped test here rather than relaxing the rule.
  *
- * `liveSuites` walks the tree itself rather than being handed the list that was run, and
- * in ci.yml the independence is the point: the step choosing what to run finds its files
- * with `find`, this one finds them again with node, and two walks of the same tree
- * disagree loudly when either breaks. A discovery that silently matched nothing takes its
- * own invocation down with it; a guard sharing that list would agree that nothing was
- * left unrun.
- *
- * As a command, for ci.yml, from the repository root:
+ * `liveSuites` walks the tree itself, independently of the `find` in ci.yml, so a
+ * discovery that silently matched nothing disagrees loudly.
  *
  *   node tools/live-guard.mjs <report.json> <report.json> <report.json>
  *
- * It reads TWO_PHASE from the environment and exits non-zero on the first thing wrong,
- * naming it with a `::error::` annotation.
+ * Reads TWO_PHASE from the environment; exits non-zero with a `::error::` annotation.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
@@ -58,12 +29,8 @@ import { fileURLToPath } from 'node:url';
 export const TWO_PHASE = 'src/data-io/roundtrip.live.test.ts';
 
 /**
- * Every `*.live.test.ts` under a directory's `src`, named relative to it and sorted.
- *
- * The list is found rather than written. What a written one cost is on the record:
- * src/transactions/search-fold.live.test.ts landed in 804df14 and was never added to it,
- * so it ran in no job at all, and since a `.live` file skips itself without LIVE_DB_URL
- * it had never executed anywhere.
+ * Every `*.live.test.ts` under a directory's `src`, named relative to it and sorted: found,
+ * not written, since a written list once left a suite running nowhere.
  */
 export function liveSuites(apiDir) {
   return readdirSync(join(apiDir, 'src'), { recursive: true })
@@ -72,11 +39,7 @@ export function liveSuites(apiDir) {
     .sort();
 }
 
-/**
- * The four facts above, asked of the suites on disk and the reports of what ran.
- *
- * Returns the sentences that are wrong, empty when nothing is.
- */
+/** The four facts above, asked of the suites and the reports; the wrong ones, as sentences. */
 export function auditLiveRun(suites, reports, twoPhase = TWO_PHASE) {
   const wrong = [];
   if (suites.length === 0) return ['no live suite was found under apps/api/src'];

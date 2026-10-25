@@ -1,16 +1,10 @@
 /**
- * The two identifiers a bank account carries besides its name: an IBAN and a BIC. Shared
- * because the write route, the pre-check on screen and the masked display all need the
- * same answer about the same string.
+ * The two identifiers a bank account carries besides its name: an IBAN and a BIC.
  *
- * Neither is encrypted at rest, which is a decision: an IBAN is an identifier and not a
- * capability, printed on every RIB its owner hands out, unlike the TOTP secret and the
- * provider API keys this build does encrypt. Encrypting it would guard against one
- * attacker, holding a database dump without the environment file beside it, and would
- * cost a column that dies with the key, with no recovery path of the kind 2FA has.
- *
- * The risk it does run is shoulder-surfing and screenshots, since a wealth dashboard is
- * something people show each other: `maskIban` is what the sheet draws by default.
+ * Not encrypted at rest: an IBAN is an identifier printed on every RIB, not a capability
+ * like the TOTP secret or the provider keys. Encryption would guard only a dump without
+ * its environment file, at the cost of a column that dies with the key. The real risk is
+ * screenshots, hence `maskIban` by default.
  */
 
 /** An IBAN as it is stored and checked: upper case, and without the spaces people type. */
@@ -19,12 +13,9 @@ export function normalizeIban(input: string): string {
 }
 
 /**
- * Whether this is an IBAN, by ISO 13616: two letters of country, two check digits, and up
- * to thirty more characters, the whole passing the mod-97 test.
- *
- * The checksum rather than the shape alone, because mod-97 catches every single-character
- * slip and every transposition of two neighbours, and it is universal, so no table of
- * per-country lengths has to be kept here.
+ * Whether this is an IBAN, by ISO 13616: two letters of country, two check digits, up to
+ * thirty more characters, passing mod-97, which catches every single slip and adjacent
+ * transposition without a per-country length table.
  */
 export function isValidIban(input: string): boolean {
   const iban = normalizeIban(input);
@@ -33,9 +24,8 @@ export function isValidIban(input: string): boolean {
 }
 
 /**
- * The mod-97 of a rearranged IBAN, with each letter read as its position in the alphabet
- * plus nine. Taken a few characters at a time, carrying the remainder, because the number
- * an IBAN spells out has up to sixty-four digits and no double holds that.
+ * The mod-97 of a rearranged IBAN, letters read as alphabet position plus nine, a few
+ * digits at a time: the whole number reaches sixty-four digits.
  */
 function mod97(rearranged: string): number {
   let remainder = 0;
@@ -52,12 +42,8 @@ export function formatIban(input: string): string {
 }
 
 /**
- * An IBAN with its middle taken out: enough to recognise which of two accounts this is,
- * and not enough to be paid from.
- *
- * The tail is the last printed group rather than four characters flat, because an IBAN is
- * rarely a multiple of four long: a French one is twenty-seven, so a flat four would land
- * one short of the group boundary and strand a digit among the dots, `•••0 189`.
+ * An IBAN with its middle taken out. The tail is the last printed group, not four flat: a
+ * French IBAN is twenty-seven long, and a flat four strands a digit, `•••0 189`.
  */
 export function maskIban(input: string): string {
   const iban = normalizeIban(input);

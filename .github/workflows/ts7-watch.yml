@@ -1,24 +1,15 @@
 name: TypeScript 7 blockers
 
-# The one question this asks: do typescript-eslint and @nestjs/cli finally accept a
-# TypeScript 7? While either still pins a 6, the run prints nothing and passes.
-# tools/check-ts7-blockers.mjs carries the reasoning and the range reader.
+# Do typescript-eslint and @nestjs/cli accept a TypeScript 7 yet? While either pins a 6,
+# the run passes silently. tools/check-ts7-blockers.mjs carries the reasoning.
 #
-# A schedule and not a step in `check`, for two reasons. The answer changes when
-# someone else publishes a release, never because of a commit here, so hanging it off
-# every push would pay a registry call per commit for an answer that moves once. And it
-# has to be able to go red to be heard: a `continue-on-error` step is a yellow mark
-# inside a green job, which is precisely the kind of signal that gets scrolled past. A
-# workflow of its own is never a required check, so a red run here blocks nothing while
-# still being visible on the Actions tab and mailed to the repository owner.
-#
-# One thing to know about `schedule`: GitHub disables it after 60 days without activity
-# in a repository, and re-enabling it is a click. `workflow_dispatch` is there so the
-# question can always be asked by hand, and so can `pnpm ts7:check`.
+# A schedule, not a step in `check`: the answer moves on someone else's release, and a
+# workflow of its own can go red (and be mailed) without blocking anything, unlike a
+# `continue-on-error` step. GitHub disables a schedule after 60 days of inactivity;
+# `workflow_dispatch` and `pnpm ts7:check` remain.
 on:
   schedule:
-    # Mondays, 06:17 UTC. An odd minute on purpose: the top of the hour is when every
-    # cron on GitHub fires at once and runs are queued for a while.
+    # An odd minute: the top of the hour is when every cron on GitHub queues.
     - cron: '17 6 * * 1'
   workflow_dispatch:
 

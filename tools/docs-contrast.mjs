@@ -1,46 +1,17 @@
 /**
  * Contrast sweep for the documentation site: every page it is given, in both colour modes,
- * measured.
+ * measured. Its own sweep (no session, no palette picker, static pages) beside
+ * `tools/contrast.mjs`, sharing `tools/lib/contrast-measure.mjs` so a contrast has one
+ * answer on both halves of the site.
  *
- * The application has `tools/contrast.mjs`, which signs in, walks the routes of `App.tsx`
- * and reads them on twenty-four palettes. The documentation site is a different thing on
- * the same domain -- no session, no palette picker, 110 static pages and two modes -- so it
- * gets a sweep of its own rather than a flag on that one. What the two share is the part
- * that has to be identical: `tools/lib/contrast-measure.mjs`, the arithmetic and the
- * compositing. A contrast is the same question on both halves of the site, and it has to
- * have the same answer.
+ * WCAG 2.1 contrast ratio over relative luminance: **4.5:1** for ordinary text, **3:1**
+ * for large text (>= 24 px, or >= 18.66 px at 700+) and meaningful non-text. Every target
+ * against the colour actually painted behind it, composited from the root down.
  *
- * ## What it measures, and against what floor
- *
- * WCAG 2.1 contrast ratio, `(L1 + 0.05) / (L2 + 0.05)` over relative luminance:
- *
- *  - **4.5:1** for ordinary text;
- *  - **3:1** for large text (>= 24 px, or >= 18.66 px at weight 700+), and for the
- *    non-text things that carry meaning.
- *
- * Nothing is paired token against token. Every target is measured against the colour
- * actually painted behind it, composited from the document root down, which is the only
- * way to read a `color-mix` wash or a translucent header honestly.
- *
- * ## The two modes, and why the page is reloaded between them
- *
- * `ThemeProvider` writes `data-theme` on the document before the first paint, and every
- * colour in `styles/starlight.css` hangs off that attribute. So a mode change is one
- * attribute and the cascade recomputes -- except for the code blocks, which Expressive
- * Code renders as two sets of inline custom properties selected by `[data-theme]`, and
- * except for whatever the page's own scripts wrote. The attribute is set and the colours
- * are read back in place, with no reload: one page load serves both modes, and the
- * attribute is checked after each measure so a mode nothing applied cannot be reported as
- * a clean one.
- *
- * ## What it cannot reach
- *
- * The search panel, which only exists once a reader has pressed the control, and anything
- * else behind a click. `OVERLAYS=1` on the application's sweep is what covers that case
- * there; here the one overlay worth the machinery is the search, and it is opened by name.
- *
- * This is NOT part of `pnpm test`. It needs a built site being served, and a browser. See
- * tools/README.md.
+ * Both modes on one page load: `data-theme` is set and read back after each measure, so a
+ * mode nothing applied is never reported clean. The search panel, behind a click, is
+ * opened by name. Not part of `pnpm test`: it needs a served build and a browser
+ * (tools/README.md).
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -62,42 +33,25 @@ const HEIGHT = Number(process.env.HEIGHT ?? 900);
 /** `1` presses the search control on the first page and measures what opens. */
 const SEARCH = process.env.SEARCH !== '0';
 /**
- * What the operating system is pretending to ask for, which is not the same thing as the
- * mode the page is in.
- *
- * Expressive Code states its code-frame colours three times -- once for the dark default,
- * once inside `@media (prefers-color-scheme: light)`, and once for `[data-theme='light']`
- * -- so the two crossed cases, a reader on a light system who chose night and the reverse,
- * are the ones a single run never sees. Run it twice with this set each way to measure
- * both.
+ * What the operating system pretends to ask for, not the page's mode: Expressive Code
+ * states its colours for the dark default, under `prefers-color-scheme: light`, and for
+ * `[data-theme='light']`, so the crossed cases need a second run with this flipped.
  */
 const PREFERS = process.env.PREFERS === 'light' ? 'light' : 'dark';
 
 /**
- * The pages, named rather than discovered.
- *
- * A documentation site is 110 pages of the same six shapes, and measuring all of them
- * would be the same twelve findings a hundred times over. What is named here is one page
- * of each shape the brief asks for -- the page it opens on, a page that is mostly code, a
- * page with a table, a page of asides, a French page, and the page a wrong address lands
- * on -- plus
- * the two sides of the site that are not a content page at all.
- *
- * `ROUTES` replaces the list. Paths are written whole, leading slash included, because
- * this site serves two locales under two prefixes and a path without its slash is a
- * different page rather than a typo.
+ * The pages, named rather than discovered: one page of each shape (the front page, prose,
+ * code, tables, asides, French, the 404), since the rest repeats the same findings.
+ * `ROUTES` replaces the list; paths keep their leading slash, which picks the locale.
  */
 const PAGES = process.env.ROUTES
   ? process.env.ROUTES.split(',').map((p) => p.trim())
   : [
-      // The front page, which is the one page of this half dressed by `verre.css` rather
-      // than by Starlight: its own type, its own card, and the room. Measured by no
-      // default run until 2026-10-14, which is how the room reached it unmeasured.
+      // The front page, dressed by `verre.css` rather than Starlight.
       '/',
-      // The page the documentation opens on: prose, a card grid and the two pickers in
-      // the header.
+      // Prose, a card grid and the two pickers in the header.
       '/docs/introduction/',
-      // The page that is mostly code: five frames, one of them a long compose file.
+      // Mostly code: five frames, one a long compose file.
       '/docs/install/docker-compose/',
       // Tables, and the tabbed blocks around them.
       '/docs/install/configuration/',
@@ -107,27 +61,18 @@ const PAGES = process.env.ROUTES
       '/docs/help/getting-help/',
       // The same shape in the other language: a French page with two tables.
       '/fr/docs/install/configuration/',
-      // What a wrong address lands on. It is a content page like any other and is drawn
-      // by the same layout, which is exactly why it is worth measuring once.
+      // What a wrong address lands on, drawn by the same layout.
       '/does-not-exist/',
     ];
 
 const MODES = (process.env.MODES ?? 'dark,light').split(',').map((m) => m.trim());
 
 /**
- * The application's palettes, when a page of this site carries one.
- *
- * The documentation is dressed in `src/styles/tokens.css` and has one palette per mode, so
- * the default is to leave `data-skin` where the page put it. The front page is the
- * exception: since it draws the product's own wealth card in the first screen, that card is
- * painted by the twelve `[data-skin]` blocks of `apps/web/src/index.css`, and a palette
- * nobody measured is the one way an unreadable panel ships.
+ * The application's palettes, for a page that carries one: the front page draws the
+ * product's wealth card, painted by the `[data-skin]` blocks of `apps/web/src/index.css`.
+ * Given from outside; elsewhere `data-skin` stays where the page put it.
  *
  *   SKINS=badlen,minimal,... ROUTES=/,/fr/ pnpm docs:contrast
- *
- * `tools/contrast.mjs` reads the list off the running build's own stylesheets; here the
- * list is given from outside, because this sweep has no reason to know the application
- * exists on any other page.
  */
 const SKINS = process.env.SKINS ? process.env.SKINS.split(',').map((s) => s.trim()) : [null];
 
@@ -146,12 +91,8 @@ const page = await context.newPage();
 await assertReadsPseudoGrounds(page);
 
 /**
- * Puts the document in one mode and waits for the paint that follows.
- *
- * Written straight onto `documentElement` rather than through the picker: the picker is a
- * `<select>` whose change handler does exactly this, and driving it would make the sweep
- * depend on a control's markup to measure a colour. The attribute is read back by the
- * caller.
+ * Puts the document in one mode and waits for the paint. Written onto `documentElement`,
+ * as the picker's handler does, so the sweep does not depend on the control's markup.
  */
 async function setMode(mode, skin) {
   await page.evaluate(
@@ -184,11 +125,8 @@ for (const path of PAGES) {
     continue;
   }
 
-  // The front page keeps everything below the first screen at `opacity: 0` until a reader
-  // scrolls to it (`verre.css`, `[data-js] [data-reveal]`), and a target at zero opacity is
-  // refused. A sweep that never scrolls therefore measured 24 of this page's 369 targets and
-  // called it clean. There is no `[data-reveal]` on any documentation page, so this is a
-  // no-op on the other 118.
+  // The front page holds what is below the first screen at `opacity: 0` until scrolled to
+  // (`[data-reveal]`); unrevealed, 24 of its 369 targets were measured.
   await page.evaluate(() => {
     for (const el of document.querySelectorAll('[data-reveal]')) el.classList.add('is-in');
   });
@@ -218,10 +156,8 @@ for (const path of PAGES) {
 if (SEARCH) {
   const row = { path: `${PAGES[0]} [search open]`, modes: {} };
   await page.goto(`${BASE}${PAGES[0]}`, { waitUntil: 'networkidle' }).catch(() => {});
-  // The control is a `<button data-open-modal>` and it ships `disabled`: Starlight enables
-  // it once the Pagefind bundle has loaded. Clicking before that does nothing at all and
-  // leaves a run reporting three clean targets, which is what a closed dialog has --
-  // so the wait is for the button to become enabled, not for the click to not throw.
+  // The control ships `disabled` until Pagefind has loaded, and a click before that opens
+  // nothing and reports a clean closed dialog: wait for it to be enabled.
   const control = page.locator('button[data-open-modal]').first();
   const opened = await control
     .waitFor({ state: 'visible', timeout: 10_000 })
@@ -237,25 +173,21 @@ if (SEARCH) {
       .first()
       .fill('backup')
       .catch(() => {});
-    // Pagefind fetches its index and renders asynchronously; the results are what is
-    // worth measuring, so the run waits for one rather than for a duration. A search that
-    // finds nothing is a measure of an empty panel, so the count is reported either way.
+    // Wait for a result, not a duration; an empty panel is reported as such.
     await page
       .locator('dialog[open] .pagefind-ui__result')
       .first()
       .waitFor({ timeout: 15_000 })
       .catch(() => {});
     for (const mode of MODES) {
-      // The search panel is Starlight's and carries no `[data-skin]` colour, so the
-      // palettes above have nothing to say about it.
+      // Starlight's panel carries no `[data-skin]` colour.
       const [theme] = await setMode(mode, null);
       if (theme !== mode) {
         row.modes[mode] = { unmeasured: `document is in ${theme}` };
         continue;
       }
       await page.evaluate(installMeasure);
-      // Only what is inside the open dialog: the page behind it is measured by its own
-      // row above, and measuring it twice would double every finding it has.
+      // Only inside the dialog: the page behind it has its own row.
       const collected = await page.evaluate(() => {
         window.__contrast.scope = document.querySelector('dialog[open]');
         return window.__contrast.collect();
@@ -273,9 +205,7 @@ await browser.close();
 
 let failures = 0;
 let measured = 0;
-// Text the sweep found and refused because nothing paints it. Reported rather than dropped:
-// a count of what was measured says nothing on its own, and a sweep that shrinks from 369
-// targets to 24 shrinks in this column first.
+// Text refused because nothing paints it, reported: a shrinking sweep shrinks here first.
 let unpainted = 0;
 const lines = [];
 for (const row of results) {

@@ -3,38 +3,24 @@ name: CI
 on:
   push:
     branches: [main]
-    # Release tags run everything, including the two jobs below that a normal push
-    # skips. Nothing has to be remembered on the day a version is cut.
+    # Release tags run everything, the two heavy jobs included.
     tags: ['v*']
-  # `labeled` is not one of GitHub's default pull-request event types, and without it
-  # adding the `e2e` label to an already-open pull request fires no run at all: the
-  # label would only ever take effect if it happened to be there when one of the three
-  # defaults occurred.
+  # `labeled` is not a default pull-request event type; without it, adding the `e2e`
+  # label to an open pull request fires no run.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-  # Run the heavy jobs on demand, from the Actions tab, against any branch.
+  # The heavy jobs on demand, from the Actions tab, against any branch.
   workflow_dispatch:
-  # And once a night, on `main`, whatever happened during the day. This is the only
-  # door the two heavy jobs have that nobody has to remember to open, and it exists
-  # because they rotted for three weeks behind the other three: a suite that runs on
-  # a label runs on the branches somebody labelled, and never on the branch everything
-  # lands on. A scheduled run always uses the default branch, which is the point.
-  #
-  # Not on the hour: GitHub queues every cron in the fleet at :00, and a run queued
-  # there starts late or not at all.
+  # Nightly on `main`: the one door to the two heavy jobs nobody has to open; they once
+  # rotted three weeks behind a label. Not on the hour, when GitHub queues every cron.
   schedule:
     - cron: '17 3 * * *'
 
-# The image every job below runs on is named rather than left to `ubuntu-latest`, which
-# GitHub moves to 26.04 between 19 October and 19 November 2026. The move was made here
-# first, with the two heavy jobs dispatched by hand to prove they survive it, so the day
-# the label flips changes nothing. Bumping it again is a deliberate act with a run
-# behind it.
+# The image is named rather than `ubuntu-latest`, which GitHub moves to 26.04 between
+# 19 October and 19 November 2026; the move was made and proven here first.
 jobs:
-  # Not at night. The schedule above was cut for the two heavy jobs at the bottom of
-  # this file, which had no door of their own onto `main`; this job already runs on
-  # every push and every pull request, so a nightly copy of it would only add a second
-  # way for a night to go red for a reason the end-to-end suite never had.
+  # Not at night: the schedule exists for the two heavy jobs, and this already runs on
+  # every push.
   check:
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-26.04
@@ -43,20 +29,9 @@ jobs:
 
       - uses: ./.github/actions/node-toolchain
 
-      # What keeps the committed VERSION file from lying, on the one day it can.
-      #
-      # The version an installation reports is that file and nothing else, because the
-      # build context has no `.git` to ask and a source archive has no history at all.
-      # A file is only as good as the hand that bumps it, and a stale version number is
-      # worse than the `dev` it replaced: it is wrong and it is credible. So the tag is
-      # the enforcement point. Cutting a release means pushing `v0.2.0`, this step reads
-      # `VERSION` back, and a tag that does not match fails before anything is published.
-      #
-      # Nothing to do on an ordinary push: `main` carries a `-dev` version between two
-      # releases, which is the honest answer for a build made from it.
-      #
-      # The format itself is asserted by apps/api/src/version/version.test.ts, which runs
-      # in `pnpm test` below on every commit rather than only on a tag.
+      # The committed VERSION file is what an installation reports (no `.git` in the build
+      # context), so a release tag must match it. `main` carries a `-dev` version between
+      # releases. The format is asserted by apps/api/src/version/version.test.ts.
       - name: The tag and the version file agree
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -71,21 +46,13 @@ jobs:
 
       - uses: ./.github/actions/workspace-install
 
-      # Format, lint, typecheck, test, build and knip, in that order, from the one place
-      # the list lives: the root `check` script. Six named steps here meant the list was
-      # written out twice, and the day somebody reproduced it from memory they left
-      # `format:check` out -- which is first, so what the branch went red on was every
-      # step after it never running at all.
-      #
-      # The price is this single red mark instead of six. The script pays it back by
-      # ending on `check failed at: pnpm <step>`, so the log still names the one that
-      # fell.
+      # Format, lint, typecheck, test, build and knip, from the one list: the root `check`
+      # script, which ends on `check failed at: pnpm <step>`.
       - name: Check
         run: pnpm check
 
-  # The documentation site's touch floor, which only a browser can measure: `pnpm test`
-  # holds the application's in `touchFloor.test.tsx`, and the site had no guard at all until
-  # 4 134 of its targets had drifted under 36px. Beside `check`, so it costs no wall clock.
+  # The documentation site's touch floor, which only a browser can measure (the app's is
+  # `touchFloor.test.tsx`). Beside `check`, so it costs no wall clock.
   docs-touch:
     name: Documentation touch targets
     if: ${{ github.event_name != 'schedule' }}
@@ -110,40 +77,18 @@ jobs:
         env:
           BASE: http://127.0.0.1:4321
 
-  # The tests `check` cannot run, because they need a PostgreSQL and
-  # `check` has none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`,
-  # nothing in the repository ever set that variable, and a skipped test says nothing:
-  # one of these files was red for 81 commits and no run ever mentioned it.
-  #
-  # A job of its own rather than a few lines added to `check`, for three reasons:
-  #
-  #   - `check` is deliberately database-free, and vitest.setup.ts argues that at
-  #     length. Hanging a real DATABASE_URL on it would make that comment false and
-  #     would put a reachable cluster behind the placeholder the unit suite relies on.
-  #   - `pnpm -r test` cannot run them as they are. One of them asserts against a
-  #     database its own earlier phase filled, so it needs two invocations with a fresh
-  #     database between them, which a single `-r test` has no way to express.
-  #   - It runs beside `check` instead of after it, so the wall clock of a run is
-  #     unchanged: this job finishes well inside the time `check` spends on lint,
-  #     typecheck, the unit suites and the build.
-  #
-  # No label and nothing to remember: the point of the exercise is that they run on
-  # every commit, since drift is only ever caught by the run that happens to be the
-  # first one after it. The one `if:` below takes nothing away from that -- it excludes
-  # the nightly schedule, and a night is not a commit. That door was cut for the two
-  # heavy jobs at the bottom of this file, and it only pays for itself if a red night
-  # means the end-to-end suite went red.
+  # The tests that need a PostgreSQL, which `check` deliberately has none of. They skip
+  # themselves without LIVE_DB_URL, and a skipped test says nothing: one was red for 81
+  # commits unseen. A job of its own because one of them needs two invocations on two
+  # databases, which `-r test` cannot express, and beside `check` so it costs no wall
+  # clock. Every commit; only the nightly schedule is excluded.
   live:
     name: Against a real database
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-26.04
     services:
-      # The same major the self-hosted stack ships, as in the two jobs below.
-      #
-      # Spelled out in each of the three jobs that need one, and not because nobody
-      # tried: `services` is a job key, so no composite action can supply it, and
-      # GitHub's parser rejects the YAML anchor that would. A reusable workflow is the
-      # only thing that would carry it, at the price of three jobs living in three files.
+      # The same major the self-hosted stack ships. Spelled out in each job: `services`
+      # is a job key, no composite action can supply it, and GitHub rejects YAML anchors.
       db:
         image: postgres:18-alpine
         env:
@@ -158,33 +103,17 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # One server, three databases. `prisma migrate deploy` creates the database it is
-      # pointed at when it does not exist, so a virgin one costs a `migrate deploy` and
-      # not a second container: measured at 4s against 5s to start and health-check
-      # another postgres, and it needs no client tool on the runner to wipe anything.
-      #
-      # Three, not one, because of the roundtrip file. `?schema=` in the URL would have
-      # been cheaper still and does not work: @prisma/adapter-pg ignores it and every
-      # write lands in `public` whatever the URL says, which was checked rather than
-      # assumed.
+      # One server, three databases: `migrate deploy` creates the one it is pointed at.
+      # Not `?schema=`, which @prisma/adapter-pg ignores.
       SUITES_DB_URL: postgresql://badlen:badlen@localhost:5432/live_suites?schema=public
       SEED_DB_URL: postgresql://badlen:badlen@localhost:5432/live_roundtrip_seed?schema=public
       RESTORE_DB_URL: postgresql://badlen:badlen@localhost:5432/live_roundtrip_restore?schema=public
-      # The one live file that cannot share a database, spelled once for the three steps
-      # that care: the invocation that must leave it out, and the guard that expects it
-      # to have run twice rather than once. Relative to apps/api, like every path the
-      # suites are named by. Renaming or moving the file means changing it here and in
-      # the two roundtrip steps below, which the guard will insist on.
+      # The one live file that cannot share a database, relative to apps/api; the guard
+      # expects it to have run twice.
       TWO_PHASE: src/data-io/roundtrip.live.test.ts
-      # LIVE_DUMP_DIR is set on the two roundtrip steps rather than here: it wants
-      # `runner.temp`, and the runner context is not one of the few a job-level `env`
-      # can see. Spelled at job level it expands to the empty string, and the phase that
-      # writes the exports would try to create a directory at the filesystem root.
-      #
-      # DATABASE_URL is deliberately absent from this job's environment and passed only
-      # to the `migrate deploy` steps. The suites open LIVE_DB_URL themselves; what
-      # DATABASE_URL names for them is vitest.setup.ts's unreachable placeholder, and
-      # it should stay unreachable here too.
+      # LIVE_DUMP_DIR is set on the roundtrip steps: a job-level `env` cannot see
+      # `runner.temp`. DATABASE_URL is passed only to `migrate deploy`; the suites open
+      # LIVE_DB_URL, and vitest.setup.ts's placeholder stays unreachable.
     steps:
       - uses: actions/checkout@v7
 
@@ -192,22 +121,9 @@ jobs:
 
       - uses: ./.github/actions/workspace-install
 
-      # Every live file but the two-phase one shares this database and this invocation.
-      # Their headers each describe a container of their own, but every one of them
-      # scopes its rows to a username it owns and clears them by that same username, so
-      # they do not collide; a container apiece would buy nothing.
-      #
-      # The list is found rather than written. A path typed here is a path somebody has
-      # to remember: a `.live` file left off the list runs in no job at all, and since it
-      # skips itself without LIVE_DB_URL it never executes anywhere. A guard reading the
-      # same hand-written list can only ever check the paths already on it, so it reports
-      # that every live test ran. Both now start from the files that exist.
-      #
-      # --no-file-parallelism, though: two of these files hold wall-clock budgets, and
-      # the runner has two cores. The budgets have room (the slowest page measured 1.9s
-      # against 30s) and that room is exactly what the others hammering the same cluster
-      # would spend. Serial costs 4s here and removes a class of flake this repository
-      # has paid for before.
+      # Every live file but the two-phase one shares this database: each scopes its rows
+      # to a username of its own. The list is found, not written, so no file runs nowhere.
+      # --no-file-parallelism: two files hold wall-clock budgets on a two-core runner.
       - name: Prepare the database they share
         run: pnpm --filter @badlen/api exec prisma migrate deploy
         env:
@@ -222,8 +138,7 @@ jobs:
             exit 1
           fi
           echo "$shared"
-          # Deliberately unquoted: these are the paths just found, one per line and none
-          # of them carrying a space, and vitest wants them as separate arguments.
+          # Unquoted: one path per line, no spaces, as separate arguments.
           # shellcheck disable=SC2086
           pnpm --filter @badlen/api exec vitest run --no-file-parallelism \
             --reporter=default --reporter=json \
@@ -232,13 +147,8 @@ jobs:
         env:
           LIVE_DB_URL: ${{ env.SUITES_DB_URL }}
 
-      # The roundtrip file is the one that needed work of its own, and the reason is in
-      # the rows: its seeding phase creates roundtrip@example.test, and its restoring
-      # phase creates roundtrip@example.test again, on an instance that is supposed
-      # never to have seen it. User.email is unique, so the second phase cannot run on
-      # the database the first one filled -- it fails on the constraint, which is what
-      # happens if you give it one database and one invocation. Two phases, two
-      # databases, and the export files carry what crosses between them.
+      # The roundtrip seeds and restores the same email, which is unique, so its two
+      # phases need two databases; the export files carry what crosses between them.
       - name: Prepare the database the roundtrip is seeded into
         run: pnpm --filter @badlen/api exec prisma migrate deploy
         env:
@@ -253,8 +163,7 @@ jobs:
         env:
           LIVE_DB_URL: ${{ env.SEED_DB_URL }}
           LIVE_PHASE: seed
-          # The two export files and the row-by-row snapshot the restoring phase below
-          # reads back. Both steps must name the same directory.
+          # Both roundtrip steps must name the same directory.
           LIVE_DUMP_DIR: ${{ runner.temp }}/badlen-roundtrip
 
       - name: Prepare the empty database the roundtrip restores into
@@ -272,22 +181,10 @@ jobs:
           LIVE_DB_URL: ${{ env.RESTORE_DB_URL }}
           LIVE_DUMP_DIR: ${{ runner.temp }}/badlen-roundtrip
 
-      # The step this job exists for, and the reason a green run above proves nothing:
-      # vitest exits 0 on a suite it skipped entirely, so every step up to here would be
-      # green against no database at all, and the family of defect being closed is
-      # precisely "nobody noticed it was not running". What is asserted, why no count is
-      # asserted, and what each of the four facts is for, are in tools/live-guard.mjs,
-      # which `pnpm live` ends on too.
-      #
-      # That file walks apps/api/src for `*.live.test.ts` itself rather than reading the
-      # list the steps above ran, and the independence is the point: a `find` that
-      # silently matched nothing takes its own invocation down with it, and a guard
-      # sharing that list would agree that nothing was left unrun.
-      #
-      # node rather than jq, which would read better: the toolchain came in six steps
-      # above, so node is provably on this runner, and whether jq is depends on the image
-      # rather than on anything this file says. A step whose job is to catch a silent skip
-      # is the wrong place to leave a tool it might not find.
+      # The step this job exists for: vitest exits 0 on a suite it skipped entirely.
+      # tools/live-guard.mjs (which `pnpm live` ends on too) says what is asserted, and
+      # walks the tree itself, independently of the `find` above. Node rather than jq,
+      # which this image may not have.
       - name: None of them was quietly skipped
         run: |
           node tools/live-guard.mjs \
@@ -295,36 +192,11 @@ jobs:
             "$RUNNER_TEMP/live-roundtrip-seed.json" \
             "$RUNNER_TEMP/live-roundtrip-restore.json"
 
-  # The two jobs below are what nobody could see from `check`: whether the app still
-  # works when it runs. A UI change once removed three user-visible strings, passed
-  # every step above and landed, and only broke when the end-to-end suite was next
-  # run by hand. They are separate jobs on purpose, so a lint error still fails in a
-  # couple of minutes instead of waiting behind an image build.
-  #
-  # They no longer run on every push. Together they were the bulk of the runner minutes a
-  # single push cost on a private repository, for an answer that rarely changes between
-  # two commits of the same afternoon. `check` stays the gate; four doors open these two:
-  #
-  #   - a `v*` tag, so cutting a release exercises the whole thing;
-  #   - the Actions tab, on any branch, when you want them;
-  #   - an `e2e` label on a pull request, for a change that touches the interface and
-  #     deserves the proof before it lands;
-  #   - the nightly schedule, which is the one nobody has to remember.
-  #
-  # The fourth door is the one that matters: the first three all need somebody to act,
-  # and `main` needs none of them, so nothing ever ran this suite on the branch
-  # everything lands on. A suite nothing runs rots, and it did.
-  #
-  # A nightly failure names a night rather than a commit. At this cadence that is a
-  # handful of commits to look through, and re-running the job from the Actions tab on
-  # any of them settles it.
-  #
-  # Locally they are `pnpm --filter @badlen/web test:e2e` against a running dev stack;
-  # CONTRIBUTING.md has the details.
-  #
-  # The condition is spelled out on both jobs rather than shared through a YAML
-  # anchor: an anchor has to be declared somewhere, and every spot available here is
-  # either a job GitHub would try to run or a top-level key it rejects.
+  # The two jobs below show whether the app still works when it runs, as separate jobs
+  # so a lint error still fails fast. Four doors open them: a `v*` tag, the Actions tab,
+  # an `e2e` label on a pull request, and the nightly schedule, the one nobody has to
+  # remember. Locally: `pnpm --filter @badlen/web test:e2e` against a dev stack
+  # (CONTRIBUTING.md). The condition is repeated: there is nowhere to declare an anchor.
   e2e:
     name: End-to-end
     if: >-
@@ -334,8 +206,7 @@ jobs:
         || contains(github.event.pull_request.labels.*.name, 'e2e') }}
     runs-on: ubuntu-26.04
     services:
-      # The same major the self-hosted stack ships (see docker-compose.yml), so the
-      # suite runs against the database the app is actually deployed on.
+      # The same major the self-hosted stack ships (docker-compose.yml).
       db:
         image: postgres:18-alpine
         env:
@@ -350,29 +221,22 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # Throwaway values for a database that lives as long as the job and holds
-      # nothing. The two secrets the app refuses to start without are not here: see
-      # the "Two secrets this run needs" step below.
+      # Throwaway values; the two secrets come from the boot-secrets step below.
       DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
       COOKIE_SECURE: 'false'
-      # The dev pair the suite expects: playwright.config.ts reads WEB_PORT, and
-      # vite.config.ts proxies /api to API_TARGET, so the browser sees one origin.
+      # playwright.config.ts reads WEB_PORT; vite.config.ts proxies /api to API_TARGET.
       PORT: '3001'
       WEB_PORT: '5173'
       API_TARGET: http://localhost:3001
       WEB_ORIGIN: http://localhost:5173
-      # Every read-only test signs into the seeded demo account, so the dataset is
-      # the same here as on any machine.
+      # Every read-only test signs into the seeded demo account.
       DEMO_SEED_ENABLED: 'true'
-      # Four suites skip unless these name an account that can write: the account,
-      # transaction and totals write paths, and password sign-in itself. The seed step
-      # below signs that account up and funds it, so all four really run.
+      # Four suites skip unless these name an account that can write; the seed step
+      # below signs it up and funds it.
       E2E_USER: e2e
       E2E_PASSWORD: e2e-password-not-a-secret
     steps:
-      # Checked out first, and only because of the step below it: a local composite
-      # action is a file in this repository, so it does not exist until the checkout has
-      # run. Nothing else here depends on the order of these two.
+      # First: a local composite action does not exist until the checkout has run.
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/boot-secrets
@@ -396,12 +260,8 @@ jobs:
         run: node apps/api/dist/main.js > api.log 2>&1 &
 
       - name: Wait for the API to report a live database
-        # Polled, never slept, and on db rather than on the port: the process opens it
-        # only once its bootstrap work is done, seeding the demo account included, and
-        # the very first test signs into that account. A fixed sleep would be either a
-        # flake or a wasted minute, since how long the seed takes is not a constant.
-        # Waiting on nothing at all is what makes a suite fail inside loginDemo on a
-        # login timeout, which reads exactly like a regression and is not one.
+        # Polled on db, never slept: the port opens only after bootstrap seeds the demo
+        # account, and a fixed sleep is either a flake or a wasted minute.
         run: |
           for i in $(seq 1 120); do
             if curl -fs http://localhost:3001/api/health 2>/dev/null | grep -q '"db":"up"'; then
@@ -415,28 +275,19 @@ jobs:
           exit 1
 
       - name: Seed the account the two credentialed tests need
-        # Through the API's own routes, so it exercises sign-up and account creation
-        # rather than writing rows the app never validated.
+        # Through the API's own routes, so sign-up and account creation are exercised.
         run: node apps/web/e2e/seed-user.mjs
         env:
           E2E_API_URL: http://localhost:3001
 
       - name: End-to-end suite
-        # Playwright starts the Vite dev server itself (webServer in its config) and
-        # proxies /api to the API above.
+        # Playwright starts the Vite dev server itself and proxies /api to the API above.
         #
-        # One worker, and not for tidiness: a runner has two cores, and four browsers
-        # loading the app at once while Vite compiles it on demand starves them all.
-        # Measured on two cores, four workers failed two runs out of six, always in
-        # the first tests, on a sign-in page that never finished rendering: exactly
-        # the login timeout that reads like a regression and is not one. One worker
-        # passed four runs out of four, cold cache included, with the slowest test at
-        # 8s against a 30s budget. Four workers were never timed, so nothing is claimed
-        # for them.
+        # One worker: on two cores, four workers failed two runs in six on a sign-in page
+        # that never rendered; one passed four in four, slowest test 8s of 30s.
         #
-        # The four content-security-policy tests report as skipped here: they need the
-        # app served with the policy, which the dev server does not send, so the image job
-        # below runs them against the container that does.
+        # The four content-security-policy tests skip here: only the image job serves the
+        # policy.
         run: pnpm --filter @badlen/web test:e2e --workers=1
 
       - name: The API's log, when something failed
@@ -445,10 +296,7 @@ jobs:
 
   image:
     name: Production image
-    # Same four doors as the end-to-end job above, for the same reason. The nightly one
-    # matters here too: the three content-security-policy tests run in this job and
-    # nowhere else, so they are the part of the suite the dev server can never answer
-    # for, and until tonight nothing on `main` ever asked them.
+    # Same four doors as the end-to-end job; the CSP tests run here and nowhere else.
     if: >-
       ${{ github.event_name == 'workflow_dispatch'
         || github.event_name == 'schedule'
@@ -470,13 +318,11 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # Throwaway, exactly as in the job above.
+      # Throwaway, as above.
       DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
       APP_URL: http://localhost:3001
     steps:
-      # Checked out first, and only because of the step below it: a local composite
-      # action is a file in this repository, so it does not exist until the checkout has
-      # run. Nothing else here depends on the order of these two.
+      # First: a local composite action does not exist until the checkout has run.
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/boot-secrets
@@ -487,10 +333,8 @@ jobs:
       - name: Build the image
         run: docker build --file Dockerfile.api --target runtime --tag badlen:ci .
 
-      # --network host: the container reaches the database the runner published on
-      # localhost, and the checks below reach the app the same way. The image applies
-      # its own migrations before it serves, so nothing prepares the schema for it.
-      # WEB_ORIGIN is what docker-compose.yml fills from PUBLIC_URL.
+      # --network host: the container reaches the runner's database, and the checks reach
+      # the app. The image migrates itself. WEB_ORIGIN is what compose fills from PUBLIC_URL.
       - name: Start it against the database service
         run: |
           docker run --detach --name badlen-ci --network host \
@@ -516,43 +360,30 @@ jobs:
           exit 1
 
       - name: Check what it serves
-        # The app shell on the root, and on a deep link too. That second one is not
-        # redundant: it has no file behind it, so it is the static handler's fallback
-        # that answers, and that fallback has already 404'd every client route once,
-        # on a checkout living under a dot-directory.
+        # The shell on the root and on a deep link: the second is the static handler's
+        # fallback, which once 404'd every client route under a dot-directory.
         run: |
           curl -fsS "$APP_URL/" | grep -q 'id="root"'
           curl -fsS "$APP_URL/investissement/mouvements" | grep -q 'id="root"'
-          # The API's own 404 still belongs to the API, not to the app shell.
+          # The API's 404 belongs to the API, not to the app shell.
           test "$(curl -s -o /dev/null -w '%{http_code}' "$APP_URL/api/pas-une-route")" = 404
-          # And which version it says it is. This is the whole chain the version file
-          # exists for, exercised where it actually runs: the build context has no `.git`,
-          # so an image that lost the runtime stage's `COPY VERSION` answers `null` here
-          # and every installation goes back to being unidentifiable. Nothing else would
-          # notice: the About screen compiles its copy in at build time and would keep
-          # showing the right number over an API that had stopped knowing its own.
+          # The version it reports: an image that lost `COPY VERSION` answers `null`, and
+          # the About screen, compiled at build time, would not notice.
           test "$(curl -fsS "$APP_URL/api/version")" = "{\"version\":\"$(tr -d '[:space:]' < VERSION)\"}"
-          # And that the policy is on the wire. The browser tests below skip themselves
-          # when the header is absent, and four skipped tests read as a green job.
+          # The policy is on the wire: the browser tests skip themselves without it.
           curl -fsS -D - -o /dev/null "$APP_URL/connexion" | grep -qi '^content-security-policy:'
 
-      # Node comes in only now: the image either boots or it does not, and finding
-      # that out should not wait behind an install.
+      # Node only now: whether the image boots should not wait behind an install.
       - uses: ./.github/actions/node-toolchain
 
-      # The shared package is built here although this job tests the image rather than
-      # the local code: e2e/routes.ts reads the route table through @badlen/shared, and
-      # without its build the suite below loads no test at all.
+      # e2e/routes.ts reads the route table through @badlen/shared, which needs its build.
       - uses: ./.github/actions/workspace-install
 
       - uses: ./.github/actions/chromium
 
       - name: The security policy, walked in a browser
-        # The four tests the dev server cannot run, against the one thing that
-        # serves the policy: this image. A blocked script is invisible to the app and
-        # leaves a blank page in production, so this is the only cover it has.
-        # Playwright reuses what is already serving that origin, so no dev server
-        # starts here: the browser really drives the container.
+        # The four tests the dev server cannot run, against the image that serves the
+        # policy; Playwright reuses what already serves that origin.
         run: pnpm --filter @badlen/web test:e2e csp.spec.ts
         env:
           E2E_BASE_URL: ${{ env.APP_URL }}
@@ -561,8 +392,7 @@ jobs:
         if: failure()
         run: docker logs badlen-ci
 
-      # Nothing to clean on a hosted runner, which is thrown away; this is for a
-      # self-hosted one, and it names exactly what the job created.
+      # For a self-hosted runner; it names exactly what the job created.
       - name: Stop the container
         if: always()
         run: docker rm --force badlen-ci

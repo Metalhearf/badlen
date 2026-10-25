@@ -15,11 +15,9 @@ allowBuilds:
 # already accepts the patched hono.
 overrides:
   # brace-expansion GHSA-mh99-v99m-4gvg and the expansion-bound advisories that
-  # followed it, each backported to its own major line. One entry per major on
-  # purpose: brace-expansion 3 moved the CommonJS entry point from a bare
-  # function to `{ expand }`, so forcing 5.x on a minimatch 1 or 2 pins would
-  # break it with "expand is not a function". The backports carry the same
-  # EXPANSION_MAX / EXPANSION_MAX_LENGTH bounds as the 5.x fixes.
+  # followed, backported per major. One entry per major: brace-expansion 3 changed
+  # the CommonJS entry to `{ expand }`, so 5.x on minimatch 1 or 2 would break
+  # with "expand is not a function".
   'brace-expansion@1': '^1.1.17'
   'brace-expansion@2': '^2.1.7'
   'brace-expansion@5': '^5.0.12'
@@ -28,10 +26,8 @@ overrides:
   # vulnerable branch; this pins the patched one it already allows.
   '@hono/node-server': '^2.0.5'
   # deepmerge-ts GHSA-ggr8-5vv4-36mx (stack exhaustion on recursive object
-  # graphs), fixed in 8.0.0. `@prisma/config` pins the exact 7.1.5 and still
-  # does on prisma's own latest release, so the only way to the fix is an
-  # override. 8.0.0 drops Node 18 and the deprecated `deepmergeCustom` record
-  # form; `@prisma/config` calls plain `deepmerge`, which is unchanged.
+  # graphs), fixed in 8.0.0. `@prisma/config` pins the exact 7.1.5; it calls plain
+  # `deepmerge`, which 8.0.0 leaves unchanged.
   'deepmerge-ts': '^8.0.2'
   # mysql2 GHSA-3f6p-5ww8-9rcr (auth plugin downgrade leaking credentials) and
   # GHSA-rgwj-5xj2-c3m3 (decompression bomb), fixed in 3.22.0 and 3.23.1.
@@ -39,7 +35,5 @@ overrides:
   # never loads: it runs on PostgreSQL through `@prisma/adapter-pg`.
   'mysql2': '^3.24.5'
   # postcss-selector-parser GHSA-rj75-hqrm-r3gf (quadratic selector parsing),
-  # fixed in 7.1.6. `postcss-nested` asks `^6.1.1` and the docs site reaches it
-  # through Starlight's expressive-code. 7.x only drops old Node versions and
-  # the long-deprecated `Node#toString` spacing fields.
+  # fixed in 7.1.6, reached by the docs site through Starlight's expressive-code.
   'postcss-selector-parser': '^7.1.6'
