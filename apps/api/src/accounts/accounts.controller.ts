@@ -157,6 +157,20 @@ export class AccountsController {
     return result;
   }
 
+  // An order left behind by a deleted line. The history is rewritten from its day because
+  // the reconstruction and the performance flows still read it.
+  @Delete(':id/lots/:lotId')
+  async removeOrphanLot(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('lotId') lotId: string,
+  ) {
+    const { result, from } = await this.accounts.removeOrphanLot(user.id, id, lotId);
+    await this.snapshots.rewriteFrom(user.id, from);
+    await this.snapshots.runForUser(user.id);
+    return result;
+  }
+
   // What the buy orders of this account add up to, for a reader about to state what they
   // have paid into it. Read-only and written nowhere: the reader corrects it and states
   // their own figure through PATCH :id, whose `contributions` field is the stored one.

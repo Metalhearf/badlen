@@ -350,6 +350,7 @@
       "empty": "No movement here: no cash operation, no dated order, no change between two balances.",
       "net": "Net",
       "invested": "Invested",
+      "onDeletedLines": "On deleted lines",
       "earned": "Interest",
       "balance": {
         "unqualified": "Balance change",
@@ -370,9 +371,10 @@
       "editOf": "Edit the operation {{label}}",
       "delete": "Delete",
       "deleteOf": "Delete the operation {{label}}",
+      "deleteLotOf": "Delete the order of {{date}} on {{name}}",
       "correctLot": "Correct",
       "correctLotOf": "Correct the order of {{date}} on {{name}}",
-      "orphanLot": "On no line",
+      "orphanLot": "Line deleted, order kept",
       "unnamedLot": "Unknown security",
       "partial": "{{shown}} movements out of {{total}}: the oldest month may be incomplete.",
       "more": "Show more months",
@@ -382,6 +384,13 @@
       "colPerf": "Since",
       "lotDialogHint": "The dated lots decide what the line holds, what it cost and the fees it paid. Correcting it recomputes those three figures and the curves that read them.",
       "deleteLotConfirm": "Delete the order of {{date}}, {{amount}}? This is permanent.",
+      "deleteLotDialog": {
+        "title": "Delete this order?",
+        "name": "The order on {{name}}",
+        "bodySuffix": "will be deleted for good, and the history recomputed from its day.",
+        "confirm": "Delete the order",
+        "deleting": "Deleting…"
+      },
       "order": {
         "open": "Record an order",
         "title": "Record a dated order",

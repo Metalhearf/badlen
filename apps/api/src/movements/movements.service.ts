@@ -288,6 +288,8 @@ interface MovementMonth {
   cashNet: string | null;
   /** What the month's orders put into positions, purchases less sales; null when none. */
   invested: string | null;
+  /** The part of `invested` on lines deleted since; null when none. */
+  onDeletedLines: string | null;
   /**
    * What the month's balance steps earned, counting only the ones a reader called
    * earnings, and null when the month holds none of those.
@@ -477,7 +479,14 @@ function groupByMonth(rows: MovementRow[]): MovementMonth[] {
     const month = row.date.slice(0, 7);
     let bucket = at.get(month);
     if (!bucket) {
-      bucket = { month, movements: [], cashNet: null, invested: null, earned: null };
+      bucket = {
+        month,
+        movements: [],
+        cashNet: null,
+        invested: null,
+        onDeletedLines: null,
+        earned: null,
+      };
       at.set(month, bucket);
       months.push(bucket);
     }
@@ -487,8 +496,11 @@ function groupByMonth(rows: MovementRow[]): MovementMonth[] {
     const cash = bucket.movements.flatMap((m) => (m.kind === 'transaction' ? [m.amount] : []));
     // A sale takes money back out of the positions a purchase put it into, so it counts
     // against the month's investment rather than beside it.
-    const lots = bucket.movements.flatMap((m) =>
-      m.kind === 'lot' ? [lotSign(m.side) === -1 ? subtractAmounts('0', m.amount) : m.amount] : [],
+    const signed = (m: LotMovementRow) =>
+      lotSign(m.side) === -1 ? subtractAmounts('0', m.amount) : m.amount;
+    const lots = bucket.movements.flatMap((m) => (m.kind === 'lot' ? [signed(m)] : []));
+    const orphaned = bucket.movements.flatMap((m) =>
+      m.kind === 'lot' && m.holdingId === null ? [signed(m)] : [],
     );
     // Only the steps a reader called earnings. An unqualified step is in no sum: nobody
     // has said what it was, and counting it either way would answer the reader's own
@@ -498,6 +510,7 @@ function groupByMonth(rows: MovementRow[]): MovementMonth[] {
     );
     bucket.cashNet = cash.length ? sumAmounts(cash) : null;
     bucket.invested = lots.length ? sumAmounts(lots) : null;
+    bucket.onDeletedLines = orphaned.length ? sumAmounts(orphaned) : null;
     bucket.earned = earned.length ? sumAmounts(earned) : null;
   }
   return months;

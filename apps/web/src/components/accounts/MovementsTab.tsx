@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import type { BalanceChangeKind } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
-import { invalidateOperation } from '../../lib/invalidate';
+import { invalidateLots, invalidateOperation } from '../../lib/invalidate';
 import { LoadError } from '../LoadError';
-import { formatEur, signClass } from '../../lib/format';
+import { formatEur, formatNumber, signClass } from '../../lib/format';
 import { formatDate } from '../../lib/preferences';
 import { Money } from '../../lib/privacy';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
@@ -22,6 +22,7 @@ import {
 import { Button, Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { TransactionDialog } from '../TransactionDialog';
+import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 import { LotDialog, lotDraft } from '../lotEditing';
 import { MovementsFrame } from './movements/MovementsFrame';
 import { MovementRecords } from './movements/MovementRecords';
@@ -163,6 +164,18 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     </>
   ));
 
+  // An order whose line was deleted, confirmed against its day and its figures.
+  const [orphan, setOrphan] = useState<LotMovement | null>(null);
+  const [orphanError, setOrphanError] = useState<string | null>(null);
+  const removeOrphan = useMutation({
+    mutationFn: (row: LotMovement) => api.del(`/accounts/${row.accountId}/lots/${row.id}`),
+    onSuccess: () => {
+      setOrphan(null);
+      invalidateLots(qc, null);
+    },
+    onError: (e) => setOrphanError(e instanceof ApiError ? e.message : t('common:actionError')),
+  });
+
   /**
    * What a reader says a balance step was, written on the balance the step ends on.
    *
@@ -225,6 +238,10 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     onEdit: setEditing,
     onEditLot: setEditingLot,
     onDelete: deletion.request,
+    onDeleteLot: (row) => {
+      setOrphanError(null);
+      setOrphan(row);
+    },
     onQualify: (row, kind) => qualify.mutate({ row, kind }),
     qualifying: qualify.isPending ? qualify.variables.row.id : null,
   };
@@ -311,6 +328,38 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
       )}
 
       {deletion.dialog}
+
+      {orphan && (
+        <ConfirmDeleteDialog
+          title={t('accounts.movements.deleteLotDialog.title')}
+          name={t('accounts.movements.deleteLotDialog.name', {
+            name: orphan.label ?? t('accounts.movements.unnamedLot'),
+          })}
+          facts={
+            <>
+              {t(orphan.side === 'sell' ? 'accounts.movements.sell' : 'accounts.movements.buy')}
+              {' · '}
+              <span className="tnum">{formatDate(orphan.date)}</span>
+              {' · '}
+              <span className="tnum">
+                {formatNumber(Number(orphan.quantity), { maxDecimals: 8 })} ×{' '}
+                <Money>{formatEur(orphan.unitPrice)}</Money>
+              </span>
+              {' · '}
+              <span className="tnum font-medium">
+                <Money>{formatEur(orphan.amount)}</Money>
+              </span>
+            </>
+          }
+          bodySuffix={t('accounts.movements.deleteLotDialog.bodySuffix')}
+          confirmLabel={t('accounts.movements.deleteLotDialog.confirm')}
+          pendingLabel={t('accounts.movements.deleteLotDialog.deleting')}
+          error={orphanError}
+          pending={removeOrphan.isPending}
+          onCancel={() => setOrphan(null)}
+          onConfirm={() => removeOrphan.mutate(orphan)}
+        />
+      )}
     </>,
   );
 }

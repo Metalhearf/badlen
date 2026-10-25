@@ -35,10 +35,6 @@ const SYSTEM_WRITES =
   'Written by the application, never typed: there is nothing a reader could have got ' +
   'wrong in it, and correcting it by hand would only make it disagree with what it ' +
   'summarises.';
-const RESTORED_ONLY =
-  'A dated buy/sell lot. No route creates one: they arrive with a restored backup, and ' +
-  'the demo account is seeded with them. Reading them is what draws the lot history of a ' +
-  'line, and the import that would produce them is out of scope by explicit instruction.';
 
 const INVENTORY: Record<string, Surface> = {
   User: {
@@ -103,9 +99,11 @@ const INVENTORY: Record<string, Surface> = {
     },
   },
   Trade: {
-    create: 'POST /data/import (restored from a backup)',
-    edit: { none: RESTORED_ONLY },
-    remove: { none: RESTORED_ONLY },
+    create: 'POST /positions/:id/lots',
+    edit: 'PATCH /positions/:id/lots/:lotId',
+    remove:
+      'DELETE /positions/:id/lots/:lotId (on its line), ' +
+      'DELETE /accounts/:id/lots/:lotId (once its line is deleted)',
   },
   Holding: {
     create: 'POST /accounts/:id/holdings',

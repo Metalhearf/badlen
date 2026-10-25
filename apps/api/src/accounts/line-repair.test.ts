@@ -372,6 +372,39 @@ describe('Repairing a held line', () => {
   });
 });
 
+describe('Deleting an order its line left behind', () => {
+  it('deletes it once the line is gone, and rewrites the history from its day', async () => {
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.removeHolding(me, 'acc-pea', 'hold-pea');
+
+    expect(await api.removeOrphanLot(me, 'acc-pea', 'trade-1')).toEqual({ ok: true });
+    expect(db.rows('trade')).toHaveLength(0);
+    expect(snapshots.rewriteFrom).toHaveBeenLastCalledWith(
+      USER,
+      new Date('2025-03-04T00:00:00.000Z'),
+    );
+  });
+
+  it('refuses an order still on a line, which is deleted through the line', async () => {
+    const db = world();
+    await expect(
+      controller(db).api.removeOrphanLot(me, 'acc-pea', 'trade-1'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.rows('trade')).toHaveLength(1);
+  });
+
+  it('refuses an order addressed through another account of the same reader', async () => {
+    const db = world();
+    const { api } = controller(db);
+    await api.removeHolding(me, 'acc-pea', 'hold-pea');
+    await expect(api.removeOrphanLot(me, 'acc-cto', 'trade-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.rows('trade')).toHaveLength(1);
+  });
+});
+
 describe('Repairing a stated balance', () => {
   it('serves the history newest first', async () => {
     const db = world();

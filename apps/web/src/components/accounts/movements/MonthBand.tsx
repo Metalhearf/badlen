@@ -37,6 +37,14 @@ export function MonthBand({ month }: { month: MovementMonth }) {
             </span>
           </span>
         )}
+        {month.onDeletedLines !== null && (
+          <span>
+            {t('accounts.movements.onDeletedLines')}{' '}
+            <span className="tnum text-ink">
+              <Money>{formatEur(month.onDeletedLines)}</Money>
+            </span>
+          </span>
+        )}
         {/* A third figure and not a third term of a sum: what the month's balances earned
             is money the accounts produced, which is neither what the reader moved nor
             what they put into positions. Only the steps somebody qualified are in it, so

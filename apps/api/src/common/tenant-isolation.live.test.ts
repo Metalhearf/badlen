@@ -466,6 +466,13 @@ const CASES: {
     },
   },
   {
+    route: 'DELETE /accounts/:id/lots/:lotId',
+    act: (w) => w.accounts.removeOrphanLot(w.bob, w.ids.accBob, w.ids.lotAlice),
+    intact: async (w) => {
+      expect(await prisma.trade.count({ where: { id: w.ids.lotAlice } })).toBe(1);
+    },
+  },
+  {
     route: 'POST /accounts/:id/crypto-holding',
     act: (w) =>
       w.accounts.addCryptoHolding(w.bob, w.ids.accAlice, { symbol: 'BTC', quantity: 1 } as never),

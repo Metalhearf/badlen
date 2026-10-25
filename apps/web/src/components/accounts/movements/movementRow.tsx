@@ -12,6 +12,8 @@ import { RowIconButton } from '../../RowIconButton';
 export interface RowActions {
   onEdit: (row: CashMovement) => void;
   onEditLot: (row: LotMovement) => void;
+  /** An order whose line was deleted: it has no form to open, so it is deleted from here. */
+  onDeleteLot: (row: LotMovement) => void;
   onDelete: (row: CashMovement) => void;
   /** Say what a step was, or take that back by naming what it already says. */
   onQualify: (row: BalanceMovement, kind: BalanceChangeKind | null) => void;
@@ -90,6 +92,11 @@ export function MovementName({ row }: { row: Movement }) {
         {row.label ?? t('accounts.movements.unnamedLot')}
         {row.kind === 'lot' && <SideBadge side={row.side} />}
       </span>
+      {row.kind === 'lot' && row.holdingId === null && (
+        <span className="mt-0.5 block text-xs text-ink-faint">
+          {t('accounts.movements.orphanLot')}
+        </span>
+      )}
       {/* Under the label and not in a column, unlike the category beside it: a note is
           the reader's own sentence, of no length in particular, and nothing compares one
           row's to the next. It exists on a cash flow and on nothing else. */}
@@ -119,9 +126,7 @@ export function amountClass(row: Movement): string {
  * made of, not against its name in a list, and a second icon here would be a bin that
  * opened the same dialog as the pencil beside it.
  *
- * An order that resolved to no security is on no line, so there is nothing to write a
- * correction against: it says so instead of offering a control that would not know where to
- * send it.
+ * An order whose line was deleted has no form to open, so it carries the bin alone.
  *
  * A balance step carries nothing here. Nothing stores it, so there is neither a form to
  * open nor a row to delete; what it takes is an answer, and that is `QualifyButtons` in a
@@ -135,7 +140,17 @@ export function RowButtons({ row, actions }: { row: Movement; actions: RowAction
   if (row.kind === 'lot') {
     if (row.holdingId === null) {
       return (
-        <span className="px-2 text-xs text-ink-faint">{t('accounts.movements.orphanLot')}</span>
+        <RowIconButton
+          label={t('accounts.movements.deleteLotOf', {
+            name: row.label ?? t('accounts.movements.unnamedLot'),
+            date: formatDate(row.date),
+          })}
+          title={t('accounts.movements.delete')}
+          danger
+          onClick={() => actions.onDeleteLot(row)}
+        >
+          <IconTrash width={16} height={16} />
+        </RowIconButton>
       );
     }
     return (

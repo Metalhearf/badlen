@@ -644,6 +644,32 @@ export class AccountsService {
   }
 
   /**
+   * Delete an order its line no longer holds. Only those: an order still on a line is
+   * deleted through the line, where deleting a buy is checked against the line's sells.
+   */
+  async removeOrphanLot(
+    userId: string,
+    accountId: string,
+    lotId: string,
+  ): Promise<Repair<{ ok: true }>> {
+    await this.ownedAccount(userId, accountId);
+    const lot = await this.prisma.trade.findFirst({
+      where: { id: lotId, accountId, userId },
+      select: { id: true, date: true, assetId: true },
+    });
+    if (!lot) throw new NotFoundException(msg('lot.notFound'));
+    const line =
+      lot.assetId &&
+      (await this.prisma.holding.findFirst({
+        where: { accountId, assetId: lot.assetId },
+        select: { id: true },
+      }));
+    if (line) throw new BadRequestException(msg('lot.stillOnALine'));
+    await this.prisma.trade.delete({ where: { id: lot.id } });
+    return { result: { ok: true }, from: startOfUtcDay(lot.date) };
+  }
+
+  /**
    * The one starting point this application can offer a reader who is asked what they
    * have paid into a capped envelope: what their buy orders on it add up to.
    *

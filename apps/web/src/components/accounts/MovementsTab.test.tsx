@@ -80,6 +80,7 @@ const BOTH = {
       month: '2026-08',
       cashNet: '-28.00',
       invested: '250.00',
+      onDeletedLines: null,
       earned: null,
       movements: [cash(), lot()],
     },
@@ -87,6 +88,7 @@ const BOTH = {
       month: '2026-07',
       cashNet: '2600.00',
       invested: null,
+      onDeletedLines: null,
       earned: null,
       movements: [cash({ id: 'tx-2', date: '2026-07-02', label: 'Salaire', amount: '2600.00' })],
     },
@@ -97,7 +99,14 @@ const BOTH = {
 const ORDERS_ONLY = {
   total: 1,
   months: [
-    { month: '2026-08', cashNet: null, invested: '250.00', earned: null, movements: [lot()] },
+    {
+      month: '2026-08',
+      cashNet: null,
+      invested: '250.00',
+      onDeletedLines: null,
+      earned: null,
+      movements: [lot()],
+    },
   ],
 };
 
@@ -105,7 +114,14 @@ const ORDERS_ONLY = {
 const CASH_ONLY = {
   total: 1,
   months: [
-    { month: '2026-08', cashNet: '-28.00', invested: null, earned: null, movements: [cash()] },
+    {
+      month: '2026-08',
+      cashNet: '-28.00',
+      invested: null,
+      onDeletedLines: null,
+      earned: null,
+      movements: [cash()],
+    },
   ],
 };
 
@@ -130,7 +146,16 @@ function step(over: Record<string, unknown> = {}) {
 /** A livret: no operation of its own, and its history read as the steps between balances. */
 const STEPS_ONLY = {
   total: 1,
-  months: [{ month: '2026-08', cashNet: null, invested: null, earned: null, movements: [step()] }],
+  months: [
+    {
+      month: '2026-08',
+      cashNet: null,
+      invested: null,
+      onDeletedLines: null,
+      earned: null,
+      movements: [step()],
+    },
+  ],
 };
 
 const CATEGORIES = [{ id: 'cat-1', name: 'Sorties culturelles', parentId: null }];
@@ -328,6 +353,7 @@ describe('the columns are the ones the perimeter can fill', () => {
           month: '2026-08',
           cashNet: '-28.00',
           invested: null,
+          onDeletedLines: null,
           earned: null,
           movements: [cash({ categoryId: null, categoryName: null })],
         },
@@ -453,6 +479,7 @@ describe("the performance is a purchase's and nothing else's", () => {
           month: '2026-08',
           cashNet: null,
           invested: '-220.00',
+          onDeletedLines: null,
           earned: null,
           movements: [lot({ side: 'sell', perfSince: null, amount: '220.00' })],
         },
@@ -526,6 +553,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
           month: '2026-08',
           cashNet: '-150.00',
           invested: null,
+          onDeletedLines: null,
           earned: null,
           movements: [
             cash({ id: 'tx-a', date: '2026-08-26', label: 'Virement', amount: '-50.00' }),
@@ -627,7 +655,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     expect(del).toHaveBeenCalledWith('/positions/line-1/lots/lot-1');
   });
 
-  it('says an order on no line cannot be corrected, rather than offering to', async () => {
+  it('says the line of an orphan order was deleted, and deletes it after confirmation', async () => {
     movementsAre({
       total: 1,
       months: [
@@ -635,18 +663,32 @@ describe('both natures are corrected here, and neither sends the reader elsewher
           month: '2026-08',
           cashNet: null,
           invested: '250.00',
+          onDeletedLines: '250.00',
           earned: null,
-          movements: [lot({ holdingId: null, label: null })],
+          movements: [lot({ holdingId: null })],
         },
       ],
     });
     renderTab([account('acc-2')]);
     await settle();
 
+    expect(plain(document.querySelector('tbody')!.textContent)).toContain(
+      'Sur ligne supprimée 250,00 €',
+    );
     const row = rows()[0]!;
-    expect(row.textContent).toContain('Titre inconnu');
-    expect(row.textContent).toContain('Sur aucune ligne');
-    expect(row.querySelector('button')).toBeNull();
+    expect(row.textContent).toContain('Ligne supprimée, ordre conservé');
+    // The bin alone: there is no line to open a form on.
+    expect(row.querySelectorAll('button')).toHaveLength(1);
+
+    await click(screen.getByLabelText(/Supprimer l'ordre du .* sur MSCI World/));
+    const dialog = document.querySelector('[role=dialog]')!;
+    expect(plain(dialog.textContent)).toContain('Achat · 01 août 2026 · 2,5 × 100,00 € · 250,00 €');
+    expect(del).not.toHaveBeenCalled();
+
+    await click(
+      [...dialog.querySelectorAll('button')].find((b) => b.textContent === "Supprimer l'ordre")!,
+    );
+    expect(del).toHaveBeenCalledWith('/accounts/acc-2/lots/lot-1');
   });
 });
 
@@ -844,6 +886,7 @@ describe('a step between two stated balances', () => {
           month: '2026-08',
           cashNet: null,
           invested: null,
+          onDeletedLines: null,
           earned: '500.00',
           movements: [step({ changeKind: 'earnings' })],
         },
@@ -867,6 +910,7 @@ describe('a step between two stated balances', () => {
           month: '2026-08',
           cashNet: null,
           invested: null,
+          onDeletedLines: null,
           earned: null,
           movements: [step({ changeKind: 'transfer' })],
         },
@@ -894,6 +938,7 @@ describe('a step between two stated balances', () => {
           month: '2026-08',
           cashNet: null,
           invested: null,
+          onDeletedLines: null,
           earned: null,
           movements: [step({ amount: '-500.00', from: '8000.00', to: '7500.00' })],
         },
@@ -960,6 +1005,7 @@ describe('a step between two stated balances', () => {
           month: '2026-08',
           cashNet: '-28.00',
           invested: null,
+          onDeletedLines: null,
           earned: '500.00',
           movements: [step({ changeKind: 'earnings' }), cash()],
         },

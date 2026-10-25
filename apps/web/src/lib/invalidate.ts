@@ -67,9 +67,11 @@ export function invalidateValuation(qc: QueryClient, holdingId: string): void {
  * A lot is a valuation and a row of the operations list at once: a reader correcting an
  * order in the month it happened in is looking at the very row the write just changed.
  */
-export function invalidateLots(qc: QueryClient, holdingId: string): void {
-  invalidateValuation(qc, holdingId);
-  expire(qc, [qk.movements()]);
+export function invalidateLots(qc: QueryClient, holdingId: string | null): void {
+  // An order left behind by a deleted line has no line of its own to refresh.
+  if (holdingId) invalidateValuation(qc, holdingId);
+  else invalidateWealth(qc);
+  expire(qc, [qk.movements(), qk.fees()]);
 }
 
 /**

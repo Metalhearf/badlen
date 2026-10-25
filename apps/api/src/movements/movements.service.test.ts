@@ -469,6 +469,32 @@ describe("a month's totals never mix the two natures", () => {
     expect(feb!.cashNet).toBe('-95.00');
     expect(feb!.invested).toBeNull();
   });
+
+  it('the invested sum keeps the orders of a deleted line, and names their part', async () => {
+    const { db, service } = reader();
+    db.seed('asset', [
+      { id: 'gone', userId: 'u1', name: 'Air Solide', kind: 'stock', currency: 'EUR' },
+    ]);
+    db.seed('trade', [
+      lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00'),
+      lot('l2', 'pea', FEB_5, 'buy', '5', '104.20', '521.00', 'gone'),
+      lot('l3', 'pea', FEB_20, 'sell', '1', '100', '100.00', 'gone'),
+    ]);
+
+    const [feb] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months;
+
+    expect(feb!.invested).toBe('921.00');
+    expect(feb!.onDeletedLines).toBe('421.00');
+  });
+
+  it('a month whose orders are all on a line names no deleted part', async () => {
+    const { db, service } = reader();
+    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
+
+    const [feb] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months;
+
+    expect(feb!.onDeletedLines).toBeNull();
+  });
 });
 
 describe("the performance is a buy's and nothing else's", () => {

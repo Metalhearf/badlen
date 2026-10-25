@@ -125,6 +125,8 @@ const FR = {
   'lot.quantityZero': "Un lot de quantité nulle n'enregistre rien\u202f: indiquez une quantité",
   'lot.oversold':
     "Ces lots vendraient plus que ce que la ligne a acheté\u202f: vérifiez la quantité, ou saisissez d'abord l'achat correspondant.",
+  'lot.stillOnALine':
+    'Cet ordre est sur une ligne\u202f: supprimez-le depuis la ligne, qui vérifie ses ventes.',
   'balance.notFound': 'Solde introuvable',
   'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
   'transaction.notFound': 'Opération introuvable',
@@ -548,6 +550,8 @@ const EN: Record<keyof typeof FR, string> = {
   'lot.quantityZero': 'A lot of zero units records nothing: state a quantity',
   'lot.oversold':
     'These lots would sell more than the line ever bought: check the quantity, or enter the matching buy first.',
+  'lot.stillOnALine':
+    'This order is on a line: delete it from the line, which checks it against its sales.',
   'balance.notFound': 'Balance not found',
   'balance.dateTaken': 'This account already carries a balance on that date',
   'transaction.notFound': 'Operation not found',

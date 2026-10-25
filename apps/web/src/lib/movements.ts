@@ -99,6 +99,8 @@ export interface MovementMonth {
   cashNet: string | null;
   /** What the month's orders put into positions, sales deducted; null when it holds none. */
   invested: string | null;
+  /** The part of `invested` on lines deleted since; null when none. */
+  onDeletedLines: string | null;
   /** What the month's steps earned, counting only the qualified ones; null when none. */
   earned: string | null;
 }

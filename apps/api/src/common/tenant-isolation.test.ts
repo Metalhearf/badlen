@@ -555,6 +555,19 @@ describe('Tenant isolation: /accounts', () => {
     },
   );
 
+  proves('DELETE /accounts/:id/lots/:lotId', "refuses another reader's order", async () => {
+    const db = world();
+    // Alice's line deleted first, so her order is the kind this route deletes.
+    await db.client().holding.delete({ where: { id: 'hold-alice' } });
+    await expect(
+      accountsController(db).removeOrphanLot(bob, 'acc-bob', 'lot-alice'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      accountsController(db).removeOrphanLot(bob, 'acc-alice', 'lot-alice'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('trade').map((t) => t.id)).toContain('lot-alice');
+  });
+
   proves('POST /accounts/:id/crypto-holding', 'refuses before any quote is fetched', async () => {
     const db = world();
     await expect(

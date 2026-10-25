@@ -350,6 +350,7 @@
       "empty": "Aucun mouvement ici : ni opération, ni ordre daté, ni variation entre deux soldes.",
       "net": "Net",
       "invested": "Investi",
+      "onDeletedLines": "Sur ligne supprimée",
       "earned": "Intérêts",
       "balance": {
         "unqualified": "Variation du solde",
@@ -370,9 +371,10 @@
       "editOf": "Modifier l'opération {{label}}",
       "delete": "Supprimer",
       "deleteOf": "Supprimer l'opération {{label}}",
+      "deleteLotOf": "Supprimer l'ordre du {{date}} sur {{name}}",
       "correctLot": "Corriger",
       "correctLotOf": "Corriger l'ordre du {{date}} sur {{name}}",
-      "orphanLot": "Sur aucune ligne",
+      "orphanLot": "Ligne supprimée, ordre conservé",
       "unnamedLot": "Titre inconnu",
       "partial": "{{shown}} mouvements sur {{total}} : le mois le plus ancien est peut-être incomplet.",
       "more": "Afficher plus de mois",
@@ -382,6 +384,13 @@
       "colPerf": "Depuis",
       "lotDialogHint": "Les lots datés décident de ce que la ligne détient, de ce qu'elle a coûté et des frais payés. La corriger recalcule ces trois figures et les courbes qui en dépendent.",
       "deleteLotConfirm": "Supprimer l'ordre du {{date}}, {{amount}} ? C'est définitif.",
+      "deleteLotDialog": {
+        "title": "Supprimer cet ordre ?",
+        "name": "L'ordre sur {{name}}",
+        "bodySuffix": "sera définitivement supprimé, et l'historique recalculé à partir de son jour.",
+        "confirm": "Supprimer l'ordre",
+        "deleting": "Suppression…"
+      },
       "order": {
         "open": "Enregistrer un ordre",
         "title": "Enregistrer un ordre daté",

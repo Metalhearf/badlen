@@ -93,6 +93,7 @@ const MONTHS = {
       month: '2026-08',
       cashNet: null,
       invested: '250.00',
+      onDeletedLines: null,
       earned: null,
       movements: [
         {
