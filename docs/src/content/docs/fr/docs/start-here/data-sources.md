@@ -27,6 +27,10 @@ Les cours viennent du service de cotations gratuit de Yahoo Finance, qui ne dema
 clé. Yahoo ne publie pas d'engagement de service pour lui, donc un changement de son côté peut
 suspendre la mise à jour des cours jusqu'à ce que Badlen s'adapte.
 
+Pour voir où en est chaque titre, l'écran
+[Cours et sources](/fr/docs/administration/prices-and-sources/) de l'administration dit, ligne par ligne, laquelle de ces sources donne son cours, de quand date
+le dernier et ce qu'elle a répondu quand elle n'a rien donné.
+
 ## Les clés
 
 Trois clés sont facultatives, et chacune ne fait que relever ce qu'un service donne déjà

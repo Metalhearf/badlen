@@ -10,6 +10,7 @@ import { useDialogFocus } from '../../lib/useDialogFocus';
 import { Button, Card, DialogShell, Spinner, Switch } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 import { SmtpCard, type SmtpStatus } from './SmtpCard';
+import { QuotesCard } from './QuotesCard';
 
 interface AdminUser {
   id: string;
@@ -346,6 +347,8 @@ export function AdminTab() {
           </table>
         </div>
       </Card>
+
+      <QuotesCard />
 
       {asked && (
         <DialogShell onClose={() => setAsked(null)}>

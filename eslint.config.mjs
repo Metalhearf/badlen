@@ -133,6 +133,7 @@ export default tseslint.config(
             'accounts/accounts.controller.ts',
             'positions/positions.controller.ts',
             'data-io/data-io.controller.ts',
+            'admin/quotes.controller.ts',
           ],
           writers: [
             {
@@ -142,6 +143,10 @@ export default tseslint.config(
             {
               file: 'accounts/snapshots.service.ts',
               takes: 'the backfill itself: it stores prices and rebuilds the points',
+            },
+            {
+              file: 'admin/quotes.service.ts',
+              takes: 'the three write routes of quotes.controller.ts, for each holder',
             },
             { file: 'data-io/data-io.service.ts', takes: 'POST /data/import, on the way out' },
             {

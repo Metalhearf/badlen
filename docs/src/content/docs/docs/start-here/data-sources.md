@@ -25,6 +25,10 @@ Prices come from Yahoo Finance's free quotes service, which asks for no account 
 Yahoo publishes no service commitment for it, so a change on its side can pause the price
 updates until Badlen adapts.
 
+To see where each security stands, the administration's
+[Prices and sources](/docs/administration/prices-and-sources/) screen says, line by line, which of
+these sources gives its price, how old the last one is and what it answered when it gave nothing.
+
 ## The keys
 
 Three keys are optional, and each one only raises what a service already gives for free.

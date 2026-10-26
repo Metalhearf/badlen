@@ -164,6 +164,9 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       userId: IDENTITY,
       composition: 'A cache of a keyless lookup, refetched on the next read.',
       compositionFetchedAt: 'Follows the cache above.',
+      quoteError:
+        'The state of the last price fetch on this instance, earned again on the next one.',
+      quoteErrorAt: 'Follows the state above.',
       createdAt: CLOCK,
       updatedAt: CLOCK,
     },

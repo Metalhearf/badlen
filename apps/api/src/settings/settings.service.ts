@@ -8,6 +8,10 @@ export const REGISTRATION_KEY = 'registration_enabled';
 // runtime; env (DEMO_SEED_ENABLED) is the default.
 export const DEMO_KEY = 'demo_enabled';
 
+// The Yahoo symbol, place suffix included, an administrator forced for one ISIN: what a
+// line of that ISIN is quoted by, now and when a reader adds it later. Empty for none.
+export const forcedSymbolKey = (isin: string) => `quote_symbol:${isin}`;
+
 /** Runtime app settings stored as key/value, with an env-provided fallback. */
 @Injectable()
 export class SettingsService {

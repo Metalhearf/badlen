@@ -15,11 +15,12 @@ import { AMOUNT_CEILING, fitsAmountColumn } from '../common/decimal-input';
 import { msgWith } from '../common/errors';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { readLots } from '../common/lot-quantity';
+import { recordQuote } from '../positions/quote-refresh.service';
 
 // CoinGecko id -> Binance EUR symbol, for long price history. Each pair reaches back
 // to the day it opened: 2020-01-03 for BTC and ETH, 2020-11-06 for LTC, 2021-05-28 for
 // SOL, against the 365 days CoinGecko's free tier serves.
-const BINANCE_EUR: Record<string, string> = {
+export const BINANCE_EUR: Record<string, string> = {
   bitcoin: 'BTCEUR',
   ethereum: 'ETHEUR',
   litecoin: 'LTCEUR',
@@ -207,6 +208,8 @@ export class SnapshotsService {
     const unavailable = new Map<string, string>();
     for (const asset of assets) {
       try {
+        // Whether the source had anything, null for an asset no source is asked about.
+        let answered: boolean | null = null;
         if (asset.kind === 'crypto' && asset.coingeckoId) {
           // Prefer Binance long history (EUR pairs, years deep); fall back to CoinGecko 365d.
           const binance = BINANCE_EUR[asset.coingeckoId];
@@ -220,15 +223,21 @@ export class SnapshotsService {
           }
           // Both sources are EUR pairs by construction, hence the name of each.
           await this.storePrices(asset.id, hist, VALUATION_CURRENCY);
+          answered = hist.length > 0;
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
           // 'max' reaches back to the fund's inception.
-          await this.storeEtfHistory(asset.id, asset.ticker, budget());
+          answered = await this.storeEtfHistory(asset.id, asset.ticker, budget());
         } else if (asset.kind === 'crypto' && asset.ticker) {
           // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history.
-          await this.storeEtfHistory(asset.id, `${asset.ticker}-EUR`, budget());
+          answered = await this.storeEtfHistory(asset.id, `${asset.ticker}-EUR`, budget());
         }
+        if (answered !== null)
+          await recordQuote(this.prisma, [asset.id], answered ? null : 'empty');
       } catch (err) {
-        if (err instanceof SourceUnavailableError) unavailable.set(err.source, err.reason);
+        if (err instanceof SourceUnavailableError) {
+          unavailable.set(err.source, err.reason);
+          await recordQuote(this.prisma, [asset.id], err.reason);
+        }
         this.logger.warn(`Backfill prices failed for asset ${asset.id}: ${(err as Error).message}`);
       }
     }
@@ -304,19 +313,25 @@ export class SnapshotsService {
    * euro one, and the valuation reads it as a euro one.
    *
    * No caller chooses that label: this method takes a symbol and nothing else, reads
-   * the currency off Yahoo's own answer, and hands it down to `storePrices`.
+   * the currency off Yahoo's own answer, and hands it down to `storePrices`. Answers
+   * whether Yahoo had any close for it.
    */
-  private async storeEtfHistory(assetId: string, yahooSymbol: string, retryBudgetMs = 0) {
+  private async storeEtfHistory(
+    assetId: string,
+    yahooSymbol: string,
+    retryBudgetMs = 0,
+  ): Promise<boolean> {
     const hist = await this.etfPrice.getHistory(yahooSymbol, 'max', retryBudgetMs);
     if (!hist.currency) {
       this.logger.warn(`Yahoo stated no currency for ${yahooSymbol}: history not stored`);
-      return;
+      return false;
     }
     await this.storePrices(
       assetId,
       hist.points.map((h) => ({ date: h.date, price: h.close })),
       hist.currency,
     );
+    return hist.points.length > 0;
   }
 
   /**

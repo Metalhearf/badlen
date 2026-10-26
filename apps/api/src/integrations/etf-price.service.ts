@@ -39,7 +39,7 @@ export interface EtfHistory {
 }
 
 /** The name this source answers under, in logs and in what the reader is told. */
-const YAHOO = 'Yahoo Finance';
+export const YAHOO = 'Yahoo Finance';
 
 /**
  * ETF / stock prices from Yahoo Finance's public chart endpoint (keyless).

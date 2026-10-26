@@ -287,6 +287,7 @@ export default defineConfig({
             'docs/administration/users',
             'docs/administration/try-the-demo',
             'docs/administration/registration',
+            'docs/administration/prices-and-sources',
             'docs/administration/backups',
             'docs/administration/restore',
             'docs/administration/updating',

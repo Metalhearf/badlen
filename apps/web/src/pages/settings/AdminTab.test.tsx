@@ -50,17 +50,19 @@ describe('the confirmation that deletes a user', () => {
     get.mockImplementation((path: string) =>
       path === '/admin/users'
         ? Promise.resolve(USERS)
-        : Promise.resolve({
-            registrationEnabled: true,
-            demoEnabled: false,
-            smtp: {
-              source: null,
-              settings: null,
-              passwordSet: false,
-              passwordReadable: false,
-              environmentConfigured: false,
-            },
-          }),
+        : path === '/admin/quotes'
+          ? Promise.resolve([])
+          : Promise.resolve({
+              registrationEnabled: true,
+              demoEnabled: false,
+              smtp: {
+                source: null,
+                settings: null,
+                passwordSet: false,
+                passwordReadable: false,
+                environmentConfigured: false,
+              },
+            }),
     );
     await act(() => i18n.changeLanguage('fr'));
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -107,7 +109,13 @@ describe('the confirmation that deletes a user', () => {
 describe('naming an administrator', () => {
   it('asks under the role of the row, then writes the role', async () => {
     get.mockImplementation((path: string) =>
-      Promise.resolve(path === '/admin/users' ? USERS : { smtp: { source: null, settings: null } }),
+      Promise.resolve(
+        path === '/admin/users'
+          ? USERS
+          : path === '/admin/quotes'
+            ? []
+            : { smtp: { source: null, settings: null } },
+      ),
     );
     await act(() => i18n.changeLanguage('fr'));
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

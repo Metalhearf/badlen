@@ -240,6 +240,10 @@ model Asset {
   // Cached fund composition (sectors, top holdings), refreshed lazily.
   composition          Json?
   compositionFetchedAt DateTime?
+  // Why the last fetch of this asset's price came back empty (an OutageReason, or
+  // `empty`), and when. Cleared by the next fetch that answers.
+  quoteError   String?
+  quoteErrorAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

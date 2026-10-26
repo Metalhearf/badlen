@@ -98,6 +98,15 @@ const FR = {
   'admin.cannotChangeOwnRole': 'Vous ne pouvez pas changer votre propre rôle.',
   'admin.lastAdminDemote': 'Le dernier administrateur ne peut pas redevenir simple utilisateur.',
   'admin.demoRoleFixed': 'Le compte de démonstration ne change pas de rôle.',
+  'quotes.keyNotText': 'Le titre se désigne par la clé de sa ligne, en texte.',
+  'quotes.notFound': 'Plus personne ne détient ce titre.',
+  'quotes.symbolFormat':
+    'Un symbole ne prend que des lettres, des chiffres, le point, le tiret, ^ et =.',
+  'quotes.symbolNeedsIsin': 'Seul un titre coté désigné par son ISIN prend un symbole forcé.',
+  'quotes.manualNeedsNoSource':
+    "Ce titre a une source\u202f: un cours saisi à la main serait remplacé. Retirez d'abord son symbole.",
+  'quotes.dateFormat': "La date du cours s'écrit au format AAAA-MM-JJ.",
+  'quotes.pricePositive': 'Un cours est strictement positif.',
   'user.notFound': 'Utilisateur introuvable',
 
   // Accounts, holdings and positions
@@ -538,6 +547,14 @@ const EN: Record<keyof typeof FR, string> = {
   'admin.cannotChangeOwnRole': 'You cannot change your own role.',
   'admin.lastAdminDemote': 'The last administrator cannot be made an ordinary user.',
   'admin.demoRoleFixed': 'The demonstration account keeps its role.',
+  'quotes.keyNotText': 'A security is named by the key of its line, as text.',
+  'quotes.notFound': 'Nobody holds this security any more.',
+  'quotes.symbolFormat': 'A symbol takes letters, digits, the dot, the dash, ^ and = only.',
+  'quotes.symbolNeedsIsin': 'Only a listed security named by its ISIN takes a forced symbol.',
+  'quotes.manualNeedsNoSource':
+    'This security has a source: a price typed by hand would be replaced. Remove its symbol first.',
+  'quotes.dateFormat': 'The date of the price is written YYYY-MM-DD.',
+  'quotes.pricePositive': 'A price is greater than zero.',
   'user.notFound': 'User not found',
 
   'account.notFound': 'Account not found',
@@ -1495,6 +1512,10 @@ const PARAMETERIZED = {
   'credential.valueTooLong': {
     fr: (n: string) => `La clé fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The key is ${enChars(n)} at the longest.`,
+  },
+  'quotes.keyTooLong': {
+    fr: (n: string) => `La clé d'un titre fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The key of a security is ${enChars(n)} at the longest.`,
   },
   'credential.labelTooLong': {
     fr: (n: string) => `L'intitulé fait ${frChars(n)} au maximum.`,

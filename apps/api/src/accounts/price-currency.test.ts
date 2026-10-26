@@ -372,6 +372,11 @@ interface FileDecision {
 
 const PRICE_FILES: FileDecision[] = [
   {
+    file: 'admin/quotes.service.ts',
+    decisions: ['reads-valuation-currency', 'writes-source-currency'],
+    why: "the administration lists the age of each security's euro quote, and files a price typed by hand in euros, the one currency it is asked in",
+  },
+  {
     file: 'accounts/accounts.service.ts',
     decisions: ['writes-source-currency'],
     why: 'the daily quote funnel: stores what Yahoo or CoinGecko stated and files it on the asset',

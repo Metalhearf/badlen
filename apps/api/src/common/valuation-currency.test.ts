@@ -121,6 +121,7 @@ describe('who reads a price filed in another currency', () => {
       { file: 'accounts/counted-cost.ts', verb: 'groupBy', filters: true },
       { file: 'accounts/counted-cost.ts', verb: 'findMany', filters: false },
       { file: 'accounts/snapshots.service.ts', verb: 'findMany', filters: true },
+      { file: 'admin/quotes.service.ts', verb: 'findFirst', filters: true },
       { file: 'api-keys/public-api.controller.ts', verb: 'findMany', filters: true },
       { file: 'data-io/data-io.service.ts', verb: 'findMany', filters: false },
       { file: 'data-io/wipe.service.ts', verb: 'count', filters: false },
@@ -131,9 +132,9 @@ describe('who reads a price filed in another currency', () => {
       { file: 'positions/quote-refresh.service.ts', verb: 'findFirst', filters: true },
     ]);
 
-    // Nine of the thirteen statements narrow on the constant. The other four are the ones
+    // Ten of the fourteen statements narrow on the constant. The other four are the ones
     // the reasons below explain, and none of them can put a foreign row into a total.
-    expect(reads.filter((r) => r.filters)).toHaveLength(9);
+    expect(reads.filter((r) => r.filters)).toHaveLength(10);
     for (const read of reads.filter((r) => !r.filters)) {
       expect(UNFILTERED_REASON[read.file]).toBeTruthy();
     }

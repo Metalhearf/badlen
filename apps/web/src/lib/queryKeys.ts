@@ -24,6 +24,7 @@ export const qk = {
   achievements: () => ['achievements'] as const,
   adminSettings: () => ['admin-settings'] as const,
   adminUsers: () => ['admin-users'] as const,
+  adminQuotes: () => ['admin-quotes'] as const,
   analytics: (
     ...rest:
       | []

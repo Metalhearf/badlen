@@ -33,6 +33,7 @@ import type {
 import { utcToday, startOfUtcDay, ymd } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
 import { msg, msgWith } from '../common/errors';
+import { forcedSymbolKey } from '../settings/settings.service';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 
 /**
@@ -920,12 +921,15 @@ export class AccountsService {
     const existing = await this.prisma.asset.findFirst({ where: { userId, isin: clean } });
     if (existing) return existing;
     const resolved = await this.openFigi.resolveIsin(clean);
+    const forced = await this.prisma.appSetting.findUnique({
+      where: { key: forcedSymbolKey(clean) },
+    });
     return this.prisma.asset.create({
       data: {
         userId,
         kind: 'etf',
         isin: clean,
-        ticker: resolved.yahooSymbol,
+        ticker: forced ? forced.value || null : resolved.yahooSymbol,
         name: resolved.name,
         currency: VALUATION_CURRENCY,
       },

@@ -26,6 +26,7 @@ import {
   PEA_AGE,
   SCPI_AGE,
   SCPI_COST,
+  STOCK_STUCK_AGE,
   STUDIO_AGE,
   STUDIO_PRINCIPAL,
   STUDIO_PURCHASE,
@@ -328,7 +329,12 @@ export class DemoSeedService implements OnApplicationBootstrap {
       isin: 'ZZPRUDENT012',
       ter: FUND_TER.toFixed(4),
     });
-    const stock = await asset('stock', 'Air Solide', { isin: 'ZZAIRSOLIDE9', ticker: 'ASOL' });
+    const stock = await asset('stock', 'Air Solide', {
+      isin: 'ZZAIRSOLIDE9',
+      ticker: 'ASOL',
+      quoteError: 'status',
+      quoteErrorAt: new Date(),
+    });
     const btc = await asset('crypto', 'Bitcoin', { ticker: 'BTC', coingeckoId: 'bitcoin' });
     const eth = await asset('crypto', 'Ethereum', { ticker: 'ETH', coingeckoId: 'ethereum' });
     const assetId: Record<PriceKey, string> = {
@@ -353,6 +359,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       const oldest = key === 'btc' || key === 'eth' ? CRYPTO_AGE : MONTHS - 1;
       for (const { date, age } of m.priceDates) {
         if (age > oldest) continue;
+        if (key === 'stock' && age < STOCK_STUCK_AGE - 1e-9) continue;
         priceRows.push({ assetId: assetId[key], date, price: m.price[key](age).toFixed(8) });
       }
     }

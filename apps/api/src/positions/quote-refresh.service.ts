@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Asset } from '../generated/prisma/client';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { PriceService } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
@@ -114,58 +115,15 @@ export class QuoteRefreshService {
     if (left > 0) throw new TooSoonException(left);
 
     const asset = holding.asset;
-    let quote: { price: number; currency: string } | null = null;
-    // Whether a source was asked at all, which is not the same question as whether a
-    // price came back. A line nothing here can price reaches neither branch below: a
-    // fund held by its ISIN alone has no ticker to give Yahoo and no CoinGecko id, and
-    // the demo data ships one. Its row is exactly where the button appears, next to "no
-    // price", so it is a row readers do click.
-    let asked = false;
-    try {
-      if (asset.kind === 'crypto' && asset.coingeckoId) {
-        asked = true;
-        const prices = await this.price.getCryptoPricesEur([asset.coingeckoId]);
-        const found = prices[asset.coingeckoId];
-        // CoinGecko is asked for euros and answers in euros, so a coin priced here is
-        // priced in the currency every total reads.
-        if (found !== undefined) quote = { price: found, currency: VALUATION_CURRENCY };
-      } else {
-        const symbol = this.yahooSymbol(asset);
-        if (symbol) {
-          asked = true;
-          quote = await this.etfPrice.getQuote(symbol);
-        }
-      }
-    } catch (err) {
+    const { asked, quote } = await this.refreshAssets([asset]).catch((err: unknown) => {
       if (!(err instanceof SourceUnavailableError)) throw err;
       // A source that did not answer is a 503 naming it, never a made-up value. The
       // cooldown does not start: nothing was fetched, so nothing has to be waited for,
       // and a reader whose source was briefly down may click again straight away.
       this.logger.warn(`Holding ${holdingId}: ${asset.name} kept its price: ${err.message}`);
       throw new ServiceUnavailableException(msgWith('source.unavailable', err.source));
-    }
-
+    });
     if (asked) this.lastRefresh.set(asset.id, Date.now());
-
-    if (quote) {
-      const today = utcToday();
-      await this.prisma.priceHistory.upsert({
-        where: {
-          assetId_date_currency: { assetId: asset.id, date: today, currency: quote.currency },
-        },
-        create: { assetId: asset.id, date: today, price: quote.price, currency: quote.currency },
-        update: { price: quote.price },
-      });
-      await this.prisma.asset.updateMany({
-        where: { id: asset.id, currency: { not: quote.currency } },
-        data: { currency: quote.currency },
-      });
-      if (!isValuationCurrency(quote.currency)) {
-        this.logger.warn(
-          `Holding ${holdingId}: ${asset.name} is quoted in ${quote.currency}, which no total reads`,
-        );
-      }
-    }
 
     // Read back rather than echoed: what the row will show is what is stored, and a
     // quote filed in another currency leaves the euro price of the line untouched.
@@ -185,6 +143,64 @@ export class QuoteRefreshService {
     };
   }
 
+  /**
+   * Ask the source behind these copies of one security for today's quote, file it on every
+   * copy, and write down on each whether the source answered. `asked` is false when nothing
+   * here can price it: a fund held by its ISIN alone has no ticker to give Yahoo and no
+   * CoinGecko id, and the demo data ships one. A source that did not answer throws, once
+   * its failure is written.
+   */
+  async refreshAssets(
+    assets: Asset[],
+  ): Promise<{ asked: boolean; quote: { price: number; currency: string } | null }> {
+    const asset = assets[0]!;
+    const ids = assets.map((a) => a.id);
+    let quote: { price: number; currency: string } | null = null;
+    let asked = false;
+    try {
+      if (asset.kind === 'crypto' && asset.coingeckoId) {
+        asked = true;
+        const prices = await this.price.getCryptoPricesEur([asset.coingeckoId]);
+        const found = prices[asset.coingeckoId];
+        // CoinGecko is asked for euros and answers in euros, so a coin priced here is
+        // priced in the currency every total reads.
+        if (found !== undefined) quote = { price: found, currency: VALUATION_CURRENCY };
+      } else {
+        const symbol = yahooSymbol(asset);
+        if (symbol) {
+          asked = true;
+          quote = await this.etfPrice.getQuote(symbol);
+        }
+      }
+    } catch (err) {
+      if (err instanceof SourceUnavailableError) await recordQuote(this.prisma, ids, err.reason);
+      throw err;
+    }
+    if (!asked) return { asked, quote };
+    if (!quote) {
+      await recordQuote(this.prisma, ids, 'empty');
+      return { asked, quote };
+    }
+
+    const today = utcToday();
+    for (const id of ids) {
+      await this.prisma.priceHistory.upsert({
+        where: { assetId_date_currency: { assetId: id, date: today, currency: quote.currency } },
+        create: { assetId: id, date: today, price: quote.price, currency: quote.currency },
+        update: { price: quote.price },
+      });
+    }
+    await this.prisma.asset.updateMany({
+      where: { id: { in: ids }, currency: { not: quote.currency } },
+      data: { currency: quote.currency },
+    });
+    await recordQuote(this.prisma, ids, null);
+    if (!isValuationCurrency(quote.currency)) {
+      this.logger.warn(`${asset.name} is quoted in ${quote.currency}, which no total reads`);
+    }
+    return { asked, quote };
+  }
+
   /** Seconds left on this asset's wait, zero when it may be refreshed now. */
   private secondsLeft(assetId: string): number {
     const last = this.lastRefresh.get(assetId);
@@ -192,17 +208,37 @@ export class QuoteRefreshService {
     const left = QUOTE_REFRESH_COOLDOWN_MS - (Date.now() - last);
     return left > 0 ? Math.ceil(left / 1000) : 0;
   }
+}
 
-  /**
-   * The symbol Yahoo knows this asset by, or null when nothing here can price it. Same
-   * mapping as the account refresh: a coin entered by ticker and without a CoinGecko id
-   * is quoted as `<TICKER>-EUR`.
-   */
-  private yahooSymbol(asset: { kind: string; ticker: string | null; coingeckoId: string | null }) {
-    if (['etf', 'stock', 'fund'].includes(asset.kind)) return asset.ticker;
-    if (asset.kind === 'crypto' && !asset.coingeckoId && asset.ticker) {
-      return `${asset.ticker}-EUR`;
-    }
-    return null;
+/**
+ * The symbol Yahoo knows this asset by, or null when nothing here can price it. Same
+ * mapping as the account refresh: a coin entered by ticker and without a CoinGecko id
+ * is quoted as `<TICKER>-EUR`.
+ */
+export function yahooSymbol(asset: {
+  kind: string;
+  ticker: string | null;
+  coingeckoId: string | null;
+}): string | null {
+  if (['etf', 'stock', 'fund'].includes(asset.kind)) return asset.ticker;
+  if (asset.kind === 'crypto' && !asset.coingeckoId && asset.ticker) {
+    return `${asset.ticker}-EUR`;
   }
+  return null;
+}
+
+/**
+ * Write down how the last fetch of these assets went: an `OutageReason`, `empty` when
+ * the source answered with nothing, or null when it answered. Clearing touches only the
+ * rows that carry a failure, so a healthy fetch costs one statement that writes nothing.
+ */
+export async function recordQuote(
+  prisma: PrismaService,
+  ids: string[],
+  failure: string | null,
+): Promise<void> {
+  await prisma.asset.updateMany({
+    where: failure ? { id: { in: ids } } : { id: { in: ids }, quoteError: { not: null } },
+    data: { quoteError: failure, quoteErrorAt: failure ? new Date() : null },
+  });
 }

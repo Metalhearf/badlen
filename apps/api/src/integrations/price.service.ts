@@ -5,8 +5,8 @@ import type { AppConfig } from '../config/configuration';
 import { ymd } from '../common/date-utc';
 
 /** The name this source answers under, in logs and in what the reader is told. */
-const COINGECKO = 'CoinGecko';
-const BINANCE = 'Binance';
+export const COINGECKO = 'CoinGecko';
+export const BINANCE = 'Binance';
 
 /**
  * The whole Binance pagination budget, for one asset. Forty pages at the

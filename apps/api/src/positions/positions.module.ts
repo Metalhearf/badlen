@@ -12,6 +12,6 @@ import { AccountsModule } from '../accounts/accounts.module';
   imports: [IntegrationsModule, AccountsModule],
   controllers: [PositionsController],
   providers: [PositionsService, QuoteRefreshService, LotsService],
-  exports: [PositionsService],
+  exports: [PositionsService, QuoteRefreshService],
 })
 export class PositionsModule {}
