@@ -72,6 +72,21 @@ export interface DataExport {
     contributionFrequency: string | null;
     accountNames: string[];
   }>;
+  /**
+   * What the reader stated on Parcours. The linked account travels by name, like a goal's;
+   * dates are days. Absent means none, never "delete the ones already there".
+   */
+  lifeEvents?: Array<{
+    type: string;
+    note: string | null;
+    startsOn: string;
+    precision: string;
+    approximate: boolean;
+    endsOn: string | null;
+    endPrecision: string | null;
+    accountName: string | null;
+    onCharts: boolean;
+  }>;
   accounts: Array<{
     name: string;
     type: string;
@@ -248,6 +263,7 @@ export interface ImportableExport {
   categories?: DataExport['categories'];
   categoryRules?: DataExport['categoryRules'];
   goals?: DataExport['goals'];
+  lifeEvents?: DataExport['lifeEvents'];
   accounts?: Array<Partial<ExportedAccount>>;
   snapshots?: DataExport['snapshots'];
   prices?: DataExport['prices'];
@@ -298,6 +314,7 @@ export interface ImportReport {
     categoryRules: number;
     /** Goals, the safety cushion counted among them. */
     goals: number;
+    lifeEvents: number;
     accounts: number;
     holdings: number;
     balances: number;

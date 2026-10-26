@@ -125,6 +125,10 @@ function world(hash: string) {
     'userAchievement',
     pair((userId, tag) => ({ id: `ach-${tag}`, userId, key: 'first_account' })),
   );
+  db.seed(
+    'lifeEvent',
+    pair((userId, tag) => ({ id: `event-${tag}`, userId, type: 'family.marriage' })),
+  );
   return db;
 }
 
@@ -191,10 +195,10 @@ describe('what an erasure takes, and what it leaves', () => {
 
   it('leaves every table the inventory says it keeps', async () => {
     const db = world(hash);
-    // Three of the five: `User` has its own test below, and `RefreshToken` is not in
+    // Four of the six: `User` has its own test below, and `RefreshToken` is not in
     // this fixture. Each name is checked against KEPT rather than trusted, so a model
     // moved to the other list cannot leave this loop asserting nothing.
-    const kept = ['apiKey', 'courseProgress', 'userAchievement'];
+    const kept = ['apiKey', 'courseProgress', 'userAchievement', 'lifeEvent'];
     const delegates = Object.keys(KEPT).map((m) => m[0]!.toLowerCase() + m.slice(1));
     for (const delegate of kept) expect(delegates, delegate).toContain(delegate);
 

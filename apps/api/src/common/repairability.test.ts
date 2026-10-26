@@ -63,6 +63,11 @@ const INVENTORY: Record<string, Surface> = {
     edit: 'PATCH /goals/:id (un projet), PUT /goals/cushion (le matelas)',
     remove: 'DELETE /goals/:id (un projet), DELETE /goals/cushion (le matelas)',
   },
+  LifeEvent: {
+    create: 'POST /timeline/events',
+    edit: 'PUT /timeline/events/:id',
+    remove: 'DELETE /timeline/events/:id',
+  },
   ApiKey: {
     create: 'POST /api-keys',
     edit: {

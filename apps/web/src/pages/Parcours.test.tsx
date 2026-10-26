@@ -1,0 +1,124 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import type { TimelineItem } from '@badlen/shared';
+import { installLocalStorage } from '../test/localStorage';
+
+installLocalStorage();
+
+const { get, patch } = await import('../test/doubles/api');
+const { Parcours } = await import('./Parcours');
+const i18n = (await import('../i18n')).default;
+
+const item = (over: Partial<TimelineItem> & Pick<TimelineItem, 'key' | 'type' | 'date'>) =>
+  ({
+    category: over.type.split('.')[0],
+    precision: 'day',
+    approximate: false,
+    end: null,
+    endPrecision: null,
+    ongoing: false,
+    name: null,
+    note: null,
+    age: null,
+    source: 'stated',
+    accountId: null,
+    onCharts: true,
+    hidden: false,
+    ...over,
+  }) as TimelineItem;
+
+const TIMELINE = {
+  birthDate: '1988-06-15',
+  items: [
+    item({ key: 'profile:birth', type: 'family.birth', date: '1988-06-15', source: 'profile' }),
+    item({ key: 'event:pacs', type: 'family.pacs', date: '2013-06-22', note: 'avec Camille' }),
+    item({
+      key: 'account:pea:opened',
+      type: 'account.opened',
+      date: '2016-10-01',
+      name: 'PEA',
+      source: 'account',
+    }),
+    item({
+      key: 'profile:retirement',
+      type: 'work.retirement',
+      date: '2052-06-15',
+      precision: 'month',
+      approximate: true,
+      age: 64,
+      source: 'profile',
+    }),
+    item({
+      key: 'account:cto:opened',
+      type: 'account.opened',
+      date: '2018-10-01',
+      name: 'CTO',
+      source: 'account',
+      hidden: true,
+    }),
+  ],
+};
+
+async function settle(ticks = 4) {
+  for (let i = 0; i < ticks; i += 1) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  }
+}
+
+async function mount() {
+  get.mockImplementation((path: string) => Promise.resolve(path === '/timeline' ? TIMELINE : []));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <Parcours />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  await settle();
+}
+
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
+afterEach(cleanup);
+
+describe('Parcours', () => {
+  it('lists what is ahead first, then the past latest first, hidden items left out', async () => {
+    await mount();
+    const rows = [...document.querySelectorAll('li')]
+      .map((li) => li.textContent ?? '')
+      .filter((text) => /Saisi|Tiré/.test(text));
+    expect(rows.map((r) => r.match(/(Départ|PACS|Ouverture|Naissance)/)?.[0])).toEqual([
+      'Départ',
+      'Ouverture',
+      'PACS',
+      'Naissance',
+    ]);
+    expect(document.body.textContent).not.toContain('CTO');
+    expect(document.body.textContent).toContain('1 événement masqué.');
+  });
+
+  it('offers to correct a stated event and only to hide a derived one', async () => {
+    await mount();
+    expect(screen.getByRole('button', { name: /^Modifier «.PACS.»$/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Modifier « Ouverture/ })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Masquer «.Ouverture d'un compte · PEA.»$/ }),
+    );
+    await settle();
+    expect(patch).toHaveBeenCalledWith('/auth/me/preferences', {
+      hiddenTimeline: ['account:cto:opened', 'account:pea:opened'],
+    });
+  });
+
+  it('dates the retirement tile from the profile, and says how far it is', async () => {
+    await mount();
+    expect(document.body.textContent).toContain('Départ à la retraite');
+    expect(document.body.textContent).toMatch(/vers juin 2052 · dans \d+ ans/);
+  });
+});

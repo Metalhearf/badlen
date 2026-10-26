@@ -528,6 +528,27 @@ function makeService() {
         Promise.resolve(GOALS.filter((g) => g.userId === where.userId)),
       ),
     },
+    lifeEvent: {
+      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
+        Promise.resolve(
+          [
+            {
+              userId: MINE,
+              type: 'family.marriage',
+              note: 'Camille',
+              startsOn: new Date('2019-07-13T00:00:00.000Z'),
+              precision: 'day',
+              approximate: false,
+              endsOn: null,
+              endPrecision: null,
+              accountId: null,
+              onCharts: true,
+            },
+            { userId: THEIRS, type: 'family.pacs', note: 'x', startsOn: new Date(0) },
+          ].filter((e) => e.userId === where.userId),
+        ),
+      ),
+    },
     netWorthSnapshot: {
       findMany: vi.fn(({ where }: { where: { userId: string } }) =>
         Promise.resolve(
@@ -1013,6 +1034,7 @@ function fakeDb() {
     userAchievement: [] as Row[],
     credential: [] as Row[],
     goal: [] as Row[],
+    lifeEvent: [] as Row[],
   };
 
   const model = (table: Row[], opts: { unique?: string[]; decimals?: string[] } = {}) => {
@@ -1089,6 +1111,7 @@ function fakeDb() {
     userAchievement: model(rows.userAchievement, { unique: ['userId', 'key'] }),
     credential: model(rows.credential, { unique: ['userId', 'provider'] }),
     goal: model(rows.goal),
+    lifeEvent: model(rows.lifeEvent),
   };
 
   const service = new DataIoService(prisma as unknown as PrismaService, columnCipher, backupCrypto);
@@ -1515,7 +1538,7 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
 
 describe('DataIoService.import, what it restores', () => {
   it('puts back everything the export writes, and reports every table', async () => {
-    const { service } = fakeDb();
+    const { service, rows } = fakeDb();
     const report = await restore(service, await exportedFile('full'));
 
     expect(report).toMatchObject({
@@ -1536,8 +1559,10 @@ describe('DataIoService.import, what it restores', () => {
         snapshots: 1,
         prices: 5,
         achievements: 1,
+        lifeEvents: 1,
       },
     });
+    expect(rows.lifeEvent[0]).toMatchObject({ type: 'family.marriage', note: 'Camille' });
     // The only remarks are the two every plain restore carries: what no export ever
     // holds, and what this one does not hold because it arrived unsealed.
     expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys', 'secondFactor', 'credentials']);
@@ -1799,6 +1824,7 @@ describe('DataIoService.import, twice', () => {
       achievements: 0,
       credentials: 0,
       goals: 0,
+      lifeEvents: 0,
     });
     expect(first.restored.trades).toBe(2);
   });

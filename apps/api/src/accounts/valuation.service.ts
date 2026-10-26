@@ -42,6 +42,8 @@ interface AccountValuation {
   gainPct: number | null;
   costBasis: string | null;
   archived: boolean;
+  /** The day it was closed, null while it is open. */
+  archivedAt: string | null;
   openedAt: string | null;
   realEstateKind: string | null;
   areaSqm: number | null;
@@ -393,6 +395,7 @@ export class ValuationService {
         costBasis:
           account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
         archived: account.archivedAt !== null,
+        archivedAt: account.archivedAt ? ymd(account.archivedAt) : null,
         openedAt: account.openedAt ? ymd(account.openedAt) : null,
         realEstateKind: account.realEstateKind,
         savingsProduct: account.savingsProduct,

@@ -25,6 +25,8 @@ import { DataIoController } from '../data-io/data-io.controller';
 import { WipeService } from '../data-io/wipe.service';
 import { GoalsController } from '../goals/goals.controller';
 import { GoalsService } from '../goals/goals.service';
+import { TimelineController } from '../timeline/timeline.controller';
+import { TimelineService } from '../timeline/timeline.service';
 import { ScopeAnalysisController } from '../scope-analysis/scope-analysis.controller';
 import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
 
@@ -904,6 +906,62 @@ describe('Tenant isolation: /goals', () => {
     ]);
     await expect(controller(db).deleteCushion(bob)).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('goal').map((g) => g.id)).toContain('cushion-alice');
+  });
+});
+
+describe('Tenant isolation: /timeline', () => {
+  function controller(db: FakePrisma) {
+    return new TimelineController(new TimelineService(db.client()));
+  }
+  const EVENT = { type: 'family.marriage', startsOn: '2019-07-13' } as never;
+
+  /** Alice stated her marriage. */
+  function withEvents(): FakePrisma {
+    const db = world();
+    db.seed('lifeEvent', [
+      {
+        id: 'event-alice',
+        userId: ALICE,
+        type: 'family.marriage',
+        note: 'Camille',
+        startsOn: new Date('2019-07-13T00:00:00.000Z'),
+        precision: 'day',
+        approximate: false,
+        endsOn: null,
+        endPrecision: null,
+        accountId: null,
+        onCharts: true,
+      },
+    ]);
+    return db;
+  }
+
+  proves('PUT /timeline/events/:id', "refuses another reader's event and leaves it", async () => {
+    const db = withEvents();
+    await expect(controller(db).update(bob, 'event-alice', EVENT)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.rows('lifeEvent').find((e) => e.id === 'event-alice')!.note).toBe('Camille');
+  });
+
+  proves('DELETE /timeline/events/:id', "refuses another reader's event and keeps it", async () => {
+    const db = withEvents();
+    await expect(controller(db).remove(bob, 'event-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.rows('lifeEvent').map((e) => e.id)).toContain('event-alice');
+  });
+
+  it("POST /timeline/events refuses another reader's account", async () => {
+    const db = withEvents();
+    await expect(
+      controller(db).create(bob, { ...(EVENT as object), accountId: 'acc-alice' } as never),
+    ).rejects.toThrow();
+    expect(db.rows('lifeEvent')).toHaveLength(1);
+  });
+
+  it("GET /timeline serves only the reader's own events", async () => {
+    expect((await controller(withEvents()).get(bob)).items).toEqual([]);
   });
 });
 

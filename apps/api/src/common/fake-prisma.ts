@@ -57,6 +57,10 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
   courseProgress: { user: { model: 'user', from: 'userId' } },
   userAchievement: { user: { model: 'user', from: 'userId' } },
   goal: { user: { model: 'user', from: 'userId' } },
+  lifeEvent: {
+    user: { model: 'user', from: 'userId' },
+    account: { model: 'account', from: 'accountId' },
+  },
 };
 
 /**
@@ -96,6 +100,7 @@ const MODELS = [
   'courseProgress',
   'userAchievement',
   'goal',
+  'lifeEvent',
   // Keyed by `key` and not by `id`, which the double handles because every filter it
   // is given is matched column by column.
   'appSetting',

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { Prisma } from '../generated/prisma/client';
-import { dedupKey, transactionSearchText } from '@badlen/shared';
+import { dedupKey, isRealDay, transactionSearchText } from '@badlen/shared';
 import { compositeKey } from '../common/composite-key';
 import { readLots } from '../common/lot-quantity';
 import { msg, msgWith } from '../common/errors';
@@ -356,6 +356,10 @@ export class DataIoService {
       where: { userId },
       orderBy: { createdAt: 'asc' },
     });
+    const lifeEvents = await this.prisma.lifeEvent.findMany({
+      where: { userId },
+      orderBy: { startsOn: 'asc' },
+    });
 
     const base: DataExport = {
       schemaVersion: 4,
@@ -391,6 +395,17 @@ export class DataIoService {
         contributionAmount: g.contributionAmount ? g.contributionAmount.toString() : null,
         contributionFrequency: g.contributionFrequency,
         accountNames: g.accountIds.map((id) => accName.get(id)).filter((n) => n !== undefined),
+      })),
+      lifeEvents: lifeEvents.map((e) => ({
+        type: e.type,
+        note: e.note,
+        startsOn: ymd(e.startsOn),
+        precision: e.precision,
+        approximate: e.approximate,
+        endsOn: e.endsOn ? ymd(e.endsOn) : null,
+        endPrecision: e.endPrecision,
+        accountName: e.accountId ? (accName.get(e.accountId) ?? null) : null,
+        onCharts: e.onCharts,
       })),
       assets: userAssets.map((a) => assetKey(a)),
       accounts: accounts.map((a) => ({
@@ -633,6 +648,7 @@ export class DataIoService {
         categories: 0,
         categoryRules: 0,
         goals: 0,
+        lifeEvents: 0,
         accounts: 0,
         holdings: 0,
         balances: 0,
@@ -688,6 +704,7 @@ export class DataIoService {
     // After the accounts, since a goal names the accounts that fund it and they have to
     // exist before they can be pointed at.
     await this.restoreGoals(userId, file, restoredAccounts.idByName, report, note);
+    await this.restoreLifeEvents(userId, file, restoredAccounts.idByName, report, note);
 
     // Aggregated across accounts: one line per reason beats one line per account.
     let buried = 0;
@@ -917,6 +934,58 @@ export class DataIoService {
       report.restored.goals++;
     }
     if (orphans) note('goals', orphans, msg('restore.goalWithoutAccount'));
+  }
+
+  /**
+   * The events stated on Parcours, idempotent on (type, day, note). A type this build does
+   * not know is kept: the timeline files it under Autre.
+   */
+  private async restoreLifeEvents(
+    userId: string,
+    file: ImportableExport,
+    accountIdByName: Map<string, string>,
+    report: ImportReport,
+    note: (what: string, count: number, reason: string) => void,
+  ): Promise<void> {
+    const wanted = file.lifeEvents ?? [];
+    if (!wanted.length) return;
+    const key = (type: string, day: string, text: string | null) => `${type}|${day}|${text ?? ''}`;
+    const held = new Set(
+      (await this.prisma.lifeEvent.findMany({ where: { userId } })).map((e) =>
+        key(e.type, ymd(e.startsOn), e.note),
+      ),
+    );
+    let unreadable = 0;
+    let orphans = 0;
+    for (const e of wanted) {
+      if (typeof e?.type !== 'string' || typeof e.startsOn !== 'string' || !isRealDay(e.startsOn)) {
+        unreadable++;
+        continue;
+      }
+      const k = key(e.type, e.startsOn, e.note ?? null);
+      if (held.has(k)) continue;
+      const accountId = e.accountName ? accountIdByName.get(e.accountName) : undefined;
+      if (e.accountName && !accountId) orphans++;
+      const endsOn = typeof e.endsOn === 'string' && isRealDay(e.endsOn) ? e.endsOn : null;
+      await this.prisma.lifeEvent.create({
+        data: {
+          userId,
+          type: e.type,
+          note: e.note ?? null,
+          startsOn: new Date(`${e.startsOn}T00:00:00.000Z`),
+          precision: e.precision ?? 'day',
+          approximate: e.approximate === true,
+          endsOn: endsOn ? new Date(`${endsOn}T00:00:00.000Z`) : null,
+          endPrecision: endsOn ? (e.endPrecision ?? 'day') : null,
+          accountId: accountId ?? null,
+          onCharts: e.onCharts !== false,
+        },
+      });
+      held.add(k);
+      report.restored.lifeEvents++;
+    }
+    if (unreadable) note('lifeEvents', unreadable, msg('restore.lifeEventUnreadable'));
+    if (orphans) note('lifeEvents', orphans, msg('restore.lifeEventWithoutAccount'));
   }
 
   /**

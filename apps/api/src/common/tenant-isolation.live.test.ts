@@ -29,6 +29,8 @@ import { DataIoController } from '../data-io/data-io.controller';
 import { WipeService } from '../data-io/wipe.service';
 import { GoalsController } from '../goals/goals.controller';
 import { GoalsService } from '../goals/goals.service';
+import { TimelineController } from '../timeline/timeline.controller';
+import { TimelineService } from '../timeline/timeline.service';
 import { ScopeAnalysisController } from '../scope-analysis/scope-analysis.controller';
 import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
 
@@ -259,6 +261,15 @@ async function world() {
     }),
   ]);
 
+  const eventAlice = await prisma.lifeEvent.create({
+    data: {
+      userId: alice.id,
+      type: 'family.marriage',
+      note: 'Camille',
+      startsOn: new Date('2019-07-13T00:00:00.000Z'),
+    },
+  });
+
   const accountsService = new AccountsService(
     db,
     secrets,
@@ -299,6 +310,7 @@ async function world() {
       sessAlice: sessAlice.id,
       credAlice: credAlice.id,
       goalAlice: goalAlice.id,
+      eventAlice: eventAlice.id,
     },
     accounts,
     // The programmatic surface reaches the same service through its own controller; the
@@ -334,6 +346,7 @@ async function world() {
     transactions: new TransactionsController(new TransactionsService(db)),
     categories: new CategoriesController(new CategoriesService(db)),
     goals: new GoalsController(new GoalsService(db)),
+    timeline: new TimelineController(new TimelineService(db)),
     apiKeys: new ApiKeysController(new ApiKeysService(db)),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
     auth: new AuthController(
@@ -524,6 +537,26 @@ const CASES: {
     act: (w) => w.goals.remove(w.bob, w.ids.goalAlice),
     intact: async (w) => {
       expect(await prisma.goal.count({ where: { id: w.ids.goalAlice } })).toBe(1);
+    },
+  },
+  {
+    route: 'PUT /timeline/events/:id',
+    act: (w) =>
+      w.timeline.update(w.bob, w.ids.eventAlice, {
+        type: 'family.marriage',
+        startsOn: '2020-01-01',
+        note: 'Detourne',
+      } as never),
+    intact: async (w) => {
+      const row = await prisma.lifeEvent.findUniqueOrThrow({ where: { id: w.ids.eventAlice } });
+      expect(row.note).toBe('Camille');
+    },
+  },
+  {
+    route: 'DELETE /timeline/events/:id',
+    act: (w) => w.timeline.remove(w.bob, w.ids.eventAlice),
+    intact: async (w) => {
+      expect(await prisma.lifeEvent.count({ where: { id: w.ids.eventAlice } })).toBe(1);
     },
   },
   {

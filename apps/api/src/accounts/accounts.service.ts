@@ -259,6 +259,7 @@ export class AccountsService {
     }
     const {
       archived,
+      archivedAt,
       openedAt,
       realEstateKind,
       savingsProduct,
@@ -286,6 +287,7 @@ export class AccountsService {
         ...rest,
         ...(linkedAccountId !== undefined ? { linkedAccountId: linkedAccountId || null } : {}),
         ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
+        ...(archivedAt ? { archivedAt: new Date(`${archivedAt}T00:00:00.000Z`) } : {}),
         ...(openedAt !== undefined ? { openedAt: openedAt ? new Date(openedAt) : null } : {}),
         // Empty string clears the text field.
         ...(realEstateKind !== undefined ? { realEstateKind: realEstateKind || null } : {}),

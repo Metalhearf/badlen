@@ -68,6 +68,10 @@ export const KEPT: Record<string, string> = {
     'nobody asked for and nobody could undo.',
   CourseProgress:
     'Where the reader is in the course. Not a financial figure, and it has its own reset.',
+  LifeEvent:
+    'What the reader said about their own life, a marriage or a child: not a figure, and ' +
+    'erasing accounts does not undo it. Each one has its own delete on Parcours, and a ' +
+    'linked account that goes simply leaves the event unlinked.',
   UserAchievement:
     'Achievements stay, deliberately, and this is the one that looks odd: a badge saying "you ' +
     'tracked ten accounts" over zero accounts. It follows a decision this project already made ' +

@@ -45,6 +45,8 @@ export interface UserPreferences {
   window?: string;
   dateFormat?: string;
   hiddenTiles?: string[];
+  // Derived timeline items the reader hid; TimelineService reads it.
+  hiddenTimeline?: string[];
   sidebarCollapsed?: boolean;
   amountsHidden?: boolean;
   // A milestone of their own on /projections, as a decimal string; the empty string is a

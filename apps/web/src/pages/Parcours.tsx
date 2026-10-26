@@ -1,10 +1,24 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ymd, type TimelineItem } from '@badlen/shared';
-import { Card, CardSkeleton, SectionTitle } from '../components/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ymd, type TimelineItem, type TimelineResponse } from '@badlen/shared';
+import { Button, Card, CardSkeleton, SectionTitle } from '../components/ui';
 import { LoadError } from '../components/LoadError';
-import { TIMELINE_CATEGORY_ICON } from '../components/icons';
+import { RowIconButton } from '../components/RowIconButton';
+import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
+import {
+  IconEdit,
+  IconEyeOff,
+  IconPlus,
+  IconTrash,
+  TIMELINE_CATEGORY_ICON,
+} from '../components/icons';
 import { Frise } from '../components/timeline/Frise';
 import { Chronology } from '../components/timeline/Chronology';
+import { EventDialog } from '../components/timeline/EventDialog';
+import { api, ApiError } from '../lib/api';
+import { qk } from '../lib/queryKeys';
+import type { AccountRow } from '../lib/accounts';
 import {
   delayText,
   formatPrecise,
@@ -18,22 +32,90 @@ import {
 /** The dates that shaped the reader's wealth and the ones ahead: tiles, frise, chronology. */
 export function Parcours() {
   const { t } = useTranslation('timeline');
+  const qc = useQueryClient();
   const { data, error, refetch } = useTimeline();
+  const { data: accounts } = useQuery({
+    queryKey: qk.accounts(),
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
   const today = ymd(new Date());
+  // `null` closed, `'new'` a blank form, an item the one being corrected.
+  const [editing, setEditing] = useState<TimelineItem | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<TimelineItem | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const answered = (fresh: TimelineResponse) => {
+    setActionError(null);
+    qc.setQueryData(qk.timeline(), fresh);
+  };
+  const refused = (e: unknown) =>
+    setActionError(e instanceof ApiError ? e.message : t('common:actionError'));
+  const remove = useMutation({
+    mutationFn: (item: TimelineItem) =>
+      api.del<TimelineResponse>(`/timeline/events/${item.key.replace(/^event:/, '')}`),
+    onSuccess: (fresh) => {
+      answered(fresh);
+      setDeleting(null);
+    },
+    onError: refused,
+  });
+  // A derived item is corrected at its source; here the reader can only stop seeing it.
+  const hide = useMutation({
+    mutationFn: (keys: string[]) => api.patch('/auth/me/preferences', { hiddenTimeline: keys }),
+    onSuccess: () => {
+      setActionError(null);
+      void qc.invalidateQueries({ queryKey: qk.timeline() });
+    },
+    onError: refused,
+  });
 
   if (error) return <LoadError onRetry={() => void refetch()} />;
   const items = data?.items.filter((i) => !i.hidden) ?? [];
+  const hiddenKeys = data?.items.filter((i) => i.hidden).map((i) => i.key) ?? [];
+
+  const actions = (item: TimelineItem) => {
+    const label = itemLabel(t, item);
+    return item.source === 'stated' ? (
+      <>
+        <RowIconButton label={t('list.edit', { label })} onClick={() => setEditing(item)}>
+          <IconEdit width={16} height={16} />
+        </RowIconButton>
+        <RowIconButton label={t('list.delete', { label })} danger onClick={() => setDeleting(item)}>
+          <IconTrash width={16} height={16} />
+        </RowIconButton>
+      </>
+    ) : (
+      <RowIconButton
+        label={t('list.hide', { label })}
+        onClick={() => hide.mutate([...hiddenKeys, item.key])}
+      >
+        <IconEyeOff width={16} height={16} />
+      </RowIconButton>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+        </div>
+        <Button onClick={() => setEditing('new')}>
+          <IconPlus width={16} height={16} />
+          {t('add')}
+        </Button>
       </header>
+
+      {actionError && (
+        <p role="alert" className="text-sm text-negative">
+          {actionError}
+        </p>
+      )}
 
       {!data ? (
         <CardSkeleton lines={6} />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && hiddenKeys.length === 0 ? (
         <Card>
           <h2 className="font-display text-lg tracking-tight">{t('empty.title')}</h2>
           <p className="mt-1 text-sm text-ink-soft">{t('empty.help')}</p>
@@ -44,8 +126,45 @@ export function Parcours() {
           <div className="max-sm:order-last">
             <Frise items={items} birthDate={data.birthDate} today={today} />
           </div>
-          <Chronology items={items} today={today} />
+          <Chronology
+            items={items}
+            today={today}
+            actions={actions}
+            footer={
+              hiddenKeys.length > 0 && (
+                <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+                  {t('list.hidden', { count: hiddenKeys.length })}
+                  <Button variant="ghost" size="sm" onClick={() => hide.mutate([])}>
+                    {t('list.showAll')}
+                  </Button>
+                </p>
+              )
+            }
+          />
         </>
+      )}
+
+      {editing && (
+        <EventDialog
+          event={editing === 'new' ? null : editing}
+          accounts={accounts ?? []}
+          onClose={() => setEditing(null)}
+          onSaved={answered}
+        />
+      )}
+      {deleting && (
+        <ConfirmDeleteDialog
+          title={t('list.deleteTitle')}
+          name={itemLabel(t, deleting)}
+          facts={whenText(t, deleting)}
+          bodySuffix={t('list.deleteBody')}
+          confirmLabel={t('list.deleteConfirm')}
+          pendingLabel={t('list.deletePending')}
+          error={remove.isError ? actionError : null}
+          pending={remove.isPending}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => remove.mutate(deleting)}
+        />
       )}
     </div>
   );

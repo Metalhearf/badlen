@@ -19,6 +19,8 @@ export interface AccountRow {
   gainPct: number | null;
   costBasis: string | null;
   archived: boolean;
+  /** The day it was closed, which the timeline dates the closure on. */
+  archivedAt?: string | null;
   openedAt: string | null;
   realEstateKind: string | null;
   areaSqm: number | null;

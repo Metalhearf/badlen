@@ -76,6 +76,21 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
     },
     leftOut: { id: SURROGATE, userId: IDENTITY, createdAt: CLOCK, updatedAt: CLOCK },
   },
+  LifeEvent: {
+    carried: {
+      type: 'lifeEvents[].type',
+      note: '',
+      startsOn: '',
+      precision: '',
+      approximate: '',
+      endsOn: '',
+      endPrecision: '',
+      // By name, like a goal's accounts: ids never travel.
+      accountId: 'lifeEvents[].accountName',
+      onCharts: '',
+    },
+    leftOut: { id: SURROGATE, userId: IDENTITY, createdAt: CLOCK, updatedAt: CLOCK },
+  },
   UserAchievement: {
     carried: { key: 'achievements[].key', unlockedAt: '', seenAt: '' },
     leftOut: { id: SURROGATE, userId: IDENTITY },

@@ -155,6 +155,20 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
       })),
       (g) => `${g.kind}/${g.name}`,
     ),
+    lifeEvents: by(
+      (await prisma.lifeEvent.findMany({ where: { userId } })).map((e) => ({
+        type: e.type,
+        note: e.note,
+        startsOn: e.startsOn.toISOString(),
+        precision: e.precision,
+        approximate: e.approximate,
+        endsOn: e.endsOn?.toISOString() ?? null,
+        endPrecision: e.endPrecision,
+        account: e.accountId ? accName.get(e.accountId) : null,
+        onCharts: e.onCharts,
+      })),
+      (e) => `${e.type}/${e.startsOn}`,
+    ),
     assets: by(
       assets.map((a) => ({
         kind: a.kind,
@@ -324,6 +338,7 @@ const PROJECTED: Record<string, string> = {
   User: 'user',
   CourseProgress: 'courseProgress',
   Goal: 'goals[]',
+  LifeEvent: 'lifeEvents[]',
   UserAchievement: 'achievements[]',
   Account: 'accounts[]',
   Asset: 'assets[]',
@@ -342,6 +357,7 @@ const PROJECTED: Record<string, string> = {
 /** `Model.column` -> the key `ownedBy` compares it under, where the two differ. */
 const RENAMED: Record<string, string> = {
   'Goal.accountIds': 'accounts',
+  'LifeEvent.accountId': 'account',
   'Account.linkedAccountId': 'linkedAccount',
   'Holding.assetId': 'asset',
   'Trade.assetId': 'asset',
@@ -545,6 +561,30 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         contributionAmount: '400.00',
         contributionFrequency: 'quarter',
         accountIds: [cto.id],
+      },
+    ],
+  });
+  // A period that ended, linked to an account, and a moment stated to the year only, so
+  // every column of the event holds a value somewhere.
+  await prisma.lifeEvent.createMany({
+    data: [
+      {
+        userId,
+        type: 'housing.rental',
+        note: 'Studio, Lyon',
+        startsOn: new Date('2012-09-01T00:00:00.000Z'),
+        precision: 'month',
+        endsOn: new Date('2015-10-01T00:00:00.000Z'),
+        endPrecision: 'month',
+        accountId: courant.id,
+        onCharts: false,
+      },
+      {
+        userId,
+        type: 'housing.move',
+        startsOn: new Date('2010-01-01T00:00:00.000Z'),
+        precision: 'year',
+        approximate: true,
       },
     ],
   });

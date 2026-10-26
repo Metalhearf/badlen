@@ -57,6 +57,7 @@ model User {
   courseProgress CourseProgress?
   achievements   UserAchievement[]
   goals          Goal[]
+  lifeEvents     LifeEvent[]
 }
 
 // A named envelope the reader is putting money aside for. The safety cushion is one of
@@ -89,6 +90,37 @@ model Goal {
   accountIds String[] @default([])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// A dated fact of the reader's life, stated by them: a marriage, a child, a job, a move.
+// What the accounts, loans, profile and goals already date is derived by TimelineService on
+// every read and never copied here.
+model LifeEvent {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // LIFE_EVENT_TYPES in packages/shared: 'family.child_birth', 'work.job'... The type fixes
+  // the category, the drawing, and whether it is a moment or a period.
+  type        String
+  // A label read after the type ("Léa", "12 rue des Lilas"), LIFE_EVENT_NOTE_MAX points.
+  note        String?
+  // The first day of what the reader stated: 2017-03-01 for "mars 2017".
+  startsOn    DateTime
+  // 'day' | 'month' | 'year': how much of startsOn the reader stated.
+  precision   String    @default("day")
+  // "vers 2010" behind, "estimé" ahead.
+  approximate Boolean   @default(false)
+  // Periods only; null on a period means it is still running.
+  endsOn       DateTime?
+  endPrecision String?
+  accountId   String?
+  account     Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  // Off: on the frise only, never on a chart.
+  onCharts    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@index([userId])
 }
@@ -221,6 +253,7 @@ model Account {
   transactions   Transaction[]
   deletedTransactions DeletedTransaction[]
   trades         Trade[]
+  lifeEvents     LifeEvent[]
 
   @@index([userId])
 }

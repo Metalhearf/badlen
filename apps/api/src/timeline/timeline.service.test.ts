@@ -131,3 +131,44 @@ describe('the timeline, derived from what the reader already stated', () => {
     expect((await timeline.build(USER)).items).toEqual([]);
   });
 });
+
+describe('an event the reader states', () => {
+  const state = (body: Record<string, unknown>) =>
+    world(null).timeline.createEvent(USER, {
+      type: 'work.job',
+      startsOn: '2010-09-01',
+      ...body,
+    } as never);
+
+  it('lands on the timeline, running while it has no end', async () => {
+    const { items } = await state({ note: 'CDI', precision: 'month' });
+    expect(items[0]).toMatchObject({
+      key: expect.stringMatching(/^event:/),
+      type: 'work.job',
+      date: '2010-09-01',
+      precision: 'month',
+      ongoing: true,
+      source: 'stated',
+    });
+  });
+
+  it('refuses an end before its start, an end on a moment, and a day the calendar lacks', async () => {
+    await expect(state({ endsOn: '2009-01-01' })).rejects.toThrow(/précéder|before/);
+    await expect(state({ type: 'family.marriage', endsOn: '2020-01-01' })).rejects.toThrow(
+      /moment/,
+    );
+    await expect(state({ startsOn: '2021-02-29' })).rejects.toThrow();
+    await expect(state({ startsOn: '1850-01-01' })).rejects.toThrow();
+  });
+
+  it('replaces the retirement the profile gives with the one the reader dated', async () => {
+    const { timeline } = world({ birthDate: '1988-06-15' });
+    const { items } = await timeline.createEvent(USER, {
+      type: 'work.retirement',
+      startsOn: '2050-01-01',
+    } as never);
+    expect(items.filter((i) => i.type === 'work.retirement').map((i) => i.source)).toEqual([
+      'stated',
+    ]);
+  });
+});

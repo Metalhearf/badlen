@@ -237,6 +237,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // The goals point at accounts by id, so they go with the accounts and come back
     // with them: a goal left behind would name accounts the regeneration just replaced.
     await p.goal.deleteMany({ where: { userId } });
+    await p.lifeEvent.deleteMany({ where: { userId } });
   }
 
   private async createUser(): Promise<void> {
@@ -287,6 +288,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await this.seedTrades(userId, accounts, assetId, m);
     await this.seedTransactions(accounts, catId, m, now);
     await this.seedGoals(userId, accounts, m);
+    await this.seedLifeEvents(userId, now);
     await this.seedSnapshots(userId, m);
   }
 
@@ -876,6 +878,70 @@ export class DemoSeedService implements OnApplicationBootstrap {
           createdAt: monthDate(1),
         },
       ],
+    });
+  }
+
+  /**
+   * The ten things only Bill can say about his life, counted back from the anchor in months
+   * like every other date here, so his house stays bought at 27. The other twenty-odd items
+   * of his Parcours are derived from the accounts, the goals and the profile.
+   */
+  private async seedLifeEvents(userId: string, now: Date): Promise<void> {
+    const on = (age: number, day = 1) =>
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, day));
+    const say = (fr: string, en: string) => this.say({ fr, en });
+    const month = { precision: 'month', endPrecision: 'month' };
+    await this.prisma.lifeEvent.createMany({
+      data: [
+        {
+          type: 'work.studies',
+          note: say('BTS puis licence pro, Lyon', 'Vocational degrees, Lyon'),
+          startsOn: on(241),
+          endsOn: on(196),
+          ...month,
+        },
+        {
+          type: 'work.apprenticeship',
+          note: say("Bureau d'études, 1 jour sur 2", 'Design office, every other day'),
+          startsOn: on(205),
+          endsOn: on(194),
+          ...month,
+        },
+        {
+          type: 'housing.move',
+          note: say('Installation à Lyon', 'Settling in Lyon'),
+          startsOn: new Date(Date.UTC(on(196).getUTCFullYear(), 0, 1)),
+          precision: 'year',
+          approximate: true,
+        },
+        {
+          type: 'work.job',
+          note: say("CDI, technicien bureau d'études", 'Permanent job, design technician'),
+          startsOn: on(193),
+          precision: 'month',
+        },
+        { type: 'family.pacs', note: say('avec Camille', 'with Camille'), startsOn: on(160, 22) },
+        { type: 'family.child_birth', note: 'Léa', startsOn: on(115, 8) },
+        {
+          type: 'family.marriage',
+          note: say('avec Camille', 'with Camille'),
+          startsOn: on(87, 13),
+        },
+        { type: 'family.child_birth', note: 'Hugo', startsOn: on(79, 30) },
+        {
+          type: 'purchase.car',
+          note: say("D'occasion, 9\u202f500\u00a0€", 'Second-hand, €9,500'),
+          startsOn: on(41),
+          precision: 'month',
+        },
+        // The step in SALARY_STEPS, seven months back.
+        {
+          type: 'work.raise',
+          note: say('+2,9\u00a0% net', '+2.9% net'),
+          startsOn: on(7),
+          precision: 'month',
+        },
+      ].map((e) => ({ ...e, userId })),
     });
   }
 

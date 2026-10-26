@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   FULL_RATE_AGE,
   horizonDate,
   isRealDay,
   legalRetirementAge,
+  lifeEventShape,
   taxMaturityDate,
   timelineCategoryOf,
   type DatePrecision,
@@ -13,7 +14,9 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ymd } from '../common/date-utc';
+import { msg } from '../common/errors';
 import type { Situation } from '../profile/profile.service';
+import type { LifeEventDto } from './dto';
 
 interface Draft {
   key: string;
@@ -29,6 +32,7 @@ interface Draft {
   age?: number | null;
   source: TimelineSource;
   accountId?: string | null;
+  onCharts?: boolean;
 }
 
 /** `birth` plus whole years, on the same day. */
@@ -48,7 +52,7 @@ export class TimelineService {
   constructor(private readonly prisma: PrismaService) {}
 
   async build(userId: string): Promise<TimelineResponse> {
-    const [user, accounts, goals] = await Promise.all([
+    const [user, accounts, goals, events] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { firstName: true, investorProfile: true, preferences: true },
@@ -71,6 +75,7 @@ export class TimelineService {
         where: { userId, kind: 'project', horizonMonths: { not: null } },
         select: { id: true, name: true, horizonMonths: true, createdAt: true },
       }),
+      this.prisma.lifeEvent.findMany({ where: { userId } }),
     ]);
 
     const drafts: Draft[] = [];
@@ -90,7 +95,8 @@ export class TimelineService {
       // Someone already retired has no date ahead of them to show.
       if (situation.pro !== 'retraite') {
         const age = situation.retirementAge ?? legalRetirementAge(birth.getUTCFullYear());
-        if (age !== null) {
+        // A retirement the reader dated themselves replaces the one their age gives.
+        if (age !== null && !events.some((e) => e.type === 'work.retirement')) {
           drafts.push({
             key: 'profile:retirement',
             type: 'work.retirement',
@@ -176,6 +182,23 @@ export class TimelineService {
       });
     }
 
+    for (const e of events) {
+      drafts.push({
+        key: `event:${e.id}`,
+        type: e.type,
+        date: e.startsOn,
+        precision: e.precision as DatePrecision,
+        approximate: e.approximate,
+        end: e.endsOn,
+        endPrecision: (e.endPrecision ?? undefined) as DatePrecision | undefined,
+        ongoing: lifeEventShape(e.type) === 'period' && e.endsOn === null,
+        note: e.note,
+        source: 'stated',
+        accountId: e.accountId,
+        onCharts: e.onCharts,
+      });
+    }
+
     const hidden = new Set(
       (user?.preferences as { hiddenTimeline?: string[] } | null)?.hiddenTimeline ?? [],
     );
@@ -194,10 +217,68 @@ export class TimelineService {
       age: d.age ?? null,
       source: d.source,
       accountId: d.accountId ?? null,
-      onCharts: true,
+      onCharts: d.onCharts ?? true,
       hidden: hidden.has(d.key),
     }));
     items.sort((x, y) => x.date.localeCompare(y.date));
     return { birthDate, items };
   }
+
+  async createEvent(userId: string, dto: LifeEventDto) {
+    const data = await this.eventData(userId, dto);
+    await this.prisma.lifeEvent.create({ data: { ...data, userId } });
+    return this.build(userId);
+  }
+
+  async updateEvent(userId: string, id: string, dto: LifeEventDto) {
+    await this.ownedEvent(userId, id);
+    await this.prisma.lifeEvent.update({ where: { id }, data: await this.eventData(userId, dto) });
+    return this.build(userId);
+  }
+
+  async removeEvent(userId: string, id: string) {
+    await this.ownedEvent(userId, id);
+    await this.prisma.lifeEvent.delete({ where: { id } });
+    return this.build(userId);
+  }
+
+  private async ownedEvent(userId: string, id: string) {
+    const row = await this.prisma.lifeEvent.findFirst({ where: { id, userId } });
+    if (!row) throw new NotFoundException(msg('lifeEvent.notFound'));
+    return row;
+  }
+
+  /** The row a stated event becomes, once its dates and its account are checked. */
+  private async eventData(userId: string, dto: LifeEventDto) {
+    const period = lifeEventShape(dto.type) === 'period';
+    const startsOn = statedDay(dto.startsOn);
+    const endsOn = dto.endsOn ? statedDay(dto.endsOn) : null;
+    if (endsOn && !period) throw new BadRequestException(msg('lifeEvent.endOnAMoment'));
+    if (endsOn && endsOn < startsOn) throw new BadRequestException(msg('lifeEvent.endBeforeStart'));
+    if (dto.accountId) {
+      const owned = await this.prisma.account.findFirst({ where: { id: dto.accountId, userId } });
+      if (!owned) throw new BadRequestException(msg('lifeEvent.accountNotYours'));
+    }
+    return {
+      type: dto.type,
+      note: dto.note?.trim() || null,
+      startsOn,
+      precision: dto.precision ?? 'day',
+      approximate: dto.approximate ?? false,
+      endsOn,
+      endPrecision: endsOn ? (dto.endPrecision ?? 'day') : null,
+      accountId: dto.accountId || null,
+      onCharts: dto.onCharts ?? true,
+    };
+  }
+}
+
+/** A real calendar day, from 1900 to a hundred years ahead: the future is allowed here. */
+function statedDay(iso: string): Date {
+  if (!isRealDay(iso)) throw new BadRequestException(msg('date.notADay'));
+  const year = Number(iso.slice(0, 4));
+  if (year < 1900 || year > new Date().getUTCFullYear() + 100) {
+    throw new BadRequestException(msg('lifeEvent.outOfReach'));
+  }
+  return new Date(`${iso}T00:00:00.000Z`);
 }

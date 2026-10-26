@@ -446,6 +446,8 @@
       "syncing": "Synchronisation…",
       "archive": "Archiver",
       "unarchive": "Réactiver",
+      "closedOn": "Clôturé le",
+      "closedOnHint": "Le jour où le compte a vraiment été clôturé, ou le bien vendu. Votre parcours date la clôture de ce jour-là.",
       "delete": "Supprimer",
       "deleting": "Suppression…",
       "deleteTitle": "Supprimer ce compte ?",

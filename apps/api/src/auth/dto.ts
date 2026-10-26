@@ -263,6 +263,15 @@ export class UpdatePreferencesDto {
   @MaxLength(64, saysLimit('preferences.hiddenTileTooLong', { each: true }))
   hiddenTiles?: string[];
 
+  // The derived timeline items the reader hid, by key (`account:<id>:opened`). A key whose
+  // record is gone simply matches nothing.
+  @IsOptional()
+  @IsArray(says('preferences.hiddenTimelineNotArray'))
+  @ArrayMaxSize(500, saysLimit('preferences.hiddenTimelineTooMany'))
+  @IsString(says('preferences.hiddenTimelineKeyNotText', { each: true }))
+  @MaxLength(80, saysLimit('preferences.hiddenTimelineKeyTooLong', { each: true }))
+  hiddenTimeline?: string[];
+
   @IsOptional()
   @IsBoolean(says('preferences.sidebarCollapsedNotBoolean'))
   sidebarCollapsed?: boolean;

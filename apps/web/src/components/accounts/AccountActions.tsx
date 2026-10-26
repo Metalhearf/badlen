@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
-import { Button, Card, SectionTitle } from '../ui';
+import { Button, Card, DateField, Refusal, SectionTitle } from '../ui';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 
 /**
@@ -44,6 +44,13 @@ export function AccountActions({
 
   const archiveMut = useMutation({
     mutationFn: () => api.patch(`/accounts/${account.id}`, { archived: !account.archived }),
+    onSuccess: onChanged,
+  });
+  // The click is rarely the day the account really closed, and the timeline dates the
+  // closure (or the sale of a property) on this one.
+  const [closedOn, setClosedOn] = useState(account.archivedAt ?? '');
+  const closedOnMut = useMutation({
+    mutationFn: (day: string) => api.patch(`/accounts/${account.id}`, { archivedAt: day }),
     onSuccess: onChanged,
   });
 
@@ -92,6 +99,26 @@ export function AccountActions({
           </Button>
         </div>
       </div>
+
+      {account.archived && (
+        <div className="mt-4 max-w-56">
+          <DateField
+            id={`closed-on-${account.id}`}
+            label={t('accounts.manage.closedOn')}
+            info={t('accounts.manage.closedOnHint')}
+            value={closedOn}
+            onChange={setClosedOn}
+            onBlur={() => {
+              if (closedOn && closedOn !== account.archivedAt) closedOnMut.mutate(closedOn);
+            }}
+          />
+          {closedOnMut.isError && (
+            <Refusal className="mt-2">
+              {fallback(closedOnMut.error, t('common:actionError'))}
+            </Refusal>
+          )}
+        </div>
+      )}
 
       {syncError && (
         <p role="alert" className="mt-3 text-sm text-negative">

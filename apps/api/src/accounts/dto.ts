@@ -129,6 +129,12 @@ export class PatchAccountDto {
   @IsBoolean(says('account.archivedNotBoolean'))
   archived?: boolean;
 
+  // The day it was really closed or sold, which the timeline dates the closure on. Sent
+  // alone it closes the account on that day; `archived: true` alone closes it today.
+  @IsOptional()
+  @StatableDay('account.archivedAtFormat')
+  archivedAt?: string;
+
   @IsOptional()
   @DecimalString(POSITIVE_AMOUNT)
   costBasis?: string;

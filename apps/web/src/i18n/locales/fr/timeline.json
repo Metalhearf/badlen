@@ -128,10 +128,53 @@
     "derived_one": "{{count}} tiré de vos comptes et de votre profil",
     "derived_other": "{{count}} tirés de vos comptes et de votre profil",
     "ahead": "À venir",
-    "today": "Aujourd'hui · {{date}}"
+    "today": "Aujourd'hui · {{date}}",
+    "edit": "Modifier « {{label}} »",
+    "delete": "Supprimer « {{label}} »",
+    "hide": "Masquer « {{label}} »",
+    "hidden_one": "{{count}} événement masqué.",
+    "hidden_other": "{{count}} événements masqués.",
+    "showAll": "Tout réafficher",
+    "deleteTitle": "Supprimer cet événement",
+    "deleteBody": "sera retiré de votre parcours et de vos graphiques.",
+    "deleteConfirm": "Supprimer",
+    "deletePending": "Suppression…"
   },
   "empty": {
     "title": "Votre parcours est encore vide",
     "help": "Renseignez votre date de naissance dans le profil et la date d'ouverture de vos comptes : la frise se remplit d'elle-même. Vous pouvez aussi ajouter vos propres événements."
+  },
+  "add": "Ajouter un événement",
+  "form": {
+    "createTitle": "Nouvel événement",
+    "editTitle": "Modifier l'événement",
+    "lead": "Une date qui compte pour votre patrimoine. Seuls le type et la date sont demandés.",
+    "category": "Catégorie",
+    "type": "Type",
+    "note": "Note courte",
+    "notePlaceholder": "Ex. Léa, 12 rue des Lilas",
+    "date": "Date",
+    "start": "Début",
+    "end": "Fin",
+    "day": "Jour",
+    "month": "Mois",
+    "year": "Année",
+    "precision": "Précision de la date",
+    "by": {
+      "day": "Jour",
+      "month": "Mois",
+      "year": "Année"
+    },
+    "read": {
+      "month": "Lue « {{date}} » ; posée au 1er du mois sur les graphiques.",
+      "year": "Lue « {{date}} » ; posée au 1er janvier sur les graphiques."
+    },
+    "approximate": "Date approximative (« vers »)",
+    "ongoing": "En cours",
+    "account": "Compte ou bien lié",
+    "noAccount": "Aucun",
+    "onCharts": "Afficher sur les graphiques",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
   }
 }

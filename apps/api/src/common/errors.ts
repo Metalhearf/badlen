@@ -82,6 +82,8 @@ const FR = {
     "L'identifiant de palette n'accepte que des minuscules, des chiffres et le tiret.",
   'preferences.hiddenTilesNotArray': 'Les tuiles masquées se transmettent en liste.',
   'preferences.hiddenTileNotText': 'Chaque tuile masquée se nomme en texte.',
+  'preferences.hiddenTimelineNotArray': 'Les repères masqués se transmettent en liste.',
+  'preferences.hiddenTimelineKeyNotText': 'Chaque repère masqué se nomme en texte.',
   'preferences.sidebarCollapsedNotBoolean': "L'état du menu se transmet en booléen.",
   'preferences.amountsHiddenNotBoolean': 'Le masquage des montants se transmet en booléen.',
   'preferences.overviewSplitNotWhole':
@@ -226,6 +228,10 @@ const FR = {
     'Règle de catégorisation dont la catégorie ne figure ni dans le fichier ni dans la base\u202f: non restaurée.',
   'restore.goalWithoutAccount':
     "Compte lié à un objectif et absent du fichier comme de la base\u202f: l'objectif est restauré sans lui.",
+  'restore.lifeEventUnreadable':
+    'Événement de parcours sans type ou sans date réelle\u202f: non restauré.',
+  'restore.lifeEventWithoutAccount':
+    "Compte lié à un événement et absent du fichier comme de la base\u202f: l'événement est restauré sans lui.",
   'restore.personalFile':
     "Export « personal »\u202f: les points d'historique du patrimoine, l'historique des cours et les " +
     "succès n'y figurent pas. Ils se recalculent, un export « full » les porte.",
@@ -335,6 +341,7 @@ const FR = {
     'vide pour ne pas le renseigner.',
   'account.addressNotText': "L'adresse se transmet en texte.",
   'account.archivedNotBoolean': "L'archivage se transmet en booléen.",
+  'account.archivedAtFormat': "La date de clôture s'écrit au format AAAA-MM-JJ.",
   'account.openedAtNotText': "La date d'ouverture se transmet en texte.",
   'account.areaSqmNotNumber': 'La surface se transmet en nombre de mètres carrés.',
   'account.builtYearNotNumber': "L'année de construction se transmet en nombre.",
@@ -434,6 +441,19 @@ const FR = {
   'profile.retirementAgeNotNumber': "L'âge de départ à la retraite se transmet en nombre entier.",
 
   // Goals and the safety cushion (/goals)
+  // Life events, on the Parcours page.
+  'lifeEvent.notFound': 'Événement introuvable',
+  'lifeEvent.typeNotText': "Le type d'événement se transmet en texte.",
+  'lifeEvent.noteNotText': 'La note se transmet en texte.',
+  'lifeEvent.startsOnFormat': "La date de l'événement s'écrit au format AAAA-MM-JJ.",
+  'lifeEvent.endsOnFormat': "La date de fin s'écrit au format AAAA-MM-JJ.",
+  'lifeEvent.approximateNotBoolean': 'Le caractère approximatif se transmet en booléen.',
+  'lifeEvent.onChartsNotBoolean': "L'affichage sur les graphiques se transmet en booléen.",
+  'lifeEvent.accountIdNotText': 'Un compte lié se désigne par son identifiant, en texte.',
+  'lifeEvent.accountNotYours': "Le compte lié n'existe pas dans votre patrimoine.",
+  'lifeEvent.endBeforeStart': 'La fin ne peut pas précéder le début.',
+  'lifeEvent.endOnAMoment': "Cet événement est un moment\u202f: il n'a pas de fin.",
+  'lifeEvent.outOfReach': 'Cette date est trop lointaine pour un événement de votre vie.',
   'goal.notFound': 'Objectif introuvable',
   'goal.cushionNotFound': 'Aucun matelas de sécurité à supprimer',
   // The cushion is written by its own route, which owns the two figures that produce
@@ -533,6 +553,8 @@ const EN: Record<keyof typeof FR, string> = {
   'preferences.skinFormat': 'A palette id takes lowercase letters, digits and the dash only.',
   'preferences.hiddenTilesNotArray': 'The hidden tiles travel as a list.',
   'preferences.hiddenTileNotText': 'Each hidden tile is named as text.',
+  'preferences.hiddenTimelineNotArray': 'The hidden markers travel as a list.',
+  'preferences.hiddenTimelineKeyNotText': 'Each hidden marker is named as text.',
   'preferences.sidebarCollapsedNotBoolean': 'The sidebar state travels as a boolean.',
   'preferences.amountsHiddenNotBoolean': 'Hiding the amounts travels as a boolean.',
   'preferences.overviewSplitNotWhole':
@@ -647,6 +669,10 @@ const EN: Record<keyof typeof FR, string> = {
   'restore.goalWithoutAccount':
     'An account funding a goal and present in neither the file nor the database: the goal is ' +
     'restored without it.',
+  'restore.lifeEventUnreadable': 'A journey event with no type or no real date: not restored.',
+  'restore.lifeEventWithoutAccount':
+    'An account linked to an event and present in neither the file nor the database: the ' +
+    'event is restored without it.',
   'restore.personalFile':
     'A "personal" export: net worth history points, price history and achievements are not in ' +
     'it. They recompute on their own, and a "full" export carries them.',
@@ -722,6 +748,7 @@ const EN: Record<keyof typeof FR, string> = {
     'to store none.',
   'account.addressNotText': 'The address travels as text.',
   'account.archivedNotBoolean': 'Archiving travels as a boolean.',
+  'account.archivedAtFormat': 'The closing date is written YYYY-MM-DD.',
   'account.openedAtNotText': 'The opening date travels as text.',
   'account.areaSqmNotNumber': 'The floor area travels as a number of square metres.',
   'account.builtYearNotNumber': 'The year built travels as a number.',
@@ -804,6 +831,18 @@ const EN: Record<keyof typeof FR, string> = {
   'profile.taxRateNotNumber': 'The tax rate travels as a number.',
   'profile.retirementAgeNotNumber': 'The retirement age travels as a whole number.',
 
+  'lifeEvent.notFound': 'Event not found',
+  'lifeEvent.typeNotText': 'The event type travels as text.',
+  'lifeEvent.noteNotText': 'The note travels as text.',
+  'lifeEvent.startsOnFormat': 'The event date is written YYYY-MM-DD.',
+  'lifeEvent.endsOnFormat': 'The end date is written YYYY-MM-DD.',
+  'lifeEvent.approximateNotBoolean': 'Whether the date is approximate travels as a boolean.',
+  'lifeEvent.onChartsNotBoolean': 'Showing it on the charts travels as a boolean.',
+  'lifeEvent.accountIdNotText': 'A linked account is named by its identifier, as text.',
+  'lifeEvent.accountNotYours': 'The linked account does not exist in your wealth.',
+  'lifeEvent.endBeforeStart': 'The end cannot come before the start.',
+  'lifeEvent.endOnAMoment': 'This event is a moment: it has no end.',
+  'lifeEvent.outOfReach': 'This date is too far away for an event of your life.',
   'goal.notFound': 'Goal not found',
   'goal.cushionNotFound': 'There is no safety cushion to delete',
   'goal.cushionIsNotAProject':
@@ -1179,6 +1218,14 @@ const PARAMETERIZED = {
     fr: (n: string) => `La liste des tuiles masquées porte ${frEntries(n)} au maximum.`,
     en: (n: string) => `The hidden-tile list holds ${enEntries(n)} at the most.`,
   },
+  'preferences.hiddenTimelineTooMany': {
+    fr: (n: string) => `La liste des repères masqués porte ${frEntries(n)} au maximum.`,
+    en: (n: string) => `The hidden-marker list holds ${enEntries(n)} at the most.`,
+  },
+  'preferences.hiddenTimelineKeyTooLong': {
+    fr: (n: string) => `Le nom d'un repère masqué fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The name of a hidden marker is ${enChars(n)} at the longest.`,
+  },
   'preferences.hiddenTileTooLong': {
     fr: (n: string) => `Le nom d'une tuile masquée fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The name of a hidden tile is ${enChars(n)} at the longest.`,
@@ -1498,6 +1545,18 @@ const PARAMETERIZED = {
   'goal.horizonTooMany': {
     fr: (n: string) => `L'horizon plafonne à ${n} mois, soit trente ans.`,
     en: (n: string) => `The horizon stops at ${n} months, which is thirty years.`,
+  },
+  'lifeEvent.unknownType': {
+    fr: (list: string) => `Type d'événement inconnu. Attendu\u202f: ${list}.`,
+    en: (list: string) => `Unknown event type. Expected: ${list}.`,
+  },
+  'lifeEvent.unknownPrecision': {
+    fr: (list: string) => `Précision de date inconnue. Attendu\u202f: ${list}.`,
+    en: (list: string) => `Unknown date precision. Expected: ${list}.`,
+  },
+  'lifeEvent.noteTooLong': {
+    fr: (n: string) => `La note fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The note is ${enChars(n)} at the longest.`,
   },
   'goal.unknownFrequency': {
     fr: (list: string) => `Fréquence de versement inconnue. Attendu\u202f: ${list}.`,

@@ -446,6 +446,8 @@
       "syncing": "Syncing…",
       "archive": "Archive",
       "unarchive": "Reactivate",
+      "closedOn": "Closed on",
+      "closedOnHint": "The day the account was really closed, or the property sold. Your journey dates the closure on that day.",
       "delete": "Delete",
       "deleting": "Deleting…",
       "deleteTitle": "Delete this account?",

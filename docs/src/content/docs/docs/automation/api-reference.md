@@ -421,6 +421,7 @@ Response:
     gainPct: number | null
     costBasis: string | null
     archived: boolean
+    archivedAt: string | null
     openedAt: string | null
     realEstateKind: string | null
     areaSqm: number | null

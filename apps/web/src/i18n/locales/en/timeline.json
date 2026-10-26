@@ -128,10 +128,53 @@
     "derived_one": "{{count}} from your accounts and your profile",
     "derived_other": "{{count}} from your accounts and your profile",
     "ahead": "Ahead",
-    "today": "Today · {{date}}"
+    "today": "Today · {{date}}",
+    "edit": "Edit “{{label}}”",
+    "delete": "Delete “{{label}}”",
+    "hide": "Hide “{{label}}”",
+    "hidden_one": "{{count}} event hidden.",
+    "hidden_other": "{{count}} events hidden.",
+    "showAll": "Show them all again",
+    "deleteTitle": "Delete this event",
+    "deleteBody": "will leave your journey and your charts.",
+    "deleteConfirm": "Delete",
+    "deletePending": "Deleting…"
   },
   "empty": {
     "title": "Your journey is still empty",
     "help": "Enter your date of birth in your profile and the opening date of your accounts: the timeline fills itself. You can also add events of your own."
+  },
+  "add": "Add an event",
+  "form": {
+    "createTitle": "New event",
+    "editTitle": "Edit the event",
+    "lead": "A date that matters for your wealth. Only the type and the date are required.",
+    "category": "Category",
+    "type": "Type",
+    "note": "Short note",
+    "notePlaceholder": "E.g. Emma, 12 Lilac Street",
+    "date": "Date",
+    "start": "Start",
+    "end": "End",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "precision": "Date precision",
+    "by": {
+      "day": "Day",
+      "month": "Month",
+      "year": "Year"
+    },
+    "read": {
+      "month": "Read as “{{date}}”; placed on the 1st of the month on charts.",
+      "year": "Read as “{{date}}”; placed on 1 January on charts."
+    },
+    "approximate": "Approximate date (“around”)",
+    "ongoing": "Ongoing",
+    "account": "Linked account or property",
+    "noAccount": "None",
+    "onCharts": "Show on charts",
+    "cancel": "Cancel",
+    "save": "Save"
   }
 }
