@@ -40,6 +40,7 @@
   "transactions.filters.chip.since": "Depuis le {{from}}",
   "transactions.filters.chip.until": "Jusqu'au {{to}}",
   "transactions.filters.chip.direction": "Sens : {{value}}",
+  "transactions.filters.chip.spending": "Dépenses de la synthèse : {{value}}, hors virements internes et épargne",
   "transactions.filters.periodReversed": "La fin de la période précède son début : il n'existe aucun jour entre ces deux dates.",
   "transactions.filters.periodClear": "Effacer la période",
   "transactions.loadMore": "Charger les suivantes ({{n}} restantes)",

@@ -188,6 +188,20 @@ export function TransactionSearchBar({
       clear: { direction: '' },
     });
   }
+  if (filters.spending) {
+    active.push({
+      key: 'spending',
+      label: t('transactions.filters.chip.spending', {
+        value: filters.spending
+          .split(',')
+          .map((id) =>
+            id === 'none' ? t('transactions.filters.chip.uncategorized') : categoryName(id),
+          )
+          .join(', '),
+      }),
+      clear: { spending: '' },
+    });
+  }
 
   return (
     // `relative z-10` so the two dropdowns open over the list instead of under it. Their

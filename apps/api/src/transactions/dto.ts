@@ -100,6 +100,14 @@ export class ListTransactionsQueryDto {
   @IsBoolean(says('transaction.uncategorizedNotBoolean'))
   uncategorized?: boolean;
 
+  /**
+   * The spending the dashboard ring counts, in the slices it names: comma-separated
+   * top-level category ids, `none` for the uncategorized one. See `TransactionsService.spent`.
+   */
+  @IsOptional()
+  @IsString(says('transaction.categoryIdNotText'))
+  spending?: string;
+
   /** Both ends of the period, inclusive, and either one alone is a half-open window. */
   @IsOptional()
   @Matches(ISO_DAY, says('period.fromFormat'))

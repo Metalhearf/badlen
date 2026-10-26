@@ -184,6 +184,50 @@ describe('the direction filter', () => {
   });
 });
 
+describe('the spending filter', () => {
+  it('takes a slice of the ring whole, children included, and the outflows only', async () => {
+    const svc = service(world());
+
+    expect(ids((await svc.page(USER, { spending: 'c-home' })).rows)).toEqual(['t1', 't2', 't3']);
+    expect(ids((await svc.page(USER, { spending: 'none' })).rows)).toEqual(['t6']);
+    expect(ids((await svc.page(USER, { spending: 'c-food,none' })).rows)).toEqual(['t4', 't6']);
+  });
+
+  it('leaves out both legs of a transfer between two of the reader’s accounts', async () => {
+    const db = world();
+    db.seed('transaction', [
+      {
+        id: 'out',
+        accountId: 'acc',
+        date: new Date('2026-07-20T00:00:00.000Z'),
+        amount: '-500.00',
+        label: 'VIR Livret A',
+        categoryId: null,
+      },
+      {
+        id: 'in',
+        accountId: 'livret',
+        date: new Date('2026-07-20T00:00:00.000Z'),
+        amount: '500.00',
+        label: 'VIR depuis courant',
+        categoryId: null,
+      },
+    ]);
+
+    expect(ids((await service(db).page(USER, { spending: 'none' })).rows)).toEqual(['t6']);
+  });
+
+  it('keeps to the period, on the same days the list reads', async () => {
+    const page = await service(world()).page(USER, {
+      spending: 'c-home',
+      from: '2026-06-17',
+      to: '2026-07-01',
+    });
+
+    expect(ids(page.rows)).toEqual(['t2', 't3']);
+  });
+});
+
 describe('the filters combined', () => {
   it('add to each other rather than replacing each other', async () => {
     const page = await service(world()).page(USER, {

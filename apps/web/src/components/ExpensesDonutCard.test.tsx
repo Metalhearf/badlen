@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { TimeWindow } from '@badlen/shared';
 import { installLocalStorage } from '../test/localStorage';
@@ -50,7 +51,9 @@ async function renderOver(period: Period, rows: Row[] = [], compact = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { container } = render(
     <QueryClientProvider client={client}>
-      <ExpensesDonutCard period={period} compact={compact} />
+      <MemoryRouter>
+        <ExpensesDonutCard period={period} compact={compact} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   await settle();
@@ -159,6 +162,47 @@ describe("the expenses card, on the page's own window", () => {
 
     expect(screen.queryByText(/pas vos habitudes/i)).toBeNull();
     expect(screen.getByText(/1 an · 26 opérations/)).toBeTruthy();
+  });
+});
+
+describe('each slice of the expenses card, opened as the operations behind it', () => {
+  const href = (name: string) =>
+    new URL(legendRow(name).querySelector('a')!.getAttribute('href')!, 'http://x');
+
+  it('lands on the ledger over the same days, filtered on that slice', async () => {
+    await renderOver({ kind: 'range', from: '2026-03-12', to: '2026-08-04' }, [
+      { categoryId: 'daily', name: 'Vie quotidienne', total: '300.00', count: 22 },
+      { categoryId: null, name: 'Non catégorisé', total: '40.00', count: 3 },
+    ]);
+
+    expect(href('Vie quotidienne').pathname).toBe('/operations');
+    expect(href('Vie quotidienne').search).toBe('?du=2026-03-12&au=2026-08-04&depenses=daily');
+    expect(href('Non catégorisé').searchParams.get('depenses')).toBe('none');
+  });
+
+  /** Operations carry a day, so the first whole day from the ring's instant holds the same ones. */
+  it('starts a window on the first whole day it covers', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-26T09:30:00.000Z') });
+    try {
+      await renderCard('1y', [{ categoryId: 'home', name: 'Logement', total: '9.00', count: 9 }]);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(href('Logement').searchParams.get('du')).toBe('2025-10-27');
+    expect(href('Logement').searchParams.get('au')).toBeNull();
+  });
+
+  it('opens "Autres" on every slice it folds, and only those', async () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({
+      categoryId: i === 11 ? null : `c${i}`,
+      name: `Catégorie ${i}`,
+      total: String(100 - i),
+      count: 5,
+    }));
+    await renderCard('all', rows);
+
+    expect(href('Autres').searchParams.get('depenses')).toBe('c9,c10,none');
   });
 });
 
@@ -276,7 +320,8 @@ describe('the expenses card drawn compact, as bars', () => {
     expect(container.querySelector('svg')).toBeNull();
     expect(legendRow('Logement').textContent?.replace(/\s/g, ' ')).toBe('Logement75 %900,00 €');
     const bar = (name: string) =>
-      (legendRow(name).lastElementChild!.firstElementChild as HTMLElement).style.width;
+      (legendRow(name).firstElementChild!.lastElementChild!.firstElementChild as HTMLElement).style
+        .width;
     expect([bar('Logement'), bar('Vie quotidienne')]).toEqual(['100%', '33.33333333333333%']);
     // And still says when a handful of operations is all there is.
     expect(screen.getByText(/pas vos habitudes/i)).toBeTruthy();

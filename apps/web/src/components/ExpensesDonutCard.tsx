@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import { api } from '../lib/api';
@@ -14,6 +15,8 @@ import { useActiveSegment } from '../lib/useActiveSegment';
 import { periodBounds, periodKey, periodLabel, type Period } from '../lib/period';
 import { ChartFrame } from './ChartFrame';
 import { GhostBlock, useGhostBlock } from './ghost/GhostPage';
+import { filtersToParams, NO_FILTERS } from '../lib/transactionFilters';
+import { ACCOUNTS_OPERATIONS_PATH } from '../lib/wealthScreen';
 
 interface SummaryRow {
   categoryId: string | null;
@@ -45,6 +48,25 @@ const sliceKey = (r: SummaryRow) => r.categoryId ?? 'none';
 interface ExpenseShare extends DonutShare {
   key: string;
   color: string;
+  /** The operations list narrowed to exactly what this slice sums. */
+  href: string;
+}
+
+/**
+ * The ledger of operations over this period, narrowed to the slices given. Operations are
+ * dated by the day, so the first whole day from the ring's starting instant holds the same ones.
+ */
+function operationsHref(period: Period, slices: string[]): string {
+  const { from, to } = periodBounds(period);
+  const DAY = 86_400_000;
+  const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
+  const filters = {
+    ...NO_FILTERS,
+    spending: slices.join(','),
+    from: day(from && new Date(Math.ceil(from.getTime() / DAY) * DAY)),
+    to: day(to),
+  };
+  return `${ACCOUNTS_OPERATIONS_PATH}?${filtersToParams(filters, new URLSearchParams())}`;
 }
 
 /**
@@ -96,13 +118,14 @@ export function ExpensesDonutCard({
   // Everything past the top slices folds into one "other" row, so the ring and its
   // legend never reuse a colour: the palette is a list, not a cycle.
   const folded = useMemo(() => {
-    if (rows.length <= PALETTE.length) return rows;
+    if (rows.length <= PALETTE.length) return rows.map((r) => ({ ...r, slices: [sliceKey(r)] }));
     const head = rows.slice(0, PALETTE.length - 1);
     const rest = rows.slice(PALETTE.length - 1);
     return [
-      ...head,
+      ...head.map((r) => ({ ...r, slices: [sliceKey(r)] })),
       {
         categoryId: '__autres__',
+        slices: rest.map(sliceKey),
         name: t('expenses.others'),
         total: String(rest.reduce((s, r) => s + Number(r.total), 0)),
         count: rest.reduce((s, r) => s + r.count, 0),
@@ -122,8 +145,9 @@ export function ExpensesDonutCard({
         value: Number(r.total),
         pct: total > 0 ? (Number(r.total) / total) * 100 : 0,
         color: PALETTE[i]!,
+        href: operationsHref(period, r.slices),
       })),
-    [folded, total],
+    [folded, total, period],
   );
 
   const largest = Math.max(...shares.map((s) => s.value));
@@ -178,27 +202,29 @@ export function ExpensesDonutCard({
               <li
                 key={s.key}
                 {...highlight(s.key)}
-                className={`-mx-2 rounded px-2 py-1 text-sm transition-colors pointer-coarse:min-h-9 ${
+                className={`-mx-2 rounded px-2 text-sm transition-colors pointer-coarse:min-h-9 ${
                   active === s.key ? 'bg-surface-2' : ''
                 }`}
                 style={{ opacity: dim(s.key) }}
               >
-                <div className="flex items-center gap-3">
-                  <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
-                    {s.label}
-                  </span>
-                  <span className="shrink-0 tnum text-ink-faint">{formatPercent(s.pct, 0)}</span>
-                  <span className="w-24 shrink-0 text-right tnum font-medium">
-                    <Money>{formatEur(s.value)}</Money>
-                  </span>
-                </div>
-                {/* Against the largest share, so the first bar runs the full width. */}
-                <div className="mt-1 h-1 rounded-full bg-surface-2">
-                  <div
-                    className="h-1 rounded-full"
-                    style={{ width: `${(s.value / largest) * 100}%`, background: s.color }}
-                  />
-                </div>
+                <Link to={s.href} className="block py-1 pointer-coarse:min-h-9">
+                  <div className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
+                      {s.label}
+                    </span>
+                    <span className="shrink-0 tnum text-ink-faint">{formatPercent(s.pct, 0)}</span>
+                    <span className="w-24 shrink-0 text-right tnum font-medium">
+                      <Money>{formatEur(s.value)}</Money>
+                    </span>
+                  </div>
+                  {/* Against the largest share, so the first bar runs the full width. */}
+                  <div className="mt-1 h-1 rounded-full bg-surface-2">
+                    <div
+                      className="h-1 rounded-full"
+                      style={{ width: `${(s.value / largest) * 100}%`, background: s.color }}
+                    />
+                  </div>
+                </Link>
               </li>
             ))}
           </ul>
@@ -283,27 +309,34 @@ export function ExpensesDonutCard({
                     // nobody is pointing at looks exactly as it did. Eight pixels
                     // each side, against a 32px column gap and the card's own 20px,
                     // so the two columns never bleed into one another.
-                    className={`-mx-2 flex break-inside-avoid items-center gap-3 rounded px-2 py-1.5 text-sm transition-colors pointer-coarse:min-h-9 ${
+                    className={`-mx-2 break-inside-avoid rounded px-2 text-sm transition-colors pointer-coarse:min-h-9 ${
                       active === s.key ? 'bg-surface-2' : ''
                     }`}
                     style={{ opacity: dim(s.key) }}
                   >
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: s.color }}
-                    />
-                    <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
-                      {s.label}
-                    </span>
-                    {/* Through the shared formatter, so the share carries the reader's
+                    <Link
+                      to={s.href}
+                      className="flex items-center gap-3 py-1.5 pointer-coarse:min-h-9"
+                    >
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ background: s.color }}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
+                        {s.label}
+                      </span>
+                      {/* Through the shared formatter, so the share carries the reader's
                         own decimal separator the way every other figure on this page
                         does. To the unit, where the bubble on the arc carries the tenth:
                         this column is one of four on a row that has to hold a category
                         name whole. */}
-                    <span className="shrink-0 tnum text-ink-faint">{formatPercent(s.pct, 0)}</span>
-                    <span className="w-24 shrink-0 text-right tnum font-medium">
-                      <Money>{formatEur(s.value)}</Money>
-                    </span>
+                      <span className="shrink-0 tnum text-ink-faint">
+                        {formatPercent(s.pct, 0)}
+                      </span>
+                      <span className="w-24 shrink-0 text-right tnum font-medium">
+                        <Money>{formatEur(s.value)}</Money>
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>

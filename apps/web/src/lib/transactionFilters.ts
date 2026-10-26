@@ -18,6 +18,11 @@ export interface TransactionFilters {
   to: string;
   /** '' for both ways, 'in' for what came in, 'out' for what went out. */
   direction: '' | 'in' | 'out';
+  /**
+   * Slices of the dashboard's spending ring, comma-separated top-level category ids with
+   * `none` for the uncategorized one: what the ring summed into them, and nothing else.
+   */
+  spending: string;
 }
 
 export const NO_FILTERS: TransactionFilters = {
@@ -28,6 +33,7 @@ export const NO_FILTERS: TransactionFilters = {
   from: '',
   to: '',
   direction: '',
+  spending: '',
 };
 
 /**
@@ -47,7 +53,8 @@ export function hasFilters(f: TransactionFilters): boolean {
     f.uncategorized ||
     f.from !== '' ||
     f.to !== '' ||
-    f.direction !== ''
+    f.direction !== '' ||
+    f.spending !== ''
   );
 }
 
@@ -65,6 +72,7 @@ export function transactionsQuery(f: TransactionFilters, after?: string): string
   if (f.from) params.set('from', f.from);
   if (f.to) params.set('to', f.to);
   if (f.direction) params.set('direction', f.direction);
+  if (f.spending) params.set('spending', f.spending);
   if (after) params.set('after', after);
   const query = params.toString();
   return query ? `/transactions?${query}` : '/transactions';
@@ -82,6 +90,7 @@ const PARAM = {
   from: 'du',
   to: 'au',
   direction: 'sens',
+  spending: 'depenses',
 } as const;
 
 /** How the two directions are spelled in the address, and nowhere else. */
@@ -116,11 +125,12 @@ export function filtersFromParams(params: URLSearchParams): TransactionFilters {
     from: day(PARAM.from),
     to: day(PARAM.to),
     direction: raw === DIRECTION_SLUG.in ? 'in' : raw === DIRECTION_SLUG.out ? 'out' : '',
+    spending: params.get(PARAM.spending) ?? '',
   };
 }
 
 /**
- * The same filters written back into an address: the seven names cleared first, so a
+ * The same filters written back into an address: the eight names cleared first, so a
  * removed filter leaves; everything else untouched.
  */
 export function filtersToParams(f: TransactionFilters, existing: URLSearchParams): URLSearchParams {
@@ -134,5 +144,6 @@ export function filtersToParams(f: TransactionFilters, existing: URLSearchParams
   if (f.from) params.set(PARAM.from, f.from);
   if (f.to) params.set(PARAM.to, f.to);
   if (f.direction) params.set(PARAM.direction, DIRECTION_SLUG[f.direction]);
+  if (f.spending) params.set(PARAM.spending, f.spending);
   return params;
 }

@@ -18,6 +18,7 @@ import { suggestMerchantPattern } from './merchant-pattern';
 import { msg } from '../common/errors';
 import type { CreateTransactionDto, PatchTransactionDto } from './dto';
 import { ymd } from '../common/date-utc';
+import { countedTransactions } from './counted-transactions';
 
 export interface AutoCategorizeResult {
   scanned: number;
@@ -94,6 +95,8 @@ export interface TransactionPageQuery {
   categoryId?: string;
   /** The operations nothing files. Never together with `categoryId`. */
   uncategorized?: boolean;
+  /** The dashboard ring's slices, comma-separated; see `spent`. */
+  spending?: string;
   /** Both ends inclusive; either one alone is a half-open window. */
   from?: string;
   to?: string;
@@ -273,7 +276,30 @@ export class TransactionsService {
     if (window) and.push(window);
     const way = sign(query.direction);
     if (way) and.push(way);
+    if (query.spending !== undefined) {
+      and.push({ id: { in: await this.spent(userId, query.spending, query.from, query.to) } });
+    }
     return and.length === 1 ? and[0]! : { AND: and };
+  }
+
+  /**
+   * The operations the spending ring sums into the given slices over the period, so a slice
+   * opened here adds up to the figure it showed: the same `countedTransactions` read, grouped
+   * on the same top-level category, internal transfers and savings moves left out.
+   */
+  private async spent(
+    userId: string,
+    slices: string,
+    from?: string,
+    to?: string,
+  ): Promise<string[]> {
+    const keys = new Set(slices.split(','));
+    const rows = await countedTransactions(this.prisma, userId, {
+      ...(from ? { from: new Date(`${from}T00:00:00.000Z`) } : {}),
+      ...(to ? { to: new Date(new Date(`${to}T00:00:00.000Z`).getTime() + 86_399_999) } : {}),
+      outflowsOnly: true,
+    });
+    return rows.filter((r) => keys.has(r.top?.id ?? 'none')).map((r) => r.id);
   }
 
   /**
