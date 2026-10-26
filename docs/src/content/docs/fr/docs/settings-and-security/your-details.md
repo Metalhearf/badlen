@@ -23,7 +23,7 @@ où la personne qui a accès au serveur peut le lire.
 
 ## Ma situation
 
-Huit champs facultatifs, dont aucun n'est nécessaire à Badlen pour fonctionner :
+Neuf champs facultatifs, dont aucun n'est nécessaire à Badlen pour fonctionner :
 
 - Prénom et nom
 - Date de naissance, qui vous est réaffichée sous forme d'âge
@@ -33,6 +33,8 @@ Huit champs facultatifs, dont aucun n'est nécessaire à Badlen pour fonctionner
 - Dépenses mensuelles incompressibles, hors remboursements de crédits
 - Taux de prélèvement à la source, en pourcentage
 - Personnes à charge
+- Âge de départ à la retraite, qui date votre départ sur
+  [Parcours](/fr/docs/planning/journey/) ; laissé vide, la page retient l'âge légal de votre génération quand Badlen le connaît
 
 Ils sont enregistrés sur votre compte et non dans le navigateur, de sorte qu'ils vous
 suivent d'un appareil à l'autre. Rien de ce qu'ils contiennent ne sort de votre instance.

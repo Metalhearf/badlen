@@ -22,7 +22,7 @@ link to the server log, where the person with server access can read it.
 
 ## My situation
 
-Eight optional fields, none of which Badlen needs to work:
+Nine optional fields, none of which Badlen needs to work:
 
 - First name and last name
 - Date of birth, which is shown back as an age
@@ -32,6 +32,8 @@ Eight optional fields, none of which Badlen needs to work:
 - Fixed monthly expenses, loan repayments excluded
 - Withholding tax rate, as a percentage
 - Dependents
+- Retirement age, which dates your retirement on [Journey](/docs/planning/journey/);
+  left empty, the legal age of your generation is used where Badlen knows it
 
 They are saved to your account rather than to the browser, so they follow you across devices.
 Nothing in them leaves your instance.

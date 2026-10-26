@@ -1,0 +1,92 @@
+---
+title: Parcours
+description: "Les dates qui ont compté pour votre patrimoine et celles qui arrivent, sur une seule frise : ce que vos comptes datent déjà, et ce que vous seul pouvez dire."
+sidebar:
+  order: 10
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`/parcours` pose votre vie à côté de votre patrimoine : quand un compte a été ouvert, quand
+un logement a été acheté, quand un prêt se termine, quand un enfant est né, quand vous
+comptez partir à la retraite. La page s'appelle **Parcours** dans le menu, sous Analyser, et
+ses marques sur les graphiques s'appellent des **repères**.
+
+L'essentiel se remplit tout seul. Vos comptes, vos prêts, vos objectifs et votre profil
+portent déjà des dates, et la page les relit à chaque visite au lieu d'en garder une copie :
+corriger une date d'ouverture corrige la frise avec elle. Ce qu'aucun enregistrement ne date,
+un mariage, un emploi, un déménagement, vous l'ajoutez vous-même.
+
+## Ce qui se remplit tout seul
+
+| Tiré de                          | Ce qui apparaît                                                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Un compte                        | Son ouverture ; sa clôture, au jour **Clôturé le** de son onglet Réglages                                                                                 |
+| Un bien                          | Son achat, avec son adresse ; hors résidence principale, les 22 et 30 ans au-delà desquels une plus-value ne doit plus d'impôt, puis plus de prélèvements |
+| Un prêt                          | Une période, de la première échéance à la fin de son tableau d'amortissement                                                                              |
+| Un PEA, une assurance-vie        | Le jour où il atteint 5 ou 8 ans, le même calcul que la page [Conseils](/fr/docs/your-wealth/advice/)                                                     |
+| Un objectif daté                 | Le mois de son échéance                                                                                                                                   |
+| Votre profil                     | Votre naissance ; votre retraite, à l'âge choisi ; 67 ans, l'âge du taux plein automatique                                                                |
+| Un événement que vous avez saisi | La majorité d'un enfant à 18 ans ; l'abattement d'une donation qui revient quinze ans plus tard                                                           |
+
+L'âge de départ à la retraite est un champ de votre profil (Réglages). Laissé vide, la page
+retient l'âge légal de votre génération quand Badlen le connaît, et marque la date comme
+estimée. Sans date de naissance, pas de retraite sur la page, et pas d'axe des âges.
+
+Un élément tiré de vos données que vous préférez ne pas voir se masque avec l'œil au bout de
+sa ligne ; il se corrige à sa source, jamais ici. **Tout réafficher**, sous la liste, les
+ramène tous.
+
+## Ce que vous ajoutez
+
+**Ajouter un événement** ouvre la fenêtre. Une catégorie, puis un type : famille (naissance
+d'un enfant, PACS, mariage, séparation, décès d'un proche, succession, donation), études et
+travail, logement, gros achats, ou autre. Le type décide si l'événement est un moment ou une
+période : un emploi, des études ou une location reçoivent une fin, ou restent **En cours**.
+
+- **Note courte**, soixante caractères : un prénom, une rue. Elle se lit après le type,
+  « Naissance d'un enfant · Léa ».
+- **Date**, au jour, au mois ou à l'année, avec **Date approximative** pour « vers 2010 ».
+  Un mois ou une année se posent à leur premier jour sur les graphiques, et la fenêtre le
+  dit.
+- **Compte ou bien lié**, facultatif : le repère apparaît alors aussi sur le graphique de
+  ce compte.
+- **Afficher sur les graphiques**, actif par défaut : éteint, l'événement reste sur la
+  frise seulement.
+
+Aucun montant n'est demandé. Une note peut en porter un, « D'occasion, 9 500 € », et il est
+masqué avec tous les autres quand vous masquez les montants.
+
+## La page
+
+De haut en bas : **Prochains repères**, quatre tuiles pour le prochain objectif, la prochaine
+échéance fiscale, le prochain prêt qui se termine et votre retraite, chacune avec son délai.
+Puis la frise, une piste par catégorie, les années dessous et votre âge sous les années,
+aujourd'hui en trait et l'avenir hachuré. **Toute la vie**, **20 dernières années** et
+**À venir** changent son étendue ; les cases au-dessus choisissent ses pistes. Un point plein
+est passé, un point creux à venir, un contour pointillé approximatif. Puis la chronologie,
+tout en liste : ce qui arrive d'abord, puis le passé par année.
+
+Sur un téléphone, la chronologie vient d'abord et la frise défile sur le côté dans sa carte.
+
+<Aside title="Suggestions">
+  Quand vos comptes portent de grosses dépenses ponctuelles, une carte liste les plus fortes,
+  chacune à un clic de la fenêtre, date et libellé déjà remplis. Une dépense qui revient, un
+  impôt annuel, est une habitude plutôt qu'un événement, et n'est jamais proposée.
+</Aside>
+
+## Les repères sur les graphiques
+
+Les mêmes événements apparaissent en repères sous trois graphiques : celui du portefeuille
+sur [Évolution](/fr/docs/planning/evolution/), la carte du patrimoine net de la
+[Synthèse](/fr/docs/your-wealth/dashboard/) et la courbe des
+[Projections](/fr/docs/planning/projections/), ainsi que sur le graphique Performance d'un
+compte pour ce qui lui est lié. Un trait pointillé traverse le graphique et un bouton se
+pose sous l'axe ; deux repères trop proches pour être distingués en partagent un, chiffré.
+Le survoler ou y arriver au clavier dit ce qui s'est passé et ce que la courbe a fait ce
+mois-là.
+
+**Repères**, au-dessus de chaque graphique, choisit les catégories affichées, et c'est le
+même choix que les cases de la frise : cochée ici, cochée là. Il est gardé dans votre
+navigateur. Les graphiques s'ouvrent sans les ouvertures de comptes ni les objectifs, qui ne
+disent rien que la courbe ne montre déjà.

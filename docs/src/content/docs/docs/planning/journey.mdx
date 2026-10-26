@@ -1,0 +1,88 @@
+---
+title: Journey
+description: 'The dates that shaped your wealth and the ones ahead, on one timeline: what your accounts already date, and what only you can say.'
+sidebar:
+  order: 10
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`/parcours` lays your life against your wealth: when an account was opened, when a home
+was bought, when a loan ends, when a child was born, when you mean to retire. The page is
+**Journey** in the menu, under Analyse, and its marks on the charts are called
+**markers**.
+
+Most of it fills itself. Your accounts, loans, goals and profile already carry dates, and
+the page reads them on every visit rather than keeping a copy, so correcting an opening
+date corrects the timeline with it. What no record dates, a marriage, a job, a move, you
+add yourself.
+
+## What fills itself
+
+| Taken from          | What appears                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| An account          | Its opening; its closure, on the **Closed on** day of its Settings tab                                                   |
+| A property          | Its purchase, with its address; outside the main home, the 22 and 30 years after which a gain owes no tax then no levies |
+| A loan              | A period from its first instalment to the end of its schedule                                                            |
+| A PEA, a life cover | The day it reaches 5 or 8 years, the same count the [advice](/docs/your-wealth/advice/) page makes                       |
+| A dated goal        | The month it falls due                                                                                                   |
+| Your profile        | Your birth; your retirement, at the age you chose; 67, the age of the automatic full-rate pension                        |
+| An event you added  | A child's coming of age at 18; a gift's allowance coming back fifteen years later                                        |
+
+The retirement age is a field of your profile (Settings, You). Left empty, the page uses
+the legal age of your generation where Badlen knows it, and marks the date as estimated.
+Without a date of birth there is no retirement on the page, and no age axis.
+
+A derived item you would rather not see is hidden with the eye at the end of its row; it
+is corrected at its source, never here. **Show them all again**, under the list, brings
+every hidden one back.
+
+## What you add
+
+**Add an event** opens the form. A category, then a type: family (a child's birth, a
+civil partnership, a marriage, a separation, a bereavement, an inheritance, a gift),
+study and work, housing, big purchases, or other. The type decides whether the event is a
+moment or a period: a job, studies or a rental take an end, or stay **Ongoing**.
+
+- **Short note**, sixty characters: a first name, a street. It reads after the type,
+  "Birth of a child · Léa".
+- **Date**, as a day, a month or a year, with **Approximate date** for "around 2010". A
+  month or a year is placed on the first day of it on the charts, and the form says so.
+- **Linked account or property**, optional: the marker then also appears on that account's
+  chart.
+- **Show on charts**, on by default: off, the event stays on the timeline only.
+
+No amount is asked. A note can carry one, "Second-hand, €9,500", and it is masked with
+every other amount when you hide them.
+
+## The page
+
+From the top: **Coming up**, four tiles for the next goal, the next tax threshold, the
+next loan to end and your retirement, each with how far away it is. Then the timeline, a
+lane per category, the years under it and your age under the years, today as a line and
+what lies ahead hatched. **Whole life**, **Last 20 years** and **Ahead** change its span;
+the boxes above it choose its lanes. A filled dot is past, a hollow one ahead, a dotted
+outline approximate. Then the chronology, everything as a list: ahead first, then the past
+by year.
+
+On a phone the chronology comes first and the timeline scrolls sideways inside its card.
+
+<Aside title="Suggestions">
+  When your accounts hold large one-off expenses, a card lists the biggest of them, each one
+  click from the form with its date and label filled in. An expense that recurs, a yearly
+  tax, is a habit rather than an event and is never offered.
+</Aside>
+
+## Markers on the charts
+
+The same events appear as markers under three charts: the portfolio chart of
+[Evolution](/docs/planning/evolution/), the net-worth card of the
+[overview](/docs/your-wealth/dashboard/) and the curve of
+[Projections](/docs/planning/projections/), as well as on an account's own Performance chart
+for what is linked to it. A dotted line crosses the chart and a button sits under the axis;
+two markers too close to tell apart share one, numbered. Hovering or focusing it says what
+happened and what the curve did that month.
+
+**Markers** above each chart chooses which categories show, and the choice is the same one
+the timeline's boxes make: tick one here and it is ticked there. It is kept in your browser.
+Charts open without account openings and goals, which say nothing the curve does not.
