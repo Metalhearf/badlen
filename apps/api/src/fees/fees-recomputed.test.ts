@@ -50,7 +50,7 @@ function accountsOf(positions: unknown[], txs: unknown[]) {
     realEstateKind: null,
     archivedAt: null,
     platformFeeAnnual: null,
-    platformFeePerOperation: null,
+    platformFeeAnnualPct: null,
   }));
 }
 
@@ -66,12 +66,12 @@ function page(
   } as unknown as PositionsService;
   const accounts = accountsOf(positions, txs);
   const prisma = {
-    transaction: { findMany: () => Promise.resolve(txs), groupBy: () => Promise.resolve([]) },
-    trade: { findMany: () => Promise.resolve(orders), groupBy: () => Promise.resolve([]) },
+    transaction: { findMany: () => Promise.resolve(txs) },
+    trade: { findMany: () => Promise.resolve(orders) },
     holding: { findMany: () => Promise.resolve(lines) },
     account: { findMany: () => Promise.resolve(accounts) },
   } as unknown as PrismaService;
-  return new FeesService(prisma, positionsService).build('u');
+  return new FeesService(prisma, positionsService, {} as never).build('u');
 }
 
 const line = (over: Record<string, unknown>) => ({

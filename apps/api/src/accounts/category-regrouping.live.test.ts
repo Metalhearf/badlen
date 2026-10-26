@@ -171,6 +171,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     fees = new FeesService(
       prisma as unknown as PrismaService,
       new PositionsService(prisma as unknown as PrismaService, new EtfCompositionService()),
+      valuation,
     );
   }, 600_000);
 

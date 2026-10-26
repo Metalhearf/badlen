@@ -1481,7 +1481,7 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
         'costBasis',
         'contributionsEur',
         'platformFeeAnnual',
-        'platformFeePerOperation',
+        'platformFeeAnnualPct',
         'taxSocialPct',
         'taxIncomePct',
         'taxMaturedIncomePct',
@@ -2130,6 +2130,25 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     expect(rows.transaction[0]!.dedupHash).toBe('2024-03-02|-500|versement');
     // And the reason the counts are short is stated rather than left to be noticed.
     expect(report.skipped.find((s) => s.what === 'file')!.reason).toMatch(/version 2/i);
+  });
+
+  it('restores a file that still carries the per-operation platform fee, reading past it', async () => {
+    const { service, rows } = fakeDb();
+    const now = await exportedFile('personal');
+    const file = {
+      ...now,
+      accounts: now.accounts.map(({ platformFeeAnnualPct: _gone, ...a }) => ({
+        ...a,
+        platformFeeAnnual: '18.00',
+        platformFeePerOperation: '2.75',
+      })),
+    };
+
+    await restore(service, file as never);
+
+    expect(rows.account[0]).toMatchObject({ platformFeeAnnual: '18.00' });
+    expect(rows.account[0]).not.toHaveProperty('platformFeePerOperation');
+    expect(rows.account[0]).not.toHaveProperty('platformFeeAnnualPct');
   });
 });
 

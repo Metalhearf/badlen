@@ -150,21 +150,10 @@ describe('Trade.source, what the application writes into it', () => {
     }
     // Not an empty guard: several readers, all but one naming their columns.
     expect(reads.length).toBeGreaterThanOrEqual(5);
-    // One group-by, and it is narrow the way a `count` is rather than by naming its
-    // columns: it groups on the account and brings back `_count` alone, so there is no
-    // column in the answer for this one to hide in. The fees page uses it to count the
-    // operations a declared per-operation platform fee is multiplied over.
-    //
-    // The positions page still reads the lots themselves rather than grouping them to find
-    // the earliest buy per asset, because it needs the quantity at each drawn day and not
-    // only the day the line began, and a group keyed on the asset credits two lines of one
-    // security with each other's lots.
-    const grouped = reads.filter((r) => r.body.includes('prisma.trade.groupBy'));
-    expect(grouped.map((r) => r.file)).toEqual(['fees/fees.service.ts']);
-    for (const group of grouped) {
-      expect(group.body).toContain("by: ['accountId']");
-      expect(group.body).toContain('_count');
-    }
+    // No group-by: the positions page reads the lots themselves rather than grouping them
+    // to find the earliest buy per asset, because it needs the quantity at each drawn day,
+    // and a group keyed on the asset credits two lines of one security with each other's lots.
+    expect(reads.filter((r) => r.body.includes('prisma.trade.groupBy'))).toEqual([]);
     // A `count` brings back no column at all, so it is narrow by construction rather than
     // by naming its columns: the financial erasure counts the lots it is about to take, and
     // the movement list counts them to say how much of a perimeter's past it left out.
@@ -177,7 +166,7 @@ describe('Trade.source, what the application writes into it', () => {
     // Whole rows are read in one place only, the restore, which counts the lots the
     // account already holds and carries the column back in without ever looking at it.
     const wide = reads
-      .filter((r) => !counted.includes(r) && !grouped.includes(r) && !r.body.includes('select:'))
+      .filter((r) => !counted.includes(r) && !r.body.includes('select:'))
       .map((r) => r.file);
     expect([...new Set(wide)]).toEqual(['data-io/data-io.service.ts']);
     // One query names this column, and it is the export: a backup carries what wrote a
@@ -471,16 +460,17 @@ describe('every account the demonstration seeds', () => {
 
   it('states what its platform charges on some of them and stays silent on the others', async () => {
     const rows = await seed();
-    // Three states and not two: an amount, a declared zero, and nothing said. The Frais
-    // page tells the three apart and had only ever been shown the last one, so its whole
-    // platform card read "Non renseigné" thirteen times over.
+    // Four states: euros, a rate, a declared zero, and nothing said. The Frais page tells
+    // them apart and had only ever been shown the last one, so its whole platform card
+    // read "Non renseigné" thirteen times over.
     const declared = (field: string) =>
       rows.account!.filter((a) => a[field] !== undefined && a[field] !== null);
-    expect(declared('platformFeeAnnual').length).toBeGreaterThan(0);
-    expect(declared('platformFeeAnnual').length).toBeLessThan(rows.account!.length);
+    expect(declared('platformFeeAnnual').some((a) => Number(a.platformFeeAnnual) > 0)).toBe(true);
+    expect(declared('platformFeeAnnual').some((a) => Number(a.platformFeeAnnual) === 0)).toBe(true);
+    expect(declared('platformFeeAnnualPct')).toHaveLength(1);
     expect(
-      declared('platformFeePerOperation').some((a) => Number(a.platformFeePerOperation) === 0),
-    ).toBe(true);
+      declared('platformFeeAnnual').length + declared('platformFeeAnnualPct').length,
+    ).toBeLessThan(rows.account!.length);
   });
 });
 

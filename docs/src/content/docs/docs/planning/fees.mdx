@@ -52,26 +52,29 @@ rate applied to the line's value. The same figure is reachable from the line its
   alt="The fund ongoing-charge table: one row per line held, an editable percentage box on each, the annual cost it works out to beside it, and no save button on the card."
 />
 
-**Platform fees** holds two boxes per account, **Per year** and **Per operation**, for
-every account you hold, closed ones included. The placeholder is a dash, and the fields
-stay empty until you type what your statement says: Badlen ships no rate card and guesses
-nothing. An amount is read in the language of the interface: in English the dot is the
-decimal point and a comma groups thousands, in French the comma is the decimal point. The
-same two amounts sit on each account's own [Settings
+**Platform fees** holds one box per account, **Per year**, for every account you hold,
+closed ones included. Beside it, pick **€** for a fixed amount, such as the custody fee of
+a securities account, or **%** for a share of the account's value, such as the management
+fee of a life insurance or a pension plan. A percentage is applied to the account's value
+today, and the amount it comes to is shown beside it. The placeholder is a dash, and the
+field stays empty until you type what your statement says: Badlen ships no rate card and
+guesses nothing. An amount is read in the language of the interface: in English the dot is
+the decimal point and a comma groups thousands, in French the comma is the decimal point.
+The same field sits on each account's own [Settings
 tab](/docs/your-wealth/account-settings/); this table is where you fill them all in one pass.
 
-Only the per-year figure enters the twenty-year projection. The per-operation one is
-multiplied by the operations on file and shown as **To date**, and it deliberately enters
-neither the projection nor *Fees paid*, because your orders already record their own
-brokerage.
+The yearly figure enters the twenty-year projection, held flat like the funds' own
+charges. It does not enter *Fees paid*. There is no per-operation box: the commission you
+actually paid is typed on each order, in its **Fees** field.
 
 ## Why every account is listed
 
 An account with nothing entered reads **Not entered** beside its name, and the footer
-counts them: *"11 open accounts of 13 have no fees entered: these totals are a floor."*
-An account nobody has answered for has unknown fees, not no fees. Two empty boxes and a
+counts them: *"9 open accounts of 13 have no fees entered: these totals are a floor."*
+An account nobody has answered for has unknown fees, not no fees. An empty box and a
 dash would otherwise read as an account that costs nothing.
 
 If a figure comes back refused, the message says what shape is expected: a positive
-number with at most two decimals for a platform fee. An out-of-range ongoing charge is
+number with at most two decimals for an amount, between 0 and 100 with at most four
+decimals for a percentage. An out-of-range ongoing charge is
 simply not saved, and the box keeps what you typed.

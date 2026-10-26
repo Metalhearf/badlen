@@ -374,20 +374,17 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // carries a `0` in the position SWIFT forbids one in. They still pass mod-97 and the
     // shape a write route holds a real one to. A demonstration reader sees the sheet
     // masked, exactly as a reader of their own account does.
-    // Two of the thirteen accounts say what their platform charges for holding them, and
-    // the eleven others say nothing, because the Frais screen draws three states and had
-    // only ever been shown one. `platformFeeAnnual` on this account is the very eighteen
-    // euros the `Frais de tenue de compte` operation shows leaving it, so the declaration
-    // and the ledger corroborate one fact; the zero beside it is a declaration too, this
-    // bank bills nothing per operation, and it is the state the page most needs to be
-    // able to tell apart from silence.
+    // Four of the thirteen accounts say what their platform charges a year, in euros, as a
+    // rate or as a stated zero, and the others say nothing: the Frais screen draws all
+    // four states. `platformFeeAnnual` on this account is the very eighteen euros the
+    // `Frais de tenue de compte` operation shows leaving it, so the declaration and the
+    // ledger corroborate one fact.
     const checking = await acc({ fr: 'Compte courant', en: 'Current account' }, 'checking', {
       institution: 'Banque du Toucan',
       iban: 'FR7600000000001234567890134',
       bic: 'TOUCFR0PXXX',
       openedAt: monthDate(MONTHS - 1),
       platformFeeAnnual: '18.00',
-      platformFeePerOperation: '0.00',
     });
     const livretA = await acc({ fr: 'Livret A', en: 'Livret A' }, 'savings', {
       institution: 'Banque du Toucan',
@@ -403,18 +400,20 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const pea = await acc({ fr: 'PEA', en: 'PEA' }, 'pea', {
       institution: 'Parquet Direct',
       openedAt: monthDate(PEA_AGE),
+      // No custody fee, which is a declaration and not a silence.
+      platformFeeAnnual: '0.00',
     });
     const av = await acc({ fr: 'Assurance-vie', en: 'Life insurance' }, 'av', {
       institution: 'Sérénix',
       openedAt: monthDate(AV_AGE),
+      // Management fees on the contract's value, the way a life insurance bills them.
+      platformFeeAnnualPct: '0.60',
     });
     const cto = await acc({ fr: 'Compte-titres', en: 'Securities account' }, 'cto', {
       institution: 'Parquet Direct',
       openedAt: monthDate(CTO_AGE),
       // Droits de garde, which a securities account really pays and which appear on no
-      // operation: exactly the fee the platform card exists for. Not declared on the PEA
-      // beside it, whose brokerage is already stated order by order, naming it twice
-      // would have the page count one bill as two.
+      // operation: exactly the fee the platform card exists for.
       platformFeeAnnual: '12.00',
     });
     const crypto = await acc({ fr: 'Portefeuille crypto', en: 'Crypto wallet' }, 'crypto_wallet', {

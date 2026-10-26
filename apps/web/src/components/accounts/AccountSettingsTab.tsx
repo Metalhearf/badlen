@@ -8,7 +8,7 @@ import type { AccountRow } from '../../lib/accounts';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
 import { formatDate } from '../../lib/preferences';
-import { Button, Card, DateField, Saved, SectionTitle, TextField } from '../ui';
+import { Button, Card, DateField, Saved, SectionTitle, Select, TextField } from '../ui';
 import { AccountSheet } from './AccountSheet';
 import { AccountActions } from './AccountActions';
 import { ContributionCap } from './ContributionCap';
@@ -47,22 +47,7 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
       <Card>
         <h2 className="text-sm font-medium">{tFees('platform.title')}</h2>
         <p className="measure-line mt-1 text-xs text-ink-faint">{tFees('platform.subtitle')}</p>
-        {/* A field for an amount does not need half the card, so this is a row that wraps
-            rather than a grid that stretches. */}
-        <div className="mt-4 flex flex-wrap gap-4 [&>*]:w-56">
-          <PlatformFee
-            account={account}
-            field="platformFeeAnnual"
-            label={tFees('platform.annualLabel')}
-            onChanged={invalidate}
-          />
-          <PlatformFee
-            account={account}
-            field="platformFeePerOperation"
-            label={tFees('platform.perOperationLabel')}
-            onChanged={invalidate}
-          />
-        </div>
+        <PlatformFee account={account} onChanged={invalidate} />
       </Card>
 
       <ContributionCap account={account} onChanged={invalidate} />
@@ -280,36 +265,48 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
   );
 }
 
-/** One of the two amounts a platform takes, on the account it is a fact about. */
-function PlatformFee({
-  account,
-  field,
-  label,
-  onChanged,
-}: {
-  account: AccountRow;
-  field: 'platformFeeAnnual' | 'platformFeePerOperation';
-  label: string;
-  onChanged: () => void;
-}) {
+/** What a platform takes a year, in euros or as a percentage of the account's value. */
+function PlatformFee({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
+  const { t } = useTranslation('fees');
   // The mock opens on what /frais shows for an account nobody has declared a tariff
   // for, which is every account of the demonstration: an empty box under a dash.
   const [typed, setTyped] = useState('');
+  const [unit, setUnit] = useState<'eur' | 'pct'>('eur');
   const mut = useMutation({
-    mutationFn: () =>
-      api.patch(`/accounts/${account.id}`, { [field]: decimalInput(typed, activeLocale()) ?? '' }),
+    mutationFn: (as: 'eur' | 'pct') =>
+      api.patch(`/accounts/${account.id}`, {
+        [as === 'pct' ? 'platformFeeAnnualPct' : 'platformFeeAnnual']:
+          decimalInput(typed, activeLocale()) ?? '',
+      }),
     onSuccess: onChanged,
   });
 
+  // A field for an amount does not need half the card, so this is a row that wraps
+  // rather than a grid that stretches.
   return (
-    <TextField
-      id={`${field}-${account.id}`}
-      label={label}
-      value={typed}
-      onChange={(e) => setTyped(e.target.value)}
-      onBlur={() => mut.mutate()}
-      inputMode="decimal"
-      placeholder="—"
-    />
+    <div className="mt-4 flex flex-wrap items-end gap-2 [&>:first-child]:w-56">
+      <TextField
+        id={`platformFeeAnnual-${account.id}`}
+        label={t('platform.annualLabel')}
+        info={t('platform.annualInfo')}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={() => mut.mutate(unit)}
+        inputMode="decimal"
+        placeholder="—"
+      />
+      <Select
+        value={unit}
+        ariaLabel={t('platform.unit')}
+        options={[
+          { value: 'eur', label: t('platform.unitEur') },
+          { value: 'pct', label: t('platform.unitPct') },
+        ]}
+        onChange={(next) => {
+          setUnit(next);
+          if (typed.trim() !== '') mut.mutate(next);
+        }}
+      />
+    </div>
   );
 }

@@ -391,14 +391,15 @@ Les frais courants sont récupérés depuis la source de cours quand elle en pub
 main sinon ; ils sont informatifs, puisqu'un TER est déjà reflété dans le cours du fonds.
 
 Ce que la plateforme prend elle-même (droits de garde, frais de tenue de compte) figure sur un
-relevé et sur aucune opération, le lecteur le déclare donc par compte : `Account.platformFeeAnnual`
-et `Account.platformFeePerOperation`, nuls tous les deux tant qu'il n'en a pas saisi un. Les frais
-de plateforme déclarés sont le seul bloc qui liste encore tous les comptes. Aucune grille tarifaire
-de banque ou de courtier n'est livrée, ni en valeur par défaut ni en texte d'exemple, parce
-qu'elles diffèrent d'une plateforme à l'autre et se renégocient. Le montant annuel entre dans la
-projection à vingt ans ; celui par opération est multiplié par les opérations au dossier et n'entre
-dans aucun chiffre projeté, puisque rien ici ne connaît une cadence future. Ni l'un ni l'autre
-n'entre dans ce qui a été payé : un tarif déclaré n'est pas un euro au dossier. Un compte pour
+relevé et sur aucune opération, le lecteur déclare donc un frais annuel par compte :
+`Account.platformFeeAnnual` en euros ou `Account.platformFeeAnnualPct` en pourcentage de la valeur
+du compte, jamais les deux, nuls tant qu'il n'en a pas saisi un. Les frais de plateforme déclarés
+sont le seul bloc qui liste encore tous les comptes. Aucune grille tarifaire de banque ou de
+courtier n'est livrée, ni en valeur par défaut ni en texte d'exemple, parce qu'elles diffèrent
+d'une plateforme à l'autre et se renégocient. Le frais annuel entre dans la projection à vingt
+ans, un pourcentage à la valeur du compte aujourd'hui telle que la donne `ValuationService`. Il
+n'y a pas de frais par opération : la commission réellement payée figure sur chaque ordre. Le
+frais annuel n'entre pas dans ce qui a été payé : un tarif déclaré n'est pas un euro au dossier. Un compte pour
 lequel rien n'est déclaré est compté comme sans réponse et dit comme tel, si bien qu'un total que
 le module ne peut pas compléter ne se lit jamais comme complet.
 

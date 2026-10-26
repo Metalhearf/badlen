@@ -502,15 +502,12 @@ describe('FeesService: an unpriced fund does not dilute the average TER', () => 
     // No account row either, so nothing is declared for a platform and the figures below
     // are the funds' own.
     const prisma = {
-      transaction: {
-        findMany: vi.fn().mockResolvedValue([]),
-        groupBy: vi.fn().mockResolvedValue([]),
-      },
-      trade: { findMany: vi.fn().mockResolvedValue([]), groupBy: vi.fn().mockResolvedValue([]) },
+      transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
       account: { findMany: vi.fn().mockResolvedValue([]) },
     };
-    const res = await new FeesService(prisma as never, positions as never).build('u1');
+    const res = await new FeesService(prisma as never, positions as never, {} as never).build('u1');
 
     // Only the line we can value contributes: 10 000 invested, 0,2 % average.
     expect(res.investedValue).toBe(10000);

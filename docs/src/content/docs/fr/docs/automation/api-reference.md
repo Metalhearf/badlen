@@ -145,7 +145,7 @@ Response:
   contributionsStatedAt: string (ISO 8601) | null
   savingsProduct: string | null
   platformFeeAnnual: string (decimal) | null
-  platformFeePerOperation: string (decimal) | null
+  platformFeeAnnualPct: string (decimal) | null
   taxSocialPct: string (decimal) | null
   taxIncomePct: string (decimal) | null
   taxMaturedIncomePct: string (decimal) | null

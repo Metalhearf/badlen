@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { accountCategoryOf, categoryLabel } from '@badlen/shared';
 import { FeesService } from './fees.service';
 import type { PositionsService } from '../positions/positions.service';
+import type { ValuationService } from '../accounts/valuation.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /** One account row as the platform-fee reading selects it. */
@@ -12,7 +13,7 @@ interface AccountRow {
   realEstateKind: string | null;
   archivedAt: Date | null;
   platformFeeAnnual: string | null;
-  platformFeePerOperation: string | null;
+  platformFeeAnnualPct: string | null;
 }
 
 /**
@@ -24,8 +25,8 @@ interface AccountRow {
  * saying what it said: no order, no bar of brokerage.
  *
  * `accounts` defaults to none, which is a reader with nothing to declare anything for
- * rather than a reader who declared nothing: the two `groupBy` counts then answer empty
- * and every case written before the platform fees existed keeps its figures.
+ * rather than a reader who declared nothing, so every case written before the platform
+ * fees existed keeps its figures. `values` is each account's value on the wealth screen.
  */
 function makeService(
   positions: unknown[],
@@ -38,26 +39,24 @@ function makeService(
     asset: { kind: string };
   }[] = [],
   accounts: AccountRow[] = [],
-  counts: { transactions?: Record<string, number>; trades?: Record<string, number> } = {},
+  values: Record<string, string> = {},
 ) {
   const positionsService = {
     computeForUser: () => Promise.resolve({ positions }),
   } as unknown as PositionsService;
-  const grouped = (by: Record<string, number> | undefined) =>
-    Object.entries(by ?? {}).map(([accountId, n]) => ({ accountId, _count: { _all: n } }));
+  const valuation = {
+    computeForUser: () =>
+      Promise.resolve({
+        accounts: Object.entries(values).map(([id, valueEur]) => ({ id, valueEur })),
+      }),
+  } as unknown as ValuationService;
   const prisma = {
-    transaction: {
-      findMany: () => Promise.resolve(txs),
-      groupBy: () => Promise.resolve(grouped(counts.transactions)),
-    },
-    trade: {
-      findMany: () => Promise.resolve(orders),
-      groupBy: () => Promise.resolve(grouped(counts.trades)),
-    },
+    transaction: { findMany: () => Promise.resolve(txs) },
+    trade: { findMany: () => Promise.resolve(orders) },
     holding: { findMany: () => Promise.resolve(lines) },
     account: { findMany: () => Promise.resolve(accounts) },
   } as unknown as PrismaService;
-  return new FeesService(prisma, positionsService);
+  return new FeesService(prisma, positionsService, valuation);
 }
 
 /** An account the reader has declared nothing for, which is the ordinary state. */
@@ -68,7 +67,7 @@ const account = (over: Partial<AccountRow> = {}): AccountRow => ({
   realEstateKind: null,
   archivedAt: null,
   platformFeeAnnual: null,
-  platformFeePerOperation: null,
+  platformFeeAnnualPct: null,
   ...over,
 });
 
@@ -153,8 +152,8 @@ describe('FeesService', () => {
 });
 
 /**
- * What the platform takes, in the three states the reader can be in: nothing declared, a
- * flat amount per year declared, a flat amount per operation declared.
+ * What the platform takes, in the three states the reader can be in: nothing declared, an
+ * amount per year declared, a percentage of the account's value per year declared.
  *
  * The first is the one that matters most and the one this whole reading exists for. An
  * account nobody has answered for has to come back null and be counted as unanswered: a
@@ -170,17 +169,13 @@ describe('FeesService, the platform fees the reader declared', () => {
       [],
       [],
       [account({ id: 'a1', name: 'PEA' }), account({ id: 'a2', name: 'CTO', type: 'cto' })],
-      { trades: { a1: 12 } },
     );
     const r = await svc.build('u');
 
     expect(r.platform.annual).toBeNull();
-    expect(r.platform.perOperationToDate).toBeNull();
     expect(r.platform.undeclared).toBe(2);
     expect(r.platform.openAccounts).toBe(2);
-    // Both accounts are listed all the same, each saying it was not told, and the
-    // operations it has are counted so the reader can see what a per-operation amount
-    // would be multiplied by before they type one.
+    // Both accounts are listed all the same, each saying it was not told.
     expect(r.platform.accounts).toEqual([
       {
         accountId: 'a1',
@@ -188,9 +183,7 @@ describe('FeesService, the platform fees the reader declared', () => {
         category: 'investissement',
         archived: false,
         annual: null,
-        perOperation: null,
-        operations: 12,
-        perOperationToDate: null,
+        annualPct: null,
       },
       {
         accountId: 'a2',
@@ -198,9 +191,7 @@ describe('FeesService, the platform fees the reader declared', () => {
         category: 'investissement',
         archived: false,
         annual: null,
-        perOperation: null,
-        operations: 0,
-        perOperationToDate: null,
+        annualPct: null,
       },
     ]);
     // And nothing of it reached the projection, which is therefore the funds' alone.
@@ -260,33 +251,28 @@ describe('FeesService, the platform fees the reader declared', () => {
     expect(r.platform.accounts[1]).toMatchObject({ name: 'Ancien CTO', archived: true });
   });
 
-  it('multiplies a per-operation amount by the operations on file, out of the projection', async () => {
+  it('reads a declared rate off the value the wealth screen gives the account', async () => {
     const svc = makeService(
       [pos({ accountId: 'a1', value: 10000, ter: 0.2 })],
       [],
       [],
       [],
       [
-        account({ id: 'a1', name: 'PEA', platformFeePerOperation: '1.50' }),
-        account({ id: 'a2', name: 'Courant', type: 'checking', platformFeePerOperation: '0.25' }),
+        account({ id: 'a1', name: 'Assurance-vie', type: 'av', platformFeeAnnualPct: '0.6000' }),
+        account({ id: 'a2', name: 'CTO', type: 'cto', platformFeeAnnual: '12.00' }),
       ],
-      { trades: { a1: 12 }, transactions: { a1: 3, a2: 40 } },
+      { a1: '25000.00', a2: '8000.00' },
     );
     const r = await svc.build('u');
 
-    // a1: 15 operations * 1.50 = 22.50; a2: 40 * 0.25 = 10. Both scopes stated.
-    expect(r.platform.accounts[0]).toMatchObject({ operations: 15, perOperationToDate: 22.5 });
-    expect(r.platform.accounts[1]).toMatchObject({ operations: 40, perOperationToDate: 10 });
-    expect(r.platform.perOperationToDate).toBe(32.5);
-    expect(r.platform.operations).toBe(55);
-    // No annual pace can be read off it, so it is in no forward figure and the projection
-    // stays the funds' own. Nothing about how many orders the reader will place over
-    // twenty years is in this database, and guessing one is the one thing this page
-    // refuses to do.
-    expect(r.platform.annual).toBeNull();
-    expect(r.projected.platformAmount).toBe(0);
-    expect(r.projected.amount).toBe(400);
-    // And it is not a euro on file either: the paid total is untouched.
+    // 0.6 % of 25 000 is 150 a year, beside the 12 typed in euros.
+    expect(r.platform.accounts[0]).toMatchObject({ annual: 150, annualPct: 0.6 });
+    expect(r.platform.accounts[1]).toMatchObject({ annual: 12, annualPct: null });
+    expect(r.platform.annual).toBe(162);
+    expect(r.platform.undeclared).toBe(0);
+    // Held flat over the twenty years, like the funds' own 400.
+    expect(r.projected.platformAmount).toBe(3240);
+    expect(r.projected.amount).toBe(3640);
     expect(r.totalPaid).toBe(0);
   });
 
@@ -306,24 +292,17 @@ describe('FeesService, the platform fees the reader declared', () => {
 
     expect(r.platform.undeclared).toBe(0);
     expect(r.platform.annual).toBe(0);
-    expect(r.platform.accounts[0]).toMatchObject({ annual: 0, perOperation: null });
+    expect(r.platform.accounts[0]).toMatchObject({ annual: 0, annualPct: null });
     expect(r.projected.platformAmount).toBe(0);
     expect(r.projected.amount).toBe(400);
   });
 
-  it('counts an account declaring only one of the two shapes as answered', async () => {
-    const svc = makeService(
-      [],
-      [],
-      [],
-      [],
-      [account({ id: 'a1', platformFeePerOperation: '2.00' })],
-      { trades: { a1: 4 } },
-    );
+  it('answers zero for a rate on an account worth nothing, and still counts it as told', async () => {
+    const svc = makeService([], [], [], [], [account({ id: 'a1', platformFeeAnnualPct: '0.5' })]);
     const r = await svc.build('u');
     expect(r.platform.undeclared).toBe(0);
-    expect(r.platform.annual).toBeNull();
-    expect(r.platform.perOperationToDate).toBe(8);
+    expect(r.platform.annual).toBe(0);
+    expect(r.platform.accounts[0]).toMatchObject({ annual: 0, annualPct: 0.5 });
   });
 });
 

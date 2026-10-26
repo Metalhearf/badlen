@@ -112,6 +112,8 @@ const FR = {
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
   'account.openedAtInTheFuture': 'Cette date ne peut pas être dans le futur.',
   'account.openedAtNotADay': "Ce jour n'existe pas au calendrier.",
+  'account.platformFeeTwoUnits':
+    'Les frais de plateforme par an sont en euros ou en pourcentage, pas les deux.',
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Ligne introuvable',
   'holding.quantityZero': 'Une quantité nulle ne se garde pas\u202f: supprimez la ligne',
@@ -543,6 +545,7 @@ const EN: Record<keyof typeof FR, string> = {
   'account.cryptoNeedsAddress': 'A crypto account needs a chain and an address',
   'account.openedAtInTheFuture': 'This date cannot be in the future.',
   'account.openedAtNotADay': 'There is no such day in the calendar.',
+  'account.platformFeeTwoUnits': 'The yearly platform fee is in euros or a percentage, not both.',
   'account.notSyncableWallet': 'This account is not a syncable crypto wallet',
   'holding.notFound': 'Line not found',
   'holding.quantityZero': 'A quantity of zero is not kept: delete the line instead',

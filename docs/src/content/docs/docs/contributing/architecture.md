@@ -361,12 +361,13 @@ to. Ongoing charges are fetched from the price source when it publishes one, and
 entered by hand; they are informational, since a TER is already reflected in the fund's price.
 
 What the platform itself takes (custody fees, account-keeping charges) is on a statement and on no
-operation, so the reader declares it per account: `Account.platformFeeAnnual` and
-`Account.platformFeePerOperation`, both null until they type one. The declared platform fees are
-the one block that still lists every account. No rate card of any bank or broker is shipped, in a default or in a
-placeholder, because they differ per platform and get renegotiated. The annual amount enters the
-twenty-year projection; the per-operation one is multiplied over the operations on file and enters
-no forward figure, since nothing here knows a future cadence. Neither enters what has been paid: a
+operation, so the reader declares a yearly fee per account: `Account.platformFeeAnnual` in euros
+or `Account.platformFeeAnnualPct` as a percentage of the account's value, never both, null until
+they type one. The declared platform fees are the one block that still lists every account. No
+rate card of any bank or broker is shipped, in a default or in a placeholder, because they differ
+per platform and get renegotiated. The annual fee enters the twenty-year projection, a percentage
+at the account's value today as `ValuationService` gives it. There is no per-operation fee: the
+commission actually paid is on each order. The annual fee does not enter what has been paid: a
 declared tariff is not a euro on file. An account nothing is declared for is counted as unanswered
 and said to be, so a total the module cannot complete never reads as complete.
 

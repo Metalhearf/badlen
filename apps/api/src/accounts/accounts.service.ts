@@ -253,6 +253,9 @@ export class AccountsService {
   async patch(userId: string, id: string, dto: PatchAccountDto) {
     const existing = await this.ownedAccount(userId, id);
     if (dto.openedAt) this.refuseADayThisDateCannotHave(existing.type, dto.openedAt);
+    if (dto.platformFeeAnnual && dto.platformFeeAnnualPct) {
+      throw new BadRequestException(msg('account.platformFeeTwoUnits'));
+    }
     const {
       archived,
       openedAt,
@@ -265,7 +268,7 @@ export class AccountsService {
       bic,
       contributions,
       platformFeeAnnual,
-      platformFeePerOperation,
+      platformFeeAnnualPct,
       taxSocialPct,
       taxIncomePct,
       taxMaturedIncomePct,
@@ -314,11 +317,18 @@ export class AccountsService {
         // a figure arrested at a day and ages; a tariff is what the platform charges until
         // it changes, and stamping it would put an age on the wrong thing, the reader
         // would read "declared in January" as "January's fees" rather than as their fees.
+        // One unit at a time: a figure in one clears the other.
         ...(platformFeeAnnual !== undefined
-          ? { platformFeeAnnual: platformFeeAnnual || null }
+          ? {
+              platformFeeAnnual: platformFeeAnnual || null,
+              ...(platformFeeAnnual ? { platformFeeAnnualPct: null } : {}),
+            }
           : {}),
-        ...(platformFeePerOperation !== undefined
-          ? { platformFeePerOperation: platformFeePerOperation || null }
+        ...(platformFeeAnnualPct !== undefined
+          ? {
+              platformFeeAnnualPct: platformFeeAnnualPct || null,
+              ...(platformFeeAnnualPct ? { platformFeeAnnual: null } : {}),
+            }
           : {}),
         // The rates this account's gains are estimated at. Cleared to null by an empty
         // string, exactly like the two above, and null here is load-bearing in the same

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
@@ -36,8 +36,6 @@ function payload(over: Record<string, unknown> = {}) {
       undeclared: 0,
       openAccounts: 0,
       annual: null,
-      perOperationToDate: null,
-      operations: 0,
     },
     ...over,
   };
@@ -51,9 +49,7 @@ function platformAccount(over: Record<string, unknown> = {}) {
     category: 'investissement',
     archived: false,
     annual: null,
-    perOperation: null,
-    operations: 0,
-    perOperationToDate: null,
+    annualPct: null,
     ...over,
   };
 }
@@ -182,8 +178,6 @@ describe('platform fees: the three states', () => {
           undeclared: 2,
           openAccounts: 2,
           annual: null,
-          perOperationToDate: null,
-          operations: 0,
         },
       }),
     );
@@ -195,8 +189,8 @@ describe('platform fees: the three states', () => {
     // And the card says it once more as the state of the whole reading: not that the
     // accounts cost nothing, but that it does not know.
     expect(screen.getByText(/ils sont inconnus, pas nuls/)).toBeTruthy();
-    // Two empty fields per account, and their placeholder is a dash: an amount, a unit or
-    // a range written in grey there would be a rate this application suggested.
+    // One empty field per account, and its placeholder is a dash: an amount, a unit or a
+    // range written in grey there would be a rate this application suggested.
     const fields = screen.getAllByRole('textbox');
     const annual = screen.getAllByLabelText('Frais de plateforme par an');
     expect(annual).toHaveLength(2);
@@ -217,8 +211,6 @@ describe('platform fees: the three states', () => {
           undeclared: 0,
           openAccounts: 1,
           annual: 24,
-          perOperationToDate: null,
-          operations: 0,
         },
       }),
     );
@@ -247,8 +239,6 @@ describe('platform fees: the three states', () => {
           undeclared: 1,
           openAccounts: 2,
           annual: 24,
-          perOperationToDate: null,
-          operations: 0,
         },
       }),
     );
@@ -261,35 +251,82 @@ describe('platform fees: the three states', () => {
     expect(screen.getByText(/sans frais renseignés : ces totaux sont un plancher/)).toBeTruthy();
   });
 
-  it('counts a per-operation fee without projecting it or counting it as paid', async () => {
+  it("shows a declared rate and what it comes to on the account's value", async () => {
     get.mockResolvedValue(
       payload({
+        projected: { years: 20, amount: 9000, ter: 0.3, terAmount: 6000, platformAmount: 3000 },
         platform: {
-          accounts: [
-            platformAccount({ perOperation: 1.5, operations: 15, perOperationToDate: 22.5 }),
-          ],
+          accounts: [platformAccount({ name: 'Assurance-vie', annual: 150, annualPct: 0.6 })],
           undeclared: 0,
           openAccounts: 1,
-          annual: null,
-          perOperationToDate: 22.5,
-          operations: 15,
+          annual: 150,
         },
       }),
     );
     renderPage();
     await settle();
 
-    expect(screen.getByText('22,50 €')).toBeTruthy();
-    expect(screen.getByText(/Vos 15 opérations enregistrées/)).toBeTruthy();
-    // The two places it is deliberately absent from, said behind the information mark
-    // beside the figure rather than only in the API's comment.
-    expect(
-      screen.getByLabelText(/n'entre ni dans « Frais payés » ni dans la projection/),
-    ).toBeTruthy();
-    // No annual amount is declared, so the projection is the funds' own and says nothing
-    // about a platform.
-    expect(screen.getByText('6 000,00 €')).toBeTruthy();
-    expect(screen.queryByText(/Les frais de plateforme que vous avez déclarés/)).toBeNull();
+    expect((screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement).value).toBe(
+      '0.6',
+    );
+    expect(screen.getByRole('button', { name: 'Unité des frais par an' }).textContent).toContain(
+      '%',
+    );
+    expect(screen.getByText('soit 150,00 € par an')).toBeTruthy();
+    expect(screen.getByText(/Total déclaré : 150,00 € par an/)).toBeTruthy();
+  });
+
+  it('saves the figure in the unit the reader picks', async () => {
+    get.mockResolvedValue(
+      payload({
+        platform: {
+          accounts: [platformAccount()],
+          undeclared: 1,
+          openAccounts: 1,
+          annual: null,
+        },
+      }),
+    );
+    renderPage();
+    await settle();
+
+    const field = screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(field, { target: { value: '0,85' } });
+      fireEvent.blur(field);
+    });
+    expect(patch).toHaveBeenLastCalledWith('/accounts/a1', { platformFeeAnnual: '0.85' });
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Unité des frais par an' }).click();
+    });
+    await act(async () => {
+      within(screen.getByRole('listbox')).getByRole('option', { name: '%' }).click();
+    });
+    expect(patch).toHaveBeenLastCalledWith('/accounts/a1', { platformFeeAnnualPct: '0.85' });
+  });
+
+  it('refuses a rate above a hundred', async () => {
+    get.mockResolvedValue(
+      payload({
+        platform: {
+          accounts: [platformAccount({ annual: 0, annualPct: 1 })],
+          undeclared: 0,
+          openAccounts: 1,
+          annual: 0,
+        },
+      }),
+    );
+    renderPage();
+    await settle();
+
+    const field = screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(field, { target: { value: '120' } });
+      fireEvent.blur(field);
+    });
+    expect(patch).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('entre 0 et 100');
   });
 
   it("sends the stated amount to the account's route, and an empty field takes it back", async () => {
@@ -300,8 +337,6 @@ describe('platform fees: the three states', () => {
           undeclared: 0,
           openAccounts: 1,
           annual: 24,
-          perOperationToDate: null,
-          operations: 0,
         },
       }),
     );
@@ -333,8 +368,6 @@ describe('platform fees: the three states', () => {
           undeclared: 1,
           openAccounts: 1,
           annual: null,
-          perOperationToDate: null,
-          operations: 0,
         },
       }),
     );
@@ -371,8 +404,6 @@ describe('platform fees: the three states', () => {
           undeclared: 1,
           openAccounts: 1,
           annual: null,
-          perOperationToDate: null,
-          operations: 0,
         },
       }),
     );

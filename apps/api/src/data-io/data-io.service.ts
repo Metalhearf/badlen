@@ -116,7 +116,7 @@ const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[
       'costBasis',
       'contributionsEur',
       'platformFeeAnnual',
-      'platformFeePerOperation',
+      'platformFeeAnnualPct',
       'taxSocialPct',
       'taxIncomePct',
       'taxMaturedIncomePct',
@@ -410,9 +410,7 @@ export class DataIoService {
           ? a.contributionsStatedAt.toISOString()
           : null,
         platformFeeAnnual: a.platformFeeAnnual ? a.platformFeeAnnual.toString() : null,
-        platformFeePerOperation: a.platformFeePerOperation
-          ? a.platformFeePerOperation.toString()
-          : null,
+        platformFeeAnnualPct: a.platformFeeAnnualPct ? a.platformFeeAnnualPct.toString() : null,
         // Null and not zero when the reader corrected nothing: the columns are nullable
         // precisely so that "the ordinary case" and "a rate of zero" stay two answers, and
         // a reader whose allowance covers their gains may well have stated the second.
@@ -1076,7 +1074,7 @@ export class DataIoService {
         contributionsEur: acc.contributionsEur,
         contributionsStatedAt: dateColumn(acc.contributionsStatedAt),
         platformFeeAnnual: acc.platformFeeAnnual,
-        platformFeePerOperation: acc.platformFeePerOperation,
+        platformFeeAnnualPct: acc.platformFeeAnnualPct,
         taxSocialPct: acc.taxSocialPct,
         taxIncomePct: acc.taxIncomePct,
         taxMaturedIncomePct: acc.taxMaturedIncomePct,

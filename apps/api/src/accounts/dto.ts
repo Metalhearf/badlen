@@ -148,21 +148,20 @@ export class PatchAccountDto {
   contributions?: string;
 
   /**
-   * What the reader declares their platform takes for holding this account: a flat amount
-   * per year, and one taken on each operation. Independent of each other, and an empty
-   * string clears either back to "not told" rather than to zero.
+   * What the reader declares their platform takes per year for holding this account: in
+   * euros, or as a percentage of its value. One excludes the other, so writing either
+   * clears the other, and an empty string clears it back to "not told" rather than zero.
    *
    * No schedule of charges is validated against: these figures are read off a statement
-   * this application has never seen. Accepted on any account, like `contributions` above,
-   * since a bank billing a checking account per operation charges exactly this.
+   * this application has never seen. Accepted on any account, like `contributions` above.
    */
   @IsOptional()
   @ClearableDecimalString(POSITIVE_AMOUNT)
   platformFeeAnnual?: string;
 
   @IsOptional()
-  @ClearableDecimalString(POSITIVE_AMOUNT)
-  platformFeePerOperation?: string;
+  @ClearableDecimalString(PERCENT)
+  platformFeeAnnualPct?: string;
 
   /**
    * What the reader says this account's gains are taxed at, when the ordinary case is not

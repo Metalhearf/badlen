@@ -122,6 +122,7 @@ async function bothScreens() {
   const page = await new FeesService(
     db.client(),
     new PositionsService(db.client(), {} as never),
+    new ValuationService(db.client()),
   ).build(USER);
   const advice = await new RecommendationsService(
     db.client(),

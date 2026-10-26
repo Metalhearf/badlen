@@ -3,6 +3,7 @@ import { Decimal } from 'decimal.js';
 import { accountCategoryOf, round2 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { PositionsService } from '../positions/positions.service';
+import { ValuationService } from '../accounts/valuation.service';
 import { lotKey, readLots } from '../common/lot-quantity';
 import { projectOngoingCharges } from './projection';
 import { isInvestedAccount, isInvestedLine } from './invested-book';
@@ -21,7 +22,7 @@ export interface FeesResponse {
   avgTer: number | null;
   /**
    * What holding this portfolio costs over `years`: `terAmount`, the funds' ongoing
-   * charges at `ter`, plus `platformAmount`, the declared flat annual amounts. `amount` is
+   * charges at `ter`, plus `platformAmount`, the declared annual platform fees. `amount` is
    * the sum the tile prints. `platformAmount` is zero when nothing is declared, a floor
    * while `platform.undeclared` is above zero.
    */
@@ -64,32 +65,23 @@ export interface FeesResponse {
       category: string;
       /** Closed: outside `annual`, outside the projection, outside `undeclared`. */
       archived: boolean;
-      /** EUR per year, null when not declared. Never zero for "not declared". */
+      /**
+       * EUR per year, null when not declared. Never zero for "not declared". When the fee
+       * is declared as `annualPct`, that rate of the account's value today.
+       */
       annual: number | null;
-      /** EUR per operation, null when not declared. */
-      perOperation: number | null;
-      /** Operations on file for this account: its bank operations and its orders. */
-      operations: number;
-      /** `perOperation` times `operations`, null when no amount is declared. */
-      perOperationToDate: number | null;
+      /** The declared percentage of the account's value per year, null when in euros. */
+      annualPct: number | null;
     }[];
-    /** Open accounts declaring neither figure; every total in this block is short of them. */
+    /** Open accounts declaring nothing; every total in this block is short of them. */
     undeclared: number;
     /** Open accounts in total, so the count above can be read as a share of something. */
     openAccounts: number;
     /**
-     * The declared flat annual amounts of the open accounts, EUR per year, or null when
-     * none declares one. A closed account is charged nothing next year.
+     * The declared annual fees of the open accounts, EUR per year, or null when none
+     * declares one. A closed account is charged nothing next year.
      */
     annual: number | null;
-    /**
-     * The declared per-operation amounts times the operations on file, archived accounts
-     * included, or null. About the operations this application holds, not what the
-     * platform billed: an import starting late undercounts.
-     */
-    perOperationToDate: number | null;
-    /** The operations the figure above was multiplied over. */
-    operations: number;
   };
 }
 
@@ -103,7 +95,7 @@ interface AccountRow {
   archivedAt: Date | null;
   /** Typed by what this file does with them, one `toString`, so tests can pass strings. */
   platformFeeAnnual: { toString(): string } | null;
-  platformFeePerOperation: { toString(): string } | null;
+  platformFeeAnnualPct: { toString(): string } | null;
 }
 
 /**
@@ -120,15 +112,15 @@ interface AccountRow {
  * invented figure is in `projectOngoingCharges`.
  *
  * Declared platform fees stay out of the euros paid (no statement of them is on file,
- * and `pctOfInvested` would inherit the mix). The annual amount enters `projected`; the
- * per-operation amount does not, since the future number of operations is unknown, and
- * answers the past instead with its count beside it.
+ * and `pctOfInvested` would inherit the mix). The annual amount enters `projected`, a
+ * percentage at today's value of the account, held flat like the funds' own charges.
  */
 @Injectable()
 export class FeesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly positions: PositionsService,
+    private readonly valuation: ValuationService,
   ) {}
 
   async build(userId: string): Promise<FeesResponse> {
@@ -275,10 +267,7 @@ export class FeesService {
   /**
    * What the reader declared their platforms take, per account, and what that adds up to.
    * Rows and categories are handed in so the two cards cannot spell an account two ways.
-   *
-   * Operations are `Transaction` and `Trade` together: per-movement and per-order billing
-   * are the same tariff line. The annual figure counts open accounts only; the
-   * per-operation figure counts archived ones too, since their operations happened.
+   * The annual figure counts open accounts only.
    */
   private async declaredPlatformFees(
     userId: string,
@@ -290,30 +279,15 @@ export class FeesService {
     /** The declared annual amounts over `years`, rounded once. Zero when none is declared. */
     projected: number;
   }> {
-    const [txCounts, tradeCounts] = await Promise.all([
-      this.prisma.transaction.groupBy({
-        by: ['accountId'],
-        where: { account: { userId } },
-        _count: { _all: true },
-      }),
-      this.prisma.trade.groupBy({
-        by: ['accountId'],
-        where: { account: { userId } },
-        _count: { _all: true },
-      }),
-    ]);
-
-    const operationsPerAccount = new Map<string, number>();
-    for (const row of [...txCounts, ...tradeCounts]) {
-      operationsPerAccount.set(
-        row.accountId,
-        (operationsPerAccount.get(row.accountId) ?? 0) + row._count._all,
-      );
+    // The wealth screen's own value of each account, read only when a rate needs it.
+    const valueOf = new Map<string, string>();
+    if (accounts.some((a) => a.platformFeeAnnualPct != null)) {
+      for (const v of (await this.valuation.computeForUser(userId)).accounts) {
+        valueOf.set(v.id, v.valueEur);
+      }
     }
 
     let annual: Decimal | null = null;
-    let perOperationToDate: Decimal | null = null;
-    let operations = 0;
     let undeclared = 0;
     let openAccounts = 0;
     const rows: FeesResponse['platform']['accounts'] = [];
@@ -321,25 +295,19 @@ export class FeesService {
     for (const a of accounts) {
       const archived = a.archivedAt !== null;
       // Against null, not truthiness: a declared zero is a declaration.
+      const pct =
+        a.platformFeeAnnualPct != null ? new Decimal(a.platformFeeAnnualPct.toString()) : null;
       const declaredAnnual =
-        a.platformFeeAnnual != null ? new Decimal(a.platformFeeAnnual.toString()) : null;
-      const declaredPerOp =
-        a.platformFeePerOperation != null
-          ? new Decimal(a.platformFeePerOperation.toString())
-          : null;
-      const accountOperations = operationsPerAccount.get(a.id) ?? 0;
+        pct !== null
+          ? pct.mul(valueOf.get(a.id) ?? 0).div(100)
+          : a.platformFeeAnnual != null
+            ? new Decimal(a.platformFeeAnnual.toString())
+            : null;
 
       if (!archived) {
         openAccounts += 1;
-        if (declaredAnnual === null && declaredPerOp === null) undeclared += 1;
-        if (declaredAnnual !== null) annual = (annual ?? new Decimal(0)).plus(declaredAnnual);
-      }
-
-      let toDate: Decimal | null = null;
-      if (declaredPerOp !== null) {
-        toDate = declaredPerOp.mul(accountOperations);
-        perOperationToDate = (perOperationToDate ?? new Decimal(0)).plus(toDate);
-        operations += accountOperations;
+        if (declaredAnnual === null) undeclared += 1;
+        else annual = (annual ?? new Decimal(0)).plus(declaredAnnual);
       }
 
       rows.push({
@@ -348,9 +316,7 @@ export class FeesService {
         category: categoryOf.get(a.id) ?? 'autre',
         archived,
         annual: declaredAnnual !== null ? round2(declaredAnnual) : null,
-        perOperation: declaredPerOp !== null ? round2(declaredPerOp) : null,
-        operations: accountOperations,
-        perOperationToDate: toDate !== null ? round2(toDate) : null,
+        annualPct: pct !== null ? pct.toNumber() : null,
       });
     }
 
@@ -360,8 +326,6 @@ export class FeesService {
         undeclared,
         openAccounts,
         annual: annual !== null ? round2(annual) : null,
-        perOperationToDate: perOperationToDate !== null ? round2(perOperationToDate) : null,
-        operations,
       },
       // Zero, not null: a term of a sum; `undeclared` carries what is missing.
       projected: annual !== null ? round2(annual.mul(years)) : 0,
@@ -382,7 +346,7 @@ export class FeesService {
         realEstateKind: true,
         archivedAt: true,
         platformFeeAnnual: true,
-        platformFeePerOperation: true,
+        platformFeeAnnualPct: true,
       },
       orderBy: { name: 'asc' },
     });

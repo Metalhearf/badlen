@@ -125,7 +125,11 @@ function screens(db: FakePrisma) {
     accounts,
     valuation: new ValuationService(db.client()),
     // The cost-of-ownership page, which reads each line's fees off the position rows above.
-    fees: new FeesService(db.client(), new PositionsService(db.client(), {} as never)),
+    fees: new FeesService(
+      db.client(),
+      new PositionsService(db.client(), {} as never),
+      new ValuationService(db.client()),
+    ),
   };
 }
 

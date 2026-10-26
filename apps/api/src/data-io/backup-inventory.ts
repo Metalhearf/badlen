@@ -126,7 +126,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       contributionsStatedAt: '',
       savingsProduct: '',
       platformFeeAnnual: '',
-      platformFeePerOperation: '',
+      platformFeeAnnualPct: '',
       taxSocialPct: '',
       taxIncomePct: '',
       taxMaturedIncomePct: '',

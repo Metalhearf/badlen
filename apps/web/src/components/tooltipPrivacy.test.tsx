@@ -57,8 +57,6 @@ function feesPayload() {
       undeclared: 0,
       openAccounts: 0,
       annual: null,
-      perOperationToDate: null,
-      operations: 0,
     },
   };
 }

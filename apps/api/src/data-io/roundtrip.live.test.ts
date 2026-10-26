@@ -183,7 +183,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         contributionsEur: str(a.contributionsEur),
         contributionsStatedAt: str(a.contributionsStatedAt?.toISOString()),
         platformFeeAnnual: str(a.platformFeeAnnual),
-        platformFeePerOperation: str(a.platformFeePerOperation),
+        platformFeeAnnualPct: str(a.platformFeeAnnualPct),
         taxSocialPct: str(a.taxSocialPct),
         taxIncomePct: str(a.taxIncomePct),
         taxMaturedIncomePct: str(a.taxMaturedIncomePct),
@@ -460,12 +460,10 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       type: 'cto',
       institution: 'Parquet Direct',
       costBasis: '18000.00',
-      // What the reader declared this platform takes, in both shapes: a figure no
-      // operation and no order in the file carries, so a restore that dropped it would
-      // come back with the fees page saying it was never told. Not a rate card of any
-      // broker, two amounts picked to be told apart in the comparison.
+      // What the reader declared this platform takes a year: a figure no operation and no
+      // order in the file carries, so a restore that dropped it would come back with the
+      // fees page saying it was never told. The savings account below states a rate.
       platformFeeAnnual: '31.40',
-      platformFeePerOperation: '2.75',
       // And the rates this reader says their own gains bear, all three corrected away from
       // the shipped defaults so the comparison can tell a carried column from a column the
       // restore filled in from the table. A zero among them on purpose: it is a real answer
@@ -514,6 +512,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       savingsProduct: 'livret_a',
       contributionsEur: '19500.00',
       contributionsStatedAt: new Date('2023-11-04T18:22:00.000Z'),
+      platformFeeAnnualPct: '0.6250',
       archivedAt: new Date('2024-01-15T10:00:00.000Z'),
       syncMode: 'connector',
       connectorMeta: { address: 'bc1qexample', chain: 'btc' },

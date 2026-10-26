@@ -187,11 +187,12 @@ model Account {
   // Stated, never derived: the ceiling is per product and a name like "Livret" can be an
   // in-house taxable passbook. Null means "not told", and no ceiling is applied.
   savingsProduct        String?
-  // What the platform charges for holding this account: per year, and per operation, in
-  // euros, both optional. No bank's fee schedule ships in this code. Null means "not
-  // told", never "nothing charged": fees.service.ts counts the accounts that say nothing.
-  platformFeeAnnual       Decimal? @db.Decimal(38, 2)
-  platformFeePerOperation Decimal? @db.Decimal(38, 2)
+  // What the platform charges per year for holding this account: euros, or a percentage
+  // of the account's value (17.2 is 17.2 %), never both. No bank's fee schedule ships in
+  // this code. Null means "not told", never "nothing charged": fees.service.ts counts the
+  // accounts that say nothing.
+  platformFeeAnnual    Decimal? @db.Decimal(38, 2)
+  platformFeeAnnualPct Decimal? @db.Decimal(9, 4)
   // What this account's gains are taxed at when the ordinary case is not the reader's:
   // social levies, income tax before the envelope's threshold, income tax after it.
   // Null means the defaults in packages/shared/src/tax.ts. Percentages, not fractions:

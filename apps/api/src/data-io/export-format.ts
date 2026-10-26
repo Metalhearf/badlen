@@ -95,11 +95,12 @@ export interface DataExport {
     contributionsEur: string | null;
     contributionsStatedAt: string | null;
     /**
-     * The declared platform fees, per year and per operation; derivable from nothing.
-     * Absent means "leave the column alone", never "charges nothing".
+     * The declared annual platform fee, in euros or as a percentage of the account's
+     * value; derivable from nothing. Absent means "leave the column alone", never "charges
+     * nothing". An older file's `platformFeePerOperation` is read past: the column is gone.
      */
     platformFeeAnnual: string | null;
-    platformFeePerOperation: string | null;
+    platformFeeAnnualPct: string | null;
     /**
      * The reader's tax rates for this account's gains, overriding the defaults. Absent
      * means "leave the column alone".

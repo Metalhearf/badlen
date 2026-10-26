@@ -20,6 +20,8 @@ const SHIPPED: Record<string, string> = {
     '5ce89f877e84ba5d62c8320654eafe39a38c7db7f620307e4fcfd90ebded5cf6',
   'migrations/20261018210000_refresh_token_last_used/migration.sql':
     '7b30289e57105d3a4192b3b0eb9634bf0abd72855e5e52275ca36278994dfac9',
+  'migrations/20261026120000_platform_fee_annual_pct/migration.sql':
+    '050162b6f1d8d96b7c4a1c49a46cead5391c284419178e3c4944f474918ef90a',
 };
 
 const onDisk = readdirSync(join(PRISMA, 'migrations'), { withFileTypes: true })
