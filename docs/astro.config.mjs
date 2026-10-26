@@ -225,8 +225,8 @@ export default defineConfig({
         {
           // Written out so the section keeps its shape. The introduction first, where
           // `/docs/` and `/fr/docs/` land; then the screens, so a visitor sees the product
-          // before its limits; then `Limitations`, and `Roadmap`, which sorts what will never
-          // be built from what is only missing. No `Changelog` until a version is cut. The
+          // before its limits; then where its figures come from, `Limitations`, and `Roadmap`,
+          // which sorts what will never be built from what is only missing. No `Changelog` until a version is cut. The
           // order below is the order: pages carry no `sidebar.order`. `Screens` is labelled,
           // since its title is a sentence in a column of nouns.
           label: 'Start here',
@@ -234,6 +234,7 @@ export default defineConfig({
           items: [
             'docs/introduction',
             { slug: 'docs/screens', label: 'Screens', translations: { fr: 'Écrans' } },
+            'docs/start-here/data-sources',
             'docs/start-here/limits',
             'docs/start-here/roadmap',
           ],

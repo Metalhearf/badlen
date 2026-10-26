@@ -418,6 +418,7 @@ External providers are keyless where possible, with optional keys to raise rate 
 | ETH native balance            | a public RPC                    | none                          |
 | ERC-20 tokens                 | Moralis                         | the reader's own              |
 | ETF prices and history        | OpenFIGI, then Yahoo chart data | optional `OPENFIGI_API_KEY`   |
+| Fund composition              | Yahoo `quoteSummary`            | none                          |
 | Crypto prices, recent history | CoinGecko, in EUR               | optional `COINGECKO_DEMO_KEY` |
 | Crypto history past 365 days  | Binance daily EUR klines        | none                          |
 

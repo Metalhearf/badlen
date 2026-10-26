@@ -455,6 +455,7 @@ relever les limites de débit.
 | Solde ETH natif                        | un RPC public                         | aucune                           |
 | Jetons ERC-20                          | Moralis                               | celle du lecteur                 |
 | Cours et historique des ETF            | OpenFIGI, puis Yahoo                  | `OPENFIGI_API_KEY` facultative   |
+| Composition des fonds                  | Yahoo `quoteSummary`                  | aucune                           |
 | Cours et historique récent des cryptos | CoinGecko, en euros                   | `COINGECKO_DEMO_KEY` facultative |
 | Historique crypto au-delà de 365 jours | bougies quotidiennes Binance en euros | aucune                           |
 

@@ -8,6 +8,31 @@ sidebar:
 Chaque réponse ici est courte et finit sur un lien ; une réponse qui demande un paragraphe
 se trouve sur la page derrière le lien, et c'est cette page qu'il faut lire.
 
+## Avant d'installer
+
+**Est-ce que quelque chose sort de ma machine, et vers qui ?** Ce que vous enregistrez, jamais.
+Pour valoriser un titre, une cryptomonnaie ou un portefeuille, le serveur envoie son ISIN, son
+ticker ou son adresse publique à quelques services publics.
+[D'où viennent les données](/fr/docs/start-here/data-sources/) les nomme un par un.
+
+**C'est gratuit ? Sous quelle licence ?** Gratuit, sous AGPL-3.0 : vous pouvez le faire tourner,
+le lire, le modifier, et publier vos modifications si vous servez une copie modifiée à d'autres.
+[La licence](https://github.com/Metalhearf/badlen/blob/main/LICENSE) en donne le texte complet.
+
+**Est-ce que ça marche hors de France ?** Il tourne partout, mais tout total est en euros, et le
+cours comme plusieurs simulateurs suivent les règles fiscales et les chiffres français.
+[Limites](/fr/docs/start-here/limits/#une-devise-sans-conversion) dit ce qu'une seule devise
+laisse de côté.
+
+**Est-ce que je peux l'installer sur mon téléphone ?** Oui, comme application web : le
+navigateur du téléphone l'ajoute à l'écran d'accueil et elle s'ouvre dans sa propre fenêtre. Il
+lui faut du HTTPS avec un certificat auquel le téléphone se fie.
+[Derrière un proxy](/fr/docs/install/behind-a-proxy/#la-boucle-de-connexion) dit pourquoi.
+
+**Est-ce que je peux l'installer sans Docker ?** Par aucune voie documentée : chaque page
+d'installation lance les deux conteneurs de Docker Compose, et aucune autre façon n'est testée.
+[Prérequis](/fr/docs/install/requirements/) énumère ce que la machine doit avoir.
+
 ## Faire entrer les données
 
 **Où est-ce que je dépose mon CSV ?** Nulle part : aucun lecteur CSV, OFX ou QIF, et aucun
@@ -23,6 +48,10 @@ droit exige et ce que fait chaque logiciel comparable.
 **Puis-je tenir un compte en dollars ?** Non. Rien ici ne convertit d'argent, donc un tel
 compte est refusé à la création et un cours étranger n'entre dans aucun total.
 [Limites](/fr/docs/start-here/limits/) détaille ce que cela laisse de côté.
+
+**À quoi sert la clé Moralis de Réglages → Accès ?** À trouver les jetons ERC-20 d'une adresse
+Ethereum suivie ; sans elle, l'adresse ne rapporte que son ether. Un compte Moralis gratuit en
+délivre une. [D'où viennent les données](/fr/docs/start-here/data-sources/#les-clés) en dit plus.
 
 **Il n'y a pas d'entrée Ajouter dans le menu.** À la place, trois commandes mènent à l'écran
 d'ajout, et deux d'entre elles sont temporaires.
@@ -61,6 +90,16 @@ courant, donc sans aucune enregistrée elle n'est pas dessinée.
 **Sauvegarde ou export ?** Deux copies : l'export JSON, ce sont les données d'un lecteur,
 le `pg_dump`, c'est toute la machine. Prenez les deux.
 [Sauvegarder](/fr/docs/administration/backups/) les met côte à côte.
+
+**Comment je ressors mes données si je pars ?** Réglages → Données → Vos données télécharge
+tout ce que contient votre compte en un seul fichier JSON, lisible ou scellé par une phrase
+de passe. Il n'existe aucun export CSV.
+[Exporter vos données](/fr/docs/settings-and-security/export-your-data/) le déroule.
+
+**Qu'est-ce qui se passe si je ne touche à rien pendant six mois ?** Rien ne casse : les cours
+continuent de se rafraîchir chaque nuit, et chaque solde que vous saisissez reste à son dernier
+chiffre, étiqueté de sa date. [Limites](/fr/docs/start-here/limits/#les-soldes-se-saisissent)
+explique pourquoi.
 
 **Mes données sont-elles chiffrées ?** Deux colonnes le sont, votre secret de double
 authentification et vos clés API de fournisseurs. Le reste est en clair.

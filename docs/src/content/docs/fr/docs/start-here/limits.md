@@ -238,29 +238,9 @@ vient d'une source extérieure sans que vous le saisissiez. Badlen fait donc le 
 c'est vous qui déclarez ce sur quoi il porte. Un portefeuille laissé intact pendant six
 mois rapporte ainsi des soldes vieux de six mois, honnêtement étiquetés comme tels.
 
-Une instance en marche appelle dix serveurs, dont aucun ne demande de compte à votre nom,
-et rien d'autre :
-
-| Serveur                       | Ce qui lui est demandé                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| `api.openfigi.com`            | le ticker et la place de cotation sous lesquels un ISIN est listé              |
-| `query1.finance.yahoo.com`    | le cours de cette cotation, et son historique                                  |
-| `api.coingecko.com`           | le cours d'une cryptomonnaie en euros, et ses 365 derniers jours               |
-| `api.binance.com`             | les clôtures quotidiennes d'une cryptomonnaie avant ces 365 jours              |
-| `mempool.space`               | ce que détient une adresse Bitcoin surveillée                                  |
-| `blockstream.info`            | le même solde, quand mempool.space ne répond pas                               |
-| `ethereum-rpc.publicnode.com` | l'ether que détient une adresse Ethereum surveillée                            |
-| `eth.llamarpc.com`            | le même solde, quand publicnode ne répond pas                                  |
-| `cloudflare-eth.com`          | le même solde, quand aucun des deux au-dessus ne répond                        |
-| `deep-index.moralis.io`       | cette adresse encore, pour ses jetons ERC-20, et seulement avec une clé à vous |
-
-Un appel nomme une seule chose : un ISIN, un ticker, une cryptomonnaie ou l'adresse
-publique surveillée. Rien ne vous identifie en face, et aucune clé ne voyage avec lui si
-vous n'en avez donné aucune. Une clé CoinGecko Demo gratuite et une clé OpenFIGI relèvent
-les limites de débit et sont toutes deux facultatives ; [Configuration](/fr/docs/install/configuration/)
-les énumère. La clé Moralis se colle dans **Réglages → Accès**, et sans elle une adresse
-Ethereum rapporte son ether et aucun jeton. Les six derniers ne sont appelés que pour un
-portefeuille que vous avez déclaré par son adresse publique.
+Ces cours viennent de quelques services publics, dont aucun ne demande de compte à votre
+nom, et [D'où viennent les données](/fr/docs/start-here/data-sources/) les énumère un par un avec
+ce qui leur est envoyé.
 
 Ce que Badlen cote est donc ce que ces sources savent nommer : les ETF, les actions et les
 fonds qui ont un ISIN et une cotation, et les cryptomonnaies que CoinGecko porte. Ce
