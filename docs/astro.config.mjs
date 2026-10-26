@@ -216,8 +216,9 @@ export default defineConfig({
           href: 'https://github.com/Metalhearf/badlen',
         },
       ],
-      // The sections in the reader's order: decide, install, first steps, bring data in,
-      // use, operate.
+      // The sections in the reader's order: discover, install, first steps, bring data in,
+      // daily use, plan, settings, automate, administer, help, contribute. The visitor's
+      // pages are in Start here, or linked from the introduction (Simulators, Learn).
       // This array is the order; `autogenerate` only orders pages inside a section, so a
       // batch adding files to a directory edits nothing here.
       sidebar: [
