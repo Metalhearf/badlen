@@ -27,6 +27,14 @@ import { MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/preferences';
 import { useScopePerformance, type PerformanceScope } from './performance';
 import { overWindow, type Period } from '../../lib/period';
+import {
+  ChartMarkers,
+  MarkersFilter,
+  MarkersToggle,
+  MarkerTrack,
+  useChartMarkers,
+  type Markers,
+} from '../timeline/ChartMarkers';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 
@@ -94,6 +102,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
   const [period, setPeriod] = useState<Period>(() => overWindow(readDefaultWindow()));
   const { data, isLoading } = useScopePerformance(scope, period);
   const level = scope.kind === 'category' ? 'category' : 'account';
+  const markers = useChartMarkers(scope.kind === 'account' ? scope.accountId : null);
   /* The wealth card's pattern (`PREF_NW_VIEW_KEY`) under a key of its own, and with that
      card's imposition deliberately absent: there, ticking a second category *is* the
      request to see two things apart. Opening one category says nothing about whether the
@@ -148,8 +157,10 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
             onChange={setPeriod}
             label={t('accounts.perf.windowLabel')}
           />
+          <MarkersToggle m={markers} id="account-markers" />
         </div>
       </div>
+      <MarkersFilter m={markers} id="account-markers" />
 
       {isLoading || !data ? (
         <Loading label={t('loading')} />
@@ -166,6 +177,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
           nature={nature}
           period={period}
           bands={stacked ? bands : null}
+          markers={markers}
         />
       )}
     </Card>
@@ -181,7 +193,9 @@ function PerformanceBody({
   nature,
   period,
   bands,
+  markers,
 }: {
+  markers: Markers;
   data: NonNullable<ReturnType<typeof useScopePerformance>['data']>;
   level: 'category' | 'account';
   nature: NoReturnNature;
@@ -408,8 +422,10 @@ function PerformanceBody({
                 connectNulls={false}
                 isAnimationActive={false}
               />
+              <ChartMarkers m={markers} />
             </AreaChart>
           </ChartFrame>
+          <MarkerTrack m={markers} />
 
           {marked && (
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-soft">

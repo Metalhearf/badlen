@@ -130,6 +130,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'timeline:upcoming.dateIn',
     'timeline:form.type',
     'timeline:form.date',
+    'timeline:suggestions.title',
     'advice:category.diversification',
     // "Port", the TCP one, on the mail server form. The same word in both languages.
     'settings:admin.smtp.port',

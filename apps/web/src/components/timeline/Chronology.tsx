@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TimelineItem } from '@badlen/shared';
 import { Card, SectionTitle } from '../ui';
 import { timelineIcon } from '../icons';
+import { MoneyText } from '../../lib/privacy';
 import { formatPrecise, itemDetail, itemLabel, sourceText, whenText } from '../../lib/timeline';
 
 /**
@@ -43,7 +44,11 @@ export function Chronology({
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm text-ink">
             {itemLabel(t, item)}
-            {detail && <span className="text-ink-soft"> · {detail}</span>}
+            {detail && (
+              <span className="text-ink-soft">
+                <MoneyText>{` · ${detail}`}</MoneyText>
+              </span>
+            )}
             {item.approximate && (
               <span className="ml-1.5 text-xs text-ink-faint">
                 {t(item.date > today ? 'estimated' : 'approximate')}

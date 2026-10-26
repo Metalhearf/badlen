@@ -22,7 +22,9 @@
       "separation": "Separation, divorce",
       "bereavement": "Death of a loved one",
       "inheritance": "Inheritance received",
-      "donation": "Gift received or made"
+      "donation": "Gift received or made",
+      "majority": "Coming of age",
+      "donation_renewal": "Gift allowance renewed"
     },
     "work": {
       "studies": "Studies",
@@ -56,7 +58,9 @@
     },
     "tax": {
       "pea": "PEA: 5 years",
-      "av": "Life insurance: 8 years"
+      "av": "Life insurance: 8 years",
+      "property_gain_income": "Property gain: 22 years",
+      "property_gain_social": "Property gain: 30 years"
     },
     "goal": {
       "due": "Goal"
@@ -76,7 +80,8 @@
     "property": "From the property “{{name}}”",
     "loan": "From the loan “{{name}}”",
     "profile": "From your profile",
-    "goal": "From your goals"
+    "goal": "From your goals",
+    "event": "From an event you entered"
   },
   "age_one": "at {{count}}",
   "age_other": "at {{count}}",
@@ -184,6 +189,12 @@
     "end": "End · {{label}}",
     "jump": "That month: gross {{gross}}, debt {{debt}}, net {{net}}.",
     "net": "At that point: net {{net}}.",
-    "projected": "Projected wealth on that date: ≈ {{value}} (central scenario, {{rate}}%/year)."
+    "projected": "Projected wealth on that date: ≈ {{value}} (central scenario, {{rate}}%/year).",
+    "addHere": "Add a marker in {{date}}"
+  },
+  "suggestions": {
+    "title": "Suggestions",
+    "help": "The largest one-off expenses in your accounts: a purchase worth its date?",
+    "add": "Add to my journey"
   }
 }

@@ -75,7 +75,8 @@ export function lifeEventShape(type: string): TimelineShape {
 }
 
 /** Where an item comes from: the reader said it, or a record of theirs dates it. */
-export type TimelineSource = 'stated' | 'account' | 'property' | 'loan' | 'profile' | 'goal';
+export type TimelineSource =
+  'stated' | 'event' | 'account' | 'property' | 'loan' | 'profile' | 'goal';
 
 export interface TimelineItem {
   /** Stable across reads: `account:<id>:opened`, `event:<id>`. What a hidden item is kept by. */
@@ -103,8 +104,19 @@ export interface TimelineItem {
   hidden: boolean;
 }
 
+/** A large one-off expense the reader may want on their timeline; nothing is written. */
+export interface TimelineSuggestion {
+  transactionId: string;
+  date: string;
+  label: string;
+  /** Decimal string, negative: what left. */
+  amount: string;
+  accountId: string;
+}
+
 export interface TimelineResponse {
   /** The profile's birth date, which gives the frise its age axis. */
   birthDate: string | null;
   items: TimelineItem[];
+  suggestions: TimelineSuggestion[];
 }

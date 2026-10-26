@@ -107,3 +107,20 @@ export function legalRetirementAge(birthYear: number): number | null {
  * sociale (service-public.gouv.fr, F32128).
  */
 export const FULL_RATE_AGE = 67;
+
+/**
+ * Years a donation's allowance takes to come back whole: 100 000 EUR per parent and per
+ * child, renewed every fifteen years. Article 779 of the code général des impôts
+ * (service-public.gouv.fr, F14203).
+ */
+export const DONATION_ALLOWANCE_RENEWAL_YEARS = 15;
+
+/**
+ * Years of holding after which the gain on selling a property other than the main home
+ * owes no income tax (22) and no social levies (30). Articles 150 VC of the code général
+ * des impôts and L136-7 of the code de la sécurité sociale (service-public.gouv.fr, F10864).
+ */
+export const PROPERTY_GAIN_EXEMPT_YEARS = { incomeTax: 22, socialLevies: 30 } as const;
+
+/** The age of legal majority, article 414 of the code civil. */
+export const MAJORITY_AGE = 18;

@@ -31,15 +31,20 @@ interface Mark {
 
 /**
  * What a chart card needs to draw the reader's markers: the items the shared filter lets
- * through, the filter itself, and the HTML track the pills are portalled into.
+ * through, the filter itself, and the HTML track the pills are portalled into. Given an
+ * account, only what is linked to it; given null, nothing at all.
  */
-export function useChartMarkers() {
-  const { data } = useTimeline();
-  const { shown, setShown } = useTimelineFilter('charts');
+export function useChartMarkers(accountId?: string | null) {
+  // Off (null) on a perimeter that is not one account: nothing to fetch for it.
+  const { data } = useTimeline(accountId !== null);
+  // An account's own chart opens on everything linked to it, its opening included.
+  const { shown, setShown } = useTimelineFilter(accountId ? 'frise' : 'charts');
   const [open, setOpen] = useState(false);
   const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const [active, setActive] = useState<number | null>(null);
-  const all = (data?.items ?? []).filter((i) => i.onCharts && !i.hidden);
+  const all = (data?.items ?? []).filter(
+    (i) => i.onCharts && !i.hidden && (!accountId || i.accountId === accountId),
+  );
   const counts = new Map<TimelineCategory, number>();
   for (const i of all) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
   const marks: Mark[] = all
@@ -87,6 +92,7 @@ export function MarkersFilter({ m, id }: { m: Markers; id: string }) {
 
 /** The strip under the chart the pills sit on, in HTML so each one is a real button. */
 export function MarkerTrack({ m }: { m: Markers }) {
+  if (m.counts.size === 0) return null;
   return <div ref={m.setTrack} className="relative h-7" />;
 }
 

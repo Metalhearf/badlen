@@ -172,3 +172,71 @@ describe('an event the reader states', () => {
     ]);
   });
 });
+
+describe('what a stated event or a property dates further on', () => {
+  it("counts a child's majority, a donation's renewal, and a rental's two gain thresholds", async () => {
+    const { db, timeline } = world(null);
+    db.seed('account', [
+      account('studio', 'real_estate', { openedAt: day('2021-10-01'), realEstateKind: 'locatif' }),
+      account('home', 'real_estate', {
+        openedAt: day('2015-10-01'),
+        realEstateKind: 'residence_principale',
+      }),
+    ]);
+    await timeline.createEvent(USER, {
+      type: 'family.child_birth',
+      startsOn: '2017-03-08',
+      note: 'Léa',
+    } as never);
+    const { items } = await timeline.createEvent(USER, {
+      type: 'family.donation',
+      startsOn: '2020-05-01',
+    } as never);
+    const dated = (type: string) => items.filter((i) => i.type === type).map((i) => i.date);
+    expect(dated('family.majority')).toEqual(['2035-03-08']);
+    expect(items.find((i) => i.type === 'family.majority')).toMatchObject({
+      note: 'Léa',
+      source: 'event',
+    });
+    expect(dated('family.donation_renewal')).toEqual(['2035-05-01']);
+    // The home owes nothing on its gain: only the rental counts down.
+    expect(dated('tax.property_gain_income')).toEqual(['2043-10-01']);
+    expect(dated('tax.property_gain_social')).toEqual(['2051-10-01']);
+  });
+});
+
+describe('the large one-off expenses offered as events', () => {
+  it('offers a big expense once, never a habit or a small one, and stays out of the way of a stated event', async () => {
+    const { db, timeline } = world(null);
+    db.seed('account', [account('cc', 'checking')]);
+    const tx = (id: string, date: string, amount: string, label: string) => ({
+      id,
+      accountId: 'cc',
+      date: day(date),
+      amount,
+      label,
+      categoryId: null,
+    });
+    db.seed('transaction', [
+      tx('car', '2023-05-12', '-9500.00', 'Garage Martin'),
+      tx('tax1', '2025-06-15', '-1147.00', 'Taxe foncière'),
+      tx('tax2', '2026-06-15', '-1183.00', 'Taxe foncière'),
+      tx('small', '2026-04-08', '-912.40', 'Voyage'),
+    ]);
+    const before = await timeline.build(USER);
+    expect(before.suggestions).toEqual([
+      {
+        transactionId: 'car',
+        date: '2023-05-12',
+        label: 'Garage Martin',
+        amount: '-9500.00',
+        accountId: 'cc',
+      },
+    ]);
+    const after = await timeline.createEvent(USER, {
+      type: 'purchase.car',
+      startsOn: '2023-05-01',
+    } as never);
+    expect(after.suggestions).toEqual([]);
+  });
+});

@@ -1,6 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  DONATION_ALLOWANCE_RENEWAL_YEARS,
   FULL_RATE_AGE,
+  MAJORITY_AGE,
+  PROPERTY_GAIN_EXEMPT_YEARS,
   horizonDate,
   isRealDay,
   legalRetirementAge,
@@ -11,8 +14,10 @@ import {
   type TimelineItem,
   type TimelineResponse,
   type TimelineSource,
+  type TimelineSuggestion,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { countedTransactions } from '../transactions/counted-transactions';
 import { ymd } from '../common/date-utc';
 import { msg } from '../common/errors';
 import type { Situation } from '../profile/profile.service';
@@ -34,6 +39,12 @@ interface Draft {
   accountId?: string | null;
   onCharts?: boolean;
 }
+
+// shortcut: an absolute floor in euros, whatever the reader earns; scale it on their
+// monthly spend if large readers find the list too long.
+const SUGGESTION_FLOOR_EUR = 1500;
+const SUGGESTIONS = 5;
+const SUGGESTION_NEAR_MS = 31 * 86_400_000;
 
 /** `birth` plus whole years, on the same day. */
 function atAge(birth: Date, years: number): Date {
@@ -158,6 +169,18 @@ export class TimelineService {
           source: property ? 'property' : 'account',
         });
       }
+      // A property other than the home: its gain leaves income tax, then social levies.
+      if (property && a.realEstateKind !== 'residence_principale' && !a.archivedAt) {
+        for (const [tax, years] of Object.entries(PROPERTY_GAIN_EXEMPT_YEARS)) {
+          drafts.push({
+            ...base,
+            key: `account:${a.id}:gain:${tax}`,
+            type: `tax.property_gain_${tax === 'incomeTax' ? 'income' : 'social'}`,
+            date: atAge(a.openedAt, years),
+            source: 'property',
+          });
+        }
+      }
       const mature = taxMaturityDate(a.type, a.openedAt);
       // Closed before its threshold, an envelope never reaches it.
       if (mature && !(a.archivedAt && a.archivedAt < mature)) {
@@ -197,6 +220,24 @@ export class TimelineService {
         accountId: e.accountId,
         onCharts: e.onCharts,
       });
+      // What a stated event dates further on: a child's majority, a donation's allowance back.
+      const after =
+        e.type === 'family.child_birth'
+          ? { type: 'family.majority', years: MAJORITY_AGE }
+          : e.type === 'family.donation'
+            ? { type: 'family.donation_renewal', years: DONATION_ALLOWANCE_RENEWAL_YEARS }
+            : null;
+      if (after) {
+        drafts.push({
+          key: `event:${e.id}:${after.type}`,
+          type: after.type,
+          date: atAge(e.startsOn, after.years),
+          precision: e.precision as DatePrecision,
+          approximate: e.approximate,
+          note: e.note,
+          source: 'event',
+        });
+      }
     }
 
     const hidden = new Set(
@@ -221,7 +262,45 @@ export class TimelineService {
       hidden: hidden.has(d.key),
     }));
     items.sort((x, y) => x.date.localeCompare(y.date));
-    return { birthDate, items };
+    return { birthDate, items, suggestions: await this.suggestions(userId, events) };
+  }
+
+  /**
+   * The few largest one-off expenses, as candidates for "Gros achats". One-off: a label that
+   * comes back (a yearly tax, a rent) is a habit, not an event. Nothing within a month of
+   * something the reader already stated is offered again.
+   */
+  private async suggestions(
+    userId: string,
+    events: { startsOn: Date }[],
+  ): Promise<TimelineSuggestion[]> {
+    const spent = await countedTransactions(this.prisma, userId, { outflowsOnly: true });
+    const seen = new Map<string, number>();
+    for (const tx of spent) seen.set(tx.label, (seen.get(tx.label) ?? 0) + 1);
+    const near = (d: Date) =>
+      events.some((e) => Math.abs(e.startsOn.getTime() - d.getTime()) < SUGGESTION_NEAR_MS);
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        id: {
+          in: spent
+            .filter((tx) => tx.amount.lte(-SUGGESTION_FLOOR_EUR) && seen.get(tx.label) === 1)
+            .filter((tx) => !near(tx.date))
+            .sort((a, b) => a.amount.comparedTo(b.amount))
+            .slice(0, SUGGESTIONS)
+            .map((tx) => tx.id),
+        },
+        account: { userId },
+      },
+      select: { id: true, date: true, label: true, amount: true, accountId: true },
+      orderBy: { amount: 'asc' },
+    });
+    return rows.map((r) => ({
+      transactionId: r.id,
+      date: ymd(r.date),
+      label: r.label,
+      amount: r.amount.toString(),
+      accountId: r.accountId,
+    }));
   }
 
   async createEvent(userId: string, dto: LifeEventDto) {

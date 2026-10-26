@@ -22,7 +22,9 @@
       "separation": "Séparation, divorce",
       "bereavement": "Décès d'un proche",
       "inheritance": "Succession reçue",
-      "donation": "Donation reçue ou faite"
+      "donation": "Donation reçue ou faite",
+      "majority": "Majorité",
+      "donation_renewal": "Abattement de donation renouvelé"
     },
     "work": {
       "studies": "Études",
@@ -56,7 +58,9 @@
     },
     "tax": {
       "pea": "PEA : 5 ans",
-      "av": "Assurance-vie : 8 ans"
+      "av": "Assurance-vie : 8 ans",
+      "property_gain_income": "Plus-value immobilière : 22 ans",
+      "property_gain_social": "Plus-value immobilière : 30 ans"
     },
     "goal": {
       "due": "Objectif"
@@ -76,7 +80,8 @@
     "property": "Tiré du bien « {{name}} »",
     "loan": "Tiré du prêt « {{name}} »",
     "profile": "Tiré de votre profil",
-    "goal": "Tiré de vos objectifs"
+    "goal": "Tiré de vos objectifs",
+    "event": "Tiré d'un événement saisi"
   },
   "age_one": "à {{count}} an",
   "age_other": "à {{count}} ans",
@@ -184,6 +189,12 @@
     "end": "Fin · {{label}}",
     "jump": "Ce mois-là : brut {{gross}}, dettes {{debt}}, net {{net}}.",
     "net": "À ce point : net {{net}}.",
-    "projected": "Patrimoine projeté à cette date : ≈ {{value}} (scénario central, {{rate}} %/an)."
+    "projected": "Patrimoine projeté à cette date : ≈ {{value}} (scénario central, {{rate}} %/an).",
+    "addHere": "Ajouter un repère en {{date}}"
+  },
+  "suggestions": {
+    "title": "Suggestions",
+    "help": "Les plus grosses dépenses ponctuelles de vos comptes : un achat qui mérite sa date ?",
+    "add": "Ajouter à mon parcours"
   }
 }

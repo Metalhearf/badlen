@@ -55,7 +55,7 @@ export function EventDialog({
   onClose,
   onSaved,
 }: {
-  /** The stated item being corrected, or null for a new one. */
+  /** The stated item being corrected, a draft (empty key) to start from, or null. */
   event: TimelineItem | null;
   accounts: AccountRow[];
   onClose: () => void;
@@ -67,7 +67,7 @@ export function EventDialog({
   const [start, setStart] = useState(fromIso(event?.date ?? null, event?.precision ?? 'day'));
   const [approximate, setApproximate] = useState(event?.approximate ?? false);
   const [end, setEnd] = useState(fromIso(event?.end ?? null, event?.endPrecision ?? 'month'));
-  const [ongoing, setOngoing] = useState(event ? event.ongoing : true);
+  const [ongoing, setOngoing] = useState(event?.key ? event.ongoing : true);
   const [accountId, setAccountId] = useState(event?.accountId ?? '');
   const [onCharts, setOnCharts] = useState(event?.onCharts ?? true);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export function EventDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id={titleId} className="font-display text-lg tracking-tight">
-          {t(event ? 'form.editTitle' : 'form.createTitle')}
+          {t(event?.key ? 'form.editTitle' : 'form.createTitle')}
         </h2>
         <p className="mt-1 mb-4 text-sm text-ink-soft">{t('form.lead')}</p>
 

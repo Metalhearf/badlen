@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -57,7 +57,8 @@ import {
   MarkerTrack,
   useChartMarkers,
 } from '../components/timeline/ChartMarkers';
-import { jumpAt } from '../lib/timeline';
+import { formatPrecise, jumpAt } from '../lib/timeline';
+import { AddMarkerHere, draftEvent } from '../components/timeline/AddMarkerHere';
 import { ChartFrame } from '../components/ChartFrame';
 
 // Field names mirror the /analytics DTO (titres = invested, liquidites = cash,
@@ -306,6 +307,8 @@ function PortfolioCard({
   const rows = useMemo(() => outageSplit(series, (p) => p.total), [series]);
   const marked = hasOutagePoint(series);
   const markers = useChartMarkers();
+  // The point the reader last clicked, offered as the date of a new event.
+  const [picked, setPicked] = useState<string | null>(null);
   // The jump a marker explains: what the gross wealth and the debts did that month.
   const reading = (time: number) => {
     const jump = jumpAt(series, time, (p) => ({
@@ -330,7 +333,11 @@ function PortfolioCard({
       </div>
       <MarkersFilter m={markers} id="ev-markers" />
       <ChartFrame className="h-72" name={t('evolution.portfolio.title')}>
-        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+        <ComposedChart
+          data={rows}
+          margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
+          onClick={(state) => setPicked(rows[Number(state.activeTooltipIndex)]?.date ?? null)}
+        >
           <defs>
             {/* Securities take the equities series colour, not `--brand`: the
                 brand is an identity colour, and several skins set it to the very
@@ -397,6 +404,17 @@ function PortfolioCard({
         </ComposedChart>
       </ChartFrame>
       <MarkerTrack m={markers} />
+      {picked && (
+        <AddMarkerHere
+          key={picked}
+          draft={draftEvent({
+            type: 'other.other',
+            date: picked.slice(0, 7) + '-01',
+            precision: 'month',
+          })}
+          label={tTimeline('markers.addHere', { date: formatPrecise(picked, 'month') })}
+        />
+      )}
       <SeriesGapNote gap={gap} />
       <HistoryBackfill gap={gap} />
       <SeriesAssumptionNote assumption={assumption} />

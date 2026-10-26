@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ymd, type TimelineItem, type TimelineResponse } from '@badlen/shared';
+import {
+  LIFE_EVENT_NOTE_MAX,
+  ymd,
+  type TimelineItem,
+  type TimelineResponse,
+  type TimelineSuggestion,
+} from '@badlen/shared';
 import { Button, Card, CardSkeleton, SectionTitle } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { RowIconButton } from '../components/RowIconButton';
@@ -16,6 +22,9 @@ import {
 import { Frise } from '../components/timeline/Frise';
 import { Chronology } from '../components/timeline/Chronology';
 import { EventDialog } from '../components/timeline/EventDialog';
+import { AddMarkerHere, draftEvent } from '../components/timeline/AddMarkerHere';
+import { formatEur } from '../lib/format';
+import { MoneyText } from '../lib/privacy';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
@@ -126,6 +135,7 @@ export function Parcours() {
           <div className="max-sm:order-last">
             <Frise items={items} birthDate={data.birthDate} today={today} />
           </div>
+          {data.suggestions.length > 0 && <Suggestions suggestions={data.suggestions} />}
           <Chronology
             items={items}
             today={today}
@@ -167,6 +177,36 @@ export function Parcours() {
         />
       )}
     </div>
+  );
+}
+
+/** Large one-off expenses, each one click from the form with its date and label filled in. */
+function Suggestions({ suggestions }: { suggestions: TimelineSuggestion[] }) {
+  const { t } = useTranslation('timeline');
+  return (
+    <Card>
+      <SectionTitle title={t('suggestions.title')} />
+      <p className="mt-1 text-sm text-ink-soft">{t('suggestions.help')}</p>
+      <ul className="mt-3 divide-y divide-line">
+        {suggestions.map((s) => (
+          <li key={s.transactionId} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <span className="w-28 text-xs text-ink-soft tnum">{formatPrecise(s.date, 'day')}</span>
+            <span className="min-w-0 flex-1 text-sm text-ink">
+              <MoneyText>{`${s.label} · ${formatEur(s.amount)}`}</MoneyText>
+            </span>
+            <AddMarkerHere
+              label={t('suggestions.add')}
+              draft={draftEvent({
+                type: 'purchase.other',
+                date: s.date,
+                note: s.label.slice(0, LIFE_EVENT_NOTE_MAX),
+                accountId: s.accountId,
+              })}
+            />
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

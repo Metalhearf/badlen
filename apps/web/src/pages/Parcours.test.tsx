@@ -31,6 +31,7 @@ const item = (over: Partial<TimelineItem> & Pick<TimelineItem, 'key' | 'type' | 
 
 const TIMELINE = {
   birthDate: '1988-06-15',
+  suggestions: [],
   items: [
     item({ key: 'profile:birth', type: 'family.birth', date: '1988-06-15', source: 'profile' }),
     item({ key: 'event:pacs', type: 'family.pacs', date: '2013-06-22', note: 'avec Camille' }),

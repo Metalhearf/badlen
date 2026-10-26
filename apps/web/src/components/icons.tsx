@@ -96,6 +96,7 @@ import {
   Hourglass,
   CircleDot,
   Users,
+  PartyPopper,
   type LucideProps,
 } from 'lucide-react';
 
@@ -285,6 +286,8 @@ const TIMELINE_ICON_BY_TYPE: Record<string, AppIcon> = {
   'family.bereavement': make(Flower2),
   'family.inheritance': make(Gift),
   'family.donation': make(Gift),
+  'family.donation_renewal': make(Gift),
+  'family.majority': make(PartyPopper),
   'work.studies': make(GraduationCap),
   'work.apprenticeship': make(School),
   'work.job': make(Briefcase),
@@ -307,6 +310,8 @@ const TIMELINE_ICON_BY_TYPE: Record<string, AppIcon> = {
   'account.closed': IconArchive,
   'tax.pea': make(Hourglass),
   'tax.av': make(Hourglass),
+  'tax.property_gain_income': make(Hourglass),
+  'tax.property_gain_social': make(Hourglass),
   'goal.due': IconFlag,
 };
 

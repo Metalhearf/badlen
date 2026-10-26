@@ -12,10 +12,11 @@ import { qk } from './queryKeys';
 import { dateLocale } from './preferences';
 import { usePersistentState } from './usePersistentState';
 
-export function useTimeline() {
+export function useTimeline(enabled = true) {
   return useQuery({
     queryKey: qk.timeline(),
     queryFn: () => api.get<TimelineResponse>('/timeline'),
+    enabled,
   });
 }
 
