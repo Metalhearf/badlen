@@ -238,7 +238,7 @@ const en: Copy = {
   htmlLang: 'en',
   home: '/',
   meta: {
-    title: 'Badlen – Self-hosted personal wealth manager',
+    title: 'Badlen: Self-hosted personal wealth manager',
     shareTitle: 'Badlen keeps your whole estate on your own machine',
     description:
       'A self-hosted personal wealth manager. Accounts, investments, property and loans, ' +
@@ -527,7 +527,7 @@ const fr: Copy = {
   htmlLang: 'fr',
   home: '/fr/',
   meta: {
-    title: 'Badlen – Gestionnaire de patrimoine auto-hébergé',
+    title: 'Badlen : Gestionnaire de patrimoine auto-hébergé',
     shareTitle: 'Badlen garde tout votre patrimoine sur votre machine',
     description:
       'Un gestionnaire de patrimoine personnel auto-hébergé. Comptes, placements, ' +
