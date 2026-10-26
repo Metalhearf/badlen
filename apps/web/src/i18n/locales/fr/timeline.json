@@ -176,5 +176,14 @@
     "onCharts": "Afficher sur les graphiques",
     "cancel": "Annuler",
     "save": "Enregistrer"
+  },
+  "markers": {
+    "button": "Repères",
+    "label": "Repères de vie sur la courbe",
+    "shared": "Le même choix vaut pour tous les graphiques et pour la frise.",
+    "end": "Fin · {{label}}",
+    "jump": "Ce mois-là : brut {{gross}}, dettes {{debt}}, net {{net}}.",
+    "net": "À ce point : net {{net}}.",
+    "projected": "Patrimoine projeté à cette date : ≈ {{value}} (scénario central, {{rate}} %/an)."
   }
 }

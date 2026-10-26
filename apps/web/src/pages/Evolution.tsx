@@ -50,6 +50,14 @@ import {
   useMonthTick,
 } from '../components/analytics/chartKit';
 import { AXIS, eurAxis, GRID, TIME_AXIS } from '../lib/chart';
+import {
+  ChartMarkers,
+  MarkersFilter,
+  MarkersToggle,
+  MarkerTrack,
+  useChartMarkers,
+} from '../components/timeline/ChartMarkers';
+import { jumpAt } from '../lib/timeline';
 import { ChartFrame } from '../components/ChartFrame';
 
 // Field names mirror the /analytics DTO (titres = invested, liquidites = cash,
@@ -290,15 +298,37 @@ function PortfolioCard({
   formatTick: (v: number) => string;
 }) {
   const { t } = useTranslation('analytics');
+  const { t: tTimeline } = useTranslation('timeline');
   const pf = usePrivacyFormat();
   // The net line is drawn twice, from the same numbers: the stretches whose two ends
   // were both complete, and the stretches that touch a point taken during an outage.
   // Splitting it is what lets the second one carry a dash and a hollow point.
   const rows = useMemo(() => outageSplit(series, (p) => p.total), [series]);
   const marked = hasOutagePoint(series);
+  const markers = useChartMarkers();
+  // The jump a marker explains: what the gross wealth and the debts did that month.
+  const reading = (time: number) => {
+    const jump = jumpAt(series, time, (p) => ({
+      gross: p.total + p.dettes,
+      debt: p.dettes,
+      net: p.total,
+    }));
+    return (
+      jump &&
+      tTimeline('markers.jump', {
+        gross: signedEurText(jump.gross!),
+        debt: signedEurText(jump.debt!),
+        net: signedEurText(jump.net!),
+      })
+    );
+  };
   return (
     <Card className="animate-rise">
-      <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h2>
+        <MarkersToggle m={markers} id="ev-markers" />
+      </div>
+      <MarkersFilter m={markers} id="ev-markers" />
       <ChartFrame className="h-72" name={t('evolution.portfolio.title')}>
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
@@ -363,8 +393,10 @@ function PortfolioCard({
             connectNulls={false}
             isAnimationActive={false}
           />
+          <ChartMarkers m={markers} reading={reading} />
         </ComposedChart>
       </ChartFrame>
+      <MarkerTrack m={markers} />
       <SeriesGapNote gap={gap} />
       <HistoryBackfill gap={gap} />
       <SeriesAssumptionNote assumption={assumption} />

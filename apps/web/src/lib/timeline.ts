@@ -121,3 +121,19 @@ export function ageOn(birthDate: string, iso: string): number {
   const age = Number(iso.slice(0, 4)) - Number(birthDate.slice(0, 4));
   return iso.slice(5) < birthDate.slice(5) ? age - 1 : age;
 }
+
+/**
+ * How a series moved across `time`: the last row before it against the first row at or
+ * after it. Null at either end of the series.
+ */
+export function jumpAt<T extends { date: string }>(
+  rows: T[],
+  time: number,
+  pick: (row: T) => Record<string, number>,
+): Record<string, number> | null {
+  const next = rows.findIndex((r) => dayTime(r.date.slice(0, 10)) >= time);
+  if (next <= 0) return null;
+  const after = pick(rows[next]!);
+  const before = pick(rows[next - 1]!);
+  return Object.fromEntries(Object.keys(after).map((k) => [k, after[k]! - before[k]!]));
+}

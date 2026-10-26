@@ -9,11 +9,19 @@ import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack'
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS } from '../lib/chart';
 import { formatEur } from '../lib/format';
-import { SignedEur, SignedPct } from './SignedFigure';
+import { SignedEur, SignedPct, signedEurText } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/preferences';
 import { usePersistentState } from '../lib/usePersistentState';
 import type { Period } from '../lib/period';
+import {
+  ChartMarkers,
+  MarkersFilter,
+  MarkersToggle,
+  MarkerTrack,
+  type Markers,
+} from './timeline/ChartMarkers';
+import { jumpAt } from '../lib/timeline';
 import { ChartFrame } from './ChartFrame';
 import { ChartTooltip } from './ChartTooltip';
 
@@ -120,7 +128,13 @@ export function NetWorthChartCard({
   controls,
   note,
   className,
+  markers,
 }: {
+  /**
+   * The reader's markers, drawn on the line view. Handed in rather than fetched here, so
+   * the card stays a drawing of what it is given.
+   */
+  markers?: Markers;
   /** The reading on screen. `readingsOf` is what decides it from the reader's own pick. */
   mode: Reading;
   /**
@@ -242,6 +256,11 @@ export function NetWorthChartCard({
   // The dashed overlay is a second key on the same rows: `outageValue` carries a
   // figure only around the points that were taken on an incomplete valuation.
   const rows = useMemo(() => outageSplit(chartData, (p) => p.value), [chartData]);
+  // What the curve on screen did across a marker.
+  const markerReading = (time: number) => {
+    const jump = jumpAt(chartData, time, (r) => ({ value: r.value }));
+    return jump && t('timeline:markers.net', { net: signedEurText(jump.value!) });
+  };
   // The axis frames the data instead of starting at zero, and an axis a few hundred euros
   // tall on a six-figure wealth would draw the same compact label twice. See `eurAxis`.
   const span = useMemo<[number, number]>(() => {
@@ -352,8 +371,10 @@ export function NetWorthChartCard({
             />
           )}
           {controls}
+          {markers && <MarkersToggle m={markers} id="nw-markers" />}
         </div>
       </div>
+      {markers && <MarkersFilter m={markers} id="nw-markers" />}
 
       {/* The figure, and right of its euro sign the second way to mask it (the first is
           in the user menu; both drive the one stored preference). The amount is stacked
@@ -429,6 +450,8 @@ export function NetWorthChartCard({
             totalLabel={mode === 'net' ? t('netWorth.net') : t('netWorth.gross')}
             net={mode === 'net'}
             latestGross={latestGross}
+            markers={markers}
+            reading={markerReading}
           />
           {secured && lastPoint?.byCat?.immobilier !== undefined && (
             <p className="mt-2 measure-note text-xs text-ink-faint">
@@ -523,8 +546,10 @@ export function NetWorthChartCard({
                 connectNulls={false}
                 isAnimationActive={false}
               />
+              {markers && <ChartMarkers m={markers} reading={markerReading} />}
             </AreaChart>
           </ChartFrame>
+          {markers && <MarkerTrack m={markers} />}
           {/* Only when the curve carries a mark, and right under it, because that is what
           it explains. A legend for something nobody can see is noise. */}
           {marked && (

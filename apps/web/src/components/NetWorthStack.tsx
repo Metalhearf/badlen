@@ -6,6 +6,7 @@ import { TooltipShell } from './analytics/chartKit';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/preferences';
+import { ChartMarkers, MarkerTrack, type Markers } from './timeline/ChartMarkers';
 import { AXIS, eurAxis, LINE_CURSOR, TIME_AXIS } from '../lib/chart';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { ChartFrame } from './ChartFrame';
@@ -132,7 +133,11 @@ export function NetWorthStack({
   net,
   /** Gross total at the last drawn point: what the legend takes its shares of. */
   latestGross,
+  markers,
+  reading,
 }: {
+  markers?: Markers;
+  reading?: (time: number) => string | null;
   points: StackPoint[];
   bands: StackBand[];
   gradientId: string;
@@ -341,8 +346,10 @@ export function NetWorthStack({
               />
             </>
           )}
+          {markers && <ChartMarkers m={markers} reading={reading} />}
         </ComposedChart>
       </ChartFrame>
+      {markers && <MarkerTrack m={markers} />}
       <StackLegend
         order={order}
         drawn={drawn}

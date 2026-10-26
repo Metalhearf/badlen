@@ -1,3 +1,4 @@
+import type { Markers } from './timeline/ChartMarkers';
 import { useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -144,7 +145,10 @@ export function NetWorthOverviewCard({
   chartHeightClass,
   className,
   controls,
+  markers,
 }: {
+  /** The reader's markers, from the page: the card itself asks no server anything. */
+  markers?: Markers;
   data: DashboardData;
   period: Period;
   onPeriodChange: (p: Period) => void;
@@ -180,6 +184,7 @@ export function NetWorthOverviewCard({
 
   return (
     <NetWorthChartCard
+      markers={markers}
       mode={reading}
       onModeChange={setChosen}
       readings={readings}

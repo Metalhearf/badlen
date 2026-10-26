@@ -6,6 +6,13 @@ import { Card, DecimalInput } from '../../components/ui';
 import { InfoDot } from '../../components/HoverCard';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
+import {
+  ChartMarkers,
+  MarkersFilter,
+  MarkersToggle,
+  MarkerTrack,
+  useChartMarkers,
+} from '../../components/timeline/ChartMarkers';
 import { ChartFrame } from '../../components/ChartFrame';
 import { ChartTooltip } from '../../components/ChartTooltip';
 import { formatThreshold, PROJECTION_HORIZON_YEARS, type Milestone } from './milestone';
@@ -83,6 +90,7 @@ export function ForwardCurveCard({
   milestones: Milestone[];
 }) {
   const { t } = useTranslation('analytics');
+  const { t: tTimeline } = useTranslation('timeline');
   const pf = usePrivacyFormat();
   const projection = useMemo(
     () =>
@@ -93,6 +101,19 @@ export function ForwardCurveCard({
       ),
     [latestNet, rate, milestones],
   );
+  const markers = useChartMarkers();
+  // The central curve at that date, read between the two yearly points either side of it.
+  const reading = (time: number) => {
+    const at = (time - Date.now()) / (365.25 * 86_400_000);
+    const lo = projection[Math.floor(at)];
+    const hi = projection[Math.floor(at) + 1];
+    if (!lo || !hi) return null;
+    const value = lo.value + (hi.value - lo.value) * (at - Math.floor(at));
+    return tTimeline('markers.projected', {
+      value: formatEur(value, { decimals: 0 }),
+      rate: formatNumber(rate),
+    });
+  };
   const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
   const refLines = milestones.filter((m) => m.threshold > latestNet && m.threshold <= endVal);
 
@@ -109,6 +130,7 @@ export function ForwardCurveCard({
           <InfoDot title={t('projections.curveTitle')} text={t('projections.curveInfo')} />
         </div>
         <div className="flex flex-col items-start gap-1 sm:items-end">
+          <MarkersToggle m={markers} id="pj-markers" />
           <label className="flex items-center gap-2 text-sm text-ink-soft">
             {t('projections.growth')}
             <DecimalInput
@@ -124,6 +146,7 @@ export function ForwardCurveCard({
           <p className="text-xs text-ink-faint">{t('projections.growthAlsoDates')}</p>
         </div>
       </div>
+      <MarkersFilter m={markers} id="pj-markers" />
       <ChartFrame className="h-72" name={t('projections.curveTitle')}>
         <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
@@ -183,8 +206,10 @@ export function ForwardCurveCard({
             dot={false}
             isAnimationActive={false}
           />
+          <ChartMarkers m={markers} axis="year" reading={reading} />
         </ComposedChart>
       </ChartFrame>
+      <MarkerTrack m={markers} />
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <li className="flex items-center gap-2">
           <span

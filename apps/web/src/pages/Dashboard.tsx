@@ -1,3 +1,4 @@
+import { useChartMarkers } from '../components/timeline/ChartMarkers';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -54,6 +55,7 @@ export function Dashboard() {
   // A category dropped from the domain since the reader last chose it would otherwise
   // sit in storage for ever, filtering on a name no account can carry.
   const picked = categories.filter((c) => ACCOUNT_CATEGORIES.includes(c));
+  const markers = useChartMarkers();
 
   const { data, isError, isFetching, isLoading, refetch } = useDashboardData(
     period,
@@ -114,6 +116,7 @@ export function Dashboard() {
           /* Net-worth card: gross/net + category + window all live here */
           left={
             <NetWorthOverviewCard
+              markers={markers}
               data={data}
               period={period}
               onPeriodChange={setPeriod}
