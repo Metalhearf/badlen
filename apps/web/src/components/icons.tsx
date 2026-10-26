@@ -68,6 +68,34 @@ import {
   Shapes,
   Lock,
   ReceiptEuro,
+  Milestone,
+  Cake,
+  Baby,
+  Heart,
+  HeartHandshake,
+  HeartCrack,
+  Flower2,
+  Gift,
+  GraduationCap,
+  School,
+  Briefcase,
+  CirclePause,
+  Rocket,
+  Medal,
+  BadgeEuro,
+  Armchair,
+  BadgeCheck,
+  Truck,
+  KeyRound,
+  House,
+  Handshake,
+  Hammer,
+  Car,
+  Package,
+  ShoppingBag,
+  Hourglass,
+  CircleDot,
+  Users,
   type LucideProps,
 } from 'lucide-react';
 
@@ -239,3 +267,66 @@ export const CATEGORY_ICON: Record<string, AppIcon> = {
   passif: IconLandmark,
   autre: IconShapes,
 };
+
+/** Parcours, in the sidebar: a signpost, which no other entry draws. */
+export const IconMilestone = make(Milestone);
+
+/**
+ * One drawing per timeline type and per lane. Neutral ink only: the `--c-*` hues already
+ * name the asset classes drawn on the same charts, so a lane is told by its drawing.
+ */
+const TIMELINE_ICON_BY_TYPE: Record<string, AppIcon> = {
+  'family.birth': make(Cake),
+  'family.child_birth': make(Baby),
+  'family.adoption': make(Baby),
+  'family.pacs': make(HeartHandshake),
+  'family.marriage': make(Heart),
+  'family.separation': make(HeartCrack),
+  'family.bereavement': make(Flower2),
+  'family.inheritance': make(Gift),
+  'family.donation': make(Gift),
+  'work.studies': make(GraduationCap),
+  'work.apprenticeship': make(School),
+  'work.job': make(Briefcase),
+  'work.unemployment': make(CirclePause),
+  'work.business': make(Rocket),
+  'work.promotion': make(Medal),
+  'work.raise': make(BadgeEuro),
+  'work.retirement': make(Armchair),
+  'work.full_rate': make(BadgeCheck),
+  'housing.move': make(Truck),
+  'housing.rental': make(KeyRound),
+  'housing.purchase': make(House),
+  'housing.sale': make(Handshake),
+  'housing.works': make(Hammer),
+  'purchase.car': make(Car),
+  'purchase.equipment': make(Package),
+  'purchase.other': make(ShoppingBag),
+  'credit.loan': IconLandmark,
+  'account.opened': IconWallet,
+  'account.closed': IconArchive,
+  'tax.pea': make(Hourglass),
+  'tax.av': make(Hourglass),
+  'goal.due': IconFlag,
+};
+
+export const TIMELINE_CATEGORY_ICON: Record<string, AppIcon> = {
+  family: make(Users),
+  work: TIMELINE_ICON_BY_TYPE['work.job']!,
+  housing: TIMELINE_ICON_BY_TYPE['housing.purchase']!,
+  purchase: TIMELINE_ICON_BY_TYPE['purchase.other']!,
+  credit: IconLandmark,
+  account: TIMELINE_ICON_BY_TYPE['account.opened']!,
+  tax: TIMELINE_ICON_BY_TYPE['tax.pea']!,
+  goal: IconFlag,
+  other: make(CircleDot),
+};
+
+/** The drawing of a timeline type, or its lane's for a type this build does not know. */
+export function timelineIcon(type: string): AppIcon {
+  return (
+    TIMELINE_ICON_BY_TYPE[type] ??
+    TIMELINE_CATEGORY_ICON[type.split('.')[0] ?? ''] ??
+    TIMELINE_CATEGORY_ICON.other!
+  );
+}

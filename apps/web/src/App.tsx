@@ -37,6 +37,7 @@ const Performance = lazy(() =>
 const Projections = lazy(() =>
   import('./pages/Projections').then((m) => ({ default: m.Projections })),
 );
+const Parcours = lazy(() => import('./pages/Parcours').then((m) => ({ default: m.Parcours })));
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
 const Goals = lazy(() => import('./pages/Goals').then((m) => ({ default: m.Goals })));
 const RealEstate = lazy(() =>
@@ -165,6 +166,7 @@ export function App() {
                     <Route path="evolution" element={<Evolution />} />
                     <Route path="performance" element={<Performance />} />
                     <Route path="projections" element={<Projections />} />
+                    <Route path="parcours" element={<Parcours />} />
                     <Route
                       path="outils"
                       element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />}

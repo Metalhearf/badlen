@@ -128,6 +128,7 @@ describe('ProfileTab, once the cushion has left', () => {
       'Dépenses mensuelles incompressibles',
       'Taux de prélèvement à la source (%)',
       'Personnes à charge',
+      'Âge de départ à la retraite',
     ]);
   });
 
@@ -337,9 +338,10 @@ describe('ProfileTab, what each field is for', () => {
     expect(grid.querySelectorAll('[role="img"][aria-label="Endettement"]')).toHaveLength(1);
     expect(
       [...grid.querySelectorAll('span')].filter((s) => s.textContent === 'Facultatif'),
-    ).toHaveLength(3);
-    // Eight fields, each one answered: no field is left saying nothing.
-    expect(grid.querySelectorAll('[role="img"]')).toHaveLength(5);
+    ).toHaveLength(4);
+    // Nine fields, each one answered: no field is left saying nothing. The sixth mark is
+    // the retirement age's explanation.
+    expect(grid.querySelectorAll('[role="img"]')).toHaveLength(6);
     expect(document.body.textContent).not.toContain('Tout est facultatif');
     // The legend used to gloss "Facultatif", which the word says on its own where it is
     // posted, so the gloss was a line of the card explaining a line of the card.

@@ -83,6 +83,7 @@ function recordingPrisma() {
       return Promise.resolve({ count: data.length });
     };
   const prisma = {
+    user: { update: () => Promise.resolve({}) },
     category: {
       createMany: createMany('category'),
       findMany: () => Promise.resolve(rows.category),

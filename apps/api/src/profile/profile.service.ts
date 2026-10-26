@@ -24,6 +24,7 @@ export interface Situation {
   salary?: number;
   fixedExpenses?: number;
   taxRate?: number;
+  retirementAge?: number;
   /**
    * The cushion's own `monthsCovered`, read off the goal row on the way out, never stored
    * here: `saveSituation` replaces this blob wholesale. A value left in it is ignored.

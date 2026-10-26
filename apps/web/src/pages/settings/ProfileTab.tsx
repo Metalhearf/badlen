@@ -20,6 +20,7 @@ import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
 import { countInput, decimalNumber } from '../../lib/decimal';
+import { legalRetirementAge } from '@badlen/shared';
 import { activeLocale } from '../../lib/format';
 
 // The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
@@ -30,6 +31,7 @@ interface Form {
   salary: string;
   fixedExpenses: string;
   taxRate: string;
+  retirementAge: string;
 }
 const EMPTY_FORM: Form = {
   birthDate: '',
@@ -38,6 +40,7 @@ const EMPTY_FORM: Form = {
   salary: '',
   fixedExpenses: '',
   taxRate: '',
+  retirementAge: '',
 };
 // In the order they sit on the card, so a refusal names the first one the reader meets;
 // `true` marks a whole count.
@@ -46,6 +49,7 @@ const NUMBER_FIELDS = [
   ['fixedExpenses', false],
   ['taxRate', false],
   ['dependents', true],
+  ['retirementAge', true],
 ] as const;
 function toForm(s: Situation | null): Form {
   if (!s) return EMPTY_FORM;
@@ -57,6 +61,7 @@ function toForm(s: Situation | null): Form {
     salary: str(s.salary),
     fixedExpenses: str(s.fixedExpenses),
     taxRate: str(s.taxRate),
+    retirementAge: str(s.retirementAge),
   };
 }
 function toSituation(f: Form): Situation {
@@ -67,6 +72,7 @@ function toSituation(f: Form): Situation {
     salary: decimalNumber(f.salary, activeLocale()),
     fixedExpenses: decimalNumber(f.fixedExpenses, activeLocale()),
     taxRate: decimalNumber(f.taxRate, activeLocale()),
+    retirementAge: countInput(f.retirementAge),
   };
 }
 const sameForm = (a: Form, b: Form) =>
@@ -271,6 +277,7 @@ export function ProfileTab() {
   if (!data) return <CardSkeleton lines={5} />;
 
   const age = ageFrom(form.birthDate);
+  const legal = age === null ? null : legalRetirementAge(Number(form.birthDate.slice(0, 4)));
   // Said on the field rather than once over the card: a single sentence covering eight
   // boxes was what the employment status quietly contradicted.
   const optional = <span className="ml-auto shrink-0">{t('situation.optional')}</span>;
@@ -402,6 +409,20 @@ export function ProfileTab() {
               error={unreadableOn('dependents')}
               placeholder="0"
               mark={<UsageMarks figures={['cushion']} />}
+            />
+            <TextField
+              id="p-retirement"
+              inputMode="numeric"
+              label={t('situation.retirementAge')}
+              value={form.retirementAge}
+              onChange={(e) => set({ retirementAge: e.target.value })}
+              error={unreadableOn('retirementAge')}
+              placeholder={legal === null ? undefined : String(legal)}
+              info={
+                t('situation.retirementAgeInfo') +
+                (legal === null ? '' : ` ${t('situation.retirementAgeLegal', { age: legal })}`)
+              }
+              mark={optional}
             />
           </div>
           {/* The state of the card, then the button, both at the right edge: a form that

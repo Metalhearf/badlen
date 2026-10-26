@@ -1,0 +1,346 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
+import { TIMELINE_CATEGORIES, type TimelineCategory, type TimelineItem } from '@badlen/shared';
+import { Card, Chip, SectionTitle } from '../ui';
+import { HoverCard } from '../HoverCard';
+import { TIMELINE_CATEGORY_ICON, timelineIcon } from '../icons';
+import { ItemSummary } from './ItemSummary';
+import {
+  ageOn,
+  dayTime,
+  formatPrecise,
+  itemLabel,
+  useTimelineFilter,
+  whenText,
+} from '../../lib/timeline';
+
+type Range = 'life' | 'recent' | 'ahead';
+const RANGES: Range[] = ['life', 'recent', 'ahead'];
+const YEAR = 365.25 * 86_400_000;
+/** Two points closer than this share of the track (24px at the frise's 860px floor) merge. */
+const CLUSTER = 2.8;
+const ROW = 28;
+
+const yearStart = (t: number, offset = 0) => Date.UTC(new Date(t).getUTCFullYear() + offset, 0, 1);
+
+/** Moments one beside the other until they come too close, then one numbered point. */
+function clusters(moments: TimelineItem[], pct: (iso: string) => number): TimelineItem[][] {
+  const out: TimelineItem[][] = [];
+  for (const m of moments) {
+    const last = out.at(-1);
+    if (last && pct(m.date) - pct(last[0]!.date) < CLUSTER) last.push(m);
+    else out.push([m]);
+  }
+  return out;
+}
+
+/** Periods on as few rows as they fit on without overlapping, the first that has room. */
+function stack(periods: TimelineItem[], pct: (iso: string) => number, todayPct: number) {
+  const rowsEnd: number[] = [];
+  return periods.map((p) => {
+    const start = pct(p.date);
+    const end = p.end ? pct(p.end) : todayPct;
+    let row = rowsEnd.findIndex((e) => e < start);
+    if (row === -1) row = rowsEnd.push(end) - 1;
+    else rowsEnd[row] = end;
+    return { item: p, start, end, row };
+  });
+}
+
+/**
+ * The reader's life on one axis: a lane per category, the years under it and their age
+ * under the years, today as a line and what lies ahead hatched. Below 860px it scrolls
+ * sideways inside its card; the chronology under it is the reading a phone gets first.
+ */
+export function Frise({
+  items,
+  birthDate,
+  today,
+}: {
+  items: TimelineItem[];
+  birthDate: string | null;
+  today: string;
+}) {
+  const { t } = useTranslation('timeline');
+  const [range, setRange] = useState<Range>('life');
+  const { shown, setShown } = useTimelineFilter('frise');
+  const todayT = dayTime(today);
+
+  const counts = new Map<TimelineCategory, number>();
+  for (const i of items) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
+
+  const ends = items.map((i) => dayTime(i.end ?? i.date));
+  let from = Math.min(todayT, ...items.map((i) => dayTime(i.date)));
+  let to = Math.max(todayT, ...ends);
+  if (range === 'recent') {
+    from = todayT - 20 * YEAR;
+    to = todayT + YEAR;
+  }
+  if (range === 'ahead') from = todayT;
+  from = yearStart(from);
+  to = yearStart(to, 1);
+  const pctT = (time: number) => ((time - from) / (to - from)) * 100;
+  const pct = (iso: string) => pctT(dayTime(iso));
+  const todayPct = pctT(todayT);
+
+  const inRange = (i: TimelineItem) =>
+    dayTime(i.end ?? (i.ongoing ? today : i.date)) >= from && dayTime(i.date) <= to;
+  const lanes = TIMELINE_CATEGORIES.filter((c) => shown.includes(c))
+    .map((category) => {
+      const own = items.filter((i) => i.category === category && inRange(i));
+      const isPeriod = (i: TimelineItem) => i.end !== null || i.ongoing;
+      const moments = own.filter((i) => !isPeriod(i));
+      const bars = stack(own.filter(isPeriod), pct, todayPct);
+      const offset = moments.length > 0 ? 1 : 0;
+      const rows = offset + Math.max(0, ...bars.map((b) => b.row + 1));
+      return { category, groups: clusters(moments, pct), bars, offset, rows };
+    })
+    .filter((l) => l.rows > 0);
+
+  const spanYears = (to - from) / YEAR;
+  const step = [1, 2, 5, 10].find((s) => spanYears / s <= 12) ?? 20;
+  const ticks: number[] = [];
+  for (let y = new Date(from).getUTCFullYear(); Date.UTC(y, 0, 1) <= to; y++) {
+    if (y % step === 0) ticks.push(y);
+  }
+
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle title={t('frise.title')} />
+        <div role="group" aria-label={t('frise.range.label')} className="flex flex-wrap gap-1">
+          {RANGES.map((r) => (
+            <Chip
+              key={r}
+              active={range === r}
+              aria-pressed={range === r}
+              onClick={() => setRange(r)}
+            >
+              {t(`frise.range.${r}`)}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <div role="group" aria-label={t('frise.filter')} className="flex flex-wrap gap-2">
+        {TIMELINE_CATEGORIES.filter((c) => counts.has(c)).map((c) => {
+          const Icon = TIMELINE_CATEGORY_ICON[c]!;
+          const on = shown.includes(c);
+          return (
+            <label
+              key={c}
+              className={clsx(
+                'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand pointer-coarse:min-h-11',
+                on ? 'text-ink' : 'text-ink-faint',
+              )}
+            >
+              <input
+                type="checkbox"
+                className="accent-[var(--brand)]"
+                checked={on}
+                onChange={() => setShown(on ? shown.filter((x) => x !== c) : [...shown, c])}
+              />
+              <Icon width={14} height={14} aria-hidden />
+              {t(`category.${c}`)}
+              <span className="tnum text-ink-faint">{counts.get(c)}</span>
+            </label>
+          );
+        })}
+      </div>
+
+      {lanes.length === 0 ? (
+        <p className="text-sm text-ink-soft">{t('frise.none')}</p>
+      ) : (
+        <div className="overflow-x-auto pb-1">
+          <div className="relative min-w-[860px]">
+            {/* Ticks, what lies ahead, and today: one layer under every lane. */}
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 right-2 left-36">
+              {ticks.map((y) => (
+                <span
+                  key={y}
+                  className="absolute inset-y-0 w-px bg-line"
+                  style={{ left: `${pctT(Date.UTC(y, 0, 1))}%` }}
+                />
+              ))}
+              <span
+                className="absolute inset-y-0 right-0 opacity-60"
+                style={{
+                  left: `${todayPct}%`,
+                  backgroundImage:
+                    'repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 7px)',
+                }}
+              />
+              <span
+                className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-brand"
+                style={{ left: `${todayPct}%` }}
+              />
+            </div>
+
+            <p className="relative mb-1 ml-36 h-5 text-xs font-medium text-brand">
+              <span
+                className="absolute -translate-x-1/2 whitespace-nowrap"
+                style={{ left: `${todayPct}%` }}
+              >
+                {birthDate
+                  ? t('frise.todayAge', { age: ageOn(birthDate, today) })
+                  : t('frise.today')}
+              </span>
+            </p>
+
+            <ul>
+              {lanes.map((lane) => {
+                const Icon = TIMELINE_CATEGORY_ICON[lane.category]!;
+                return (
+                  <li
+                    key={lane.category}
+                    className="grid grid-cols-[9rem_1fr] border-t border-line first:border-t-0"
+                  >
+                    <span className="flex items-center gap-1.5 py-1 pr-2 text-xs text-ink-soft">
+                      <Icon width={14} height={14} aria-hidden className="shrink-0" />
+                      {t(`category.${lane.category}`)}
+                    </span>
+                    <div className="relative mr-2" style={{ height: lane.rows * ROW + 8 }}>
+                      {lane.groups.map((group) => (
+                        <Point
+                          key={group[0]!.key}
+                          group={group}
+                          left={pct(group[0]!.date)}
+                          today={today}
+                        />
+                      ))}
+                      {lane.bars.map(({ item, start, end, row }) => (
+                        <Bar
+                          key={item.key}
+                          item={item}
+                          start={Math.max(0, start)}
+                          end={Math.min(100, end)}
+                          todayPct={todayPct}
+                          top={4 + (lane.offset + row) * ROW}
+                        />
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div aria-hidden className="mt-1 ml-36 mr-2 border-t border-line">
+              <div className="relative h-5 text-[11px] text-ink-soft tnum">
+                {ticks.map((y) => (
+                  <span
+                    key={y}
+                    className="absolute -translate-x-1/2"
+                    style={{ left: `${pctT(Date.UTC(y, 0, 1))}%` }}
+                  >
+                    {y}
+                  </span>
+                ))}
+              </div>
+              {birthDate && (
+                <div className="relative h-5 text-[11px] text-ink-faint tnum">
+                  {ticks.map((y) => {
+                    const age = y - Number(birthDate.slice(0, 4));
+                    return age < 0 ? null : (
+                      <span
+                        key={y}
+                        className="absolute -translate-x-1/2 whitespace-nowrap"
+                        style={{ left: `${pctT(Date.UTC(y, 0, 1))}%` }}
+                      >
+                        {t('frise.age', { count: age })}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      <p className="text-xs text-ink-faint">{t('frise.legend')}</p>
+    </Card>
+  );
+}
+
+/** One moment, or several close enough to share a point: filled past, hollow ahead. */
+function Point({ group, left, today }: { group: TimelineItem[]; left: number; today: string }) {
+  const { t } = useTranslation('timeline');
+  const first = group[0]!;
+  const ahead = first.date > today;
+  const Icon = timelineIcon(first.type);
+  const label =
+    group.length > 1
+      ? t('frise.cluster', {
+          date: formatPrecise(first.date, first.precision),
+          count: group.length,
+        })
+      : `${whenText(t, first)}, ${itemLabel(t, first)}`;
+  return (
+    <div className="absolute top-1 -translate-x-1/2" style={{ left: `${left}%` }}>
+      <HoverCard body={<ItemSummary items={group} />} detached cardClassName="w-64">
+        <button
+          type="button"
+          aria-label={label}
+          className={clsx(
+            'inline-flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-medium tnum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+            ahead ? 'bg-paper text-ink-soft' : 'bg-ink-soft text-paper',
+            group.some((i) => i.approximate) && 'border-dashed',
+          )}
+          // Inline: the unlayered `*` rule draws every border-colour utility in `--line`.
+          style={{ borderColor: 'var(--ink-soft)' }}
+        >
+          {group.length > 1 ? group.length : <Icon width={13} height={13} aria-hidden />}
+        </button>
+      </HoverCard>
+    </div>
+  );
+}
+
+/** A period: solid up to today, dotted where it lies ahead, fading out while it runs. */
+function Bar({
+  item,
+  start,
+  end,
+  todayPct,
+  top,
+}: {
+  item: TimelineItem;
+  start: number;
+  end: number;
+  todayPct: number;
+  top: number;
+}) {
+  const { t } = useTranslation('timeline');
+  const label = itemLabel(t, item);
+  const pastEnd = Math.min(end, todayPct);
+  const width = Math.max(end - start, 0.6);
+  const solid = end <= todayPct ? 100 : ((pastEnd - start) / width) * 100;
+  return (
+    <div className="absolute" style={{ left: `${start}%`, width: `${width}%`, top }}>
+      <HoverCard
+        body={<ItemSummary items={[item]} />}
+        detached
+        cardClassName="w-64"
+        className="w-full"
+      >
+        <button
+          type="button"
+          aria-label={`${whenText(t, item)}, ${label}`}
+          className={clsx(
+            'h-5 w-full truncate rounded-[var(--radius-sm)] border px-1.5 text-left text-[11px] leading-[18px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+            item.approximate && 'border-dashed',
+          )}
+          style={{
+            backgroundImage: item.ongoing
+              ? `linear-gradient(90deg, var(--surface-2) ${Math.max(solid, 0)}%, transparent)`
+              : `linear-gradient(90deg, var(--surface-2) ${solid}%, transparent ${solid}%)`,
+            borderColor: 'var(--ink-faint)',
+            borderRightStyle: solid < 100 ? 'dashed' : undefined,
+          }}
+        >
+          {label}
+        </button>
+      </HoverCard>
+    </div>
+  );
+}

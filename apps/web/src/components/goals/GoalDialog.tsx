@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CONTRIBUTION_FREQUENCIES, type ContributionFrequency } from '@badlen/shared';
+import { CONTRIBUTION_FREQUENCIES, horizonDate, type ContributionFrequency } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
 import { activeLocale } from '../../lib/format';
@@ -10,7 +10,6 @@ import {
   HORIZON_STEPS,
   horizonMonthsAt,
   horizonPositionOf,
-  horizonDate,
   horizonIsOffScale,
   type Goal,
 } from '../../lib/goals';

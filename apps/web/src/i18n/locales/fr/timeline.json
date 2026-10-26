@@ -1,0 +1,137 @@
+{
+  "title": "Parcours",
+  "subtitle": "Les dates qui ont compté pour votre patrimoine, et celles qui arrivent.",
+  "category": {
+    "family": "Famille",
+    "work": "Études et travail",
+    "housing": "Logement",
+    "purchase": "Gros achats",
+    "credit": "Crédits",
+    "account": "Comptes et placements",
+    "tax": "Échéances fiscales",
+    "goal": "Objectifs",
+    "other": "Autre"
+  },
+  "type": {
+    "family": {
+      "birth": "Naissance",
+      "child_birth": "Naissance d'un enfant",
+      "adoption": "Adoption",
+      "pacs": "PACS",
+      "marriage": "Mariage",
+      "separation": "Séparation, divorce",
+      "bereavement": "Décès d'un proche",
+      "inheritance": "Succession reçue",
+      "donation": "Donation reçue ou faite"
+    },
+    "work": {
+      "studies": "Études",
+      "apprenticeship": "Alternance, stage",
+      "job": "Emploi",
+      "unemployment": "Chômage",
+      "business": "Création d'entreprise",
+      "promotion": "Changement de poste",
+      "raise": "Augmentation, prime",
+      "retirement": "Départ à la retraite",
+      "full_rate": "Taux plein automatique"
+    },
+    "housing": {
+      "move": "Déménagement",
+      "rental": "Location",
+      "purchase": "Achat immobilier",
+      "sale": "Vente immobilière",
+      "works": "Travaux"
+    },
+    "purchase": {
+      "car": "Achat d'une voiture",
+      "equipment": "Équipement",
+      "other": "Autre achat"
+    },
+    "credit": {
+      "loan": "Prêt"
+    },
+    "account": {
+      "opened": "Ouverture d'un compte",
+      "closed": "Clôture d'un compte"
+    },
+    "tax": {
+      "pea": "PEA : 5 ans",
+      "av": "Assurance-vie : 8 ans"
+    },
+    "goal": {
+      "due": "Objectif"
+    },
+    "other": {
+      "other": "Autre"
+    }
+  },
+  "when": {
+    "about": "vers {{date}}",
+    "until": "{{start}} → {{end}}",
+    "ongoing": "{{start}} → aujourd'hui"
+  },
+  "source": {
+    "stated": "Saisi",
+    "account": "Tiré du compte « {{name}} »",
+    "property": "Tiré du bien « {{name}} »",
+    "loan": "Tiré du prêt « {{name}} »",
+    "profile": "Tiré de votre profil",
+    "goal": "Tiré de vos objectifs"
+  },
+  "age_one": "à {{count}} an",
+  "age_other": "à {{count}} ans",
+  "delay": {
+    "months_one": "{{count}} mois",
+    "months_other": "{{count}} mois",
+    "years_one": "{{count}} an",
+    "years_other": "{{count}} ans",
+    "both": "{{years}} et {{months}}",
+    "in": "dans {{span}}",
+    "ago": "il y a {{span}}",
+    "thisMonth": "ce mois-ci"
+  },
+  "approximate": "approximatif",
+  "estimated": "estimé",
+  "ongoing": "en cours",
+  "upcoming": {
+    "title": "Prochains repères",
+    "count_one": "{{count}} à venir",
+    "count_other": "{{count}} à venir",
+    "none": "Rien de daté devant vous pour l'instant.",
+    "goal": "Objectif",
+    "tax": "Échéance fiscale",
+    "credit": "Fin de crédit",
+    "retirement": "Retraite",
+    "dateIn": "{{date}} · {{delay}}"
+  },
+  "frise": {
+    "title": "Frise",
+    "range": {
+      "label": "Période de la frise",
+      "life": "Toute la vie",
+      "recent": "20 dernières années",
+      "ahead": "À venir"
+    },
+    "filter": "Catégories affichées",
+    "today": "Aujourd'hui",
+    "todayAge": "Aujourd'hui · {{age}} ans",
+    "cluster": "{{date}} : {{count}} événements",
+    "legend": "Point plein : passé. Point creux : à venir. Contour pointillé : date approximative ou estimée. Barre : période, en pointillé pour la part à venir. Un libellé qui ne tient pas se lit au survol.",
+    "none": "Aucune catégorie cochée.",
+    "age_one": "{{count}} an",
+    "age_other": "{{count}} ans"
+  },
+  "list": {
+    "title": "Chronologie",
+    "summary_one": "{{count}} événement",
+    "summary_other": "{{count}} événements",
+    "derived_one": "{{count}} tiré de vos comptes et de votre profil",
+    "derived_other": "{{count}} tirés de vos comptes et de votre profil",
+    "ahead": "À venir",
+    "today": "Aujourd'hui · {{date}}"
+  },
+  "empty": {
+    "title": "Votre parcours est encore vide",
+    "help": "Renseignez votre date de naissance dans le profil et la date d'ouverture de vos comptes : la frise se remplit d'elle-même. Vous pouvez aussi ajouter vos propres événements."
+  }
+}

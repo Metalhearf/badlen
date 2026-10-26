@@ -8,6 +8,7 @@ import {
   savingsCapEur,
   emergencyFundStatus,
   shareOfWealth,
+  taxMaturityDate,
   taxMaturityYears,
   taxRatesFor,
   type AssetClass,
@@ -469,12 +470,11 @@ export class RecommendationsService {
       if (a.archived) continue;
       if ((a.type !== 'pea' && a.type !== 'av') || !a.openedAt) continue;
       const years = taxMaturityYears(a.type);
-      if (years === null) continue;
+      const opened = new Date(a.openedAt);
+      const mature = taxMaturityDate(a.type, opened);
+      if (years === null || mature === null) continue;
       const rates = taxRatesFor(a.type, a);
       const wrapper = c.tax.wrapper(a.type);
-      const opened = new Date(a.openedAt);
-      const mature = new Date(opened);
-      mature.setUTCFullYear(mature.getUTCFullYear() + years);
 
       if (now >= mature) {
         add(

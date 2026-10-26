@@ -80,3 +80,30 @@ export const SAVINGS_CONTRIBUTION_CAP_EUR: Record<string, number> = {
    */
   cel: 15_300,
 };
+
+/**
+ * The legal retirement age, in years, for a reader born in or after `fromBirthYear`.
+ *
+ * Article L161-17-2 of the code de la sécurité sociale as loi n° 2023-270 of 14 April 2023
+ * set it: 64 for the generations born from 1968 on. The LFSS 2026 suspends the rise for
+ * pensions starting from 1 September 2026, which moves the generations born 1961 to 1968
+ * and leaves 64 for those born from 1969 (service-public.gouv.fr, A18825, read on
+ * 26 October 2026). Only that row is stated: the generations in transition get no figure
+ * proposed rather than one the next budget law may already have changed.
+ */
+export const LEGAL_RETIREMENT_AGE: { fromBirthYear: number; age: number }[] = [
+  { fromBirthYear: 1969, age: 64 },
+];
+
+/** The legal retirement age for a birth year, or null where this table states none. */
+export function legalRetirementAge(birthYear: number): number | null {
+  const row = LEGAL_RETIREMENT_AGE.filter((r) => birthYear >= r.fromBirthYear).at(-1);
+  return row?.age ?? null;
+}
+
+/**
+ * The age at which a pension is paid at the full rate whatever the quarters counted:
+ * 67 for the generations born from 1955 on, article L351-8 of the code de la sécurité
+ * sociale (service-public.gouv.fr, F32128).
+ */
+export const FULL_RATE_AGE = 67;

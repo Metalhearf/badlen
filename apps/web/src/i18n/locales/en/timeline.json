@@ -1,0 +1,137 @@
+{
+  "title": "Journey",
+  "subtitle": "The dates that shaped your wealth, and the ones ahead.",
+  "category": {
+    "family": "Family",
+    "work": "Study and work",
+    "housing": "Housing",
+    "purchase": "Big purchases",
+    "credit": "Loans",
+    "account": "Accounts and savings",
+    "tax": "Tax thresholds",
+    "goal": "Goals",
+    "other": "Other"
+  },
+  "type": {
+    "family": {
+      "birth": "Birth",
+      "child_birth": "Birth of a child",
+      "adoption": "Adoption",
+      "pacs": "Civil partnership (PACS)",
+      "marriage": "Marriage",
+      "separation": "Separation, divorce",
+      "bereavement": "Death of a loved one",
+      "inheritance": "Inheritance received",
+      "donation": "Gift received or made"
+    },
+    "work": {
+      "studies": "Studies",
+      "apprenticeship": "Work-study, internship",
+      "job": "Job",
+      "unemployment": "Unemployment",
+      "business": "Starting a business",
+      "promotion": "New position",
+      "raise": "Pay rise, bonus",
+      "retirement": "Retirement",
+      "full_rate": "Automatic full-rate pension"
+    },
+    "housing": {
+      "move": "Move",
+      "rental": "Renting",
+      "purchase": "Property purchase",
+      "sale": "Property sale",
+      "works": "Renovation"
+    },
+    "purchase": {
+      "car": "Car purchase",
+      "equipment": "Equipment",
+      "other": "Other purchase"
+    },
+    "credit": {
+      "loan": "Loan"
+    },
+    "account": {
+      "opened": "Account opened",
+      "closed": "Account closed"
+    },
+    "tax": {
+      "pea": "PEA: 5 years",
+      "av": "Life insurance: 8 years"
+    },
+    "goal": {
+      "due": "Goal"
+    },
+    "other": {
+      "other": "Other"
+    }
+  },
+  "when": {
+    "about": "around {{date}}",
+    "until": "{{start}} → {{end}}",
+    "ongoing": "{{start}} → today"
+  },
+  "source": {
+    "stated": "Entered",
+    "account": "From the account “{{name}}”",
+    "property": "From the property “{{name}}”",
+    "loan": "From the loan “{{name}}”",
+    "profile": "From your profile",
+    "goal": "From your goals"
+  },
+  "age_one": "at {{count}}",
+  "age_other": "at {{count}}",
+  "delay": {
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years",
+    "both": "{{years}} and {{months}}",
+    "in": "in {{span}}",
+    "ago": "{{span}} ago",
+    "thisMonth": "this month"
+  },
+  "approximate": "approximate",
+  "estimated": "estimated",
+  "ongoing": "ongoing",
+  "upcoming": {
+    "title": "Coming up",
+    "count_one": "{{count}} ahead",
+    "count_other": "{{count}} ahead",
+    "none": "Nothing dated ahead of you yet.",
+    "goal": "Goal",
+    "tax": "Tax threshold",
+    "credit": "Loan end",
+    "retirement": "Retirement",
+    "dateIn": "{{date}} · {{delay}}"
+  },
+  "frise": {
+    "title": "Timeline",
+    "range": {
+      "label": "Timeline period",
+      "life": "Whole life",
+      "recent": "Last 20 years",
+      "ahead": "Ahead"
+    },
+    "filter": "Categories shown",
+    "today": "Today",
+    "todayAge": "Today · age {{age}}",
+    "cluster": "{{date}}: {{count}} events",
+    "legend": "Filled dot: past. Hollow dot: ahead. Dotted outline: approximate or estimated date. Bar: a period, dotted where it lies ahead. A label that does not fit shows on hover.",
+    "none": "No category ticked.",
+    "age_one": "{{count}}",
+    "age_other": "{{count}}"
+  },
+  "list": {
+    "title": "Chronology",
+    "summary_one": "{{count}} event",
+    "summary_other": "{{count}} events",
+    "derived_one": "{{count}} from your accounts and your profile",
+    "derived_other": "{{count}} from your accounts and your profile",
+    "ahead": "Ahead",
+    "today": "Today · {{date}}"
+  },
+  "empty": {
+    "title": "Your journey is still empty",
+    "help": "Enter your date of birth in your profile and the opening date of your accounts: the timeline fills itself. You can also add events of your own."
+  }
+}

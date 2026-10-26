@@ -109,7 +109,7 @@ describe('the three groups', () => {
 
     expect(groupsOf(container)).toEqual([
       ['Gérer', ['Synthèse', 'Patrimoine', 'Budget', 'Objectifs', 'Conseils']],
-      ['Analyser', ['Évolution', 'Performance', 'Frais', 'Projections']],
+      ['Analyser', ['Évolution', 'Performance', 'Frais', 'Projections', 'Parcours']],
       ['Comprendre', ['Apprendre', 'Simulateurs']],
     ]);
   });

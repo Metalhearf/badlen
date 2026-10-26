@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
+import { horizonDate } from '@badlen/shared';
 import { formatEur, formatPercent } from '../../lib/format';
 import { MoneyText } from '../../lib/privacy';
 import { formatMonthYear } from '../../lib/goalDates';
 import {
   dueDate,
-  horizonDate,
   monthsToReach,
   standingOf,
   trajectoryOf,

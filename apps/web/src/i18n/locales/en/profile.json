@@ -46,7 +46,10 @@
     "pro.autre": "Other",
     "pro.unset": "Not stated",
     "firstName": "First name",
-    "lastName": "Last name"
+    "lastName": "Last name",
+    "retirementAge": "Retirement age",
+    "retirementAgeInfo": "Dates your retirement on the Journey page. Left empty, the page uses the legal age for your generation where it is known.",
+    "retirementAgeLegal": "Legal age for your generation: {{age}}"
   },
   "emergencyFund": {
     "title": "Emergency fund",

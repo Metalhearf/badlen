@@ -12,6 +12,8 @@ import {
   buildDemoModel,
   type DemoModel,
   AV_AGE,
+  BIRTH_AGE,
+  CROWD_AGE,
   CRYPTO_AGE,
   CTO_AGE,
   ETF_TER,
@@ -246,17 +248,6 @@ export class DemoSeedService implements OnApplicationBootstrap {
         lastName: 'Yonaire',
         passwordHash: await argon2.hash('demo', { type: argon2.argon2id }),
         isDemo: true,
-        investorProfile: {
-          birthDate: '1988-06-15',
-          pro: 'cdi',
-          owner: true,
-          dependents: 2,
-          salary: 3200,
-          fixedExpenses: 1400,
-          taxRate: 9,
-          // No number of months here: the cushion goal seeded below states it, and
-          // GET /profile reads it off that row for the Synthèse tile.
-        },
       },
     });
     await this.seedData(user.id);
@@ -266,6 +257,27 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const now = new Date();
     const m = buildDemoModel(now);
 
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        investorProfile: {
+          // Counted back from the anchor like every other date here, so "bought his house
+          // at 27" stays true on every regeneration.
+          birthDate: ymd(
+            new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - BIRTH_AGE, 15)),
+          ),
+          pro: 'cdi',
+          owner: true,
+          dependents: 2,
+          salary: 3200,
+          fixedExpenses: 1400,
+          taxRate: 9,
+          retirementAge: 64,
+          // No number of months here: the cushion goal seeded below states it, and
+          // GET /profile reads it off that row for the Synthèse tile.
+        },
+      },
+    });
     const catId = await this.seedCategories(userId);
     const assetId = await this.seedAssets(userId);
     await this.seedPrices(assetId, m);
@@ -395,6 +407,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     });
     const livretA = await acc({ fr: 'Livret A', en: 'Livret A' }, 'savings', {
       institution: 'Banque du Toucan',
+      openedAt: monthDate(MONTHS - 1),
       iban: 'FR7600000000001234567890231',
       bic: 'TOUCFR0PXXX',
     });
@@ -425,6 +438,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     });
     const crypto = await acc({ fr: 'Portefeuille crypto', en: 'Crypto wallet' }, 'crypto_wallet', {
       institution: 'Grimoire',
+      openedAt: monthDate(CRYPTO_AGE),
     });
     const crowd = await acc({ fr: 'Crowdlending', en: 'Crowdlending' }, 'crowdlending', {
       institution: 'Brique par Brique',
@@ -432,6 +446,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       // the sheet says so with a dash. Which is the point of drawing the row anyway.
       bic: 'BRIQFR0PXXX',
       costBasis: '5000.00',
+      openedAt: monthDate(CROWD_AGE),
     });
     const scpi = await acc(
       { fr: 'SCPI Pierre Tranquille', en: 'SCPI Pierre Tranquille' },

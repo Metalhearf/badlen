@@ -71,6 +71,7 @@ const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
   'mail/dto.ts:SmtpSettingsDto.port': 'A TCP port of the mail server, 1 to 65535.',
   'movements/dto.ts:ListMovementsQueryDto.limit': 'A page size.',
   'profile/dto.ts:SituationDto.dependents': 'A count of people in the household.',
+  'profile/dto.ts:SituationDto.retirementAge': 'An age in years.',
   'transactions/dto.ts:ListTransactionsQueryDto.limit': 'A page size.',
   'profile/dto.ts:SituationDto.salary':
     'Kept in the investorProfile JSON blob, read by the browser for one client-side ratio, never summed into a total and never written to a Decimal column.',

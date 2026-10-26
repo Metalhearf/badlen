@@ -431,6 +431,7 @@ const FR = {
   'profile.salaryNotNumber': 'Le revenu se transmet en nombre.',
   'profile.fixedExpensesNotNumber': 'Les charges fixes se transmettent en nombre.',
   'profile.taxRateNotNumber': "Le taux d'imposition se transmet en nombre.",
+  'profile.retirementAgeNotNumber': "L'âge de départ à la retraite se transmet en nombre entier.",
 
   // Goals and the safety cushion (/goals)
   'goal.notFound': 'Objectif introuvable',
@@ -801,6 +802,7 @@ const EN: Record<keyof typeof FR, string> = {
   'profile.salaryNotNumber': 'The income travels as a number.',
   'profile.fixedExpensesNotNumber': 'The fixed expenses travel as a number.',
   'profile.taxRateNotNumber': 'The tax rate travels as a number.',
+  'profile.retirementAgeNotNumber': 'The retirement age travels as a whole number.',
 
   'goal.notFound': 'Goal not found',
   'goal.cushionNotFound': 'There is no safety cushion to delete',
@@ -1429,6 +1431,14 @@ const PARAMETERIZED = {
   },
 
   // Investor profile.
+  'profile.retirementAgeTooSmall': {
+    fr: (n: string) => `L'âge de départ à la retraite part de ${n} ans.`,
+    en: (n: string) => `The retirement age starts at ${n}.`,
+  },
+  'profile.retirementAgeTooLarge': {
+    fr: (n: string) => `L'âge de départ à la retraite plafonne à ${n} ans.`,
+    en: (n: string) => `The retirement age stops at ${n}.`,
+  },
   'profile.birthDateTooLong': {
     fr: (n: string) => `La date de naissance fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The date of birth is ${enChars(n)} at the longest.`,

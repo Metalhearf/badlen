@@ -85,6 +85,15 @@ export function taxMaturityYears(type: string): number | null {
   return TAX_MATURITY_YEARS[type as AccountType] ?? null;
 }
 
+/** The day this envelope opened on `openedAt` reaches its threshold, or null where it has none. */
+export function taxMaturityDate(type: string, openedAt: Date): Date | null {
+  const years = taxMaturityYears(type);
+  if (years === null) return null;
+  const mature = new Date(openedAt);
+  mature.setUTCFullYear(mature.getUTCFullYear() + years);
+  return mature;
+}
+
 /**
  * What a reader stated about one account, against the defaults above. Three independent
  * fields, each null until the reader corrects that one. Decimal strings, the shape the

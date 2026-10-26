@@ -124,6 +124,10 @@ describe('locale files', () => {
  */
 const IDENTICAL_ON_PURPOSE = new Set(
   [
+    // "Adoption" is the same word; the other two are only placeholders around a sign.
+    'timeline:type.family.adoption',
+    'timeline:when.until',
+    'timeline:upcoming.dateIn',
     'advice:category.diversification',
     // "Port", the TCP one, on the mail server form. The same word in both languages.
     'settings:admin.smtp.port',

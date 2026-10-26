@@ -15,3 +15,10 @@ export function ymd(d: Date): string {
 export function monthKey(d: Date): string {
   return d.toISOString().slice(0, 7);
 }
+
+/** The first of the month `months` after the month `from` falls in. */
+export function horizonDate(months: number, from: Date): Date {
+  const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1));
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d;
+}

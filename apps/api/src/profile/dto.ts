@@ -1,4 +1,13 @@
-import { IsBoolean, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { says, saysLimit } from '../common/dto-message';
 
 /** Investor-profile questionnaire. All optional; personal, stored as JSON on the user. */
@@ -36,6 +45,13 @@ export class SituationDto {
   @Min(0, saysLimit('profile.taxRateTooSmall'))
   @Max(100, saysLimit('profile.taxRateTooLarge'))
   taxRate?: number;
+
+  // The age the reader means to stop working at; the frise dates their retirement with it.
+  @IsOptional()
+  @IsInt(says('profile.retirementAgeNotNumber'))
+  @Min(50, saysLimit('profile.retirementAgeTooSmall'))
+  @Max(75, saysLimit('profile.retirementAgeTooLarge'))
+  retirementAge?: number;
 
   // The months of expenses to hold are deliberately absent from this questionnaire.
   // They are the safety cushion's figure, stated on /objectifs and read back onto the

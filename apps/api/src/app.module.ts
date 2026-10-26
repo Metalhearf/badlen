@@ -31,6 +31,7 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
 import { RealEstateModule } from './real-estate/real-estate.module';
 import { ProfileModule } from './profile/profile.module';
 import { GoalsModule } from './goals/goals.module';
+import { TimelineModule } from './timeline/timeline.module';
 import { DemoModule } from './demo/demo.module';
 import { SettingsModule } from './settings/settings.module';
 import { AdminModule } from './admin/admin.module';
@@ -72,6 +73,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     RealEstateModule,
     ProfileModule,
     GoalsModule,
+    TimelineModule,
     DemoModule,
     SettingsModule,
     AdminModule,

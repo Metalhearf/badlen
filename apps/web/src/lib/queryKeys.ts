@@ -75,6 +75,7 @@ export const qk = {
   recommendations: (...rest: [] | [lang: Locale]) => ['recommendations', ...rest] as const,
   scopeAnalysis: (...rest: [] | [path: string]) => ['scopeAnalysis', ...rest] as const,
   sessions: () => ['sessions'] as const,
+  timeline: () => ['timeline'] as const,
   totpStatus: () => ['totp-status'] as const,
   transactions: (
     ...rest:

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { accountCategoryOf, loanInstalment, round2 } from '@badlen/shared';
+import { accountCategoryOf, horizonDate, loanInstalment, round2 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ymd } from '../common/date-utc';
 import type {
@@ -245,9 +245,7 @@ export class RealEstateService {
       currentInterest = 0;
     }
 
-    const payoff = new Date(
-      Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() + term, 1),
-    );
+    const payoff = horizonDate(term, startDate);
     const totalInterest = payment * term - principal;
 
     return {

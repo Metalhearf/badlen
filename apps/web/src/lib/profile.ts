@@ -10,6 +10,7 @@ export interface Situation {
   salary?: number;
   fixedExpenses?: number;
   taxRate?: number;
+  retirementAge?: number;
   /**
    * Months of expenses to hold, as the reader states it: the safety cushion's
    * `monthsCovered`, not a questionnaire answer. Unset: derived below.

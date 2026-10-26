@@ -26,6 +26,7 @@ export function invalidateWealth(qc: QueryClient): void {
     qk.accountPerformance(),
     qk.accountVariations(),
     qk.scopeAnalysis(),
+    qk.timeline(),
   ]);
 }
 

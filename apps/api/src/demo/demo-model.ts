@@ -28,7 +28,9 @@ export const PEA_AGE = 120;
 export const AV_AGE = 84;
 export const CTO_AGE = 96;
 export const CRYPTO_AGE = 108;
-const CROWD_AGE = 48;
+export const CROWD_AGE = 48;
+// Bill is 38 years and 4 months old on the anchor day.
+export const BIRTH_AGE = 460;
 export const STUDIO_AGE = 60;
 
 // Main residence and its mortgage. The loan covers nearly the whole price because the

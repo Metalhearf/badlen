@@ -11,6 +11,7 @@ import {
   IconCalculator,
   IconBook,
   IconTelescope,
+  IconMilestone,
 } from './icons';
 import { ACCOUNTS_PATH, isAccountsAddress } from '../lib/wealthScreen';
 
@@ -64,6 +65,7 @@ export const SECTIONS: NavSection[] = [
       { to: '/performance', labelKey: 'nav.performance', icon: IconAward },
       { to: '/frais', labelKey: 'nav.fees', icon: IconPercent },
       { to: '/projections', labelKey: 'nav.projections', icon: IconTelescope },
+      { to: '/parcours', labelKey: 'nav.journey', icon: IconMilestone },
     ],
   },
   // Progression is not listed here: the progress block at the top of the sidebar is the

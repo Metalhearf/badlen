@@ -46,7 +46,10 @@
     "pro.autre": "Autre",
     "pro.unset": "Non précisée",
     "firstName": "Prénom",
-    "lastName": "Nom"
+    "lastName": "Nom",
+    "retirementAge": "Âge de départ à la retraite",
+    "retirementAgeInfo": "Date votre départ sur la page Parcours. Laissé vide, la page retient l'âge légal de votre génération quand il est connu.",
+    "retirementAgeLegal": "Âge légal pour votre génération : {{age}} ans"
   },
   "emergencyFund": {
     "title": "Matelas de sécurité",

@@ -4,6 +4,7 @@ import {
   compareAmounts,
   contributionsPerMonth,
   goalTrajectory,
+  horizonDate,
   multiplyToCents,
   progressRatio,
   subtractAmounts,
@@ -164,13 +165,6 @@ export function horizonPositionOf(months: number): number {
  */
 export function horizonIsOffScale(months: number): boolean {
   return horizonMonthsAt(horizonPositionOf(months)) !== months;
-}
-
-/** The month a horizon lands on, counted from `from`. */
-export function horizonDate(months: number, from: Date): Date {
-  const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1));
-  d.setUTCMonth(d.getUTCMonth() + months);
-  return d;
 }
 
 /* -------------------------------------------------------------------------- */
