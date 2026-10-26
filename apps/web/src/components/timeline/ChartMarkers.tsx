@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -158,8 +158,25 @@ export function ChartMarkers({
   );
   if (!m.track || groups.length === 0) return lines;
 
+  // A portal still bubbles through the React tree: without this, focusing a pill shows the
+  // chart's own tooltip and clicking one counts as a click on the curve.
+  const stop = (e: SyntheticEvent) => e.stopPropagation();
   const pills = (
-    <div role="group" aria-label={t('markers.label')}>
+    <div
+      role="group"
+      aria-label={t('markers.label')}
+      onFocus={stop}
+      onBlur={stop}
+      onKeyDown={stop}
+      onClick={stop}
+      onMouseDown={stop}
+      onMouseUp={stop}
+      onMouseMove={stop}
+      onMouseLeave={stop}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onTouchEnd={stop}
+    >
       {groups.map((g, i) => {
         const first = g.marks[0]!;
         const label = first.end
