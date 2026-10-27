@@ -1,6 +1,6 @@
 ---
 title: Avec votre assistant
-description: Déclarer le serveur MCP de Badlen auprès de votre propre client MCP pour qu'il lise vos relevés et y pousse les opérations, et ce que la route d'import fait de chaque envoi.
+description: Déclarer le serveur MCP de Badlen dans votre propre client MCP pour qu'il lise vos relevés et y envoie les opérations, et comment la route d'import traite chaque envoi.
 sidebar:
   order: 3
 ---
@@ -9,59 +9,57 @@ import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
 import { NODE_MIN, PNPM_VERSION } from '../../../../../versions';
 
-Badlen livre un serveur MCP qui expose huit outils par-dessus la surface `/api/v1`. C'est par là
-qu'un relevé entier entre dans le produit d'un seul coup.
+Badlen fournit un serveur MCP qui propose huit outils construits sur l'API `/api/v1`. C'est par lui
+qu'un relevé entier peut entrer d'un coup dans le produit.
 
 ```
 Vos relevés ──▶ votre client MCP ──▶ outils MCP ──▶ Badlen /api/v1
                 lit et extrait       import_transactions    dédoublonne, écrit
 ```
 
-Votre client lit les fichiers, sur votre machine, avec le modèle que vous payez ou faites déjà
-tourner. Le serveur est un pont stdio et ne porte aucun modèle : Badlen n'appelle donc jamais de
-fournisseur de modèle, aucune clé de modèle n'est jamais stockée sur le serveur, et rien d'un relevé
-n'atteint Badlen hormis des opérations déjà extraites.
+Votre client lit les fichiers sur votre machine, avec le modèle que vous payez ou faites déjà
+tourner. Le serveur se contente de faire le lien par stdio et n'embarque aucun modèle : Badlen
+n'appelle donc jamais de fournisseur de modèle, aucune clé de modèle n'est stockée sur le serveur,
+et seules les opérations déjà extraites d'un relevé parviennent à Badlen.
 
-Il n'y a rien à démarrer ici, et rien à exposer. Le serveur est un script Node que votre client
-lance quand il en a besoin et à qui il parle par l'entrée et la sortie standard : il n'a donc pas
-de port à lui, pas d'adresse où il écoute, et pas d'interrupteur dans Badlen, puisque fermer le
-client le ferme. Toute sa configuration tient en deux variables d'environnement que le client lui
-passe, `BADLEN_URL` et `BADLEN_API_KEY`, posées là où ce client déclare le serveur.
+Vous n'avez rien à démarrer ni à exposer. Le serveur est un script Node que votre client lance quand
+il en a besoin et avec lequel il communique par l'entrée et la sortie standard. Il n'a donc ni port,
+ni adresse d'écoute, ni interrupteur dans Badlen : fermer le client suffit à l'arrêter. Toute sa
+configuration tient en deux variables d'environnement que le client lui transmet, `BADLEN_URL` et
+`BADLEN_API_KEY`, définies à l'endroit où ce client déclare le serveur.
 
 <Aside type="note">
-  Sans client MCP, l'installation ci-dessous ne vous apporte rien : les opérations se saisissent
-  alors [à la main](/fr/docs/getting-data-in/by-hand/), ou entrent
-  [depuis un fichier](/fr/docs/getting-data-in/from-a-file/) que vous écrivez ou convertissez
-  vous-même.
+  Sans client MCP, l'installation ci-dessous ne vous sert à rien : saisissez alors les opérations [à
+  la main](/fr/docs/getting-data-in/by-hand/), ou importez-les [depuis un
+  fichier](/fr/docs/getting-data-in/from-a-file/) que vous écrivez ou convertissez vous-même.
 </Aside>
 
 ## L'installer
 
 <Steps>
-  1. Ayez une instance Badlen en marche, et sachez à quelle adresse vous la joignez, protocole
-     compris. Cette adresse est celle de votre instance à vous, et c'est elle que prend
-     `BADLEN_URL`. Une pile montée depuis [Configuration](/fr/docs/install/configuration/) et
-     laissée sur ses valeurs par défaut répond sur `http://localhost:8080`, qui est aussi ce que le
-     serveur prend quand `BADLEN_URL` n'est pas renseignée. Déplacez `WEB_PORT`, mettez la pile
-     derrière un proxy inverse ou servez-la sous un domaine à vous, et ce défaut n'est plus votre
-     adresse : indiquez celle que vous tapez dans le navigateur. Les exemples ci-dessous l'écrivent
-     `https://badlen.example.com`.
+  1. Il vous faut une instance Badlen en marche, et son adresse exacte, protocole compris. C'est
+     l'adresse de votre propre instance, celle qu'attend `BADLEN_URL`. Une pile installée selon
+     [Configuration](/fr/docs/install/configuration/) avec les valeurs par défaut répond sur
+     `http://localhost:8080`, que le serveur utilise aussi quand `BADLEN_URL` n'est pas renseignée.
+     Si vous avez changé `WEB_PORT`, placé la pile derrière un reverse proxy ou choisi votre propre
+     domaine, cette valeur par défaut ne convient plus : indiquez l'adresse que vous tapez dans le
+     navigateur. Les exemples ci-dessous utilisent `https://badlen.example.com`.
 
-  2. Ayez Node et pnpm sur la machine où tourne le client. Le serveur est un script Node que votre
-     client démarre directement, hors de Docker, si bien qu'une machine qui n'a suivi que
-     [Installation](/fr/docs/install/requirements/) est à court des deux : `node` {NODE_MIN} ou plus
-     récent et `pnpm` {PNPM_VERSION}, les versions que le dépôt épingle dans son `package.json` racine.
+  2. Installez Node et pnpm sur la machine où tourne le client. Le serveur est un script Node que
+     votre client démarre directement, hors de Docker : une machine qui n'a suivi que
+     [Installation](/fr/docs/install/requirements/) n'a ni l'un ni l'autre. Il faut `node`
+     {NODE_MIN} ou plus récent et `pnpm` {PNPM_VERSION}, les versions fixées par le `package.json` à
+     la racine du dépôt.
 
-  3. Lancez `pnpm install` à la racine du dépôt, ce qui tire le SDK MCP.
+  3. Lancez `pnpm install` à la racine du dépôt pour récupérer le SDK MCP.
 
-  4. Émettez une [clé API](/fr/docs/automation/api-keys/) portant exactement cinq droits :
-     `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` et
-     `transactions:write`.
+  4. Créez une [clé API](/fr/docs/automation/api-keys/) avec exactement ces cinq droits :
+     `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` et `transactions:write`.
 
-  5. Déclarez le serveur auprès de votre client. N'importe quel client MCP prend les trois mêmes
-     choses, avec sa propre syntaxe : la commande `node`, le chemin absolu vers `server.mjs` et les
-     deux variables. Ce chemin doit être absolu, car le client ne démarre pas le serveur depuis
-     l'intérieur du dépôt. Deux clients en exemple :
+  5. Déclarez le serveur dans votre client. Tous les clients MCP demandent les trois mêmes éléments,
+     chacun avec sa syntaxe : la commande `node`, le chemin absolu vers `server.mjs` et les deux
+     variables. Le chemin doit être absolu, car le client ne lance pas le serveur depuis le dépôt.
+     Voici deux exemples :
 
      <Tabs>
        <TabItem label="Claude Code">
@@ -91,75 +89,73 @@ passe, `BADLEN_URL` et `BADLEN_API_KEY`, posées là où ce client déclare le s
        </TabItem>
      </Tabs>
 
-     Un client qui pilote un modèle que vous faites tourner vous-même, par Ollama par exemple,
-     atteint ces outils de la même façon et prend les deux mêmes variables. Amener un tel client à
-     bien lire un relevé est un usage avancé, qui a sa propre documentation : cette page ne la
-     donne pas.
+     Un client qui pilote un modèle que vous faites tourner vous-même, avec Ollama par exemple,
+     accède à ces outils de la même façon, avec les deux mêmes variables. Obtenir d'un tel client
+     qu'il lise correctement un relevé est un usage avancé, qui sort du cadre de cette page.
 </Steps>
 
-<Aside type="caution" title="Une clé à qui il manque une case ne se plaint pas tout de suite">
-  Une clé à qui il manque un droit est acceptée à la création. L'échec arrive plus tard, sous la forme
-  d'un `403`, la première fois que votre client appelle le seul outil qui en avait besoin, pendant
-  que tous les autres continuent de fonctionner. Cochez les cinq.
+<Aside type="caution" title="Un droit manquant ne se voit pas tout de suite">
+  Une clé à laquelle il manque un droit est acceptée à la création. L'erreur n'apparaît que plus
+  tard, sous la forme d'un `403`, la première fois que votre client appelle l'outil qui en avait
+  besoin, alors que tous les autres continuent de fonctionner. Cochez bien les cinq.
 </Aside>
 
 ## Les huit outils
 
-| Outil                    | Ce qu'il fait                                                                   |
+| Outil                    | Rôle                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------- |
 | `list_accounts`          | Les comptes, avec id, nom, type et valeur, pour que le client sache où importer |
 | `get_net_worth`          | Le patrimoine net et l'allocation par classe d'actifs                           |
 | `get_positions`          | Les lignes par titre, avec les plus-values latentes et réalisées                |
 | `create_account`         | Créer un compte où importer                                                     |
-| `set_balance`            | Poser le solde d'un compte manuel sur un jour donné                             |
+| `set_balance`            | Saisir le solde d'un compte manuel à une date donnée                            |
 | `add_holding`            | Enregistrer un achat de fonds ou d'ETF par ISIN, cours résolu automatiquement   |
 | `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire                       |
-| `import_transactions`    | Écrire l'envoi, dédoublonné                                                     |
+| `import_transactions`    | Écrire l'envoi, sans les doublons                                               |
 
-Aucun d'eux ne supprime quoi que ce soit. Avant de laisser un client réessayer, sachez ce que fait
-un second appel identique :
+Aucun ne supprime quoi que ce soit. Avant de laisser un client réessayer, sachez ce que produit un
+second appel identique :
 
-- `set_balance` ne garde **qu'un solde par compte et par jour** : un second appel sur le
-  même jour remplace le premier, et le chiffre précédent est perdu. Le compte est par
-  ailleurs valorisé à son solde daté le plus récent, et c'est pourquoi une date située des
-  années en avant est refusée plutôt qu'enregistrée.
-- `add_holding` écrit **une ligne par achat** : racheter un titre que le compte détient déjà
-  s'écrit comme une ligne de plus, ce qui est le geste d'un portefeuille qui vit. Un achat est
-  nommé par son jour d'entrée, sa quantité, son coût et ses frais, si bien que le même appel
-  arrivé deux fois n'écrit la ligne qu'une fois et répond avec celle qui est là. C'est ce nom
-  qui rend l'appel rejouable, donc **envoyez `entryDate`** : sans lui, sur un titre que le
-  compte détient déjà, l'appel refuse et n'écrit rien, en nommant les lignes en place, car
-  plus rien ne distingue alors un second achat d'un appel refait après une coupure réseau. Un
-  vrai second achat identique le même jour se déclare avec `occurrence: 2`, aussi rejouable
-  que le premier appel.
+- `set_balance` ne garde **qu'un solde par compte et par jour** : un second appel pour le même jour
+  remplace le premier, dont le chiffre est perdu. Par ailleurs, le compte est valorisé à son solde
+  daté le plus récent : c'est pourquoi une date située des années dans le futur est refusée au lieu
+  d'être enregistrée.
+- `add_holding` écrit **une ligne par achat** : racheter un titre que le compte détient déjà ajoute
+  une ligne, comme dans tout portefeuille vivant. Un achat est identifié par sa date d'entrée, sa
+  quantité, son coût et ses frais : le même appel reçu deux fois n'écrit la ligne qu'une fois, et
+  renvoie la ligne existante. C'est cette identification qui permet de rejouer l'appel sans risque,
+  donc **envoyez `entryDate`**. Sans elle, sur un titre que le compte détient déjà, l'appel est
+  refusé sans rien écrire et cite les lignes existantes, car plus rien ne distingue alors un second
+  achat d'un appel répété après une coupure réseau. Un vrai second achat identique le même jour se
+  déclare avec `occurrence: 2`, et peut être rejoué tout aussi sûrement que le premier.
 
 ## Importer un relevé
 
-Pointez votre client sur les fichiers et demandez-lui, en toutes lettres, de les importer dans
-Badlen. Il normalise les opérations, appelle `reconcile_transactions` pour voir les doublons et vous
-poser ses questions, puis appelle `import_transactions` une fois que vous avez répondu. Rejouer le
-même relevé est sans danger : les doublons sont écartés. Il en va de même d'un achat envoyé deux
-fois, pourvu qu'il porte son jour d'entrée, comme ci-dessus.
+Indiquez les fichiers à votre client et demandez-lui explicitement de les importer dans Badlen. Il
+normalise les opérations, appelle `reconcile_transactions` pour repérer les doublons et vous poser
+ses questions, puis appelle `import_transactions` une fois que vous avez répondu. Renvoyer le même
+relevé ne présente aucun risque : les doublons sont écartés. C'est aussi le cas d'un achat envoyé
+deux fois, à condition qu'il ait sa date d'entrée, comme expliqué plus haut.
 
-**Un relevé, un envoi.** Le dédoublonnage ne franchit pas la frontière d'un envoi : deux opérations
-identiques le même jour (deux paiements par carte chez le même commerçant, du même montant) se
-distinguent par leur rang dans l'envoi. Un relevé découpé en plusieurs appels perd donc une
-opération sur deux identiques, et la réponse annonce un doublon écarté, ce qui ressemble à la
-protection qui fonctionne.
+**Un relevé, un envoi.** Le dédoublonnage s'arrête aux limites d'un envoi : deux opérations
+identiques le même jour (deux paiements par carte du même montant chez le même commerçant) se
+distinguent par leur position dans l'envoi. Si vous découpez un relevé en plusieurs appels, l'une
+des deux opérations identiques est perdue, et la réponse annonce un doublon écarté : on croirait
+voir la protection fonctionner normalement.
 
 ## La route d'import
 
 Les deux outils d'import appellent une seule route, `POST /api/v1/import`, et sa simulation,
-`POST /api/v1/import/reconcile`, avec le `transactions:write` de la clé. Les piloter depuis un
-script à vous, c'est la même route et la même clé ; cette section dit ce qu'elles font d'un envoi,
-quel que soit l'expéditeur.
+`POST /api/v1/import/reconcile`, avec le droit `transactions:write` de la clé. Un script à vous
+utiliserait la même route et la même clé ; cette section explique comment elles traitent un envoi,
+quel qu'en soit l'expéditeur.
 
-### La forme d'une ligne
+### Format d'une ligne
 
-La route prend un identifiant de compte et un tableau de lignes normalisées, et transformer un
-fichier de courtier en celles-ci est le travail de l'appelant.
+La route attend un identifiant de compte et un tableau de lignes normalisées. C'est à l'appelant de
+convertir un fichier de courtier dans ce format.
 
-| Champ      | Obligatoire | Forme                                                   |
+| Champ      | Obligatoire | Format                                                  |
 | ---------- | ----------- | ------------------------------------------------------- |
 | `date`     | oui         | `YYYY-MM-DD`, un jour du calendrier, de 1900 à demain   |
 | `amount`   | oui         | Chaîne décimale signée ; négatif pour l'argent qui sort |
@@ -168,60 +164,64 @@ fichier de courtier en celles-ci est le travail de l'appelant.
 | `fee`      | non         | Chaîne décimale positive ou nulle                       |
 | `tax`      | non         | Chaîne décimale positive ou nulle                       |
 
-L'argent voyage en chaîne décimale, jamais en nombre JSON : un nombre est devenu un flottant double
-le temps que l'API le lise, et une quantité perd ses derniers chiffres en chemin. Un corps qui en
-envoie un est refusé, de même qu'un chiffre qui dépasse ce qu'une colonne monétaire retient.
+Les montants circulent sous forme de chaîne décimale, jamais de nombre JSON : le temps que l'API le
+lise, un nombre est devenu un flottant double, et une quantité perd ses dernières décimales en
+route. Une requête qui contient un nombre est refusée, comme un chiffre qui dépasse la capacité
+d'une colonne monétaire.
 
-Un envoi est pris en entier ou pas du tout. Une seule ligne que le schéma rejette refuse l'envoi, et
-le refus nomme la ligne par son rang dans ce que vous avez envoyé et dit ce qui cloche dans la
-valeur. Rien n'a été écrit, les lignes peuvent donc être corrigées et le même envoi renvoyé.
+Un envoi est accepté en entier ou pas du tout. Il suffit d'une ligne rejetée par le schéma pour que
+tout l'envoi soit refusé ; le message d'erreur donne la position de la ligne dans l'envoi et
+explique ce qui ne va pas dans sa valeur. Rien n'a été écrit : vous pouvez corriger les lignes et
+renvoyer le même envoi.
 
-Le schéma accepte aussi `type` et `counterparty`, mais l'import ne les écrit pas sur la ligne. Il ne
-prend pas non plus de catégorie, et n'en a pas besoin : ranger une opération est le travail de
-l'application elle-même, sur toutes les opérations quelle que soit leur provenance, et l'import
-range donc chaque ligne au moment où il l'écrit, par vos propres règles d'abord et les mots-clés
-fournis ensuite. La réponse dit combien de lignes ont été rangées, dans `categorized` ; une ligne
-qu'aucune règle ne reconnaît reste rangée nulle part, et Badlen ne lui devine pas de catégorie.
+Le schéma accepte aussi `type` et `counterparty`, mais l'import ne les enregistre pas. Il n'accepte
+pas non plus de catégorie, et n'en a pas besoin : c'est l'application qui classe les opérations,
+quelle que soit leur provenance. L'import classe donc chaque ligne au moment de l'écrire, d'abord
+selon vos propres règles, puis selon les mots-clés fournis. La réponse indique dans `categorized`
+combien de lignes ont été classées ; une ligne qu'aucune règle ne reconnaît reste sans catégorie, et
+Badlen n'en devine pas.
 
-Les opérations importées avant que cela existe sont rattrapées par **Recatégoriser** sur
-**Réglages → Catégories**, qui lit ce qui n'est rangé nulle part et ne réécrit jamais une
-opération qui porte déjà une catégorie.
+Pour les opérations importées avant l'arrivée de ce classement, utilisez **Recatégoriser** dans
+**Réglages → Catégories** : il traite les opérations sans catégorie et ne touche jamais à une
+opération déjà classée.
 
 ### Les doublons
 
-Chaque ligne reçoit une empreinte bâtie sur sa date, son montant et son libellé replié en
-minuscules. Une ligne dont le compte porte déjà l'empreinte est écartée, et c'est ce qui rend sans
-danger le renvoi du même relevé. Deux lignes identiques d'un même envoi sont rangées séparément, si
-bien que les deux atterrissent ; ce rang dépend de l'envoi et jamais de ce qui est stocké, et c'est
-pourquoi un relevé part en un seul appel.
+Chaque ligne reçoit une empreinte calculée à partir de sa date, de son montant et de son libellé mis
+en minuscules. Une ligne dont l'empreinte existe déjà sur le compte est écartée : c'est ce qui
+permet de renvoyer le même relevé sans risque. Deux lignes identiques d'un même envoi sont
+numérotées différemment, et les deux sont donc écrites. Ce numéro dépend de l'envoi, jamais de ce
+qui est déjà stocké : voilà pourquoi un relevé doit partir en un seul appel.
 
-Une opération que vous avez supprimée après un import antérieur reste connue. Badlen garde une
-marque de suppression pour l'empreinte, et la même ligne dans un import ultérieur du même relevé
-n'est pas réécrite.
+Une opération que vous avez supprimée après un import reste connue. Badlen conserve une trace de la
+suppression pour cette empreinte, et la même ligne n'est pas réécrite lors d'un nouvel import du
+même relevé.
 
 ### La simulation
 
-`POST /api/v1/import/reconcile` prend exactement le même corps et n'écrit rien. Elle répond avec la
-répartition de l'envoi (combien de lignes sont nouvelles, combien sont déjà là, combien sont
-enterrées), plus sa plage de dates, les totaux entrants et sortants, combien d'opérations le
-compte porte déjà et jusqu'à quelle date, et les lignes qui correspondent à une date et à un
-montant existants sous un libellé différent. Elle renvoie aussi les questions qui valent d'être
-posées avant de valider.
+`POST /api/v1/import/reconcile` accepte exactement la même requête et n'écrit rien. Elle renvoie la
+répartition de l'envoi (lignes nouvelles, lignes déjà présentes, lignes supprimées auparavant), sa
+plage de dates, les totaux des entrées et des sorties, le nombre d'opérations déjà présentes sur le
+compte et la date de la plus récente, ainsi que les lignes qui correspondent à une date et à un
+montant existants sous un autre libellé. Elle renvoie aussi les questions qu'il vaut la peine de
+poser avant de valider.
 
-Les deux appels comptent par la même fonction et l'import répond avec les mêmes chiffres, si bien
-que ce que la simulation annonce est ce que l'écriture fait.
+Les deux appels comptent avec la même fonction, et l'import répond avec les mêmes chiffres : ce
+qu'annonce la simulation est exactement ce que fera l'écriture.
 
 ## Quand un appel échoue
 
-| Ce que vous voyez          | Ce que cela veut dire                                                                                                                                                                                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `401` sur tous les outils  | La clé est absente, inconnue, révoquée ou expirée                                                                                                                                                                                                                                          |
-| `403` sur un seul outil    | La clé a été émise sans le droit dont cet outil a besoin                                                                                                                                                                                                                                   |
-| `400` sur un montant       | Les montants voyagent en chaînes décimales ; un nombre JSON est refusé net                                                                                                                                                                                                                 |
-| `400` sur une date         | Une date fait dix caractères, `YYYY-MM-DD`, c'est un jour qui existe au calendrier, et pas plus tard que demain                                                                                                                                                                            |
-| `400` nommant une ligne    | Une ligne de l'envoi a été refusée. Le message donne son rang dans l'envoi et ce qui cloche dans la valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi                                                                                                          |
-| `Cannot reach Badlen at …` | Personne n'a répondu à cette adresse. Le message cite celle qu'il a essayée et dit si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et que le port est bien celui où elle répond. C'est la première panne que rencontrent la plupart des lecteurs |
+| Message                                                                                        | Signification                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401` sur tous les outils                                                                      | La clé est absente, inconnue, révoquée ou expirée                                                                                                                                   |
+| `403` sur un seul outil                                                                        | La clé a été créée sans le droit dont cet outil a besoin                                                                                                                            |
+| `400` sur un montant                                                                           | Les montants s'écrivent en chaînes décimales ; un nombre JSON est refusé                                                                                                            |
+| `400` sur une date                                                                             | Une date fait dix caractères, `YYYY-MM-DD`, désigne un jour qui existe au calendrier, et pas plus tard que demain                                                                   |
+| `400` nommant une ligne                                                                        | Une ligne de l'envoi a été refusée. Le message donne sa position dans l'envoi et ce qui ne                                                                                          |
+| va pas dans sa valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi   |                                                                                                                                                                                     |
+| `Cannot reach Badlen at …`                                                                     | Rien n'a répondu à cette adresse. Le message cite l'adresse essayée et précise si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et qu'elle |
+| répond bien sur ce port. C'est la panne que la plupart des utilisateurs rencontrent en premier |                                                                                                                                                                                     |
 
-Toutes les routes qu'atteignent ces outils sont écrites dans la
-[référence de l'API REST](/fr/docs/automation/api-reference/),
-générée depuis le contrôleur plutôt que tapée à la main.
+Toutes les routes qu'utilisent ces outils sont décrites dans la [référence de l'API
+REST](/fr/docs/automation/api-reference/), générée à partir du contrôleur plutôt qu'écrite à la
+main.

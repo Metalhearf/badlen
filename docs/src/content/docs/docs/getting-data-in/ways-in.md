@@ -11,9 +11,9 @@ depends on what you have in front of you, not on the account it belongs to.
 Badlen reads no CSV, OFX or QIF file, and has no screen to drop a bank statement on. A
 statement gets in through an assistant that reads it for you, or through a file you shape
 into Badlen's own format. [How it stays current](/docs/how-it-works/limits/#not-yet)
-says what is missing.
+covers what is missing.
 
-## The way in, by what you have
+## Pick by what you have
 
 | What you have                                                      | The way in                                                                                     |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -25,15 +25,15 @@ says what is missing.
 | A Badlen export, or data you can write in Badlen's JSON format     | [From a file](/docs/getting-data-in/from-a-file/)                                              |
 | A program of your own that should write on a schedule              | The [REST API](/docs/automation/api-reference/), with an [API key](/docs/automation/api-keys/) |
 
-Start with the forms for the accounts and their balances, then add the assistant for the
-history of the accounts that move.
+Start with the forms to create the accounts and state their balances, then bring in the
+assistant for the history of the accounts that move.
 
-## Each way, in short
+## The five ways in short
 
 **By hand.** The add screen, `/ajouter`, opens a form per kind of account: a dated
 balance, a cash pocket, a line per ISIN, a property sheet, a wallet address. Operations
-are typed one at a time on an account, and a dated buy or sell on a line. Nothing to set
-up, and the only way that needs nothing outside the browser.
+are typed one at a time on an account, and a dated buy or sell on a line. There is nothing
+to set up: it is the only way that needs nothing outside the browser.
 [By hand](/docs/getting-data-in/by-hand/) says which form takes what.
 
 **With your assistant.** An MCP client you already use reads your statements on your
@@ -44,17 +44,17 @@ an API key and Node on the machine the client runs on.
 [With your assistant](/docs/getting-data-in/with-your-assistant/) sets it up.
 
 **From a file.** **Settings → Data → Import a file** reads a JSON file in Badlen's export
-format and merges it into your account. It is meant for restoring a backup, and it takes
-just as well a file you wrote or converted yourself: no key, no client, and every row
-matched before it is written, so the same file sent twice adds nothing.
-[From a file](/docs/getting-data-in/from-a-file/) gives the shape.
+format and merges it into your account. It is meant for restoring a backup, but it accepts a
+file you wrote or converted yourself just as well. It needs no key and no client, and every
+row is matched against what exists before it is written, so the same file sent twice adds
+nothing. [From a file](/docs/getting-data-in/from-a-file/) describes the format.
 
 **The REST API.** Thirteen routes under `/api/v1`, reached with a scoped API key, five of
 which write: create an account, state a balance, add a line, import a batch of operations
 and its dry run. The assistant uses exactly these; a script of yours can too.
 [REST API](/docs/automation/api-reference/) lists them.
 
-**The chain.** A crypto wallet declared by its public address reads its own balance, at
+**The chain.** A crypto wallet declared by its public address fetches its own balance, at
 creation and every time you press **Sync**. It is the one thing that enters Badlen without
 anybody typing a figure. [Crypto wallets](/docs/your-wealth/crypto-wallet/) describes it.
 

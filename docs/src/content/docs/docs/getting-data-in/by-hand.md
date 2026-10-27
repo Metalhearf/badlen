@@ -5,10 +5,10 @@ sidebar:
   order: 2
 ---
 
-Every form lives on the add screen, `/ajouter`, or on a tab of the account it fills.
+Every form is on the add screen, `/ajouter`, or on a tab of the account it fills.
 Nothing here needs a key or anything installed beside the browser. The pages under
 [First steps](/docs/first-steps/your-first-account/) walk through the first account and the
-first line in detail; this page is the map, in the order the gestures usually come.
+first line in detail; this page is the overview, in the order you usually need them.
 
 | What you are entering                 | Where                                                | Described in                                                               |
 | ------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -22,7 +22,7 @@ first line in detail; this page is the map, in the order the gestures usually co
 | One operation in or out               | **Your operations**, **New operation**               | [Operations](/docs/your-wealth/transactions/#recording-one)                |
 | A balance on a later day              | the account's **Details** tab, **State a balance**   | [Fix a mistake](/docs/first-steps/fix-a-mistake/)                          |
 
-A balance is the one figure you come back to. An account typed by hand is worth its
+A balance is the one figure you keep updating. An account typed by hand is worth its
 newest dated balance plus the lines inside it, and a later balance is a new point on its
 history rather than a correction of the old one. On a PEA or a CTO, which have no
 **Details** tab, the cash is the **Cash** row of the **Lines** tab and its
@@ -40,14 +40,14 @@ The loan is the last block, and the one to decide on before saving: amount borro
 annual rate, term in months and start date build the repayment schedule, and the form
 attaches a loan only at creation. A loan declared afterwards is an account of its own
 under **Loans / liabilities**. [Real estate](/docs/your-wealth/real-estate/) describes the
-card the sheet draws.
+resulting card.
 
 ## A wallet address
 
 The **Crypto wallet** tile asks first for the kind. **Watched address** adds a chain,
 Bitcoin or Ethereum, and the public address; the address is checked against that chain's
-shape before anything is stored, and the wallet reads its balance once on creation. From
-then on **Sync**, on the wallet's **Settings** tab, reads it again.
+shape before anything is stored, and the wallet fetches its balance once on creation. From
+then on **Sync**, on the wallet's **Settings** tab, fetches it again.
 
 Badlen asks for an address and never for a private key or a seed phrase. A line you add by
 hand to a watched wallet is removed at the next sync, since the chain says it is not
@@ -68,14 +68,14 @@ day, the quantity, the unit price and the fee, **0** if there was none.
 
 :::caution[The first order takes over the line]
 From the first order on, the line's quantity and amount invested are computed from its
-orders, and the figures you typed stop counting. They are kept, and become the truth again
+orders, and the figures you typed stop counting. They are kept, and apply again
 if you delete every order. Record every order of a line, or none of them.
 :::
 
 An order is corrected or deleted from the same tab, with the pencil on its row:
 [Fix a mistake](/docs/first-steps/fix-a-mistake/).
 
-## When typing stops being reasonable
+## When typing becomes too much
 
 Forms are made for what you hold today and the few things that move each month. Years of
 operations, or a broker's whole order history, go faster

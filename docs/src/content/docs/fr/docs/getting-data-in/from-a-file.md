@@ -1,40 +1,43 @@
 ---
 title: Depuis un fichier
-description: Le bouton de restauration prend tout fichier au format JSON de Badlen, une sauvegarde ou un fichier écrit par vous, et le fusionne ligne à ligne sans jamais écrire une ligne deux fois.
+description: Le bouton de restauration accepte tout fichier au format JSON de Badlen, sauvegarde ou fichier écrit par vous, et le fusionne ligne par ligne sans jamais écrire deux fois la même.
 sidebar:
   order: 4
 ---
 
-**Réglages → Données → Vos données → Importer un fichier** est le bouton de restauration, et c'est
-aussi la seule voie d'entrée en masse qui ne demande ni clé API ni client MCP. Il lit un fichier
-JSON au format qu'écrit [Exporter vos données](/fr/docs/settings-and-security/export-your-data/),
-et fusionne ce qu'il porte dans le compte sous lequel vous êtes connecté. Le fichier n'a pas besoin
-de venir d'un export : un fichier écrit à la main, ou converti par un script depuis ce que vous
-donne votre banque ou un tableur, entre de la même façon.
+**Réglages → Données → Vos données → Importer un fichier** sert à restaurer une sauvegarde,
+et c'est aussi la seule façon d'importer en masse sans clé API ni client MCP. Ce bouton lit
+un fichier JSON au format produit par [Exporter vos
+données](/fr/docs/settings-and-security/export-your-data/), et fusionne son contenu dans le
+compte avec lequel vous êtes connecté. Le fichier n'a pas besoin de venir d'un export : un
+fichier écrit à la main, ou converti par un script à partir de ce que fournit votre banque
+ou d'un tableur, est importé de la même façon.
 
-Rien ne vérifie un fichier au-delà de sa version. Ce qu'il contient est écrit tel quel : la forme
-ci-dessous est donc à vous de la respecter, et le compte rendu que la page affiche ensuite est
-l'endroit où lire ce qui a été pris et ce qui ne l'a pas été.
+Seule la version du fichier est contrôlée. Son contenu est écrit tel quel : c'est donc à vous
+de respecter le format décrit ci-dessous, et c'est le compte rendu affiché ensuite qui vous
+dira ce qui a été pris en compte et ce qui ne l'a pas été.
 
 ## Les limites
 
-- **Version.** Le fichier porte `schemaVersion`, et cette version de Badlen lit `1`, `2`, `3` et
-  `4`. Un export écrit aujourd'hui `4`, et un fichier que vous écrivez doit dire `4` lui aussi. Un
-  fichier sans version, ou avec une autre, est refusé en entier, sans rien écrire.
-- **Taille.** 25 Mo au plus. La page refuse un fichier plus gros avant de le lire, et l'API refuse
-  un corps plus gros pour la même raison ; un export de plusieurs années d'opérations reste loin
-  en dessous.
-- **Montants.** Chaque montant, quantité et prix est une chaîne décimale, `"1234.56"`, jamais un
-  nombre JSON. Un fichier qui en porte un est refusé avant qu'une seule ligne ne soit écrite, parce
-  qu'un nombre a déjà perdu des chiffres au moment où on le lit.
+- **Version.** Le fichier contient un champ `schemaVersion`, et cette version de Badlen accepte
+  `1`, `2`, `3` et `4`. Un export récent indique `4`, et un fichier que vous écrivez doit
+  indiquer `4` lui aussi. Un fichier sans version, ou avec une autre, est refusé en bloc, sans
+  rien écrire.
+- **Taille.** 25 Mo au plus. Au-delà, la page refuse le fichier avant même de le lire, et l'API
+  refuse de même une requête plus lourde ; un export de plusieurs années d'opérations reste
+  très en dessous.
+- **Montants.** Les montants, quantités et prix s'écrivent sous forme de chaîne décimale,
+  `"1234.56"`, jamais de nombre JSON. Un fichier qui en contient un est refusé avant qu'une
+  seule ligne soit écrite, car un nombre JSON a déjà perdu des décimales au moment où on le
+  lit.
 - **Chiffrement.** Un export scellé demande d'abord sa phrase de passe. Un fichier que vous écrivez
-  vous-même est un fichier en clair.
+  vous-même est en clair.
 
-## La forme d'un fichier
+## Le format du fichier
 
-Un fichier est un seul objet. Tout sauf la version est facultatif, et une clé absente veut dire
-« rien à dire », jamais « supprimer ce qui est là ». Le plus petit fichier utile est un compte, son
-solde et une opération :
+Un fichier contient un seul objet. Tout est facultatif sauf la version, et une clé absente
+signifie « rien à signaler », jamais « supprimer l'existant ». Le plus petit fichier utile
+contient un compte, son solde et une opération :
 
 ```json
 {
@@ -53,37 +56,37 @@ solde et une opération :
 }
 ```
 
-Un compte demande un `name` et un `type`, et celui à qui il en manque un est écarté et compté dans
-le compte rendu. Le type est l'un des onze que l'application connaît : `checking`, `savings`,
+Un compte exige un `name` et un `type` ; s'il lui manque l'un des deux, il est écarté et
+signalé dans le compte rendu. Le type doit être l'un des onze que connaît l'application : `checking`, `savings`,
 `cto`, `pea`, `av`, `crypto_wallet`, `crowdlending`, `real_estate`, `loan`, `object` et `other`.
-La restauration ne le vérifie pas, et un compte sous tout autre mot est créé quand même et valorisé
-comme **autre** : écrivez-le exactement.
+La restauration ne le vérifie pas : un compte avec un autre mot est créé quand même, et
+valorisé comme **autre**. Recopiez-le donc à l'identique.
 
 Dans un compte :
 
-| Clé              | Une entrée est                                                                                                         |
+| Clé              | Chaque entrée                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `manualBalances` | un solde à une date : `date`, `balance`, `currency`                                                                    |
 | `transactions`   | une opération : `date`, `amount` (négatif pour l'argent qui sort), `label`, `currency`                                 |
 | `holdings`       | une ligne détenue : un `asset` (son `kind`, son `isin` ou son `ticker`, son `name`) et une `quantity`                  |
 | `trades`         | un ordre daté : l'`asset` de sa ligne, `date`, `side` (`buy` ou `sell`), `quantity`, `unitPrice`, `amount`, `currency` |
 
-Écrivez chaque clé que le tableau nomme. Un ordre sans sa `currency`, par exemple, n'est pas
-reconnu à un second import et il est écrit de nouveau.
+Écrivez toutes les clés citées dans le tableau. Un ordre sans `currency`, par exemple, n'est
+pas reconnu lors d'un second import, et il est écrit une deuxième fois.
 
-Les dates s'écrivent `YYYY-MM-DD`. Une opération peut aussi porter un `fee`, un `tax`, une `note`
-et un `categoryName`, qui la range sous la catégorie de ce nom si vous en avez une ; une opération
-sans catégorie arrive rangée nulle part, et **Recatégoriser** sur **Réglages → Catégories** la
-range selon vos règles. Le moyen le plus rapide de voir toutes les autres clés, et l'orthographe
-exacte de chacune, est d'exporter votre propre compte et d'ouvrir le fichier : l'export en clair
-est fait pour se lire dans un éditeur de texte.
+Les dates s'écrivent `YYYY-MM-DD`. Une opération peut aussi avoir un `fee`, un `tax`, une
+`note` et un `categoryName`, qui la classe dans la catégorie de ce nom si elle existe chez
+vous. Une opération sans catégorie arrive sans classement, et **Recatégoriser**, dans
+**Réglages → Catégories**, la classe selon vos règles. Pour voir toutes les autres clés et leur
+orthographe exacte, le plus rapide est d'exporter votre propre compte et d'ouvrir le
+fichier : l'export en clair se lit sans peine dans un éditeur de texte.
 
-## Apparié, jamais écrit deux fois
+## Rapproché, jamais écrit deux fois
 
-La restauration fusionne. Elle ne vide jamais une table d'abord, et elle apparie chaque ligne
-qu'elle lit sur une clé naturelle, jamais sur un identifiant de base :
+La restauration fusionne. Elle ne vide jamais une table au préalable, et rapproche chaque
+ligne lue de l'existant à partir d'une clé naturelle, jamais d'un identifiant de base :
 
-| Ligne         | Appariée sur                                                       | Quand elle est déjà là            |
+| Ligne         | Rapprochée par                                                     | Si elle existe déjà               |
 | ------------- | ------------------------------------------------------------------ | --------------------------------- |
 | Un compte     | son nom et son type, puis son établissement si deux sont à égalité | mis à jour avec celui du fichier  |
 | Un solde      | son compte et son jour                                             | remplacé par celui du fichier     |
@@ -93,30 +96,31 @@ qu'elle lit sur une clé naturelle, jamais sur un identifiant de base :
 | Une catégorie | son nom et son parent                                              | laissée telle quelle              |
 | Un cours      | son actif et son jour                                              | laissé tel quel                   |
 
-Le même fichier importé deux fois rapporte donc des zéros la seconde fois, et un fichier renvoyé
-après que vous y avez corrigé un chiffre change ce chiffre et rien d'autre. C'est ce qui rend un
-fichier converti sûr à retravailler : l'importer, lire le compte rendu, corriger le fichier,
+Importé une deuxième fois, le même fichier donne donc un compte rendu à zéro, et un fichier
+renvoyé après correction d'un chiffre ne modifie que ce chiffre. On peut ainsi retravailler
+sans risque un fichier converti : l'importer, lire le compte rendu, corriger le fichier,
 l'importer de nouveau.
 
-Une opération écrite sans empreinte à elle reçoit celle que lui donnerait la
-[route d'import](/fr/docs/getting-data-in/with-your-assistant/#la-route-dimport), si bien qu'un
-mois entré depuis un fichier puis renvoyé par votre assistant n'est pas écrit deux fois. La même
-règle a un coût au sein d'un fichier : deux opérations identiques le même jour se fondent en une
-seule, et le compte rendu compte celle qu'il a écartée. Pour garder les deux, donnez à chacune un
-`dedupHash` à elle, n'importe quel texte qui diffère, ce que fait l'export pour une opération saisie
-à la main.
+Une opération sans empreinte propre reçoit celle que lui attribuerait la [route
+d'import](/fr/docs/getting-data-in/with-your-assistant/#la-route-dimport) : un mois importé
+depuis un fichier puis renvoyé par votre assistant n'est donc pas écrit deux fois. Cette
+règle a un revers à l'intérieur d'un même fichier : deux opérations identiques le même jour
+fusionnent en une seule, et le compte rendu signale celle qui a été écartée. Pour garder les
+deux, donnez à chacune son propre `dedupHash`, n'importe quel texte différent ; c'est ce que
+fait l'export pour une opération saisie à la main.
 
-Fusionner veut aussi dire qu'un fichier ne retire jamais rien. Une ligne que le fichier omet reste
-dans votre compte, et une opération ne se supprime que là où elle se supprime : depuis son propre
-onglet.
+Fusionner veut aussi dire qu'un fichier ne supprime jamais rien. Une ligne absente du
+fichier reste dans votre compte, et une opération ne se supprime qu'à un seul endroit :
+depuis son propre onglet.
 
-:::danger[Restaurez un fichier, pas deux qui se recouvrent]
-Deux fichiers différents qui décrivent le même compte fusionnent au lieu de se remplacer. Comptes
-et opérations s'alignent sur leurs clés, mais un solde que le second fichier donne pour un jour
-écrase celui du premier, et vous lisez un mélange des deux.
+:::danger[Restaurez un seul fichier, pas deux qui se recouvrent]
+Deux fichiers différents qui décrivent le même compte fusionnent au lieu de se remplacer.
+Comptes et opérations sont rapprochés par leurs clés, mais un solde donné par le second
+fichier pour un jour écrase celui du premier, et vous obtenez un mélange des deux.
 :::
 
 ## Quand c'est une sauvegarde
 
-Remettre un export après un incident, et reprendre une restauration coupée en chemin, est le côté
-exploitant de ce bouton : [Restaurer un export](/fr/docs/administration/restore/).
+Pour réinstaller un export après un incident, ou reprendre une restauration interrompue,
+voyez le versant exploitation de ce bouton : [Restaurer un
+export](/fr/docs/administration/restore/).

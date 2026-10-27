@@ -9,8 +9,8 @@ import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
 import { NODE_MIN, PNPM_VERSION } from '../../../../versions';
 
-Badlen ships an MCP server exposing eight tools over the `/api/v1` surface. It is how a
-whole statement gets into the product at once.
+Badlen ships an MCP server with eight tools built on the `/api/v1` API. It is how a whole statement
+gets into the product at once.
 
 ```
 Your statements ──▶ your MCP client ──▶ MCP tools ──▶ Badlen /api/v1
@@ -22,14 +22,14 @@ run. The server is a stdio bridge and holds no model, so Badlen never calls a mo
 provider, no model key is ever stored on the server, and nothing from a statement reaches
 Badlen except operations that have already been extracted.
 
-There is nothing to start here and nothing to expose. The server is a Node script your
-client launches when it needs it and talks to over standard input and output, so it has no
-port of its own, no address it listens on, and no switch in Badlen: closing the client
-closes it. Its whole configuration is two environment variables the client hands it,
-`BADLEN_URL` and `BADLEN_API_KEY`, set where that client declares the server.
+You have nothing to start and nothing to expose. The server is a Node script your client launches
+when it needs it and talks to over standard input and output, so it has no port of its own, no
+address it listens on, and no switch in Badlen: closing the client closes it. Its whole
+configuration is two environment variables the client hands it, `BADLEN_URL` and `BADLEN_API_KEY`,
+set where that client declares the server.
 
 <Aside type="note">
-  With no MCP client, the setup below buys you nothing: operations are then typed
+  Without an MCP client, the setup below is of no use: operations are then typed
   [by hand](/docs/getting-data-in/by-hand/), or brought in
   [from a file](/docs/getting-data-in/from-a-file/) you write or convert yourself.
 </Aside>
@@ -37,19 +37,18 @@ closes it. Its whole configuration is two environment variables the client hands
 ## Set it up
 
 <Steps>
-  1. Have a running Badlen instance, and know the address you reach it on, scheme and
-     all. That address is your own instance's, and it is what `BADLEN_URL` takes. A stack
-     put up from [Configuration](/docs/install/configuration/) and left on its defaults
-     answers at `http://localhost:8080`, which is also what the server falls back to when
-     `BADLEN_URL` is unset. Move `WEB_PORT`, put the stack behind a reverse proxy, or
-     serve it under a domain of yours, and that default is no longer your address: use the
-     one you type in the browser. The examples below write it as
-     `https://badlen.example.com`.
+  1. Have a running Badlen instance, and know its exact address, scheme included. That address is
+     your own instance's, and it is what `BADLEN_URL` expects. A stack put up from
+     [Configuration](/docs/install/configuration/) and left on its defaults answers at
+     `http://localhost:8080`, which is also what the server falls back to when `BADLEN_URL` is
+     unset. Move `WEB_PORT`, put the stack behind a reverse proxy, or serve it under a domain of
+     yours, and that default is no longer your address: use the one you type in the browser. The
+     examples below write it as `https://badlen.example.com`.
 
-  2. Have Node and pnpm on the machine the client runs on. The server is a Node script
-     your client starts directly, outside Docker, so a machine that only followed
-     [Install](/docs/install/requirements/) is short of both: `node` {NODE_MIN} or newer and
-     `pnpm` {PNPM_VERSION}, the versions the repository pins in its root `package.json`.
+  2. Have Node and pnpm on the machine the client runs on. The server is a Node script your client
+     starts directly, outside Docker, so a machine that only followed
+     [Install](/docs/install/requirements/) has neither: `node` {NODE_MIN} or newer and `pnpm`
+     {PNPM_VERSION}, the versions the repository pins in its root `package.json`.
 
   3. Run `pnpm install` at the repository root, which pulls the MCP SDK.
 
@@ -93,11 +92,11 @@ closes it. Its whole configuration is two environment variables the client hands
 
      A client driving a model you run yourself, through Ollama for instance, reaches these
      tools the same way and takes the same two variables. Getting such a client to read a
-     statement well is advanced work with its own documentation, and this page does not
-     cover it.
+     statement well is advanced work that this page does not
+     cover.
 </Steps>
 
-<Aside type="caution" title="A key short of one does not complain at once">
+<Aside type="caution" title="A missing permission does not show at once">
   A key missing a permission is accepted at creation. The failure arrives later, as a `403`,
   the first time your client calls the one tool that needed it, while every other tool keeps
   working. Tick all five.
@@ -123,9 +122,9 @@ call does:
   day replaces the first and the earlier figure is gone. The account is also valued at its
   newest dated balance, which is why a date years ahead is refused rather than stored.
 - `add_holding` writes **one line per purchase**, so buying more of a security the account
-  already holds is written as a further line, which is what a portfolio that lives does. A
-  purchase is named by its entry day, quantity, cost and fees, so the same call arriving
-  twice writes the line once and answers with the line already there. That naming is what
+  already holds adds another line, as it would in any living portfolio. A
+  purchase is identified by its entry day, quantity, cost and fees, so the same call arriving
+  twice writes the line once and answers with the line already there. That identification is what
   makes the call safe to retry, so **send `entryDate`**: without it, on a security the
   account already holds, the call refuses and writes nothing, naming the lines in place,
   since nothing then tells a second purchase from a call made again after a dropped
@@ -140,20 +139,19 @@ its questions with you, then calls `import_transactions` once you have answered.
 Re-running the same statement is safe: duplicates are skipped. The same holds for a
 purchase sent twice, as long as it carries its entry day, as above.
 
-**One statement is one call.** Duplicate detection does not cross calls: two identical
-operations on the same day (two card payments to the same merchant, for the same amount) are
-told apart by their rank inside the batch. A statement split over several calls therefore
-loses one of each identical pair, and the answer calls it a duplicate it skipped, which
-looks like the protection working.
+**One statement is one call.** Duplicate detection does not cross calls: two identical operations on
+the same day (two card payments to the same merchant, for the same amount) are told apart by their
+rank inside the batch. A statement split over several calls therefore loses one of each identical
+pair, and the answer reports it as a skipped duplicate, which looks exactly like the protection
+working.
 
 ## The import route
 
 Both import tools call one route, `POST /api/v1/import`, and its dry run,
-`POST /api/v1/import/reconcile`, with the key's `transactions:write`. Driving them from a
-script of your own is the same route and the same key; this section is what they do with a
-batch, whoever sends it.
+`POST /api/v1/import/reconcile`, with the key's `transactions:write`. A script of your own would use
+the same route and the same key; this section explains what they do with a batch, whoever sends it.
 
-### The shape of a line
+### Line format
 
 The route takes an account id and an array of normalised lines, and turning a broker file
 into them is the caller's work.
@@ -171,16 +169,15 @@ Money travels as a decimal string, never as a JSON number: a number is a double 
 the API reads it, and a quantity loses its last digits on the way in. A body that sends one
 is refused, and so is a figure past what a money column holds.
 
-A batch is taken whole or not at all. One line the schema turns down refuses the batch, and
-the refusal names the line by its rank in what you sent and says what is wrong with the
-value. Nothing was written, so the lines can be corrected and the same batch sent again.
+A batch is taken whole or not at all. A single line the schema rejects refuses the whole batch, and
+the error gives the line's position in what you sent and says what is wrong with its value. Nothing
+was written, so the lines can be corrected and the same batch sent again.
 
-The schema also accepts `type` and `counterparty`, but the import does not write them onto
-the line. It takes no category either, and needs none: filing an operation is the
-application's own work, over every operation however it arrived, so the import files each
-line as it writes it, by your own rules first and the built-in keywords after. The answer
-says how many lines that filed, in `categorized`; a line no rule recognises is left filed
-nowhere, and Badlen does not guess a category for it.
+The schema also accepts `type` and `counterparty`, but the import does not write them onto the line.
+It takes no category either, and needs none: filing operations is the application's own job,
+whatever their origin, so the import files each line as it writes it, by your own rules first and
+the built-in keywords after. The answer says how many lines that filed, in `categorized`; a line no
+rule recognises is left filed nowhere, and Badlen does not guess a category for it.
 
 Operations imported before this existed are caught up by **Recategorize** on
 **Settings → Categories**, which reads what is filed nowhere and never rewrites an
@@ -194,9 +191,8 @@ re-sending the same statement safe. Two identical lines of one batch are ranked 
 both land; that rank depends on the batch and never on what is stored, which is why a
 statement goes in one call.
 
-An operation you deleted after an earlier import is remembered. Badlen keeps a gravestone
-for the fingerprint, and the same line in a later import of the same statement is not
-written back.
+An operation you deleted after an earlier import is remembered. Badlen keeps a deletion marker for
+the fingerprint, and the same line in a later import of the same statement is not written back.
 
 ### The dry run
 
@@ -221,6 +217,5 @@ so what the dry run announces is what the write does.
 | `400` naming a line        | One line of the batch was refused. The message gives its rank in the batch and what is wrong with the value, and nothing was written: correct those lines and send the same batch again                                                                       |
 | `Cannot reach Badlen at …` | Nothing answered at that address. The message quotes the one it tried and says whether it came from `BADLEN_URL` or from the default, so check the instance is running and that the port is the one it serves on. This is the first failure most readers meet |
 
-Every route the tools reach is written out in the
-[REST API reference](/docs/automation/api-reference/),
+Every route the tools use is described in the [REST API reference](/docs/automation/api-reference/),
 generated from the controller rather than typed by hand.
