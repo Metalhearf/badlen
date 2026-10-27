@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Card } from '../ui';
 import { ConfirmDialog } from '../goals/ConfirmDialog';
-import { IconArrowLeft, IconArrowRight, IconCheck, IconChevronLeft } from '../icons';
+import { IconArrowLeft, IconArrowRight, IconCheck, IconChevronLeft, IconClose } from '../icons';
 import {
   chaptersDone,
   isSectionRead,
@@ -95,9 +95,24 @@ function useCourseSignals(chapters: CourseChapter[], read: ReadState) {
 }
 
 /** Thin progress bar, used for the whole course and for a single chapter. */
-function ProgressBar({ pct, className }: { pct: number; className?: string }) {
+function ProgressBar({
+  pct,
+  label,
+  className,
+}: {
+  pct: number;
+  label: string;
+  className?: string;
+}) {
   return (
-    <div className={clsx('h-1.5 overflow-hidden rounded-full bg-surface-2', className)}>
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      className={clsx('h-1.5 overflow-hidden rounded-full bg-surface-2', className)}
+    >
       <div
         className="h-full rounded-full bg-brand transition-[width] duration-300"
         style={{ width: `${pct}%` }}
@@ -124,7 +139,7 @@ export function CourseIndex() {
         <p className="text-sm text-ink-soft">{t('intro')}</p>
         {nextChapter ? (
           <Link
-            to={`/apprendre/cours/${nextChapter.slug}`}
+            to={`/apprendre/cours/${nextChapter.slug}${next!.index ? `#${sectionAnchorId(next!.index)}` : ''}`}
             className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 pointer-coarse:min-h-9"
           >
             {pct === 0 ? t('start') : t('resume')}
@@ -140,7 +155,7 @@ export function CourseIndex() {
           </span>
           <span className="font-mono text-sm text-ink">{t('percent', { pct })}</span>
         </div>
-        <ProgressBar pct={pct} />
+        <ProgressBar pct={pct} label={t('progressLabel')} />
         <p className="text-xs text-ink-faint">
           {next
             ? t('progressDetail', {
@@ -174,13 +189,15 @@ export function CourseIndex() {
                   )}
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-xl leading-none">{c.emoji}</span>
+                  <span aria-hidden className="text-xl leading-none">
+                    {c.emoji}
+                  </span>
                   <h2 className="font-display text-base tracking-tight group-hover:text-brand">
                     {c.title}
                   </h2>
                 </div>
                 <p className="flex-1 text-sm text-ink-soft">{c.subtitle}</p>
-                <ProgressBar pct={chapterPct} className="mt-1" />
+                <ProgressBar pct={chapterPct} label={c.title} className="mt-1" />
               </Card>
             </Link>
           );
@@ -234,23 +251,37 @@ function Question({
                 answered && !right && !chosen && 'border-line text-ink-faint hover:text-ink-soft',
               )}
             >
-              {opt}
+              <span className="flex items-start justify-between gap-2">
+                {opt}
+                {chosen ? (
+                  right ? (
+                    <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
+                  ) : (
+                    <IconClose className="mt-0.5 h-4 w-4 shrink-0 text-negative" />
+                  )
+                ) : null}
+              </span>
             </button>
           );
         })}
       </div>
-      {answered ? (
-        <p className="text-xs leading-relaxed text-ink-soft">
-          <span
-            className={clsx('font-medium', picked === q.answer ? 'text-positive' : 'text-negative')}
-          >
-            {picked === q.answer ? t('quizRight') : t('quizWrong')}
-          </span>{' '}
-          {q.why}
-        </p>
-      ) : (
-        <p className="text-xs text-ink-faint">{t('quizHint')}</p>
-      )}
+      <div role="status">
+        {answered ? (
+          <p className="text-xs leading-relaxed text-ink-soft">
+            <span
+              className={clsx(
+                'font-medium',
+                picked === q.answer ? 'text-positive' : 'text-negative',
+              )}
+            >
+              {picked === q.answer ? t('quizRight') : t('quizWrong')}
+            </span>{' '}
+            {q.why}
+          </p>
+        ) : (
+          <p className="text-xs text-ink-faint">{t('quizHint')}</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -394,7 +425,8 @@ export function CourseChapterView() {
     <div className="flex flex-col gap-5">
       {/* Compact bar replacing the page title and the tab strip while reading:
           one level of chrome instead of three. */}
-      <div className="sticky top-0 z-20 -mx-6 border-b border-line bg-paper/95 px-6 py-3 backdrop-blur max-md:-mx-4 max-md:px-4">
+      {/* 63px: the mobile app header's height (AppLayout), which this bar must sit under. */}
+      <div className="sticky top-0 z-20 -mx-6 max-md:top-[63px] border-b border-line bg-paper/95 px-6 py-3 backdrop-blur max-md:-mx-4 max-md:px-4">
         <div className="flex items-center gap-4">
           <Link
             to="/apprendre"
@@ -403,16 +435,16 @@ export function CourseChapterView() {
             <IconChevronLeft className="h-4 w-4" />
             {t('back')}
           </Link>
-          <div className="min-w-0 flex-1 max-sm:hidden">
+          <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="truncate font-mono text-xs tracking-wide text-ink-faint uppercase">
+              <span className="truncate font-mono max-sm:hidden text-xs tracking-wide text-ink-faint uppercase">
                 {t('chapterLabel', { n: index + 1 })} · {chapter.title}
               </span>
               <span className="shrink-0 font-mono text-xs text-ink-soft">
                 {t('sectionsDone', { done, total })}
               </span>
             </div>
-            <ProgressBar pct={pct} className="mt-1.5" />
+            <ProgressBar pct={pct} label={chapter.title} className="mt-1.5" />
           </div>
           <div className="flex shrink-0 gap-1.5">
             {prev ? (
@@ -441,7 +473,9 @@ export function CourseChapterView() {
 
       <header className="flex flex-col gap-1.5">
         <h1 className="flex items-center gap-3 font-display text-3xl tracking-tight">
-          <span className="text-3xl leading-none">{chapter.emoji}</span>
+          <span aria-hidden className="text-3xl leading-none">
+            {chapter.emoji}
+          </span>
           {chapter.title}
         </h1>
         <p className="text-sm text-ink-soft">{chapter.subtitle}</p>
@@ -459,7 +493,7 @@ export function CourseChapterView() {
                 'animate-rise transition-colors',
                 // Room above the anchored card so a section scrolled to does not sit
                 // flush under the sticky chapter bar.
-                'scroll-mt-24',
+                'scroll-mt-24 max-md:scroll-mt-36',
                 sectionRead && 'bg-brand/[0.03]',
               )}
             >

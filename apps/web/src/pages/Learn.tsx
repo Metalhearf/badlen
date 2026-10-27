@@ -270,7 +270,9 @@ function ConceptCard({
   return (
     <Card className="animate-rise flex flex-col gap-2">
       <div className="flex items-center gap-2.5">
-        <span className="text-xl leading-none">{concept.emoji}</span>
+        <span aria-hidden className="text-xl leading-none">
+          {concept.emoji}
+        </span>
         <h2 className="font-display text-base tracking-tight">{concept.title}</h2>
       </div>
       <p className="text-sm text-ink-soft">{concept.body}</p>
