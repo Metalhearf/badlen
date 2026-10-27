@@ -14,6 +14,7 @@ import { RowIconButton } from '../components/RowIconButton';
 import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
 import {
   IconEdit,
+  IconEye,
   IconEyeOff,
   IconPlus,
   IconTrash,
@@ -52,13 +53,16 @@ export function Parcours() {
   const [editing, setEditing] = useState<TimelineItem | 'new' | null>(null);
   const [deleting, setDeleting] = useState<TimelineItem | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Hidden during this visit: the row stays, muted, so the press is seen and can be undone.
+  const [hiddenHere, setHiddenHere] = useState<string[]>([]);
+  const [said, setSaid] = useState('');
 
   const answered = (fresh: TimelineResponse) => {
     setActionError(null);
     qc.setQueryData(qk.timeline(), fresh);
   };
-  const refused = (e: unknown) =>
-    setActionError(e instanceof ApiError ? e.message : t('common:actionError'));
+  const reason = (e: unknown) => (e instanceof ApiError ? e.message : t('common:actionError'));
+  const refused = (e: unknown) => setActionError(reason(e));
   const remove = useMutation({
     mutationFn: (item: TimelineItem) =>
       api.del<TimelineResponse>(`/timeline/events/${item.key.replace(/^event:/, '')}`),
@@ -69,18 +73,48 @@ export function Parcours() {
     onError: refused,
   });
   // A derived item is corrected at its source; here the reader can only stop seeing it.
+  // `item` is the row pressed, so a refusal is told there and not at the top of a long page.
   const hide = useMutation({
-    mutationFn: (keys: string[]) => api.patch('/auth/me/preferences', { hiddenTimeline: keys }),
-    onSuccess: () => {
-      setActionError(null);
-      void qc.invalidateQueries({ queryKey: qk.timeline() });
+    mutationFn: ({ keys }: { keys: string[]; item?: TimelineItem }) =>
+      api.patch('/auth/me/preferences', { hiddenTimeline: keys }),
+    onSuccess: (_, { keys, item }) => {
+      qc.setQueryData<TimelineResponse>(
+        qk.timeline(),
+        (d) => d && { ...d, items: d.items.map((i) => ({ ...i, hidden: keys.includes(i.key) })) },
+      );
+      if (!item) return;
+      const hidden = keys.includes(item.key);
+      if (hidden) setHiddenHere((h) => [...h, item.key]);
+      setSaid(t(hidden ? 'list.hiddenSay' : 'list.shownSay', { label: itemLabel(t, item) }));
     },
-    onError: refused,
   });
+  const hideError = (key?: string) =>
+    hide.isError && hide.variables.item?.key === key ? reason(hide.error) : null;
 
   if (error) return <LoadError onRetry={() => void refetch()} />;
   const items = data?.items.filter((i) => !i.hidden) ?? [];
   const hiddenKeys = data?.items.filter((i) => i.hidden).map((i) => i.key) ?? [];
+  const listed = data?.items.filter((i) => !i.hidden || hiddenHere.includes(i.key)) ?? [];
+  // Not `disabled`: that would drop the focus, and a press while one is in flight would
+  // write a list that misses it.
+  const toggle = (item: TimelineItem) => {
+    if (hide.isPending) return;
+    hide.mutate({
+      keys: item.hidden ? hiddenKeys.filter((k) => k !== item.key) : [...hiddenKeys, item.key],
+      item,
+    });
+  };
+
+  const note = (item: TimelineItem) => {
+    const error = hideError(item.key);
+    if (error)
+      return (
+        <span role="alert" className="text-xs text-negative">
+          {error}
+        </span>
+      );
+    return item.hidden && <span className="text-xs text-ink-soft">{t('list.hiddenNote')}</span>;
+  };
 
   const actions = (item: TimelineItem) => {
     const label = itemLabel(t, item);
@@ -94,11 +128,13 @@ export function Parcours() {
         </RowIconButton>
       </>
     ) : (
+      // One button that turns over, so the focus stays on it.
       <RowIconButton
-        label={t('list.hide', { label })}
-        onClick={() => hide.mutate([...hiddenKeys, item.key])}
+        label={t(item.hidden ? 'list.unhide' : 'list.hide', { label })}
+        title={t(item.hidden ? 'list.unhideTitle' : 'list.hideTitle')}
+        onClick={() => toggle(item)}
       >
-        <IconEyeOff width={16} height={16} />
+        {item.hidden ? <IconEye width={16} height={16} /> : <IconEyeOff width={16} height={16} />}
       </RowIconButton>
     );
   };
@@ -139,20 +175,29 @@ export function Parcours() {
           </div>
           {data.suggestions.length > 0 && <Suggestions suggestions={data.suggestions} />}
           <Chronology
-            items={items}
+            items={listed}
             today={today}
             actions={actions}
+            note={note}
             footer={
               hiddenKeys.length > 0 && (
                 <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                   {t('list.hidden', { count: hiddenKeys.length })}
-                  <Button variant="ghost" size="sm" onClick={() => hide.mutate([])}>
+                  <Button variant="ghost" size="sm" onClick={() => hide.mutate({ keys: [] })}>
                     {t('list.showAll')}
                   </Button>
+                  {hideError() && (
+                    <span role="alert" className="text-negative">
+                      {hideError()}
+                    </span>
+                  )}
                 </p>
               )
             }
           />
+          <p role="status" className="sr-only">
+            {said}
+          </p>
         </>
       )}
 

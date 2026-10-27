@@ -8,24 +8,28 @@ import { formatPrecise, itemDetail, itemLabel, sourceText, whenText } from '../.
 
 /**
  * Every item as a list: what is ahead first, nearest first, then today, then the past by
- * year, latest first.
+ * year, latest first. A hidden item handed in is drawn muted and left out of the counts.
  */
 export function Chronology({
   items,
   today,
   actions,
+  note,
   footer,
 }: {
   items: TimelineItem[];
   today: string;
   actions?: (item: TimelineItem) => ReactNode;
+  /** A line under the row's text: what the last press on it did. */
+  note?: (item: TimelineItem) => ReactNode;
   footer?: ReactNode;
 }) {
   const { t } = useTranslation('timeline');
   const ahead = items.filter((i) => i.date > today);
   const past = items.filter((i) => i.date <= today).reverse();
   const years = [...new Set(past.map((i) => i.date.slice(0, 4)))];
-  const derived = items.filter((i) => i.source !== 'stated').length;
+  const counted = items.filter((i) => !i.hidden);
+  const derived = counted.filter((i) => i.source !== 'stated').length;
 
   const row = (item: TimelineItem) => {
     const Icon = timelineIcon(item.type);
@@ -44,7 +48,7 @@ export function Chronology({
         <span className="flex min-w-0 flex-1 flex-col">
           {/* On a phone the date heads the text, aligned with it rather than with the icon. */}
           <span className="text-xs text-ink-soft tnum sm:hidden">{whenText(t, item)}</span>
-          <span className="text-sm text-ink">
+          <span className={`text-sm ${item.hidden ? 'text-ink-faint' : 'text-ink'}`}>
             {itemLabel(t, item)}
             {detail && (
               <span className="text-ink-soft">
@@ -61,6 +65,7 @@ export function Chronology({
           <span className="text-xs text-ink-faint">
             {t(`category.${item.category}`)} · {sourceText(t, item)}
           </span>
+          {note?.(item)}
         </span>
         {actions && <span className="flex shrink-0 gap-1">{actions(item)}</span>}
       </li>
@@ -78,11 +83,11 @@ export function Chronology({
     <Card>
       <SectionTitle
         title={t('list.title')}
-        aside={`${t('list.summary', { count: items.length })} · ${t('list.derived', { count: derived })}`}
+        aside={`${t('list.summary', { count: counted.length })} · ${t('list.derived', { count: derived })}`}
       />
       {ahead.length > 0 && (
         <>
-          {heading(t('list.ahead'), ahead.length)}
+          {heading(t('list.ahead'), ahead.filter((i) => !i.hidden).length)}
           <ul className="divide-y divide-line">{ahead.map(row)}</ul>
         </>
       )}

@@ -7,7 +7,7 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const { get, patch } = await import('../test/doubles/api');
+const { ApiError, get, patch } = await import('../test/doubles/api');
 const { Parcours } = await import('./Parcours');
 const i18n = (await import('../i18n')).default;
 
@@ -115,6 +115,37 @@ describe('Parcours', () => {
     expect(patch).toHaveBeenCalledWith('/auth/me/preferences', {
       hiddenTimeline: ['account:cto:opened', 'account:pea:opened'],
     });
+  });
+
+  it('keeps a hidden row in place, saying so, with the focus on the way back', async () => {
+    await mount();
+    const pea = /«.Ouverture d'un compte · PEA.»$/;
+    const hide = screen.getByRole('button', { name: new RegExp(`^Masquer ${pea.source}`) });
+    hide.focus();
+    fireEvent.click(hide);
+    await settle();
+    const back = screen.getByRole('button', { name: new RegExp(`^Réafficher ${pea.source}`) });
+    expect(document.activeElement).toBe(back);
+    expect(back.closest('li')?.textContent).toContain('Masqué de la frise');
+    expect(screen.getByRole('status').textContent).toMatch(/PEA.» masqué/);
+    expect(document.body.textContent).toContain('2 événements masqués.');
+
+    fireEvent.click(back);
+    await settle();
+    expect(patch).toHaveBeenLastCalledWith('/auth/me/preferences', {
+      hiddenTimeline: ['account:cto:opened'],
+    });
+    expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Masquer /);
+  });
+
+  it('tells a refused hide on the row pressed, not at the top of the page', async () => {
+    await mount();
+    patch.mockRejectedValueOnce(new ApiError(403, 'La démonstration est en lecture seule.'));
+    const hide = screen.getByRole('button', { name: /^Masquer «.Ouverture d'un compte · PEA.»$/ });
+    fireEvent.click(hide);
+    await settle();
+    expect(screen.getByRole('alert').closest('li')).toBe(hide.closest('li'));
+    expect(hide.closest('li')?.textContent).toContain('lecture seule');
   });
 
   it('dates the retirement tile from the profile, and says how far it is', async () => {
