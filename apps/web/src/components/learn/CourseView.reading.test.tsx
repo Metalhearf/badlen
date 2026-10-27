@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import i18n from '../../i18n';
@@ -103,6 +103,35 @@ describe('reading the course', () => {
     expect(screen.getByRole('link', { name: 'Commencer' }).getAttribute('href')).toBe(
       `/apprendre/cours/${FIRST}/interets-composes`,
     );
+  });
+
+  it('fills in the year figures and lists, beside the lesson, the ones it cites', () => {
+    renderAt('/apprendre/cours/flux-reserve-et-discipline/livrets-d-abord');
+    // The prose runs through the glossary, which splits it into several elements.
+    expect(screen.getByRole('article').textContent).toContain("Livret A jusqu'à 22 950 €");
+    const margin = screen.getByRole('region', { name: 'Les chiffres de 2026 cités ici' });
+    expect(
+      within(margin)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual([
+      'Prélèvement forfaitaire unique',
+      "Ce qui reste d'un intérêt imposé, par euro",
+      'Livret A, plafond de versements',
+      'Livret de développement durable et solidaire, plafond',
+      'Les deux livrets réunis, par personne',
+    ]);
+    expect(
+      within(margin)
+        .getAllByRole('definition')
+        .map((d) => d.textContent),
+    ).toEqual([
+      '31,4\u202f%',
+      '0,686',
+      '22\u202f950\u202f€',
+      '12\u202f000\u202f€',
+      '34\u202f950\u202f€',
+    ]);
   });
 
   it('starts at the first lesson when nothing is done yet', () => {

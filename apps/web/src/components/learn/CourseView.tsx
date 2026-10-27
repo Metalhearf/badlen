@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -20,6 +20,12 @@ import { PATH_TRACKS, pathOrder, pathTracks } from '../../lib/coursePath';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useUiLocale } from '../../lib/useUiLocale';
+import {
+  YEAR_FIGURES,
+  citedFigures,
+  yearFigureValues,
+  type YearFigure,
+} from '../../lib/yearFigures';
 import { signalAchievement } from '../../lib/achievements';
 import { useAuth } from '../../auth/AuthProvider';
 import type { QuizQuestion } from './Question';
@@ -50,10 +56,61 @@ export interface CourseChapter {
   takeaway: string;
 }
 
+/** The year's figures, for the `{{fig.key}}` the course text cites them by. */
+export function useYearFigures() {
+  const lang = useUiLocale();
+  return useMemo(() => yearFigureValues(lang), [lang]);
+}
+
+/** The year's figures a lesson cites, read off its text and its example's before they are filled in. */
+export function useCitedFigures(lessonId: string): YearFigure[] {
+  const { i18n } = useTranslation('course');
+  const lang = useUiLocale();
+  return useMemo(() => {
+    const raw = i18n.getResource(lang, 'course', '') as
+      | {
+          chapters: { lessons: { id: string; example?: string }[] }[];
+          examples: Record<string, object>;
+        }
+      | undefined;
+    const lesson = raw?.chapters.flatMap((c) => c.lessons).find((l) => l.id === lessonId);
+    if (!lesson) return [];
+    return citedFigures(JSON.stringify([lesson, lesson.example && raw?.examples[lesson.example]]));
+  }, [i18n, lang, lessonId]);
+}
+
+/** Figures of the year with what each one is, for the course home and a lesson's margin. */
+export function YearFigures({ keys, title }: { keys: YearFigure[]; title: string }) {
+  const { t } = useTranslation('course');
+  const fig = useYearFigures();
+  if (!keys.length) return null;
+  return (
+    <section
+      aria-label={title}
+      className="flex flex-col gap-3 rounded-card border border-line p-5 max-sm:p-4"
+    >
+      <h2 className="font-mono text-xs tracking-wide text-ink-faint uppercase">{title}</h2>
+      <dl className="grid gap-x-8 md:grid-cols-2">
+        {keys.map((key) => (
+          <div
+            key={key}
+            className="flex items-baseline justify-between gap-4 border-t border-line py-2"
+          >
+            <dt className="text-sm text-ink-soft">{t(`figures.list.${key}`, { fig })}</dt>
+            <dd className="tnum shrink-0 text-sm font-medium text-ink">{fig[key]}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-ink-faint">{t('figures.note')}</p>
+    </section>
+  );
+}
+
 /** Chapters come from the `course` locale namespace, so FR/EN stay in sync. */
 export function useChapters(): CourseChapter[] {
   const { t } = useTranslation('course');
-  const list = t('chapters', { returnObjects: true });
+  const fig = useYearFigures();
+  const list = t('chapters', { returnObjects: true, fig });
   return Array.isArray(list) ? (list as CourseChapter[]) : [];
 }
 
@@ -231,6 +288,7 @@ export function CourseIndex() {
   const { t } = useTranslation('course');
   const chapters = useChapters();
   const progress = useProgress();
+  const fig = useYearFigures();
   useCourse(chapters, progress);
   const outline = outlineOf(chapters);
   const pct = overallPercent(progress, outline);
@@ -307,7 +365,11 @@ export function CourseIndex() {
           );
         })}
       </div>
-      <p className="text-xs text-ink-faint">{t('note')}</p>
+      <YearFigures
+        keys={Object.keys(YEAR_FIGURES) as YearFigure[]}
+        title={t('figures.title', { fig })}
+      />
+      <p className="text-xs text-ink-faint">{t('note', { fig })}</p>
     </div>
   );
 }

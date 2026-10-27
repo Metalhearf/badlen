@@ -14,17 +14,13 @@ import fr from './locales/fr/learn.json';
 import en from './locales/en/learn.json';
 
 /**
- * The two places in the Learn content that restate the tax table as bare numbers.
+ * The two places in the glossary that restate the tax table as bare numbers.
  *
  * The rates live once, in `packages/shared/src/tax.ts`, and everything that computes reads
- * them from there. These sentences cannot: the Learn content is rendered as plain strings,
- * and an interpolation mechanism for two lines is machinery nobody asked for. So the
- * divergence is made loud instead.
- *
- * Where the line is drawn, and it is the line `hcsfCeiling.test.ts` drew first: **a
- * paragraph that teaches is not pinned; a bare restatement of the figures is.** The
- * teaching chapters are prose about a rule rather than an instance of a number, which is
- * an accepted residue.
+ * them from there; the course cites them through `lib/yearFigures.ts`. These two sentences
+ * do not: the glossary is rendered as plain strings, and an interpolation mechanism for two
+ * lines is machinery nobody asked for. So the divergence is made loud instead, the line
+ * `hcsfCeiling.test.ts` drew first.
  *
  * Every expected string is derived from the shared table, or this test would be one more
  * copy of the barème rather than a guard on the only one.

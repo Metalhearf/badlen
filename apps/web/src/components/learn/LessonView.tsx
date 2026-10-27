@@ -18,7 +18,10 @@ import {
   lessonMinutes,
   ProgressBar,
   useChapters,
+  useCitedFigures,
   useCourse,
+  useYearFigures,
+  YearFigures,
 } from './CourseView';
 
 const arrow =
@@ -33,6 +36,8 @@ export function LessonView() {
   const progress = useProgress();
   useCourse(chapters, progress);
   const glossary = useGlossaryMatcher();
+  const fig = useYearFigures();
+  const cited = useCitedFigures(lessonId);
   // The window keeps its place across routes; a lesson starts at its top. A block body:
   // Chrome's scrollTo returns a promise, which React would take for a cleanup.
   useEffect(() => {
@@ -159,6 +164,7 @@ export function LessonView() {
         )}
 
         {lesson.example && <LessonExample key={lesson.id} kind={lesson.example} />}
+        <YearFigures keys={cited} title={t('figures.cited', { fig })} />
 
         <CrossRefs refs={courseCrossRefs(lesson.id)} />
         <ToolBridge bridge={courseBridge(lesson.id)} />

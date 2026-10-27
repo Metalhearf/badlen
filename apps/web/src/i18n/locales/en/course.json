@@ -116,14 +116,14 @@
     "flatTax": {
       "gross": "Income paid out",
       "net": "After tax",
-      "note": "At the {{rate}} flat tax."
+      "note": "At the {{fig.flatTax}} flat tax."
     },
     "deferral": {
       "rate": "Gross return",
       "years": "Duration",
       "once": "Tax on exit",
       "yearly": "Tax every year",
-      "note": "Capital multiplied by, at a {{rate}} tax rate."
+      "note": "Capital multiplied by, at a {{fig.flatTax}} tax rate."
     },
     "realGrowth": {
       "equities": "Shares, above inflation",
@@ -143,7 +143,7 @@
       "price": "Price after the dividend",
       "cash": "Dividend after tax",
       "total": "Wealth",
-      "note": "For a €100 share, at the {{rate}} flat tax."
+      "note": "For a €100 share, at the {{fig.flatTax}} flat tax."
     },
     "leverage": {
       "deposit": "Deposit",
@@ -268,7 +268,7 @@
       "gain": "Gain realised",
       "tax": "Tax to set aside",
       "kept": "Net gain",
-      "note": "At the {{rate}} flat tax."
+      "note": "At the {{fig.flatTax}} flat tax."
     },
     "target": {
       "spending": "Spending a year",
@@ -281,7 +281,7 @@
       "share": "Share of gain",
       "tax": "Tax",
       "net": "Left after tax",
-      "note": "At the {{rate}} flat tax."
+      "note": "At the {{fig.flatTax}} flat tax."
     },
     "spread": {
       "last": "Last price",
@@ -385,7 +385,7 @@
     "euroFund": {
       "rate": "Announced rate",
       "net": "After social levies",
-      "note": "Social levies on life insurance: {{social}}."
+      "note": "Social levies on life insurance: {{fig.socialLeviesReduced}}."
     },
     "guarantee": {
       "deposits": "Deposits",
@@ -444,7 +444,7 @@
       "years": "Duration",
       "acc": "Accumulating units",
       "dist": "Distributing units",
-      "note": "7% a year in all, outside a wrapper, at the {{rate}} flat tax."
+      "note": "7% a year in all, outside a wrapper, at the {{fig.flatTax}} flat tax."
     },
     "twoFees": {
       "low": "Lean set-up",
@@ -479,7 +479,7 @@
       "basis": "Cost",
       "gain": "Gain made",
       "tax": "Tax",
-      "note": "At the {{rate}} flat tax."
+      "note": "At the {{fig.flatTax}} flat tax."
     },
     "peaExit": {
       "gain": "Gain withdrawn",
@@ -492,7 +492,7 @@
       "gainShare": "Share of gain in the contract",
       "allowance": "Allowance",
       "gain": "Gain withdrawn",
-      "income": "Income tax, at 7.5%",
+      "income": "Income tax, at {{fig.lifeMatured}}",
       "social": "Social levies"
     },
     "perGain": {
@@ -555,7 +555,7 @@
       "income": "Net income a month",
       "rate": "Loan rate",
       "years": "Term",
-      "payment": "Maximum payment (35%)",
+      "payment": "Maximum payment ({{fig.debtRatio}})",
       "capital": "Capital you can borrow",
       "note": "Before borrower insurance."
     },
@@ -623,7 +623,7 @@
       "marginal": "Marginal rate",
       "furnished": "Tax, furnished (simplified)",
       "unfurnished": "Tax, unfurnished (simplified)",
-      "note": "Social levies included: 18.6% furnished, 17.2% unfurnished."
+      "note": "Social levies included: {{fig.socialLevies}} furnished, {{fig.socialLeviesReduced}} unfurnished."
     },
     "depreciation": {
       "price": "Price of the property",
@@ -863,7 +863,7 @@
       "losses": "Losses realised",
       "taxable": "Taxable gain",
       "saved": "Tax saved",
-      "note": "At the {{rate}} flat tax."
+      "note": "At the {{fig.flatTax}} flat tax."
     },
     "gainProrata": {
       "value": "Value of the contract",
@@ -876,7 +876,7 @@
       "withheld": "Withholding tax",
       "rate": "Total take",
       "total": "Taken",
-      "note": "Tax credit capped at 15%, set against the 12.8% of income tax."
+      "note": "Tax credit capped at 15%, set against the {{fig.flatTaxIncome}} of income tax."
     },
     "cryptoGain": {
       "value": "Value of the portfolio",
@@ -884,7 +884,7 @@
       "sale": "Sale",
       "gain": "Gain on the sale",
       "tax": "Tax",
-      "note": "At the {{rate}} flat tax."
+      "note": "At the {{fig.flatTax}} flat tax."
     },
     "collectibles": {
       "bought": "Purchase price",
@@ -892,13 +892,13 @@
       "years": "Holding period",
       "flatTax": "Flat tax",
       "actual": "On the gain",
-      "note": "6.5% of the price or 36.2% of the gain, less 5% a year beyond two years."
+      "note": "6.5% of the price, or 19% tax plus {{fig.socialLeviesReduced}} social levies on the gain, less 5% a year beyond two years."
     },
     "propertyGain": {
       "gain": "Gain",
       "years": "Holding period",
       "income": "Income tax, at 19%",
-      "social": "Social levies, at 17.2%",
+      "social": "Social levies, at {{fig.socialLeviesReduced}}",
       "note": "Before the surcharge on gains above €50,000."
     },
     "ifi": {
@@ -935,7 +935,7 @@
     "lifeTransfer": {
       "capital": "Capital received",
       "tax": "Levy",
-      "note": "Premiums paid before 70: €152,500 exempt, then 20% and 31.25%."
+      "note": "Premiums paid before 70: {{fig.lifeDeathAllowance}} exempt, then 20% and 31.25%."
     },
     "cyclesLeft": {
       "age": "Giver's age",
@@ -1019,7 +1019,7 @@
     "taxedRate": {
       "gross": "Gross money market rate",
       "net": "Net rate, to compare with the account",
-      "note": "At the {{rate}} flat tax."
+      "note": "At the {{fig.flatTax}} flat tax."
     },
     "refill": {
       "target": "Target",
@@ -1117,7 +1117,30 @@
       "gain": "Gained a year by repaying first"
     }
   },
-  "note": "Educational content, not investment advice. The order of your path follows what your accounts show and does not replace personal advice. Amounts, rates and caps are the 2026 French figures and will change.",
+  "figures": {
+    "title": "The {{fig.year}} figures",
+    "cited": "The {{fig.year}} figures cited here",
+    "note": "Set by law or decree, they change from one year to the next; the course reads them all from this table.",
+    "list": {
+      "flatTax": "Flat tax on investment income",
+      "flatTaxIncome": "Of which income tax",
+      "socialLevies": "Social levies on investment income",
+      "socialLeviesReduced": "Social levies: life insurance, rents, property gains",
+      "flatTaxKeep": "What is left of taxed interest, per euro",
+      "livretA": "Livret A, contribution ceiling",
+      "ldds": "Sustainable development savings account, ceiling",
+      "regulatedTotal": "Both accounts together, per person",
+      "peaCap": "Equity savings plan (PEA), contribution ceiling",
+      "lifeAllowance": "Life insurance past eight years, yearly allowance",
+      "lifeAllowanceCouple": "The same allowance, for a couple",
+      "lifeMatured": "Life insurance past eight years, tax on the gain",
+      "lifeReducedRatePremiums": "Life insurance, premiums whose gains stay at {{fig.lifeMatured}}",
+      "lifeDeathAllowance": "Life insurance on death, allowance per beneficiary",
+      "ifiThreshold": "Property wealth tax, threshold",
+      "debtRatio": "Mortgage, maximum debt-to-income ratio"
+    }
+  },
+  "note": "Educational content, not investment advice. The order of your path follows what your accounts show and does not replace personal advice. Amounts, rates and caps are the {{fig.year}} French figures and will change.",
   "chapters": [
     {
       "slug": "arithmetique-du-long-terme",
@@ -1354,7 +1377,7 @@
           "title": "Paid-out income is taxed every year",
           "items": [
             {
-              "body": "A dividend or a coupon is taxed in the year it is paid; a capital gain only when you sell. Outside a tax wrapper, the prélèvement forfaitaire unique, the flat rate France applies by default to investment income, is 31.4% since 2026. A 3% dividend taxed this way leaves only 2.06% to reinvest."
+              "body": "A dividend or a coupon is taxed in the year it is paid; a capital gain only when you sell. Outside a tax wrapper, the prélèvement forfaitaire unique, the flat rate France applies by default to investment income, is {{fig.flatTax}} since 2026. A 3% dividend taxed this way leaves only 2.06% to reinvest."
             },
             {
               "body": "Repeated every year, that 0.94 point works exactly like a fee."
@@ -1378,7 +1401,7 @@
                 "Add fees to the account's rate"
               ],
               "answer": 0,
-              "why": "The fund is still gross of tax: at 31.4%, its 4% becomes 2.74%, less than the account's 3%, which is already net."
+              "why": "The fund is still gross of tax: at {{fig.flatTax}}, its 4% becomes 2.74%, less than the account's 3%, which is already net."
             }
           ]
         },
@@ -1390,7 +1413,7 @@
               "body": "As long as a tax is unpaid, the money stays invested and keeps earning. Deferring tax is therefore a compounding lever in its own right."
             },
             {
-              "body": "At 7% gross for twenty years, a gain taxed once on exit, at 31.4%, multiplies the capital by about 2.97. Taxed every year at the same rate, it only multiplies it by 2.55. Sixteen percent of final capital separates the two, for the same apparent tax burden."
+              "body": "At 7% gross for twenty years, a gain taxed once on exit, at {{fig.flatTax}}, multiplies the capital by about 2.97. Taxed every year at the same rate, it only multiplies it by 2.55. Sixteen percent of final capital separates the two, for the same apparent tax burden."
             },
             {
               "body": "That is what wrappers do when they keep income inside and only tax withdrawals."
@@ -2364,7 +2387,7 @@
           "title": "A generous dividend has a cost",
           "items": [
             {
-              "body": "A profit paid out is no longer invested in the business: a generous payout often signals slowing growth. The dividend also triggers tax on a date and for an amount you do not choose, at the 31.4% flat tax outside a wrapper, while a gain lets you pick your moment."
+              "body": "A profit paid out is no longer invested in the business: a generous payout often signals slowing growth. The dividend also triggers tax on a date and for an amount you do not choose, at the {{fig.flatTax}} flat tax outside a wrapper, while a gain lets you pick your moment."
             },
             {
               "lead": "Beware of comparisons:",
@@ -2629,7 +2652,7 @@
           "title": "Regulated savings accounts",
           "items": [
             {
-              "body": "France's regulated savings accounts combine four properties that rarely go together: guaranteed capital, instant withdrawal, a rate set by the state, and exemption from income tax and social levies. Deposits are capped at €22,950 for the Livret A and €12,000 for the LDDS, interest excluded. One account of each type per person: a couple has two of each."
+              "body": "France's regulated savings accounts combine four properties that rarely go together: guaranteed capital, instant withdrawal, a rate set by the state, and exemption from income tax and social levies. Deposits are capped at {{fig.livretA}} for the Livret A and {{fig.ldds}} for the LDDS, interest excluded. One account of each type per person: a couple has two of each."
             },
             {
               "lead": "Interest is counted by fortnights",
@@ -2637,7 +2660,7 @@
             }
           ],
           "figure": {
-            "value": "€34,950",
+            "value": "{{fig.regulatedTotal}}",
             "label": "of combined caps, Livret A and LDDS, per person"
           },
           "example": "fortnight",
@@ -2656,17 +2679,17 @@
         },
         {
           "id": "brut-ou-net",
-          "title": "A gross rate is multiplied by 0.686",
+          "title": "A gross rate is multiplied by {{fig.flatTaxKeep}}",
           "items": [
             {
-              "body": "Comparing the gross rate of a taxed investment with the rate of a tax-free savings account sets two different quantities side by side. Interest under the 31.4% flat tax is multiplied by 0.686 to become comparable: 3% gross makes 2.06% net."
+              "body": "Comparing the gross rate of a taxed investment with the rate of a tax-free savings account sets two different quantities side by side. Interest under the {{fig.flatTax}} flat tax is multiplied by {{fig.flatTaxKeep}} to become comparable: 3% gross makes 2.06% net."
             },
             {
               "body": "That one calculation rules out most bank savings accounts with promotional rates, whose teaser rate lasts a few months on a capped amount before falling back."
             }
           ],
           "figure": {
-            "value": "× 0.686",
+            "value": "× {{fig.flatTaxKeep}}",
             "label": "to go from a gross rate to a net one under the flat tax"
           },
           "example": "flatTax",
@@ -2722,7 +2745,7 @@
             },
             {
               "lead": "The announced rate is net of the fund's fees but before social levies,",
-              "body": "taken every year at the 17.2% rate life insurance keeps in 2026. Two clauses to read: the guarantee no longer covers all the capital if the fund holds shares or property, and withdrawing before an announced bonus is paid forfeits it."
+              "body": "taken every year at the {{fig.socialLeviesReduced}} rate life insurance keeps in 2026. Two clauses to read: the guarantee no longer covers all the capital if the fund holds shares or property, and withdrawing before an announced bonus is paid forfeits it."
             }
           ],
           "figure": {
@@ -3140,7 +3163,7 @@
           "title": "The securities account",
           "items": [
             {
-              "body": "An ordinary securities account (compte-titres) has no cap and no restriction on what it holds, and no tax advantage of its own. Gains and income pay the 31.4% flat tax since 2026, with an option for the progressive scale when the household's marginal rate is lower."
+              "body": "An ordinary securities account (compte-titres) has no cap and no restriction on what it holds, and no tax advantage of its own. Gains and income pay the {{fig.flatTax}} flat tax since 2026, with an option for the progressive scale when the household's marginal rate is lower."
             },
             {
               "body": "Tax falls on the gain, never on the sale price. A good broker only charges for trades; the holder declares their sales every year."
@@ -3169,28 +3192,28 @@
           "title": "The PEA",
           "items": [
             {
-              "body": "The French equity savings plan (PEA) trades a narrow universe, European shares and funds holding at least 75% of them, for an exemption from income tax. Internal switches are neither taxed nor declared. After five years, a withdrawal only pays social levies on its gain, 18.6% since 2026, instead of 31.4% before."
+              "body": "The French equity savings plan (PEA) trades a narrow universe, European shares and funds holding at least 75% of them, for an exemption from income tax. Internal switches are neither taxed nor declared. After five years, a withdrawal only pays social levies on its gain, {{fig.socialLevies}} since 2026, instead of {{fig.flatTax}} before."
             },
             {
-              "lead": "The €150,000 cap applies to contributions, not to value,",
+              "lead": "The {{fig.peaCap}} cap applies to contributions, not to value,",
               "body": "which can exceed it with no consequence. The plan has no end date; a withdrawal before five years closes it in principle, outside the cases the law lists."
             }
           ],
           "figure": {
-            "value": "18.6%",
-            "label": "on gains withdrawn from a PEA over five years old, instead of 31.4%"
+            "value": "{{fig.socialLevies}}",
+            "label": "on gains withdrawn from a PEA over five years old, instead of {{fig.flatTax}}"
           },
           "example": "peaExit",
           "quiz": [
             {
-              "question": "What does the PEA cap at €150,000?",
+              "question": "What does the PEA cap at {{fig.peaCap}}?",
               "options": [
                 "The plan's value at any time",
                 "The gains made each year",
                 "Contributions, not value"
               ],
               "answer": 2,
-              "why": "Only the sums paid in count: the value of the plan can go well past €150,000 with no consequence."
+              "why": "Only the sums paid in count: the value of the plan can go well past {{fig.peaCap}} with no consequence."
             }
           ]
         },
@@ -3203,17 +3226,17 @@
             },
             {
               "lead": "Nothing is taxed while nothing comes out,",
-              "body": "and a withdrawal is only taxed on its share of gain. After eight years, a yearly allowance of €4,600 (€9,200 for a couple) applies to gains withdrawn, then 7.5% on the part linked to under €150,000 of contributions. Social levies, 17.2%, remain due with no allowance."
+              "body": "and a withdrawal is only taxed on its share of gain. After eight years, a yearly allowance of {{fig.lifeAllowance}} ({{fig.lifeAllowanceCouple}} for a couple) applies to gains withdrawn, then {{fig.lifeMatured}} on the part linked to under {{fig.lifeReducedRatePremiums}} of contributions. Social levies, {{fig.socialLeviesReduced}}, remain due with no allowance."
             }
           ],
           "figure": {
-            "value": "€4,600",
+            "value": "{{fig.lifeAllowance}}",
             "label": "of withdrawn gains free of income tax each year, after eight years"
           },
           "example": "avWithdrawal",
           "quiz": [
             {
-              "question": "After eight years, what does the €4,600 life insurance allowance apply to?",
+              "question": "After eight years, what does the {{fig.lifeAllowance}} life insurance allowance apply to?",
               "options": [
                 "Contributions made in the year",
                 "Gains withdrawn in the year",
@@ -3502,7 +3525,7 @@
           "title": "Borrowing capacity is finite",
           "items": [
             {
-              "body": "Borrowing capacity applies a maximum debt-to-income ratio to income, turned into capital by the rate and the term. The French standard caps that ratio at 35% of income, insurance included, over 25 years at most (27 with a deferral). Banks can only depart from it for about 20% of their lending, mostly for main homes."
+              "body": "Borrowing capacity applies a maximum debt-to-income ratio to income, turned into capital by the rate and the term. The French standard caps that ratio at {{fig.debtRatio}} of income, insurance included, over 25 years at most (27 with a deferral). Banks can only depart from it for about 20% of their lending, mostly for main homes."
             },
             {
               "body": "Expected rents only count at 70 or 80%, and existing loans are deducted. It is a resource shared by all your projects, which a main home often uses up entirely."
@@ -3515,7 +3538,7 @@
           "example": "borrowCapacity",
           "quiz": [
             {
-              "question": "What does the 35% standard cap?",
+              "question": "What does the {{fig.debtRatio}} standard cap?",
               "options": [
                 "The minimum deposit required on the price",
                 "The interest rate the bank is allowed to offer",
@@ -3855,10 +3878,10 @@
           "title": "Property income or furnished-letting income",
           "items": [
             {
-              "body": "For an unfurnished let, rent is property income, taxed on the scale plus 17.2% social levies in 2026, with a simplified regime taking 30% off below €15,000 of rent, or an actual regime that deducts charges and interest."
+              "body": "For an unfurnished let, rent is property income, taxed on the scale plus {{fig.socialLeviesReduced}} social levies in 2026, with a simplified regime taking 30% off below €15,000 of rent, or an actual regime that deducts charges and interest."
             },
             {
-              "body": "For a furnished let, it is business income, at 18.6% social levies: a simplified regime taking 50% off below a revenue ceiling revised every three years, around €84,000 for 2026, or an actual regime that opens depreciation. An unclassified holiday let only gets 30% off below €15,000, and big cities add their own rules."
+              "body": "For a furnished let, it is business income, at {{fig.socialLevies}} social levies: a simplified regime taking 50% off below a revenue ceiling revised every three years, around €84,000 for 2026, or an actual regime that opens depreciation. An unclassified holiday let only gets 30% off below €15,000, and big cities add their own rules."
             }
           ],
           "figure": {
@@ -3943,7 +3966,7 @@
             },
             {
               "lead": "Corporation tax is paid on the way out:",
-              "body": "the gain is calculated on a value reduced by depreciation, then paying it out to partners carries the 31.4% flat tax. It needs at least two partners and annual accounts; regular furnished letting through such a company risks being reclassified as a business."
+              "body": "the gain is calculated on a value reduced by depreciation, then paying it out to partners carries the {{fig.flatTax}} flat tax. It needs at least two partners and annual accounts; regular furnished letting through such a company risks being reclassified as a business."
             }
           ],
           "figure": {
@@ -4977,7 +5000,7 @@
           "title": "The flat tax and the option for the scale",
           "items": [
             {
-              "body": "Tax falls on the gain, never on the sale price. Outside a wrapper, gains and investment income pay 31.4% since 2026: 12.8% income tax and 18.6% social levies. Life insurance, unfurnished rents, property gains and home-savings plans stay at 17.2%; regulated savings accounts are exempt."
+              "body": "Tax falls on the gain, never on the sale price. Outside a wrapper, gains and investment income pay {{fig.flatTax}} since 2026: {{fig.flatTaxIncome}} income tax and {{fig.socialLevies}} social levies. Life insurance, unfurnished rents, property gains and home-savings plans stay at {{fig.socialLeviesReduced}}; regulated savings accounts are exempt."
             },
             {
               "lead": "The option for the progressive scale covers all such income of the year:",
@@ -5065,7 +5088,7 @@
           "title": "A foreign dividend is taxed twice",
           "items": [
             {
-              "body": "A foreign company's dividend has tax withheld in its own country, then French tax on the gross amount. The treaty gives a credit usually capped at 15%, but it only offsets the income-tax part of the flat tax, 12.8%: on a US share, the total take is about 33.6% instead of 31.4%."
+              "body": "A foreign company's dividend has tax withheld in its own country, then French tax on the gross amount. The treaty gives a credit usually capped at 15%, but it only offsets the income-tax part of the flat tax, {{fig.flatTaxIncome}}: on a US share, the total take is about 33.6% instead of {{fig.flatTax}}."
             },
             {
               "body": "The rest can in theory be reclaimed from the foreign tax office, rarely worth it for an individual. The same friction exists inside a fund, showing on no statement."
@@ -5085,7 +5108,7 @@
                 "The credit only covers the income-tax part"
               ],
               "answer": 2,
-              "why": "The 15% withheld can only cancel the 12.8% of income tax; the remaining 2.2 points add to the social levies, paid in full."
+              "why": "The 15% withheld can only cancel the {{fig.flatTaxIncome}} of income tax; the remaining 2.2 points add to the social levies, paid in full."
             }
           ]
         },
@@ -5094,7 +5117,7 @@
           "title": "Digital assets and tax",
           "items": [
             {
-              "body": "Tax arises when you convert into euros or buy goods, never on a mere rise. A swap between two digital assets triggers nothing: tax is deferred. The gain is calculated on the whole portfolio, pro rata to the total purchase price, not line by line, at the 31.4% flat tax."
+              "body": "Tax arises when you convert into euros or buy goods, never on a mere rise. A swap between two digital assets triggers nothing: tax is deferred. The gain is calculated on the whole portfolio, pro rata to the total purchase price, not line by line, at the {{fig.flatTax}} flat tax."
             },
             {
               "body": "Every account opened with a provider outside France must be declared, on pain of a fine per account, even with no gain at all."
@@ -5123,7 +5146,7 @@
           "title": "Collectibles: two regimes to compare",
           "items": [
             {
-              "body": "The actual regime taxes the gain at 36.2% (19% tax and 17.2% social levies), with a 5% allowance per year beyond the second, hence full exemption after twenty-two years. The flat tax takes 6.5% of the sale price of art and collectibles, even at a loss."
+              "body": "The actual regime taxes the gain at 19% tax plus {{fig.socialLeviesReduced}} social levies, with a 5% allowance per year beyond the second, hence full exemption after twenty-two years. The flat tax takes 6.5% of the sale price of art and collectibles, even at a loss."
             },
             {
               "body": "Below a €5,000 sale price, nothing is due. Above it, without a dated, priced invoice, the actual regime and its allowance are closed."
@@ -5177,7 +5200,7 @@
           "title": "The property wealth tax",
           "items": [
             {
-              "body": "France's property wealth tax (IFI) only taxes net real estate above €1,300,000: value on 1 January less related debts, with 30% off a main home held directly. The scale starts at €800,000: crossing the threshold taxes a slice already built up, with a relief just above it. Rates run from 0.5 to 1.5%."
+              "body": "France's property wealth tax (IFI) only taxes net real estate above {{fig.ifiThreshold}}: value on 1 January less related debts, with 30% off a main home held directly. The scale starts at €800,000: crossing the threshold taxes a slice already built up, with a relief just above it. Rates run from 0.5 to 1.5%."
             },
             {
               "body": "Income tax and this tax together are capped at 75% of income. SCPI units count for their property share, a main home held through a company loses its allowance, and the declared value has to be documented."
@@ -5197,7 +5220,7 @@
                 "A tax on gross wealth, debts included"
               ],
               "answer": 1,
-              "why": "The scale starts at €800,000: above €1,300,000, the slice from €800,000 to €1,300,000 becomes taxable, barely softened by the relief."
+              "why": "The scale starts at €800,000: above {{fig.ifiThreshold}}, the slice from €800,000 to {{fig.ifiThreshold}} becomes taxable, barely softened by the relief."
             }
           ]
         },
@@ -5353,20 +5376,20 @@
           "title": "Life insurance outside the estate",
           "items": [
             {
-              "body": "Life insurance proceeds follow the beneficiary clause, outside the estate and outside the reserved share as long as premiums are not excessive. For premiums paid before 70, each beneficiary has a €152,500 allowance, then 20% up to €700,000 and 31.25% beyond. After 70, the allowance drops to €30,500 in total, on premiums only, gains being exempt."
+              "body": "Life insurance proceeds follow the beneficiary clause, outside the estate and outside the reserved share as long as premiums are not excessive. For premiums paid before 70, each beneficiary has a {{fig.lifeDeathAllowance}} allowance, then 20% up to €700,000 and 31.25% beyond. After 70, the allowance drops to €30,500 in total, on premiums only, gains being exempt."
             },
             {
               "body": "The clause needs rereading: an ex-spouse still named or a child born after the contract was opened produces a split nobody wanted."
             }
           ],
           "figure": {
-            "value": "€152,500",
+            "value": "{{fig.lifeDeathAllowance}}",
             "label": "received free of duties by each beneficiary, on premiums paid before 70"
           },
           "example": "lifeTransfer",
           "quiz": [
             {
-              "question": "How does the €152,500 life insurance allowance apply?",
+              "question": "How does the {{fig.lifeDeathAllowance}} life insurance allowance apply?",
               "options": [
                 "It is shared among all beneficiaries",
                 "It only applies to the spouse",
@@ -5746,15 +5769,15 @@
           "title": "Regulated savings accounts first, then the rest",
           "items": [
             {
-              "body": "Filling follows a fixed order: the Livret A up to €22,950, then the sustainable development savings account up to €12,000, so €34,950 per person whose interest escapes both income tax and social levies."
+              "body": "Filling follows a fixed order: the Livret A up to {{fig.livretA}}, then the sustainable development savings account up to {{fig.ldds}}, so {{fig.regulatedTotal}} per person whose interest escapes both income tax and social levies."
             },
             {
               "lead": "Beyond that, each step gives something up:",
-              "body": "a money market fund follows the short-term rate, but its interest pays the 31.4% flat tax, so a gross rate is multiplied by 0.686 before any comparison with a regulated account. The euro fund comes last, with withdrawals in about 72 hours, two months at most, and fees to take off."
+              "body": "a money market fund follows the short-term rate, but its interest pays the {{fig.flatTax}} flat tax, so a gross rate is multiplied by {{fig.flatTaxKeep}} before any comparison with a regulated account. The euro fund comes last, with withdrawals in about 72 hours, two months at most, and fees to take off."
             }
           ],
           "figure": {
-            "value": "× 0.686",
+            "value": "× {{fig.flatTaxKeep}}",
             "label": "to bring a taxed rate to the level of a regulated account"
           },
           "example": "taxedRate",

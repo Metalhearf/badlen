@@ -17,8 +17,8 @@ import { round2 } from './money.js';
  *
  * The ceiling on payments into an envelope is `CONTRIBUTION_CAP_EUR` in `domain.ts`.
  *
- * The teaching material spells these figures out rather than interpolating them; the two
- * glossary entries that recite them are pinned against this table by
+ * The course cites these figures through `apps/web/src/lib/yearFigures.ts`; the two glossary
+ * entries that spell them out are pinned against this table by
  * `apps/web/src/i18n/taxRates.test.ts`.
  */
 export interface TaxRates {

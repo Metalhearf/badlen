@@ -124,3 +124,29 @@ export const PROPERTY_GAIN_EXEMPT_YEARS = { incomeTax: 22, socialLevies: 30 } as
 
 /** The age of legal majority, article 414 of the code civil. */
 export const MAJORITY_AGE = 18;
+
+/**
+ * The yearly allowance on the gains an assurance-vie pays out once it is eight years old,
+ * in euros: 4 600 for a single person, 9 200 for a couple taxed together. Article 125-0 A
+ * of the code général des impôts.
+ */
+export const LIFE_INSURANCE_ALLOWANCE_EUR = { single: 4_600, couple: 9_200 } as const;
+
+/**
+ * The premiums under which the gains of a contract past eight years keep the 7.5 % rate,
+ * in euros, counted across every contract the holder has. Same article, for premiums paid
+ * since 27 September 2017 (loi de finances pour 2018, n° 2017-1837 of 30 December 2017).
+ */
+export const LIFE_INSURANCE_REDUCED_RATE_PREMIUMS_EUR = 150_000;
+
+/**
+ * What each beneficiary receives free of duty from premiums paid before the insured turned
+ * 70, in euros. Article 990 I of the code général des impôts.
+ */
+export const LIFE_INSURANCE_DEATH_ALLOWANCE_EUR = 152_500;
+
+/**
+ * The net property wealth above which the impôt sur la fortune immobilière is due, in
+ * euros. Article 964 of the code général des impôts, since 1 January 2018.
+ */
+export const IFI_THRESHOLD_EUR = 1_300_000;

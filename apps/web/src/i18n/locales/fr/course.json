@@ -116,14 +116,14 @@
     "flatTax": {
       "gross": "Revenu distribué",
       "net": "Net d'impôt",
-      "note": "Au prélèvement forfaitaire de {{rate}}."
+      "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "deferral": {
       "rate": "Rendement brut",
       "years": "Durée",
       "once": "Impôt à la sortie",
       "yearly": "Impôt chaque année",
-      "note": "Capital multiplié par, au taux de {{rate}}."
+      "note": "Capital multiplié par, au taux de {{fig.flatTax}}."
     },
     "realGrowth": {
       "equities": "Actions, au-delà de l'inflation",
@@ -143,7 +143,7 @@
       "price": "Cours après détachement",
       "cash": "Dividende après impôt",
       "total": "Patrimoine",
-      "note": "Pour une action à 100 €, au prélèvement forfaitaire de {{rate}}."
+      "note": "Pour une action à 100 €, au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "leverage": {
       "deposit": "Apport",
@@ -268,7 +268,7 @@
       "gain": "Gain réalisé",
       "tax": "Impôt à provisionner",
       "kept": "Gain net",
-      "note": "Au prélèvement forfaitaire de {{rate}}."
+      "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "target": {
       "spending": "Dépenses par an",
@@ -281,7 +281,7 @@
       "share": "Part de gain",
       "tax": "Impôt",
       "net": "Reste net",
-      "note": "Au prélèvement forfaitaire de {{rate}}."
+      "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "spread": {
       "last": "Dernier cours",
@@ -385,7 +385,7 @@
     "euroFund": {
       "rate": "Taux annoncé",
       "net": "Après prélèvements sociaux",
-      "note": "Prélèvements sociaux de l'assurance vie : {{social}}."
+      "note": "Prélèvements sociaux de l'assurance vie : {{fig.socialLeviesReduced}}."
     },
     "guarantee": {
       "deposits": "Dépôts",
@@ -444,7 +444,7 @@
       "years": "Durée",
       "acc": "Part capitalisante",
       "dist": "Part distribuante",
-      "note": "7 % par an en tout, hors enveloppe, au prélèvement forfaitaire de {{rate}}."
+      "note": "7 % par an en tout, hors enveloppe, au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "twoFees": {
       "low": "Montage sobre",
@@ -479,7 +479,7 @@
       "basis": "Prix de revient",
       "gain": "Gain réalisé",
       "tax": "Impôt",
-      "note": "Au prélèvement forfaitaire de {{rate}}."
+      "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "peaExit": {
       "gain": "Gain retiré",
@@ -492,7 +492,7 @@
       "gainShare": "Part de gain dans le contrat",
       "allowance": "Abattement",
       "gain": "Gain racheté",
-      "income": "Impôt sur le revenu, à 7,5 %",
+      "income": "Impôt sur le revenu, à {{fig.lifeMatured}}",
       "social": "Prélèvements sociaux"
     },
     "perGain": {
@@ -555,7 +555,7 @@
       "income": "Revenus nets par mois",
       "rate": "Taux du crédit",
       "years": "Durée",
-      "payment": "Mensualité maximale (35 %)",
+      "payment": "Mensualité maximale ({{fig.debtRatio}})",
       "capital": "Capital empruntable",
       "note": "Hors assurance emprunteur."
     },
@@ -623,7 +623,7 @@
       "marginal": "Taux marginal",
       "furnished": "Impôt, meublé (micro-BIC)",
       "unfurnished": "Impôt, nu (micro-foncier)",
-      "note": "Prélèvements sociaux compris : 18,6 % en meublé, 17,2 % en nu."
+      "note": "Prélèvements sociaux compris : {{fig.socialLevies}} en meublé, {{fig.socialLeviesReduced}} en nu."
     },
     "depreciation": {
       "price": "Prix du bien",
@@ -863,7 +863,7 @@
       "losses": "Moins-values réalisées",
       "taxable": "Plus-value imposable",
       "saved": "Impôt évité",
-      "note": "Au prélèvement forfaitaire de {{rate}}."
+      "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "gainProrata": {
       "value": "Valeur du contrat",
@@ -876,7 +876,7 @@
       "withheld": "Retenue à la source",
       "rate": "Prélèvement total",
       "total": "Prélevé",
-      "note": "Crédit d'impôt plafonné à 15 %, imputé sur les 12,8 % d'impôt."
+      "note": "Crédit d'impôt plafonné à 15 %, imputé sur les {{fig.flatTaxIncome}} d'impôt."
     },
     "cryptoGain": {
       "value": "Valeur du portefeuille",
@@ -884,7 +884,7 @@
       "sale": "Cession",
       "gain": "Plus-value de la cession",
       "tax": "Impôt",
-      "note": "Au prélèvement forfaitaire de {{rate}}."
+      "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "collectibles": {
       "bought": "Prix d'achat",
@@ -892,13 +892,13 @@
       "years": "Durée de détention",
       "flatTax": "Taxe forfaitaire",
       "actual": "Sur la plus-value",
-      "note": "6,5 % du prix ou 36,2 % du gain, moins 5 % par an au-delà de deux ans."
+      "note": "6,5 % du prix, ou 19 % d'impôt plus {{fig.socialLeviesReduced}} de prélèvements sociaux sur le gain, moins 5 % par an au-delà de deux ans."
     },
     "propertyGain": {
       "gain": "Plus-value",
       "years": "Durée de détention",
       "income": "Impôt sur le revenu, à 19 %",
-      "social": "Prélèvements sociaux, à 17,2 %",
+      "social": "Prélèvements sociaux, à {{fig.socialLeviesReduced}}",
       "note": "Hors surtaxe des plus-values au-delà de 50 000 €."
     },
     "ifi": {
@@ -935,7 +935,7 @@
     "lifeTransfer": {
       "capital": "Capital reçu",
       "tax": "Prélèvement",
-      "note": "Primes versées avant 70 ans : 152 500 € exonérés, puis 20 % et 31,25 %."
+      "note": "Primes versées avant 70 ans : {{fig.lifeDeathAllowance}} exonérés, puis 20 % et 31,25 %."
     },
     "cyclesLeft": {
       "age": "Âge du donateur",
@@ -1019,7 +1019,7 @@
     "taxedRate": {
       "gross": "Taux brut du fonds monétaire",
       "net": "Taux net, à comparer au livret",
-      "note": "Au prélèvement forfaitaire de {{rate}}."
+      "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "refill": {
       "target": "Cible",
@@ -1117,7 +1117,30 @@
       "gain": "Gagné par an en remboursant d'abord"
     }
   },
-  "note": "Contenu pédagogique, pas un conseil en investissement. L'ordre du parcours suit ce que vos comptes laissent voir et ne remplace pas un conseil personnalisé. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
+  "figures": {
+    "title": "Les chiffres de {{fig.year}}",
+    "cited": "Les chiffres de {{fig.year}} cités ici",
+    "note": "Fixés par la loi ou par décret, ils changent d'une année à l'autre ; le cours les lit tous dans cette table.",
+    "list": {
+      "flatTax": "Prélèvement forfaitaire unique",
+      "flatTaxIncome": "Dont impôt sur le revenu",
+      "socialLevies": "Prélèvements sociaux sur les revenus du capital",
+      "socialLeviesReduced": "Prélèvements sociaux : assurance vie, loyers, plus-values immobilières",
+      "flatTaxKeep": "Ce qui reste d'un intérêt imposé, par euro",
+      "livretA": "Livret A, plafond de versements",
+      "ldds": "Livret de développement durable et solidaire, plafond",
+      "regulatedTotal": "Les deux livrets réunis, par personne",
+      "peaCap": "Plan d'épargne en actions, plafond de versements",
+      "lifeAllowance": "Assurance vie après huit ans, abattement annuel",
+      "lifeAllowanceCouple": "Le même abattement, pour un couple",
+      "lifeMatured": "Assurance vie après huit ans, impôt sur le gain",
+      "lifeReducedRatePremiums": "Assurance vie, versements dont les gains restent à {{fig.lifeMatured}}",
+      "lifeDeathAllowance": "Assurance vie au décès, abattement par bénéficiaire",
+      "ifiThreshold": "Impôt sur la fortune immobilière, seuil",
+      "debtRatio": "Crédit immobilier, taux d'effort maximal"
+    }
+  },
+  "note": "Contenu pédagogique, pas un conseil en investissement. L'ordre du parcours suit ce que vos comptes laissent voir et ne remplace pas un conseil personnalisé. Les montants, taux et plafonds cités valent pour {{fig.year}} en France et évoluent.",
   "chapters": [
     {
       "slug": "arithmetique-du-long-terme",
@@ -1354,7 +1377,7 @@
           "title": "Un revenu distribué paie l'impôt chaque année",
           "items": [
             {
-              "body": "Un dividende ou un coupon est imposé l'année où il est versé ; une plus-value ne l'est qu'à la vente. Hors enveloppe fiscale, le prélèvement forfaitaire unique, le taux appliqué par défaut aux revenus du capital, est de 31,4 % depuis 2026. Un dividende de 3 % ainsi taxé ne laisse que 2,06 % à réinvestir."
+              "body": "Un dividende ou un coupon est imposé l'année où il est versé ; une plus-value ne l'est qu'à la vente. Hors enveloppe fiscale, le prélèvement forfaitaire unique, le taux appliqué par défaut aux revenus du capital, est de {{fig.flatTax}} depuis 2026. Un dividende de 3 % ainsi taxé ne laisse que 2,06 % à réinvestir."
             },
             {
               "body": "Répété chaque année, cet écart de 0,94 point agit exactement comme des frais."
@@ -1378,7 +1401,7 @@
                 "Ajouter des frais au taux du livret"
               ],
               "answer": 0,
-              "why": "Le fonds est encore brut d'impôt : à 31,4 %, ses 4 % deviennent 2,74 %, moins que les 3 % du livret, qui sont déjà nets."
+              "why": "Le fonds est encore brut d'impôt : à {{fig.flatTax}}, ses 4 % deviennent 2,74 %, moins que les 3 % du livret, qui sont déjà nets."
             }
           ]
         },
@@ -1390,7 +1413,7 @@
               "body": "Tant qu'un impôt n'est pas payé, la somme correspondante reste placée et continue de rapporter. Reporter l'imposition est donc, à lui seul, un levier de composition."
             },
             {
-              "body": "À 7 % brut pendant vingt ans, un gain taxé une seule fois à la sortie, à 31,4 %, laisse un capital multiplié par environ 2,97. Taxé chaque année au même taux, il n'est multiplié que par 2,55. Seize pour cent de capital final séparent les deux, pour une même pression fiscale apparente."
+              "body": "À 7 % brut pendant vingt ans, un gain taxé une seule fois à la sortie, à {{fig.flatTax}}, laisse un capital multiplié par environ 2,97. Taxé chaque année au même taux, il n'est multiplié que par 2,55. Seize pour cent de capital final séparent les deux, pour une même pression fiscale apparente."
             },
             {
               "body": "C'est ce que font les enveloppes qui gardent les revenus à l'intérieur et n'imposent qu'au retrait."
@@ -2364,7 +2387,7 @@
           "title": "Un dividende généreux a un prix",
           "items": [
             {
-              "body": "Un bénéfice distribué n'est plus investi dans l'entreprise : une distribution généreuse signale souvent une croissance qui ralentit. Le dividende déclenche en plus un impôt à une date et pour un montant qu'on ne choisit pas, au prélèvement forfaitaire de 31,4 % hors enveloppe, quand une plus-value laisse choisir son moment."
+              "body": "Un bénéfice distribué n'est plus investi dans l'entreprise : une distribution généreuse signale souvent une croissance qui ralentit. Le dividende déclenche en plus un impôt à une date et pour un montant qu'on ne choisit pas, au prélèvement forfaitaire de {{fig.flatTax}} hors enveloppe, quand une plus-value laisse choisir son moment."
             },
             {
               "lead": "Attention aux comparaisons :",
@@ -2629,7 +2652,7 @@
           "title": "Les livrets réglementés",
           "items": [
             {
-              "body": "Les livrets réglementés réunissent quatre propriétés rarement compatibles : capital garanti, retrait immédiat, taux fixé par l'État et exonération d'impôt et de prélèvements sociaux. Les plafonds de versement sont de 22 950 € pour le livret A et de 12 000 € pour le LDDS, intérêts non compris. Un seul livret de chaque type par personne : un couple en a deux de chaque."
+              "body": "Les livrets réglementés réunissent quatre propriétés rarement compatibles : capital garanti, retrait immédiat, taux fixé par l'État et exonération d'impôt et de prélèvements sociaux. Les plafonds de versement sont de {{fig.livretA}} pour le livret A et de {{fig.ldds}} pour le LDDS, intérêts non compris. Un seul livret de chaque type par personne : un couple en a deux de chaque."
             },
             {
               "lead": "Les intérêts se comptent par quinzaines",
@@ -2637,7 +2660,7 @@
             }
           ],
           "figure": {
-            "value": "34 950 €",
+            "value": "{{fig.regulatedTotal}}",
             "label": "de plafonds cumulés, livret A et LDDS, par personne"
           },
           "example": "fortnight",
@@ -2656,17 +2679,17 @@
         },
         {
           "id": "brut-ou-net",
-          "title": "Un taux brut se multiplie par 0,686",
+          "title": "Un taux brut se multiplie par {{fig.flatTaxKeep}}",
           "items": [
             {
-              "body": "Comparer le taux brut d'un placement imposé au taux d'un livret exonéré, c'est rapprocher deux grandeurs différentes. Un intérêt soumis au prélèvement forfaitaire de 31,4 % se multiplie par 0,686 pour devenir comparable : 3 % brut font 2,06 % net."
+              "body": "Comparer le taux brut d'un placement imposé au taux d'un livret exonéré, c'est rapprocher deux grandeurs différentes. Un intérêt soumis au prélèvement forfaitaire de {{fig.flatTax}} se multiplie par {{fig.flatTaxKeep}} pour devenir comparable : 3 % brut font 2,06 % net."
             },
             {
               "body": "Ce seul calcul écarte la plupart des livrets bancaires à taux promotionnel, dont le taux d'appel dure quelques mois sur un montant plafonné avant de retomber."
             }
           ],
           "figure": {
-            "value": "× 0,686",
+            "value": "× {{fig.flatTaxKeep}}",
             "label": "pour passer d'un taux brut à un taux net au prélèvement forfaitaire"
           },
           "example": "flatTax",
@@ -2722,7 +2745,7 @@
             },
             {
               "lead": "Le taux annoncé est net des frais du fonds mais brut des prélèvements sociaux,",
-              "body": "retenus chaque année au taux de 17,2 % que l'assurance vie garde en 2026. Deux clauses à lire : la garantie ne couvre plus tout le capital si le fonds contient des actions ou de l'immobilier, et un rachat avant le versement d'un bonus annoncé le fait perdre."
+              "body": "retenus chaque année au taux de {{fig.socialLeviesReduced}} que l'assurance vie garde en 2026. Deux clauses à lire : la garantie ne couvre plus tout le capital si le fonds contient des actions ou de l'immobilier, et un rachat avant le versement d'un bonus annoncé le fait perdre."
             }
           ],
           "figure": {
@@ -3140,7 +3163,7 @@
           "title": "Le compte-titres",
           "items": [
             {
-              "body": "Le compte-titres ordinaire n'a ni plafond ni contrainte d'univers, et aucun avantage fiscal propre. Plus-values et revenus subissent le prélèvement forfaitaire unique de 31,4 % depuis 2026, avec une option pour le barème quand le taux marginal du foyer est plus faible."
+              "body": "Le compte-titres ordinaire n'a ni plafond ni contrainte d'univers, et aucun avantage fiscal propre. Plus-values et revenus subissent le prélèvement forfaitaire unique de {{fig.flatTax}} depuis 2026, avec une option pour le barème quand le taux marginal du foyer est plus faible."
             },
             {
               "body": "L'impôt frappe le gain, jamais le prix de vente. Un bon courtier ne facture que les transactions ; le titulaire déclare ses ventes chaque année."
@@ -3169,28 +3192,28 @@
           "title": "Le plan d'épargne en actions",
           "items": [
             {
-              "body": "Le PEA échange un univers restreint, actions européennes et fonds qui en détiennent au moins 75 %, contre une exonération d'impôt sur le revenu. Les opérations internes ne sont ni imposées ni déclarées. Après cinq ans, un retrait ne paie que les prélèvements sociaux sur la part de gain, 18,6 % depuis 2026, au lieu de 31,4 % avant."
+              "body": "Le PEA échange un univers restreint, actions européennes et fonds qui en détiennent au moins 75 %, contre une exonération d'impôt sur le revenu. Les opérations internes ne sont ni imposées ni déclarées. Après cinq ans, un retrait ne paie que les prélèvements sociaux sur la part de gain, {{fig.socialLevies}} depuis 2026, au lieu de {{fig.flatTax}} avant."
             },
             {
-              "lead": "Le plafond de 150 000 € porte sur les versements, pas sur la valeur,",
+              "lead": "Le plafond de {{fig.peaCap}} porte sur les versements, pas sur la valeur,",
               "body": "qui peut le dépasser sans conséquence. Le plan n'a pas de terme ; un retrait avant cinq ans le clôt en principe, sauf cas prévus par la loi."
             }
           ],
           "figure": {
-            "value": "18,6 %",
-            "label": "sur les gains retirés d'un PEA de plus de cinq ans, au lieu de 31,4 %"
+            "value": "{{fig.socialLevies}}",
+            "label": "sur les gains retirés d'un PEA de plus de cinq ans, au lieu de {{fig.flatTax}}"
           },
           "example": "peaExit",
           "quiz": [
             {
-              "question": "Que plafonne le PEA à 150 000 € ?",
+              "question": "Que plafonne le PEA à {{fig.peaCap}} ?",
               "options": [
                 "La valeur du plan à tout moment",
                 "Les gains réalisés chaque année",
                 "Les versements, pas la valeur"
               ],
               "answer": 2,
-              "why": "Seules les sommes versées comptent : la valeur du plan peut dépasser largement 150 000 € sans conséquence."
+              "why": "Seules les sommes versées comptent : la valeur du plan peut dépasser largement {{fig.peaCap}} sans conséquence."
             }
           ]
         },
@@ -3203,17 +3226,17 @@
             },
             {
               "lead": "Rien n'est imposé tant que rien ne sort,",
-              "body": "et un rachat n'est imposé que sur sa part de gain. Après huit ans, un abattement annuel de 4 600 € (9 200 € pour un couple) s'applique aux gains rachetés, puis 7,5 % pour la part liée à moins de 150 000 € de versements. Les prélèvements sociaux, 17,2 %, restent dus sans abattement."
+              "body": "et un rachat n'est imposé que sur sa part de gain. Après huit ans, un abattement annuel de {{fig.lifeAllowance}} ({{fig.lifeAllowanceCouple}} pour un couple) s'applique aux gains rachetés, puis {{fig.lifeMatured}} pour la part liée à moins de {{fig.lifeReducedRatePremiums}} de versements. Les prélèvements sociaux, {{fig.socialLeviesReduced}}, restent dus sans abattement."
             }
           ],
           "figure": {
-            "value": "4 600 €",
+            "value": "{{fig.lifeAllowance}}",
             "label": "de gains rachetés sans impôt sur le revenu chaque année, après huit ans"
           },
           "example": "avWithdrawal",
           "quiz": [
             {
-              "question": "Après huit ans, sur quoi joue l'abattement de 4 600 € d'une assurance vie ?",
+              "question": "Après huit ans, sur quoi joue l'abattement de {{fig.lifeAllowance}} d'une assurance vie ?",
               "options": [
                 "Sur les versements faits dans l'année",
                 "Sur les gains rachetés dans l'année",
@@ -3502,7 +3525,7 @@
           "title": "La capacité d'emprunt est finie",
           "items": [
             {
-              "body": "La capacité d'emprunt applique un taux d'effort maximal aux revenus, converti en capital par le taux et la durée. La norme plafonne cet effort à 35 % des revenus, assurance comprise, sur 25 ans au plus (27 avec un différé). Les banques ne peuvent y déroger que pour environ 20 % de leur production, surtout pour la résidence principale."
+              "body": "La capacité d'emprunt applique un taux d'effort maximal aux revenus, converti en capital par le taux et la durée. La norme plafonne cet effort à {{fig.debtRatio}} des revenus, assurance comprise, sur 25 ans au plus (27 avec un différé). Les banques ne peuvent y déroger que pour environ 20 % de leur production, surtout pour la résidence principale."
             },
             {
               "body": "Les loyers attendus ne comptent qu'à 70 ou 80 %, et les crédits en cours se déduisent. C'est une ressource partagée entre tous les projets, qu'une résidence principale consomme souvent en entier."
@@ -3515,7 +3538,7 @@
           "example": "borrowCapacity",
           "quiz": [
             {
-              "question": "Que plafonne la norme de 35 % ?",
+              "question": "Que plafonne la norme de {{fig.debtRatio}} ?",
               "options": [
                 "L'apport minimal exigé sur le prix du bien",
                 "Le taux d'intérêt que la banque peut accorder",
@@ -3855,10 +3878,10 @@
           "title": "Revenus fonciers ou revenus de meublé",
           "items": [
             {
-              "body": "En location nue, les loyers sont des revenus fonciers, imposés au barème plus 17,2 % de prélèvements sociaux en 2026, avec un micro-foncier à 30 % d'abattement sous 15 000 € de recettes, ou un régime réel qui déduit charges et intérêts."
+              "body": "En location nue, les loyers sont des revenus fonciers, imposés au barème plus {{fig.socialLeviesReduced}} de prélèvements sociaux en 2026, avec un micro-foncier à 30 % d'abattement sous 15 000 € de recettes, ou un régime réel qui déduit charges et intérêts."
             },
             {
-              "body": "En meublé, ils relèvent des bénéfices commerciaux, à 18,6 % de prélèvements sociaux : micro-BIC à 50 % d'abattement sous un plafond de recettes révisé tous les trois ans, de l'ordre de 84 000 € pour 2026, ou régime réel qui ouvre l'amortissement. Le meublé de tourisme non classé n'a plus que 30 % d'abattement sous 15 000 €, et les grandes villes ajoutent leurs règles."
+              "body": "En meublé, ils relèvent des bénéfices commerciaux, à {{fig.socialLevies}} de prélèvements sociaux : micro-BIC à 50 % d'abattement sous un plafond de recettes révisé tous les trois ans, de l'ordre de 84 000 € pour 2026, ou régime réel qui ouvre l'amortissement. Le meublé de tourisme non classé n'a plus que 30 % d'abattement sous 15 000 €, et les grandes villes ajoutent leurs règles."
             }
           ],
           "figure": {
@@ -3943,7 +3966,7 @@
             },
             {
               "lead": "L'impôt sur les sociétés se paie à la sortie :",
-              "body": "la plus-value se calcule sur une valeur diminuée des amortissements, puis la distribution aux associés supporte le prélèvement forfaitaire de 31,4 %. Il faut au moins deux associés et des comptes annuels ; louer en meublé de façon habituelle en société civile expose à une requalification commerciale."
+              "body": "la plus-value se calcule sur une valeur diminuée des amortissements, puis la distribution aux associés supporte le prélèvement forfaitaire de {{fig.flatTax}}. Il faut au moins deux associés et des comptes annuels ; louer en meublé de façon habituelle en société civile expose à une requalification commerciale."
             }
           ],
           "figure": {
@@ -4977,7 +5000,7 @@
           "title": "Le prélèvement forfaitaire et l'option pour le barème",
           "items": [
             {
-              "body": "L'impôt frappe le gain, jamais le prix de vente. Hors enveloppe, gains et revenus du capital paient 31,4 % depuis 2026 : 12,8 % d'impôt et 18,6 % de prélèvements sociaux. Restent à 17,2 % l'assurance vie, les loyers nus, les plus-values immobilières et l'épargne logement ; les livrets réglementés sont exonérés."
+              "body": "L'impôt frappe le gain, jamais le prix de vente. Hors enveloppe, gains et revenus du capital paient {{fig.flatTax}} depuis 2026 : {{fig.flatTaxIncome}} d'impôt et {{fig.socialLevies}} de prélèvements sociaux. Restent à {{fig.socialLeviesReduced}} l'assurance vie, les loyers nus, les plus-values immobilières et l'épargne logement ; les livrets réglementés sont exonérés."
             },
             {
               "lead": "L'option pour le barème se prend pour tous les revenus concernés de l'année :",
@@ -5065,7 +5088,7 @@
           "title": "Un dividende étranger est ponctionné deux fois",
           "items": [
             {
-              "body": "Un dividende de société étrangère subit une retenue dans son pays, puis l'impôt français sur le montant brut. La convention donne un crédit le plus souvent plafonné à 15 %, mais il ne s'impute que sur la part impôt du prélèvement forfaitaire, 12,8 % : sur une action américaine, la ponction totale atteint environ 33,6 % au lieu de 31,4 %."
+              "body": "Un dividende de société étrangère subit une retenue dans son pays, puis l'impôt français sur le montant brut. La convention donne un crédit le plus souvent plafonné à 15 %, mais il ne s'impute que sur la part impôt du prélèvement forfaitaire, {{fig.flatTaxIncome}} : sur une action américaine, la ponction totale atteint environ 33,6 % au lieu de {{fig.flatTax}}."
             },
             {
               "body": "Le reste se réclame en théorie à l'administration étrangère, démarche rarement rentable. Le même frottement existe dans un fonds, sans apparaître sur aucun relevé."
@@ -5085,7 +5108,7 @@
                 "Le crédit ne couvre que la part impôt sur le revenu"
               ],
               "answer": 2,
-              "why": "La retenue de 15 % ne peut effacer que les 12,8 % d'impôt ; les 2,2 points restants s'ajoutent aux prélèvements sociaux, payés en entier."
+              "why": "La retenue de 15 % ne peut effacer que les {{fig.flatTaxIncome}} d'impôt ; les 2,2 points restants s'ajoutent aux prélèvements sociaux, payés en entier."
             }
           ]
         },
@@ -5094,7 +5117,7 @@
           "title": "Les actifs numériques au fisc",
           "items": [
             {
-              "body": "L'impôt naît quand on convertit en euros ou qu'on achète un bien, jamais à la simple hausse. Un échange entre deux actifs numériques ne déclenche rien : l'impôt est reporté. La plus-value se calcule sur tout le portefeuille, au prorata du prix total d'acquisition, pas ligne par ligne, au prélèvement forfaitaire de 31,4 %."
+              "body": "L'impôt naît quand on convertit en euros ou qu'on achète un bien, jamais à la simple hausse. Un échange entre deux actifs numériques ne déclenche rien : l'impôt est reporté. La plus-value se calcule sur tout le portefeuille, au prorata du prix total d'acquisition, pas ligne par ligne, au prélèvement forfaitaire de {{fig.flatTax}}."
             },
             {
               "body": "Chaque compte ouvert chez un prestataire hors de France se déclare, sous peine d'amende par compte, même sans aucun gain."
@@ -5123,7 +5146,7 @@
           "title": "Objets de collection : deux régimes à comparer",
           "items": [
             {
-              "body": "Le régime réel taxe la plus-value à 36,2 % (19 % d'impôt et 17,2 % de prélèvements sociaux), avec un abattement de 5 % par an au-delà de la deuxième année, donc une exonération après vingt-deux ans. La taxe forfaitaire prend 6,5 % du prix de vente des objets d'art et de collection, même à perte."
+              "body": "Le régime réel taxe la plus-value à 19 % d'impôt plus {{fig.socialLeviesReduced}} de prélèvements sociaux, avec un abattement de 5 % par an au-delà de la deuxième année, donc une exonération après vingt-deux ans. La taxe forfaitaire prend 6,5 % du prix de vente des objets d'art et de collection, même à perte."
             },
             {
               "body": "Sous 5 000 € de prix de vente, rien n'est dû. Au-dessus, sans facture datée et chiffrée, le régime réel et son abattement sont fermés."
@@ -5181,7 +5204,7 @@
           "title": "L'impôt sur la fortune immobilière",
           "items": [
             {
-              "body": "Seul le patrimoine immobilier net est taxé, au-delà de 1 300 000 € : valeur au 1er janvier moins les dettes affectées, avec 30 % d'abattement sur la résidence principale détenue en direct. Le barème commence à 800 000 € : franchir le seuil fait taxer une part déjà constituée, avec une décote juste au-dessus. Les taux vont de 0,5 à 1,5 %."
+              "body": "Seul le patrimoine immobilier net est taxé, au-delà de {{fig.ifiThreshold}} : valeur au 1er janvier moins les dettes affectées, avec 30 % d'abattement sur la résidence principale détenue en direct. Le barème commence à 800 000 € : franchir le seuil fait taxer une part déjà constituée, avec une décote juste au-dessus. Les taux vont de 0,5 à 1,5 %."
             },
             {
               "body": "L'impôt sur le revenu et cet impôt ensemble sont plafonnés à 75 % des revenus. Les parts de SCPI comptent pour leur part immobilière, une résidence principale logée en société perd son abattement, et la valeur déclarée se documente."
@@ -5201,7 +5224,7 @@
                 "Une taxe sur le patrimoine brut, dettes comprises"
               ],
               "answer": 1,
-              "why": "Le barème démarre à 800 000 € : au-dessus de 1 300 000 €, la tranche de 800 000 à 1 300 000 € devient taxable, à peine adoucie par la décote."
+              "why": "Le barème démarre à 800 000 € : au-dessus de {{fig.ifiThreshold}}, la tranche de 800 000 à {{fig.ifiThreshold}} devient taxable, à peine adoucie par la décote."
             }
           ]
         },
@@ -5357,20 +5380,20 @@
           "title": "L'assurance vie hors succession",
           "items": [
             {
-              "body": "Les capitaux d'une assurance vie suivent la clause bénéficiaire, hors succession et hors réserve tant que les primes ne sont pas exagérées. Pour les primes versées avant 70 ans, chaque bénéficiaire a un abattement de 152 500 €, puis 20 % jusqu'à 700 000 € et 31,25 % au-delà. Après 70 ans, l'abattement tombe à 30 500 € en tout, sur les seules primes, les gains étant exonérés."
+              "body": "Les capitaux d'une assurance vie suivent la clause bénéficiaire, hors succession et hors réserve tant que les primes ne sont pas exagérées. Pour les primes versées avant 70 ans, chaque bénéficiaire a un abattement de {{fig.lifeDeathAllowance}}, puis 20 % jusqu'à 700 000 € et 31,25 % au-delà. Après 70 ans, l'abattement tombe à 30 500 € en tout, sur les seules primes, les gains étant exonérés."
             },
             {
               "body": "La clause se relit : un ex-conjoint encore désigné ou un enfant né après la souscription produit un partage que personne n'avait voulu."
             }
           ],
           "figure": {
-            "value": "152 500 €",
+            "value": "{{fig.lifeDeathAllowance}}",
             "label": "reçus sans droits par chaque bénéficiaire, sur des primes versées avant 70 ans"
           },
           "example": "lifeTransfer",
           "quiz": [
             {
-              "question": "Que vaut l'abattement de 152 500 € de l'assurance vie ?",
+              "question": "Que vaut l'abattement de {{fig.lifeDeathAllowance}} de l'assurance vie ?",
               "options": [
                 "Il se partage entre les bénéficiaires",
                 "Il ne vaut que pour le conjoint",
@@ -5750,15 +5773,15 @@
           "title": "Les livrets d'abord, puis le reste",
           "items": [
             {
-              "body": "Le remplissage suit un ordre fixe : Livret A jusqu'à 22 950 €, puis livret de développement durable et solidaire jusqu'à 12 000 €, soit 34 950 € par personne dont les intérêts échappent à l'impôt sur le revenu comme aux prélèvements sociaux."
+              "body": "Le remplissage suit un ordre fixe : Livret A jusqu'à {{fig.livretA}}, puis livret de développement durable et solidaire jusqu'à {{fig.ldds}}, soit {{fig.regulatedTotal}} par personne dont les intérêts échappent à l'impôt sur le revenu comme aux prélèvements sociaux."
             },
             {
               "lead": "Au-delà, chaque échelon cède quelque chose :",
-              "body": "un fonds monétaire suit le taux court, mais ses intérêts subissent le prélèvement forfaitaire de 31,4 %, si bien qu'un taux brut se multiplie par 0,686 avant toute comparaison avec un livret. Le fonds en euros vient en dernier, avec un rachat en 72 heures environ, deux mois au plus, et des frais à retrancher."
+              "body": "un fonds monétaire suit le taux court, mais ses intérêts subissent le prélèvement forfaitaire de {{fig.flatTax}}, si bien qu'un taux brut se multiplie par {{fig.flatTaxKeep}} avant toute comparaison avec un livret. Le fonds en euros vient en dernier, avec un rachat en 72 heures environ, deux mois au plus, et des frais à retrancher."
             }
           ],
           "figure": {
-            "value": "× 0,686",
+            "value": "× {{fig.flatTaxKeep}}",
             "label": "pour ramener un taux imposé au niveau d'un livret"
           },
           "example": "taxedRate",

@@ -1,5 +1,7 @@
 import {
   DEFAULT_TAX_RATES,
+  IFI_THRESHOLD_EUR,
+  LIFE_INSURANCE_DEATH_ALLOWANCE_EUR,
   defaultTaxRates,
   loanFromInstalment,
   loanInstalment,
@@ -35,7 +37,7 @@ interface ExampleDef {
 }
 
 /** The flat tax on investment income, from the rates the simulators use. */
-export const FLAT_TAX_PCT = taxRateOnGains(DEFAULT_TAX_RATES, false);
+const FLAT_TAX_PCT = taxRateOnGains(DEFAULT_TAX_RATES, false);
 
 const grow = (ratePct: number, years: number) => (1 + ratePct / 100) ** years;
 const rate = (value: number, max = 12): Input => ({
@@ -1290,7 +1292,7 @@ export const EXAMPLES: Record<string, ExampleDef> = {
         of: (v) =>
           (Math.max(0, v.sold! - v.bought!) *
             Math.max(0, 1 - 0.05 * Math.max(0, v.years! - 2)) *
-            36.2) /
+            (19 + LAND_SOCIAL_PCT)) /
           100,
       },
     ],
@@ -1631,7 +1633,7 @@ const twoYears = (v: Values) => (1 + v.up! / 100) * (1 - v.down! / 100);
 const blend = (equitiesPct: number) => (equitiesPct * 7 + (100 - equitiesPct) * 3) / 100;
 
 /** The social levies life insurance keeps on its interest. */
-export const LIFE_SOCIAL_PCT = defaultTaxRates('av').socialPct;
+const LIFE_SOCIAL_PCT = defaultTaxRates('av').socialPct;
 
 const payment = (v: Values) =>
   loanInstalment({ principal: v.principal!, ratePct: v.rate!, termMonths: v.years! * 12 }).payment;
@@ -1664,8 +1666,8 @@ const LIFE = defaultTaxRates('av');
 /** What a PEA past five years pays on its gains, and before five years. */
 const PEA_MATURED_PCT = taxRateOnGains(defaultTaxRates('pea'), true);
 const peaRate = (heldYears: number) => taxRateOnGains(defaultTaxRates('pea'), heldYears >= 5);
-/** Social levies on property income, kept at 17.2 % in 2026 when investment income rose. */
-const LAND_SOCIAL_PCT = 17.2;
+/** Property income and gains kept the life insurance rate of social levies in 2026. */
+const LAND_SOCIAL_PCT = LIFE_SOCIAL_PCT;
 
 const ownership = (v: Values) => v.tax! + v.charges! + (v.price! * v.upkeep!) / 100;
 const pledged = (v: Values) => v.portfolio! * (1 - v.fall! / 100);
@@ -1735,7 +1737,7 @@ const IFI: Brackets = [
   [10000000, 1.5],
 ];
 const ifiFor = (net: number) => {
-  if (net < 1300000) return 0;
+  if (net < IFI_THRESHOLD_EUR) return 0;
   const tax = bracketTax(IFI, net);
   return net < 1400000 ? Math.max(0, tax - (17500 - 0.0125 * net)) : tax;
 };
@@ -1755,7 +1757,7 @@ const directLineDuty = (share: number) => bracketTax(DIRECT_LINE, Math.max(0, sh
 const bareShare = (age: number) => Math.min(90, Math.max(10, Math.floor((age - 1) / 10) * 10));
 /** Life insurance on premiums paid before 70: 152 500 € off, 20 % up to 700 000 €, then 31.25 %. */
 const lifeDuty = (capital: number) => {
-  const taxable = Math.max(0, capital - 152500);
+  const taxable = Math.max(0, capital - LIFE_INSURANCE_DEATH_ALLOWANCE_EUR);
   return Math.min(taxable, 700000) * 0.2 + Math.max(0, taxable - 700000) * 0.3125;
 };
 

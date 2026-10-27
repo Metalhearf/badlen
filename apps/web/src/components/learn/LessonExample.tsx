@@ -1,11 +1,13 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatEur, formatNumber, formatPct, formatPercent } from '../../lib/format';
-import { EXAMPLES, FLAT_TAX_PCT, LIFE_SOCIAL_PCT, type Unit } from './examples';
+import { EXAMPLES, type Unit } from './examples';
+import { useYearFigures } from './CourseView';
 
 /** A lesson's worked example: move a slider, read what it changes. */
 export function LessonExample({ kind }: { kind: string }) {
   const { t, i18n } = useTranslation('course');
+  const fig = useYearFigures();
   const def = EXAMPLES[kind];
   const [values, setValues] = useState<Record<string, number>>(() =>
     Object.fromEntries((def?.inputs ?? []).map((i) => [i.key, i.value])),
@@ -22,7 +24,7 @@ export function LessonExample({ kind }: { kind: string }) {
     const value = formatNumber(v, { maxDecimals: unit === 'years' ? 1 : 2 });
     return unit === 'years' ? t('yearsValue', { count: v, value }) : t('timesValue', { value });
   };
-  const label = (key: string) => t(`examples.${kind}.${key}`);
+  const label = (key: string) => t(`examples.${kind}.${key}`, { fig });
   const noteKey = `examples.${kind}.note`;
 
   return (
@@ -74,12 +76,7 @@ export function LessonExample({ kind }: { kind: string }) {
         </dl>
       </div>
       {i18n.exists(noteKey, { ns: 'course' }) && (
-        <p className="text-xs text-ink-faint">
-          {t(noteKey, {
-            rate: formatPercent(FLAT_TAX_PCT, 1),
-            social: formatPercent(LIFE_SOCIAL_PCT, 1),
-          })}
-        </p>
+        <p className="text-xs text-ink-faint">{t(noteKey, { fig })}</p>
       )}
     </section>
   );
