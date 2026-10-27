@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { signalAchievement, type SignalKey } from '../lib/achievements';
 
 /**
@@ -15,7 +15,7 @@ import { signalAchievement, type SignalKey } from '../lib/achievements';
 const { get, post, ApiError } = await import('../test/doubles/api');
 
 // Imported after the mock so the provider picks it up.
-const { AuthProvider, useAuth } = await import('./AuthProvider');
+const { AuthProvider, startSessionCheck, useAuth } = await import('./AuthProvider');
 
 const DEMO = {
   id: 'demo-id',
@@ -129,6 +129,21 @@ describe('AuthProvider', () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/achievements/signal', { key: 'concept_read' }),
     );
+  });
+
+  it('answers its first mount with the session check asked at boot', async () => {
+    get.mockResolvedValue(READER);
+    startSessionCheck();
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('who').textContent).toBe('lecteur');
+    expect(get).toHaveBeenCalledTimes(1);
   });
 
   it('reports nobody signed in when there is no session to restore', async () => {

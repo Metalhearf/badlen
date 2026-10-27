@@ -6,8 +6,9 @@ import { useLayoutEffect, useState } from 'react';
  * Not a container query, which can only hide one of two layouts both built in the DOM.
  *
  * Measured in `useLayoutEffect`, before the first paint. A width of zero is no answer: it
- * is what an unlaid box has. Put the ref on a box whose width does not depend on its
- * content, or the measurement feeds itself.
+ * is what an unlaid box has, so the window answers until then, since no box is wider than
+ * it (a phone would otherwise draw the wide layout once, for nothing). Put the ref on a box
+ * whose width does not depend on its content, or the measurement feeds itself.
  */
 export function useNarrowerThan(minWidth: number): {
   ref: (el: HTMLElement | null) => void;
@@ -27,5 +28,5 @@ export function useNarrowerThan(minWidth: number): {
     return () => observer.disconnect();
   }, [el]);
 
-  return { ref: setEl, narrow: width > 0 && width < minWidth };
+  return { ref: setEl, narrow: (width || window.innerWidth) < minWidth };
 }

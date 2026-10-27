@@ -8,6 +8,7 @@ import { onDoubleReset } from './registry';
  * against the real thing by i18n/localeBundles.test.ts.
  */
 const actual = await vi.importActual<typeof import('../../i18n')>('../../i18n');
+await actual.i18nReady;
 
 export default actual.default;
 

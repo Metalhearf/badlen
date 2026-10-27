@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TransactionSort } from '@badlen/shared';
 import { formatEur, signClass } from '../../../lib/format';
@@ -23,7 +24,7 @@ export const TABLE_MIN_WIDTH = 44 * 16;
  * gestures. The category takes a share of the width and the label the rest, so on a wide
  * screen the columns spread over the row instead of the right three hugging the edge.
  */
-export function OperationsTable({
+export const OperationsTable = memo(function OperationsTable({
   rows,
   categories,
   actions,
@@ -73,56 +74,67 @@ export function OperationsTable({
         </thead>
         <tbody>
           {rows.map((tx) => (
-            <tr key={tx.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-              {/* One line whatever the date format spells, and `pl-3` on the label
-                beside it, or two hundred rows read `2026-09-26Cinéma`. */}
-              <td className="py-3 pl-5 tnum whitespace-nowrap text-ink-faint">
-                {formatDate(tx.date)}
-              </td>
-              <td className="py-3 pl-3">
-                <span className="block text-ink">{tx.label}</span>
-                <span className="block text-xs text-ink-faint">{tx.accountName}</span>
-                <TransactionCharges tx={tx} />
-                {/* An occasional annotation, so it takes room only when there is one
-                  to show: no empty box, no placeholder line, nothing added to the
-                  5303 rows that carry no note. Under the label because that is where
-                  the row already says the things the amount does not. */}
-                {actions.noting === tx.id ? (
-                  <NoteEditor tx={tx} onClose={actions.onNoteClose} onSaved={actions.onNoteSaved} />
-                ) : (
-                  tx.note && (
-                    <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">{tx.note}</p>
-                  )
-                )}
-              </td>
-              <td className="py-3 pl-6">
-                {/* Capped, and that cap is what makes `min-w-[44rem]` above true: the box is as
-                  wide as its category, and `title` carries what the cap cuts. */}
-                <CategorySelect
-                  tx={tx}
-                  categories={categories}
-                  onChange={(categoryId) => actions.onCategory(tx, categoryId)}
-                  saving={actions.savingCategory.has(tx.id)}
-                  className="max-w-[13rem]"
-                />
-              </td>
-              <td
-                className={`py-3 pl-3 text-right tnum font-medium whitespace-nowrap ${signClass(Number(tx.amount))}`}
-              >
-                <Money>{formatEur(tx.amount)}</Money>
-              </td>
-              <td className="py-3 pr-5 pl-3 text-right">
-                <TransactionButtons
-                  tx={tx}
-                  onNote={() => actions.onNote(tx)}
-                  onEdit={() => actions.onEdit(tx)}
-                  onDelete={() => actions.onDelete(tx)}
-                />
-              </td>
-            </tr>
+            <OperationRow key={tx.id} tx={tx} categories={categories} actions={actions} />
           ))}
         </tbody>
       </table>
     </div>
   );
-}
+});
+
+/** One row, drawn again only when its operation, the categories or the actions change. */
+const OperationRow = memo(function OperationRow({
+  tx,
+  categories,
+  actions,
+}: {
+  tx: TxRow;
+  categories: CategoryNode[];
+  actions: OperationActions;
+}) {
+  return (
+    <tr className="border-b border-line last:border-0 hover:bg-surface-2">
+      {/* One line whatever the date format spells, and `pl-3` on the label
+        beside it, or two hundred rows read `2026-09-26Cinéma`. */}
+      <td className="py-3 pl-5 tnum whitespace-nowrap text-ink-faint">{formatDate(tx.date)}</td>
+      <td className="py-3 pl-3">
+        <span className="block text-ink">{tx.label}</span>
+        <span className="block text-xs text-ink-faint">{tx.accountName}</span>
+        <TransactionCharges tx={tx} />
+        {/* An occasional annotation, so it takes room only when there is one
+          to show: no empty box, no placeholder line, nothing added to the
+          5303 rows that carry no note. Under the label because that is where
+          the row already says the things the amount does not. */}
+        {actions.noting === tx.id ? (
+          <NoteEditor tx={tx} onClose={actions.onNoteClose} onSaved={actions.onNoteSaved} />
+        ) : (
+          tx.note && <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">{tx.note}</p>
+        )}
+      </td>
+      <td className="py-3 pl-6">
+        {/* Capped, and that cap is what makes `min-w-[44rem]` above true: the box is as
+          wide as its category, and `title` carries what the cap cuts. */}
+        <CategorySelect
+          tx={tx}
+          categories={categories}
+          onChange={(categoryId) => actions.onCategory(tx, categoryId)}
+          saving={actions.savingCategory.has(tx.id)}
+          className="max-w-[13rem]"
+        />
+      </td>
+      <td
+        className={`py-3 pl-3 text-right tnum font-medium whitespace-nowrap ${signClass(Number(tx.amount))}`}
+      >
+        <Money>{formatEur(tx.amount)}</Money>
+      </td>
+      <td className="py-3 pr-5 pl-3 text-right">
+        <TransactionButtons
+          tx={tx}
+          onNote={() => actions.onNote(tx)}
+          onEdit={() => actions.onEdit(tx)}
+          onDelete={() => actions.onDelete(tx)}
+        />
+      </td>
+    </tr>
+  );
+});

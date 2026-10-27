@@ -12,9 +12,9 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { categoryOptions } from '../lib/wealthScreen';
 import { AllocationCard } from '../components/AllocationCard';
 import { OverviewSplit, THREE_COLUMNS } from '../components/OverviewSplit';
-import { ExpensesDonutCard } from '../components/ExpensesDonutCard';
+import { ExpensesDonutCard, usePrefetchExpenses } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
-import { InsightsGrid } from '../components/InsightsGrid';
+import { InsightsGrid, usePrefetchInsightsGrid } from '../components/InsightsGrid';
 import { OnboardingCard } from '../components/progress/OnboardingCard';
 import { GhostFixtureProvider, GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
@@ -61,6 +61,9 @@ export function Dashboard() {
     period,
     categoryParam(picked),
   );
+  // The cards under the curve mount only once its answer is in; their requests need not wait.
+  usePrefetchExpenses(period);
+  usePrefetchInsightsGrid();
 
   // Before the blank card below, which is about a reader who owns nothing yet: with
   // the API down this page sat on "Chargement…" for ever, and it is the one every

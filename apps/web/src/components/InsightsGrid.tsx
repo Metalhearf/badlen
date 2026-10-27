@@ -1,9 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, usePrefetchQuery, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { emergencyFundStatus, HCSF_MAX_DEBT_RATIO_PCT, type AssetClass } from '@badlen/shared';
+import {
+  emergencyFundStatus,
+  HCSF_MAX_DEBT_RATIO_PCT,
+  type AssetClass,
+  type Locale,
+} from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { LoadError } from './LoadError';
@@ -144,6 +149,33 @@ function cushionPrompt(coverage: CushionCoverage | null): string {
   return 'emergencyFund.coveredUnknown';
 }
 
+const profileQuery = queryOptions({
+  queryKey: qk.profile(),
+  queryFn: () => api.get<ProfileData>('/profile'),
+});
+const goalsQuery = queryOptions({
+  queryKey: qk.goals(),
+  queryFn: () => api.get<GoalsResponse>('/goals'),
+});
+const accountsQuery = queryOptions({
+  queryKey: qk.accounts(),
+  queryFn: () => api.get<AccountRow[]>('/accounts'),
+});
+const insightsQuery = (lang: Locale) =>
+  queryOptions({
+    queryKey: qk.insights(lang),
+    queryFn: () => api.get<InsightsData>(`/insights?lang=${lang}`),
+  });
+
+/** The grid's four answers, asked by a page beside its own instead of once the grid mounts. */
+export function usePrefetchInsightsGrid() {
+  const lang = useUiLocale();
+  usePrefetchQuery(profileQuery);
+  usePrefetchQuery(goalsQuery);
+  usePrefetchQuery(accountsQuery);
+  usePrefetchQuery(insightsQuery(lang));
+}
+
 // Builds the investor-profile tiles (risk, emergency fund, debt) so they live in
 // the same personalizable grid as the headline figures.
 function useProfileItems(): {
@@ -155,21 +187,12 @@ function useProfileItems(): {
 } {
   const { t } = useTranslation('profile');
   const pf = usePrivacyFormat();
-  const { data, isLoading: profileLoading } = useQuery({
-    queryKey: qk.profile(),
-    queryFn: () => api.get<ProfileData>('/profile'),
-  });
+  const { data, isLoading: profileLoading } = useQuery(profileQuery);
   // The cushion and the accounts funding it, under the same keys /objectifs reads, so
   // saving a cushion there refreshes this tile with it and the emergency-fund figure
   // below is the very one that page shows.
-  const { data: goals, isLoading: goalsLoading } = useQuery({
-    queryKey: qk.goals(),
-    queryFn: () => api.get<GoalsResponse>('/goals'),
-  });
-  const { data: accounts, isLoading: accountsLoading } = useQuery({
-    queryKey: qk.accounts(),
-    queryFn: () => api.get<AccountRow[]>('/accounts'),
-  });
+  const { data: goals, isLoading: goalsLoading } = useQuery(goalsQuery);
+  const { data: accounts, isLoading: accountsLoading } = useQuery(accountsQuery);
   const pending = profileLoading || goalsLoading || accountsLoading;
   if (!data || !goals || !accounts) return { items: [], complete: true, loaded: false, pending };
 
@@ -349,10 +372,7 @@ export function InsightsGrid({ title }: { title?: string }) {
   // Insight titles/details are localized server side; pass the UI language and
   // refetch when it changes.
   const lang = useUiLocale();
-  const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: qk.insights(lang),
-    queryFn: () => api.get<InsightsData>(`/insights?lang=${lang}`),
-  });
+  const { data, isError, isFetching, isLoading, refetch } = useQuery(insightsQuery(lang));
   const profile = useProfileItems();
   // The profile's three tiles are part of the grid too: drawn without them, the grid
   // grows a row the moment they land.

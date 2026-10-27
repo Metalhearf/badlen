@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, usePrefetchQuery, useQuery } from '@tanstack/react-query';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
@@ -69,6 +69,24 @@ function operationsHref(period: Period, slices: string[]): string {
   return `${ACCOUNTS_OPERATIONS_PATH}?${filtersToParams(filters, new URLSearchParams())}`;
 }
 
+const expensesQuery = (period: Period) =>
+  queryOptions({
+    queryKey: qk.categories('summary', periodKey(period)),
+    queryFn: () => {
+      // Instants and not days: `1 jour` is a number of hours before now, and a date-only
+      // bound would round it to somewhere between 0 and 24 hours wide.
+      const { from, to } = periodBounds(period);
+      const q = [
+        from && `from=${encodeURIComponent(from.toISOString())}`,
+        to && `to=${encodeURIComponent(to.toISOString())}`,
+      ].filter(Boolean);
+      return api.get<SummaryRow[]>(`/categories/summary${q.length ? `?${q.join('&')}` : ''}`);
+    },
+  });
+
+/** The card's answer, asked by a page beside its own instead of once the card mounts. */
+export const usePrefetchExpenses = (period: Period) => usePrefetchQuery(expensesQuery(period));
+
 /**
  * Where the reader's money went, over the period the page is already set to.
  *
@@ -94,17 +112,7 @@ export function ExpensesDonutCard({
   const { active, dim, highlight } = useActiveSegment();
 
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: qk.categories('summary', periodKey(period)),
-    queryFn: () => {
-      // Instants and not days: `1 jour` is a number of hours before now, and a date-only
-      // bound would round it to somewhere between 0 and 24 hours wide.
-      const { from, to } = periodBounds(period);
-      const q = [
-        from && `from=${encodeURIComponent(from.toISOString())}`,
-        to && `to=${encodeURIComponent(to.toISOString())}`,
-      ].filter(Boolean);
-      return api.get<SummaryRow[]>(`/categories/summary${q.length ? `?${q.join('&')}` : ''}`);
-    },
+    ...expensesQuery(period),
     // The window is a control the reader works, so without this the rows drop to
     // undefined on every chip and the card unmounts back to its loading line.
     placeholderData: keepPreviousData,

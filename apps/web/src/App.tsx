@@ -22,32 +22,25 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
 // Login stays a static import for a fast first render of the sign-in screen.
 import { Login } from './pages/Login';
+import { pages } from './routeChunks';
 
 // Protected pages loaded on demand (per-route code splitting).
-const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
-const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
-const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
-const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m.Accounts })));
-const Add = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
-const Tools = lazy(() => import('./pages/Tools').then((m) => ({ default: m.Tools })));
-const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
-const Performance = lazy(() =>
-  import('./pages/Performance').then((m) => ({ default: m.Performance })),
-);
-const Projections = lazy(() =>
-  import('./pages/Projections').then((m) => ({ default: m.Projections })),
-);
-const Parcours = lazy(() => import('./pages/Parcours').then((m) => ({ default: m.Parcours })));
-const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
-const Goals = lazy(() => import('./pages/Goals').then((m) => ({ default: m.Goals })));
-const RealEstate = lazy(() =>
-  import('./pages/RealEstate').then((m) => ({ default: m.RealEstate })),
-);
-const Fees = lazy(() => import('./pages/Fees').then((m) => ({ default: m.Fees })));
-const Learn = lazy(() => import('./pages/Learn').then((m) => ({ default: m.Learn })));
-const Progression = lazy(() =>
-  import('./pages/Progression').then((m) => ({ default: m.Progression })),
-);
+const Dashboard = lazy(() => pages.Dashboard().then((m) => ({ default: m.Dashboard })));
+const Settings = lazy(() => pages.Settings().then((m) => ({ default: m.Settings })));
+const Budget = lazy(() => pages.Budget().then((m) => ({ default: m.Budget })));
+const Accounts = lazy(() => pages.Accounts().then((m) => ({ default: m.Accounts })));
+const Add = lazy(() => pages.Add().then((m) => ({ default: m.Add })));
+const Tools = lazy(() => pages.Tools().then((m) => ({ default: m.Tools })));
+const Evolution = lazy(() => pages.Evolution().then((m) => ({ default: m.Evolution })));
+const Performance = lazy(() => pages.Performance().then((m) => ({ default: m.Performance })));
+const Projections = lazy(() => pages.Projections().then((m) => ({ default: m.Projections })));
+const Parcours = lazy(() => pages.Parcours().then((m) => ({ default: m.Parcours })));
+const Advice = lazy(() => pages.Advice().then((m) => ({ default: m.Advice })));
+const Goals = lazy(() => pages.Goals().then((m) => ({ default: m.Goals })));
+const RealEstate = lazy(() => pages.RealEstate().then((m) => ({ default: m.RealEstate })));
+const Fees = lazy(() => pages.Fees().then((m) => ({ default: m.Fees })));
+const Learn = lazy(() => pages.Learn().then((m) => ({ default: m.Learn })));
+const Progression = lazy(() => pages.Progression().then((m) => ({ default: m.Progression })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 const ForgotPassword = lazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ForgotPassword })),

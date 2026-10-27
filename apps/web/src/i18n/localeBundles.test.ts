@@ -27,7 +27,9 @@ describe('a language is fetched, not bundled', () => {
   // a chunk the reader never downloaded.
   it('starts with the language in use and nothing else', async () => {
     await reloadModuleGraph();
-    const booted = (await vi.importActual<typeof import('./index')>('./index')).default;
+    const { default: booted, i18nReady } =
+      await vi.importActual<typeof import('./index')>('./index');
+    await i18nReady;
     const fetched = await vi.importActual<typeof import('./localeBundles')>('./localeBundles');
 
     expect(fetched.peekLocale(booted.language)).toBeTruthy();

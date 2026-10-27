@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -43,6 +43,9 @@ interface TransactionPage {
   rows: TxRow[];
   total: number;
 }
+
+/** One empty list for every render, or a memoised row would see a new one each time. */
+const NO_CATEGORIES: CategoryNode[] = [];
 
 /** Every operation the reader owns, whichever account it moved through: read,
  * categorized, entered, edited and deleted.
@@ -107,8 +110,10 @@ export function OperationsOverview() {
    */
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => filtersFromParams(params), [params]);
-  const setFilters = (next: TransactionFilters) =>
-    setParams(filtersToParams(next, params), { replace: true });
+  const setFilters = useCallback(
+    (next: TransactionFilters) => setParams(filtersToParams(next, params), { replace: true }),
+    [params, setParams],
+  );
   const searching = hasFilters(filters);
   const reversed = periodReversed(filters);
 
@@ -141,7 +146,7 @@ export function OperationsOverview() {
     // would leave the reader looking at the previous answer under the dates they typed.
     enabled: !reversed,
   });
-  const txs = list.data?.pages.flatMap((p) => p.rows) ?? [];
+  const txs = useMemo(() => list.data?.pages.flatMap((p) => p.rows) ?? [], [list.data]);
   const total = list.data?.pages[list.data.pages.length - 1]?.total ?? 0;
   const { data: accounts } = useQuery({
     queryKey: qk.accounts(),
@@ -189,9 +194,12 @@ export function OperationsOverview() {
         return left;
       }),
   });
-  const rows = saving.size
-    ? txs.map((tx) => (saving.has(tx.id) ? { ...tx, categoryId: saving.get(tx.id) ?? null } : tx))
-    : txs;
+  const rows = useMemo(() => {
+    if (!saving.size) return txs;
+    return txs.map((tx) =>
+      saving.has(tx.id) ? { ...tx, categoryId: saving.get(tx.id) ?? null } : tx,
+    );
+  }, [txs, saving]);
 
   // Null means "no dialog"; a row means edit, and `NEW` means enter a fresh one.
   const NEW = 'new' as const;
@@ -210,23 +218,37 @@ export function OperationsOverview() {
   const [noting, setNoting] = useState<string | null>(null);
   const deletion = useOperationDeletion<TxRow>();
 
-  const actions: OperationActions = {
-    onCategory: (tx, categoryId) => {
-      setCategoryRefused(null);
-      setSaving((was) => new Map(was).set(tx.id, categoryId));
-      setCategory.mutate({ tx, categoryId });
+  // Stable across the answers that arrive, so a memoised row is drawn again only for its own.
+  const { mutate: categorize } = setCategory;
+  const { request: requestDeletion } = deletion;
+  const actions = useMemo<OperationActions>(
+    () => ({
+      onCategory: (tx, categoryId) => {
+        setCategoryRefused(null);
+        setSaving((was) => new Map(was).set(tx.id, categoryId));
+        categorize({ tx, categoryId });
+      },
+      savingCategory: saving,
+      onNote: (tx) => setNoting(tx.id),
+      onNoteClose: () => setNoting(null),
+      onNoteSaved: () => {
+        setNoting(null);
+        invalidateOperation(qc);
+      },
+      onEdit: (tx) => setDialog(tx),
+      onDelete: requestDeletion,
+      noting,
+    }),
+    [categorize, requestDeletion, saving, noting, qc],
+  );
+  const sort = useMemo(() => ({ key: filters.sort, dir: filters.order }), [filters]);
+  const onSort = useCallback(
+    (next: (prev: typeof sort) => typeof sort) => {
+      const { key, dir } = next(sort);
+      setFilters({ ...filters, sort: key, order: dir });
     },
-    savingCategory: saving,
-    onNote: (tx) => setNoting(tx.id),
-    onNoteClose: () => setNoting(null),
-    onNoteSaved: () => {
-      setNoting(null);
-      invalidate();
-    },
-    onEdit: (tx) => setDialog(tx),
-    onDelete: deletion.request,
-    noting,
-  };
+    [sort, filters, setFilters],
+  );
 
   // The page itself, rendered against sample answers with its ink taken away, rather
   // than a card of grey lines in the middle of an otherwise real page.
@@ -322,18 +344,15 @@ export function OperationsOverview() {
           rows={rows}
           total={total}
           searching={searching}
-          categories={categories ?? []}
+          categories={categories ?? NO_CATEGORIES}
           actions={actions}
           onCategorized={invalidate}
           hasNextPage={list.hasNextPage}
           loadingMore={list.isFetchingNextPage}
           loadMoreFailed={list.isError}
           onLoadMore={() => void list.fetchNextPage()}
-          sort={{ key: filters.sort, dir: filters.order }}
-          onSort={(next) => {
-            const { key, dir } = next({ key: filters.sort, dir: filters.order });
-            setFilters({ ...filters, sort: key, order: dir });
-          }}
+          sort={sort}
+          onSort={onSort}
         />
       ) : searching ? (
         /* A search that finds nothing and an account that holds nothing are two different

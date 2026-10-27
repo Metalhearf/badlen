@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
@@ -39,12 +39,14 @@ export function useOperationDeletion<T extends DeletableOperation>(facts?: (row:
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
+  /** The reader asked for this row to go: the previous failure goes with the question. */
+  const request = useCallback((it: T) => {
+    setError(null);
+    setRow(it);
+  }, []);
+
   return {
-    /** The reader asked for this row to go: the previous failure goes with the question. */
-    request: (it: T) => {
-      setError(null);
-      setRow(it);
-    },
+    request,
     dialog: row && (
       <ConfirmDeleteDialog
         title={t('transactions.deleteDialog.title')}

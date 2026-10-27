@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatEur, signClass } from '../../../lib/format';
 import { formatDate } from '../../../lib/preferences';
@@ -23,7 +24,7 @@ import { CategorySelect } from './CategorySelect';
  * of the record, which is the first time on a phone it has been wide enough to read
  * `Loisirs et sorties > Restaurants` without cutting it in half.
  */
-export function TransactionCard({
+export const TransactionCard = memo(function TransactionCard({
   tx,
   categories,
   actions,
@@ -81,4 +82,4 @@ export function TransactionCard({
       </div>
     </RecordCard>
   );
-}
+});

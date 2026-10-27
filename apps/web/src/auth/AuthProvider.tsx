@@ -53,6 +53,14 @@ const Ctx = createContext<AuthCtx | null>(null);
 const BOOT_RETRY_DELAYS = [500, 1_500, 4_000, 8_000];
 const nextDelay = (attempt: number) => BOOT_RETRY_DELAYS[attempt] ?? 8_000;
 
+/** The first /auth/me, asked by main.tsx before the locale is in, for the first mount to read. */
+let earlyCheck: Promise<User> | null = null;
+export function startSessionCheck() {
+  earlyCheck = api.get<User>('/auth/me');
+  // Read by the mount below; this only keeps a failure that lands first from going unhandled.
+  earlyCheck.catch(() => {});
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -113,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    const early = earlyCheck;
+    earlyCheck = null;
     void (async () => {
       // A 401 is an answer: the API looked at the cookies and says nobody is signed in.
       // Anything else is the absence of an answer and must not be read as a sign-out, or
@@ -121,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // `loading` stays true meanwhile, which ProtectedRoute renders as a stated wait.
       for (let attempt = 0; !cancelled; attempt++) {
         try {
-          const me = await api.get<User>('/auth/me');
+          const me = await (attempt === 0 && early ? early : api.get<User>('/auth/me'));
           if (!cancelled) {
             setUser(me);
             setUnreachable(false);

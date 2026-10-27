@@ -33,6 +33,9 @@ export const useAuth = (): AuthCtx => (store.session?.() ?? actual.useAuth()) as
 export const AuthProvider = ({ children }: { children: ReactNode }) =>
   store.session ? children : <actual.AuthProvider>{children}</actual.AuthProvider>;
 
+/** The real one, for the provider's own suite. */
+export const startSessionCheck = () => actual.startSessionCheck();
+
 /** Who is reading, for this file only; read at every `useAuth`, so a `let` may flip it. */
 export function stubSession(session: () => object): void {
   // At once as well: one suite renders its shell at file load.

@@ -41,31 +41,6 @@ async function fetchInitialLanguage(): Promise<[string, LocaleBundle]> {
   }
 }
 
-let initialLng: string;
-let initialBundle: LocaleBundle;
-try {
-  [initialLng, initialBundle] = await fetchInitialLanguage();
-} catch (err) {
-  const root = typeof document !== 'undefined' ? document.getElementById('root') : null;
-  if (root) renderBootFailureScreen(root, () => location.reload());
-  throw err;
-}
-
-await i18n
-  .use(bundleBackend)
-  .use(initReactI18next)
-  .init({
-    lng: initialLng,
-    // Derived from the bundle, so adding a namespace stays "drop a JSON file".
-    ns: Object.keys(initialBundle),
-    defaultNS: 'common',
-    // No fallback: i18next preloads it, which would put the second language in the first
-    // screen. The files are held key for key by i18n/parity.test.ts.
-    fallbackLng: false,
-    interpolation: { escapeValue: false },
-    returnNull: false,
-  });
-
 /**
  * Switching language, which means fetching one; `languageChanged` fires only once the
  * resources are in, and only the last of two quick switches applies. False when the fetch
@@ -74,7 +49,7 @@ await i18n
  * `onLoaded` runs after the fetch and before the switch: `lib/format.ts` reads the stored
  * preference, so a later write would render figures one pass behind.
  */
-let wantedLng = initialLng;
+let wantedLng: string;
 
 export async function switchLanguage(lng: string, onLoaded?: () => void): Promise<boolean> {
   wantedLng = lng;
@@ -94,7 +69,33 @@ export async function switchLanguage(lng: string, onLoaded?: () => void): Promis
 const syncDocumentLang = (lng: string) => {
   if (typeof document !== 'undefined') document.documentElement.lang = lng;
 };
-syncDocumentLang(i18n.language);
 i18n.on('languageChanged', syncDocumentLang);
+
+/** Settles once the first language is in and i18next runs on it; main.tsx renders after. */
+export const i18nReady = (async () => {
+  let initialBundle: LocaleBundle;
+  try {
+    [wantedLng, initialBundle] = await fetchInitialLanguage();
+  } catch (err) {
+    const root = typeof document !== 'undefined' ? document.getElementById('root') : null;
+    if (root) renderBootFailureScreen(root, () => location.reload());
+    throw err;
+  }
+  await i18n
+    .use(bundleBackend)
+    .use(initReactI18next)
+    .init({
+      lng: wantedLng,
+      // Derived from the bundle, so adding a namespace stays "drop a JSON file".
+      ns: Object.keys(initialBundle),
+      defaultNS: 'common',
+      // No fallback: i18next preloads it, which would put the second language in the first
+      // screen. The files are held key for key by i18n/parity.test.ts.
+      fallbackLng: false,
+      interpolation: { escapeValue: false },
+      returnNull: false,
+    });
+  syncDocumentLang(i18n.language);
+})();
 
 export default i18n;
