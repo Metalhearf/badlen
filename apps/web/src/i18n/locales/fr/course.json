@@ -938,6 +938,167 @@
       "years": "Années sans revalorisation",
       "real": "Valeur en euros d'aujourd'hui",
       "lost": "Pouvoir d'achat perdu"
+    },
+    "savingsRate": {
+      "income": "Revenu net par mois",
+      "invested": "Investi par mois",
+      "rate": "Taux d'épargne",
+      "yearly": "Investi par an"
+    },
+    "parked": {
+      "monthly": "Versement mensuel",
+      "rate": "Rendement réel investi",
+      "years": "Durée",
+      "parked": "Laissé sur un livret",
+      "invested": "Investi",
+      "note": "En euros d'aujourd'hui : un livret suit à peu près l'inflation."
+    },
+    "yearsToFreedom": {
+      "savings": "Taux d'épargne",
+      "real": "Rendement réel",
+      "withdrawal": "Taux de retrait",
+      "years": "Durée jusqu'à l'indépendance",
+      "gained": "Gagné avec 5 points de plus"
+    },
+    "annualCharges": {
+      "surplus": "Excédent apparent par mois",
+      "yearly": "Charges annuelles",
+      "provision": "À provisionner par mois",
+      "real": "Excédent réel par mois"
+    },
+    "zeroBased": {
+      "income": "Revenu net",
+      "bills": "Charges fixes",
+      "spending": "Dépenses courantes",
+      "saving": "Épargne et provisions",
+      "left": "Reste à affecter"
+    },
+    "envelope": {
+      "budget": "Enveloppe du mois",
+      "spent": "Déjà dépensé",
+      "day": "Jour du mois",
+      "pace": "Dépensé au même rythme sur 30 jours",
+      "gap": "Écart avec l'enveloppe"
+    },
+    "split": {
+      "income": "Revenu net par mois",
+      "needs": "Part des besoins",
+      "invested": "Part investie",
+      "needsAmount": "Besoins",
+      "wantsAmount": "Envies",
+      "investedAmount": "Investi"
+    },
+    "cushion": {
+      "expenses": "Dépenses courantes par mois",
+      "floor": "Réserve de 3 mois",
+      "top": "Réserve de 9 mois",
+      "note": "Situation intermédiaire. Environ 1 à 6 mois si elle est très stable, 6 à 12 si les revenus sont irréguliers."
+    },
+    "reserveDrawdown": {
+      "reserve": "Réserve",
+      "fall": "Baisse du support",
+      "available": "Disponible le jour J",
+      "missing": "Manquant"
+    },
+    "taxedRate": {
+      "gross": "Taux brut du fonds monétaire",
+      "net": "Taux net, à comparer au livret",
+      "note": "Au prélèvement forfaitaire de {{rate}}."
+    },
+    "refill": {
+      "target": "Cible",
+      "held": "Déjà en réserve",
+      "saving": "Épargne par mois",
+      "alone": "Mois en y mettant tout",
+      "share": "Part de l'épargne à y mettre",
+      "months": "Mois pour combler"
+    },
+    "datedProject": {
+      "amount": "Somme visée",
+      "months": "Mois avant l'échéance",
+      "monthly": "À mettre de côté par mois",
+      "note": "Sur un support garanti, intérêts mis à part."
+    },
+    "bankFees": {
+      "keeping": "Tenue de compte",
+      "card": "Cotisation de carte",
+      "incidents": "Frais d'incident",
+      "abroad": "Paiements hors zone euro",
+      "total": "Frais par an",
+      "decade": "Sur dix ans"
+    },
+    "incidentFee": {
+      "debit": "Prélèvement",
+      "fee": "Commission",
+      "yield": "Rendement d'un support garanti",
+      "share": "Frais en part du prélèvement",
+      "years": "En années de rendement"
+    },
+    "subscription": {
+      "monthly": "Prix par mois",
+      "years": "Durée de l'abonnement",
+      "discount": "Remise à l'année",
+      "yearly": "Coût par an",
+      "total": "Coût sur la durée",
+      "annualPlan": "Prix payé à l'année"
+    },
+    "revolving": {
+      "balance": "Somme due",
+      "rate": "Taux annuel",
+      "payment": "Mensualité",
+      "months": "Mois pour rembourser",
+      "interest": "Intérêts payés"
+    },
+    "frozenTransfer": {
+      "transfer": "Virement programmé",
+      "before": "Revenu net à la mise en place",
+      "after": "Revenu net aujourd'hui",
+      "then": "Taux d'épargne au départ",
+      "now": "Taux d'épargne aujourd'hui"
+    },
+    "lumpSum": {
+      "amount": "Somme disponible",
+      "rate": "Rendement annuel attendu",
+      "months": "Mois d'étalement",
+      "atOnce": "Investie d'un coup",
+      "spread": "Investie par mensualités",
+      "gap": "Gain espéré cédé"
+    },
+    "missedDays": {
+      "years": "Durée",
+      "rate": "Rendement annuel",
+      "days": "Meilleures séances manquées",
+      "best": "Hausse moyenne de ces séances",
+      "stayed": "Capital multiplié par, resté investi",
+      "missed": "Capital multiplié par, séances manquées",
+      "lost": "Capital final"
+    },
+    "holderGap": {
+      "rate": "Rendement du fonds",
+      "gap": "Écart du porteur par an",
+      "years": "Durée",
+      "lost": "Capital final perdu"
+    },
+    "lookingDown": {
+      "rate": "Rendement annuel",
+      "vol": "Volatilité annuelle",
+      "months": "Mois entre deux relevés",
+      "share": "Relevés en baisse",
+      "note": "Loi normale : une approximation."
+    },
+    "humanCapital": {
+      "portfolio": "Portefeuille",
+      "extra": "Points de performance en plus",
+      "salary": "Salaire annuel",
+      "raise": "Hausse de salaire",
+      "fromPortfolio": "Gain par an, portefeuille",
+      "fromSalary": "Gain par an, salaire"
+    },
+    "debtFirst": {
+      "debt": "Dette",
+      "debtRate": "Taux de la dette",
+      "expected": "Rendement attendu du placement",
+      "gain": "Gagné par an en remboursant d'abord"
     }
   },
   "note": "Contenu pédagogique, pas un conseil en investissement. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
@@ -5301,273 +5462,716 @@
       "takeaway": "Un foyer ne fixe pas son rendement, mais il décide de son taux d'épargne. Une réserve dimensionnée en mois de dépenses réelles, des frais d'incident supprimés et des versements automatisés produisent un effet mesurable là où le choix du moment d'entrée n'en produit pas.",
       "lessons": [
         {
-          "id": "le-taux-d-epargne-comme-variable-de-commande",
-          "title": "Le taux d'épargne comme variable de commande",
+          "id": "taux-d-epargne",
+          "title": "Le taux d'épargne, la variable qu'on commande",
           "items": [
             {
-              "lead": "Le taux d'épargne rapporte les versements effectivement investis au revenu net d'impôts",
-              "body": "et non au revenu brut. C'est le seul terme du calcul patrimonial que le foyer fixe lui-même, puisque ni le rendement des marchés ni la progression salariale ne se décrètent. Le taux d'épargne agrégé publié pour les ménages français, de l'ordre de 15 à 18 % du revenu disponible, ne sert pas de comparaison : il inclut le remboursement du capital immobilier et l'argent qui dort sur un compte."
+              "body": "Le taux d'épargne rapporte ce qui est réellement investi chaque mois au revenu net d'impôt. C'est le seul terme du calcul patrimonial que le foyer fixe lui-même : ni le rendement des marchés ni la progression du salaire ne se décrètent. Un virement d'un compte à l'autre n'en fait pas partie."
             },
             {
-              "body": "Deux leviers seulement agissent sur ce taux. La hausse des revenus est lente et partiellement exogène, elle dépend d'un employeur, d'un marché du travail, d'une négociation. La baisse des dépenses est immédiate et entièrement endogène, ce qui en fait le levier de court terme. Un taux gonflé en comptant les virements d'un compte à l'autre ne mesure rien, et un taux poussé au point de rendre le train de vie insoutenable se solde par un abandon en quelques mois."
-            },
-            {
-              "lead": "Épargner met de l'argent de côté quand investir l'expose à un rendement",
-              "body": "et confondre les deux produit un patrimoine qui stagne malgré un effort réel. Un taux d'épargne de 25 % intégralement stationné sur un livret suit un taux administré structurellement proche de l'inflation, donc un pouvoir d'achat presque constant. La configuration française tient dans cet écart : capacité d'épargne élevée, part réellement investie faible."
-            },
-            {
-              "lead": "La durée jusqu'à l'indépendance financière dépend beaucoup plus du taux d'épargne que du rendement",
-              "body": "parce qu'il agit sur deux termes à la fois, l'accumulation annuelle qu'il augmente et le niveau de dépenses à couvrir à l'arrivée qu'il abaisse. Sous des hypothèses conventionnelles (rendement réel de l'ordre de 5 %, retrait annuel de 4 %), on compte environ 50 ans de carrière à 10 % d'épargne, 35 ans à 20 %, 27 ans à 30 %, 17 ans à 50 %. La fonction est convexe. Les premiers points gagnés retirent beaucoup d'années, les derniers de moins en moins. Comprimer le train de vie jusqu'aux trois quarts du revenu raccourcit encore le calendrier, transfère tout le coût sur le présent et rend le plan fragile au moindre dérapage des hypothèses de rendement, de fiscalité ou de dépenses de seconde partie de vie."
+              "lead": "Le taux publié pour les ménages français, de l'ordre de 15 à 18 %, ne sert pas de repère :",
+              "body": "il compte le remboursement du capital des crédits immobiliers et l'argent qui dort sur un compte. Deux leviers seulement agissent sur le vôtre : le revenu, lent et en partie hors de vos mains, et la dépense, qui se règle tout de suite."
             }
           ],
+          "figure": {
+            "value": "20 %",
+            "label": "pour 600 € investis sur 3 000 € nets par mois"
+          },
+          "example": "savingsRate",
           "quiz": [
             {
-              "question": "Que devient un taux d'épargne de 25 % laissé entièrement sur un livret réglementé?",
+              "question": "Qu'est-ce qui entre dans le taux d'épargne d'un foyer ?",
               "options": [
-                "Le pouvoir d'achat progresse au rythme des marchés",
-                "Le pouvoir d'achat reste à peu près inchangé",
-                "Le capital diminue chaque année en euros nominaux"
-              ],
-              "answer": 1,
-              "why": "Un taux administré évolue structurellement autour de l'inflation : l'effort d'épargne est bien réel, mais l'argent n'est pas exposé à un rendement, donc rien ne s'accumule au-delà de ce qui est versé."
-            },
-            {
-              "question": "Pourquoi le taux d'épargne pèse-t-il plus que le rendement sur le délai d'indépendance financière?",
-              "options": [
-                "Parce que chaque point ajouté retire le même nombre d'années",
-                "Parce qu'il améliore le rendement des sommes déjà placées",
-                "Parce qu'il élève l'accumulation et abaisse les dépenses à financer"
-              ],
-              "answer": 2,
-              "why": "Le taux d'épargne joue sur les deux côtés de l'équation en même temps, ce que le rendement ne fait pas. Son effet est convexe : les premiers points gagnés retirent beaucoup d'années, les suivants de moins en moins."
-            }
-          ]
-        },
-        {
-          "id": "diagnostic-des-flux-et-methodes-de-budget",
-          "title": "Diagnostic des flux et méthodes de budget",
-          "items": [
-            {
-              "body": "Le diagnostic se fait sur douze mois glissants, jamais sur un mois supposé représentatif. Une fenêtre de un à trois mois écrase les charges annuelles et saisonnières (assurances, impôts locaux, entretien du véhicule, vacances) et biaise le résultat vers l'optimisme. Chaque charge annuelle se mensualise en la divisant par douze et se provisionne sur un support dédié, faute de quoi le budget paraît excédentaire onze mois sur douze puis déraille au douzième."
-            },
-            {
-              "body": "Le cadre européen des services de paiement oblige les établissements à exposer soldes et historiques à des prestataires agréés, sur consentement explicite du client. Son périmètre s'arrête aux comptes de paiement : les positions titres, l'assurance vie et l'épargne salariale restent hors champ et demandent une saisie déclarative. La catégorisation automatique procède par règles de libellé ou par modèle statistique, elle se trompe régulièrement, et elle doit rester corrigeable à la main sous peine de fausser toutes les analyses qui en dérivent."
-            },
-            {
-              "lead": "Le budget base zéro affecte chaque euro à une fonction",
-              "body": "jusqu'à ce que le solde à allouer tombe à zéro, la règle de bouclage étant revenus nets moins somme des affectations égale zéro. Le signe du solde dicte la lecture : nul, la période est cadrée; positif, l'excédent attend un fléchage; négatif, la consommation entame du capital ou de la dette. Un solde nul signifie que tout le revenu est affecté; une affectation n'est pas une sortie d'argent, si bien que le compte n'est pas forcément vide en fin de mois. Le coût de tenue est le point faible, puisqu'il faut pointer chaque transaction et reconstruire la maquette à chaque période."
-            },
-            {
-              "body": "La méthode des enveloppes retire d'abord les charges non pilotables à court terme (loyer, mensualités de crédit, impôts) puis dote chaque catégorie discrétionnaire d'un montant fini. Enveloppe épuisée signifie catégorie fermée, et tout transfert d'une enveloppe vers une autre devient un arbitrage explicite au détriment de quelque chose. Restent deux angles morts : elle ne touche pas aux charges fixes, où se trouve souvent le vrai gisement d'économies, et elle plafonne la consommation sans organiser aucun fléchage vers l'investissement."
-            },
-            {
-              "lead": "La répartition macro en trois blocs",
-              "body": "(environ 50 % de besoins contraints, 30 % d'envies, 20 % d'épargne investie, appliqués au net d'impôts) sacrifie la finesse pour la tenue dans le temps, avec des variantes plus orientées investissement, 50/20/30 ou 40/20/40. Le piège est de classer une envie en besoin : une montée en gamme du logement ou un abonnement reclassés en contraint gonflent artificiellement le bloc que l'on s'interdit de discuter. Une méthode granulaire abandonnée au bout de six semaines vaut moins qu'une règle grossière tenue dix ans, et le temps de pilotage réaliste après mise en place se compte en une heure par mois."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "Pourquoi observer douze mois plutôt qu'un mois jugé représentatif?",
-              "options": [
-                "Parce qu'une fenêtre courte oublie les charges annuelles et flatte le résultat",
-                "Parce que la catégorisation automatique exige un an d'historique",
-                "Parce que les charges annuelles ne peuvent pas se mensualiser"
+                "Les sommes investies, rapportées au revenu net",
+                "Tous les virements vers un autre compte du foyer",
+                "Le solde resté sur le compte courant en fin de mois"
               ],
               "answer": 0,
-              "why": "Assurances, impôts locaux, entretien et vacances ne tombent pas tous les mois : en les ignorant, le budget paraît excédentaire onze mois sur douze puis déraille au douzième."
-            },
-            {
-              "question": "Dans un budget base zéro, que signifie un solde à allouer nul?",
-              "options": [
-                "Que le compte sera vide à la fin de la période",
-                "Que chaque euro a reçu une destination",
-                "Que les dépenses ont absorbé toute l'épargne"
-              ],
-              "answer": 1,
-              "why": "Le zéro porte sur l'allocation, pas sur le solde bancaire : l'épargne et les provisions comptent comme des affectations au même titre que les dépenses."
+              "why": "Le taux se calcule sur ce qui est effectivement investi, rapporté au revenu après impôt ; un virement interne ou un solde qui dort ne mesure aucun effort."
             }
           ]
         },
         {
-          "id": "la-reserve-de-precaution",
+          "id": "epargner-n-est-pas-investir",
+          "title": "Épargner n'est pas investir",
+          "items": [
+            {
+              "body": "Épargner met de l'argent de côté ; investir l'expose à un rendement. Un taux d'épargne de 25 % laissé entièrement sur un livret suit un taux administré proche de l'inflation : le pouvoir d'achat accumulé n'est que la somme des versements."
+            },
+            {
+              "body": "La situation française tient dans cet écart : une capacité d'épargne élevée, une part réellement investie faible. L'effort est réel, et le patrimoine stagne pourtant."
+            }
+          ],
+          "figure": {
+            "value": "202 902 €",
+            "label": "pour 500 € par mois placés vingt ans à 5 % réels, contre 120 000 € laissés sur un livret"
+          },
+          "example": "parked",
+          "quiz": [
+            {
+              "question": "Que devient un taux d'épargne de 25 % laissé entièrement sur un livret réglementé ?",
+              "options": [
+                "Le pouvoir d'achat suit le rythme des marchés",
+                "Le pouvoir d'achat reste à peu près le même",
+                "Le capital baisse chaque année en euros courants"
+              ],
+              "answer": 1,
+              "why": "Un taux administré évolue autour de l'inflation : l'effort d'épargne est réel, mais rien ne s'accumule au-delà de ce qui a été versé."
+            }
+          ]
+        },
+        {
+          "id": "taux-d-epargne-et-duree",
+          "title": "Le taux d'épargne fixe la durée",
+          "items": [
+            {
+              "lead": "La durée jusqu'à l'indépendance financière dépend bien plus du taux d'épargne que du rendement,",
+              "body": "parce qu'il agit des deux côtés : il augmente ce qui s'accumule chaque année et abaisse les dépenses à couvrir à l'arrivée. À 5 % de rendement réel et 4 % de retrait annuel, il faut environ 51 ans à 10 % d'épargne, 37 ans à 20 %, 28 ans à 30 % et 17 ans à 50 %."
+            },
+            {
+              "body": "La courbe s'aplatit : les premiers points gagnés retirent beaucoup d'années, les derniers de moins en moins. Un train de vie comprimé à l'extrême reporte tout le coût sur le présent et se solde souvent par un abandon en quelques mois ; un taux tenable vaut mieux qu'un taux record."
+            }
+          ],
+          "figure": {
+            "value": "36,7 ans",
+            "label": "pour 20 % d'épargne, à 5 % de rendement réel et 4 % de retrait"
+          },
+          "example": "yearsToFreedom",
+          "quiz": [
+            {
+              "question": "Pourquoi le taux d'épargne pèse-t-il plus que le rendement sur ce délai ?",
+              "options": [
+                "Chaque point ajouté retire autant d'années que le précédent",
+                "Il améliore le rendement des sommes déjà placées",
+                "Il élève l'épargne et abaisse les dépenses à couvrir"
+              ],
+              "answer": 2,
+              "why": "Le taux d'épargne joue sur les deux termes à la fois, ce que le rendement ne fait pas ; son effet décroît, les premiers points retirant le plus d'années."
+            }
+          ]
+        },
+        {
+          "id": "douze-mois",
+          "title": "Un budget se lit sur douze mois",
+          "items": [
+            {
+              "body": "Le diagnostic se fait sur douze mois glissants, jamais sur un mois jugé représentatif. Une fenêtre courte écrase les charges annuelles ou saisonnières, assurances, impôts locaux, entretien du véhicule, vacances, et flatte le résultat. Chaque charge annuelle se divise par douze et se provisionne à part ; sinon le budget paraît excédentaire onze mois sur douze et déraille au douzième."
+            },
+            {
+              "lead": "L'agrégation des comptes ne voit que les comptes de paiement :",
+              "body": "le cadre européen oblige les banques à ouvrir soldes et historiques à des prestataires agréés, avec votre accord, mais titres, assurance vie et épargne salariale restent à saisir. La catégorisation automatique se trompe régulièrement et doit rester corrigeable à la main."
+            }
+          ],
+          "figure": {
+            "value": "−100 €",
+            "label": "par mois, derrière un excédent apparent de 300 € et 4 800 € de charges annuelles"
+          },
+          "example": "annualCharges",
+          "quiz": [
+            {
+              "question": "Pourquoi observer douze mois plutôt qu'un mois jugé représentatif ?",
+              "options": [
+                "La catégorisation automatique exige un an de données",
+                "Une fenêtre courte oublie les charges annuelles",
+                "Les charges annuelles ne se mensualisent pas"
+              ],
+              "answer": 1,
+              "why": "Assurances, impôts locaux, entretien et vacances ne tombent pas chaque mois : en les oubliant, le budget paraît excédentaire onze mois sur douze puis déraille au douzième."
+            }
+          ]
+        },
+        {
+          "id": "budget-base-zero",
+          "title": "Le budget base zéro donne une place à chaque euro",
+          "items": [
+            {
+              "body": "Le budget base zéro affecte chaque euro du revenu net à une fonction, dépense, épargne ou provision, jusqu'à ce qu'il ne reste rien à affecter. Le signe du reste dicte la lecture : nul, la période est cadrée ; positif, un excédent attend une destination ; négatif, on consomme du capital ou de la dette."
+            },
+            {
+              "lead": "Affecter n'est pas dépenser :",
+              "body": "un reste nul ne veut pas dire un compte vide en fin de mois, puisque l'épargne et les provisions sont des affectations. Le point faible est le coût de tenue : pointer chaque opération et refaire la maquette à chaque période."
+            }
+          ],
+          "figure": {
+            "value": "0 €",
+            "label": "à affecter : chaque euro du revenu a reçu une destination"
+          },
+          "example": "zeroBased",
+          "quiz": [
+            {
+              "question": "Dans un budget base zéro, que signifie un reste à affecter nul ?",
+              "options": [
+                "Que le compte sera vide en fin de période",
+                "Que chaque euro a reçu une destination",
+                "Que les dépenses ont absorbé l'épargne"
+              ],
+              "answer": 1,
+              "why": "Le zéro porte sur l'affectation, pas sur le solde bancaire : l'épargne et les provisions comptent comme des affectations, au même titre que les dépenses."
+            }
+          ]
+        },
+        {
+          "id": "enveloppes",
+          "title": "Les enveloppes ferment une catégorie",
+          "items": [
+            {
+              "body": "La méthode des enveloppes met d'abord de côté les charges qu'on ne pilote pas à court terme, loyer, mensualités, impôts, puis dote chaque catégorie libre d'un montant fini. Une enveloppe vide ferme la catégorie, et puiser dans une autre devient un arbitrage explicite."
+            },
+            {
+              "lead": "Deux angles morts :",
+              "body": "elle ne touche pas aux charges fixes, où se trouve souvent le vrai gisement d'économies, et elle plafonne la consommation sans rien diriger vers l'investissement. Le rythme compte autant que le total : une enveloppe aux deux tiers vide à la mi-mois finira dépassée."
+            }
+          ],
+          "figure": {
+            "value": "120 €",
+            "label": "de dépassement si le rythme des quinze premiers jours se maintient"
+          },
+          "example": "envelope",
+          "quiz": [
+            {
+              "question": "Que laisse de côté la méthode des enveloppes ?",
+              "options": [
+                "Les charges fixes et le passage à l'investissement",
+                "Les loisirs et les achats imprévus du mois en cours",
+                "Les virements entre deux comptes du même foyer"
+              ],
+              "answer": 0,
+              "why": "Elle encadre les catégories libres, mais laisse intactes les charges fixes, souvent le premier gisement d'économies, et n'organise aucun versement vers l'investissement."
+            }
+          ]
+        },
+        {
+          "id": "cinquante-trente-vingt",
+          "title": "50/30/20 : grossier, mais tenable",
+          "items": [
+            {
+              "body": "La répartition en trois blocs, environ 50 % de besoins, 30 % d'envies et 20 % d'épargne investie, appliqués au revenu net, sacrifie la finesse pour la durée. Des variantes plus tournées vers l'investissement existent, comme 50/20/30 ou 40/20/40."
+            },
+            {
+              "lead": "Le piège est de classer une envie parmi les besoins :",
+              "body": "un logement plus grand ou un abonnement reclassés en contraint gonflent le bloc qu'on s'interdit de discuter. Une méthode fine abandonnée au bout de six semaines vaut moins qu'une règle grossière tenue dix ans, à raison d'une heure de suivi par mois."
+            }
+          ],
+          "figure": {
+            "value": "600 €",
+            "label": "à investir chaque mois sur 3 000 € nets"
+          },
+          "example": "split",
+          "quiz": [
+            {
+              "question": "Quel piège menace la règle des trois blocs ?",
+              "options": [
+                "Classer une envie parmi les dépenses contraintes",
+                "L'appliquer au revenu net plutôt qu'au brut",
+                "Investir toute la part d'épargne sur un seul support"
+              ],
+              "answer": 0,
+              "why": "Reclasser une montée en gamme ou un abonnement en besoin gonfle le bloc qu'on ne discute plus, et l'épargne se fait au détriment de ce qui reste."
+            }
+          ]
+        },
+        {
+          "id": "reserve-de-precaution",
           "title": "La réserve de précaution",
           "items": [
             {
-              "lead": "La réserve de précaution précède toute allocation en actifs volatils",
-              "body": "parce qu'elle conditionne la survie du plan plutôt qu'elle n'en améliore le rendement. Sans elle, le premier arrêt de travail ou la première réparation impose de vendre des actifs risqués au moment le moins favorable, ou de basculer en découvert. Sa seconde fonction est cognitive : disposer d'une somme mobilisable réduit l'anxiété financière, donc la probabilité de liquider un portefeuille en pleine baisse. Loger cette réserve sur un compte distinct, si possible dans un autre établissement, ajoute une friction volontaire et un délai de virement sans rendre l'accès impossible, et répartit du même coup les avoirs entre deux garanties de dépôts."
+              "lead": "La réserve de précaution précède tout placement volatil :",
+              "body": "sans elle, le premier arrêt de travail ou la première réparation oblige à vendre au plus mauvais moment ou à passer à découvert. Elle se loge sur un compte distinct, si possible dans un autre établissement : un délai de virement freine les retraits d'humeur, et les avoirs se répartissent entre deux garanties des dépôts."
             },
             {
-              "body": "La cible se compte en mois de dépenses courantes réelles, pas en mois de revenus : en cas de perte d'emploi, c'est le train de vie qui doit être financé, et un raisonnement en mois de salaire surdimensionne les gros revenus épargnants tout en sous-dimensionnant les foyers à charges fixes lourdes. Le nombre de mois se lit au croisement de deux axes, la stabilité des revenus et l'aversion au risque : environ 1 à 6 mois en situation très stable, 3 à 9 mois en situation intermédiaire, 6 à 12 mois quand les revenus sont irréguliers. Deux revenus décorrélés réduisent le besoin, deux revenus dans la même entreprise ou le même secteur ne le réduisent pas."
-            },
-            {
-              "body": "Le choix d'un support de réserve se règle par trois filtres éliminatoires : un retrait effectif sous 24 à 72 heures sans frais ni pénalité, un capital garanti en nominal et une rémunération non nulle. Le troisième écarte le compte courant, le deuxième écarte tout support susceptible de valoir 8 % de moins le jour où on l'appelle, le premier écarte les produits à préavis ou à fenêtre de sortie. Bloquer la réserve sur un compte à terme pour quelques dixièmes de point détruit précisément la propriété qui la rend utile, et ces quelques dixièmes ne sont même pas acquis selon la forme de la courbe des taux."
-            },
-            {
-              "body": "La cascade de remplissage est déterministe. Livret A jusqu'à 22 950 €, livret de développement durable et solidaire jusqu'à 12 000 €, soit 34 950 € par personne dont les intérêts échappent à l'impôt sur le revenu comme aux prélèvements sociaux. Au-delà, un support monétaire de la zone euro réplique le taux court sans risque, mais ses intérêts subissent le prélèvement forfaitaire unique de 31,4 %, si bien qu'un taux brut fiscalisé se multiplie par 0,686 avant toute comparaison avec un livret réglementé. Le fonds en euros d'un contrat d'assurance vie vient en dernier, avec un délai de rachat usuel de l'ordre de 72 heures (le maximum légal étant de deux mois) et des frais de gestion à retrancher du rendement affiché. Chaque échelon dégrade la fiscalité, la liquidité ou la simplicité de suivi."
-            },
-            {
-              "lead": "Une réserve surdimensionnée coûte bien plus que la seule érosion monétaire",
-              "body": "et le manque à gagner se compose année après année. Conserver trois à cinq ans de dépenses par prudence se paie en dizaines de milliers d'euros sur une vie active, sans que le solde ne baisse jamais en euros nominaux, ce qui rend la perte invisible sur un relevé."
-            },
-            {
-              "body": "L'écart entre le disponible et la cible se traduit en délai : temps de comblement égale déficit divisé par l'épargne mensuelle. Sous trois mois, on y consacre 100 % de l'épargne mensuelle. Entre trois et six mois, un partage de l'ordre de trois quarts vers la réserve et un quart vers l'investissement laisse démarrer les versements longs. Au-delà de six mois, une répartition d'environ moitié-moitié évite de repousser le démarrage de plusieurs années et de perdre autant d'années de capitalisation. Un excédent constaté se redéploie vers le long terme, après vérification des dépenses exceptionnelles connues sur les douze mois à venir."
-            },
-            {
-              "lead": "Un projet daté n'est pas une réserve",
-              "body": "et une poche séparée accueille l'apport immobilier, le changement de véhicule ou l'échéance fiscale connue. Sans cette séparation, le même euro est compté deux fois et la réserve se révèle déjà engagée le jour de l'imprévu. En dessous de trois à cinq ans, la poche projet reste sur support garanti. Après un prélèvement sur la réserve, sa reconstitution redevient la première destination de l'épargne mensuelle, avant tout nouveau versement programmé."
+              "body": "La cible se compte en mois de dépenses courantes réelles, pas en mois de revenus : c'est le train de vie qu'il faut financer. Comptez environ 1 à 6 mois en situation très stable, 3 à 9 mois en situation intermédiaire, 6 à 12 mois quand les revenus sont irréguliers. Deux revenus indépendants l'un de l'autre réduisent le besoin ; deux salaires dans la même entreprise, non."
             }
           ],
+          "figure": {
+            "value": "3 à 9 mois",
+            "label": "de dépenses courantes dans une situation intermédiaire"
+          },
+          "example": "cushion",
           "quiz": [
             {
-              "question": "En quelle unité la cible de réserve se fixe-t-elle?",
+              "question": "En quelle unité se fixe la cible de la réserve ?",
               "options": [
-                "En mois de revenus nets",
-                "En pourcentage du patrimoine financier",
-                "En mois de dépenses courantes réelles"
+                "En mois de salaire net du foyer",
+                "En part du patrimoine financier",
+                "En mois de dépenses courantes"
               ],
               "answer": 2,
-              "why": "En cas de perte d'emploi, c'est le train de vie qu'il faut financer. Raisonner en mois de salaire surdimensionne les hauts revenus qui épargnent et sous-dimensionne les foyers à charges fixes lourdes."
-            },
-            {
-              "question": "Comment comparer un support monétaire fiscalisé à un livret réglementé?",
-              "options": [
-                "En ramenant d'abord le taux du support monétaire après imposition",
-                "En confrontant les taux affichés, les deux capitaux étant garantis",
-                "En retenant le support monétaire dès que son taux affiché est supérieur"
-              ],
-              "answer": 0,
-              "why": "Les intérêts du livret réglementé échappent à l'impôt comme aux prélèvements sociaux, ceux du support monétaire non : seul le taux net dans les deux cas rend la comparaison valide."
+              "why": "En cas de perte d'emploi, c'est le train de vie qu'il faut financer ; raisonner en mois de salaire surdimensionne les hauts revenus qui épargnent et sous-dimensionne les foyers à charges lourdes."
             }
           ]
         },
         {
-          "id": "frais-de-compte-incidents-et-depenses-recurrentes",
-          "title": "Frais de compte, incidents et dépenses récurrentes",
+          "id": "support-de-reserve",
+          "title": "Trois filtres pour loger la réserve",
           "items": [
             {
-              "body": "Les frais d'un compte se rangent en quatre familles : gestion (tenue de compte, services annexes, relevés papier), moyens de paiement (cotisation carte, paiements et retraits hors zone euro), opérations (virements en agence, virements internationaux), incidents. Chaque ligne prise isolément est négligeable, l'agrégat annuel pour un ménage est de l'ordre de 200 €, et comparer deux établissements sur la seule cotisation de carte laisse de côté la plus grande partie du montant. Les frais de change et de retrait à l'étranger n'apparaissent qu'en période de voyage, ce qui les rend faciles à oublier."
+              "body": "Le support d'une réserve passe trois filtres éliminatoires : un retrait effectif sous 24 à 72 heures sans frais ni pénalité, un capital garanti en euros, une rémunération non nulle. Le troisième écarte le compte courant, le deuxième tout support qui peut valoir 8 % de moins le jour où on l'appelle, le premier les produits à préavis."
             },
             {
-              "body": "Chaque établissement doit adresser une fois par an un récapitulatif des sommes perçues sur le compte, ventilé par nature de frais, généralement en janvier. Ce document transforme une intuition en montant comparable, et un seuil pragmatique consiste à examiner une alternative au-delà de quelques dizaines d'euros par an, de l'ordre de 50 €. Sa portée est limitée au compte de paiement, alors que les frais des enveloppes d'investissement (droits d'entrée, gestion annuelle, courtage, frais internes des fonds) pèsent souvent bien plus lourd. Et un coût peut se justifier par une contrepartie qui n'est pas tarifaire, par exemple l'accès à un interlocuteur pour un dossier de financement en préparation."
-            },
-            {
-              "lead": "Les frais d'incident constituent le rendement négatif le plus élevé d'un patrimoine",
-              "body": "et leur suppression passe avant toute optimisation d'allocation. Quelques euros de commission sur un prélèvement de quelques dizaines d'euros représentent plusieurs dizaines de pour cent du montant concerné, quand le rendement annuel d'un support garanti se compte en points. Les commissions d'intervention sont plafonnées par la réglementation, de l'ordre de quelques euros par opération et de quelques dizaines d'euros par mois, avec un plafonnement renforcé pour la clientèle en situation de fragilité financière, encore faut-il en demander l'application. Supprimer une autorisation de découvert avant d'avoir constitué la réserve produit des rejets de prélèvement, plus coûteux que les agios évités."
-            },
-            {
-              "body": "L'abonnement convertit un arbitrage unique en dépense perpétuelle, la souscription étant instantanée et la résiliation active. Un foyer en cumule couramment une dizaine. C'est la seule catégorie où la baisse de dépense est à la fois immédiate et permanente, contrairement à l'alimentation ou aux loisirs. Le passage du mensuel à l'annuel offre en général 15 à 20 % de remise, soit un à deux mois offerts, mais supprime la flexibilité : l'échange n'est favorable que si l'usage est certain. Les hausses tarifaires en cours de contrat passent inaperçues sans relecture périodique des prélèvements."
-            },
-            {
-              "body": "Trois objets distincts se cachent derrière le mot carte. Le débit immédiat borne la dépense par le solde disponible. Le débit différé cumule les paiements et les prélève en bloc au début du mois suivant, ce qui constitue un crédit de trésorerie gratuit de quelques semaines mais déconnecte l'achat du solde et prépare un prélèvement mensuel parfois ingérable; les retraits d'espèces, eux, restent débités immédiatement. La carte de crédit au sens strict est adossée à un crédit renouvelable, dont le taux se situe couramment bien au-dessus de 10 %. La distinction se lit au recto, sur une mention normalisée, où le mot CREDIT désigne en Europe un débit différé et non un crédit renouvelable."
+              "body": "Bloquer la réserve sur un compte à terme pour quelques dixièmes de point détruit la propriété qui la rend utile, et ces dixièmes ne sont même pas acquis selon la forme de la courbe des taux."
             }
           ],
+          "figure": {
+            "value": "960 €",
+            "label": "manquants sur une réserve de 12 000 € logée sur un support en baisse de 8 %"
+          },
+          "example": "reserveDrawdown",
           "quiz": [
             {
-              "question": "Pourquoi supprimer les frais d'incident avant d'optimiser une allocation?",
+              "question": "Pourquoi écarter un compte à terme pour loger la réserve ?",
               "options": [
-                "Parce qu'aucun plafond réglementaire ne les limite",
-                "Parce qu'ils sont prélevés avant le calcul des intérêts",
-                "Parce qu'une seule opération coûte l'équivalent d'années de rendement"
-              ],
-              "answer": 2,
-              "why": "Quelques euros de commission sur un prélèvement modeste représentent des dizaines de pour cent de la somme, quand un support garanti rapporte quelques points par an : l'ordre de grandeur n'est pas comparable."
-            },
-            {
-              "question": "En Europe, que signale la mention CREDIT au recto d'une carte?",
-              "options": [
-                "Un débit différé",
-                "Un crédit renouvelable adossé à la carte",
-                "Une autorisation de découvert sur le compte"
+                "Il bloque l'argent quand on en a besoin",
+                "Son capital n'est pas garanti en euros",
+                "Il ne rapporte rien de plus qu'un livret"
               ],
               "answer": 0,
-              "why": "La mention normalisée désigne le report du débit au début du mois suivant. La carte adossée à un crédit renouvelable est un objet distinct, dont le taux se compte en dizaines de pour cent."
+              "why": "Un compte à terme immobilise la somme ou pénalise la sortie anticipée : il détruit la disponibilité, seule raison d'être de la réserve, pour quelques dixièmes de point."
             }
           ]
         },
         {
-          "id": "automatiser-plutot-que-decider",
-          "title": "Automatiser plutôt que décider",
+          "id": "livrets-d-abord",
+          "title": "Les livrets d'abord, puis le reste",
           "items": [
             {
-              "body": "Un virement d'épargne programmé en début de mois, la consommation se faisant sur le reste, produit un taux d'épargne réel supérieur à l'attente d'un solde résiduel en fin de mois. Une cadence mensuelle suffit pour l'investissement : augmenter la fréquence n'apporte quasiment rien et multiplie les frais fixes par ordre, qui peuvent absorber une part sensible d'un petit versement. Le point de vigilance est la révision, car un montant automatisé jamais réévalué après une hausse de revenu fige le taux d'épargne au niveau d'un salaire ancien."
+              "body": "Le remplissage suit un ordre fixe : Livret A jusqu'à 22 950 €, puis livret de développement durable et solidaire jusqu'à 12 000 €, soit 34 950 € par personne dont les intérêts échappent à l'impôt sur le revenu comme aux prélèvements sociaux."
             },
             {
-              "lead": "L'investissement programmé neutralise la question du point d'entrée",
-              "body": "et déplace le pilotage vers les deux variables qui restent, le taux d'épargne et l'allocation. Une nuance mérite d'être posée : étaler l'investissement d'une somme déjà disponible réduit statistiquement l'espérance de gain, puisque les marchés montent plus souvent qu'ils ne baissent. C'est un choix de confort psychologique assumé, non une optimisation du résultat attendu."
-            },
-            {
-              "body": "La performance de long terme d'un indice large se concentre sur un très petit nombre de séances. Les mesures publiées sur les grands indices américains depuis les années 1990 situent la perte à environ la moitié de la performance cumulée pour qui manque la dizaine de meilleures séances de la période. La majorité de ces séances survient en marché baissier ou dans les semaines qui suivent un creux, si bien que sortir pour se protéger revient à rater le rebond. Deux réserves accompagnent le chiffre : éviter les pires séances serait tout aussi profitable, mais elles voisinent les meilleures et personne ne les identifie à l'avance; et la statistique porte sur des indices diversifiés, pas sur un titre isolé qui peut ne jamais remonter."
-            },
-            {
-              "lead": "Le rendement d'un support et le rendement réellement obtenu par son détenteur diffèrent",
-              "body": "souvent de l'ordre d'un point par an sur les fonds diversifiés, davantage sur les supports volatils, d'après les mesures publiées périodiquement par les agences de notation de fonds. L'écart vient des entrées et sorties mal synchronisées : on renforce après une hausse, on allège après une baisse. Seule une mesure pondérée par les montants et les dates de versement, donc un taux de rentabilité interne calculé sur ses propres flux, rend cet écart visible."
-            },
-            {
-              "body": "La régularité tient à la structure plus qu'à la volonté : réduire la friction d'exécution à quelques minutes, puis accrocher l'action à un repère déjà présent dans le mois, la date de paie par exemple. Un point mensuel suffit pour un portefeuille de long terme, complété par une revue de fond quelques fois par an sur l'allocation et les frais. Consulter ses positions tous les jours augmente l'anxiété et pousse à agir à contretemps, sans améliorer aucune décision."
+              "lead": "Au-delà, chaque échelon cède quelque chose :",
+              "body": "un fonds monétaire suit le taux court, mais ses intérêts subissent le prélèvement forfaitaire de 31,4 %, si bien qu'un taux brut se multiplie par 0,686 avant toute comparaison avec un livret. Le fonds en euros vient en dernier, avec un rachat en 72 heures environ, deux mois au plus, et des frais à retrancher."
             }
           ],
+          "figure": {
+            "value": "× 0,686",
+            "label": "pour ramener un taux imposé au niveau d'un livret"
+          },
+          "example": "taxedRate",
           "quiz": [
             {
-              "question": "Que risque celui qui sort du marché pour se protéger d'une baisse?",
+              "question": "Comment comparer un fonds monétaire imposé à un livret réglementé ?",
               "options": [
-                "De payer davantage de frais fixes par ordre",
-                "De subir les pires séances, concentrées en marché haussier",
-                "De manquer les meilleures séances, groupées autour des creux"
-              ],
-              "answer": 2,
-              "why": "Les séances les plus fortes surviennent surtout en marché baissier ou juste après un point bas, donc se mettre à l'abri revient à être absent au moment du rebond."
-            },
-            {
-              "question": "Pourquoi le rendement obtenu par un épargnant s'écarte-t-il de celui de son fonds?",
-              "options": [
-                "Parce que ses versements et ses retraits tombent à contretemps",
-                "Parce que le rendement affiché est net de frais de gestion",
-                "Parce que le rendement affiché est une moyenne arithmétique"
+                "En ramenant d'abord son taux après impôt",
+                "En comparant les deux taux tels qu'affichés",
+                "En le préférant dès que son taux est plus haut"
               ],
               "answer": 0,
-              "why": "Le rendement du support suppose une somme investie du début à la fin, alors que le détenteur renforce après les hausses et allège après les baisses; seul un calcul pondéré par les montants et les dates révèle l'écart."
+              "why": "Les intérêts du livret ne paient ni impôt ni prélèvements sociaux, ceux du fonds monétaire si : seule la comparaison des taux nets est valable."
             }
           ]
         },
         {
-          "id": "capital-humain-et-ordre-des-operations",
-          "title": "Capital humain et ordre des opérations",
+          "id": "reserve-trop-grosse",
+          "title": "Trop de réserve coûte aussi",
           "items": [
             {
-              "lead": "La valeur actualisée des revenus futurs du travail dépasse le patrimoine financier pendant la première moitié de la vie active",
-              "body": "et en fait le premier poste du bilan. Les ordres de grandeur le montrent : sur un portefeuille de 20 000 €, deux points de performance supplémentaires valent 400 € par an, quand une progression de 5 % sur un salaire de 40 000 € vaut 2 000 € par an, récurrents et capitalisables. Les dépenses de santé, de compétences et de réseau qui entretiennent cette capacité de gain relèvent donc d'une décision d'allocation, à évaluer en part du revenu annuel (un ordre de 1 à 10 % selon la phase) et non en montant absolu."
+              "lead": "Une réserve surdimensionnée coûte bien plus que l'inflation :",
+              "body": "le manque à gagner se compose d'année en année. Garder trois à cinq ans de dépenses par prudence se paie en dizaines de milliers d'euros sur une vie active, sans que le solde baisse jamais en euros courants, ce qui rend la perte invisible sur un relevé."
             },
             {
-              "body": "Externaliser des tâches domestiques récurrentes convertit de l'argent en temps, et l'arbitrage se calcule sur le coût net après crédit d'impôt, jamais sur le tarif affiché. Le crédit d'impôt attaché aux services rendus au domicile ramène la dépense à la moitié du tarif dans la limite d'un plafond annuel, et il est restitué même en l'absence d'impôt dû, ce qui déplace le seuil à partir duquel une heure achetée vaut mieux qu'une heure passée. Payer hors cadre déclaratif annule l'avantage et expose au travail dissimulé."
-            },
-            {
-              "lead": "Un accompagnement payant se choisit d'abord sur son mode de rémunération",
-              "body": "parce que c'est lui qui détermine le conflit d'intérêts : honoraires facturés au client, commissions perçues sur les produits placés, ou rémunération sur encours de l'ordre de 0,5 à 1 % par an qui s'ajoute aux frais des supports. S'y ajoutent la vérification du statut et de l'enregistrement du professionnel, la méthode annoncée et un objectif mesurable assorti d'un horizon de sortie de l'accompagnement."
-            },
-            {
-              "body": "L'ordre des opérations est contraint : mesurer les flux, équilibrer revenus et dépenses, éteindre toute dette dont le coût dépasse le rendement attendu net d'un placement sans risque, constituer la réserve, investir le surplus. L'erreur la plus fréquente consiste à investir alors qu'un crédit à taux élevé court encore ou qu'aucune réserve n'existe, ce qui oblige à vendre au mauvais moment. L'inaction a elle aussi un coût mesurable, entre épargne laissée par défaut, frais jamais examinés et délégation sans contrôle. Et sans consolidation de l'ensemble des comptes, ni les frais ni la progression ne sont observables."
+              "body": "Un excédent constaté se redéploie vers le long terme, après avoir vérifié les dépenses exceptionnelles connues des douze mois à venir."
             }
           ],
+          "figure": {
+            "value": "34 424 €",
+            "label": "de manque à gagner en vingt ans sur 20 000 € de trop, à 2 % contre 6 %"
+          },
+          "example": "opportunity",
           "quiz": [
             {
-              "question": "Pourquoi le capital humain domine-t-il le bilan en première partie de vie active?",
+              "question": "Pourquoi le coût d'une réserve trop grosse passe-t-il inaperçu ?",
               "options": [
-                "Parce que le salaire n'est pas exposé aux variations de marché",
-                "Parce que quelques points de salaire rapportent plus que quelques points de rendement",
-                "Parce que les dépenses de formation se déduisent du revenu imposable"
+                "Son solde ne baisse jamais en euros courants",
+                "Les livrets compensent toujours toute l'inflation",
+                "Les intérêts couvrent le manque à gagner"
+              ],
+              "answer": 0,
+              "why": "Le relevé affiche un montant qui ne recule jamais ; ce qui manque, c'est le rendement que l'excédent aurait produit ailleurs, et cela n'apparaît nulle part."
+            }
+          ]
+        },
+        {
+          "id": "combler-l-ecart",
+          "title": "Combler l'écart sans repousser l'investissement",
+          "items": [
+            {
+              "body": "L'écart entre le disponible et la cible se traduit en délai : le déficit divisé par l'épargne mensuelle. Sous trois mois, toute l'épargne y va. Entre trois et six mois, environ trois quarts vont à la réserve et un quart à l'investissement. Au-delà, un partage moitié-moitié évite de repousser de plusieurs années le début des versements longs."
+            },
+            {
+              "body": "Après un prélèvement sur la réserve, la reconstituer redevient la première destination de l'épargne, avant tout nouveau versement programmé."
+            }
+          ],
+          "figure": {
+            "value": "15 mois",
+            "label": "pour combler 6 000 € avec la moitié de 800 € d'épargne mensuelle"
+          },
+          "example": "refill",
+          "quiz": [
+            {
+              "question": "Il faudrait dix mois d'épargne pour atteindre la cible : que faire ?",
+              "options": [
+                "Tout mettre dans la réserve jusqu'au dernier euro",
+                "Tout investir et laisser la réserve se faire seule",
+                "Partager l'épargne à moitié avec l'investissement"
+              ],
+              "answer": 2,
+              "why": "Au-delà de six mois de comblement, tout verser à la réserve repousserait d'autant le début de l'investissement ; un partage moitié-moitié fait avancer les deux."
+            }
+          ]
+        },
+        {
+          "id": "projet-date",
+          "title": "Un projet daté n'est pas une réserve",
+          "items": [
+            {
+              "lead": "Un projet daté a sa propre poche :",
+              "body": "apport immobilier, changement de véhicule, échéance fiscale connue. Sans cette séparation, le même euro est compté deux fois, et la réserve se révèle déjà engagée le jour de l'imprévu."
+            },
+            {
+              "body": "À moins de trois à cinq ans, la poche projet reste sur un support garanti : une baisse de marché juste avant l'échéance n'aurait pas le temps de se résorber. L'effort mensuel se déduit de la somme et du délai."
+            }
+          ],
+          "figure": {
+            "value": "556 €",
+            "label": "par mois pour réunir 20 000 € en trois ans"
+          },
+          "example": "datedProject",
+          "quiz": [
+            {
+              "question": "Pourquoi séparer l'argent d'un projet daté de la réserve ?",
+              "options": [
+                "Pour ne pas compter deux fois le même euro",
+                "Pour profiter d'un meilleur taux sur le livret",
+                "Pour pouvoir placer le projet en actions"
+              ],
+              "answer": 0,
+              "why": "Une somme promise à l'apport ou à l'impôt n'est pas disponible pour l'imprévu ; mélangées, les deux poches donnent l'illusion d'une réserve qui n'existe pas."
+            }
+          ]
+        },
+        {
+          "id": "frais-de-compte",
+          "title": "Les frais d'un compte se lisent sur l'année",
+          "items": [
+            {
+              "body": "Les frais d'un compte se rangent en quatre familles : tenue de compte, moyens de paiement, opérations, incidents. Chaque ligne paraît négligeable ; l'ensemble tourne autour de 200 € par an pour un ménage, et comparer deux banques sur la seule cotisation de carte en laisse l'essentiel de côté."
+            },
+            {
+              "lead": "Le récapitulatif annuel des frais, envoyé en janvier, donne le montant exact :",
+              "body": "au-delà de quelques dizaines d'euros par an, de l'ordre de 50 €, une autre banque mérite d'être examinée. Il ne couvre que le compte de paiement, alors que les frais des placements pèsent souvent bien plus."
+            }
+          ],
+          "figure": {
+            "value": "200 €",
+            "label": "de frais bancaires par an pour un ménage, en ordre de grandeur"
+          },
+          "example": "bankFees",
+          "quiz": [
+            {
+              "question": "Où trouver le montant exact des frais prélevés sur un compte ?",
+              "options": [
+                "Dans le récapitulatif annuel envoyé en janvier",
+                "Sur la plaquette tarifaire affichée dans l'agence",
+                "Dans le contrat signé à l'ouverture du compte"
+              ],
+              "answer": 0,
+              "why": "La plaquette donne des prix unitaires et le contrat des conditions ; seul le récapitulatif annuel additionne ce qui a réellement été prélevé, famille par famille."
+            }
+          ]
+        },
+        {
+          "id": "frais-d-incident",
+          "title": "Les frais d'incident, le pire rendement",
+          "items": [
+            {
+              "lead": "Les frais d'incident sont le rendement négatif le plus élevé d'un patrimoine :",
+              "body": "8 € de commission sur un prélèvement de 40 € en font 20 %, quand un support garanti rapporte quelques points par an. Les supprimer passe avant toute optimisation de placement."
+            },
+            {
+              "body": "Les commissions d'intervention sont plafonnées à 8 € par opération et 80 € par mois, 4 € et 20 € pour la clientèle fragile, encore faut-il demander ce plafond. Supprimer une autorisation de découvert avant d'avoir une réserve produit des rejets de prélèvement, plus chers que les agios évités."
+            }
+          ],
+          "figure": {
+            "value": "20 %",
+            "label": "pour 8 € de frais sur un prélèvement de 40 €"
+          },
+          "example": "incidentFee",
+          "quiz": [
+            {
+              "question": "Pourquoi supprimer les frais d'incident avant d'optimiser un placement ?",
+              "options": [
+                "Aucun plafond réglementaire ne les limite",
+                "Ils sont prélevés avant le calcul des intérêts",
+                "Un seul incident coûte des années de rendement"
+              ],
+              "answer": 2,
+              "why": "Quelques euros sur un petit prélèvement représentent des dizaines de pour cent de la somme, quand un support garanti rapporte quelques points par an."
+            }
+          ]
+        },
+        {
+          "id": "abonnements",
+          "title": "Un abonnement est une dépense sans fin",
+          "items": [
+            {
+              "body": "L'abonnement transforme une décision unique en dépense perpétuelle : la souscription est instantanée, la résiliation demande un geste. Un foyer en cumule souvent une dizaine. C'est la seule dépense dont la baisse est à la fois immédiate et permanente, et les hausses de tarif en cours de contrat passent inaperçues sans relecture des prélèvements."
+            },
+            {
+              "body": "Passer du mensuel à l'annuel offre en général 15 à 20 % de remise, un à deux mois offerts, au prix de la souplesse : l'échange n'est favorable que si l'usage est certain."
+            }
+          ],
+          "figure": {
+            "value": "1 440 €",
+            "label": "pour un abonnement de 12 € par mois gardé dix ans"
+          },
+          "example": "subscription",
+          "quiz": [
+            {
+              "question": "Quand le paiement annuel d'un abonnement est-il avantageux ?",
+              "options": [
+                "Dès que la remise dépasse un mois d'abonnement",
+                "Quand l'usage sur toute l'année est certain",
+                "Quand le tarif mensuel vient d'augmenter"
               ],
               "answer": 1,
-              "why": "Sur un patrimoine encore modeste, deux points de performance pèsent quelques centaines d'euros par an, quand une hausse de salaire vaut plusieurs milliers d'euros, récurrents et capitalisables."
+              "why": "La remise rémunère un engagement d'un an ; si l'usage cesse en route, les mois payés d'avance sont perdus, et la remise avec."
+            }
+          ]
+        },
+        {
+          "id": "trois-cartes",
+          "title": "Trois cartes sous le même nom",
+          "items": [
+            {
+              "body": "Le débit immédiat borne la dépense par le solde. Le débit différé regroupe les paiements et les prélève en bloc au début du mois suivant : quelques semaines de trésorerie gratuite, mais un achat déconnecté du solde et un prélèvement parfois difficile à absorber. Les retraits d'espèces restent débités tout de suite."
             },
             {
-              "question": "Quelle séquence s'impose avant d'investir un surplus?",
+              "lead": "La carte de crédit au sens strict s'adosse à un crédit renouvelable,",
+              "body": "dont le taux dépasse couramment 10 %. La distinction se lit au recto : en Europe, la mention CREDIT désigne un débit différé, et non un crédit renouvelable."
+            }
+          ],
+          "figure": {
+            "value": "198 €",
+            "label": "d'intérêts pour rembourser 1 000 € à 18 % par mensualités de 50 €"
+          },
+          "example": "revolving",
+          "quiz": [
+            {
+              "question": "En Europe, que signale la mention CREDIT au recto d'une carte ?",
               "options": [
-                "Éteindre les dettes plus coûteuses qu'un placement sans risque, puis constituer la réserve",
-                "Investir en parallèle d'un crédit coûteux pour ne pas perdre d'années de capitalisation",
-                "Constituer la réserve, puis rembourser les crédits avec les gains obtenus"
+                "Un crédit renouvelable lié à la carte",
+                "Un débit différé au mois suivant",
+                "Un découvert autorisé sur le compte"
+              ],
+              "answer": 1,
+              "why": "La mention normalisée désigne le report du débit au début du mois suivant ; la carte adossée à un crédit renouvelable est un autre objet, au taux bien plus élevé."
+            }
+          ]
+        },
+        {
+          "id": "virement-programme",
+          "title": "Épargner d'abord, dépenser le reste",
+          "items": [
+            {
+              "body": "Un virement d'épargne programmé en début de mois, la consommation se faisant sur ce qui reste, produit un taux d'épargne réel bien supérieur à l'attente d'un solde en fin de mois. Une cadence mensuelle suffit : plus fréquente, elle multiplie les frais fixes par ordre."
+            },
+            {
+              "lead": "Le point de vigilance est la révision :",
+              "body": "un montant jamais réévalué après une hausse de revenu fige le taux d'épargne au niveau d'un salaire ancien."
+            }
+          ],
+          "figure": {
+            "value": "10 %",
+            "label": "au lieu de 12 % quand 300 € programmés ne suivent pas un salaire passé de 2 500 à 3 000 €"
+          },
+          "example": "frozenTransfer",
+          "quiz": [
+            {
+              "question": "Que devient un virement programmé jamais revu après une augmentation ?",
+              "options": [
+                "Le virement suit seul la hausse du salaire",
+                "Les frais par ordre augmentent avec le revenu",
+                "Le taux d'épargne baisse sans qu'on le voie"
+              ],
+              "answer": 2,
+              "why": "Le montant reste celui d'hier quand le revenu augmente : la part épargnée recule en silence, et la hausse part en consommation."
+            }
+          ]
+        },
+        {
+          "id": "investissement-programme",
+          "title": "Programmer neutralise le moment d'entrée",
+          "items": [
+            {
+              "lead": "L'investissement programmé neutralise la question du moment d'entrée",
+              "body": "et déplace le pilotage vers les deux variables qui restent : le taux d'épargne et la répartition."
+            },
+            {
+              "body": "Étaler une somme déjà disponible réduit en revanche le gain espéré, puisque les marchés montent plus souvent qu'ils ne baissent : c'est un choix de confort assumé, pas une optimisation. Sur un an, l'écart attendu se chiffre."
+            }
+          ],
+          "figure": {
+            "value": "390 €",
+            "label": "de gain espéré cédés en étalant 12 000 € sur douze mois, à 7 % par an"
+          },
+          "example": "lumpSum",
+          "quiz": [
+            {
+              "question": "Que coûte, en moyenne, l'étalement d'une somme déjà disponible ?",
+              "options": [
+                "Une part du gain que le marché aurait apporté",
+                "Rien, puisque l'étalement améliore le prix moyen",
+                "Des frais de garde plus élevés chaque mois"
               ],
               "answer": 0,
-              "why": "Rembourser une dette chère rapporte un rendement certain supérieur à celui attendu sans risque, et sans réserve derrière, le premier imprévu force à vendre au plus mauvais moment."
+              "why": "Les marchés montent plus souvent qu'ils ne baissent : l'argent qui attend son tour manque en moyenne une partie de la hausse. L'étalement achète du confort, pas du rendement."
+            }
+          ]
+        },
+        {
+          "id": "meilleures-seances",
+          "title": "Les meilleures séances suivent les pires",
+          "items": [
+            {
+              "body": "La performance de long terme d'un indice large se concentre sur très peu de séances. Les mesures publiées sur les grands indices américains depuis les années 1990 montrent qu'en manquer la dizaine de meilleures coûte environ la moitié du capital final. La plupart surviennent en marché baissier ou juste après un creux : sortir pour se protéger revient à rater le rebond."
+            },
+            {
+              "body": "Éviter les pires séances serait aussi profitable, mais elles voisinent les meilleures et personne ne les repère à l'avance. Et la statistique porte sur des indices diversifiés, pas sur un titre isolé qui peut ne jamais remonter."
+            }
+          ],
+          "figure": {
+            "value": "−49 %",
+            "label": "de capital final en trente ans si l'on manque dix séances à +7 %"
+          },
+          "example": "missedDays",
+          "quiz": [
+            {
+              "question": "Que risque celui qui sort du marché pour se protéger d'une baisse ?",
+              "options": [
+                "De manquer le rebond qui suit les creux",
+                "De payer plus de frais fixes par ordre",
+                "De subir quand même les pires séances"
+              ],
+              "answer": 0,
+              "why": "Les plus fortes hausses surviennent surtout en marché baissier ou juste après un point bas : se mettre à l'abri revient à être absent au moment du rebond."
+            }
+          ]
+        },
+        {
+          "id": "ecart-du-detenteur",
+          "title": "Le rendement du fonds n'est pas le vôtre",
+          "items": [
+            {
+              "lead": "Le rendement d'un fonds et celui de ses porteurs diffèrent,",
+              "body": "souvent d'environ un point par an sur les fonds diversifiés, davantage sur les supports volatils, selon les mesures que publient régulièrement les agences de notation de fonds. L'écart vient d'entrées et de sorties à contretemps : on renforce après une hausse, on allège après une baisse."
+            },
+            {
+              "body": "Seul un taux de rendement interne calculé sur vos propres versements, pondéré par les montants et les dates, rend cet écart visible."
+            }
+          ],
+          "figure": {
+            "value": "17 %",
+            "label": "de capital final perdu en vingt ans pour un point d'écart sur 7 %"
+          },
+          "example": "holderGap",
+          "quiz": [
+            {
+              "question": "Pourquoi le rendement obtenu par un épargnant s'écarte-t-il de celui de son fonds ?",
+              "options": [
+                "Ses versements et ses retraits tombent à contretemps",
+                "Le rendement affiché est déjà net de frais de gestion",
+                "Le rendement affiché est une moyenne arithmétique"
+              ],
+              "answer": 0,
+              "why": "Le rendement du fonds suppose une somme placée du début à la fin ; le porteur renforce après les hausses et allège après les baisses, et seul un calcul sur ses propres flux le montre."
+            }
+          ]
+        },
+        {
+          "id": "routine",
+          "title": "La régularité tient à la structure",
+          "items": [
+            {
+              "body": "La régularité vient de la structure plus que de la volonté : réduire l'exécution à quelques minutes, puis l'accrocher à un repère déjà présent dans le mois, comme la date de paie. Un point mensuel suffit pour un portefeuille de long terme, avec une revue de fond quelques fois par an sur la répartition et les frais."
+            },
+            {
+              "lead": "Regarder ses positions tous les jours n'améliore aucune décision :",
+              "body": "un portefeuille qui monte de 7 % par an affiche une baisse presque un jour sur deux, et cette vue répétée pousse à agir à contretemps."
+            }
+          ],
+          "figure": {
+            "value": "45 %",
+            "label": "des relevés mensuels en baisse pour un portefeuille à 7 % par an et 16 % de volatilité"
+          },
+          "example": "lookingDown",
+          "quiz": [
+            {
+              "question": "Pourquoi éviter de consulter ses positions tous les jours ?",
+              "options": [
+                "Les cours affichés en journée sont inexacts",
+                "Une baisse s'affiche presque un jour sur deux",
+                "Chaque consultation entraîne des frais de tenue"
+              ],
+              "answer": 1,
+              "why": "Même un placement qui progresse sur l'année recule presque un jour sur deux ; voir ces baisses tous les jours augmente l'anxiété et pousse à vendre au mauvais moment."
+            }
+          ]
+        },
+        {
+          "id": "capital-humain",
+          "title": "Le salaire, premier actif du bilan",
+          "items": [
+            {
+              "lead": "La valeur actuelle des revenus futurs du travail dépasse le patrimoine financier pendant la première moitié de la vie active :",
+              "body": "deux points de performance sur 20 000 € valent 400 € par an, une hausse de 5 % sur un salaire de 40 000 € en vaut 2 000, chaque année. Santé, compétences et réseau relèvent donc d'une décision d'allocation, de l'ordre de 1 à 10 % du revenu selon la phase."
+            },
+            {
+              "body": "Acheter du temps en confiant des tâches récurrentes se juge sur le coût net : le crédit d'impôt des services à domicile ramène la dépense à la moitié du tarif, dans la limite d'un plafond, même sans impôt dû."
+            }
+          ],
+          "figure": {
+            "value": "2 000 €",
+            "label": "par an pour 5 % de hausse sur 40 000 €, contre 400 € pour 2 points sur 20 000 €"
+          },
+          "example": "humanCapital",
+          "quiz": [
+            {
+              "question": "Pourquoi le capital humain domine-t-il le bilan en début de vie active ?",
+              "options": [
+                "Le salaire n'est pas exposé aux marchés",
+                "Sa progression rapporte plus que le rendement",
+                "Les formations se déduisent du revenu imposable"
+              ],
+              "answer": 1,
+              "why": "Sur un patrimoine encore modeste, deux points de performance pèsent quelques centaines d'euros par an, quand une hausse de salaire en vaut des milliers, chaque année."
+            }
+          ]
+        },
+        {
+          "id": "ordre-des-operations",
+          "title": "Dans quel ordre agir",
+          "items": [
+            {
+              "body": "L'ordre des opérations est contraint : mesurer les flux, équilibrer revenus et dépenses, éteindre toute dette plus chère que le rendement d'un placement sans risque, constituer la réserve, puis investir le surplus. Investir pendant qu'un crédit cher court, ou sans réserve, oblige tôt ou tard à vendre au mauvais moment."
+            },
+            {
+              "body": "L'inaction a aussi un coût : épargne laissée par défaut, frais jamais examinés, délégation sans contrôle. Sans vue d'ensemble de tous les comptes, ni les frais ni la progression ne sont observables."
+            }
+          ],
+          "figure": {
+            "value": "330 €",
+            "label": "gagnés chaque année en remboursant 3 000 € à 18 % plutôt qu'en les plaçant à 7 %"
+          },
+          "example": "debtFirst",
+          "quiz": [
+            {
+              "question": "Quelle séquence s'impose avant d'investir un surplus ?",
+              "options": [
+                "Éteindre les dettes chères, puis bâtir la réserve",
+                "Investir en même temps que l'on rembourse",
+                "Bâtir la réserve, puis rembourser avec les gains"
+              ],
+              "answer": 0,
+              "why": "Rembourser une dette chère rapporte un rendement certain supérieur à celui d'un placement sans risque, et sans réserve derrière, le premier imprévu force à vendre au plus mauvais moment."
             }
           ]
         }

@@ -12,27 +12,27 @@ export const DEFAULT_GROWTH_RATE_PCT = 5;
 
 /**
  * The withdrawal rate of the "how much capital would cover my expenses" figures, in
- * percent: anchored by the course at `flux-reserve-et-discipline#0`, weighed by
+ * percent: anchored by the course's `capital-cible` lesson, weighed by
  * `monteCarlo.intro`.
  */
 export const SAFE_WITHDRAWAL_RATE_PCT = 4;
 
 /**
  * The long-run real return of a developed-market equity portfolio, in percent, as the
- * course names it in `arithmetique-du-long-terme#3`: today's euros. Nominal tools derive
+ * course names it in `rendement-trop-beau`: today's euros. Nominal tools derive
  * theirs with `realToNominalPct`.
  */
 export const EQUITY_REAL_RETURN_PCT = 5;
 
 /**
  * The inflation the product assumes, in percent: the central bank's medium-term target,
- * as the course states it in `arithmetique-du-long-terme#1`.
+ * as the course states it in `rendement-reel`.
  */
 export const INFLATION_PCT = 2;
 
 /**
  * The nominal rate that yields `realPct` once `INFLATION_PCT` is taken out, in percent,
- * by the course's arithmetic (`arithmetique-du-long-terme#1`): multiplied, not added, so
+ * by the course's arithmetic (`rendement-reel`): multiplied, not added, so
  * 5 % real at 2 % inflation is 7.1 %. Rounded for the field it lands in.
  */
 export function realToNominalPct(realPct: number): number {

@@ -393,7 +393,7 @@ describe('Goals: the safety cushion', () => {
     expect(screen.getByText('Sous-financé')).toBeTruthy();
     expect(screen.getByText(/il vous manque 6\s?700,00\s?€/)).toBeTruthy();
     expect(screen.getByRole('link').getAttribute('href')).toBe(
-      '/apprendre/cours/flux-reserve-et-discipline/la-reserve-de-precaution',
+      '/apprendre/cours/flux-reserve-et-discipline/reserve-de-precaution',
     );
   });
 

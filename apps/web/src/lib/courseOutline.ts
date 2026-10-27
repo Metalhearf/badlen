@@ -3,9 +3,6 @@
  * `course.json` is hundreds of kilobytes per language and lazy. A lesson id is the key its
  * progress is stored under, so it never changes once published; a lesson rewritten away
  * goes to `RETIRED` in `courseLegacy.ts`. A copy, inventoried by `courseOutline.test.ts`.
- *
- * Chapter 8 still carries one lesson per former section, named after its title, until it is
- * rewritten into short lessons like the first seven.
  */
 export const COURSE_OUTLINE: { slug: string; lessons: string[] }[] = [
   {
@@ -191,12 +188,30 @@ export const COURSE_OUTLINE: { slug: string; lessons: string[] }[] = [
   {
     slug: 'flux-reserve-et-discipline',
     lessons: [
-      'le-taux-d-epargne-comme-variable-de-commande',
-      'diagnostic-des-flux-et-methodes-de-budget',
-      'la-reserve-de-precaution',
-      'frais-de-compte-incidents-et-depenses-recurrentes',
-      'automatiser-plutot-que-decider',
-      'capital-humain-et-ordre-des-operations',
+      'taux-d-epargne',
+      'epargner-n-est-pas-investir',
+      'taux-d-epargne-et-duree',
+      'douze-mois',
+      'budget-base-zero',
+      'enveloppes',
+      'cinquante-trente-vingt',
+      'reserve-de-precaution',
+      'support-de-reserve',
+      'livrets-d-abord',
+      'reserve-trop-grosse',
+      'combler-l-ecart',
+      'projet-date',
+      'frais-de-compte',
+      'frais-d-incident',
+      'abonnements',
+      'trois-cartes',
+      'virement-programme',
+      'investissement-programme',
+      'meilleures-seances',
+      'ecart-du-detenteur',
+      'routine',
+      'capital-humain',
+      'ordre-des-operations',
     ],
   },
 ];

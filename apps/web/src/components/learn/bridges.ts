@@ -40,11 +40,11 @@ export const COURSE_BRIDGES: Record<string, Bridge> = {
     anchor: ["La capacité d'emprunt est finie", 'Borrowing capacity is finite'],
   },
   // The savings rate, the budget simulator's headline figure.
-  'le-taux-d-epargne-comme-variable-de-commande': {
+  'taux-d-epargne': {
     tools: ['budget-mensuel'],
     anchor: [
-      "Le taux d'épargne comme variable de commande",
-      'The savings rate as the control variable',
+      "Le taux d'épargne, la variable qu'on commande",
+      'The savings rate, the variable you control',
     ],
   },
 };

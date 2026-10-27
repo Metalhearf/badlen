@@ -2,25 +2,20 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LEGACY_SECTIONS } from '../lib/courseLegacy';
 
 /**
  * A question whose right answer is the longest option is answered without reading: the
  * course used to be like that in 57 questions out of 96. The options of a question have to
  * be of comparable length, and across the course the right one may be the longest no more
  * often than chance allows.
- *
- * `PENDING` names the chapters not yet rewritten into lessons, which still carry their old
- * questions. A chapter leaves it when it is rewritten, and cannot stay in it afterwards.
  */
-const PENDING = new Set(['flux-reserve-et-discipline']);
 /** Longest over shortest option, in characters. */
 const SPREAD = 1.25;
 /** Share of questions whose right option is strictly the longest; chance is a third. */
 const LONGEST_RIGHT = 0.4;
 
 type Question = { question: string; options: string[]; answer: number };
-type Chapter = { slug: string; lessons: { id: string; quiz?: Question[] }[] };
+type Chapter = { lessons: { id: string; quiz?: Question[] }[] };
 const chaptersOf = (locale: string): Chapter[] =>
   (
     JSON.parse(readFileSync(join(__dirname, 'locales', locale, 'course.json'), 'utf8')) as {
@@ -29,19 +24,7 @@ const chaptersOf = (locale: string): Chapter[] =>
   ).chapters;
 
 describe.each(['fr', 'en'])('the %s questions', (locale) => {
-  const chapters = chaptersOf(locale);
-  const questions = chapters
-    .filter((c) => !PENDING.has(c.slug))
-    .flatMap((c) => c.lessons.flatMap((l) => l.quiz ?? []));
-
-  it('leave pending only chapters still in their old shape', () => {
-    for (const c of chapters.filter((c) => PENDING.has(c.slug))) {
-      expect(
-        c.lessons.map((l) => l.id),
-        c.slug,
-      ).toEqual(LEGACY_SECTIONS[c.slug]);
-    }
-  });
+  const questions = chaptersOf(locale).flatMap((c) => c.lessons.flatMap((l) => l.quiz ?? []));
 
   it('give each question options of comparable length', () => {
     const uneven = questions.filter((q) => {

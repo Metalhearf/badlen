@@ -216,7 +216,7 @@ describe('learn to learn cross references', () => {
       '/apprendre/cours/arithmetique-du-long-terme/garantie-nominale',
     );
     expect(crossRefHref(CUSHION_RESERVE, 'fr')).toBe(
-      '/apprendre/cours/flux-reserve-et-discipline/la-reserve-de-precaution',
+      '/apprendre/cours/flux-reserve-et-discipline/reserve-de-precaution',
     );
     expect(crossRefLabel(CUSHION_RESERVE, 'en')).toBe('The precautionary reserve');
   });

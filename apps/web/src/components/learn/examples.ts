@@ -1384,6 +1384,238 @@ export const EXAMPLES: Record<string, ExampleDef> = {
       { key: 'lost', unit: 'signedPct', of: (v) => (1 / grow(v.inflation!, v.years!) - 1) * 100 },
     ],
   },
+  savingsRate: {
+    inputs: [eur('income', 3000, 1000, 10000, 100), eur('invested', 600, 0, 5000, 50)],
+    outputs: [
+      { key: 'rate', unit: 'pct', of: (v) => (v.invested! / v.income!) * 100 },
+      { key: 'yearly', unit: 'eur', of: (v) => v.invested! * 12 },
+    ],
+  },
+  parked: {
+    inputs: [eur('monthly', 500, 50, 3000, 50), rate(5, 10), years(20, 40)],
+    // In today's euros: a regulated account roughly keeps pace with inflation.
+    outputs: [
+      { key: 'parked', unit: 'eur', of: (v) => v.monthly! * 12 * v.years! },
+      { key: 'invested', unit: 'eur', of: (v) => saved(v) },
+    ],
+  },
+  yearsToFreedom: {
+    inputs: [pct('savings', 20, 5, 80, 1), pct('real', 5, 1, 10), pct('withdrawal', 4, 2, 6, 0.25)],
+    outputs: [
+      { key: 'years', unit: 'years', of: (v) => freedomYears(v.savings!, v) },
+      {
+        key: 'gained',
+        unit: 'years',
+        of: (v) => freedomYears(v.savings!, v) - freedomYears(v.savings! + 5, v),
+      },
+    ],
+  },
+  annualCharges: {
+    inputs: [eur('surplus', 300, -1000, 3000, 50), eur('yearly', 4800, 0, 20000, 100)],
+    outputs: [
+      { key: 'provision', unit: 'eur', of: (v) => v.yearly! / 12 },
+      { key: 'real', unit: 'eur', of: (v) => v.surplus! - v.yearly! / 12 },
+    ],
+  },
+  zeroBased: {
+    inputs: [
+      eur('income', 3000, 1000, 10000, 100),
+      eur('bills', 1400, 0, 5000, 50),
+      eur('spending', 900, 0, 5000, 50),
+      eur('saving', 700, 0, 5000, 50),
+    ],
+    outputs: [
+      { key: 'left', unit: 'eur', of: (v) => v.income! - v.bills! - v.spending! - v.saving! },
+    ],
+  },
+  envelope: {
+    inputs: [
+      eur('budget', 400, 50, 2000, 10),
+      eur('spent', 260, 0, 2000, 10),
+      num('day', 15, 1, 30),
+    ],
+    outputs: [
+      { key: 'pace', unit: 'eur', of: (v) => (v.spent! * 30) / v.day! },
+      { key: 'gap', unit: 'eur', of: (v) => (v.spent! * 30) / v.day! - v.budget! },
+    ],
+  },
+  split: {
+    inputs: [
+      eur('income', 3000, 1000, 10000, 100),
+      pct('needs', 50, 30, 70, 5),
+      pct('invested', 20, 5, 50, 5),
+    ],
+    outputs: [
+      { key: 'needsAmount', unit: 'eur', of: (v) => (v.income! * v.needs!) / 100 },
+      {
+        key: 'wantsAmount',
+        unit: 'eur',
+        of: (v) => (v.income! * (100 - v.needs! - v.invested!)) / 100,
+      },
+      { key: 'investedAmount', unit: 'eur', of: (v) => (v.income! * v.invested!) / 100 },
+    ],
+  },
+  cushion: {
+    inputs: [eur('expenses', 2000, 500, 10000, 100)],
+    outputs: [
+      { key: 'floor', unit: 'eur', of: (v) => v.expenses! * 3 },
+      { key: 'top', unit: 'eur', of: (v) => v.expenses! * 9 },
+    ],
+  },
+  reserveDrawdown: {
+    inputs: [eur('reserve', 12000, 1000, 50000, 1000), pct('fall', 8, 0, 30, 1)],
+    outputs: [
+      { key: 'available', unit: 'eur', of: (v) => v.reserve! * (1 - v.fall! / 100) },
+      { key: 'missing', unit: 'eur', of: (v) => (v.reserve! * v.fall!) / 100 },
+    ],
+  },
+  taxedRate: {
+    inputs: [pct('gross', 3, 0, 6, 0.1)],
+    outputs: [{ key: 'net', unit: 'pct', decimals: 2, of: (v) => v.gross! * net }],
+  },
+  refill: {
+    inputs: [
+      eur('target', 12000, 1000, 50000, 500),
+      eur('held', 6000, 0, 50000, 500),
+      eur('saving', 800, 50, 5000, 50),
+    ],
+    outputs: [
+      { key: 'alone', unit: 'number', decimals: 1, of: (v) => refillMonths(v) },
+      { key: 'share', unit: 'pct', decimals: 0, of: (v) => refillShare(v) },
+      {
+        key: 'months',
+        unit: 'number',
+        decimals: 1,
+        of: (v) => (refillMonths(v) * 100) / refillShare(v),
+      },
+    ],
+  },
+  datedProject: {
+    inputs: [eur('amount', 20000, 1000, 100000, 1000), num('months', 36, 6, 120)],
+    outputs: [{ key: 'monthly', unit: 'eur', of: (v) => v.amount! / v.months! }],
+  },
+  bankFees: {
+    inputs: [
+      eur('keeping', 30, 0, 200, 5),
+      eur('card', 50, 0, 300, 5),
+      eur('incidents', 80, 0, 500, 5),
+      eur('abroad', 40, 0, 300, 5),
+    ],
+    outputs: [
+      { key: 'total', unit: 'eur', of: (v) => v.keeping! + v.card! + v.incidents! + v.abroad! },
+      {
+        key: 'decade',
+        unit: 'eur',
+        of: (v) => (v.keeping! + v.card! + v.incidents! + v.abroad!) * 10,
+      },
+    ],
+  },
+  incidentFee: {
+    inputs: [eur('debit', 40, 5, 500, 5), eur('fee', 8, 0, 20, 1), pct('yield', 3, 0.5, 6)],
+    outputs: [
+      { key: 'share', unit: 'pct', of: (v) => (v.fee! / v.debit!) * 100 },
+      { key: 'years', unit: 'years', of: (v) => ((v.fee! / v.debit!) * 100) / v.yield! },
+    ],
+  },
+  subscription: {
+    inputs: [eur('monthly', 12, 1, 100, 1), years(10, 20), pct('discount', 17, 0, 30, 1)],
+    outputs: [
+      { key: 'yearly', unit: 'eur', of: (v) => v.monthly! * 12 },
+      { key: 'total', unit: 'eur', of: (v) => v.monthly! * 12 * v.years! },
+      { key: 'annualPlan', unit: 'eur', of: (v) => v.monthly! * 12 * (1 - v.discount! / 100) },
+    ],
+  },
+  revolving: {
+    inputs: [
+      eur('balance', 1000, 100, 10000, 100),
+      pct('rate', 18, 1, 24),
+      eur('payment', 50, 10, 500, 10),
+    ],
+    // A payment that does not cover the interest never repays: the months come out as NaN.
+    outputs: [
+      { key: 'months', unit: 'number', of: (v) => revolvingMonths(v) },
+      { key: 'interest', unit: 'eur', of: (v) => v.payment! * revolvingMonths(v) - v.balance! },
+    ],
+  },
+  frozenTransfer: {
+    inputs: [
+      eur('transfer', 300, 50, 3000, 50),
+      eur('before', 2500, 1000, 10000, 100),
+      eur('after', 3000, 1000, 10000, 100),
+    ],
+    outputs: [
+      { key: 'then', unit: 'pct', of: (v) => (v.transfer! / v.before!) * 100 },
+      { key: 'now', unit: 'pct', of: (v) => (v.transfer! / v.after!) * 100 },
+    ],
+  },
+  lumpSum: {
+    inputs: [
+      eur('amount', 12000, 1000, 100000, 1000),
+      pct('rate', 7, 0, 12),
+      num('months', 12, 2, 36),
+    ],
+    outputs: [
+      { key: 'atOnce', unit: 'eur', of: (v) => v.amount! * grow(v.rate!, v.months! / 12) },
+      { key: 'spread', unit: 'eur', of: (v) => spreadIn(v) },
+      {
+        key: 'gap',
+        unit: 'eur',
+        of: (v) => v.amount! * grow(v.rate!, v.months! / 12) - spreadIn(v),
+      },
+    ],
+  },
+  missedDays: {
+    inputs: [years(30, 50), pct('rate', 8, 0, 15), num('days', 10, 0, 40), pct('best', 7, 1, 12)],
+    outputs: [
+      { key: 'stayed', unit: 'times', of: (v) => grow(v.rate!, v.years!) },
+      { key: 'missed', unit: 'times', of: (v) => grow(v.rate!, v.years!) / grow(v.best!, v.days!) },
+      { key: 'lost', unit: 'signedPct', of: (v) => (1 / grow(v.best!, v.days!) - 1) * 100 },
+    ],
+  },
+  holderGap: {
+    inputs: [pct('rate', 7, 1, 12), pct('gap', 1, 0, 3, 0.1), years(20)],
+    outputs: [
+      {
+        key: 'lost',
+        unit: 'pct',
+        of: (v) => (1 - ((1 + (v.rate! - v.gap!) / 100) / (1 + v.rate! / 100)) ** v.years!) * 100,
+      },
+    ],
+  },
+  lookingDown: {
+    inputs: [pct('rate', 7, 0, 15), pct('vol', 16, 1, 40, 1), num('months', 1, 1, 120)],
+    // A normal law over the period: an approximation, said as such in the note.
+    outputs: [
+      {
+        key: 'share',
+        unit: 'pct',
+        of: (v) =>
+          normalCdf(-(v.rate! * v.months!) / 12 / (v.vol! * Math.sqrt(v.months! / 12))) * 100,
+      },
+    ],
+  },
+  humanCapital: {
+    inputs: [
+      eur('portfolio', 20000, 1000, 500000, 1000),
+      pct('extra', 2, 0, 10),
+      eur('salary', 40000, 10000, 200000, 1000),
+      pct('raise', 5, 0, 20),
+    ],
+    outputs: [
+      { key: 'fromPortfolio', unit: 'eur', of: (v) => (v.portfolio! * v.extra!) / 100 },
+      { key: 'fromSalary', unit: 'eur', of: (v) => (v.salary! * v.raise!) / 100 },
+    ],
+  },
+  debtFirst: {
+    inputs: [
+      eur('debt', 3000, 100, 50000, 100),
+      pct('debtRate', 18, 0, 25),
+      pct('expected', 7, 0, 12),
+    ],
+    outputs: [
+      { key: 'gain', unit: 'eur', of: (v) => (v.debt! * (v.debtRate! - v.expected!)) / 100 },
+    ],
+  },
 };
 
 /** Monthly savings at the equivalent monthly rate, the convention the simulators use. */
@@ -1525,4 +1757,41 @@ const bareShare = (age: number) => Math.min(90, Math.max(10, Math.floor((age - 1
 const lifeDuty = (capital: number) => {
   const taxable = Math.max(0, capital - 152500);
   return Math.min(taxable, 700000) * 0.2 + Math.max(0, taxable - 700000) * 0.3125;
+};
+
+/** Years until savings at `savingsPct` cover spending at the withdrawal rate, in real terms. */
+const freedomYears = (savingsPct: number, v: Values) => {
+  const s = savingsPct / 100;
+  const r = v.real! / 100;
+  return Math.log(1 + (r * (1 - s)) / (s * (v.withdrawal! / 100))) / Math.log(1 + r);
+};
+
+const refillMonths = (v: Values) => Math.max(0, v.target! - v.held!) / v.saving!;
+/** All of the savings under three months to fill, three quarters up to six, then half. */
+const refillShare = (v: Values) => {
+  const months = refillMonths(v);
+  return months <= 3 ? 100 : months <= 6 ? 75 : 50;
+};
+
+const revolvingMonths = (v: Values) => {
+  const i = v.rate! / 1200;
+  return -Math.log(1 - (i * v.balance!) / v.payment!) / Math.log(1 + i);
+};
+
+/** Equal monthly instalments, the first invested at once, valued at the end of the period. */
+const spreadIn = (v: Values) => {
+  let total = 0;
+  for (let j = 1; j <= v.months!; j++) total += (v.amount! / v.months!) * grow(v.rate!, j / 12);
+  return total;
+};
+
+/** The standard normal distribution function (Abramowitz and Stegun 7.1.26). */
+const normalCdf = (x: number) => {
+  const z = Math.abs(x) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * z);
+  const poly =
+    t *
+    (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  const erf = 1 - poly * Math.exp(-z * z);
+  return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
 };

@@ -87,7 +87,7 @@ export const CUSHION_INFLATION: CrossRef = {
 export const CUSHION_RESERVE: CrossRef = {
   to: 'course',
   chapter: 'flux-reserve-et-discipline',
-  lesson: 'la-reserve-de-precaution',
+  lesson: 'reserve-de-precaution',
   title: ['La réserve de précaution', 'The precautionary reserve'],
 };
 

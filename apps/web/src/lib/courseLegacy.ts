@@ -429,6 +429,61 @@ export const RETIRED: Record<
       { answer: 0, to: 'liquidite-de-la-succession#0', right: 0 },
     ],
   },
+  'le-taux-d-epargne-comme-variable-de-commande': {
+    lessons: ['taux-d-epargne', 'epargner-n-est-pas-investir', 'taux-d-epargne-et-duree'],
+    questions: [
+      { answer: 1, to: 'epargner-n-est-pas-investir#0', right: 1 },
+      { answer: 2, to: 'taux-d-epargne-et-duree#0', right: 2 },
+    ],
+  },
+  'diagnostic-des-flux-et-methodes-de-budget': {
+    lessons: ['douze-mois', 'budget-base-zero', 'enveloppes', 'cinquante-trente-vingt'],
+    questions: [
+      { answer: 0, to: 'douze-mois#0', right: 1 },
+      { answer: 1, to: 'budget-base-zero#0', right: 1 },
+    ],
+  },
+  'la-reserve-de-precaution': {
+    lessons: [
+      'reserve-de-precaution',
+      'support-de-reserve',
+      'livrets-d-abord',
+      'reserve-trop-grosse',
+      'combler-l-ecart',
+      'projet-date',
+    ],
+    questions: [
+      { answer: 2, to: 'reserve-de-precaution#0', right: 2 },
+      { answer: 0, to: 'livrets-d-abord#0', right: 0 },
+    ],
+  },
+  'frais-de-compte-incidents-et-depenses-recurrentes': {
+    lessons: ['frais-de-compte', 'frais-d-incident', 'abonnements', 'trois-cartes'],
+    questions: [
+      { answer: 2, to: 'frais-d-incident#0', right: 2 },
+      { answer: 0, to: 'trois-cartes#0', right: 1 },
+    ],
+  },
+  'automatiser-plutot-que-decider': {
+    lessons: [
+      'virement-programme',
+      'investissement-programme',
+      'meilleures-seances',
+      'ecart-du-detenteur',
+      'routine',
+    ],
+    questions: [
+      { answer: 2, to: 'meilleures-seances#0', right: 0 },
+      { answer: 0, to: 'ecart-du-detenteur#0', right: 0 },
+    ],
+  },
+  'capital-humain-et-ordre-des-operations': {
+    lessons: ['capital-humain', 'ordre-des-operations'],
+    questions: [
+      { answer: 1, to: 'capital-humain#0', right: 1 },
+      { answer: 0, to: 'ordre-des-operations#0', right: 0 },
+    ],
+  },
 };
 
 /** A question's id: its lesson's, then its position in that lesson. */

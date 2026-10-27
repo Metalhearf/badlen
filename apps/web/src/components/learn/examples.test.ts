@@ -38,3 +38,27 @@ describe('the tax scales behind the examples', () => {
     expect(run('propertyGain', { years: 30 }).social).toBeCloseTo(0, 6);
   });
 });
+
+describe('the savings examples', () => {
+  it('reproduce the timeline the savings-rate lesson quotes', () => {
+    const years = (savings: number) => run('yearsToFreedom', { savings }).years!;
+    expect([10, 20, 30, 50].map((s) => Math.round(years(s)))).toEqual([51, 37, 28, 17]);
+  });
+
+  it('split the savings between reserve and investment by how long the gap takes', () => {
+    expect(run('refill', { held: 10000 }).share).toBe(100);
+    expect(run('refill', { held: 8000 }).share).toBe(75);
+    expect(run('refill').share).toBe(50);
+    expect(run('refill').months).toBe(15);
+  });
+
+  it('never repay a revolving balance whose instalment does not cover the interest', () => {
+    expect(run('revolving').months).toBeCloseTo(23.96, 2);
+    expect(Number.isFinite(run('revolving', { payment: 10, balance: 10000 }).months)).toBe(false);
+  });
+
+  it('see a fall on close to half of monthly statements, and rarely over ten years', () => {
+    expect(run('lookingDown').share).toBeCloseTo(45, 0);
+    expect(run('lookingDown', { months: 120 }).share).toBeLessThan(10);
+  });
+});

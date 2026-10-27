@@ -99,6 +99,14 @@ describe('converting progress stored by section', () => {
       [2, 1],
       [1, 0],
     ],
+    'flux-reserve-et-discipline': [
+      [1, 2],
+      [0, 1],
+      [2, 0],
+      [2, 0],
+      [2, 0],
+      [1, 0],
+    ],
   };
   const everything = () => {
     const read: Record<string, number[]> = {};
@@ -140,9 +148,14 @@ describe('converting progress stored by section', () => {
     );
     expect(p.done.sort()).toEqual(
       [
+        'combler-l-ecart',
         'interets-composes',
-        'la-reserve-de-precaution',
+        'livrets-d-abord',
+        'projet-date',
         'regle-des-72',
+        'reserve-de-precaution',
+        'reserve-trop-grosse',
+        'support-de-reserve',
         'versements-reguliers',
       ].sort(),
     );
@@ -157,9 +170,9 @@ describe('converting progress stored by section', () => {
     );
   });
 
-  it('keeps a pick, wrong or right, on a section that is still a lesson', () => {
+  it('drops a wrong pick rather than carry it onto a new question', () => {
     const p = fromLegacy({}, { 'flux-reserve-et-discipline': { '1': [2, null] } });
-    expect(p.answers).toEqual({ 'diagnostic-des-flux-et-methodes-de-budget#0': 2 });
+    expect(p.answers).toEqual({});
   });
 
   it('drops what never existed', () => {

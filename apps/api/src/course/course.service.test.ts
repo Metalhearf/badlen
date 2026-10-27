@@ -166,14 +166,14 @@ describe("the ceilings keep the real course at arm's length", () => {
       }
     ).chapters;
 
-  it('8 chapters, a few hundred lessons at most, 1 or 2 questions of 3 options each', () => {
+  it('8 chapters, a few hundred lessons at most, one question of 3 options each', () => {
     for (const locale of ['fr', 'en']) {
       const chapters = chaptersOf(locale);
       expect(chapters, locale).toHaveLength(8);
       const lessons = chapters.flatMap((c) => c.lessons);
       expect(lessons.length, locale).toBeLessThanOrEqual(200);
       expect(Math.max(...lessons.map((l) => l.id.length)), locale).toBeLessThanOrEqual(60);
-      expect([...new Set(lessons.map((l) => l.quiz.length))].sort(), locale).toEqual([1, 2]);
+      expect([...new Set(lessons.map((l) => l.quiz.length))], locale).toEqual([1]);
       const questions = lessons.flatMap((l) => l.quiz);
       expect([...new Set(questions.map((q) => q.options.length))], locale).toEqual([3]);
     }

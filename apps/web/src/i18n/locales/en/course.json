@@ -938,6 +938,167 @@
       "years": "Years without indexation",
       "real": "Value in today's euros",
       "lost": "Purchasing power lost"
+    },
+    "savingsRate": {
+      "income": "Net income a month",
+      "invested": "Invested a month",
+      "rate": "Savings rate",
+      "yearly": "Invested a year"
+    },
+    "parked": {
+      "monthly": "Monthly payment",
+      "rate": "Real return invested",
+      "years": "Duration",
+      "parked": "Left in a savings account",
+      "invested": "Invested",
+      "note": "In today's euros: a regulated account roughly tracks inflation."
+    },
+    "yearsToFreedom": {
+      "savings": "Savings rate",
+      "real": "Real return",
+      "withdrawal": "Withdrawal rate",
+      "years": "Time to independence",
+      "gained": "Saved by 5 more points"
+    },
+    "annualCharges": {
+      "surplus": "Apparent surplus a month",
+      "yearly": "Yearly costs",
+      "provision": "To set aside a month",
+      "real": "Real surplus a month"
+    },
+    "zeroBased": {
+      "income": "Net income",
+      "bills": "Fixed costs",
+      "spending": "Everyday spending",
+      "saving": "Savings and provisions",
+      "left": "Left to assign"
+    },
+    "envelope": {
+      "budget": "The month's envelope",
+      "spent": "Already spent",
+      "day": "Day of the month",
+      "pace": "Spent at this pace over 30 days",
+      "gap": "Gap with the envelope"
+    },
+    "split": {
+      "income": "Net income a month",
+      "needs": "Share of needs",
+      "invested": "Share invested",
+      "needsAmount": "Needs",
+      "wantsAmount": "Wants",
+      "investedAmount": "Invested"
+    },
+    "cushion": {
+      "expenses": "Living expenses a month",
+      "floor": "Three-month reserve",
+      "top": "Nine-month reserve",
+      "note": "Intermediate situation. About 1 to 6 months if it is very stable, 6 to 12 if income is irregular."
+    },
+    "reserveDrawdown": {
+      "reserve": "Reserve",
+      "fall": "Fall of the product",
+      "available": "Available on the day",
+      "missing": "Missing"
+    },
+    "taxedRate": {
+      "gross": "Gross money market rate",
+      "net": "Net rate, to compare with the account",
+      "note": "At the {{rate}} flat tax."
+    },
+    "refill": {
+      "target": "Target",
+      "held": "Already in reserve",
+      "saving": "Savings a month",
+      "alone": "Months putting everything in",
+      "share": "Share of savings to put in",
+      "months": "Months to close it"
+    },
+    "datedProject": {
+      "amount": "Amount needed",
+      "months": "Months to the deadline",
+      "monthly": "To set aside a month",
+      "note": "In a guaranteed product, interest left aside."
+    },
+    "bankFees": {
+      "keeping": "Account keeping",
+      "card": "Card fee",
+      "incidents": "Incident fees",
+      "abroad": "Payments outside the euro area",
+      "total": "Fees a year",
+      "decade": "Over ten years"
+    },
+    "incidentFee": {
+      "debit": "Direct debit",
+      "fee": "Charge",
+      "yield": "Return of a guaranteed product",
+      "share": "Charge as a share of the debit",
+      "years": "In years of return"
+    },
+    "subscription": {
+      "monthly": "Price a month",
+      "years": "Length of the subscription",
+      "discount": "Yearly discount",
+      "yearly": "Cost a year",
+      "total": "Cost over the period",
+      "annualPlan": "Price paid yearly"
+    },
+    "revolving": {
+      "balance": "Amount owed",
+      "rate": "Yearly rate",
+      "payment": "Monthly payment",
+      "months": "Months to repay",
+      "interest": "Interest paid"
+    },
+    "frozenTransfer": {
+      "transfer": "Scheduled transfer",
+      "before": "Net income when set up",
+      "after": "Net income today",
+      "then": "Savings rate at the start",
+      "now": "Savings rate today"
+    },
+    "lumpSum": {
+      "amount": "Sum available",
+      "rate": "Expected yearly return",
+      "months": "Months of spreading",
+      "atOnce": "Invested at once",
+      "spread": "Invested in monthly parts",
+      "gap": "Expected gain given up"
+    },
+    "missedDays": {
+      "years": "Duration",
+      "rate": "Yearly return",
+      "days": "Best days missed",
+      "best": "Average rise on those days",
+      "stayed": "Capital multiplied by, stayed invested",
+      "missed": "Capital multiplied by, days missed",
+      "lost": "Final capital"
+    },
+    "holderGap": {
+      "rate": "Fund return",
+      "gap": "Investor's gap a year",
+      "years": "Duration",
+      "lost": "Final capital lost"
+    },
+    "lookingDown": {
+      "rate": "Yearly return",
+      "vol": "Yearly volatility",
+      "months": "Months between statements",
+      "share": "Statements showing a fall",
+      "note": "Normal distribution: an approximation."
+    },
+    "humanCapital": {
+      "portfolio": "Portfolio",
+      "extra": "Extra points of performance",
+      "salary": "Yearly salary",
+      "raise": "Pay rise",
+      "fromPortfolio": "Gain a year, portfolio",
+      "fromSalary": "Gain a year, salary"
+    },
+    "debtFirst": {
+      "debt": "Debt",
+      "debtRate": "Debt rate",
+      "expected": "Expected return on investing",
+      "gain": "Gained a year by repaying first"
     }
   },
   "note": "Educational content, not investment advice. Amounts, rates and caps are the 2026 French figures and will change.",
@@ -5297,273 +5458,716 @@
       "takeaway": "A household cannot set its returns but decides its savings rate. A reserve sized in months of actual spending, incident fees eliminated and contributions automated produce a measurable effect where the choice of entry point does not.",
       "lessons": [
         {
-          "id": "le-taux-d-epargne-comme-variable-de-commande",
-          "title": "The savings rate as the control variable",
+          "id": "taux-d-epargne",
+          "title": "The savings rate, the variable you control",
           "items": [
             {
-              "lead": "The savings rate divides the amounts actually invested by after-tax income",
-              "body": "and not by gross income. It is the one term in the wealth calculation that a household sets itself, since neither market returns nor salary progression can be decreed. The aggregate household savings rate published for France, on the order of 15 to 18 % of disposable income, is not a benchmark for this: it includes mortgage principal repayment and money left idle in an account."
+              "body": "The savings rate divides what is actually invested each month by income after tax. It is the only term of the wealth equation a household sets itself: neither market returns nor pay rises can be decreed. A transfer from one of your accounts to another is not part of it."
             },
             {
-              "body": "Only two levers move that rate. Raising income is slow and partly exogenous, dependent on an employer, a labour market, a negotiation. Cutting spending is immediate and fully endogenous, which makes it the short-term lever. A rate inflated by counting transfers between one's own accounts measures nothing, and a rate pushed to the point where the standard of living becomes unbearable collapses within months."
-            },
-            {
-              "lead": "Saving sets money aside whereas investing exposes it to a return",
-              "body": "and conflating the two produces a portfolio that stagnates despite genuine effort. A 25 % savings rate parked entirely on a regulated passbook account tracks an administered rate structurally close to inflation, so purchasing power barely moves. The French pattern sits in that gap: high capacity to save, low share actually invested."
-            },
-            {
-              "lead": "Time to financial independence depends far more on the savings rate than on returns",
-              "body": "because that rate acts on two terms at once, raising annual accumulation and lowering the spending level to be covered at the end. Under conventional assumptions (real return around 5 %, 4 % annual withdrawal), the orders of magnitude are roughly 50 working years at a 10 % savings rate, 35 years at 20 %, 27 years at 30 %, 17 years at 50 %. The function is convex. The first points gained remove many years, the last ones far fewer. Compressing spending to three quarters of income shortens the schedule further, shifts the entire cost onto the present and leaves the plan fragile to any drift in return, tax or later-life spending assumptions."
+              "lead": "The published rate for French households, around 15 to 18%, is no benchmark:",
+              "body": "it counts the capital repaid on mortgages and money sitting idle in accounts. Only two levers act on yours: income, slow and partly out of your hands, and spending, which you can change today."
             }
           ],
+          "figure": {
+            "value": "20%",
+            "label": "for €600 invested out of €3,000 net a month"
+          },
+          "example": "savingsRate",
           "quiz": [
             {
-              "question": "What happens to a 25 % savings rate left entirely on a regulated passbook account?",
+              "question": "What goes into a household's savings rate?",
               "options": [
-                "Purchasing power grows at the pace of markets",
-                "Purchasing power stays roughly unchanged",
-                "The capital falls each year in nominal terms"
-              ],
-              "answer": 1,
-              "why": "An administered rate sits structurally close to inflation, so the saving effort is real but the money is never exposed to a return and nothing accumulates beyond what is paid in."
-            },
-            {
-              "question": "Why does the savings rate matter more than returns for time to financial independence?",
-              "options": [
-                "Because each extra point removes the same number of years",
-                "Because it improves the return earned on money already invested",
-                "Because it raises accumulation and lowers the spending to cover"
-              ],
-              "answer": 2,
-              "why": "The savings rate acts on both sides of the equation at once, which a return does not. Its effect is convex: the first points gained remove many years, later ones far fewer."
-            }
-          ]
-        },
-        {
-          "id": "diagnostic-des-flux-et-methodes-de-budget",
-          "title": "Diagnosing flows and budgeting methods",
-          "items": [
-            {
-              "body": "The diagnosis runs over twelve rolling months, never over one supposedly typical month. A window of one to three months erases annual and seasonal charges (insurance, local taxes, vehicle servicing, holidays) and biases the result towards optimism. Each annual charge is spread across the year by dividing it by twelve and set aside on a dedicated vehicle, failing which the budget looks in surplus eleven months out of twelve then derails on the twelfth."
-            },
-            {
-              "body": "The European payment services framework requires institutions to expose balances and transaction history to licensed third parties, with the customer's explicit consent. Its scope stops at payment accounts: securities positions, assurance vie (French life insurance wrapper) and employee savings plans fall outside it and require manual entry. Automatic categorisation works from label rules or a statistical model, it gets things wrong regularly and it has to stay manually correctable, otherwise every derived analysis is wrong too."
-            },
-            {
-              "lead": "Zero-based budgeting assigns every euro a function",
-              "body": "until the amount left to allocate reaches zero, the closing rule being net income minus the sum of allocations equals zero. The sign of that balance dictates the reading: zero, the period is framed; positive, the surplus awaits a destination; negative, consumption is eating into capital or debt. A zero balance means the income has all been allocated; allocated money has not gone out, so the account need not be empty at month end. Its weakness is the cost of upkeep, since every transaction must be ticked off and the whole plan rebuilt each period."
-            },
-            {
-              "body": "The envelope method first removes charges that cannot be steered in the short term (rent, loan instalments, taxes) then gives each discretionary category a finite amount. An empty envelope means the category is closed, and any transfer from one envelope to another becomes an explicit trade-off against something else. Two blind spots remain: it leaves fixed charges untouched, where the real savings usually sit, and it caps consumption without organising any flow towards investment."
-            },
-            {
-              "lead": "The macro split into three blocks",
-              "body": "(roughly 50 % constrained needs, 30 % wants, 20 % invested savings, applied to after-tax income) trades granularity for durability, with variants tilted further towards investment, 50/20/30 or 40/20/40. The trap is reclassifying a want as a need: a housing upgrade or a subscription moved into the constrained block inflates the very part of the budget one refuses to discuss. A granular method dropped after six weeks is worth less than a crude rule held for ten years, and realistic steering time once the system is in place amounts to about an hour a month."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "Why look at twelve months rather than one supposedly typical month?",
-              "options": [
-                "Because a short window misses annual charges and flatters the result",
-                "Because automatic categorisation needs a year of history",
-                "Because annual charges cannot be spread over the year"
+                "The sums invested, divided by net income",
+                "Every transfer to another household account",
+                "The balance left on the current account"
               ],
               "answer": 0,
-              "why": "Insurance, local taxes, servicing and holidays do not fall every month, so ignoring them makes the budget look in surplus eleven months out of twelve before it derails on the twelfth."
-            },
-            {
-              "question": "In zero-based budgeting, what does a zero balance left to allocate mean?",
-              "options": [
-                "That the account will be empty at the end of the period",
-                "That every euro has been given a destination",
-                "That spending has absorbed all the savings"
-              ],
-              "answer": 1,
-              "why": "The zero applies to the allocation, not to the bank balance: savings and provisions count as assignments in the same way as spending does."
+              "why": "The rate is computed on what is actually invested, against income after tax; an internal transfer or an idle balance measures no effort."
             }
           ]
         },
         {
-          "id": "la-reserve-de-precaution",
+          "id": "epargner-n-est-pas-investir",
+          "title": "Saving is not investing",
+          "items": [
+            {
+              "body": "Saving puts money aside; investing exposes it to a return. A 25% savings rate left entirely in a regulated savings account follows an administered rate close to inflation: the purchasing power built up is only the sum of the deposits."
+            },
+            {
+              "body": "The French situation fits in that gap: a high capacity to save, a small share actually invested. The effort is real, and wealth stalls all the same."
+            }
+          ],
+          "figure": {
+            "value": "€202,902",
+            "label": "for €500 a month invested for twenty years at 5% real, against €120,000 left in a savings account"
+          },
+          "example": "parked",
+          "quiz": [
+            {
+              "question": "What happens to a 25% savings rate left entirely in a regulated savings account?",
+              "options": [
+                "Purchasing power grows at the pace of markets",
+                "Purchasing power stays about the same",
+                "The capital shrinks every year in euros"
+              ],
+              "answer": 1,
+              "why": "An administered rate moves around inflation: the saving effort is real, but nothing builds up beyond what was paid in."
+            }
+          ]
+        },
+        {
+          "id": "taux-d-epargne-et-duree",
+          "title": "The savings rate sets the timeline",
+          "items": [
+            {
+              "lead": "The time to financial independence depends far more on the savings rate than on the return,",
+              "body": "because it works on both sides: it raises what builds up each year and lowers the spending to cover at the end. At a 5% real return and a 4% yearly withdrawal, it takes about 51 years at a 10% savings rate, 37 years at 20%, 28 years at 30% and 17 years at 50%."
+            },
+            {
+              "body": "The curve flattens: the first points gained remove many years, the last ones fewer and fewer. Squeezing your standard of living to the limit puts the whole cost on the present and often ends in giving up within months; a rate you can keep beats a record rate."
+            }
+          ],
+          "figure": {
+            "value": "36.7 years",
+            "label": "at a 20% savings rate, 5% real return and 4% withdrawal"
+          },
+          "example": "yearsToFreedom",
+          "quiz": [
+            {
+              "question": "Why does the savings rate weigh more than the return on that timeline?",
+              "options": [
+                "Each added point removes as many years as the last",
+                "It improves the return on the sums already invested",
+                "It raises saving and lowers the spending to cover"
+              ],
+              "answer": 2,
+              "why": "The savings rate acts on both terms at once, which the return does not; its effect fades, the first points removing the most years."
+            }
+          ]
+        },
+        {
+          "id": "douze-mois",
+          "title": "A budget is read over twelve months",
+          "items": [
+            {
+              "body": "The diagnosis runs over a rolling twelve months, never over a month taken as typical. A short window flattens yearly and seasonal costs, insurance, local taxes, car upkeep, holidays, and flatters the result. Each yearly cost is divided by twelve and set aside separately; otherwise the budget looks in surplus eleven months out of twelve and breaks down in the twelfth."
+            },
+            {
+              "lead": "Account aggregation only sees payment accounts:",
+              "body": "European rules make banks open balances and history to licensed providers, with your consent, but securities, life insurance and employee savings still have to be entered. Automatic categorisation often gets things wrong and must stay correctable by hand."
+            }
+          ],
+          "figure": {
+            "value": "−€100",
+            "label": "a month, behind an apparent €300 surplus and €4,800 of yearly costs"
+          },
+          "example": "annualCharges",
+          "quiz": [
+            {
+              "question": "Why look at twelve months rather than one month taken as typical?",
+              "options": [
+                "Automatic categorisation needs a year of data",
+                "A short window leaves out the yearly costs",
+                "Yearly costs cannot be spread by month"
+              ],
+              "answer": 1,
+              "why": "Insurance, local taxes, upkeep and holidays do not fall every month: leave them out and the budget looks in surplus eleven months out of twelve, then breaks down in the twelfth."
+            }
+          ]
+        },
+        {
+          "id": "budget-base-zero",
+          "title": "A zero-based budget gives every euro a place",
+          "items": [
+            {
+              "body": "A zero-based budget assigns each euro of net income to a purpose, spending, saving or a provision, until nothing is left to assign. The sign of what remains tells you how to read it: zero, the period is covered; positive, a surplus is waiting for a destination; negative, you are eating into capital or debt."
+            },
+            {
+              "lead": "Assigning is not spending:",
+              "body": "nothing left to assign does not mean an empty account at the end of the month, since savings and provisions are assignments too. The weak point is upkeep: checking every transaction and rebuilding the plan each period."
+            }
+          ],
+          "figure": {
+            "value": "€0",
+            "label": "left to assign: every euro of income has a destination"
+          },
+          "example": "zeroBased",
+          "quiz": [
+            {
+              "question": "In a zero-based budget, what does nothing left to assign mean?",
+              "options": [
+                "The account will be empty at period end",
+                "Every euro has been given a destination",
+                "Spending has absorbed all the savings"
+              ],
+              "answer": 1,
+              "why": "The zero is about assignment, not the bank balance: savings and provisions count as assignments, just like spending."
+            }
+          ]
+        },
+        {
+          "id": "enveloppes",
+          "title": "Envelopes close a category",
+          "items": [
+            {
+              "body": "The envelope method first sets aside the costs you cannot steer in the short run, rent, loan payments, taxes, then gives each free category a fixed amount. An empty envelope closes the category, and dipping into another becomes an explicit trade-off."
+            },
+            {
+              "lead": "Two blind spots:",
+              "body": "it leaves fixed costs alone, where the real savings often lie, and it caps spending without directing anything towards investment. Pace matters as much as the total: an envelope two-thirds empty by mid-month will end up overspent."
+            }
+          ],
+          "figure": {
+            "value": "€120",
+            "label": "over budget if the pace of the first fifteen days holds"
+          },
+          "example": "envelope",
+          "quiz": [
+            {
+              "question": "What does the envelope method leave out?",
+              "options": [
+                "Fixed costs and any move towards investing",
+                "Leisure and the unplanned buys of the month",
+                "Transfers between two household accounts"
+              ],
+              "answer": 0,
+              "why": "It frames the free categories but leaves fixed costs untouched, often the first source of savings, and arranges no payment towards investment."
+            }
+          ]
+        },
+        {
+          "id": "cinquante-trente-vingt",
+          "title": "50/30/20: rough, but sustainable",
+          "items": [
+            {
+              "body": "The three-block split, about 50% needs, 30% wants and 20% invested savings, applied to net income, trades precision for staying power. Variants leaning more towards investment exist, such as 50/20/30 or 40/20/40."
+            },
+            {
+              "lead": "The trap is filing a want under needs:",
+              "body": "a bigger home or a subscription reclassified as essential swells the block you no longer question. A detailed method dropped after six weeks is worth less than a rough rule kept for ten years, at about an hour of tracking a month."
+            }
+          ],
+          "figure": {
+            "value": "€600",
+            "label": "to invest each month out of €3,000 net"
+          },
+          "example": "split",
+          "quiz": [
+            {
+              "question": "What trap threatens the three-block rule?",
+              "options": [
+                "Counting a want among essential spending",
+                "Applying it to net rather than gross pay",
+                "Investing all the savings in a single fund"
+              ],
+              "answer": 0,
+              "why": "Reclassifying an upgrade or a subscription as a need swells the block nobody questions any more, and savings are made at the expense of what is left."
+            }
+          ]
+        },
+        {
+          "id": "reserve-de-precaution",
           "title": "The precautionary reserve",
           "items": [
             {
-              "lead": "The precautionary reserve comes before any allocation to volatile assets",
-              "body": "because it governs whether the plan survives rather than how much it returns. Without it, the first sick leave or the first urgent repair forces a sale of risky assets at the worst possible moment, or a slide into overdraft. Its second function is cognitive: holding a mobilisable sum lowers financial anxiety and therefore the odds of liquidating a portfolio mid-fall. Keeping the reserve on a separate account, ideally at another institution, adds deliberate friction and a transfer delay without making access impossible, and spreads the holdings across two deposit guarantees at the same time."
+              "lead": "The precautionary reserve comes before any volatile investment:",
+              "body": "without it, the first sick leave or the first repair forces you to sell at the worst moment or to go overdrawn. It sits in a separate account, ideally at another bank: a transfer delay holds back impulse withdrawals, and the money is spread across two deposit guarantees."
             },
             {
-              "body": "The target is counted in months of actual current spending, not months of income: after a job loss it is the standard of living that must be funded, and reasoning in months of salary oversizes high earners who save and undersizes households with heavy fixed charges. The number of months sits at the intersection of two axes, income stability and risk aversion: around 1 to 6 months in a very stable situation, 3 to 9 months in an intermediate one, 6 to 12 months when income is irregular. Two uncorrelated incomes reduce the need, two incomes at the same employer or in the same sector do not."
-            },
-            {
-              "body": "Picking a reserve vehicle is settled by three eliminating filters: effective withdrawal within 24 to 72 hours with no fee or penalty, nominal capital guarantee and a non-zero yield. The third rules out the current account, the second rules out anything that might be worth 8 % less on the day it is called, the first rules out products with notice periods or exit windows. Locking the reserve into a term deposit for a few tenths of a point destroys exactly the property that makes it useful, and depending on the shape of the yield curve those few tenths are not even earned."
-            },
-            {
-              "body": "The filling order is deterministic. The livret A up to 22 950 €, the livret de développement durable et solidaire up to 12 000 €, so 34 950 € per person whose interest escapes both income tax and social levies. Beyond that, a euro-area money market fund tracks the short risk-free rate, but its interest bears the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, at 31.4 %, so a taxable gross rate must be multiplied by 0.686 before any comparison with a regulated passbook. The euro fund inside an assurance vie contract comes last, with a customary redemption delay of about 72 hours (the legal maximum being two months) and management fees to subtract from the headline yield. Each step down degrades taxation, liquidity or ease of monitoring."
-            },
-            {
-              "lead": "An oversized reserve costs far more than monetary erosion alone",
-              "body": "and the shortfall in return compounds year after year. Holding three to five years of spending out of caution costs tens of thousands of euros across a working life, while the balance never falls in nominal terms, which is what makes the loss invisible on a statement."
-            },
-            {
-              "body": "The gap between what is available and the target translates into a delay: time to close equals the shortfall divided by monthly savings. Under three months, 100 % of monthly savings goes to the reserve. Between three and six months, a split of roughly three quarters to the reserve and one quarter to investment lets the long-term contributions start. Beyond six months, a half and half split avoids postponing the start by years and losing as many years of compounding. A confirmed excess is redeployed into long-term assets, once known one-off expenses over the next twelve months have been checked."
-            },
-            {
-              "lead": "A dated project is not a reserve",
-              "body": "and a separate pocket holds the property deposit, the vehicle replacement or the known tax deadline. Without that separation the same euro is counted twice and the reserve turns out to be already committed on the day something unexpected happens. Below three to five years, the project pocket stays on a guaranteed vehicle. After the reserve has been drawn on, rebuilding it becomes the first destination of monthly savings, ahead of any new scheduled investment."
+              "body": "The target is counted in months of actual living expenses, not months of income: it is your standard of living that has to be funded. Count about 1 to 6 months in a very stable situation, 3 to 9 months in an intermediate one, 6 to 12 months when income is irregular. Two incomes independent of each other reduce the need; two salaries from the same company do not."
             }
           ],
+          "figure": {
+            "value": "3 to 9 months",
+            "label": "of living expenses in an intermediate situation"
+          },
+          "example": "cushion",
           "quiz": [
             {
               "question": "In what unit is the reserve target set?",
               "options": [
-                "In months of net income",
-                "As a percentage of financial wealth",
-                "In months of actual current spending"
+                "Months of net household pay",
+                "A share of financial wealth",
+                "Months of living expenses"
               ],
               "answer": 2,
-              "why": "After a job loss it is the standard of living that must be funded. Reasoning in months of salary oversizes high earners who save and undersizes households carrying heavy fixed charges."
-            },
-            {
-              "question": "How should a taxable money market fund be compared to a regulated passbook?",
-              "options": [
-                "By first restating the money market rate after tax",
-                "By setting the headline rates side by side, both capitals being guaranteed",
-                "By preferring the money market fund whenever its headline rate is higher"
-              ],
-              "answer": 0,
-              "why": "Interest on the regulated passbook escapes both income tax and social levies while the fund's interest does not, so only after-tax rates on both sides make the comparison valid."
+              "why": "If you lose your job, it is your standard of living that has to be funded; thinking in months of pay oversizes high earners who save and undersizes households with heavy fixed costs."
             }
           ]
         },
         {
-          "id": "frais-de-compte-incidents-et-depenses-recurrentes",
-          "title": "Account fees, incidents and recurring spending",
+          "id": "support-de-reserve",
+          "title": "Three filters for where the reserve sits",
           "items": [
             {
-              "body": "Account fees fall into four families: account management (maintenance, ancillary services, paper statements), payment instruments (card subscription, payments and withdrawals outside the euro area), operations (branch transfers, international transfers) and incidents. Each line taken alone is negligible, the annual aggregate for a household is on the order of 200 €, and comparing two institutions on the card subscription alone leaves out most of the amount. Currency conversion and foreign withdrawal charges only show up during travel, which makes them easy to forget."
+              "body": "Where a reserve is held has to pass three filters, each one ruling out: a withdrawal that actually arrives within 24 to 72 hours with no fee or penalty, capital guaranteed in euros, and a return above zero. The third rules out the current account, the second anything that can be worth 8% less the day you call on it, the first any product with notice or exit windows."
             },
             {
-              "body": "Every institution must send once a year a summary of the amounts it has collected on the account, broken down by type of fee, usually in January. That document turns an intuition into a comparable figure, and a pragmatic threshold is to look at an alternative beyond a few tens of euros a year, on the order of 50 €. Its reach stops at the payment account, whereas investment wrapper fees (entry loads, annual management, brokerage, internal fund charges) are often far heavier. And a cost can be justified by a counterpart that is not tariff-related, for instance access to a named contact while a financing file is being prepared."
-            },
-            {
-              "lead": "Incident fees are the highest negative return in a household balance sheet",
-              "body": "and removing them comes before any allocation optimisation. A few euros of commission on a direct debit of a few tens of euros amount to several tens of percent of the sum involved, when the annual yield of a guaranteed vehicle is counted in points. Intervention commissions are capped by regulation, in the order of a few euros per operation and a few tens of euros per month, with reinforced caps for customers in financial fragility, provided the customer asks for them to be applied. Cancelling an overdraft facility before the reserve exists produces rejected direct debits, which cost more than the interest avoided."
-            },
-            {
-              "body": "A subscription turns a one-off decision into a perpetual expense, since signing up is instant and cancelling requires action. A household typically accumulates about ten of them. It is the only category where a spending cut is both immediate and permanent, unlike food or leisure. Switching from monthly to annual billing usually yields a 15 to 20 % discount, one or two months free, but removes flexibility, so the trade only pays if usage is certain. Price increases mid-contract go unnoticed without a periodic review of direct debits."
-            },
-            {
-              "body": "Three distinct objects hide behind the word card. Immediate debit bounds spending by the available balance. Deferred debit accumulates payments and collects them in one block early the following month, which is a free few-week cash facility but disconnects the purchase from the balance and builds a monthly collection that can become unmanageable; cash withdrawals, by contrast, are still debited immediately. A credit card in the strict sense is backed by a revolving credit line, whose rate commonly sits well above 10 %. The distinction is printed on the front, in standardised wording, where the word CREDIT denotes deferred debit in Europe and not a revolving line."
+              "body": "Locking the reserve in a term deposit for a few tenths of a point destroys the very property that makes it useful, and those tenths are not even certain, depending on the shape of the yield curve."
             }
           ],
+          "figure": {
+            "value": "€960",
+            "label": "missing from a €12,000 reserve held in a fund down 8%"
+          },
+          "example": "reserveDrawdown",
           "quiz": [
             {
-              "question": "Why remove incident fees before optimising an allocation?",
+              "question": "Why rule out a term deposit for holding the reserve?",
               "options": [
-                "Because no regulatory cap applies to them",
-                "Because they are charged before interest is computed",
-                "Because one such charge costs the equivalent of years of return"
-              ],
-              "answer": 2,
-              "why": "A few euros of commission on a small direct debit amounts to tens of percent of the sum, while a guaranteed vehicle yields a few points a year, so the two magnitudes are not comparable."
-            },
-            {
-              "question": "In Europe, what does the word CREDIT printed on a card indicate?",
-              "options": [
-                "Deferred debit",
-                "A revolving credit line attached to the card",
-                "An overdraft facility on the account"
+                "It locks up the money when you need it",
+                "Its capital is not guaranteed in euros",
+                "It pays no more than a savings account"
               ],
               "answer": 0,
-              "why": "The standardised wording signals that the debit is postponed to early the following month. A card backed by a revolving line is a separate object whose rate runs into tens of percent."
+              "why": "A term deposit ties up the money or penalises early exit: it destroys availability, the reserve's only reason to exist, for a few tenths of a point."
             }
           ]
         },
         {
-          "id": "automatiser-plutot-que-decider",
-          "title": "Automate rather than decide",
+          "id": "livrets-d-abord",
+          "title": "Regulated savings accounts first, then the rest",
           "items": [
             {
-              "body": "A savings transfer scheduled at the start of the month, with consumption running on what remains, produces a higher realised savings rate than waiting for a residual balance at month end. A monthly cadence is enough for investing: raising the frequency adds almost nothing and multiplies fixed per-order charges, which can absorb a noticeable share of a small contribution. The watch point is revision, since an automated amount never reassessed after a pay rise freezes the savings rate at the level of an old salary."
+              "body": "Filling follows a fixed order: the Livret A up to €22,950, then the sustainable development savings account up to €12,000, so €34,950 per person whose interest escapes both income tax and social levies."
             },
             {
-              "lead": "Scheduled investing neutralises the entry-point question",
-              "body": "and moves the steering onto the two variables that remain, the savings rate and the allocation. One qualification is worth stating: spreading out the investment of a sum already in hand statistically lowers expected gain, since markets rise more often than they fall. It is an accepted comfort choice rather than an optimisation of the expected result."
-            },
-            {
-              "body": "Long-run index performance is concentrated in a very small number of trading sessions. Measurements published on the large US indices since the 1990s put the loss at about half the cumulative performance for anyone who misses the ten or so best sessions of the period. Most of those sessions occur in a falling market or in the weeks following a trough, so stepping out for protection means missing the rebound. Two caveats go with the figure: avoiding the worst sessions would be just as profitable, but they sit next to the best ones and nobody identifies them in advance; and the statistic applies to diversified indices, not to a single stock that may never recover."
-            },
-            {
-              "lead": "A fund's return and the return actually obtained by its holder diverge",
-              "body": "often by about one point a year on diversified funds and by more on volatile vehicles, according to the measurements published periodically by fund rating agencies. The gap comes from badly timed inflows and outflows: buying more after a rise, trimming after a fall. Only a measure weighted by amounts and contribution dates, that is an internal rate of return computed on one's own flows, makes the gap visible."
-            },
-            {
-              "body": "Regularity rests on structure more than on willpower: cut execution friction down to a few minutes, then attach the action to a marker already present in the month, payday for instance. A monthly check is enough for a long-term portfolio, complemented by a deeper review a few times a year covering allocation and fees. Checking positions daily raises anxiety and encourages badly timed action without improving a single decision."
+              "lead": "Beyond that, each step gives something up:",
+              "body": "a money market fund follows the short-term rate, but its interest pays the 31.4% flat tax, so a gross rate is multiplied by 0.686 before any comparison with a regulated account. The euro fund comes last, with withdrawals in about 72 hours, two months at most, and fees to take off."
             }
           ],
+          "figure": {
+            "value": "× 0.686",
+            "label": "to bring a taxed rate to the level of a regulated account"
+          },
+          "example": "taxedRate",
           "quiz": [
             {
-              "question": "What does someone risk by stepping out of the market to avoid a fall?",
+              "question": "How do you compare a taxed money market fund with a regulated savings account?",
               "options": [
-                "Paying more in fixed charges per order",
-                "Taking the worst sessions, clustered in rising markets",
-                "Missing the best sessions, clustered around troughs"
-              ],
-              "answer": 2,
-              "why": "The strongest sessions mostly occur in falling markets or just after a low point, so seeking shelter means being absent when the rebound happens."
-            },
-            {
-              "question": "Why does the return an investor obtains differ from that of the fund held?",
-              "options": [
-                "Because contributions and withdrawals land at the wrong times",
-                "Because the published return is net of management fees",
-                "Because the published return is an arithmetic average"
+                "By first bringing its rate to after tax",
+                "By comparing both rates as displayed",
+                "By choosing it as soon as its rate is higher"
               ],
               "answer": 0,
-              "why": "The published figure assumes one sum held from start to finish, whereas the holder adds after rises and trims after falls, and only a calculation weighted by amounts and dates exposes the gap."
+              "why": "Interest on the regulated account pays neither tax nor social levies, the money market fund's does: only net rates make a valid comparison."
             }
           ]
         },
         {
-          "id": "capital-humain-et-ordre-des-operations",
-          "title": "Human capital and the order of operations",
+          "id": "reserve-trop-grosse",
+          "title": "Too much reserve has a cost too",
           "items": [
             {
-              "lead": "The present value of future labour income exceeds financial wealth during the first half of a working life",
-              "body": "and makes it the largest item on the balance sheet. The orders of magnitude show it: on a 20 000 € portfolio, two extra points of performance are worth 400 € a year, while a 5 % rise on a 40 000 € salary is worth 2 000 € a year, recurring and compoundable. Spending on health, skills and professional network that sustains earning capacity is therefore an allocation decision, to be sized as a share of annual income (an order of 1 to 10 % depending on the phase) rather than as an absolute amount."
+              "lead": "An oversized reserve costs far more than inflation:",
+              "body": "the missed return compounds year after year. Keeping three to five years of spending out of caution costs tens of thousands of euros over a working life, while the balance never falls in euros, which makes the loss invisible on a statement."
             },
             {
-              "body": "Outsourcing recurring domestic tasks converts money into time, and the trade-off is computed on the net cost after tax credit, never on the advertised price. The tax credit attached to household services brings the outlay down to half the advertised price within an annual ceiling, and it is refunded even when no tax is due, which moves the threshold at which an hour bought beats an hour spent. Paying outside the declared framework cancels the benefit and exposes the household to undeclared employment."
-            },
-            {
-              "lead": "Paid advice is chosen first on how the adviser is remunerated",
-              "body": "because that is what sets the conflict of interest: fees billed to the client, commissions collected on the products placed or a charge on assets of around 0.5 to 1 % a year that stacks on top of the underlying fund fees. To that add verification of the professional's status and registration, the stated method and a measurable objective with a horizon for ending the engagement."
-            },
-            {
-              "body": "The order of operations is constrained: measure the flows, balance income against spending, extinguish any debt whose cost exceeds the expected net return of a risk-free investment, build the reserve, invest the surplus. The most frequent error is investing while a high-rate loan is still running or while no reserve exists, which forces a sale at the wrong time. Inaction has a measurable cost of its own, between savings left on default vehicles, fees never examined and delegation without oversight. And without consolidating all accounts, neither the fees nor the progress can be observed."
+              "body": "A surplus, once spotted, is moved to the long term, after checking the exceptional spending already known for the next twelve months."
             }
           ],
+          "figure": {
+            "value": "€34,424",
+            "label": "missed over twenty years on €20,000 too much, at 2% rather than 6%"
+          },
+          "example": "opportunity",
+          "quiz": [
+            {
+              "question": "Why does the cost of an oversized reserve go unnoticed?",
+              "options": [
+                "Its balance never goes down in euros",
+                "Savings accounts always beat inflation",
+                "The interest covers the missed return"
+              ],
+              "answer": 0,
+              "why": "The statement shows an amount that never goes down; what is missing is the return the surplus would have earned elsewhere, and that appears nowhere."
+            }
+          ]
+        },
+        {
+          "id": "combler-l-ecart",
+          "title": "Closing the gap without delaying investment",
+          "items": [
+            {
+              "body": "The gap between what you hold and the target becomes a time: the shortfall divided by monthly savings. Under three months, all savings go to it. Between three and six months, about three quarters go to the reserve and a quarter to investment. Beyond that, a half-and-half split avoids pushing back the start of long-term contributions by several years."
+            },
+            {
+              "body": "After drawing on the reserve, rebuilding it becomes the first destination of savings again, ahead of any new scheduled contribution."
+            }
+          ],
+          "figure": {
+            "value": "15 months",
+            "label": "to close €6,000 with half of €800 saved a month"
+          },
+          "example": "refill",
+          "quiz": [
+            {
+              "question": "It would take ten months of savings to reach the target: what do you do?",
+              "options": [
+                "Put everything in the reserve to the last euro",
+                "Invest it all and let the reserve build itself",
+                "Split your savings half and half with investing"
+              ],
+              "answer": 2,
+              "why": "Beyond six months to fill it, sending everything to the reserve would delay investment just as long; a half-and-half split moves both forward."
+            }
+          ]
+        },
+        {
+          "id": "projet-date",
+          "title": "A dated project is not a reserve",
+          "items": [
+            {
+              "lead": "A dated project has its own pot:",
+              "body": "a property deposit, a new car, a known tax bill. Without that separation, the same euro is counted twice, and the reserve turns out to be spoken for on the day something goes wrong."
+            },
+            {
+              "body": "Under three to five years, the project pot stays in a guaranteed product: a market fall just before the deadline would not have time to recover. The monthly effort follows from the amount and the time left."
+            }
+          ],
+          "figure": {
+            "value": "€556",
+            "label": "a month to gather €20,000 in three years"
+          },
+          "example": "datedProject",
+          "quiz": [
+            {
+              "question": "Why keep a dated project's money apart from the reserve?",
+              "options": [
+                "So that the same euro is not counted twice",
+                "To get a better rate on the savings account",
+                "So the project can be invested in shares"
+              ],
+              "answer": 0,
+              "why": "Money promised to a deposit or a tax bill is not available for the unexpected; mixed together, the two pots give the illusion of a reserve that does not exist."
+            }
+          ]
+        },
+        {
+          "id": "frais-de-compte",
+          "title": "An account's fees are read over a year",
+          "items": [
+            {
+              "body": "Account fees fall into four families: account keeping, means of payment, transactions, incidents. Each line looks negligible; the total comes to around €200 a year for a household, and comparing two banks on the card fee alone leaves most of it out."
+            },
+            {
+              "lead": "The yearly fee statement, sent in January, gives the exact amount:",
+              "body": "above a few tens of euros a year, around €50, another bank is worth a look. It only covers the payment account, while the fees on investments often weigh much more."
+            }
+          ],
+          "figure": {
+            "value": "€200",
+            "label": "of bank fees a year for a household, as an order of magnitude"
+          },
+          "example": "bankFees",
+          "quiz": [
+            {
+              "question": "Where do you find the exact fees taken from an account?",
+              "options": [
+                "In the yearly statement sent in January",
+                "In the price list on display at the branch",
+                "In the contract signed when opening it"
+              ],
+              "answer": 0,
+              "why": "The price list gives unit prices and the contract the terms; only the yearly statement adds up what was actually charged, family by family."
+            }
+          ]
+        },
+        {
+          "id": "frais-d-incident",
+          "title": "Incident fees, the worst return",
+          "items": [
+            {
+              "lead": "Incident fees are the most negative return a household can hold:",
+              "body": "an €8 charge on a €40 direct debit makes 20%, when a guaranteed product pays a few points a year. Getting rid of them comes before any investment tuning."
+            },
+            {
+              "body": "Intervention charges are capped at €8 per transaction and €80 a month, €4 and €20 for financially vulnerable customers, provided you ask for the cap. Dropping an overdraft facility before having a reserve leads to rejected direct debits, which cost more than the interest saved."
+            }
+          ],
+          "figure": {
+            "value": "20%",
+            "label": "for an €8 charge on a €40 direct debit"
+          },
+          "example": "incidentFee",
+          "quiz": [
+            {
+              "question": "Why get rid of incident fees before tuning an investment?",
+              "options": [
+                "No regulatory cap limits them",
+                "They come before interest is counted",
+                "One incident costs years of return"
+              ],
+              "answer": 2,
+              "why": "A few euros on a small direct debit are tens of percent of the amount, when a guaranteed product pays a few points a year."
+            }
+          ]
+        },
+        {
+          "id": "abonnements",
+          "title": "A subscription is spending without end",
+          "items": [
+            {
+              "body": "A subscription turns a one-off decision into permanent spending: signing up is instant, cancelling takes action. A household often has about ten. It is the only spending whose cut is both immediate and permanent, and price rises during the contract go unnoticed unless you reread your direct debits."
+            },
+            {
+              "body": "Switching from monthly to yearly usually brings a 15 to 20% discount, one or two months free, at the cost of flexibility: the swap only pays if you are sure to use it."
+            }
+          ],
+          "figure": {
+            "value": "€1,440",
+            "label": "for a €12 monthly subscription kept for ten years"
+          },
+          "example": "subscription",
+          "quiz": [
+            {
+              "question": "When is paying a subscription yearly worth it?",
+              "options": [
+                "As soon as the discount beats one month",
+                "When use over the whole year is certain",
+                "When the monthly price has just gone up"
+              ],
+              "answer": 1,
+              "why": "The discount pays for a one-year commitment; if use stops along the way, the months paid in advance are lost, and the discount with them."
+            }
+          ]
+        },
+        {
+          "id": "trois-cartes",
+          "title": "Three cards under one name",
+          "items": [
+            {
+              "body": "Immediate debit caps spending at the balance. Deferred debit groups payments and takes them in one go at the start of the next month: a few weeks of free cash flow, but purchases cut off from the balance and a debit that can be hard to absorb. Cash withdrawals are still debited at once."
+            },
+            {
+              "lead": "A credit card in the strict sense is tied to a revolving credit line,",
+              "body": "whose rate commonly exceeds 10%. The front of the card tells them apart: in Europe, the word CREDIT means deferred debit, not revolving credit."
+            }
+          ],
+          "figure": {
+            "value": "€198",
+            "label": "of interest to repay €1,000 at 18% in €50 monthly payments"
+          },
+          "example": "revolving",
+          "quiz": [
+            {
+              "question": "In Europe, what does the word CREDIT on the front of a card mean?",
+              "options": [
+                "A revolving credit line on the card",
+                "Payments debited the next month",
+                "An overdraft allowed on the account"
+              ],
+              "answer": 1,
+              "why": "The standard wording means the debit is deferred to the start of the next month; a card tied to revolving credit is another thing, at a much higher rate."
+            }
+          ]
+        },
+        {
+          "id": "virement-programme",
+          "title": "Save first, spend the rest",
+          "items": [
+            {
+              "body": "A savings transfer scheduled at the start of the month, with spending done from what is left, produces a far higher real savings rate than waiting for whatever remains at month end. A monthly pace is enough: more often only multiplies the fixed fees per order."
+            },
+            {
+              "lead": "The thing to watch is review:",
+              "body": "an amount never raised after a pay rise freezes the savings rate at the level of an old salary."
+            }
+          ],
+          "figure": {
+            "value": "10%",
+            "label": "instead of 12% when a scheduled €300 does not follow pay rising from €2,500 to €3,000"
+          },
+          "example": "frozenTransfer",
+          "quiz": [
+            {
+              "question": "What becomes of a scheduled transfer never reviewed after a pay rise?",
+              "options": [
+                "The transfer follows the pay rise on its own",
+                "Fees per order rise along with income",
+                "The savings rate falls without anyone noticing"
+              ],
+              "answer": 2,
+              "why": "The amount stays what it was while income rises: the share saved shrinks quietly, and the rise goes on spending."
+            }
+          ]
+        },
+        {
+          "id": "investissement-programme",
+          "title": "Scheduling takes the timing out",
+          "items": [
+            {
+              "lead": "Scheduled investing takes the question of when to buy off the table",
+              "body": "and moves control to the two variables left: the savings rate and the allocation."
+            },
+            {
+              "body": "Spreading out a sum you already have, on the other hand, lowers the expected gain, since markets rise more often than they fall: it is a deliberate choice of comfort, not an optimisation. Over a year, the expected gap can be put in euros."
+            }
+          ],
+          "figure": {
+            "value": "€390",
+            "label": "of expected gain given up by spreading €12,000 over twelve months, at 7% a year"
+          },
+          "example": "lumpSum",
+          "quiz": [
+            {
+              "question": "On average, what does spreading out a sum you already have cost?",
+              "options": [
+                "Part of the gain the market would have brought",
+                "Nothing, as spreading improves the average price",
+                "Higher custody fees charged every month"
+              ],
+              "answer": 0,
+              "why": "Markets rise more often than they fall: money waiting its turn misses part of the rise on average. Spreading buys comfort, not return."
+            }
+          ]
+        },
+        {
+          "id": "meilleures-seances",
+          "title": "The best days follow the worst",
+          "items": [
+            {
+              "body": "A broad index's long-run performance comes from very few trading days. Measures published on the large US indices since the 1990s show that missing the ten best costs about half the final capital. Most of them come in a falling market or just after a low: getting out for protection means missing the rebound."
+            },
+            {
+              "body": "Avoiding the worst days would pay just as well, but they sit next to the best and nobody spots them in advance. And the statistic is about diversified indices, not a single share that may never come back."
+            }
+          ],
+          "figure": {
+            "value": "−49%",
+            "label": "of final capital over thirty years if you miss ten days of +7%"
+          },
+          "example": "missedDays",
+          "quiz": [
+            {
+              "question": "What do you risk by leaving the market to avoid a fall?",
+              "options": [
+                "Missing the rebound that follows lows",
+                "Paying more fixed fees per order",
+                "Still suffering the worst days"
+              ],
+              "answer": 0,
+              "why": "The biggest rises mostly come in a falling market or just after a low: taking shelter means being away for the rebound."
+            }
+          ]
+        },
+        {
+          "id": "ecart-du-detenteur",
+          "title": "The fund's return is not yours",
+          "items": [
+            {
+              "lead": "A fund's return and its investors' return differ,",
+              "body": "often by about a point a year on diversified funds, more on volatile ones, according to the measures fund rating agencies publish regularly. The gap comes from buying and selling at the wrong time: adding after a rise, cutting after a fall."
+            },
+            {
+              "body": "Only an internal rate of return computed on your own contributions, weighted by amounts and dates, makes the gap visible."
+            }
+          ],
+          "figure": {
+            "value": "17%",
+            "label": "of final capital lost over twenty years for a one-point gap on 7%"
+          },
+          "example": "holderGap",
+          "quiz": [
+            {
+              "question": "Why does a saver's return differ from their fund's?",
+              "options": [
+                "Their payments and withdrawals come at bad times",
+                "The return shown is already net of fees",
+                "The return shown is an arithmetic average"
+              ],
+              "answer": 0,
+              "why": "The fund's return assumes a sum held from start to finish; the investor adds after rises and cuts after falls, and only a calculation on their own flows shows it."
+            }
+          ]
+        },
+        {
+          "id": "routine",
+          "title": "Regularity comes from structure",
+          "items": [
+            {
+              "body": "Regularity comes from structure more than willpower: cut the task down to a few minutes, then tie it to a landmark already in the month, such as payday. A monthly check is enough for a long-term portfolio, with a deeper review a few times a year of the allocation and the fees."
+            },
+            {
+              "lead": "Looking at your positions every day improves no decision:",
+              "body": "a portfolio rising 7% a year shows a fall almost one day in two, and seeing that again and again pushes you to act at the wrong time."
+            }
+          ],
+          "figure": {
+            "value": "45%",
+            "label": "of monthly statements show a fall for a portfolio at 7% a year and 16% volatility"
+          },
+          "example": "lookingDown",
+          "quiz": [
+            {
+              "question": "Why avoid checking your positions every day?",
+              "options": [
+                "Intraday prices are inaccurate",
+                "A fall shows almost one day in two",
+                "Every visit triggers account fees"
+              ],
+              "answer": 1,
+              "why": "Even an investment that rises over the year falls almost one day in two; seeing those falls every day raises anxiety and pushes you to sell at the wrong moment."
+            }
+          ]
+        },
+        {
+          "id": "capital-humain",
+          "title": "Your pay, the first asset on the balance sheet",
+          "items": [
+            {
+              "lead": "The present value of future earnings exceeds financial wealth for the first half of a working life:",
+              "body": "two points of performance on €20,000 are worth €400 a year, a 5% rise on a €40,000 salary €2,000, every year. Health, skills and network are therefore an allocation decision, about 1 to 10% of income depending on the stage."
+            },
+            {
+              "body": "Buying time by handing over recurring chores is judged on the net cost: the tax credit for home services brings the expense down to half the price, up to a ceiling, even with no tax due."
+            }
+          ],
+          "figure": {
+            "value": "€2,000",
+            "label": "a year for a 5% rise on €40,000, against €400 for 2 points on €20,000"
+          },
+          "example": "humanCapital",
           "quiz": [
             {
               "question": "Why does human capital dominate the balance sheet early in a working life?",
               "options": [
-                "Because salary is not exposed to market swings",
-                "Because a few points of salary pay more than a few points of return",
-                "Because training costs are deductible from taxable income"
+                "Pay is not exposed to the markets",
+                "Its growth pays more than the return",
+                "Training is deducted from taxable income"
               ],
               "answer": 1,
-              "why": "On a still modest portfolio, two extra points of performance are worth a few hundred euros a year while a pay rise is worth several thousand, recurring and compoundable."
+              "why": "On still modest wealth, two points of performance are worth a few hundred euros a year, when a pay rise is worth thousands, every year."
+            }
+          ]
+        },
+        {
+          "id": "ordre-des-operations",
+          "title": "In what order to act",
+          "items": [
+            {
+              "body": "The order of operations is fixed: measure the flows, balance income and spending, clear any debt costing more than a risk-free investment returns, build the reserve, then invest the surplus. Investing while expensive credit is running, or without a reserve, sooner or later forces a sale at the wrong time."
             },
             {
-              "question": "Which sequence applies before investing a surplus?",
+              "body": "Doing nothing has a cost too: savings left by default, fees never looked at, delegation without checks. Without a view of all your accounts together, neither fees nor progress can be seen."
+            }
+          ],
+          "figure": {
+            "value": "€330",
+            "label": "gained each year by repaying €3,000 at 18% rather than investing it at 7%"
+          },
+          "example": "debtFirst",
+          "quiz": [
+            {
+              "question": "What sequence comes before investing a surplus?",
               "options": [
-                "Clear debt costing more than a risk-free investment, then build the reserve",
-                "Invest alongside expensive debt so as not to lose years of compounding",
-                "Build the reserve, then repay the loans out of the gains obtained"
+                "Clear costly debts, then build the reserve",
+                "Invest at the same time as you repay",
+                "Build the reserve, then repay from gains"
               ],
               "answer": 0,
-              "why": "Repaying expensive debt earns a certain return above what a risk-free investment offers, and with no reserve behind it the first unexpected event forces a sale at the worst moment."
+              "why": "Repaying an expensive debt earns a certain return above a risk-free investment, and with no reserve behind you, the first surprise forces a sale at the worst moment."
             }
           ]
         }
