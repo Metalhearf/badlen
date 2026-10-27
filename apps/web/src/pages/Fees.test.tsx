@@ -272,8 +272,36 @@ describe('platform fees: the three states', () => {
     expect(screen.getByRole('button', { name: 'Unité des frais par an' }).textContent).toContain(
       '%',
     );
-    expect(screen.getByText('soit 150,00 € par an')).toBeTruthy();
+    expect(screen.getByText('150,00 € par an')).toBeTruthy();
     expect(screen.getByText(/Total déclaré : 150,00 € par an/)).toBeTruthy();
+  });
+
+  it('lists open accounts first, closed ones apart, and tells nil from unknown', async () => {
+    get.mockResolvedValue(
+      payload({
+        platform: {
+          accounts: [
+            platformAccount({ accountId: 'a0', name: 'Ancien CTO', archived: true, annual: 24 }),
+            platformAccount({ name: 'PEA', annual: 0 }),
+            platformAccount({ accountId: 'a2', name: 'Livret A' }),
+          ],
+          undeclared: 1,
+          openAccounts: 2,
+          annual: 0,
+        },
+      }),
+    );
+    renderPage();
+    await settle();
+
+    const open = screen.getByRole('list', { name: 'Frais de la plateforme' });
+    const closed = screen.getByRole('list', { name: 'Comptes clôturés' });
+    expect(within(open).queryByText('Ancien CTO')).toBeNull();
+    expect(within(closed).getByText('Ancien CTO')).toBeTruthy();
+    expect(within(open).getByText('Sans frais').closest('li')?.textContent).toContain('PEA');
+    expect(within(open).getByText('Non renseigné').closest('li')?.textContent).toContain(
+      'Livret A',
+    );
   });
 
   it('saves the figure in the unit the reader picks', async () => {

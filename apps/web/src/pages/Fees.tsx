@@ -85,8 +85,6 @@ const num2 = (n: number) => formatNumber(n, { decimals: 2 });
  */
 const FUNDS_MIN_WIDTH = 26 * 16;
 
-/** What the platform-fee table needs before it is worth drawing as a table. */
-const PLATFORM_MIN_WIDTH = 26 * 16;
 /**
  * The share of the table one column of figures claims, once the card is wide enough to
  * give it away.
@@ -326,60 +324,51 @@ export function Fees() {
  * until they type one, no default, no example, and a dash for a placeholder, because
  * "12 EUR/an" written in grey is a rate suggested.
  *
- * Every account is listed, including the ones nothing is declared for, and those carry the
- * words "Non renseigné" beside their name. That is the whole point of listing them: an
- * account with no figure has unknown fees, not no fees, and a row that merely showed two
- * empty boxes and a dash would read as an account that costs nothing. The footer says the
- * same thing once more as a count, because it is what makes the projection above a floor.
+ * Every account is listed, including the ones nothing is declared for, and those say
+ * "Non renseigné" where the others say what they cost. That is the whole point of listing
+ * them: an account with no figure has unknown fees, not no fees. The footer says the same
+ * thing once more as a count, because it is what makes the projection above a floor.
+ *
+ * One list at every width rather than a table: two columns of it once the card is wide,
+ * since a row is a name, a short field and a figure, and a single column left most of a
+ * wide card empty between the name and its field.
  */
 function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
   const { t } = useTranslation('fees');
-  // Measured on the card and not on the window, for the reason the funds card gives at
-  // length: from `md` up the sidebar takes 72px or 248px of the viewport.
-  const { ref: cardRef, narrow } = useNarrowerThan(PLATFORM_MIN_WIDTH);
-  const anyArchived = platform.accounts.some((a) => a.archived);
+  const open = platform.accounts.filter((a) => !a.archived);
+  const closed = platform.accounts.filter((a) => a.archived);
+  const list = 'flex flex-col @[66rem]:block @[66rem]:columns-2 @[66rem]:gap-0';
 
   return (
-    <Card className="@container animate-rise overflow-hidden !p-0" ref={cardRef}>
-      <div className="px-5 pt-5">
+    <Card className="@container animate-rise overflow-hidden !p-0">
+      <div className="border-b border-line px-5 pt-5">
         <SectionTitle
           className="mb-4"
           title={t('platform.title')}
-          info={t('platform.info')}
+          info={`${t('platform.info')}\n\n${t('platform.annualInfo')}`}
           aside={t('platform.subtitle')}
         />
       </div>
 
-      {narrow ? (
-        <RecordList label={t('platform.title')}>
-          {platform.accounts.map((a) => (
-            <PlatformRow key={a.accountId} account={a} narrow />
-          ))}
-        </RecordList>
-      ) : (
-        /* The same eight pixels the funds table takes above, for the same reason: a
-           scroller clips at its padding box, and the mark in the head loses the top of
-           its tap square without them. Under `pointer-coarse:` only. */
-        <div className="overflow-x-auto pointer-coarse:pt-2">
-          <table className="w-full min-w-[26rem] text-sm">
-            <thead>
-              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                <th className="py-2 pl-5 text-left font-medium">{t('platform.account')}</th>
-                <th className="py-2 pr-5 text-right font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    {t('platform.annual')}
-                    <InfoDot text={t('platform.annualInfo')} title={t('platform.annual')} />
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {platform.accounts.map((a) => (
-                <PlatformRow key={a.accountId} account={a} narrow={false} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <ul aria-label={t('platform.title')} className={list}>
+        {open.map((a) => (
+          <PlatformRow key={a.accountId} account={a} />
+        ))}
+      </ul>
+
+      {/* Closed accounts last and apart: still listed for their past, no longer billed. */}
+      {closed.length > 0 && (
+        <>
+          <div className="border-b border-line px-5 pb-2 pt-5">
+            <SectionTitle level={3} size="sm" title={t('platform.closed')} />
+            <p className="measure-note mt-1 text-xs text-ink-faint">{t('platform.archivedNote')}</p>
+          </div>
+          <ul aria-label={t('platform.closed')} className={`${list} opacity-55`}>
+            {closed.map((a) => (
+              <PlatformRow key={a.accountId} account={a} />
+            ))}
+          </ul>
+        </>
       )}
 
       <div className="flex flex-col gap-2 px-5 pb-5 pt-4 text-xs text-ink-faint">
@@ -402,71 +391,14 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             })}
           </p>
         )}
-        {anyArchived && <p className="measure-note">{t('platform.archivedNote')}</p>}
       </div>
     </Card>
   );
 }
 
-/** One account's declared annual fee. */
-function PlatformRow({
-  account,
-  narrow,
-}: {
-  account: FeesData['platform']['accounts'][number];
-  narrow: boolean;
-}) {
-  const { t } = useTranslation('fees');
-  const field = <PlatformField account={account} labelled={narrow} />;
-  // Nothing declared: the row says so in words rather than leaving an empty box to be read
-  // as an account that costs nothing.
-  const undeclared = account.annual === null;
-
-  if (narrow) {
-    return (
-      <RecordCard
-        title={<span className="text-sm font-medium">{account.name}</span>}
-        amount={
-          <RecordFact label={t('platform.annual')} className="tnum text-sm font-medium">
-            {account.annual !== null ? <Money>{formatEur(account.annual)}</Money> : '—'}
-          </RecordFact>
-        }
-        meta={
-          <>
-            <span>{categoryLabel(account.category)}</span>
-            {account.archived && <span>{t('platform.archived')}</span>}
-            {undeclared && <span className="text-ink-faint">{t('platform.undeclaredMark')}</span>}
-          </>
-        }
-      >
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-ink-faint">{t('platform.annual')}</span>
-          {field}
-        </div>
-      </RecordCard>
-    );
-  }
-
-  return (
-    <tr className="border-b border-line last:border-0">
-      <td className="py-2.5 pl-5">
-        <span className="font-medium">{account.name}</span>
-        <span className="ml-2 text-xs text-ink-faint">{categoryLabel(account.category)}</span>
-        {account.archived && (
-          <span className="ml-2 text-xs text-ink-faint">{t('platform.archived')}</span>
-        )}
-        {undeclared && (
-          <span className="ml-2 text-xs text-ink-faint">{t('platform.undeclaredMark')}</span>
-        )}
-      </td>
-      <td className="py-2.5 pr-5 text-right">{field}</td>
-    </tr>
-  );
-}
-
 /**
- * The declared annual fee, in euros or as a percentage of the account's value, on the
- * account's own repair route.
+ * One account: its name, the declared fee in euros or as a percentage of the account's
+ * value, and what that comes to a year, on the account's own repair route.
  *
  * The field opens on the stored figure and commits on blur, exactly as the TER field of
  * the funds table above does: this is a tariff being corrected, not a new statement being
@@ -478,13 +410,7 @@ function PlatformRow({
  * be this application suggesting a rate it has no way of knowing, which is the one thing
  * this whole card was built not to do.
  */
-function PlatformField({
-  account,
-  labelled,
-}: {
-  account: FeesData['platform']['accounts'][number];
-  labelled: boolean;
-}) {
+function PlatformRow({ account }: { account: FeesData['platform']['accounts'][number] }) {
   const { t } = useTranslation('fees');
   const qc = useQueryClient();
   const storedUnit = account.annualPct !== null ? 'pct' : 'eur';
@@ -510,43 +436,63 @@ function PlatformField({
     mut.mutate({ [field]: raw });
   };
 
+  // Unknown, nil and a cost read apart at a glance; the first is never written as a zero.
+  const cost =
+    account.annual === null ? (
+      <span className="text-ink-faint">{t('platform.undeclaredMark')}</span>
+    ) : account.annual === 0 ? (
+      <span className="text-ink-soft">{t('platform.free')}</span>
+    ) : (
+      <span className="font-medium tnum text-negative">
+        <Money>{t('platform.perYear', { amount: formatEur(account.annual) })}</Money>
+      </span>
+    );
+
+  /* Name and cost on the first line and the field under them while the row is narrow; the
+     field moves between the two once there is room, beside the name it belongs to. */
   return (
-    <span className="inline-flex flex-wrap items-center justify-end gap-2">
-      <input
-        value={typed}
-        onChange={(e) => setTyped(e.target.value)}
-        onBlur={() => commit(unit)}
-        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        inputMode="decimal"
-        aria-label={labelled ? undefined : t('platform.annualLabel')}
-        aria-invalid={rejected || undefined}
-        placeholder={t('platform.placeholder')}
-        className="w-16 rounded-[var(--radius-sm)] border bg-surface px-2 py-1 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
-      />
-      <Select
-        dense
-        value={unit}
-        ariaLabel={t('platform.unit')}
-        options={[
-          { value: 'eur', label: t('platform.unitEur') },
-          { value: 'pct', label: t('platform.unitPct') },
-        ]}
-        onChange={(next) => {
-          setUnit(next);
-          if (typed.trim() !== '') commit(next);
-        }}
-      />
-      {account.annualPct !== null && account.annual !== null && (
-        <span className="text-xs text-ink-faint tnum">
-          <Money>{t('platform.pctAmount', { amount: formatEur(account.annual) })}</Money>
-        </span>
-      )}
-      {rejected && (
-        <span role="alert" className="text-xs text-negative">
-          {t(unit === 'pct' ? 'platform.badPercent' : 'platform.badAmount')}
-        </span>
-      )}
-    </span>
+    <li className="@container break-inside-avoid border-b border-line px-5 py-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 @[26rem]:grid-cols-[minmax(0,1fr)_auto_8.5rem]">
+        <div className="min-w-0 break-words">
+          <div className="text-sm font-medium">{account.name}</div>
+          <div className="text-xs text-ink-faint">{categoryLabel(account.category)}</div>
+        </div>
+        <div className="col-span-2 row-start-2 flex items-center gap-2 @[26rem]:col-span-1 @[26rem]:col-start-2 @[26rem]:row-start-1">
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onBlur={() => commit(unit)}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            inputMode="decimal"
+            aria-label={t('platform.annualLabel')}
+            aria-invalid={rejected || undefined}
+            placeholder={t('platform.placeholder')}
+            className={`w-16 rounded-[var(--radius-sm)] border bg-surface px-2 py-1 text-right text-sm tnum text-ink pointer-coarse:min-h-9 ${account.annual === null ? 'border-dashed' : ''}`}
+          />
+          <Select
+            dense
+            value={unit}
+            ariaLabel={t('platform.unit')}
+            options={[
+              { value: 'eur', label: t('platform.unitEur') },
+              { value: 'pct', label: t('platform.unitPct') },
+            ]}
+            onChange={(next) => {
+              setUnit(next);
+              if (typed.trim() !== '') commit(next);
+            }}
+          />
+        </div>
+        <div className="col-start-2 row-start-1 whitespace-nowrap text-right text-sm @[26rem]:col-start-3">
+          {cost}
+        </div>
+        {rejected && (
+          <span role="alert" className="col-span-full text-xs text-negative">
+            {t(unit === 'pct' ? 'platform.badPercent' : 'platform.badAmount')}
+          </span>
+        )}
+      </div>
+    </li>
   );
 }
 
