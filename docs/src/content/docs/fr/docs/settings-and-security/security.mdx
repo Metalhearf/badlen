@@ -7,74 +7,77 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-**Réglages → Sécurité.** Trois cartes, dans l'ordre de ce qu'elles protègent : le mot de
-passe qui ouvre le compte, le second facteur qui se tient derrière lui, et la liste des
-appareils actuellement connectés.
+**Réglages → Sécurité.** Trois cartes, rangées selon ce qu'elles protègent : le mot de
+passe qui ouvre le compte, le second facteur qui le renforce, et la liste des appareils
+actuellement connectés.
 
 ## Changer votre mot de passe
 
-Les trois champs sont le mot de passe actuel, le nouveau, et une confirmation. Un nouveau
-mot de passe fait au moins **12 caractères** et au plus 200 ; tous les caractères sont
-acceptés, et aucune règle de composition ne réclame un chiffre ou un symbole.
+Saisissez le mot de passe actuel, le nouveau, puis sa confirmation. Le nouveau mot de
+passe doit compter au moins **12 caractères** et au plus 200 ; tous les caractères sont
+acceptés, et aucune règle n'impose de chiffre ou de symbole.
 
-La longueur seule n'est pas tout le critère. L'API note le mot de passe et en refuse un
-devinable même lorsqu'il est assez long, en nommant ce qui le trahit : un mot courant, une
-suite de touches, une date, un fragment répété. `motdepasse12345` fait quinze caractères
-et se fait refuser.
+La longueur ne suffit pas pour autant. L'API évalue le mot de passe et refuse celui qui
+se devine facilement, même s'il est assez long, en indiquant ce qui le rend prévisible :
+un mot courant, une suite de touches du clavier, une date, un motif répété.
+`motdepasse12345` fait quinze caractères et sera refusé.
 
-Changer le mot de passe **révoque toutes les autres sessions**, sur tous les appareils, et
-garde celle que vous utilisez. C'est le moyen le plus rapide de mettre fin à une session
-dont vous n'êtes pas sûr.
+Changer de mot de passe **ferme toutes les autres sessions**, sur tous les appareils, et
+conserve celle que vous utilisez. C'est le moyen le plus rapide de couper une session qui
+vous paraît suspecte.
 
 ## Double authentification
 
-Un second facteur est un code à six chiffres fourni par une application
-d'authentification, demandé après le mot de passe à chaque connexion. Il est désactivé
-tant que vous ne l'activez pas.
+Le second facteur est un code à six chiffres, fourni par une application
+d'authentification et demandé après le mot de passe à chaque connexion. Il reste
+désactivé tant que vous ne l'activez pas.
 
 <Steps>
-  1. Appuyez sur **Activer**. Un QR code apparaît, avec la même clé écrite en toutes lettres
-     en dessous pour une application qui ne sait pas scanner.
+  1. Appuyez sur **Activer**. Un QR code apparaît, avec en dessous la même clé écrite en
+     clair, pour les applications qui ne savent pas scanner.
 
-  2. Scannez-le, puis tapez dans le champ le code à six chiffres du moment et confirmez. Le
-     code est vérifié avant que rien ne soit activé, de sorte qu'un QR mal scanné échoue ici
-     plutôt qu'à votre prochaine connexion.
+  2. Scannez-le, saisissez dans le champ le code à six chiffres affiché par l'application,
+     puis confirmez. Le code est vérifié avant toute activation : si le QR code a été mal
+     scanné, l'erreur apparaît tout de suite, et pas à votre prochaine connexion.
 
-  3. **Dix codes de récupération** apparaissent, de la forme `abcd-2345`. Copiez-les, ou
-     téléchargez-les sous le nom `badlen-codes-recuperation.txt`. Le bouton qui ferme le
-     panneau reste désactivé tant que vous n'avez pas coché la case disant que vous les avez
-     mis en lieu sûr.
+  3. **Dix codes de récupération** s'affichent, sous la forme `abcd-2345`. Copiez-les, ou
+     téléchargez-les dans le fichier `badlen-codes-recuperation.txt`. Le bouton qui ferme
+     le panneau reste désactivé tant que vous n'avez pas coché la case confirmant que vous
+     les avez rangés en lieu sûr.
 </Steps>
 
-<Aside type="caution" title="Les codes ne sont montrés qu'une fois">
-  Fermer ce panneau détruit la seule copie. Si vous les perdez, **Régénérer les codes**, sur
-  la même carte, en génère un jeu neuf. Un code du moment est demandé d'abord, ou l'un des
-  codes remplacés si c'est votre application qui a disparu, parce qu'un jeu neuf est lui-même
-  un second facteur ; l'ancien jeu cesse de fonctionner à l'instant où le nouveau est dessiné.
+<Aside type="caution" title="Les codes ne s'affichent qu'une fois">
+  Une fois le panneau fermé, il n'en reste aucune copie. Si vous les perdez, **Régénérer
+  les codes**, sur la même carte, en crée une nouvelle série. Il vous faut d'abord un code
+  de l'application, ou l'un des anciens codes de récupération si c'est l'application que
+  vous avez perdue : une nouvelle série vaut elle-même second facteur. L'ancienne série
+  cesse de fonctionner dès que la nouvelle est créée.
 </Aside>
 
 Chaque code de récupération ne sert qu'une fois, à la place de l'application, et la carte
-dit combien il en reste. Servez-vous-en pour vous connecter quand votre téléphone a
-disparu, puis régénérez le jeu.
+indique combien il vous en reste. Utilisez-en un pour vous connecter si vous avez perdu
+votre téléphone, puis régénérez la série.
 
-Pour désactiver la double authentification, appuyez sur **Désactiver** et saisissez un code
-du moment. Le secret stocké et les codes de récupération inutilisés sont effacés avec elle.
+Pour désactiver la double authentification, appuyez sur **Désactiver** et saisissez un
+code de l'application. Le secret enregistré et les codes de récupération restants sont
+effacés en même temps.
 
 <Aside type="note" title="Quand aucun code ne peut être vérifié">
-  Une instance restaurée sous une autre `SECRET_ENCRYPTION_KEY` porte un secret qu'elle ne
-  sait pas lire, de sorte qu'aucun code ne pourrait jamais la satisfaire. Ce cas-là demande
-  votre **mot de passe** à la place d'un code, et [Restaurer sous une autre
-  clé](/fr/docs/administration/encryption-key/) est la page qui en traite.
+  Une instance restaurée avec une autre `SECRET_ENCRYPTION_KEY` contient un secret qu'elle
+  ne peut pas déchiffrer : aucun code ne pourra donc jamais être accepté. Dans ce seul cas,
+  c'est votre **mot de passe** qui vous est demandé à la place d'un code, et la page
+  [Restaurer sous une autre clé](/fr/docs/administration/encryption-key/) explique la
+  marche à suivre.
 </Aside>
 
 ## Appareils connectés
 
-Chaque session connectée est listée avec son navigateur, son adresse IP, le jour où elle a
-commencé, le jour de sa dernière utilisation et le jour où elle expire. Une session se
-renouvelle environ tous les quarts d'heure tant qu'elle sert, et l'expiration suit : sept
-jours après la dernière utilisation, sauf si l'instance a été configurée autrement. La
-vôtre est marquée *session actuelle*.
+Chaque session ouverte apparaît avec son navigateur, son adresse IP, sa date d'ouverture,
+sa date de dernière utilisation et sa date d'expiration. Tant que vous l'utilisez, une
+session se renouvelle environ tous les quarts d'heure, et son expiration recule d'autant :
+sept jours après la dernière utilisation, sauf si l'instance est configurée autrement.
+Votre session est signalée par *session actuelle*.
 
-**Révoquer** met fin à l'une d'elles. **Déconnecter les autres** met fin à toutes sauf la
-vôtre en une pression. Ni l'un ni l'autre ne demande de mot de passe, parce que les deux ne
-sont atteignables que depuis votre propre session.
+**Révoquer** ferme l'une d'elles. **Déconnecter les autres** les ferme toutes, sauf la
+vôtre, d'un seul clic. Aucune de ces actions ne demande de mot de passe, puisqu'elles ne
+sont accessibles que depuis votre propre session.

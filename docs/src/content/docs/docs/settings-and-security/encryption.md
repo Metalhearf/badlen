@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Two keys exist in Badlen and they do unrelated jobs. One seals two columns in the database; the
+Badlen uses two keys, for unrelated jobs. One seals two columns in the database; the
 other seals a file you downloaded. Neither can stand in for the other.
 
 ## The instance key
@@ -25,7 +25,7 @@ It seals nothing else, so those two are all a leaked key would expose.
 
 Everything else is stored in the clear: your accounts, balances, operations, holdings, lots,
 prices, daily net worth points, categories, rules, preferences and achievements. So are your
-**wallet addresses**, which ride on the account they belong to: an address is public by
+**wallet addresses**, stored with the account they belong to: an address is public by
 construction and the wallet sync reads it on every run. Your password is neither in the clear
 nor encrypted: it is hashed with argon2id, which is one way and has no key.
 
@@ -42,7 +42,7 @@ machine that never saw the original instance, and the secrets it carries are re-
 the key of the instance doing the restoring.
 
 [Export your data](/docs/settings-and-security/export-your-data/) is where you choose between a
-sealed file and a plain one, and what each carries.
+sealed file and a plain one, and where each one's contents are listed.
 
 :::danger
 Losing the export passphrase loses that file. There is no recourse and none can be added: no
@@ -53,7 +53,7 @@ your password manager the moment you type it.
 ## Restoring under a different key
 
 A `pg_dump` carries the ciphertext of those two columns and none of the key, so a restore into
-an instance holding a different one gives every figure back and neither sealed thing.
-[Restoring under another key](/docs/administration/encryption-key/) is the whole of that case and
-the way out of it. It is why `SECRET_ENCRYPTION_KEY` belongs beside the dump, in a different
+an instance holding a different key gives every figure back but neither sealed value.
+[Restoring under another key](/docs/administration/encryption-key/) covers that case and the way
+out of it. It is why `SECRET_ENCRYPTION_KEY` belongs beside the dump, in a different
 place, and why a passphrase-sealed JSON export has none of the problem.

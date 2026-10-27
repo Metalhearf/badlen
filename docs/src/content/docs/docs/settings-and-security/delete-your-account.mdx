@@ -8,7 +8,7 @@ sidebar:
 import { Aside, Steps } from '@astrojs/starlight/components';
 
 **Settings → Data → Danger zone.** Four destructions, lightest first, and none of them acts on
-a single click. Each card states what it takes, what it leaves, and what it will ask you for
+a single click. Each card states what it erases, what it keeps, and what it will ask you for
 before it runs.
 
 The two light ones put a counter back to zero: **Reset achievements** and **Reset the course**.
@@ -31,7 +31,7 @@ are signed out on the spot.
 
 <Steps>
   1. Press **Download my data (backup)** if you want one. It is offered inside the confirmation,
-     which is where it is actually wanted.
+     right when you need it.
 
   2. Enter your **password**, then type your **username** exactly as it is spelled.
 
@@ -46,8 +46,9 @@ restore from the server side; the backup you took in step 1 is the only copy.
 
 <Aside type="caution" title="Last administrator">
   An administrator whose instance still has other real accounts on it **cannot** delete
-  themselves. The card replaces the button with the reason: make somebody else an administrator first,
-  with **Make admin** in [Managing users](/docs/administration/users/), and the refusal lifts.
+  themselves. The card shows the reason in place of the button: make somebody else an
+  administrator first, with **Make admin** in [Managing users](/docs/administration/users/),
+  and the refusal lifts.
 </Aside>
 
 The refusal shows before you type anything. It applies only when both are true: you are the
@@ -55,5 +56,5 @@ last account with the administrator role, and at least one other real person hol
 here. The demonstration account does not count as one of them.
 
 When yours is the **only** real account on the instance, deletion goes through and the card
-warns you that it leaves the instance empty. It stops at a warning because the only person it
-costs anything is the one deciding.
+warns you that it leaves the instance empty. It stops at a warning because the only person
+affected is the one deciding.

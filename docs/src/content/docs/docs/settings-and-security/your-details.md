@@ -14,8 +14,8 @@ Your **username** and your **email**, each editable in place, saved together. Th
 what you type to sign in, and it is also what the account deletion asks you to spell out, so a
 rename changes both.
 
-Either one has to be free on the instance. Taking a name or an address another account already
-holds is refused, and nothing is saved.
+Both have to be free on the instance. A name or an address another account already uses is
+refused, and nothing is saved.
 
 Neither is used to contact you. A self-hosted Badlen sends no mail; a password reset writes its
 link to the server log, where the person with server access can read it.
@@ -40,18 +40,18 @@ Nothing in them leaves your instance.
 
 ## Risk profile, emergency fund and Advice
 
-Three places, and they are the reason the questionnaire is worth filling in:
+The questionnaire is used in three places, which is why it is worth filling in:
 
 - The **risk profile** on the same page, which scores your exposure from 0 to 100 and reads
-  nothing but the weight of each asset class in your wealth. The questionnaire does not move
-  that score, it frames it.
+  nothing but the weight of each asset class in your wealth. The questionnaire does not change
+  that score; it puts it in context.
 - The **emergency fund**, whose recommended target rises with dependents, home ownership and
-  age. [Your safety net](/docs/first-steps/your-safety-net/) is the page about setting it.
+  age. [Your safety net](/docs/first-steps/your-safety-net/) explains how to set it.
 - The **Advice** page, which reads your situation to decide which rules apply to you.
 
-A field left empty means the figure that depends on it is not shown rather than guessed.
+When a field is left empty, the figure that depends on it is not shown rather than guessed.
 
 ## Saving
 
-The card keeps a draft as you type and says **Unsaved changes** until you press Save. Leaving the
-page with a draft still open asks the browser to confirm first.
+The card keeps a draft as you type and shows **Unsaved changes** until you press Save. If you
+leave the page with unsaved changes, the browser asks you to confirm first.

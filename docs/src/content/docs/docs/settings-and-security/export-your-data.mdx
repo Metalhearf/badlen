@@ -16,8 +16,8 @@ only half rebuilds: the daily net worth points, the price history and the achiev
 ## Pick the shape first
 
 Above the button, two boxes ask **which file you want**, and each lists what its file holds and
-what it leaves behind. The plain one is picked when the page opens, so keeping it is a choice
-made with the other in view.
+what it leaves out. The plain one is picked when the page opens, so if you keep it, you do so
+with the other option in view.
 
 <Screenshot
   name="donnees-export"
@@ -26,14 +26,14 @@ made with the other in view.
 
 **Without a passphrase** gives you readable, editable JSON. It opens in a text editor, which is
 the point of it, and that includes your **wallet addresses**: they are not secrets and they
-travel in both shapes. It carries no provider API key.
+are in both files. It carries no provider API key.
 
 **With a passphrase** reveals a field under the box and changes two things at once. The file
 additionally carries your **provider API keys**, and the whole file is encrypted, addresses
 included. The passphrase is between 10 and 400 characters.
 
 An empty field with the sealed box picked stops the export rather than silently producing a
-plain file. The two ways to end up with something readable are both deliberate.
+plain file, so you only get a readable file if you chose one.
 
 The name says which you got: `badlen-export-<date>_<time>.json`, or
 `badlen-export-<date>_<time>.chiffre.json` when a passphrase sealed it. Six months later in a
@@ -41,8 +41,8 @@ folder, that marker is the only thing that tells them apart.
 
 <Aside type="danger" title="No recourse on a lost passphrase">
   Nobody can reset it, there is no recovery code, and the instance that wrote the file cannot open
-  it either. [What is encrypted](/docs/settings-and-security/encryption/) says why that is the design
-  rather than an oversight.
+  it either. [What is encrypted](/docs/settings-and-security/encryption/) explains why that is by
+  design rather than an oversight.
 </Aside>
 
 ## API keys, second factor and provider keys
@@ -53,12 +53,12 @@ folder, that marker is the only thing that tells them apart.
   turning it back on means enrolling afresh.
 - **Your provider API keys**, in a plain file only. Export with a passphrase to carry them.
 
-A restore names all of these every time, so this is not something to remember.
+A restore lists all of these every time, so you do not need to remember them.
 
 ## Scope and format
 
 A script can ask for less: `GET /api/data/export?scope=personal` leaves out those same three
-tables and nothing else. A request naming no scope gets everything, and any other word is
+tables and nothing else. A request naming no scope gets everything, and any other value is
 refused with a `400` naming the two. The sealed file goes through `POST /api/data/export`
 instead, because a passphrase in a query string is a passphrase in your access log.
 
@@ -67,7 +67,7 @@ anything else away whole rather than half-reading it.
 
 ## The import control is not a button
 
-Restoring goes through **Import a file**, beside the export button. It is a file picker wearing
+Restoring goes through **Import a file**, beside the export button. It is a file picker styled as
 a label, not a button, and it opens your file chooser when you press it. There is no drop zone
 and no second screen. From the keyboard it is an ordinary tab stop, and Enter or Space opens the
 chooser.
