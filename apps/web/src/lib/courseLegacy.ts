@@ -129,6 +129,101 @@ export const RETIRED: Record<
       { answer: 1, to: 'prime-de-risque#0', right: 1 },
     ],
   },
+  'deux-risques-qui-ne-se-mesurent-pas-de-la-meme-facon': {
+    lessons: ['volatilite', 'perte-definitive', 'prix-lisses', 'repartition-d-abord'],
+    questions: [
+      { answer: 0, to: 'perte-definitive#0', right: 0 },
+      { answer: 2, to: 'prix-lisses#0', right: 2 },
+    ],
+  },
+  'le-risque-que-le-marche-ne-paie-pas': {
+    lessons: ['risque-specifique', 'doublons', 'biais-domestique'],
+    questions: [
+      { answer: 1, to: 'risque-specifique#0', right: 1 },
+      { answer: 2, to: 'doublons#0', right: 2 },
+    ],
+  },
+  'correlations-instables-et-scenarios-extremes': {
+    lessons: ['correlations-instables', 'queues-epaisses'],
+    questions: [
+      { answer: 0, to: 'correlations-instables#0', right: 0 },
+      { answer: 2, to: 'queues-epaisses#0', right: 2 },
+    ],
+  },
+  'horizon-sequence-et-desensibilisation': {
+    lessons: ['horizon-actions', 'capacite-et-tolerance', 'risque-de-sequence'],
+    questions: [
+      { answer: 1, to: 'capacite-et-tolerance#0', right: 1 },
+      { answer: 0, to: 'risque-de-sequence#0', right: 0 },
+    ],
+  },
+  'poches-plafonds-et-reequilibrage': {
+    lessons: ['plafonds-et-ordre', 'reequilibrage', 'regles-de-vente'],
+    questions: [
+      { answer: 1, to: 'plafonds-et-ordre#0', right: 1 },
+      { answer: 0, to: 'reequilibrage#0', right: 0 },
+    ],
+  },
+  'consommer-le-capital': {
+    lessons: ['capital-cible', 'retirer-en-vendant'],
+    questions: [
+      { answer: 1, to: 'capital-cible#0', right: 1 },
+      { answer: 0, to: 'retirer-en-vendant#0', right: 0 },
+    ],
+  },
+  'formation-des-prix-et-execution-des-ordres': {
+    lessons: ['cours-affiche', 'ordres', 'ecart-achat-vente'],
+    questions: [
+      { answer: 2, to: 'ordres#0', right: 2 },
+      { answer: 0, to: 'ecart-achat-vente#0', right: 0 },
+    ],
+  },
+  'l-action-droits-dividendes-segments-de-taille': {
+    lessons: [
+      'droits-de-l-actionnaire',
+      'capitalisation',
+      'detachement',
+      'politique-de-distribution',
+    ],
+    questions: [
+      { answer: 1, to: 'droits-de-l-actionnaire#0', right: 1 },
+      { answer: 2, to: 'detachement#0', right: 2 },
+    ],
+  },
+  'indices-perimetre-ponderation-rotation': {
+    lessons: ['indice-regles', 'indice-rotation'],
+    questions: [
+      { answer: 0, to: 'indice-regles#0', right: 0 },
+      { answer: 1, to: 'indice-rotation#0', right: 1 },
+    ],
+  },
+  'l-obligation-coupon-portage-sensibilite-aux-taux': {
+    lessons: ['obligation-pret', 'taux-et-prix', 'familles-d-obligations'],
+    questions: [
+      { answer: 2, to: 'obligation-pret#0', right: 2 },
+      { answer: 0, to: 'taux-et-prix#0', right: 2 },
+    ],
+  },
+  'qualite-de-credit-et-regime-monetaire': {
+    lessons: ['notation', 'banque-centrale', 'courbe-des-taux'],
+    questions: [
+      { answer: 1, to: 'notation#0', right: 1 },
+      { answer: 2, to: 'courbe-des-taux#0', right: 2 },
+    ],
+  },
+  'tresorerie-remuneree-et-garanties': {
+    lessons: [
+      'livrets-reglementes',
+      'brut-ou-net',
+      'fonds-monetaire',
+      'fonds-en-euros',
+      'garanties-des-depots',
+    ],
+    questions: [
+      { answer: 0, to: 'brut-ou-net#0', right: 0 },
+      { answer: 1, to: 'fonds-en-euros#0', right: 1 },
+    ],
+  },
 };
 
 /** A question's id: its lesson's, then its position in that lesson. */

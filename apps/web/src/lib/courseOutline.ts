@@ -4,8 +4,8 @@
  * progress is stored under, so it never changes once published; a lesson rewritten away
  * goes to `RETIRED` in `courseLegacy.ts`. A copy, inventoried by `courseOutline.test.ts`.
  *
- * Chapters 2 to 8 still carry one lesson per former section, named after its title, until
- * they are rewritten into short lessons like the first.
+ * Chapters 4 to 8 still carry one lesson per former section, named after its title, until
+ * they are rewritten into short lessons like the first three.
  */
 export const COURSE_OUTLINE: { slug: string; lessons: string[] }[] = [
   {
@@ -33,23 +33,48 @@ export const COURSE_OUTLINE: { slug: string; lessons: string[] }[] = [
   {
     slug: 'risque-horizon-allocation',
     lessons: [
-      'deux-risques-qui-ne-se-mesurent-pas-de-la-meme-facon',
-      'le-risque-que-le-marche-ne-paie-pas',
-      'correlations-instables-et-scenarios-extremes',
-      'horizon-sequence-et-desensibilisation',
-      'poches-plafonds-et-reequilibrage',
-      'consommer-le-capital',
+      'volatilite',
+      'perte-definitive',
+      'prix-lisses',
+      'repartition-d-abord',
+      'risque-specifique',
+      'doublons',
+      'biais-domestique',
+      'correlations-instables',
+      'queues-epaisses',
+      'horizon-actions',
+      'capacite-et-tolerance',
+      'risque-de-sequence',
+      'plafonds-et-ordre',
+      'reequilibrage',
+      'regles-de-vente',
+      'capital-cible',
+      'retirer-en-vendant',
     ],
   },
   {
     slug: 'marches-cotes-propriete-et-creance',
     lessons: [
-      'formation-des-prix-et-execution-des-ordres',
-      'l-action-droits-dividendes-segments-de-taille',
-      'indices-perimetre-ponderation-rotation',
-      'l-obligation-coupon-portage-sensibilite-aux-taux',
-      'qualite-de-credit-et-regime-monetaire',
-      'tresorerie-remuneree-et-garanties',
+      'cours-affiche',
+      'ordres',
+      'ecart-achat-vente',
+      'droits-de-l-actionnaire',
+      'capitalisation',
+      'detachement',
+      'politique-de-distribution',
+      'indice-regles',
+      'indice-rotation',
+      'obligation-pret',
+      'taux-et-prix',
+      'familles-d-obligations',
+      'notation',
+      'banque-centrale',
+      'courbe-des-taux',
+      'livrets-reglementes',
+      'brut-ou-net',
+      'fonds-monetaire',
+      'fonds-en-euros',
+      'garanties-des-depots',
     ],
   },
   {

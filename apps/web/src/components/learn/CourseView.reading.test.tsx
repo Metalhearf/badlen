@@ -81,7 +81,9 @@ describe('reading the course', () => {
     const bar = screen.getByRole('progressbar', {
       name: 'Risque, horizon et répartition du capital',
     });
-    expect(bar.getAttribute('aria-valuenow')).toBe('50');
+    expect(bar.getAttribute('aria-valuenow')).toBe(
+      String(Math.round((3 / lessons(SECOND).length) * 100)),
+    );
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'Risque, horizon et répartition du capital',
     );
@@ -92,7 +94,12 @@ describe('reading the course', () => {
     expect(path).toBe(`/apprendre/cours/${FIRST}/rendement-reel`);
     cleanup();
     renderAt(`/apprendre/cours/${SECOND}#section-5`);
-    expect(path).toBe(`/apprendre/cours/${SECOND}/consommer-le-capital`);
+    expect(path).toBe(`/apprendre/cours/${SECOND}/capital-cible`);
+  });
+
+  it('sends a lesson rewritten away to the first lesson that replaced it', () => {
+    renderAt(`/apprendre/cours/${SECOND}/consommer-le-capital`);
+    expect(path).toBe(`/apprendre/cours/${SECOND}/capital-cible`);
   });
 
   it('marks a lesson done on Continue and opens the next one', () => {

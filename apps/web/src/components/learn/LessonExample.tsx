@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatEur, formatNumber, formatPct, formatPercent } from '../../lib/format';
-import { EXAMPLES, FLAT_TAX_PCT, type Unit } from './examples';
+import { EXAMPLES, FLAT_TAX_PCT, LIFE_SOCIAL_PCT, type Unit } from './examples';
 
 /** A lesson's worked example: move a slider, read what it changes. */
 export function LessonExample({ kind }: { kind: string }) {
@@ -18,6 +18,7 @@ export function LessonExample({ kind }: { kind: string }) {
     if (unit === 'eur') return formatEur(v, { decimals: decimals ?? 0 });
     if (unit === 'pct') return formatPercent(v, decimals ?? 1);
     if (unit === 'signedPct') return formatPct(v, decimals ?? 1);
+    if (unit === 'number') return formatNumber(v, { maxDecimals: decimals ?? 0 });
     const value = formatNumber(v, { maxDecimals: unit === 'years' ? 1 : 2 });
     return unit === 'years' ? t('yearsValue', { count: v, value }) : t('timesValue', { value });
   };
@@ -35,7 +36,7 @@ export function LessonExample({ kind }: { kind: string }) {
       <div className="grid gap-5 @lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           {def.inputs.map((input) => {
-            const shown = show(input.unit, values[input.key]!);
+            const shown = show(input.unit, values[input.key]!, input.decimals);
             return (
               <div key={input.key} className="flex flex-col gap-1">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -74,7 +75,10 @@ export function LessonExample({ kind }: { kind: string }) {
       </div>
       {i18n.exists(noteKey, { ns: 'course' }) && (
         <p className="text-xs text-ink-faint">
-          {t(noteKey, { rate: formatPercent(FLAT_TAX_PCT, 1) })}
+          {t(noteKey, {
+            rate: formatPercent(FLAT_TAX_PCT, 1),
+            social: formatPercent(LIFE_SOCIAL_PCT, 1),
+          })}
         </p>
       )}
     </section>

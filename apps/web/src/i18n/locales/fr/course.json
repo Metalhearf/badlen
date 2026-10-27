@@ -160,6 +160,223 @@
       "rate": "Rendement annuel ensuite",
       "needed": "Hausse nécessaire",
       "years": "Durée pour revenir"
+    },
+    "volatility": {
+      "vol": "Volatilité",
+      "mean": "Rendement moyen",
+      "low": "Deux années sur trois, au-dessus de",
+      "high": "et au-dessous de",
+      "tail": "Une année sur dix, sous",
+      "note": "Selon une loi normale, une approximation : les vraies queues sont plus épaisses."
+    },
+    "lineLoss": {
+      "lines": "Lignes à poids égal",
+      "loss": "Perdu si une fait faillite"
+    },
+    "smoothing": {
+      "drop": "Baisse réelle",
+      "quarters": "Expertises pour l'intégrer",
+      "listed": "Coté, en un trimestre",
+      "appraised": "Expertisé, par trimestre"
+    },
+    "allocation": {
+      "equities": "Part en actions",
+      "years": "Durée",
+      "expected": "Rendement attendu",
+      "multiple": "Capital multiplié par",
+      "note": "Actions à 7 %, obligations à 3 % par an."
+    },
+    "specific": {
+      "lines": "Actions détenues",
+      "vol": "Volatilité du portefeuille",
+      "note": "Marché à 16 %, risque propre de chaque société à 30 %."
+    },
+    "correlation": {
+      "rho": "Corrélation entre les deux fonds",
+      "vol": "Volatilité du mélange",
+      "note": "Deux fonds à 16 % de volatilité, moitié-moitié."
+    },
+    "currency": {
+      "rate": "Hausse en dollars",
+      "fx": "Variation du dollar",
+      "euro": "Résultat en euros"
+    },
+    "mix6040": {
+      "equities": "Actions",
+      "bonds": "Obligations",
+      "share": "Part en actions",
+      "portfolio": "Portefeuille"
+    },
+    "worstCase": {
+      "amount": "Patrimoine investi",
+      "share": "Part en actions",
+      "drop": "Baisse des actions",
+      "loss": "Perte",
+      "left": "Reste"
+    },
+    "horizon": {
+      "years": "Durée de détention",
+      "vol": "Volatilité",
+      "low": "Deux fois sur trois, moyenne annuelle au-dessus de",
+      "high": "et au-dessous de",
+      "note": "Rendement moyen de 7 % par an, modèle simple."
+    },
+    "lossInMonths": {
+      "amount": "Montant en actions",
+      "drop": "Baisse",
+      "spending": "Dépenses par mois",
+      "loss": "Perte",
+      "months": "En mois de dépenses"
+    },
+    "sequenceRisk": {
+      "drop": "Ampleur de la baisse et de la hausse",
+      "withdrawal": "Retrait par an",
+      "badFirst": "Baisse d'abord",
+      "badLast": "Hausse d'abord",
+      "note": "Sur 100 000 €, deux années de même ampleur, dans les deux ordres."
+    },
+    "cap": {
+      "wealth": "Patrimoine",
+      "cap": "Plafond de la poche",
+      "ticket": "Ticket d'entrée",
+      "max": "Montant maximal",
+      "minWealth": "Patrimoine minimal pour ce ticket"
+    },
+    "drift": {
+      "share": "Part de départ",
+      "multiple": "La poche est multipliée par",
+      "rest": "Le reste varie de",
+      "weight": "Poids final"
+    },
+    "provision": {
+      "gain": "Gain réalisé",
+      "tax": "Impôt à provisionner",
+      "kept": "Gain net",
+      "note": "Au prélèvement forfaitaire de {{rate}}."
+    },
+    "target": {
+      "spending": "Dépenses par an",
+      "rate": "Taux de retrait",
+      "capital": "Capital cible",
+      "multiple": "Fois les dépenses"
+    },
+    "gainShare": {
+      "amount": "Retrait",
+      "share": "Part de gain",
+      "tax": "Impôt",
+      "net": "Reste net",
+      "note": "Au prélèvement forfaitaire de {{rate}}."
+    },
+    "spread": {
+      "last": "Dernier cours",
+      "spread": "Écart achat-vente",
+      "ask": "Achat immédiat, au moins",
+      "bid": "Vente immédiate, au plus"
+    },
+    "bookWalk": {
+      "levels": "Niveaux du carnet pris",
+      "step": "Écart entre deux niveaux",
+      "average": "Prix moyen, par rapport au cours",
+      "note": "À montant égal sur chaque niveau."
+    },
+    "roundTrips": {
+      "amount": "Montant par opération",
+      "spread": "Écart achat-vente",
+      "trips": "Allers-retours par an",
+      "yearly": "Coût par an"
+    },
+    "liquidation": {
+      "assets": "Actif (M€)",
+      "debts": "Dettes (M€)",
+      "shareholders": "Pour les actionnaires (M€)"
+    },
+    "marketCap": {
+      "price": "Cours",
+      "shares": "Actions émises (millions)",
+      "cap": "Capitalisation (Md€)"
+    },
+    "exDate": {
+      "price": "Cours la veille",
+      "dividend": "Dividende",
+      "open": "Cours à l'ouverture"
+    },
+    "priceIndex": {
+      "yield": "Rendement du dividende",
+      "years": "Durée",
+      "gap": "Écart cumulé"
+    },
+    "capWeight": {
+      "big": "Plus grosse société (Md€)",
+      "total": "Indice entier (Md€)",
+      "count": "Sociétés dans l'indice",
+      "capW": "Poids par capitalisation",
+      "equalW": "Poids à parts égales"
+    },
+    "decline": {
+      "weight": "Poids de départ",
+      "fall": "Baisse de son cours",
+      "after": "Poids ensuite"
+    },
+    "bondYield": {
+      "coupon": "Coupon annuel",
+      "price": "Prix payé (% du nominal)",
+      "years": "Années jusqu'à l'échéance",
+      "current": "Rendement courant",
+      "maturity": "Rendement à l'échéance"
+    },
+    "duration": {
+      "rise": "Variation des taux (points)",
+      "years": "Duration (années)",
+      "change": "Prix de l'obligation"
+    },
+    "feesOnYield": {
+      "yield": "Rendement brut",
+      "fees": "Frais annuels",
+      "share": "Part du rendement prise",
+      "net": "Rendement net"
+    },
+    "spreadDefault": {
+      "yield": "Rendement de l'obligation",
+      "riskFree": "Taux de référence",
+      "recovery": "Récupéré en cas de défaut",
+      "default": "Défaut annuel payé par l'écart"
+    },
+    "loanPayment": {
+      "principal": "Montant emprunté",
+      "rate": "Taux du crédit",
+      "years": "Durée",
+      "monthly": "Mensualité",
+      "interest": "Intérêts au total"
+    },
+    "curve": {
+      "short": "Taux à court terme",
+      "long": "Taux du placement bloqué",
+      "years": "Durée du blocage",
+      "gap": "Écart sur 10 000 €"
+    },
+    "fortnight": {
+      "day": "Jour du versement",
+      "amount": "Versement",
+      "rate": "Taux du livret",
+      "days": "Jours sans intérêts",
+      "lost": "Intérêts perdus"
+    },
+    "fxCash": {
+      "rate": "Intérêts en dollars",
+      "fx": "Variation du dollar",
+      "euro": "Résultat en euros"
+    },
+    "euroFund": {
+      "rate": "Taux annoncé",
+      "net": "Après prélèvements sociaux",
+      "note": "Prélèvements sociaux de l'assurance vie : {{social}}."
+    },
+    "guarantee": {
+      "deposits": "Dépôts",
+      "banks": "Établissements agréés",
+      "covered": "Garantis",
+      "exposed": "Au-delà de la garantie",
+      "note": "Dépôts répartis à parts égales."
     }
   },
   "note": "Contenu pédagogique, pas un conseil en investissement. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
@@ -707,268 +924,512 @@
       "takeaway": "Le risque se décompose en deux questions séparées : ce qui peut varier et ce qui peut disparaître. La variation se traite par l'horizon, la diversification et le rééquilibrage; la disparition se traite par un plafond écrit en pourcentage du patrimoine avant le premier achat.",
       "lessons": [
         {
-          "id": "deux-risques-qui-ne-se-mesurent-pas-de-la-meme-facon",
-          "title": "Deux risques qui ne se mesurent pas de la même façon",
+          "id": "volatilite",
+          "title": "La volatilité mesure une amplitude",
           "items": [
             {
-              "body": "La volatilité annualise la dispersion des rendements autour de leur moyenne. Elle décrit une amplitude, pas une probabilité de ruine. Les repères bougent peu d'un cycle à l'autre : proche de 0 % pour un support monétaire, 3 à 6 % pour la dette d'État, 15 à 20 % pour un portefeuille d'actions mondiales, 20 à 30 % sur les petites capitalisations et les pays émergents, 60 à 100 % sur les actifs numériques. À 18 % de volatilité, une année à -20 % est un tirage ordinaire, attendu environ une année sur dix."
+              "body": "La volatilité chiffre la dispersion des rendements annuels autour de leur moyenne. Elle dit de combien un placement bouge, pas s'il peut disparaître. Les repères changent peu d'un cycle à l'autre : presque 0 % pour un fonds monétaire, 3 à 6 % pour la dette d'État, 15 à 20 % pour des actions mondiales, 20 à 30 % pour les petites sociétés et les pays émergents, 60 à 100 % pour les actifs numériques."
             },
             {
-              "body": "Le risque de perte définitive a une autre origine : le défaut de l'émetteur, la disparition de l'actif, la fraude. Il ne se lit pas dans la volatilité. Un indice large très volatil ne tombe pas à zéro tant que ses composants sont renouvelés, alors qu'un titre isolé peu agité peut être radié. Les deux risques appellent des réponses distinctes, l'horizon contre l'amplitude, la diversification et le refus d'acheter contre la disparition."
-            },
-            {
-              "body": "Un actif dont le prix est constaté rarement affiche une volatilité faible pour une raison de mesure et non de risque. Immobilier expertisé, parts de véhicules non cotés, participations valorisées par le gérant : la valeur publiée est une estimation lissée, révisée avec retard. La faible corrélation apparente de ces poches avec les marchés cotés est en partie un artefact de ce calendrier de valorisation."
-            },
-            {
-              "lead": "L'écart de résultat entre deux patrimoines de long terme vient d'abord de la répartition entre grandes classes d'actifs,",
-              "body": "et beaucoup moins du choix des lignes à l'intérieur de chaque classe. Deux portefeuilles investis l'un à 20 % et l'autre à 80 % en actions ne se rejoindront pas, quelle que soit la qualité des supports retenus de part et d'autre. Cette répartition est aussi ce qui se copie le plus mal : reprendre l'allocation d'un tiers importe son horizon, la stabilité de ses revenus, son capital humain et sa fiscalité, quatre paramètres qui n'ont aucune raison de coïncider."
-            },
-            {
-              "body": "Liquidité et volatilité sont deux axes indépendants. Un support monétaire est liquide et stable, une action liquide et volatile, une part de véhicule immobilier non coté illiquide et faussement stable, une participation directe illiquide et volatile. Un actif vendable ne fait pas pour autant une réserve : la question est le prix obtenu le jour où la vente devient obligatoire."
+              "lead": "Une mauvaise année est un tirage ordinaire.",
+              "body": "Avec 18 % de volatilité et 5 % de rendement moyen, deux années sur trois finissent entre −13 % et +23 %, et une sur dix sous −18 % environ. Liquidité et volatilité sont deux axes distincts : une action se vend en une seconde, mais au prix du jour de la vente, qui peut être le pire."
             }
           ],
+          "figure": {
+            "value": "1 sur 10",
+            "label": "des années sous −18 % environ, à 18 % de volatilité"
+          },
+          "example": "volatility",
           "quiz": [
             {
-              "question": "Entre un indice large très agité et une seule action peu agitée, où se loge le risque de perte définitive?",
+              "question": "Que mesure la volatilité d'un placement ?",
               "options": [
-                "Sur l'action isolée, qui peut être radiée",
-                "Sur l'indice, dont les variations sont plus fortes",
-                "Sur les deux à parts égales, la volatilité les résumant"
+                "Le risque qu'il disparaisse pour de bon",
+                "L'ampleur de ses variations d'une année",
+                "La vitesse à laquelle on peut le vendre"
               ],
-              "answer": 0,
-              "why": "La volatilité chiffre l'amplitude des variations, pas la disparition d'un actif. Un indice renouvelle ses composants, alors qu'un émetteur unique peut faire défaut ou être retiré de la cote."
-            },
-            {
-              "question": "Pourquoi un bien immobilier expertisé affiche-t-il une volatilité faible?",
-              "options": [
-                "Parce que ses revenus locatifs amortissent les variations",
-                "Parce qu'il est réellement décorrélé des marchés cotés",
-                "Parce que sa valeur est estimée, lissée et révisée avec retard"
-              ],
-              "answer": 2,
-              "why": "Le prix est estimé périodiquement au lieu d'être constaté en continu par des transactions. Le calme affiché vient du calendrier de valorisation, pas d'un risque plus faible."
+              "answer": 1,
+              "why": "Elle décrit une amplitude autour de la moyenne. La disparition d'un actif et la facilité à le vendre sont deux autres questions."
             }
           ]
         },
         {
-          "id": "le-risque-que-le-marche-ne-paie-pas",
+          "id": "perte-definitive",
+          "title": "Ce qui peut disparaître ne se lit pas dans la volatilité",
+          "items": [
+            {
+              "body": "Le risque de perte définitive a d'autres causes : le défaut d'un émetteur, la disparition d'un actif, la fraude. Un indice large très agité ne tombe pas à zéro, parce que ses composants se renouvellent ; une action isolée et calme peut être radiée de la cote."
+            },
+            {
+              "lead": "Les deux risques appellent deux réponses.",
+              "body": "Contre l'amplitude, l'horizon : on laisse le temps aux baisses de se refermer. Contre la disparition, la diversification, qui limite ce qu'une seule faillite peut coûter, et le refus d'acheter ce qu'on ne sait pas évaluer."
+            }
+          ],
+          "figure": {
+            "value": "5 %",
+            "label": "du portefeuille au plus, perdu si une ligne sur vingt fait faillite"
+          },
+          "example": "lineLoss",
+          "quiz": [
+            {
+              "question": "Entre un indice large très agité et une seule action peu agitée, où loge le risque de perte définitive ?",
+              "options": [
+                "Sur l'action isolée, qui peut être radiée",
+                "Sur l'indice, dont les écarts sont plus forts",
+                "Sur les deux, la volatilité les résumant"
+              ],
+              "answer": 0,
+              "why": "La volatilité chiffre l'amplitude, pas la disparition. Un indice renouvelle ses composants, alors qu'un émetteur unique peut faire défaut ou être retiré de la cote."
+            }
+          ]
+        },
+        {
+          "id": "prix-lisses",
+          "title": "Un prix estimé paraît calme",
+          "items": [
+            {
+              "body": "Un actif dont le prix est rarement constaté affiche une volatilité faible pour une raison de mesure, pas de risque. Immobilier expertisé, parts de fonds non cotés, participations valorisées par le gérant : la valeur publiée est une estimation, lissée et révisée avec retard."
+            },
+            {
+              "body": "Une baisse de 20 % que le marché coté encaisse en un trimestre s'étale alors sur plusieurs expertises. La faible corrélation apparente de ces poches avec la Bourse vient en partie de ce calendrier."
+            }
+          ],
+          "figure": {
+            "value": "−5 %",
+            "label": "par trimestre pendant un an, pour une baisse de 20 % étalée sur quatre expertises"
+          },
+          "example": "smoothing",
+          "quiz": [
+            {
+              "question": "Pourquoi un bien immobilier expertisé affiche-t-il une volatilité faible ?",
+              "options": [
+                "Ses loyers amortissent les baisses de prix",
+                "Il ne dépend en rien des marchés cotés",
+                "Son prix est estimé, lissé, révisé en retard"
+              ],
+              "answer": 2,
+              "why": "Le prix est estimé périodiquement au lieu d'être constaté en continu. Le calme affiché vient du calendrier de valorisation, pas d'un risque plus faible."
+            }
+          ]
+        },
+        {
+          "id": "repartition-d-abord",
+          "title": "La répartition fait l'essentiel du résultat",
+          "items": [
+            {
+              "body": "L'écart entre deux patrimoines de long terme vient d'abord de la répartition entre grandes classes d'actifs, et beaucoup moins du choix des lignes dans chaque classe. Un portefeuille à 20 % d'actions et un autre à 80 % ne se rejoindront pas, quels que soient les supports choisis."
+            },
+            {
+              "lead": "C'est aussi ce qui se copie le plus mal :",
+              "body": "reprendre l'allocation de quelqu'un importe son horizon, la stabilité de ses revenus, son métier et sa fiscalité, quatre paramètres qui n'ont aucune raison d'être les vôtres."
+            }
+          ],
+          "figure": {
+            "value": "× 3,1 ou × 6,1",
+            "label": "en trente ans, à 20 % ou à 80 % d'actions (7 % pour les actions, 3 % pour les obligations)"
+          },
+          "example": "allocation",
+          "quiz": [
+            {
+              "question": "Qu'est-ce qui sépare surtout le résultat de deux patrimoines de long terme ?",
+              "options": [
+                "Le choix des titres dans chaque classe",
+                "La part de chaque grande classe d'actifs",
+                "Le nombre de supports détenus en tout"
+              ],
+              "answer": 1,
+              "why": "La part d'actions, d'obligations et de trésorerie fixe l'essentiel du rendement et du risque ; le choix des lignes à l'intérieur ne joue qu'à la marge."
+            }
+          ]
+        },
+        {
+          "id": "risque-specifique",
           "title": "Le risque que le marché ne paie pas",
           "items": [
             {
-              "lead": "Le risque propre à une entreprise, un secteur ou un pays n'est pas rémunéré,",
-              "body": "parce que le marché ne paie que le risque qu'aucun investisseur ne peut supprimer. Détenir un grand nombre de lignes fait disparaître ce risque spécifique sans réduire le rendement attendu. La diversification ne sacrifie donc aucune performance à la sécurité, ce qui en fait le seul gain sans contrepartie de la construction de portefeuille."
+              "body": "Le risque propre à une entreprise, un secteur ou un pays n'est pas rémunéré, parce que le marché ne paie que le risque que personne ne peut supprimer. Détenir beaucoup de lignes fait disparaître ce risque spécifique sans réduire le rendement attendu : c'est le seul gain sans contrepartie de la construction d'un portefeuille."
             },
             {
-              "body": "La diversification s'empile sur six niveaux qui ne se remplacent pas : les titres, les secteurs, les zones géographiques, les devises, les classes d'actifs, et l'étalement des achats dans le temps. Un support indiciel mondial règle les deux premiers en une ligne, avec plus de mille sociétés. Il ne règle ni la répartition entre classes ni le calendrier d'entrée, qui restent des décisions à prendre."
-            },
-            {
-              "lead": "Le biais domestique concentre le patrimoine là où se trouvent déjà l'emploi et les revenus,",
-              "body": "ce qui superpose deux expositions au même cycle économique. Un marché national qui pèse quelques pour cent de la capitalisation mondiale ne peut pas porter à lui seul une allocation actions. S'exposer à d'autres zones ajoute un risque de change, source de variation supplémentaire sans supplément de rendement attendu, dont l'effet se concentre sur les horizons courts."
-            },
-            {
-              "body": "Un indice pondéré par les capitalisations n'est pas une répartition neutre. Le poids suit la valeur de marché, donc les plus grosses lignes et le pays le plus valorisé dominent mécaniquement, à des niveaux qu'un porteur n'aurait pas choisis explicitement. Le porteur hérite ainsi d'un pari implicite sur une zone et sur une taille de sociétés, qu'il lui revient d'accepter ou de corriger par une autre ligne."
-            },
-            {
-              "body": "Empiler des supports qui détiennent les mêmes titres ajoute des frais sans réduire le risque, et le nombre de lignes d'un relevé ne mesure donc rien. Trois fonds actions mondiales, deux fonds sectoriels du même thème, plusieurs jetons du même segment spéculatif : la corrélation interne est proche de 1 et l'exposition reste unique. La vérification porte sur le recouvrement des sous-jacents."
+              "body": "La diversification s'empile sur six niveaux : les titres, les secteurs, les pays, les devises, les classes d'actifs et l'étalement des achats dans le temps. Un fonds indiciel mondial règle les deux premiers en une ligne ; les autres restent des décisions."
             }
           ],
+          "figure": {
+            "value": "34 % → 17 %",
+            "label": "de volatilité, d'une action seule à trente actions (modèle simple)"
+          },
+          "example": "specific",
           "quiz": [
             {
-              "question": "Pourquoi le risque propre à une seule entreprise n'est-il pas rémunéré?",
+              "question": "Pourquoi le risque propre à une seule entreprise n'est-il pas rémunéré ?",
               "options": [
-                "Parce qu'il reste trop faible pour peser sur un portefeuille",
-                "Parce que n'importe quel investisseur peut l'effacer en diversifiant",
-                "Parce que les indices en couvrent déjà les conséquences"
+                "Il est trop faible pour peser sur un portefeuille",
+                "Tout investisseur peut l'effacer en diversifiant",
+                "Les indices en couvrent déjà les conséquences"
               ],
               "answer": 1,
-              "why": "Seul le risque qu'aucun porteur ne peut supprimer est payé. Comme multiplier les lignes fait disparaître le risque spécifique sans toucher au rendement attendu, le marché n'a rien à rémunérer."
-            },
-            {
-              "question": "Un relevé montre trois fonds actions mondiales et deux fonds du même secteur. Qu'en conclure?",
-              "options": [
-                "Le nombre de lignes atteste d'une bonne diversification",
-                "Chaque ligne ajoutée réduit un peu plus le risque",
-                "Les frais s'additionnent alors que l'exposition reste unique"
-              ],
-              "answer": 2,
-              "why": "Ce qui compte est le recouvrement des sous-jacents : des supports qui détiennent les mêmes titres évoluent ensemble. Le portefeuille paie plusieurs fois la même exposition."
+              "why": "Seul le risque qu'aucun porteur ne peut supprimer est payé. Multiplier les lignes efface le risque spécifique sans toucher au rendement attendu : le marché n'a rien à rémunérer."
             }
           ]
         },
         {
-          "id": "correlations-instables-et-scenarios-extremes",
-          "title": "Corrélations instables et scénarios extrêmes",
+          "id": "doublons",
+          "title": "Plusieurs fonds, une seule exposition",
           "items": [
             {
-              "body": "Les corrélations entre classes d'actifs ne sont pas des constantes. La décorrélation entre actions et emprunts d'État tient dans les crises de croissance, où la baisse des taux soutient les obligations pendant que les actions chutent. Elle disparaît dans un choc inflationniste : en 2022, les deux poches ont baissé ensemble. Une allocation construite sur une corrélation supposée stable doit être testée sur ce cas."
+              "body": "Empiler des supports qui détiennent les mêmes titres ne réduit pas le risque, et le nombre de lignes d'un relevé ne mesure rien. Trois fonds d'actions mondiales, deux fonds du même thème, plusieurs jetons du même segment : leurs variations sont presque identiques, l'exposition reste unique."
             },
             {
-              "lead": "Une poche d'emprunts d'État amortit les chocs et se paie par une sous-performance en phase de hausse,",
-              "body": "prix du service plutôt que défaut à corriger. Deux erreurs l'annulent : chercher du rendement en signatures spéculatives, c'est-à-dire chez des emprunteurs mal notés, dans la poche censée être défensive, et payer des frais de gestion élevés sur une classe à rendement contractuel modeste, où quelques dixièmes de point absorbent une part importante de la performance attendue."
-            },
-            {
-              "body": "Les rendements ne se distribuent pas selon une loi normale, leurs queues sont épaisses. Un petit nombre de séances et d'années extrêmes explique une part disproportionnée du résultat final, dans les deux sens. Un historique calme ne mesure donc pas le risque futur, et une allocation calibrée sur une décennie tranquille sous-estime le pire scénario."
-            },
-            {
-              "lead": "Le risque se lit en fréquence et en amplitude,",
-              "body": "deux dimensions qui ne se déduisent pas l'une de l'autre. En fréquence, un marché actions large termine en baisse entre une année sur quatre et une année sur trois selon la zone et la fenêtre retenues, et les phases de forte chute reviennent en moyenne une fois par décennie. En amplitude, les pires années des grands marchés dépassent -40 %, et la baisse maximale d'un indice actions mondial approche -50 %. Un plan se dimensionne sur l'amplitude."
-            },
-            {
-              "body": "La récupération est asymétrique : après une baisse de 50 %, il faut une hausse de 100 % pour revenir au point de départ, et après -80 %, une multiplication par cinq. Les cycles d'actifs numériques ont produit des reculs de 70 à 80 % à plusieurs reprises. Cette arithmétique impose de dimensionner une poche sur la baisse maximale plausible plutôt que sur le rendement moyen espéré."
+              "body": "Ce qui s'additionne, ce sont les frais d'ordre et souvent des frais de gestion plus élevés, les fonds thématiques coûtant plus cher. La vérification porte sur le recouvrement des titres détenus, pas sur le nom des fonds."
             }
           ],
+          "figure": {
+            "value": "15,8 %",
+            "label": "de volatilité pour deux fonds à 16 % qui évoluent presque ensemble"
+          },
+          "example": "correlation",
           "quiz": [
             {
-              "question": "Sur quel point la protection apportée par les emprunts d'État doit-elle être testée?",
+              "question": "Un relevé montre trois fonds d'actions mondiales et deux fonds du même secteur. Qu'en conclure ?",
               "options": [
-                "Sur un choc inflationniste, où les deux poches baissent ensemble",
-                "Sur un horizon long, où la corrélation redevient stable",
-                "Sur une phase de hausse, où les actions progressent seules"
+                "Le nombre de lignes prouve une bonne diversification",
+                "Chaque ligne ajoutée réduit un peu plus le risque",
+                "Les coûts s'ajoutent, l'exposition reste la même"
+              ],
+              "answer": 2,
+              "why": "Ce qui compte est le recouvrement des titres détenus : des fonds qui possèdent les mêmes sociétés évoluent ensemble, et le portefeuille paie plusieurs fois la même exposition."
+            }
+          ]
+        },
+        {
+          "id": "biais-domestique",
+          "title": "Le biais domestique et le change",
+          "items": [
+            {
+              "body": "Investir surtout dans son pays concentre le patrimoine là où se trouvent déjà l'emploi et les revenus : deux expositions au même cycle. Un marché national qui pèse quelques pour cent de la capitalisation mondiale ne peut pas porter seul une poche actions. Un indice pondéré par les capitalisations n'est pas neutre non plus : le pays le plus valorisé y domine, un pari que le porteur hérite sans l'avoir choisi."
+            },
+            {
+              "lead": "Sortir de la zone euro ajoute un risque de change,",
+              "body": "qui fait varier le résultat sans en relever l'espérance. Son effet pèse surtout sur les horizons courts."
+            }
+          ],
+          "figure": {
+            "value": "+1,65 %",
+            "label": "pour une hausse de 7 % en dollars quand le dollar perd 5 %"
+          },
+          "example": "currency",
+          "quiz": [
+            {
+              "question": "Que rapporte, en moyenne, le risque de change pris hors de la zone euro ?",
+              "options": [
+                "Une prime, versée pour la devise étrangère",
+                "Le différentiel de taux entre les deux pays",
+                "Rien : il ajoute des écarts, pas de rendement"
+              ],
+              "answer": 2,
+              "why": "Le change fait monter ou baisser le résultat en euros sans tendance attendue : c'est une source de variation de plus, pas un supplément de rendement."
+            }
+          ]
+        },
+        {
+          "id": "correlations-instables",
+          "title": "Actions et obligations ne se compensent pas toujours",
+          "items": [
+            {
+              "body": "Les corrélations entre classes d'actifs ne sont pas des constantes. Dans une crise de croissance, la baisse des taux soutient les emprunts d'État pendant que les actions chutent. Dans un choc d'inflation, la compensation disparaît : en 2022, les deux ont baissé ensemble."
+            },
+            {
+              "lead": "Une poche d'emprunts d'État amortit et se paie par un retard en phase de hausse :",
+              "body": "c'est le prix du service. Deux erreurs l'annulent : y chercher du rendement chez des emprunteurs mal notés, et payer des frais élevés sur une classe dont le rendement est modeste."
+            }
+          ],
+          "figure": {
+            "value": "−16,8 %",
+            "label": "pour un portefeuille 60/40 quand les actions perdent 18 % et les obligations 15 %"
+          },
+          "example": "mix6040",
+          "quiz": [
+            {
+              "question": "Sur quel cas la protection des emprunts d'État doit-elle être testée ?",
+              "options": [
+                "Un choc d'inflation, où les deux poches baissent",
+                "Un horizon long, où la corrélation se stabilise",
+                "Une hausse, où les actions montent toutes seules"
               ],
               "answer": 0,
-              "why": "L'amortissement obligataire tient quand les taux baissent en réponse à une crise de croissance. Quand c'est l'inflation qui déclenche la crise, la corrélation attendue disparaît."
-            },
-            {
-              "question": "Que tirer du fait qu'une baisse de 50 % exige une hausse de 100 % pour revenir à l'équilibre?",
-              "options": [
-                "Une baisse se rattrape par une hausse de même ampleur",
-                "Le rendement moyen espéré suffit à calibrer une poche",
-                "La taille d'une poche se fixe sur la baisse maximale plausible"
-              ],
-              "answer": 2,
-              "why": "Le retour au point de départ coûte davantage que la chute elle-même, et ce coût grandit avec la profondeur du recul. C'est donc le pire scénario, pas la moyenne, qui borne le montant engagé."
+              "why": "L'amortissement tient quand les taux baissent en réponse à une crise de croissance. Quand c'est l'inflation qui déclenche la crise, la compensation attendue disparaît."
             }
           ]
         },
         {
-          "id": "horizon-sequence-et-desensibilisation",
-          "title": "Horizon, séquence et désensibilisation",
+          "id": "queues-epaisses",
+          "title": "Se préparer au pire plutôt qu'à la moyenne",
           "items": [
             {
-              "lead": "L'horizon minimal usuel d'une poche actions se situe entre huit et dix ans,",
-              "body": "durée au-delà de laquelle la dispersion des résultats se resserre assez pour que la probabilité de sortir en perte devienne faible. En dessous, l'amplitude domine tout. Une dépense connue et datée à moins de trois à cinq ans reste sur support garanti, quel que soit le niveau des marchés au moment où on la provisionne."
+              "body": "Les rendements ont des queues épaisses : quelques séances et quelques années extrêmes font une part disproportionnée du résultat, dans les deux sens. Un historique calme ne mesure pas le risque à venir."
             },
             {
-              "body": "La capacité financière à perdre et la tolérance psychologique déclarée sont deux grandeurs différentes, et la seconde est surestimée tant qu'aucune baisse réelle n'a été traversée. La capacité se lit sur deux axes : la stabilité des revenus, où période d'essai, contrat court, activité indépendante récente et activité mature sont des niveaux distincts, et l'existence d'une réserve disponible. La capacité se constate sur des faits, la tolérance seulement sur des déclarations, et c'est la première qui borne l'allocation."
+              "body": "Un marché d'actions large finit en baisse une année sur quatre à une sur trois, et une forte chute revient en moyenne une fois par décennie. Les pires années dépassent −40 %, et la baisse maximale d'un indice mondial approche −50 %. Revenir d'une baisse de 50 % demande une hausse de 100 %."
             },
             {
-              "lead": "La désensibilisation réduit la part volatile à mesure que l'échéance approche,",
-              "body": "et l'heuristique la plus répandue fixe la part obligataire, en pourcentage, à un niveau proche de l'âge. Sa limite est connue : elle raisonne sur l'âge et non sur l'horizon du besoin. Un capital destiné à financer trente ans de dépenses garde un horizon long à 65 ans. Une allocation trop prudente échoue elle aussi, par insuffisance de rendement face à l'inflation."
-            },
-            {
-              "body": "Le risque de séquence désigne l'effet de l'ordre des rendements sur un capital soumis à des retraits. À rendement moyen identique, un plan échoue si les mauvaises années arrivent au début de la phase de consommation, parce que les retraits amputent alors un capital déjà réduit et qu'il reste moins de base pour capter le rebond. En phase d'accumulation, l'effet s'inverse : une baisse précoce fait acheter les versements suivants moins cher."
-            },
-            {
-              "body": "Pour une classe où la perte totale est plausible, l'allocation se choisit sur la perte acceptable et non sur le rendement espéré, c'est-à-dire sur la fraction du patrimoine qui peut disparaître sans modifier un projet daté. Le montant se fixe avant le premier achat et se compare à la baisse maximale déjà observée sur la classe, jamais à sa performance récente. Une allocation nulle reste une allocation valide."
+              "lead": "Un plan se dimensionne donc sur l'amplitude,",
+              "body": "la baisse maximale plausible, et non sur le rendement moyen espéré."
             }
           ],
+          "figure": {
+            "value": "−30 000 €",
+            "label": "pour 100 000 € investis à 60 % en actions, si elles perdent 50 %"
+          },
+          "example": "worstCase",
           "quiz": [
             {
-              "question": "Qu'est-ce qui borne réellement la part risquée d'une allocation?",
+              "question": "Que tirer du fait qu'une baisse de 50 % exige une hausse de 100 % pour revenir au départ ?",
               "options": [
-                "La tolérance déclarée, qui traduit le vécu de l'investisseur",
-                "La capacité financière, qui se constate sur des faits",
-                "Les deux à parts égales, une fois la moyenne faite"
+                "Qu'une baisse se rattrape par une hausse égale",
+                "Que la moyenne espérée suffit à calibrer une poche",
+                "Que la taille d'une poche se fixe sur le pire plausible"
+              ],
+              "answer": 2,
+              "why": "Revenir au point de départ coûte plus que la chute elle-même, et ce coût grandit avec la profondeur du recul. C'est donc le pire scénario, pas la moyenne, qui borne le montant engagé."
+            }
+          ]
+        },
+        {
+          "id": "horizon-actions",
+          "title": "Huit à dix ans pour des actions",
+          "items": [
+            {
+              "body": "L'horizon minimal usuel d'une poche d'actions se situe entre huit et dix ans : au-delà, les résultats annuels moyens se resserrent assez pour que finir en perte devienne rare. En dessous, l'amplitude domine tout."
+            },
+            {
+              "lead": "Une dépense connue et datée à moins de trois à cinq ans",
+              "body": "reste sur un support garanti, quel que soit le niveau des marchés au moment où on la met de côté."
+            }
+          ],
+          "figure": {
+            "value": "8 à 10 ans",
+            "label": "d'horizon minimal pour une poche d'actions"
+          },
+          "example": "horizon",
+          "quiz": [
+            {
+              "question": "Une dépense est prévue dans quatre ans. Où loger l'argent qui la financera ?",
+              "options": [
+                "En actions, quatre ans suffisant à se refaire",
+                "En actions, puis en garanti l'année du besoin",
+                "Sur un support garanti, sans risque de baisse"
+              ],
+              "answer": 2,
+              "why": "À quatre ans, une baisse d'actions a toutes les chances de ne pas être refermée : la somme d'une dépense datée ne doit pas dépendre du marché du jour."
+            }
+          ]
+        },
+        {
+          "id": "capacite-et-tolerance",
+          "title": "Ce que vous pouvez perdre, pas ce que vous pensez supporter",
+          "items": [
+            {
+              "body": "La capacité financière à perdre et la tolérance déclarée sont deux grandeurs différentes, et la seconde est surestimée tant qu'aucune vraie baisse n'a été traversée. La capacité se constate sur des faits : la stabilité des revenus (période d'essai, contrat court, activité indépendante récente ou installée) et l'existence d'une réserve disponible."
+            },
+            {
+              "lead": "C'est la capacité qui borne la part risquée.",
+              "body": "Traduire une baisse en mois de dépenses la rend concrète."
+            }
+          ],
+          "figure": {
+            "value": "12 mois",
+            "label": "de dépenses perdus si 60 000 € d'actions baissent de 40 %, à 2 000 € par mois"
+          },
+          "example": "lossInMonths",
+          "quiz": [
+            {
+              "question": "Qu'est-ce qui borne réellement la part risquée d'une allocation ?",
+              "options": [
+                "La tolérance déclarée, faute de mieux",
+                "La capacité, qui se constate sur des faits",
+                "La moyenne des deux, à parts égales"
               ],
               "answer": 1,
               "why": "La stabilité des revenus et l'existence d'une réserve se vérifient, alors qu'une tolérance annoncée avant toute baisse réelle est presque toujours surévaluée."
-            },
-            {
-              "question": "Une forte baisse survient juste après le début des retraits. Quel est l'effet?",
-              "options": [
-                "Le plan s'affaiblit, les retraits entament un capital déjà réduit",
-                "L'effet est neutre puisque le rendement moyen reste inchangé",
-                "L'effet est favorable, comme pendant la phase de versements"
-              ],
-              "answer": 0,
-              "why": "Retirer sur un capital diminué laisse moins de base pour profiter du rebond, ce qui rend l'ordre des rendements décisif. En accumulation le mécanisme joue en sens inverse, les versements achetant moins cher."
             }
           ]
         },
         {
-          "id": "poches-plafonds-et-reequilibrage",
-          "title": "Poches, plafonds et rééquilibrage",
+          "id": "risque-de-sequence",
+          "title": "L'ordre des années compte quand on retire",
           "items": [
             {
-              "body": "L'ordre de construction pèse autant que le choix des supports : réserve de précaution disponible sous 24 à 72 heures, puis cœur de portefeuille diversifié et peu chargé en frais, puis poches satellites plafonnées. Les poches illiquides sortent du calcul de la capacité à absorber un imprévu, puisqu'elles ne se mobilisent pas dans le délai où le besoin se manifeste."
+              "body": "Le risque de séquence est l'effet de l'ordre des rendements sur un capital dont on retire de l'argent. À rendement moyen égal, un plan souffre si les mauvaises années arrivent au début des retraits : on vend alors sur un capital déjà réduit, et il reste moins de base pour profiter du rebond. Pendant les versements, l'effet s'inverse : une baisse précoce fait acheter moins cher."
             },
             {
-              "lead": "Un plafond par poche s'écrit en pourcentage du patrimoine avant le premier achat,",
-              "body": "avec des ordres de grandeur usuels de 1 à 10 % pour les actifs numériques, 5 à 20 % pour l'ensemble des poches alternatives et 20 % au maximum pour une sélection de titres individuels. Un plafond n'est pas un objectif à atteindre. Il se vérifie au moment de l'engagement et non à la valorisation du jour, et un dépassement produit par la seule hausse de la poche appelle une correction plutôt qu'une révision du plafond après coup. Certaines classes imposent en outre un ticket d'entrée si élevé qu'il rend le plafond inatteignable en dessous d'un certain patrimoine : l'exposition y est alors hors de portée ou trop concentrée, donc porteuse d'un risque non rémunéré."
-            },
-            {
-              "lead": "Sans rééquilibrage, l'allocation cible devient une allocation subie,",
-              "body": "et la dérive va toujours dans le sens qui augmente le risque. Une poche satellite de 5 % qui triple pendant que le reste stagne pèse près de 14 % du portefeuille, niveau que personne n'a choisi. L'écart de volatilité entre poches accélère le phénomène, puisque c'est la poche la plus volatile qui a le plus monté."
-            },
-            {
-              "body": "Deux règles de rééquilibrage coexistent : le calendaire, une fois par an à date fixe, et le seuil de dérive, déclenché quand une poche s'écarte de 5 points de sa cible. La seconde réagit mieux aux mouvements violents, la première se tient sans surveillance. Dans les deux cas, le mécanisme vend ce qui a monté et achète ce qui a baissé. C'est contre-intuitif à l'exécution et c'est de là que vient son effet."
-            },
-            {
-              "body": "Le coût du rééquilibrage baisse quand il est porté par les versements plutôt que par les ventes : diriger l'épargne mensuelle vers la poche sous-pondérée corrige la dérive sans frais d'ordre ni impôt. Quand une vente est nécessaire, la localisation compte. Les arbitrages internes d'une assurance vie, contrat qui loge plusieurs supports sous une même enveloppe, et les ventes au sein d'un plan d'épargne en actions ne déclenchent aucune imposition tant qu'aucun retrait n'est effectué, alors que la même opération sur un compte-titres ordinaire rend le gain imposable l'année même."
-            },
-            {
-              "body": "Les règles de vente s'écrivent à froid : un montant atteint qui change réellement la situation patrimoniale, un besoin de liquidité identifié et daté, une dégradation objective de la thèse d'investissement. Sans règle préalable, la décision revient à l'émotion du moment, ce qui produit deux erreurs symétriques, ne jamais matérialiser une performance exceptionnelle ou tout vendre pendant une panique. Une prise de profit suppose de provisionner l'impôt dû au titre de l'année de cession."
+              "lead": "La désensibilisation réduit la part volatile à l'approche de l'échéance.",
+              "body": "La règle la plus répandue fixe la part obligataire près de l'âge. Sa limite : elle regarde l'âge et non l'horizon du besoin, et un capital qui doit durer trente ans garde un horizon long à 65 ans."
             }
           ],
+          "figure": {
+            "value": "−2 500 €",
+            "label": "de plus quand la baisse de 25 % précède la hausse, avec 5 000 € retirés par an"
+          },
+          "example": "sequenceRisk",
           "quiz": [
             {
-              "question": "Une poche satellite dépasse son plafond parce qu'elle a fortement monté. Que faire?",
+              "question": "Une forte baisse survient juste après le début des retraits. Quel effet ?",
               "options": [
-                "Relever le plafond pour l'aligner sur la valorisation du jour",
+                "Le plan s'affaiblit, on retire sur un capital réduit",
+                "Aucun, puisque le rendement moyen reste le même",
+                "Un effet favorable, comme pendant les versements"
+              ],
+              "answer": 0,
+              "why": "Retirer sur un capital diminué laisse moins de base pour profiter du rebond, ce qui rend l'ordre des rendements décisif. Pendant les versements, le mécanisme joue en sens inverse."
+            }
+          ]
+        },
+        {
+          "id": "plafonds-et-ordre",
+          "title": "Un plafond par poche, écrit avant d'acheter",
+          "items": [
+            {
+              "body": "L'ordre de construction pèse autant que le choix des supports : une réserve disponible en un à trois jours, puis un cœur de portefeuille diversifié et peu chargé en frais, puis des poches satellites plafonnées. Une poche qu'on ne peut pas vendre vite ne compte pas pour absorber un imprévu."
+            },
+            {
+              "lead": "Le plafond s'écrit en pourcentage du patrimoine avant le premier achat :",
+              "body": "de 1 à 10 % pour les actifs numériques, 5 à 20 % pour l'ensemble des poches alternatives, 20 % au plus pour des titres choisis un à un. Pour une classe où la perte totale est plausible, il se fixe sur la perte acceptable. Ce n'est pas un objectif, et un ticket d'entrée trop élevé peut le rendre inatteignable."
+            }
+          ],
+          "figure": {
+            "value": "200 000 €",
+            "label": "de patrimoine pour un ticket de 10 000 € sous un plafond de 5 %"
+          },
+          "example": "cap",
+          "quiz": [
+            {
+              "question": "Une poche satellite dépasse son plafond parce qu'elle a fortement monté. Que faire ?",
+              "options": [
+                "Relever le plafond au niveau de la valeur du jour",
                 "Ramener la poche sous le plafond décidé au départ",
-                "Attendre la prochaine baisse pour trancher"
+                "Attendre la prochaine baisse pour se décider"
               ],
               "answer": 1,
-              "why": "Le plafond exprime la perte acceptable, décidée avant l'engagement. Le réécrire après une hausse revient à laisser le marché fixer le risque du portefeuille."
-            },
-            {
-              "question": "Où un arbitrage entre supports ne déclenche aucune imposition immédiate?",
-              "options": [
-                "Dans une assurance vie ou un plan d'épargne en actions non entamé",
-                "Sur un compte-titres ordinaire, l'impôt étant reporté",
-                "Dans tous les cas, l'impôt n'étant dû qu'à la sortie"
-              ],
-              "answer": 0,
-              "why": "Ces enveloppes n'imposent qu'au moment du retrait, ce qui rend le rééquilibrage interne indolore. Sur un compte-titres, la même opération rend le gain imposable dès l'année de la vente."
+              "why": "Le plafond exprime la perte acceptable, décidée avant de s'engager. Le réécrire après une hausse revient à laisser le marché fixer le risque du portefeuille."
             }
           ]
         },
         {
-          "id": "consommer-le-capital",
-          "title": "Consommer le capital",
+          "id": "reequilibrage",
+          "title": "Rééquilibrer, sinon l'allocation dérive",
           "items": [
             {
-              "lead": "Le capital cible s'obtient en divisant les dépenses annuelles par le taux de retrait retenu,",
-              "body": "soit 25 fois les dépenses à 4 % et environ 33 fois à 3 %. Le point de départ est le budget réel, pas le salaire actuel, et la cible se réindexe chaque année sur l'inflation. Le dénominateur ne compte que le capital mobilisable : la résidence principale, une épargne bloquée ou une poche illiquide ne financent aucun retrait mensuel."
+              "body": "Sans rééquilibrage, la dérive va toujours dans le sens qui augmente le risque. Une poche de 5 % qui triple pendant que le reste stagne pèse près de 14 % du portefeuille, un niveau que personne n'a choisi."
             },
             {
-              "body": "Un taux de retrait est un résultat statistique : il vient de simulations de portefeuilles actions-obligations rejouées sur de longues séries de marché, inflation déduite, dont on lit la part de scénarios où le capital survit à l'horizon testé. Trois paramètres sont liés : l'allocation, l'horizon et le taux. Allonger l'horizon impose de baisser le taux, et une allocation très prudente échoue elle aussi, par manque de rendement. Les séries utilisées sont surtout américaines et hors frais, ce que la fiscalité et les frais français dégradent."
+              "body": "Deux règles coexistent : une fois par an à date fixe, ou dès qu'une poche s'écarte de 5 points de sa cible. Dans les deux cas, on vend ce qui a monté et on achète ce qui a baissé."
             },
             {
-              "lead": "La majoration fiscale du capital cible ne porte que sur la fraction imposable des retraits,",
-              "body": "pas sur le montant retiré. Gonfler la cible du taux forfaitaire entier revient à supposer que chaque euro sorti est un gain, alors qu'un rachat mélange capital et gain et que seul le gain est taxé. La ponction dépend ensuite du contenant : une enveloppe ancienne laisse sortir une part du gain sans impôt sur le revenu, un compte imposable taxe chaque cession au taux forfaitaire. La majoration se calcule donc contenant par contenant, une fois connue la part de gain que contient chaque euro retiré."
-            },
-            {
-              "body": "Consommer par cession programmée d'une fraction du capital est plus efficace que de rechercher des flux distribués. Se limiter aux actifs distributeurs biaise l'allocation vers des poches moins performantes ou taxées dès le versement, alors qu'une plus-value latente n'est imposée qu'à la cession. La contrepartie est le risque de séquence, c'est-à-dire vendre mécaniquement pendant une baisse profonde : le correctif consiste à garder plusieurs années de dépenses en supports garantis et à prélever sur cette réserve les années basses."
+              "lead": "Le moins cher est de rééquilibrer par les versements :",
+              "body": "diriger l'épargne vers la poche en retard corrige sans frais ni impôt. Quand il faut vendre, les arbitrages dans une assurance vie ou un plan d'épargne en actions ne sont pas imposés tant qu'on ne retire rien, à l'inverse d'un compte-titres."
             }
           ],
+          "figure": {
+            "value": "13,6 %",
+            "label": "pour une poche de 5 % qui a triplé pendant que le reste stagnait"
+          },
+          "example": "drift",
           "quiz": [
             {
-              "question": "Qu'est-ce qu'un taux de retrait?",
+              "question": "Où un arbitrage entre supports ne déclenche-t-il aucun impôt immédiat ?",
               "options": [
-                "Une propriété du capital, indépendante de l'allocation",
-                "Un résultat de simulations liant allocation, horizon et taux",
-                "Le rendement moyen constaté sur les actions"
+                "Dans une assurance vie ou un PEA sans retrait",
+                "Sur un compte-titres, l'impôt y étant reporté",
+                "Partout, l'impôt n'étant dû qu'à la sortie"
+              ],
+              "answer": 0,
+              "why": "Ces enveloppes n'imposent qu'au retrait, ce qui rend le rééquilibrage interne indolore. Sur un compte-titres, la même vente rend le gain imposable l'année même."
+            }
+          ]
+        },
+        {
+          "id": "regles-de-vente",
+          "title": "Les règles de vente s'écrivent à froid",
+          "items": [
+            {
+              "body": "Une règle de vente s'écrit avant d'en avoir besoin : un montant atteint qui change vraiment la situation, un besoin de liquidité daté, une dégradation objective de la raison d'avoir acheté. Sans règle, l'émotion du moment décide, avec deux erreurs symétriques : ne jamais encaisser une performance exceptionnelle, ou tout vendre pendant une panique."
+            },
+            {
+              "lead": "Une prise de profit appelle une provision :",
+              "body": "sur un compte-titres, l'impôt sur le gain est dû au titre de l'année de la vente."
+            }
+          ],
+          "figure": {
+            "value": "3 140 €",
+            "label": "à mettre de côté pour 10 000 € de gain au prélèvement forfaitaire"
+          },
+          "example": "provision",
+          "quiz": [
+            {
+              "question": "Pourquoi écrire ses règles de vente avant d'en avoir besoin ?",
+              "options": [
+                "Pour réduire l'impôt dû l'année de la vente",
+                "Pour vendre toujours au plus haut du cours",
+                "Pour que l'émotion du moment ne décide pas"
+              ],
+              "answer": 2,
+              "why": "Une règle fixée à froid évite les deux erreurs du moment : garder une performance hors norme jusqu'à la perdre, ou vendre tout au creux d'une panique."
+            }
+          ]
+        },
+        {
+          "id": "capital-cible",
+          "title": "Le capital qui finance des dépenses",
+          "items": [
+            {
+              "body": "Le capital cible se calcule en divisant les dépenses annuelles par le taux de retrait retenu : 25 fois les dépenses à 4 %, environ 33 fois à 3 %. On part du budget réel, pas du salaire, on réindexe la cible chaque année sur l'inflation, et on ne compte que le capital mobilisable : la résidence principale ne finance aucun retrait."
+            },
+            {
+              "lead": "Un taux de retrait est un résultat de simulations :",
+              "body": "des portefeuilles rejoués sur de longues séries de marché, inflation déduite, dont on lit la part où le capital tient. Allocation, horizon et taux sont liés : allonger l'horizon impose de baisser le taux. Ces séries sont surtout américaines et hors frais, ce que la fiscalité et les frais français dégradent."
+            }
+          ],
+          "figure": {
+            "value": "750 000 €",
+            "label": "pour 30 000 € de dépenses par an à 4 %"
+          },
+          "example": "target",
+          "quiz": [
+            {
+              "question": "Qu'est-ce qu'un taux de retrait ?",
+              "options": [
+                "Une propriété du capital, quelle que soit l'allocation",
+                "Un résultat de simulations liant allocation et horizon",
+                "Le rendement moyen constaté sur les marchés d'actions"
               ],
               "answer": 1,
               "why": "Le taux se lit comme la part des scénarios passés où le capital tient sur la durée testée. Changer l'horizon ou l'allocation change donc le taux soutenable."
+            }
+          ]
+        },
+        {
+          "id": "retirer-en-vendant",
+          "title": "Retirer en vendant, impôt compris",
+          "items": [
+            {
+              "body": "Vendre chaque année une fraction du capital est plus efficace que de rechercher des revenus distribués : se limiter aux actifs qui versent biaise l'allocation, et un revenu est imposé dès le versement quand une plus-value attend la vente. La contrepartie est le risque de séquence ; le correctif consiste à garder plusieurs années de dépenses sur des supports garantis et à y puiser les années basses."
             },
             {
-              "question": "Comment majorer une cible de capital pour tenir compte de l'impôt?",
+              "lead": "L'impôt ne porte que sur la part de gain de chaque retrait :",
+              "body": "un rachat mêle capital versé et gain. Majorer la cible du taux plein revient à taxer de l'argent déjà versé. La ponction dépend ensuite de l'enveloppe : une assurance vie ancienne laisse sortir une part du gain sans impôt sur le revenu, un compte-titres taxe chaque vente."
+            }
+          ],
+          "figure": {
+            "value": "126 €",
+            "label": "d'impôt sur un retrait de 1 000 € qui contient 40 % de gain"
+          },
+          "example": "gainShare",
+          "quiz": [
+            {
+              "question": "Comment majorer une cible de capital pour tenir compte de l'impôt ?",
               "options": [
-                "En ne majorant que la part de gain contenue dans les retraits",
+                "Sur la seule part de gain contenue dans les retraits",
                 "En appliquant le taux forfaitaire à chaque euro retiré",
-                "En appliquant le même taux à toutes les enveloppes détenues"
+                "En appliquant un même taux à toutes les enveloppes"
               ],
               "answer": 0,
               "why": "Un rachat sort un mélange de capital et de gain, et seul le gain est taxé. Majorer la cible du taux plein revient à imposer une somme qui est en partie de l'argent déjà versé."
@@ -984,274 +1445,593 @@
       "takeaway": "Ces trois briques se distinguent par le droit qu'elles confèrent : propriété résiduelle pour l'action, créance contractuelle pour l'obligation, dépôt garanti pour la trésorerie. Le rang de remboursement, la maturité et le traitement fiscal du support en disent plus long qu'un rendement affiché.",
       "lessons": [
         {
-          "id": "formation-des-prix-et-execution-des-ordres",
-          "title": "Formation des prix et exécution des ordres",
+          "id": "cours-affiche",
+          "title": "Le cours affiché est le dernier échange",
           "items": [
             {
-              "lead": "Le cours affiché n'est que la trace du dernier échange exécuté",
-              "body": "et ne vaut aucune promesse sur le suivant. Une place de marché apparie des ordres déposés de part et d'autre, ce qui évite d'aller chercher soi-même une contrepartie; l'information qu'elle publie reste rétrospective. Sur un titre peu échangé, le prix qu'une vente obtiendrait s'écarte parfois fortement du dernier cours vu."
+              "body": "Le cours affiché n'est que la trace du dernier échange exécuté : il ne promet rien sur le suivant. Une place de marché apparie des ordres d'achat et de vente ; sur un titre peu échangé, le prix qu'obtiendrait une vente peut s'écarter fortement du dernier cours vu."
             },
             {
-              "body": "La cotation n'existe que sur une plage ouvrée. Sur une place européenne, la séance continue va de 9 h à 17 h 30, du lundi au vendredi; certains intermédiaires prolongent l'accès au-delà, en dehors du carnet central. Un ordre saisi hors de ces horaires part à la reprise, à un prix que personne ne connaît au moment de la saisie."
-            },
-            {
-              "body": "Une partie des échanges se noue hors marché organisé. Dans le gré à gré, les deux parties conviennent d'un prix sans passer par un carnet centralisé, et c'est ainsi que se traite l'essentiel des volumes obligataires. L'accès du particulier passe alors par des fonds, et les obligations de transparence relèvent du régulateur national dont dépend chaque intervenant."
-            },
-            {
-              "body": "L'ordre au marché achète la certitude d'exécution et accepte un prix inconnu; l'ordre à cours limité borne le prix et accepte de ne jamais trouver de contrepartie. Sur une ligne très échangée, le premier suffit et coûte peu. Sur un actif étroit, il remonte le carnet niveau par niveau et le prix moyen obtenu s'écarte du cours affiché. Un ordre limité laissé sans date de validité finit par s'exécuter dans un contexte qui n'a plus rien à voir avec celui de sa saisie."
-            },
-            {
-              "lead": "L'écart entre le meilleur prix d'achat et le meilleur prix de vente est un coût",
-              "body": "qui s'ajoute à la commission affichée sans apparaître sur le moindre relevé. Sa largeur dépend de la profondeur du carnet, donc du volume traité sur le titre. Certains courtiers tarifent d'ailleurs plus bas l'ordre limité, dont l'inscription au carnet ajoute de la profondeur au lieu d'en retirer."
+              "body": "La cotation n'existe que pendant la séance : de 9 h à 17 h 30 en semaine sur une place européenne. Un ordre passé hors séance part à la reprise, à un prix que personne ne connaît au moment de la saisie. L'essentiel des obligations s'échange de gré à gré, hors carnet central : le particulier y accède par des fonds."
             }
           ],
+          "figure": {
+            "value": "9 h à 17 h 30",
+            "label": "la séance continue d'une place européenne, en semaine"
+          },
+          "example": "spread",
           "quiz": [
             {
-              "question": "Que se passe-t-il quand un ordre au marché de taille importante arrive sur un titre peu échangé?",
+              "question": "Que garantit le cours affiché d'une action ?",
               "options": [
-                "Il s'exécute intégralement au dernier cours publié.",
-                "Il attend qu'une contrepartie accepte ce même cours.",
-                "Il monte dans le carnet et obtient un prix moyen dégradé."
-              ],
-              "answer": 2,
-              "why": "Un ordre au marché consomme les contreparties disponibles niveau par niveau; sur un carnet peu profond, les niveaux suivants sont moins favorables et le prix moyen s'éloigne du cours affiché."
-            },
-            {
-              "question": "De quoi dépend l'écart entre le meilleur prix d'achat et le meilleur prix de vente?",
-              "options": [
-                "De la profondeur du carnet, donc du volume traité.",
-                "Du tarif de commission fixé par le courtier.",
-                "De la durée de validité choisie pour l'ordre."
-              ],
-              "answer": 0,
-              "why": "Cet écart est un coût implicite absent du relevé : plus les ordres en attente sont nombreux, plus il se resserre, et il ne se confond pas avec la commission facturée."
-            }
-          ]
-        },
-        {
-          "id": "l-action-droits-dividendes-segments-de-taille",
-          "title": "L'action : droits, dividendes, segments de taille",
-          "items": [
-            {
-              "body": "Une action confère trois droits et un rang. Voter en assemblée, recevoir au prorata la part des bénéfices que la société décide de distribuer, prétendre au résidu d'actif une fois les créanciers désintéressés. Ce dernier point définit le risque actions : l'actionnaire passe après les créanciers, et quand le passif excède l'actif il ne reçoit rien."
-            },
-            {
-              "body": "Les titres s'inscrivent au porteur, au nominatif administré (inscription au registre de l'émetteur, conservation maintenue chez le courtier) ou au nominatif pur (compte tenu par l'émetteur lui-même). Une société peut réserver aux inscrits au nominatif un dividende majoré, que la loi plafonne à 10 % et subordonne à deux ans d'inscription continue. Le nominatif pur impose en retour un compte par émetteur, donc la perte d'une vue consolidée du patrimoine."
-            },
-            {
-              "lead": "La capitalisation est le produit du cours par le nombre de titres en circulation",
-              "body": "et sert de critère de segmentation. Sur le marché américain, l'usage place les grandes capitalisations au-delà de 10 milliards de dollars et les petites sous 2 milliards. Ces bornes viennent des fournisseurs d'indices; ailleurs qu'aux États-Unis, elles sont fixées plus bas. Le segment commande la liquidité du titre et l'amplitude de ses variations. Le prix unitaire, lui, n'informe sur rien : une action à 5 € n'est pas moins chère qu'une action à 500 €, puisque le nombre de titres émis relève d'une décision de l'émetteur."
-            },
-            {
-              "body": "La distribution obéit à quatre dates : l'annonce, le détachement à partir duquel l'acheteur n'a plus droit au coupon, l'arrêté des positions qui fige les ayants droit, la mise en paiement. L'écart entre détachement et arrêté suit le délai de règlement-livraison de la place, aujourd'hui d'un à deux jours ouvrés et en cours de raccourcissement. Le cours est ajusté du montant distribué le matin du détachement : un titre coté 84 € qui verse 2,40 € ouvre à 81,60 €. Acheter la veille pour encaisser le coupon ne produit donc aucun gain."
-            },
-            {
-              "lead": "Un bénéfice distribué n'est plus investi dans l'entreprise",
-              "body": "et une politique de distribution généreuse signale le plus souvent une croissance qui ralentit. Le dividende déclenche en outre une imposition à une date et pour un montant que le porteur ne choisit pas : hors enveloppe privilégiée, le prélèvement forfaitaire unique s'établit à 31,4 % depuis 2026. Une plus-value latente laisse au contraire le pilotage du moment de l'imposition. Les versements sont majoritairement annuels en France, trimestriels dans la pratique américaine. Comparer une performance dividendes réinvestis à un indice calculé hors dividendes fabrique enfin un écart annuel égal au rendement du dividende, de l'ordre de 1,5 à 2 % sur un indice mondial et davantage sur les indices européens."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "Que signifie le rang de l'actionnaire quand une société est liquidée?",
-              "options": [
-                "Il est remboursé avant les créanciers, au prorata de ses titres.",
-                "Il ne reçoit que ce qui subsiste une fois les créanciers payés.",
-                "Il récupère au minimum le capital qu'il avait apporté."
+                "Le prix du prochain échange sur ce titre",
+                "Rien : c'est le prix du dernier échange",
+                "Le prix auquel le courtier rachètera"
               ],
               "answer": 1,
-              "why": "L'action donne un droit résiduel : les créanciers sont servis d'abord, et si le passif dépasse l'actif il ne reste rien à répartir entre porteurs."
+              "why": "Le cours est rétrospectif. Le prochain échange se fera au prix des ordres en attente à ce moment-là, qui peut s'en écarter, surtout sur un titre peu échangé."
+            }
+          ]
+        },
+        {
+          "id": "ordres",
+          "title": "Ordre au marché, ordre à cours limité",
+          "items": [
+            {
+              "body": "L'ordre au marché achète la certitude d'être exécuté et accepte un prix inconnu ; l'ordre à cours limité borne le prix et accepte de ne jamais trouver de contrepartie. Sur un titre très échangé, le premier suffit. Sur un titre étroit, il remonte le carnet niveau par niveau et le prix moyen s'éloigne du cours affiché."
             },
             {
-              "question": "Pourquoi acheter une action la veille du détachement du dividende n'apporte-t-il rien?",
+              "lead": "Un ordre limité sans date de validité",
+              "body": "finit par s'exécuter dans un contexte qui n'a plus rien à voir avec celui de sa saisie."
+            }
+          ],
+          "figure": {
+            "value": "+0,75 %",
+            "label": "de prix moyen pour un ordre qui consomme quatre niveaux espacés de 0,5 %"
+          },
+          "example": "bookWalk",
+          "quiz": [
+            {
+              "question": "Que devient un gros ordre au marché passé sur un titre peu échangé ?",
               "options": [
-                "Parce que le coupon revient au vendeur jusqu'à l'arrêté des positions.",
-                "Parce que le versement est réservé aux porteurs inscrits depuis deux ans.",
-                "Parce que le cours ouvre diminué du montant distribué."
+                "Il s'exécute en entier au dernier cours affiché",
+                "Il attend qu'un vendeur accepte ce même cours",
+                "Il remonte le carnet et paie un prix moyen dégradé"
               ],
               "answer": 2,
-              "why": "La somme versée sort de la valeur de la société : le prix est ajusté à la baisse du même montant au matin du détachement, ce qui rend l'opération neutre."
+              "why": "Un ordre au marché prend les contreparties disponibles niveau par niveau ; sur un carnet peu fourni, les niveaux suivants sont moins favorables et le prix moyen s'éloigne du cours affiché."
             }
           ]
         },
         {
-          "id": "indices-perimetre-ponderation-rotation",
-          "title": "Indices : périmètre, pondération, rotation",
+          "id": "ecart-achat-vente",
+          "title": "L'écart entre achat et vente est un coût",
           "items": [
             {
-              "lead": "Un indice combine une règle de périmètre et une règle de pondération",
-              "body": "où la première fixe l'univers et la seconde décide du poids de chaque ligne, par capitalisation, par prix ou à parts égales. Le même univers équipondéré ou pondéré par capitalisation produit deux expositions différentes : choisir un indice est déjà une décision d'allocation."
+              "body": "L'écart entre le meilleur prix d'achat et le meilleur prix de vente s'ajoute à la commission affichée, sans apparaître sur aucun relevé : un aller-retour le paie une fois. Sa largeur dépend du nombre d'ordres en attente, donc du volume échangé sur le titre."
             },
             {
-              "body": "La pondération par capitalisation domine les indices grand public et concentre mécaniquement le poids sur les plus grosses lignes, donc sur les segments les mieux valorisés du moment, avec une concentration géographique implicite. Un indice large reflète l'état des prix de marché plus qu'une répartition économique."
-            },
-            {
-              "lead": "Les composants se renouvellent sans décision du porteur",
-              "body": "et les révisions sont généralement trimestrielles ou semestrielles; un indice d'actions de pays développés couvre couramment plus d'un millier de sociétés. Une société qui décline perd d'abord du poids par baisse de sa capitalisation, puis sort du périmètre à l'occasion d'une révision."
-            },
-            {
-              "body": "Cette mécanique ne traite qu'un risque, celui de l'obsolescence des sociétés prises une à une; elle n'amortit rien lors d'une baisse générale des marchés. Elle fonde en revanche l'argument structurel contre un portefeuille de titres choisis une fois puis laissé en place : personne ne le met à jour, et les lignes qui déclinent y demeurent. Symétriquement, mesurer un portefeuille contre un indice dont le périmètre diffère ne renseigne que sur cet écart de périmètre."
+              "body": "Certains courtiers facturent moins l'ordre limité, qui ajoute des ordres au carnet au lieu d'en retirer."
             }
           ],
+          "figure": {
+            "value": "80 €",
+            "label": "par an pour quatre allers-retours de 10 000 € avec un écart de 0,2 %"
+          },
+          "example": "roundTrips",
           "quiz": [
             {
-              "question": "Qu'implique une pondération par capitalisation dans un indice large?",
+              "question": "De quoi dépend l'écart entre le meilleur prix d'achat et de vente ?",
               "options": [
-                "Le poids se concentre sur les lignes les mieux valorisées du moment.",
-                "Chaque société pèse autant, quel que soit son cours de bourse.",
-                "Les secteurs sont représentés selon leur poids dans l'économie."
+                "Du nombre d'ordres, donc du volume échangé",
+                "Du tarif de commission fixé par le courtier",
+                "De la durée de validité choisie pour l'ordre"
               ],
               "answer": 0,
-              "why": "Le poids découle du prix de marché multiplié par le nombre de titres : l'indice suit donc la valorisation courante, ni une répartition égale ni une réalité économique."
-            },
-            {
-              "question": "Contre quoi le renouvellement des composants d'un indice protège-t-il?",
-              "options": [
-                "Contre une baisse générale des marchés, amortie par les révisions.",
-                "Contre le déclin d'une société isolée, qui finit par sortir du périmètre.",
-                "Contre l'écart de performance avec un indice de périmètre différent."
-              ],
-              "answer": 1,
-              "why": "Les révisions écartent peu à peu les sociétés dont la capitalisation s'effrite, mais elles ne changent rien quand l'ensemble du marché recule en même temps."
+              "why": "Cet écart est un coût implicite, absent du relevé : plus les ordres en attente sont nombreux, plus il se resserre, et il ne se confond pas avec la commission."
             }
           ]
         },
         {
-          "id": "l-obligation-coupon-portage-sensibilite-aux-taux",
-          "title": "L'obligation : coupon, portage, sensibilité aux taux",
+          "id": "droits-de-l-actionnaire",
+          "title": "L'actionnaire passe après les créanciers",
           "items": [
             {
-              "lead": "Une obligation est un prêt découpé en titres",
-              "body": "dont l'émetteur sert les coupons calculés sur un nominal avant de rembourser ce nominal à l'échéance. Rien d'autre n'est promis. Le nominal unitaire des coupures est standardisé, couramment 1 000 € en zone euro pour les émissions accessibles au détail et 100 000 € pour celles réservées aux institutionnels; le coupon s'exprime en pourcentage de ce nominal, fixe ou révisable sur un taux court de référence."
+              "body": "Une action donne trois droits et un rang : voter en assemblée, recevoir sa part des bénéfices que la société décide de distribuer, et prétendre à ce qui reste une fois les créanciers payés. Ce dernier point définit le risque actions : quand les dettes dépassent l'actif, l'actionnaire ne reçoit rien."
             },
             {
-              "body": "Portée jusqu'à maturité, une obligation offre un rendement connu dès l'achat et n'expose qu'au défaut de l'émetteur : c'est la seule classe dont la rémunération est contractuelle, ce qui permet d'adosser une échéance de vie à une échéance de titre. Une moins-value de prix constatée en cours de vie s'efface au remboursement et ne se matérialise que si l'on vend avant. Un fonds obligataire de maturité longue ne rend pas ce service et ne tient pas lieu de trésorerie."
-            },
-            {
-              "lead": "Le coupon est un montant fixe en euros, le rendement une grandeur variable",
-              "body": "puisqu'il rapporte ce coupon au prix payé. Quand les taux de marché montent, les nouvelles émissions offrent mieux et les anciennes ne se négocient qu'avec une décote; la sensibilité du prix croît avec la maturité résiduelle, ce que résume la duration. Un fonds obligataire peut ainsi afficher une perte alors que tous ses titres paient normalement leurs coupons."
-            },
-            {
-              "body": "Le mot obligation recouvre des contrats aux propriétés très éloignées. Une émission indexée sur l'inflation, comme en émettent plusieurs États, protège le nominal en pouvoir d'achat contre un coupon réel plus faible. Une émission subordonnée accepte un rang inférieur en cas de défaut et facture ce rang à l'émetteur. La convertible embarque une option de conversion en actions, donc une part de risque actions, tandis que la perpétuelle ne rembourse jamais le nominal, ce qui explique le rendement supérieur qu'elle affiche."
-            },
-            {
-              "lead": "Sur une classe à rendement modeste, le véhicule pèse plus que le choix des titres",
-              "body": "car des coupures de 1 000 € rendent la diversification en titres vifs coûteuse en capital, et une poche défensive bâtie sur trois ou quatre émetteurs n'amortit rien. Le fonds règle la diversification. Mais quelques dixièmes de point de frais annuels prélèvent une fraction importante d'un rendement contractuel faible."
+              "body": "Les titres s'inscrivent au porteur, au nominatif administré ou au nominatif pur. Une société peut réserver aux inscrits au nominatif un dividende majoré, plafonné par la loi à 10 % et réservé à deux ans d'inscription continue ; le nominatif pur impose en retour un compte par société."
             }
           ],
+          "figure": {
+            "value": "0 €",
+            "label": "pour l'actionnaire quand les dettes dépassent l'actif"
+          },
+          "example": "liquidation",
           "quiz": [
             {
-              "question": "Qu'apporte la conservation d'une obligation jusqu'à son échéance?",
+              "question": "Que reçoit un actionnaire quand sa société est liquidée ?",
               "options": [
-                "Le nominal est revalorisé au rythme de l'inflation constatée.",
-                "Le défaut de l'émetteur cesse d'être un risque pour le porteur.",
-                "Le rendement est connu dès l'achat et les écarts de prix s'effacent."
+                "Sa part, remboursée avant celle des créanciers",
+                "Ce qui reste une fois les créanciers payés",
+                "Au minimum le capital qu'il avait apporté"
+              ],
+              "answer": 1,
+              "why": "L'action donne un droit sur le reste : les créanciers sont servis d'abord, et si les dettes dépassent l'actif il n'y a rien à répartir."
+            }
+          ]
+        },
+        {
+          "id": "capitalisation",
+          "title": "Le prix d'une action ne dit pas si elle est chère",
+          "items": [
+            {
+              "body": "La capitalisation, cours multiplié par le nombre d'actions, mesure la taille d'une société et sert à la classer. Aux États-Unis, l'usage place les grandes au-delà de 10 milliards de dollars et les petites sous 2 milliards ; ailleurs, les seuils sont plus bas. La taille commande la liquidité du titre et l'ampleur de ses variations."
+            },
+            {
+              "lead": "Le prix unitaire, lui, n'informe sur rien :",
+              "body": "une action à 5 € n'est pas moins chère qu'une action à 500 €, puisque le nombre d'actions émises est un choix de la société."
+            }
+          ],
+          "figure": {
+            "value": "10 Md€",
+            "label": "de capitalisation pour 200 millions d'actions à 50 €"
+          },
+          "example": "marketCap",
+          "quiz": [
+            {
+              "question": "Une action cote 5 €, une autre 500 €. Laquelle est la moins chère ?",
+              "options": [
+                "Celle à 5 €, qu'on achète par centaines",
+                "Celle à 500 €, plus solide en Bourse",
+                "Le prix seul ne permet pas de le dire"
               ],
               "answer": 2,
-              "why": "Le contrat fixe les coupons et le remboursement du nominal : une moins-value de prix ne se matérialise que si l'on vend avant terme, seul le défaut restant en face."
-            },
-            {
-              "question": "Pourquoi un fonds obligataire peut-il afficher une perte alors que ses titres paient leurs coupons?",
-              "options": [
-                "Parce que la hausse des taux fait décoter les émissions anciennes.",
-                "Parce que les coupons encaissés sont conservés par le gérant.",
-                "Parce que la note de crédit des émetteurs a été abaissée."
-              ],
-              "answer": 0,
-              "why": "Quand les nouvelles émissions offrent davantage, les titres déjà détenus ne se négocient qu'avec une décote, d'autant plus forte que leur maturité résiduelle est longue."
+              "why": "Le prix d'une action dépend du nombre de titres émis. Ce qui compare deux sociétés, c'est ce qu'on paie pour leurs bénéfices ou leurs actifs, pas le prix unitaire."
             }
           ]
         },
         {
-          "id": "qualite-de-credit-et-regime-monetaire",
-          "title": "Qualité de crédit et régime monétaire",
+          "id": "detachement",
+          "title": "Le cours baisse du dividende détaché",
           "items": [
             {
-              "body": "Les agences notent une probabilité de défaut sur une échelle graduée, du meilleur cran aux catégories hautement spéculatives. La frontière dite catégorie investissement se situe à BBB- ou son équivalent Baa3; en dessous commence la dette à haut rendement. La note d'un émetteur ne se confond pas avec celle d'une émission donnée, dont le rang de subordination peut être inférieur."
+              "body": "Un dividende suit quatre dates : l'annonce, le détachement, à partir duquel l'acheteur n'y a plus droit, l'arrêté des positions et le paiement. Le matin du détachement, le cours est ajusté du montant versé : une action à 84 € qui verse 2,40 € ouvre à 81,60 €."
             },
             {
-              "body": "Un rendement nettement supérieur à celui d'un emprunteur de référence de même échéance est le prix exigé par le marché pour une probabilité de défaut plus forte. Une notation reste une opinion : des produits structurés notés au meilleur cran se sont révélés toxiques avant 2008. La note suit d'ailleurs souvent le marché plutôt qu'elle ne l'annonce : le prix a déjà intégré la dégradation quand l'agence la publie."
-            },
-            {
-              "lead": "La banque centrale fixe le prix de l'argent au service d'une cible d'inflation",
-              "body": "établie à 2 % à moyen terme pour la zone euro, objectif auquel s'ajoute l'emploi dans le mandat américain. Une hausse des taux directeurs renchérit le crédit, freine la demande et rémunère mieux l'épargne garantie. L'amplitude possible se lit dans le cycle récent : le taux de la facilité de dépôt de la zone euro est passé sous zéro en 2014, a touché -0,50 % en 2019, est remonté à 4 % en septembre 2023, puis est redescendu à 2 % à la mi-2025 avant un relèvement à 2,25 % en juin 2026. Un cycle complet tient en une dizaine d'années."
-            },
-            {
-              "body": "Le régime de taux relève du contexte à observer, et aucune de ses inflexions ne se prévoit de façon fiable. Il commande en même temps la rémunération des supports garantis, le rendement obligataire et le coût d'un crédit immobilier; pour un même ménage, les deux derniers jouent en sens inverse. Quand la référence sans risque tombe à zéro, le supplément de rendement offert par une dette d'entreprise de qualité se comprime avec elle : il ne paie plus le risque de crédit pris, et la classe perd sa place dans un portefeuille."
-            },
-            {
-              "lead": "Immobiliser de la trésorerie ne se paie pas toujours",
-              "body": "car un compte à terme échange la disponibilité contre un taux garanti sur une durée fixée, et la sortie anticipée se solde par une rémunération dégradée ou par la pénalité prévue au contrat. La pente de la courbe des taux décide du reste. Après un cycle de resserrement rapide, elle s'aplatit puis s'inverse : les maturités longues rapportent alors moins que le jour le jour, et la durée d'immobilisation devient un coût sec."
+              "lead": "Acheter la veille pour toucher le coupon ne rapporte donc rien,",
+              "body": "et l'impôt sur le dividende reste dû."
             }
           ],
+          "figure": {
+            "value": "81,60 €",
+            "label": "à l'ouverture pour une action à 84 € qui détache 2,40 €"
+          },
+          "example": "exDate",
           "quiz": [
             {
-              "question": "Comment interpréter la note attribuée par une agence à un émetteur?",
+              "question": "Pourquoi acheter la veille du détachement ne rapporte-t-il rien ?",
               "options": [
-                "Comme une mesure vérifiée du défaut à venir sur la durée du titre.",
-                "Comme une opinion, souvent publiée après le mouvement des prix.",
-                "Comme un niveau valable pour toutes les émissions de cet émetteur."
-              ],
-              "answer": 1,
-              "why": "La note apprécie une probabilité, elle ne la garantit pas : le prix a déjà intégré la dégradation lors de la publication, et une émission subordonnée peut être notée sous son émetteur."
-            },
-            {
-              "question": "Que devient l'immobilisation d'une trésorerie lorsque la courbe des taux s'inverse?",
-              "options": [
-                "Elle rapporte plus, la prime de durée croissant avec l'échéance.",
-                "Elle reste neutre, la sortie anticipée étant toujours sans frais.",
-                "Elle coûte du rendement, les échéances longues payant moins que le court."
+                "Le coupon revient au vendeur jusqu'au paiement",
+                "Le versement est réservé aux porteurs de deux ans",
+                "Le cours ouvre diminué du montant distribué"
               ],
               "answer": 2,
-              "why": "Après un resserrement rapide, les maturités longues se rémunèrent moins bien que le jour le jour : on renonce à la disponibilité sans obtenir de taux supérieur en échange."
+              "why": "La somme versée sort de la valeur de la société : le cours baisse du même montant au matin du détachement, ce qui rend l'opération neutre."
             }
           ]
         },
         {
-          "id": "tresorerie-remuneree-et-garanties",
-          "title": "Trésorerie rémunérée et garanties",
+          "id": "politique-de-distribution",
+          "title": "Un dividende généreux a un prix",
           "items": [
             {
-              "lead": "Les livrets réglementés réunissent quatre propriétés rarement compatibles",
-              "body": "que sont le capital garanti, la disponibilité immédiate, un taux administré et l'exonération à la fois d'impôt sur le revenu et de prélèvements sociaux. Les plafonds de versement s'établissent à 22 950 € pour le livret A et à 12 000 € pour le livret de développement durable et solidaire, hors intérêts capitalisés qui peuvent porter le solde au-delà. Un seul livret de chaque type par personne, mais des plafonds individuels : un couple en dispose deux fois."
+              "body": "Un bénéfice distribué n'est plus investi dans l'entreprise : une distribution généreuse signale souvent une croissance qui ralentit. Le dividende déclenche en plus un impôt à une date et pour un montant qu'on ne choisit pas, au prélèvement forfaitaire de 31,4 % hors enveloppe, quand une plus-value laisse choisir son moment."
             },
             {
-              "body": "Comparer un taux brut fiscalisé au taux net d'un livret exonéré revient à rapprocher deux grandeurs qui ne se mesurent pas de la même façon. Un intérêt soumis au prélèvement forfaitaire unique, porté à 31,4 % depuis 2026, se multiplie par 0,686 pour devenir comparable. Ce seul calcul écarte la plupart des livrets bancaires à taux promotionnel, dont le taux d'appel court quelques mois sur un montant plafonné avant retour à un taux de base faible."
-            },
-            {
-              "lead": "Le taux d'un livret réglementé est un taux politique",
-              "body": "issu d'une formule liée à l'inflation et aux taux interbancaires courts, révisé en principe au 1er février et au 1er août, mais susceptible d'être gelé ou lissé par décision publique. Il ne suit donc pas mécaniquement le marché. Les intérêts se calculent par quinzaines et ne se capitalisent qu'une fois par an, en fin d'année : un versement effectué en début de quinzaine ne porte intérêt qu'à l'ouverture de la suivante, soit une quinzaine perdue."
-            },
-            {
-              "body": "Un fonds monétaire prête à très court terme à des États et à des institutions financières de première qualité, ce qui le fait suivre le taux au jour le jour de la zone euro : volatilité quasi nulle, règlement en un à deux jours ouvrés, frais de gestion de quelques centièmes à quelques dixièmes de point, intérêts fiscalisés. Il occupe la place laissée libre une fois les plafonds réglementés atteints. Deux confusions coûtent cher : le prendre pour un fonds obligataire, dont le capital n'est pas garanti, ou retenir une version en devise étrangère pour son taux affiché alors que le change peut effacer plusieurs années d'intérêts."
-            },
-            {
-              "lead": "Le fonds en euros garantit le capital et rend définitifs les intérêts crédités",
-              "body": "même s'il s'appuie sur un portefeuille obligataire à renouvellement lent : son rendement suit donc les taux de marché avec plusieurs années de retard, à la hausse comme à la baisse. L'assureur lisse les résultats par une réserve, alimentée les bonnes années et redistribuable pendant huit ans; la réglementation lui impose d'affecter aux assurés ou à cette réserve au moins 85 % des bénéfices financiers. Le taux annoncé chaque début d'année est net des frais de gestion du support, mais brut des prélèvements sociaux, retenus annuellement sur les intérêts au taux de 17,2 %, que l'assurance vie conserve en 2026 alors que les intérêts et dividendes imposables passent à 18,6 %. Deux clauses restent à lire : la garantie ne porte plus sur la totalité du capital dès que le support intègre des actions ou de l'immobilier, et un rachat exécuté avant le versement du complément annoncé fait perdre la fraction non créditée."
-            },
-            {
-              "body": "Les dépôts bancaires sont couverts à hauteur de 100 000 € par client et par établissement, plafond harmonisé dans l'Union. Les titres relèvent d'un dispositif distinct, de l'ordre de 70 000 €, qui porte sur leur restitution et non sur leur valeur. L'assurance vie dispose du sien, plafonné à 70 000 € par assuré et par assureur. La couverture suit l'agrément de l'établissement plutôt que l'enseigne commerciale : une filiale en ligne ne crée pas nécessairement un second plafond. Les livrets réglementés relèvent, eux, d'une garantie de l'État, distincte du fonds de garantie des dépôts."
+              "lead": "Attention aux comparaisons :",
+              "body": "un fonds dividendes réinvestis mesuré contre un indice calculé sans les dividendes gagne d'office l'écart du rendement distribué, de l'ordre de 1,5 à 2 % par an sur un indice mondial."
             }
           ],
+          "figure": {
+            "value": "+22 %",
+            "label": "d'écart en dix ans entre un indice avec et sans dividendes à 2 % par an"
+          },
+          "example": "priceIndex",
           "quiz": [
             {
-              "question": "Comment comparer un livret bancaire fiscalisé à un livret réglementé exonéré?",
+              "question": "Un fonds bat son indice de 2 % par an. Que vérifier d'abord ?",
               "options": [
-                "En ramenant le taux fiscalisé à ce qu'il reste après prélèvement.",
-                "En rapprochant directement les deux taux annoncés par les banques.",
-                "En retranchant les prélèvements sociaux du taux du livret exonéré."
+                "Que l'indice compte lui aussi les dividendes",
+                "Que le fonds a bien moins de frais que l'indice",
+                "Que le fonds détient bien plus de lignes"
               ],
               "answer": 0,
-              "why": "Le taux d'un livret exonéré est déjà net alors que l'autre subit le prélèvement forfaitaire : seule la conversion du brut en net met les deux sur la même échelle."
+              "why": "Un indice « de prix » ignore les dividendes ; un fonds qui les réinvestit le bat mécaniquement de leur rendement, sans aucun talent."
+            }
+          ]
+        },
+        {
+          "id": "indice-regles",
+          "title": "Un indice est un choix de règles",
+          "items": [
+            {
+              "body": "Un indice combine deux règles : le périmètre fixe l'univers, la pondération décide du poids de chaque ligne, par capitalisation, par prix ou à parts égales. Le même univers, à parts égales ou pondéré par capitalisation, donne deux expositions différentes : choisir un indice est déjà une décision d'allocation."
             },
             {
-              "question": "Pourquoi le rendement d'un fonds en euros réagit-il lentement aux taux de marché?",
+              "body": "La pondération par capitalisation domine les indices grand public et concentre le poids sur les plus grosses sociétés, donc sur celles que le marché valorise le plus à ce moment-là."
+            }
+          ],
+          "figure": {
+            "value": "5 % ou 0,1 %",
+            "label": "le poids d'une société de 3 000 Md€ dans un indice de 60 000 Md€, ou à parts égales entre mille"
+          },
+          "example": "capWeight",
+          "quiz": [
+            {
+              "question": "Qu'implique une pondération par capitalisation dans un indice large ?",
               "options": [
-                "Parce que son taux est administré et révisé deux fois par an.",
-                "Parce qu'il repose sur un portefeuille obligataire renouvelé lentement.",
-                "Parce que l'assureur doit reverser la totalité de ses bénéfices financiers."
+                "Le poids suit les sociétés les mieux valorisées",
+                "Chaque société pèse autant, quel que soit son cours",
+                "Chaque secteur pèse son poids dans l'économie"
+              ],
+              "answer": 0,
+              "why": "Le poids découle du cours multiplié par le nombre d'actions : l'indice suit la valorisation du moment, ni une répartition égale ni le poids économique."
+            }
+          ]
+        },
+        {
+          "id": "indice-rotation",
+          "title": "Un indice se renouvelle tout seul",
+          "items": [
+            {
+              "body": "Les composants d'un indice changent sans décision du porteur, lors de révisions trimestrielles ou semestrielles ; un indice d'actions des pays développés couvre souvent plus d'un millier de sociétés. Une société qui décline perd d'abord du poids avec son cours, puis sort à une révision."
+            },
+            {
+              "body": "Ce mécanisme ne traite qu'un risque, l'obsolescence des sociétés une à une ; il n'amortit rien quand tout le marché baisse. Il explique en revanche pourquoi un portefeuille de titres choisis une fois et laissé en place vieillit : personne ne le met à jour."
+            }
+          ],
+          "figure": {
+            "value": "0,8 %",
+            "label": "de poids pour une société de 2 % dont le cours a perdu 60 %"
+          },
+          "example": "decline",
+          "quiz": [
+            {
+              "question": "Contre quoi le renouvellement d'un indice protège-t-il ?",
+              "options": [
+                "Une baisse générale, amortie par les révisions",
+                "Le déclin d'une société, qui finit par sortir",
+                "L'écart avec un indice d'un autre périmètre"
               ],
               "answer": 1,
-              "why": "Les obligations détenues ne sont remplacées que progressivement par des émissions récentes, et la réserve de l'assureur lisse encore le résultat, à la hausse comme à la baisse."
+              "why": "Les révisions écartent peu à peu les sociétés dont la capitalisation s'effrite, mais ne changent rien quand l'ensemble du marché recule."
+            }
+          ]
+        },
+        {
+          "id": "obligation-pret",
+          "title": "Une obligation est un prêt découpé en titres",
+          "items": [
+            {
+              "body": "Une obligation est un prêt : l'émetteur verse des coupons calculés sur un nominal, puis rembourse ce nominal à l'échéance. Rien d'autre n'est promis. Le nominal d'un titre est souvent de 1 000 € pour les émissions ouvertes aux particuliers et de 100 000 € pour les autres ; le coupon est fixe ou suit un taux court."
+            },
+            {
+              "lead": "Gardée jusqu'à l'échéance,",
+              "body": "une obligation offre un rendement connu dès l'achat et n'expose qu'au défaut de l'émetteur : une baisse de prix en cours de route s'efface au remboursement. Un fonds obligataire de longue maturité ne rend pas ce service et ne remplace pas la trésorerie."
+            }
+          ],
+          "figure": {
+            "value": "4,1 %",
+            "label": "par an jusqu'à l'échéance pour un coupon de 3 % acheté à 95 % du nominal, cinq ans avant"
+          },
+          "example": "bondYield",
+          "quiz": [
+            {
+              "question": "Qu'apporte la conservation d'une obligation jusqu'à son échéance ?",
+              "options": [
+                "Un nominal revalorisé au rythme de l'inflation",
+                "La fin du risque de défaut de son émetteur",
+                "Un rendement connu dès l'achat, sans écart de prix"
+              ],
+              "answer": 2,
+              "why": "Le contrat fixe les coupons et le remboursement du nominal : une baisse de prix ne se matérialise que si l'on vend avant, et seul le défaut reste en face."
+            }
+          ]
+        },
+        {
+          "id": "taux-et-prix",
+          "title": "Quand les taux montent, les obligations baissent",
+          "items": [
+            {
+              "body": "Le coupon est un montant fixe ; le rendement le rapporte au prix payé. Quand les taux de marché montent, les nouvelles émissions paient mieux et les anciennes ne se vendent qu'avec une décote. Cette sensibilité grandit avec la durée restante, ce que résume la duration : en première approximation, le prix baisse de la duration fois la hausse des taux."
+            },
+            {
+              "body": "Un fonds obligataire peut ainsi afficher une perte alors que tous ses titres paient normalement leurs coupons."
+            }
+          ],
+          "figure": {
+            "value": "−7 %",
+            "label": "pour une duration de 7 ans quand les taux montent d'un point"
+          },
+          "example": "duration",
+          "quiz": [
+            {
+              "question": "Pourquoi un fonds obligataire peut-il perdre alors que ses titres paient leurs coupons ?",
+              "options": [
+                "Le gérant garde les coupons qu'il encaisse",
+                "Les notes des émetteurs ont toutes baissé",
+                "La hausse des taux fait décoter les anciens titres"
+              ],
+              "answer": 2,
+              "why": "Quand les nouvelles émissions paient davantage, les titres déjà détenus ne se vendent qu'avec une décote, d'autant plus forte que leur échéance est lointaine."
+            }
+          ]
+        },
+        {
+          "id": "familles-d-obligations",
+          "title": "Le même mot pour des contrats très différents",
+          "items": [
+            {
+              "body": "Une obligation indexée sur l'inflation protège le nominal en pouvoir d'achat contre un coupon plus faible. Une subordonnée accepte d'être remboursée après les autres créanciers et le fait payer. Une convertible peut devenir une action, donc porte du risque actions. Une perpétuelle ne rembourse jamais son nominal, d'où son rendement plus élevé."
+            },
+            {
+              "lead": "Sur une classe à rendement modeste, le véhicule compte plus que les titres :",
+              "body": "avec des coupures de 1 000 €, se diversifier en direct coûte cher, et trois ou quatre émetteurs n'amortissent rien. Le fonds règle la diversification, mais quelques dixièmes de point de frais prennent une grosse part d'un rendement faible."
+            }
+          ],
+          "figure": {
+            "value": "17 %",
+            "label": "d'un rendement de 3 % pris par 0,5 point de frais"
+          },
+          "example": "feesOnYield",
+          "quiz": [
+            {
+              "question": "Pourquoi une obligation perpétuelle rapporte-t-elle davantage ?",
+              "options": [
+                "Elle ne rembourse jamais son nominal",
+                "Elle est garantie par l'État émetteur",
+                "Ses coupons suivent le taux d'inflation"
+              ],
+              "answer": 0,
+              "why": "Le porteur ne récupère son capital qu'en vendant le titre, au prix du jour : ce risque supplémentaire se paie par un rendement plus élevé."
+            }
+          ]
+        },
+        {
+          "id": "notation",
+          "title": "Une note est une opinion",
+          "items": [
+            {
+              "body": "Les agences notent une probabilité de défaut, du meilleur cran aux catégories spéculatives ; la frontière de la catégorie dite investissement est BBB− (ou Baa3). La note d'un émetteur n'est pas celle de chacune de ses émissions, dont le rang peut être plus bas."
+            },
+            {
+              "body": "Un rendement nettement supérieur à celui d'un emprunteur de référence de même échéance est le prix d'un défaut plus probable. Une note reste une opinion : des produits notés au meilleur cran se sont révélés toxiques avant 2008, et la note suit souvent le marché plutôt qu'elle ne l'annonce."
+            }
+          ],
+          "figure": {
+            "value": "6,7 %",
+            "label": "de défaut par an que paie un écart de 4 points, si 40 % sont récupérés"
+          },
+          "example": "spreadDefault",
+          "quiz": [
+            {
+              "question": "Comment lire la note qu'une agence attribue à un émetteur ?",
+              "options": [
+                "Comme une mesure vérifiée du défaut à venir",
+                "Comme une opinion, souvent après les prix",
+                "Comme valable pour toutes ses émissions"
+              ],
+              "answer": 1,
+              "why": "La note apprécie une probabilité sans la garantir : le prix a souvent intégré la dégradation quand elle paraît, et une émission subordonnée peut être notée sous son émetteur."
+            }
+          ]
+        },
+        {
+          "id": "banque-centrale",
+          "title": "La banque centrale fixe le prix de l'argent",
+          "items": [
+            {
+              "body": "La banque centrale de la zone euro règle ses taux pour viser 2 % d'inflation à moyen terme. Une hausse renchérit le crédit, freine la demande et rémunère mieux l'épargne garantie. Son taux de dépôt est passé sous zéro en 2014, a touché −0,50 % en 2019, est remonté à 4 % en septembre 2023, puis redescendu à 2 % à la mi-2025, avant un relèvement à 2,25 % en juin 2026."
+            },
+            {
+              "lead": "Le régime de taux s'observe, il ne se prévoit pas.",
+              "body": "Il commande à la fois la rémunération de l'épargne garantie, le rendement des obligations et le coût d'un crédit immobilier, qui jouent en sens inverse pour un même ménage."
+            }
+          ],
+          "figure": {
+            "value": "−0,50 % → 4 %",
+            "label": "le taux de dépôt de la zone euro, de 2019 à septembre 2023"
+          },
+          "example": "loanPayment",
+          "quiz": [
+            {
+              "question": "Que fait une hausse des taux directeurs, pour un même ménage ?",
+              "options": [
+                "Elle baisse le coût de son crédit immobilier",
+                "Elle renchérit son crédit et paie mieux son épargne",
+                "Elle ne touche que les placements en actions"
+              ],
+              "answer": 1,
+              "why": "Des taux plus hauts rendent le crédit plus cher et l'épargne garantie mieux payée : les deux effets jouent en sens inverse sur un même budget."
+            }
+          ]
+        },
+        {
+          "id": "courbe-des-taux",
+          "title": "Immobiliser sa trésorerie ne paie pas toujours",
+          "items": [
+            {
+              "body": "Un compte à terme échange la disponibilité contre un taux garanti sur une durée fixée ; en sortir plus tôt dégrade la rémunération ou coûte la pénalité prévue. La pente de la courbe des taux décide du reste."
+            },
+            {
+              "body": "Après une remontée rapide des taux, la courbe s'aplatit puis s'inverse : les échéances longues paient alors moins que le très court terme, et immobiliser son argent devient un coût sans contrepartie."
+            }
+          ],
+          "figure": {
+            "value": "−158 €",
+            "label": "sur 10 000 € bloqués trois ans à 2,5 % quand le court terme paie 3 %"
+          },
+          "example": "curve",
+          "quiz": [
+            {
+              "question": "Que devient une trésorerie immobilisée quand la courbe s'inverse ?",
+              "options": [
+                "Elle rapporte plus, la durée étant mieux payée",
+                "Elle reste neutre, sortir tôt étant gratuit",
+                "Elle coûte, le long terme payant moins que le court"
+              ],
+              "answer": 2,
+              "why": "Quand la courbe est inversée, les durées longues rapportent moins que le jour le jour : on renonce à la disponibilité sans obtenir un meilleur taux en échange."
+            }
+          ]
+        },
+        {
+          "id": "livrets-reglementes",
+          "title": "Les livrets réglementés",
+          "items": [
+            {
+              "body": "Les livrets réglementés réunissent quatre propriétés rarement compatibles : capital garanti, retrait immédiat, taux fixé par l'État et exonération d'impôt et de prélèvements sociaux. Les plafonds de versement sont de 22 950 € pour le livret A et de 12 000 € pour le LDDS, intérêts non compris. Un seul livret de chaque type par personne : un couple en a deux de chaque."
+            },
+            {
+              "lead": "Les intérêts se comptent par quinzaines",
+              "body": "et se capitalisent une fois par an. Un versement ne rapporte qu'à partir du 1er ou du 16 qui suit : verser en début de quinzaine en perd presque une. Le taux sort d'une formule liée à l'inflation, révisée en principe au 1er février et au 1er août, que l'État peut geler."
+            }
+          ],
+          "figure": {
+            "value": "34 950 €",
+            "label": "de plafonds cumulés, livret A et LDDS, par personne"
+          },
+          "example": "fortnight",
+          "quiz": [
+            {
+              "question": "Quel jour verser sur un livret réglementé ?",
+              "options": [
+                "Le dernier jour d'une quinzaine, le 15 ou le 30",
+                "Le premier jour d'une quinzaine, le 1er ou le 16",
+                "N'importe quel jour, les intérêts partent du dépôt"
+              ],
+              "answer": 0,
+              "why": "Les intérêts ne courent qu'à partir du début de la quinzaine suivante : un versement fait juste avant ne perd qu'un jour, un versement fait juste après en perd quinze."
+            }
+          ]
+        },
+        {
+          "id": "brut-ou-net",
+          "title": "Un taux brut se multiplie par 0,686",
+          "items": [
+            {
+              "body": "Comparer le taux brut d'un placement imposé au taux d'un livret exonéré, c'est rapprocher deux grandeurs différentes. Un intérêt soumis au prélèvement forfaitaire de 31,4 % se multiplie par 0,686 pour devenir comparable : 3 % brut font 2,06 % net."
+            },
+            {
+              "body": "Ce seul calcul écarte la plupart des livrets bancaires à taux promotionnel, dont le taux d'appel dure quelques mois sur un montant plafonné avant de retomber."
+            }
+          ],
+          "figure": {
+            "value": "× 0,686",
+            "label": "pour passer d'un taux brut à un taux net au prélèvement forfaitaire"
+          },
+          "example": "flatTax",
+          "quiz": [
+            {
+              "question": "Comment comparer un livret bancaire imposé à un livret exonéré ?",
+              "options": [
+                "En ramenant le taux imposé à ce qu'il en reste",
+                "En comparant directement les deux taux affichés",
+                "En retirant les prélèvements du taux exonéré"
+              ],
+              "answer": 0,
+              "why": "Le taux d'un livret exonéré est déjà net ; l'autre subit le prélèvement forfaitaire. Seule la conversion du brut en net met les deux sur la même échelle."
+            }
+          ]
+        },
+        {
+          "id": "fonds-monetaire",
+          "title": "Le fonds monétaire, après les livrets",
+          "items": [
+            {
+              "body": "Un fonds monétaire prête à très court terme à des États et à des banques de premier rang : il suit le taux au jour le jour de la zone euro, ne varie presque pas, se vend en un ou deux jours, coûte quelques centièmes à quelques dixièmes de point par an, et ses intérêts sont imposés. Il prend la place laissée une fois les plafonds des livrets atteints."
+            },
+            {
+              "lead": "Deux confusions coûtent cher :",
+              "body": "le prendre pour un fonds obligataire, dont le capital peut baisser, ou choisir une version en devise étrangère pour son taux affiché, alors que le change peut effacer plusieurs années d'intérêts."
+            }
+          ],
+          "figure": {
+            "value": "−0,7 %",
+            "label": "pour 4,5 % d'intérêts en dollars quand le dollar perd 5 %"
+          },
+          "example": "fxCash",
+          "quiz": [
+            {
+              "question": "Que risque-t-on avec un fonds monétaire en dollars, vu d'Europe ?",
+              "options": [
+                "Une baisse du capital quand les taux remontent",
+                "Un blocage des retraits pendant plusieurs mois",
+                "Un change qui efface plusieurs années d'intérêts"
+              ],
+              "answer": 2,
+              "why": "Le fonds lui-même bouge à peine ; c'est la conversion en euros qui varie, et quelques pour cent de change pèsent plus que l'écart de taux."
+            }
+          ]
+        },
+        {
+          "id": "fonds-en-euros",
+          "title": "Le fonds en euros suit les taux avec retard",
+          "items": [
+            {
+              "body": "Le fonds en euros d'une assurance vie garantit le capital et rend définitifs les intérêts crédités. Il repose sur des obligations renouvelées lentement : son rendement suit les taux de marché avec plusieurs années de retard, dans les deux sens. L'assureur lisse les résultats par une réserve, alimentée les bonnes années."
+            },
+            {
+              "lead": "Le taux annoncé est net des frais du fonds mais brut des prélèvements sociaux,",
+              "body": "retenus chaque année au taux de 17,2 % que l'assurance vie garde en 2026. Deux clauses à lire : la garantie ne couvre plus tout le capital si le fonds contient des actions ou de l'immobilier, et un rachat avant le versement d'un bonus annoncé le fait perdre."
+            }
+          ],
+          "figure": {
+            "value": "2,07 %",
+            "label": "net de prélèvements sociaux pour un taux annoncé de 2,5 %"
+          },
+          "example": "euroFund",
+          "quiz": [
+            {
+              "question": "Pourquoi le rendement d'un fonds en euros réagit-il lentement aux taux ?",
+              "options": [
+                "Son taux est fixé par l'État deux fois par an",
+                "Il repose sur des obligations renouvelées lentement",
+                "L'assureur reverse tous ses bénéfices chaque année"
+              ],
+              "answer": 1,
+              "why": "Les obligations détenues ne sont remplacées que peu à peu par des émissions récentes, et la réserve de l'assureur lisse encore le résultat, à la hausse comme à la baisse."
+            }
+          ]
+        },
+        {
+          "id": "garanties-des-depots",
+          "title": "Ce que couvrent les garanties",
+          "items": [
+            {
+              "body": "Les dépôts bancaires sont garantis jusqu'à 100 000 € par client et par établissement, partout dans l'Union. Les titres relèvent d'un autre dispositif, de l'ordre de 70 000 €, qui porte sur leur restitution et non sur leur valeur ; l'assurance vie a le sien, 70 000 € par assuré et par assureur. Les livrets réglementés sont garantis par l'État."
+            },
+            {
+              "lead": "La garantie suit l'établissement agréé, pas la marque :",
+              "body": "une banque en ligne filiale d'une autre ne donne pas forcément un second plafond."
+            }
+          ],
+          "figure": {
+            "value": "100 000 €",
+            "label": "de dépôts garantis par client et par établissement"
+          },
+          "example": "guarantee",
+          "quiz": [
+            {
+              "question": "Deux marques en ligne relèvent du même établissement agréé. Combien de plafonds de 100 000 € ?",
+              "options": [
+                "Deux, un pour chacune des deux marques",
+                "Un seul, celui de l'établissement agréé",
+                "Aucun, les banques en ligne sont exclues"
+              ],
+              "answer": 1,
+              "why": "Le plafond s'applique par client et par établissement agréé : deux enseignes du même établissement partagent la même garantie."
             }
           ]
         }

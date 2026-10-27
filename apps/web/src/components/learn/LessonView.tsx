@@ -1,10 +1,10 @@
 import { useEffect, useMemo } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui';
 import { IconArrowLeft, IconArrowRight, IconChevronLeft } from '../icons';
 import { answerQuestion, completeLesson, useProgress } from '../../lib/courseProgress';
-import { questionId } from '../../lib/courseLegacy';
+import { questionId, RETIRED } from '../../lib/courseLegacy';
 import { GlossaryText, planBlock, useGlossaryMatcher } from './GlossaryText';
 import { courseBridge } from './bridges';
 import { courseCrossRefs } from './crossRefs';
@@ -51,6 +51,10 @@ export function LessonView() {
       ),
     [lesson, glossary],
   );
+
+  // A lesson rewritten away keeps its address: it lands on the first that replaced it.
+  const successor = lesson ? undefined : RETIRED[lessonId]?.lessons[0];
+  if (chapter && successor) return <Navigate to={lessonHref(slug, successor)} replace />;
 
   if (!chapter || !lesson) {
     return (

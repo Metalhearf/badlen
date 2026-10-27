@@ -160,6 +160,223 @@
       "rate": "Annual return after",
       "needed": "Rise needed",
       "years": "Time to recover"
+    },
+    "volatility": {
+      "vol": "Volatility",
+      "mean": "Average return",
+      "low": "Two years in three, above",
+      "high": "and below",
+      "tail": "One year in ten, below",
+      "note": "Under a normal law, an approximation: real tails are fatter."
+    },
+    "lineLoss": {
+      "lines": "Equally weighted lines",
+      "loss": "Lost if one fails"
+    },
+    "smoothing": {
+      "drop": "Actual fall",
+      "quarters": "Appraisals to absorb it",
+      "listed": "Listed, in one quarter",
+      "appraised": "Appraised, per quarter"
+    },
+    "allocation": {
+      "equities": "Share in shares",
+      "years": "Duration",
+      "expected": "Expected return",
+      "multiple": "Capital multiplied by",
+      "note": "Shares at 7%, bonds at 3% a year."
+    },
+    "specific": {
+      "lines": "Shares held",
+      "vol": "Portfolio volatility",
+      "note": "Market at 16%, each company's own risk at 30%."
+    },
+    "correlation": {
+      "rho": "Correlation between the two funds",
+      "vol": "Volatility of the mix",
+      "note": "Two funds at 16% volatility, half and half."
+    },
+    "currency": {
+      "rate": "Rise in dollars",
+      "fx": "Change in the dollar",
+      "euro": "Result in euros"
+    },
+    "mix6040": {
+      "equities": "Shares",
+      "bonds": "Bonds",
+      "share": "Share in shares",
+      "portfolio": "Portfolio"
+    },
+    "worstCase": {
+      "amount": "Wealth invested",
+      "share": "Share in shares",
+      "drop": "Fall in shares",
+      "loss": "Loss",
+      "left": "Left"
+    },
+    "horizon": {
+      "years": "Holding period",
+      "vol": "Volatility",
+      "low": "Two times in three, yearly average above",
+      "high": "and below",
+      "note": "Average return of 7% a year, simple model."
+    },
+    "lossInMonths": {
+      "amount": "Amount in shares",
+      "drop": "Fall",
+      "spending": "Spending a month",
+      "loss": "Loss",
+      "months": "In months of spending"
+    },
+    "sequenceRisk": {
+      "drop": "Size of the fall and the rise",
+      "withdrawal": "Withdrawal a year",
+      "badFirst": "Fall first",
+      "badLast": "Rise first",
+      "note": "From €100,000, two years of the same size, in both orders."
+    },
+    "cap": {
+      "wealth": "Wealth",
+      "cap": "Cap on the holding",
+      "ticket": "Entry ticket",
+      "max": "Maximum amount",
+      "minWealth": "Minimum wealth for this ticket"
+    },
+    "drift": {
+      "share": "Starting share",
+      "multiple": "The holding is multiplied by",
+      "rest": "The rest changes by",
+      "weight": "Final weight"
+    },
+    "provision": {
+      "gain": "Gain realised",
+      "tax": "Tax to set aside",
+      "kept": "Net gain",
+      "note": "At the {{rate}} flat tax."
+    },
+    "target": {
+      "spending": "Spending a year",
+      "rate": "Withdrawal rate",
+      "capital": "Target capital",
+      "multiple": "Times spending"
+    },
+    "gainShare": {
+      "amount": "Withdrawal",
+      "share": "Share of gain",
+      "tax": "Tax",
+      "net": "Left after tax",
+      "note": "At the {{rate}} flat tax."
+    },
+    "spread": {
+      "last": "Last price",
+      "spread": "Bid-ask gap",
+      "ask": "Buying now, at least",
+      "bid": "Selling now, at most"
+    },
+    "bookWalk": {
+      "levels": "Book levels taken",
+      "step": "Gap between two levels",
+      "average": "Average price, against the price shown",
+      "note": "With the same amount at each level."
+    },
+    "roundTrips": {
+      "amount": "Amount per trade",
+      "spread": "Bid-ask gap",
+      "trips": "Round trips a year",
+      "yearly": "Cost a year"
+    },
+    "liquidation": {
+      "assets": "Assets (€m)",
+      "debts": "Debts (€m)",
+      "shareholders": "For shareholders (€m)"
+    },
+    "marketCap": {
+      "price": "Price",
+      "shares": "Shares issued (millions)",
+      "cap": "Market value (€bn)"
+    },
+    "exDate": {
+      "price": "Price the day before",
+      "dividend": "Dividend",
+      "open": "Price at the open"
+    },
+    "priceIndex": {
+      "yield": "Dividend yield",
+      "years": "Duration",
+      "gap": "Cumulative gap"
+    },
+    "capWeight": {
+      "big": "Largest company (€bn)",
+      "total": "Whole index (€bn)",
+      "count": "Companies in the index",
+      "capW": "Weight by market value",
+      "equalW": "Equal weight"
+    },
+    "decline": {
+      "weight": "Starting weight",
+      "fall": "Fall in its price",
+      "after": "Weight afterwards"
+    },
+    "bondYield": {
+      "coupon": "Annual coupon",
+      "price": "Price paid (% of face value)",
+      "years": "Years to maturity",
+      "current": "Current yield",
+      "maturity": "Yield to maturity"
+    },
+    "duration": {
+      "rise": "Change in rates (points)",
+      "years": "Duration (years)",
+      "change": "Bond price"
+    },
+    "feesOnYield": {
+      "yield": "Gross return",
+      "fees": "Annual fees",
+      "share": "Share of return taken",
+      "net": "Net return"
+    },
+    "spreadDefault": {
+      "yield": "Bond yield",
+      "riskFree": "Benchmark rate",
+      "recovery": "Recovered on default",
+      "default": "Yearly default paid for by the gap"
+    },
+    "loanPayment": {
+      "principal": "Amount borrowed",
+      "rate": "Loan rate",
+      "years": "Duration",
+      "monthly": "Monthly payment",
+      "interest": "Total interest"
+    },
+    "curve": {
+      "short": "Short-term rate",
+      "long": "Locked-in rate",
+      "years": "Lock-up period",
+      "gap": "Gap on €10,000"
+    },
+    "fortnight": {
+      "day": "Day of the deposit",
+      "amount": "Deposit",
+      "rate": "Account rate",
+      "days": "Days without interest",
+      "lost": "Interest lost"
+    },
+    "fxCash": {
+      "rate": "Interest in dollars",
+      "fx": "Change in the dollar",
+      "euro": "Result in euros"
+    },
+    "euroFund": {
+      "rate": "Announced rate",
+      "net": "After social levies",
+      "note": "Social levies on life insurance: {{social}}."
+    },
+    "guarantee": {
+      "deposits": "Deposits",
+      "banks": "Licensed institutions",
+      "covered": "Guaranteed",
+      "exposed": "Beyond the guarantee",
+      "note": "Deposits split equally."
     }
   },
   "note": "Educational content, not investment advice. Amounts, rates and caps are the 2026 French figures and will change.",
@@ -707,271 +924,515 @@
       "takeaway": "Risk splits into two separate questions: what can move and what can disappear. Movement is handled with horizon, diversification and rebalancing; disappearance is handled with a cap written as a percentage of wealth before the first purchase.",
       "lessons": [
         {
-          "id": "deux-risques-qui-ne-se-mesurent-pas-de-la-meme-facon",
-          "title": "Two risks that are not measured the same way",
+          "id": "volatilite",
+          "title": "Volatility measures a range",
           "items": [
             {
-              "body": "Volatility annualises the dispersion of returns around their average. It describes amplitude, not a probability of ruin. The benchmarks move little from one cycle to the next: close to 0 % for a money market fund, 3 to 6 % for government debt, 15 to 20 % for a global equity portfolio, 20 to 30 % for small caps and emerging markets, 60 to 100 % for digital assets. At 18 % volatility, a year at -20 % is an ordinary draw, expected about one year in ten."
+              "body": "Volatility measures how widely annual returns spread around their average. It says how much an investment moves, not whether it can vanish. The benchmarks change little from one cycle to the next: close to 0% for a money market fund, 3 to 6% for government debt, 15 to 20% for global shares, 20 to 30% for small companies and emerging markets, 60 to 100% for digital assets."
             },
             {
-              "body": "Permanent loss has a different origin: issuer default, disappearance of the asset, fraud. It does not show up in volatility. A broad index can be very volatile and still not go to zero as long as its components are refreshed, whereas one quiet single stock can be delisted. The two risks call for different tools, horizon against amplitude, diversification and the refusal to buy against disappearance."
-            },
-            {
-              "body": "An asset whose price is observed rarely shows low volatility for reasons of measurement, not of risk. Appraised property, units of unlisted vehicles, holdings valued by the manager: the published figure is a smoothed estimate, revised with a lag. The low apparent correlation of these sleeves with listed markets is partly an artefact of that valuation calendar."
-            },
-            {
-              "lead": "The difference in outcome between two long-term estates comes first from the split between broad asset classes,",
-              "body": "and far less from the choice of lines inside each class. Two portfolios invested 20 % and 80 % in equities will not converge, whatever the quality of the vehicles picked on either side. That split is also what copies worst: taking over someone else's allocation imports their horizon, their income stability, their human capital and their tax position, four parameters with no reason to coincide."
-            },
-            {
-              "body": "Liquidity and volatility are independent axes. A money market fund is liquid and stable, a share liquid and volatile, a unit of an unlisted property vehicle illiquid and deceptively stable, a direct holding illiquid and volatile. An asset that can be sold is not thereby a reserve: the question is the price obtained on the day the sale becomes compulsory."
+              "lead": "A bad year is an ordinary draw.",
+              "body": "With 18% volatility and a 5% average return, two years in three end between −13% and +23%, and one in ten below about −18%. Liquidity and volatility are separate axes: a share sells in a second, but at the price of the day you sell, which may be the worst one."
             }
           ],
+          "figure": {
+            "value": "1 in 10",
+            "label": "years below about −18%, at 18% volatility"
+          },
+          "example": "volatility",
           "quiz": [
             {
-              "question": "Between a very jumpy broad index and one quiet single stock, where does permanent loss sit?",
+              "question": "What does the volatility of an investment measure?",
               "options": [
-                "In the single stock, which can be delisted",
-                "In the index, whose swings are wider",
-                "In both equally, since volatility covers it"
+                "The risk that it vanishes for good",
+                "How far it swings in a given year",
+                "How quickly it can be sold off"
+              ],
+              "answer": 1,
+              "why": "It describes a range around the average. Whether an asset can disappear, and how easily it sells, are two other questions."
+            }
+          ]
+        },
+        {
+          "id": "perte-definitive",
+          "title": "What can vanish does not show in volatility",
+          "items": [
+            {
+              "body": "The risk of permanent loss has other causes: an issuer defaulting, an asset disappearing, fraud. A broad index that swings a lot does not go to zero, because its members are replaced; a single, quiet share can be delisted."
+            },
+            {
+              "lead": "The two risks call for two answers.",
+              "body": "Against the swings, time: you let falls close up again. Against disappearance, diversification, which limits what one failure can cost, and declining to buy what you cannot value."
+            }
+          ],
+          "figure": {
+            "value": "5%",
+            "label": "of the portfolio at most, lost if one holding in twenty fails"
+          },
+          "example": "lineLoss",
+          "quiz": [
+            {
+              "question": "Between a broad index that swings a lot and one quiet share, where does the risk of permanent loss sit?",
+              "options": [
+                "With the single share, which can be delisted",
+                "With the index, whose swings are larger",
+                "With both, as volatility sums them up"
               ],
               "answer": 0,
-              "why": "Volatility measures the size of the swings, not the disappearance of an asset. An index refreshes its components while a single issuer can default or be removed from the market."
+              "why": "Volatility measures the range, not disappearance. An index replaces its members, while a single issuer can default or be removed from the market."
+            }
+          ]
+        },
+        {
+          "id": "prix-lisses",
+          "title": "An estimated price looks calm",
+          "items": [
+            {
+              "body": "An asset whose price is rarely observed shows low volatility for a reason of measurement, not of risk. Appraised property, units of unlisted funds, stakes valued by the manager: the published value is an estimate, smoothed and revised late."
             },
+            {
+              "body": "A 20% fall that listed markets take in one quarter is then spread over several appraisals. Part of the low apparent correlation of these holdings with the stock market comes from that calendar."
+            }
+          ],
+          "figure": {
+            "value": "−5%",
+            "label": "a quarter for a year, when a 20% fall is spread over four appraisals"
+          },
+          "example": "smoothing",
+          "quiz": [
             {
               "question": "Why does an appraised property show low volatility?",
               "options": [
-                "Because rental income smooths the price moves",
-                "Because it is genuinely decorrelated from listed markets",
-                "Because its value is estimated, smoothed and revised late"
+                "Its rent cushions the falls in its price",
+                "It has no link to the listed markets",
+                "Its price is estimated and revised late"
               ],
               "answer": 2,
-              "why": "The price is estimated from time to time instead of being set continuously by trades. The calm on the chart comes from the valuation calendar rather than from lower risk."
+              "why": "The price is estimated from time to time instead of being observed continuously. The calm on display comes from the valuation calendar, not from a lower risk."
             }
           ]
         },
         {
-          "id": "le-risque-que-le-marche-ne-paie-pas",
+          "id": "repartition-d-abord",
+          "title": "The split does most of the work",
+          "items": [
+            {
+              "body": "The gap between two long-run portfolios comes first from how they are split between asset classes, and much less from the holdings chosen within each class. A portfolio with 20% in shares and another with 80% will not meet again, whatever funds they hold."
+            },
+            {
+              "lead": "It is also what copies worst:",
+              "body": "taking someone else's allocation imports their horizon, the stability of their income, their job and their tax position, four things that have no reason to be yours."
+            }
+          ],
+          "figure": {
+            "value": "3.1× or 6.1×",
+            "label": "in thirty years, at 20% or 80% in shares (7% for shares, 3% for bonds)"
+          },
+          "example": "allocation",
+          "quiz": [
+            {
+              "question": "What mostly separates the results of two long-run portfolios?",
+              "options": [
+                "The holdings chosen within each class",
+                "The weight given to each asset class",
+                "The total number of funds they hold"
+              ],
+              "answer": 1,
+              "why": "The share in equities, bonds and cash sets most of the return and the risk; the holdings within each only matter at the margin."
+            }
+          ]
+        },
+        {
+          "id": "risque-specifique",
           "title": "The risk the market does not pay for",
           "items": [
             {
-              "lead": "The risk specific to one company, one sector or one country is not rewarded,",
-              "body": "because the market only pays for the risk no investor can remove. Holding a large number of positions makes that specific risk disappear without lowering the expected return. Diversification therefore gives up no performance for its safety, which makes it the one gain in portfolio construction that comes without a cost."
+              "body": "The risk specific to one company, sector or country is not rewarded, because the market only pays for the risk nobody can remove. Holding many lines makes that specific risk vanish without lowering the expected return: it is the one free gain in building a portfolio."
             },
             {
-              "body": "Diversification stacks on six levels that do not substitute for one another: securities, sectors, regions, currencies, asset classes and the spreading of purchases over time. A single global index fund settles the first two in one line, with more than a thousand companies. It settles neither the split between classes nor the entry schedule, which remain decisions to be made."
-            },
-            {
-              "lead": "Home bias concentrates wealth where the job and the income already are,",
-              "body": "which stacks two exposures on the same economic cycle. A domestic market worth a few per cent of world capitalisation cannot carry an entire equity allocation on its own. Exposure to other regions adds currency risk, a further source of variation with no extra expected return, and its effect is concentrated on short horizons."
-            },
-            {
-              "body": "A capitalisation-weighted index is not a neutral split. Weight follows market value, so the largest positions and the most highly valued country dominate mechanically, at levels a holder would not have chosen explicitly. The holder thus inherits an implicit bet on one region and one company size, to be accepted or corrected with another line."
-            },
-            {
-              "body": "Stacking funds that hold the same securities adds fees without reducing risk, so the number of lines on a statement measures nothing. Three global equity funds, two sector funds on the same theme, several tokens from the same speculative segment: internal correlation sits close to 1 and the exposure stays single. The check to run is the overlap of the underlying holdings."
+              "body": "Diversification stacks on six levels: securities, sectors, countries, currencies, asset classes, and spreading purchases over time. A global index fund settles the first two in one line; the others remain decisions."
             }
           ],
+          "figure": {
+            "value": "34% → 17%",
+            "label": "volatility, from one share to thirty (simple model)"
+          },
+          "example": "specific",
           "quiz": [
             {
-              "question": "Why does the market not reward the risk attached to one company?",
+              "question": "Why is the risk specific to a single company not rewarded?",
               "options": [
-                "Because it stays too small to matter in a portfolio",
-                "Because any investor can remove it by diversifying",
-                "Because indices already absorb its consequences"
+                "It is too small to weigh on a portfolio",
+                "Any investor can remove it by diversifying",
+                "Indices already cover what it leads to"
               ],
               "answer": 1,
-              "why": "Only risk that no holder can remove gets paid. Adding positions erases specific risk while leaving the expected return untouched so there is nothing left to reward."
+              "why": "Only the risk no holder can remove is paid for. Adding lines erases specific risk without touching the expected return, so the market has nothing to reward."
+            }
+          ]
+        },
+        {
+          "id": "doublons",
+          "title": "Several funds, one exposure",
+          "items": [
+            {
+              "body": "Stacking funds that hold the same securities does not lower the risk, and the number of lines on a statement measures nothing. Three global equity funds, two funds on the same theme, several tokens from the same segment: they move almost together, and the exposure stays single."
             },
             {
-              "question": "A statement lists three global equity funds and two funds from the same sector. What does that show?",
+              "body": "What adds up is order fees, and often higher management fees, since thematic funds cost more. The check is the overlap of the securities held, not the names of the funds."
+            }
+          ],
+          "figure": {
+            "value": "15.8%",
+            "label": "volatility for two 16% funds that move almost together"
+          },
+          "example": "correlation",
+          "quiz": [
+            {
+              "question": "A statement shows three global equity funds and two funds in the same sector. What follows?",
               "options": [
-                "The line count proves the portfolio is diversified",
-                "Each added line cuts the risk a little further",
-                "Fees add up while the exposure stays a single one"
+                "The number of lines proves a good spread",
+                "Each extra line lowers the risk a bit more",
+                "The costs add up, the exposure is the same"
               ],
               "answer": 2,
-              "why": "What matters is the overlap of the underlying holdings: funds holding the same securities move together. The portfolio simply pays several times for one exposure."
+              "why": "What matters is the overlap of the securities held: funds that own the same companies move together, and the portfolio pays several times for one exposure."
             }
           ]
         },
         {
-          "id": "correlations-instables-et-scenarios-extremes",
-          "title": "Unstable correlations and extreme scenarios",
+          "id": "biais-domestique",
+          "title": "Home bias and currency",
           "items": [
             {
-              "body": "Correlations between asset classes are not constants. The decorrelation between equities and government bonds holds in growth crises, where falling rates support bonds while equities drop. It disappears in an inflation shock: in 2022 both sleeves fell together. Any allocation built on an assumed stable correlation has to be tested against that case."
+              "body": "Investing mostly at home concentrates wealth where your job and income already are: two exposures to the same cycle. A national market worth a few percent of world market value cannot carry an equity allocation on its own. A market-cap index is not neutral either: the most highly valued country dominates it, a bet the holder inherits without choosing it."
             },
             {
-              "lead": "A government bond sleeve absorbs shocks and is paid for by underperformance in rising markets,",
-              "body": "the price of the service rather than a defect to correct. Two mistakes cancel it out: reaching for yield in speculative issuers, meaning poorly rated borrowers, inside the sleeve meant to be defensive, and paying high management fees on a class whose contractual return is modest, where a few tenths of a point absorb a large share of the expected performance."
-            },
-            {
-              "body": "Returns are not normally distributed, their tails are fat. A small number of extreme sessions and extreme years explains a disproportionate share of the final result, in both directions. A calm track record therefore does not measure future risk, and an allocation calibrated on a quiet decade understates the worst case."
-            },
-            {
-              "lead": "Risk reads in frequency and in amplitude,",
-              "body": "two dimensions that cannot be derived from each other. In frequency, a broad equity market ends the year down between one year in four and one year in three depending on the region and the window used, and sharp declines return on average once a decade. In amplitude, the worst years of large markets go beyond -40 %, and the maximum drawdown of a global equity index approaches -50 %. A plan is sized on amplitude."
-            },
-            {
-              "body": "Recovery is asymmetric: after a 50 % fall it takes a 100 % rise to get back to the starting point, and after -80 %, a fivefold move. Digital asset cycles have produced declines of 70 to 80 % on several occasions. That arithmetic means a sleeve is sized on the plausible maximum drawdown rather than on the average expected return."
+              "lead": "Leaving the euro area adds currency risk,",
+              "body": "which moves the result without raising its expectation. Its effect weighs mostly on short horizons."
             }
           ],
+          "figure": {
+            "value": "+1.65%",
+            "label": "from a 7% rise in dollars when the dollar loses 5%"
+          },
+          "example": "currency",
           "quiz": [
             {
-              "question": "Against which case should the protection from government bonds be tested?",
+              "question": "On average, what does currency risk taken outside the euro area pay?",
               "options": [
-                "An inflation shock, where both sleeves fall together",
-                "A long horizon, where correlation settles back down",
-                "A rising market, where equities climb on their own"
-              ],
-              "answer": 0,
-              "why": "The bond cushion works when rates fall in response to a growth crisis. When inflation is what triggers the crisis the expected correlation stops holding."
-            },
-            {
-              "question": "What follows from the fact that a 50 % fall needs a 100 % rise to break even?",
-              "options": [
-                "A fall is recovered by a rise of the same size",
-                "The average expected return is enough to size a sleeve",
-                "A sleeve is sized on the plausible maximum drawdown"
+                "A premium paid for the foreign currency",
+                "The rate gap between the two countries",
+                "Nothing: it adds swings, not return"
               ],
               "answer": 2,
-              "why": "Getting back to the starting point costs more than the fall itself and that cost grows with the depth of the decline. The worst case rather than the average bounds the amount committed."
+              "why": "Currency moves push the euro result up or down with no expected trend: one more source of variation, not extra return."
             }
           ]
         },
         {
-          "id": "horizon-sequence-et-desensibilisation",
-          "title": "Horizon, sequence and de-risking",
+          "id": "correlations-instables",
+          "title": "Shares and bonds do not always offset",
           "items": [
             {
-              "lead": "The usual minimum horizon for an equity sleeve is eight to ten years,",
-              "body": "beyond which the dispersion of outcomes narrows enough for the probability of exiting at a loss to become small. Below it, amplitude dominates everything. A known expense with a date less than three to five years away stays in a capital-guaranteed vehicle, whatever the level of markets at the time it is provisioned."
+              "body": "Correlations between asset classes are not constants. In a growth crisis, falling rates support government bonds while shares drop. In an inflation shock the offset disappears: in 2022, both fell together."
             },
             {
-              "body": "Financial capacity to lose and stated psychological tolerance are two different quantities, and the second is overstated as long as no real decline has been lived through. Capacity reads on two axes: income stability, where a probation period, a short contract, a recent self-employed activity and a mature activity are distinct levels, and the existence of an available reserve. Capacity is established from facts, tolerance only from statements, and the first is what bounds the allocation."
-            },
-            {
-              "lead": "De-risking cuts the volatile share as the deadline approaches,",
-              "body": "and the most widespread rule of thumb sets the bond share, in per cent, close to the investor's age. Its limit is known: it reasons on age rather than on the horizon of the need. Capital meant to fund thirty years of spending still has a long horizon at 65. An over-cautious allocation also fails, through insufficient return against inflation."
-            },
-            {
-              "body": "Sequence risk is the effect of the order of returns on capital subject to withdrawals. For the same average return, a plan fails when the bad years land at the start of the spending phase, because withdrawals then bite into already reduced capital and less base remains to capture the rebound. In the accumulation phase the effect reverses: an early decline makes the following contributions buy cheaper."
-            },
-            {
-              "body": "For a class where total loss is plausible, the allocation is chosen on the acceptable loss rather than on the expected return, that is on the share of wealth that can vanish without changing a dated plan. The amount is set before the first purchase and measured against the largest fall already observed on that class, never against its recent performance. A zero allocation remains a valid allocation."
+              "lead": "A government bond holding cushions falls and costs some return in rising markets:",
+              "body": "that is the price of the service. Two mistakes cancel it: reaching for yield with poorly rated borrowers, and paying high fees on a class whose return is modest."
             }
           ],
+          "figure": {
+            "value": "−16.8%",
+            "label": "for a 60/40 portfolio when shares lose 18% and bonds 15%"
+          },
+          "example": "mix6040",
           "quiz": [
             {
-              "question": "What actually bounds the risky share of an allocation?",
+              "question": "Against which case should the protection of government bonds be tested?",
               "options": [
-                "Stated tolerance, which reflects what the investor has lived",
-                "Financial capacity, which is established from facts",
-                "Both equally, once you average the two"
-              ],
-              "answer": 1,
-              "why": "Income stability and an available reserve can be checked, whereas a tolerance stated before any real decline is almost always overestimated."
-            },
-            {
-              "question": "A sharp fall happens right after withdrawals begin. What is the effect?",
-              "options": [
-                "The plan weakens as withdrawals bite into shrunken capital",
-                "The effect is neutral since the average return is unchanged",
-                "The effect helps, just as it does while still contributing"
+                "An inflation shock, where both holdings fall",
+                "A long horizon, where correlation settles",
+                "A rise, where shares go up on their own"
               ],
               "answer": 0,
-              "why": "Drawing on reduced capital leaves less base to ride the rebound, which makes the order of returns decisive. While still contributing the same move works the other way as payments buy cheaper."
+              "why": "The cushion holds when rates fall in response to a growth crisis. When inflation triggers the crisis, the expected offset disappears."
             }
           ]
         },
         {
-          "id": "poches-plafonds-et-reequilibrage",
-          "title": "Sleeves, caps and rebalancing",
+          "id": "queues-epaisses",
+          "title": "Prepare for the worst rather than the average",
           "items": [
             {
-              "body": "The order of construction weighs as much as the choice of vehicles: a precautionary reserve available within 24 to 72 hours, then a diversified core carrying few fees, then capped satellite sleeves. Illiquid sleeves drop out of any calculation of the capacity to absorb an unexpected expense, since they cannot be mobilised within the time the need appears."
+              "body": "Returns have fat tails: a few extreme days and years make up a disproportionate part of the result, both ways. A calm history does not measure the risk to come."
             },
             {
-              "lead": "A cap per sleeve is written as a percentage of wealth before the first purchase,",
-              "body": "with usual orders of magnitude of 1 to 10 % for digital assets, 5 to 20 % for all alternative sleeves together and 20 % at most for a selection of individual stocks. A cap is not a target to reach. It is checked at the moment of commitment rather than at today's valuation, and a breach produced by the sleeve's own rise calls for a correction rather than for revising the cap after the fact. Some classes also impose an entry ticket so large that the cap becomes unreachable below a certain level of wealth: exposure there is either out of reach or too concentrated, hence carrying unrewarded risk."
+              "body": "A broad equity market ends down one year in four to one in three, and a steep fall comes back about once a decade. The worst years go beyond −40%, and the deepest fall of a global index approaches −50%. Recovering from a 50% fall takes a 100% rise."
             },
             {
-              "lead": "Without rebalancing, the target allocation turns into an inherited one,",
-              "body": "and the drift always runs in the direction that increases risk. A 5 % satellite sleeve that triples while the rest stays flat ends up close to 14 % of the portfolio, a level nobody chose. The volatility gap between sleeves speeds the process up, since the most volatile sleeve is the one that rose most."
-            },
-            {
-              "body": "Two rebalancing rules coexist: calendar based, once a year on a fixed date, and threshold based, triggered when a sleeve moves 5 points away from its target. The second reacts better to violent moves, the first survives without monitoring. In both cases the mechanism sells what has risen and buys what has fallen. That feels wrong at the moment of execution and it is where the effect comes from."
-            },
-            {
-              "body": "The cost of rebalancing falls when contributions carry it instead of sales: directing the monthly savings towards the underweight sleeve corrects the drift with no dealing cost and no tax. When a sale is needed, location matters. Internal switches inside an assurance vie (French life insurance wrapper holding several vehicles) and sales inside a PEA (French equity savings plan) trigger no tax as long as nothing is withdrawn, whereas the same trade in a compte-titres ordinaire (ordinary securities account) makes the gain taxable that same year."
-            },
-            {
-              "body": "Selling rules are written in cold blood: an amount reached that genuinely changes the financial situation, an identified need for cash with a date, an objective deterioration of the investment case. Without a rule set in advance, the decision falls to the emotion of the moment, which produces two symmetric mistakes, never realising an exceptional gain or selling everything during a panic. Taking profit also means provisioning the tax due for the year of the sale."
+              "lead": "A plan is therefore sized on the range,",
+              "body": "the deepest plausible fall, not on the average return hoped for."
             }
           ],
+          "figure": {
+            "value": "−€30,000",
+            "label": "for €100,000 with 60% in shares, if shares halve"
+          },
+          "example": "worstCase",
           "quiz": [
             {
-              "question": "A satellite sleeve breaks its cap because it rose sharply. What should happen?",
+              "question": "What follows from a 50% fall needing a 100% rise to get back to the start?",
               "options": [
-                "Raise the cap to match today's valuation",
-                "Bring the sleeve back under the cap set at the start",
-                "Wait for the next decline before deciding"
+                "That a fall is made up by an equal rise",
+                "That the average return can size a holding",
+                "That a holding is sized on the plausible worst"
               ],
-              "answer": 1,
-              "why": "The cap states the loss that can be absorbed and is decided before committing. Rewriting it after a rise hands the risk level of the portfolio over to the market."
-            },
-            {
-              "question": "Where does switching between vehicles trigger no immediate tax?",
-              "options": [
-                "Inside an assurance vie or a PEA left untouched",
-                "In an ordinary securities account, as tax is deferred",
-                "In every case, since tax is only due on final exit"
-              ],
-              "answer": 0,
-              "why": "Those wrappers tax on withdrawal only, so internal rebalancing costs nothing. In an ordinary securities account the same trade makes the gain taxable in the year of the sale."
+              "answer": 2,
+              "why": "Getting back costs more than the fall itself, and the cost grows with the depth of the drop. So the worst case, not the average, caps the amount committed."
             }
           ]
         },
         {
-          "id": "consommer-le-capital",
-          "title": "Spending the capital",
+          "id": "horizon-actions",
+          "title": "Eight to ten years for shares",
           "items": [
             {
-              "lead": "The target capital is annual spending divided by the withdrawal rate retained,",
-              "body": "so 25 times spending at 4 % and about 33 times at 3 %. The starting point is the real budget, not the current salary, and the target is reindexed on inflation each year. The denominator only counts capital that can be mobilised: a main residence, locked-up savings or an illiquid sleeve fund no monthly withdrawal."
+              "body": "The usual minimum horizon for an equity holding is eight to ten years: beyond it, average annual results narrow enough that ending at a loss becomes rare. Below it, the swings dominate everything."
             },
             {
-              "body": "A withdrawal rate is a statistical result: it comes from simulations of equity and bond portfolios replayed over long market series, net of inflation, from which one reads the share of scenarios where the capital survives the horizon tested. Three parameters are tied together: allocation, horizon and rate. A longer horizon forces a lower rate, and a very cautious allocation also fails, for lack of return. The series used are mostly American and gross of fees, which French fees and taxes degrade."
-            },
-            {
-              "lead": "The tax uplift on the target capital applies only to the taxable fraction of withdrawals,",
-              "body": "not to the amount withdrawn. Inflating the target by the whole flat rate assumes every euro taken out is a gain, whereas a partial redemption mixes capital and gain and only the gain is taxed. The bite then depends on the wrapper: an old wrapper lets part of the gain out free of income tax, a taxable account taxes every disposal at the flat rate. The uplift is therefore computed wrapper by wrapper, once the share of gain inside each euro withdrawn is known."
-            },
-            {
-              "body": "Spending through scheduled sales of a fraction of the capital works better than hunting for distributed income. Restricting the portfolio to distributing assets tilts the allocation towards sleeves that perform less well or are taxed on payment, whereas an unrealised gain is only taxed on disposal. The counterpart is sequence risk, that is selling mechanically during a deep decline: the fix is to keep several years of spending in guaranteed vehicles and to draw on that reserve in the bad years."
+              "lead": "A known, dated expense less than three to five years away",
+              "body": "stays on a guaranteed product, whatever the level of markets on the day it is set aside."
             }
           ],
+          "figure": {
+            "value": "8 to 10 years",
+            "label": "minimum horizon for an equity holding"
+          },
+          "example": "horizon",
+          "quiz": [
+            {
+              "question": "An expense is due in four years. Where should the money for it sit?",
+              "options": [
+                "In shares, four years being enough",
+                "In shares, then guaranteed near the end",
+                "On a guaranteed product, with no fall"
+              ],
+              "answer": 2,
+              "why": "Four years is too short for a fall in shares to be reliably made up: a dated expense should not depend on the market of the day."
+            }
+          ]
+        },
+        {
+          "id": "capacite-et-tolerance",
+          "title": "What you can lose, not what you think you can bear",
+          "items": [
+            {
+              "body": "The financial capacity to lose and the tolerance you declare are two different things, and the second is overrated until a real fall has been lived through. Capacity is read from facts: how stable your income is (trial period, short contract, new or established self-employment) and whether a reserve is available."
+            },
+            {
+              "lead": "Capacity is what caps the risky share.",
+              "body": "Turning a fall into months of spending makes it concrete."
+            }
+          ],
+          "figure": {
+            "value": "12 months",
+            "label": "of spending lost if €60,000 in shares falls 40%, at €2,000 a month"
+          },
+          "example": "lossInMonths",
+          "quiz": [
+            {
+              "question": "What actually caps the risky share of an allocation?",
+              "options": [
+                "Stated tolerance, for want of better",
+                "Capacity, which is read from facts",
+                "The average of the two, half each"
+              ],
+              "answer": 1,
+              "why": "The stability of income and the existence of a reserve can be checked, while a tolerance stated before any real fall is almost always overrated."
+            }
+          ]
+        },
+        {
+          "id": "risque-de-sequence",
+          "title": "The order of the years matters when you withdraw",
+          "items": [
+            {
+              "body": "Sequence risk is the effect of the order of returns on capital you withdraw from. With the same average return, a plan suffers if the bad years come at the start of the withdrawals: you sell from capital already reduced, leaving less to catch the rebound. While saving, the effect reverses: an early fall makes the next contributions buy cheaper."
+            },
+            {
+              "lead": "De-risking lowers the volatile share as the deadline nears.",
+              "body": "The most common rule sets the bond share close to your age. Its limit: it looks at age, not at the horizon of the need, and capital that must last thirty years keeps a long horizon at 65."
+            }
+          ],
+          "figure": {
+            "value": "−€2,500",
+            "label": "more when a 25% fall comes before the rise, with €5,000 withdrawn a year"
+          },
+          "example": "sequenceRisk",
+          "quiz": [
+            {
+              "question": "A steep fall comes just after withdrawals begin. What is the effect?",
+              "options": [
+                "The plan weakens: you draw on less capital",
+                "None, since the average return is unchanged",
+                "A good one, as during the saving years"
+              ],
+              "answer": 0,
+              "why": "Withdrawing from reduced capital leaves less to catch the rebound, which makes the order of returns decisive. While saving, the mechanism works the other way."
+            }
+          ]
+        },
+        {
+          "id": "plafonds-et-ordre",
+          "title": "A cap per holding, written before buying",
+          "items": [
+            {
+              "body": "The order of construction matters as much as the choice of funds: a reserve available within one to three days, then a diversified, low-cost core, then capped satellite holdings. A holding that cannot be sold quickly does not count towards absorbing a surprise."
+            },
+            {
+              "lead": "The cap is written as a share of wealth before the first purchase:",
+              "body": "from 1 to 10% for digital assets, 5 to 20% for all alternative holdings together, 20% at most for hand-picked shares. For a class where total loss is plausible, it is set on the acceptable loss. It is not a target, and a high entry ticket can make it unreachable."
+            }
+          ],
+          "figure": {
+            "value": "€200,000",
+            "label": "of wealth for a €10,000 ticket under a 5% cap"
+          },
+          "example": "cap",
+          "quiz": [
+            {
+              "question": "A satellite holding is over its cap because it rose sharply. What do you do?",
+              "options": [
+                "Raise the cap to match today's value",
+                "Bring it back under the original cap",
+                "Wait for the next fall before deciding"
+              ],
+              "answer": 1,
+              "why": "The cap states the acceptable loss, decided before committing. Rewriting it after a rise lets the market set the risk of the portfolio."
+            }
+          ]
+        },
+        {
+          "id": "reequilibrage",
+          "title": "Rebalance, or the allocation drifts",
+          "items": [
+            {
+              "body": "Without rebalancing, the drift always goes the way that adds risk. A 5% holding that triples while the rest stands still weighs nearly 14% of the portfolio, a level nobody chose."
+            },
+            {
+              "body": "Two rules coexist: once a year on a fixed date, or as soon as a holding moves 5 points from its target. Either way, you sell what rose and buy what fell."
+            },
+            {
+              "lead": "The cheapest way is to rebalance with new money:",
+              "body": "steering savings to the lagging holding corrects the drift with no fee or tax. When a sale is needed, switches inside a life insurance contract or a PEA are not taxed while nothing is withdrawn, unlike a securities account."
+            }
+          ],
+          "figure": {
+            "value": "13.6%",
+            "label": "for a 5% holding that tripled while the rest stood still"
+          },
+          "example": "drift",
+          "quiz": [
+            {
+              "question": "Where does a switch between funds trigger no immediate tax?",
+              "options": [
+                "In life insurance or a PEA, with no withdrawal",
+                "In a securities account, where tax is deferred",
+                "Everywhere, tax only being due on exit"
+              ],
+              "answer": 0,
+              "why": "These wrappers only tax withdrawals, which makes rebalancing inside them painless. In a securities account, the same sale makes the gain taxable in the same year."
+            }
+          ]
+        },
+        {
+          "id": "regles-de-vente",
+          "title": "Selling rules are written in cold blood",
+          "items": [
+            {
+              "body": "A selling rule is written before it is needed: an amount reached that truly changes your situation, a dated need for cash, an objective change in the reason you bought. Without a rule, the emotion of the moment decides, with two mirror mistakes: never banking an exceptional gain, or selling everything in a panic."
+            },
+            {
+              "lead": "Taking a profit calls for a provision:",
+              "body": "in a securities account, tax on the gain is due for the year of the sale."
+            }
+          ],
+          "figure": {
+            "value": "€3,140",
+            "label": "to set aside on a €10,000 gain under the flat tax"
+          },
+          "example": "provision",
+          "quiz": [
+            {
+              "question": "Why write your selling rules before you need them?",
+              "options": [
+                "To lower the tax due in the year of sale",
+                "To always sell at the top of the price",
+                "So the moment's emotion does not decide"
+              ],
+              "answer": 2,
+              "why": "A rule set in cold blood avoids the two mistakes of the moment: holding an outsized gain until it is gone, or selling everything at the bottom of a panic."
+            }
+          ]
+        },
+        {
+          "id": "capital-cible",
+          "title": "The capital that funds spending",
+          "items": [
+            {
+              "body": "Target capital is annual spending divided by the withdrawal rate chosen: 25 times spending at 4%, about 33 times at 3%. Start from actual spending, not salary, re-index the target every year for inflation, and count only capital you can draw on: your home funds no withdrawal."
+            },
+            {
+              "lead": "A withdrawal rate comes out of simulations:",
+              "body": "portfolios replayed over long market series, after inflation, reading the share where the capital lasts. Allocation, horizon and rate are linked: a longer horizon means a lower rate. Those series are mostly American and before fees, which French tax and fees make worse."
+            }
+          ],
+          "figure": {
+            "value": "€750,000",
+            "label": "for €30,000 of spending a year at 4%"
+          },
+          "example": "target",
           "quiz": [
             {
               "question": "What is a withdrawal rate?",
               "options": [
-                "A property of the capital, whatever the allocation",
-                "A simulation result tying allocation, horizon and rate",
-                "The average return observed on equities"
+                "A property of capital, whatever the allocation",
+                "A result of simulations linking it to horizon",
+                "The average return observed on equity markets"
               ],
               "answer": 1,
-              "why": "The rate is read as the share of past scenarios where the capital lasts the tested period. Changing the horizon or the allocation therefore changes the sustainable rate."
+              "why": "The rate is read as the share of past scenarios where capital lasted over the period tested. Changing the horizon or the allocation changes the sustainable rate."
+            }
+          ]
+        },
+        {
+          "id": "retirer-en-vendant",
+          "title": "Withdrawing by selling, tax included",
+          "items": [
+            {
+              "body": "Selling a slice of capital each year works better than chasing paid-out income: sticking to assets that pay out skews the allocation, and income is taxed when paid while a gain waits for the sale. The price is sequence risk; the fix is to keep several years of spending in guaranteed products and draw on them in the bad years."
             },
             {
-              "question": "How should a target capital be uplifted for tax?",
+              "lead": "Tax only falls on the gain within each withdrawal:",
+              "body": "a withdrawal mixes money paid in and gain. Grossing up the target by the full rate taxes money you already put in. What is taken then depends on the wrapper: older life insurance lets part of the gain out free of income tax, a securities account taxes every sale."
+            }
+          ],
+          "figure": {
+            "value": "€126",
+            "label": "of tax on a €1,000 withdrawal that holds 40% gain"
+          },
+          "example": "gainShare",
+          "quiz": [
+            {
+              "question": "How should a target capital be grossed up for tax?",
               "options": [
-                "By uplifting only the gain contained in the withdrawals",
-                "By applying the flat rate to every euro taken out",
-                "By applying one rate across all the wrappers held"
+                "On the share of gain within each withdrawal",
+                "By applying the flat tax to every euro taken",
+                "By applying one rate to every wrapper held"
               ],
               "answer": 0,
-              "why": "A redemption takes out a mix of capital and gain and only the gain is taxed. Uplifting by the full rate taxes money that was partly paid in to begin with."
+              "why": "A withdrawal takes out a mix of capital and gain, and only the gain is taxed. Grossing up by the full rate taxes a sum that is partly money already paid in."
             }
           ]
         }
@@ -984,274 +1445,593 @@
       "takeaway": "These three building blocks differ in the right they confer: residual ownership for a share, a contractual claim for a bond, a guaranteed deposit for cash. Repayment rank, maturity and the tax treatment of the support say more than any headline yield.",
       "lessons": [
         {
-          "id": "formation-des-prix-et-execution-des-ordres",
-          "title": "Price formation and order execution",
+          "id": "cours-affiche",
+          "title": "The price shown is the last trade",
           "items": [
             {
-              "lead": "A quoted price is only the trace of the last trade executed",
-              "body": "and promises nothing about the next one. An exchange matches orders already resting on both sides, which saves the trouble of finding a counterparty; the information it publishes looks backwards. On a thinly traded security the price a sale would fetch can sit a long way from the last print."
+              "body": "The price on display is only the trace of the last trade: it promises nothing about the next one. An exchange matches buy and sell orders; on a thinly traded security, the price a sale would get can be far from the last one seen."
             },
             {
-              "body": "Quotation exists only during an open session. On a European venue the continuous session runs from 9:00 to 17:30, Monday to Friday; some intermediaries extend access beyond that, away from the central order book. An order entered outside those hours is released at the reopening, at a price nobody knows when it is placed."
-            },
-            {
-              "body": "Part of the flow is agreed away from an organised market. Over the counter, the two parties settle on a price without a centralised book, and that is how most bond volume changes hands. Retail access then runs through funds, and transparency obligations follow the national regulator each participant answers to."
-            },
-            {
-              "body": "A market order buys certainty of execution and accepts an unknown price; a limit order caps the price and accepts that it may never find a counterparty. On a heavily traded line the first is enough and costs little. On a narrow asset it climbs the book level by level and the average price obtained drifts away from the quote. A limit order left with no expiry date eventually executes in a context bearing no relation to the one it was written in."
-            },
-            {
-              "lead": "The gap between the best bid and the best offer is a cost",
-              "body": "added to the stated commission without appearing on any statement. Its width depends on the depth of the book, therefore on the volume traded in the security. Some brokers price limit orders lower for that reason, since resting an order in the book adds depth instead of removing it."
+              "body": "Prices only exist during the session: from 9:00 to 17:30 on weekdays on a European exchange. An order placed outside it goes in at the reopening, at a price nobody knows when it is entered. Most bonds trade over the counter, away from a central book: individuals reach them through funds."
             }
           ],
+          "figure": {
+            "value": "9:00 to 17:30",
+            "label": "the continuous session of a European exchange, on weekdays"
+          },
+          "example": "spread",
           "quiz": [
             {
-              "question": "What happens when a large market order reaches a thinly traded security?",
+              "question": "What does a share's displayed price guarantee?",
               "options": [
-                "It fills in full at the last published price.",
-                "It waits until a counterparty accepts that same price.",
-                "It walks up the book and gets a worse average price."
-              ],
-              "answer": 2,
-              "why": "A market order takes the resting liquidity level by level, so on a shallow book the later levels are less favourable and the average price drifts away from the quote."
-            },
-            {
-              "question": "What does the gap between the best bid and the best offer depend on?",
-              "options": [
-                "On the depth of the book, so on traded volume.",
-                "On the commission schedule set by the broker.",
-                "On the validity period chosen for the order."
-              ],
-              "answer": 0,
-              "why": "That gap is an implicit cost that shows on no statement: the more orders rest in the book, the tighter it gets, and it is separate from the commission charged."
-            }
-          ]
-        },
-        {
-          "id": "l-action-droits-dividendes-segments-de-taille",
-          "title": "The share: rights, dividends, size segments",
-          "items": [
-            {
-              "body": "A share carries three rights and one rank. Voting at general meetings, receiving a pro rata share of whatever profit the company decides to distribute, claiming the residual assets once creditors have been paid. That last item defines equity risk: the shareholder comes after the creditors, and when liabilities exceed assets nothing is left."
-            },
-            {
-              "body": "Shares are held in bearer form, in administered registered form (recorded in the issuer's register while custody stays with the broker) or in pure registered form (account kept by the issuer itself). A company may pay registered holders a higher dividend, an uplift French law caps at 10 % and conditions on two years of continuous registration. Pure registered form imposes one account per issuer in return, hence the loss of a consolidated view of the portfolio."
-            },
-            {
-              "lead": "Market capitalisation is the price multiplied by the number of shares outstanding",
-              "body": "and it serves as the size classifier. In American practice large caps sit above 10 billion dollars and small caps below 2 billion. Those thresholds come from index providers; outside the United States they are set lower. The segment drives a security's liquidity and the amplitude of its moves. The unit price carries no information: a 5 euro share is no cheaper than a 500 euro share, since the number of shares issued is an issuer decision."
-            },
-            {
-              "body": "Distribution turns on four dates: the announcement, the ex-date after which the buyer no longer receives the coupon, the record date fixing the entitled holders, the payment. The gap between ex-date and record date follows the venue's settlement cycle, currently one to two business days and being shortened. The price is adjusted by the distributed amount on the morning of the ex-date: a share quoted at 84 euros paying 2.40 euros opens at 81.60. Buying the day before to collect the coupon therefore produces no gain."
-            },
-            {
-              "lead": "A distributed profit is no longer invested in the company",
-              "body": "and a generous payout policy usually signals growth that has slowed. A dividend also triggers taxation on a date and for an amount the holder did not choose: outside a privileged wrapper the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, stands at 31.4 % since 2026. An unrealised gain, by contrast, leaves the timing of taxation under control. Payouts are mostly annual in France and quarterly in American practice. Comparing a total return figure with an index computed excluding dividends finally manufactures an annual gap equal to the dividend yield, on the order of 1.5 to 2 % on a global index and more on European ones."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "What does the shareholder's rank mean when a company is wound up?",
-              "options": [
-                "He is repaid before creditors, pro rata to his shares.",
-                "He receives only what is left once creditors are paid.",
-                "He gets back at least the capital he originally put in."
+                "The price of the next trade in that share",
+                "Nothing: it is the price of the last trade",
+                "The price at which the broker will buy back"
               ],
               "answer": 1,
-              "why": "A share is a residual claim: creditors are served first, and when liabilities exceed assets there is nothing left to share among holders."
+              "why": "The price looks backwards. The next trade happens at the price of the orders waiting at that moment, which can differ, especially on a thinly traded share."
+            }
+          ]
+        },
+        {
+          "id": "ordres",
+          "title": "Market order, limit order",
+          "items": [
+            {
+              "body": "A market order buys the certainty of being filled and accepts an unknown price; a limit order caps the price and accepts that it may never find a counterparty. On a heavily traded share, the first is enough. On a thin one, it climbs the order book level by level and the average price drifts from the one displayed."
             },
             {
-              "question": "Why does buying a share the day before the ex-date bring nothing?",
+              "lead": "A limit order left with no expiry date",
+              "body": "ends up filled in a context that has nothing to do with the one it was placed in."
+            }
+          ],
+          "figure": {
+            "value": "+0.75%",
+            "label": "on the average price for an order that takes four levels 0.5% apart"
+          },
+          "example": "bookWalk",
+          "quiz": [
+            {
+              "question": "What happens to a large market order on a thinly traded share?",
               "options": [
-                "Because the coupon stays with the seller until the record date.",
-                "Because the payment goes only to holders registered for two years.",
-                "Because the price opens reduced by the amount distributed."
+                "It fills in full at the last displayed price",
+                "It waits for a seller to accept that price",
+                "It climbs the book and pays a worse average"
               ],
               "answer": 2,
-              "why": "The cash paid out leaves the company's value: the price is marked down by the same amount on the morning of the ex-date, which makes the move neutral."
+              "why": "A market order takes the available counterparties level by level; in a shallow book, the next levels are less favourable and the average price moves away from the one displayed."
             }
           ]
         },
         {
-          "id": "indices-perimetre-ponderation-rotation",
-          "title": "Indices: scope, weighting, turnover",
+          "id": "ecart-achat-vente",
+          "title": "The gap between bid and ask is a cost",
           "items": [
             {
-              "lead": "An index combines a scope rule and a weighting rule",
-              "body": "where the first sets the universe and the second decides each line's weight, by capitalisation, by price or equally. The same universe equally weighted or capitalisation weighted produces two different exposures: picking an index is already an allocation decision."
+              "body": "The gap between the best buying and selling prices comes on top of the stated commission and shows on no statement: a round trip pays it once. Its width depends on how many orders are waiting, so on how much the share trades."
             },
             {
-              "body": "Capitalisation weighting dominates mainstream indices and mechanically concentrates weight in the largest lines, therefore in the most highly valued segments of the moment, with implicit geographic concentration. A broad index reflects the state of market prices more than an economic distribution."
-            },
-            {
-              "lead": "Constituents rotate with no decision from the holder",
-              "body": "and reviews are usually quarterly or semi-annual; a developed markets equity index commonly covers more than a thousand companies. A declining company first loses weight as its capitalisation falls, then drops out of the scope at a review."
-            },
-            {
-              "body": "That mechanism handles one risk only, the obsolescence of companies taken one at a time; it cushions nothing during a general market fall. It does underpin the structural argument against a portfolio of stocks picked once and then left in place: nobody updates it, and the declining lines stay in. Symmetrically, measuring a portfolio against an index of different scope reports nothing beyond that difference in scope."
+              "body": "Some brokers charge less for a limit order, which adds orders to the book instead of taking them."
             }
           ],
+          "figure": {
+            "value": "€80",
+            "label": "a year for four €10,000 round trips with a 0.2% gap"
+          },
+          "example": "roundTrips",
           "quiz": [
             {
-              "question": "What does capitalisation weighting imply in a broad index?",
+              "question": "What does the gap between the best bid and ask depend on?",
               "options": [
-                "Weight concentrates in the most highly valued lines of the moment.",
-                "Every company counts the same whatever its share price.",
-                "Sectors are represented by their weight in the economy."
+                "How many orders wait, so how much it trades",
+                "The commission rate set by the broker",
+                "The expiry date chosen for the order"
               ],
               "answer": 0,
-              "why": "Weight comes from the market price times the number of shares, so the index tracks current valuation rather than an equal split or an economic reality."
-            },
-            {
-              "question": "What does the rotation of index constituents protect against?",
-              "options": [
-                "Against a general market fall, cushioned by the reviews.",
-                "Against the decline of a single company, which drops out.",
-                "Against the performance gap with an index of other scope."
-              ],
-              "answer": 1,
-              "why": "Reviews gradually drop companies whose capitalisation shrinks, but they change nothing when the whole market falls at the same time."
+              "why": "This gap is a hidden cost, absent from statements: the more orders are waiting, the narrower it gets, and it is not the commission."
             }
           ]
         },
         {
-          "id": "l-obligation-coupon-portage-sensibilite-aux-taux",
-          "title": "The bond: coupon, holding to maturity, rate sensitivity",
+          "id": "droits-de-l-actionnaire",
+          "title": "Shareholders come after creditors",
           "items": [
             {
-              "lead": "A bond is a loan cut into securities",
-              "body": "whose issuer pays coupons computed on a face value before repaying that face value at maturity. Nothing else is promised. The unit denomination is standardised, commonly 1,000 euros in the euro area for retail-accessible issues and 100,000 euros for those reserved to institutions; the coupon is expressed as a percentage of that face value, either fixed or reset against a short reference rate."
+              "body": "A share gives three rights and a rank: voting at the general meeting, receiving its part of the profits the company decides to pay out, and claiming what is left once creditors are paid. That last point defines equity risk: when debts exceed assets, the shareholder gets nothing."
             },
             {
-              "body": "Held to maturity, a bond delivers a return known at purchase and exposes the holder to issuer default alone: it is the one class whose payout is contractual, which allows a dated need to be matched with a dated security. A price loss recorded along the way disappears at repayment and materialises only on an earlier sale. A long maturity bond fund does not provide that service and does not stand in for cash."
-            },
-            {
-              "lead": "The coupon is a fixed amount in euros, the yield a moving figure",
-              "body": "since it relates that coupon to the price paid. When market rates rise, new issues offer more and older ones trade at a discount; price sensitivity increases with residual maturity, which duration summarises. A bond fund can therefore post a loss while every one of its holdings pays its coupons on time."
-            },
-            {
-              "body": "The word bond covers contracts with widely separated properties. An inflation linked issue, of the sort several states bring to market, protects the face value in purchasing power in exchange for a lower real coupon. A subordinated issue accepts a lower rank on default and charges the issuer for that rank. A convertible embeds an option to convert into shares, hence a slice of equity risk, while a perpetual never repays the face value, which explains the higher yield it displays."
-            },
-            {
-              "lead": "On a modest yielding class the vehicle matters more than the security selection",
-              "body": "because denominations of 1,000 euros make diversification in individual bonds expensive in capital, and a defensive sleeve built on three or four issuers cushions nothing. A fund solves diversification. But a few tenths of a point of annual fees take a large fraction of a low contractual yield."
+              "body": "In France, shares are held in bearer form or registered with the company, either through the broker or directly. A company may reserve a higher dividend for registered holders, capped by law at 10% and requiring two years of continuous registration; direct registration means one account per company."
             }
           ],
+          "figure": {
+            "value": "€0",
+            "label": "for the shareholder when debts exceed assets"
+          },
+          "example": "liquidation",
           "quiz": [
             {
-              "question": "What does holding a bond to maturity provide?",
+              "question": "What does a shareholder receive when the company is wound up?",
               "options": [
-                "The face value is revalued in line with observed inflation.",
-                "Issuer default stops being a risk for the holder.",
-                "The return is known at purchase and price swings wash out."
+                "Their share, repaid before the creditors",
+                "What is left once creditors are paid",
+                "At least the capital they put in"
+              ],
+              "answer": 1,
+              "why": "A share is a claim on what remains: creditors are served first, and if debts exceed assets there is nothing to share out."
+            }
+          ]
+        },
+        {
+          "id": "capitalisation",
+          "title": "A share's price does not say whether it is expensive",
+          "items": [
+            {
+              "body": "Market capitalisation, the price times the number of shares, measures the size of a company and is used to rank it. In the United States, large companies are usually those above $10 billion and small ones those under $2 billion; elsewhere the thresholds are lower. Size drives how liquid a share is and how far it swings."
+            },
+            {
+              "lead": "The unit price, on the other hand, says nothing:",
+              "body": "a €5 share is no cheaper than a €500 one, since the number of shares issued is the company's own choice."
+            }
+          ],
+          "figure": {
+            "value": "€10bn",
+            "label": "market value for 200 million shares at €50"
+          },
+          "example": "marketCap",
+          "quiz": [
+            {
+              "question": "One share trades at €5, another at €500. Which is cheaper?",
+              "options": [
+                "The €5 one, bought by the hundred",
+                "The €500 one, sturdier on the market",
+                "The price alone cannot tell you"
               ],
               "answer": 2,
-              "why": "The contract fixes the coupons and the repayment of face value: a price loss only materialises on an earlier sale, leaving default as the remaining risk."
-            },
-            {
-              "question": "Why can a bond fund show a loss while its holdings keep paying coupons?",
-              "options": [
-                "Because rising rates push older issues to a discount.",
-                "Because the coupons collected are kept by the manager.",
-                "Because the issuers have had their credit ratings cut."
-              ],
-              "answer": 0,
-              "why": "Once new issues offer more, bonds already held only trade at a discount, and the discount grows with the remaining maturity of those bonds."
+              "why": "A share's price depends on how many shares were issued. What compares two companies is what you pay for their profits or assets, not the unit price."
             }
           ]
         },
         {
-          "id": "qualite-de-credit-et-regime-monetaire",
-          "title": "Credit quality and the rate regime",
+          "id": "detachement",
+          "title": "The price drops by the dividend paid",
           "items": [
             {
-              "body": "Rating agencies score default probability on a graded scale, from the top notch down to the highly speculative categories. The investment grade boundary sits at BBB- or its Baa3 equivalent; below that begins high yield debt. An issuer rating is not the rating of a given issue, whose subordination rank may be lower."
+              "body": "A dividend follows four dates: the announcement, the ex-date from which a buyer is no longer entitled, the record date and the payment. On the morning of the ex-date, the price is adjusted by the amount paid: an €84 share paying €2.40 opens at €81.60."
             },
             {
-              "body": "A yield well above that of a reference borrower of the same maturity is the price the market demands for a higher probability of default. A rating remains an opinion: structured products carrying the top notch turned out to be toxic before 2008. A rating also tends to follow the market rather than announce it: the price has already absorbed the downgrade by the time the agency publishes it."
-            },
-            {
-              "lead": "A central bank sets the price of money in the service of an inflation target",
-              "body": "set at 2 % over the medium term in the euro area, an objective to which the American mandate adds employment. Raising policy rates makes credit dearer, slows demand and pays guaranteed savings better. The possible amplitude shows in the recent cycle: the euro area deposit facility rate went below zero in 2014, reached -0.50 % in 2019, climbed to 4 % in September 2023, then came back down to 2 % by mid-2025 before a rise to 2.25 % in June 2026. A full cycle fits into about a decade."
-            },
-            {
-              "body": "The rate regime is context to observe, and none of its turns can be forecast reliably. It drives at once the return on guaranteed products, bond yields and the cost of a mortgage; for one household the last two move in opposite directions. When the risk free reference falls to zero, the extra yield offered by high quality corporate debt compresses with it: it no longer pays for the credit risk taken, and the class loses its place in a portfolio."
-            },
-            {
-              "lead": "Locking up cash is not always paid for",
-              "body": "because a fixed-term deposit trades availability for a rate guaranteed over a set period, and leaving early ends in a degraded rate or in the penalty written into the contract. The slope of the yield curve settles the rest. After a rapid tightening cycle it flattens and then inverts: long maturities pay less than the overnight rate, and the lock-up becomes a pure cost."
+              "lead": "Buying the day before to collect the coupon therefore earns nothing,",
+              "body": "and the tax on the dividend is still due."
             }
           ],
+          "figure": {
+            "value": "€81.60",
+            "label": "at the open for an €84 share going ex a €2.40 dividend"
+          },
+          "example": "exDate",
           "quiz": [
             {
-              "question": "How should an agency rating on an issuer be read?",
+              "question": "Why does buying the day before the ex-date earn nothing?",
               "options": [
-                "As a verified measure of the default to come over the term.",
-                "As an opinion, often published after prices have moved.",
-                "As a level valid for every issue of that same borrower."
-              ],
-              "answer": 1,
-              "why": "A rating assesses a probability rather than guaranteeing it: the price has already absorbed the downgrade when it is published, and a subordinated issue can rank below its issuer."
-            },
-            {
-              "question": "What happens to locked-up cash when the yield curve inverts?",
-              "options": [
-                "It pays more, since the term premium rises with maturity.",
-                "It stays neutral, since leaving early carries no cost.",
-                "It costs yield, long maturities paying less than overnight."
+                "The coupon stays with the seller until payment",
+                "Payment is reserved for two-year holders",
+                "The price opens lower by the amount paid"
               ],
               "answer": 2,
-              "why": "After a fast tightening cycle long maturities pay less than the overnight rate, so availability is given up without a higher rate in exchange."
+              "why": "The amount paid leaves the company's value: the price falls by the same amount on the morning of the ex-date, which makes the trade neutral."
             }
           ]
         },
         {
-          "id": "tresorerie-remuneree-et-garanties",
-          "title": "Remunerated cash and guarantees",
+          "id": "politique-de-distribution",
+          "title": "A generous dividend has a cost",
           "items": [
             {
-              "lead": "Regulated passbooks combine four rarely compatible properties",
-              "body": "namely guaranteed capital, immediate availability, an administered rate and exemption from both income tax and social levies. Deposit ceilings stand at 22,950 euros for the livret A (regulated tax-free savings account) and 12,000 euros for the livret de développement durable et solidaire, its sustainable development twin, excluding capitalised interest which can push the balance higher. One account of each type per person, but individual ceilings: a couple has them twice over."
+              "body": "A profit paid out is no longer invested in the business: a generous payout often signals slowing growth. The dividend also triggers tax on a date and for an amount you do not choose, at the 31.4% flat tax outside a wrapper, while a gain lets you pick your moment."
             },
             {
-              "body": "Comparing a taxable gross rate with the net rate of an exempt passbook puts side by side two figures that are not measured the same way. Interest subject to the prélèvement forfaitaire unique, raised to 31.4 % in 2026, must be multiplied by 0.686 to become comparable. That one calculation disposes of most promotional bank passbooks, whose headline rate runs for a few months on a capped amount before reverting to a low base rate."
-            },
-            {
-              "lead": "The rate on a regulated passbook is a political rate",
-              "body": "derived from a formula tied to inflation and short interbank rates, revised in principle on 1 February and 1 August, yet open to being frozen or smoothed by public decision. It therefore does not track the market mechanically. Interest accrues in fortnights and is capitalised only once a year at year end: a deposit made at the start of a fortnight earns nothing until the next one opens, a fortnight lost."
-            },
-            {
-              "body": "A money market fund lends very short term to states and to top quality financial institutions, which keeps it close to the euro area overnight rate: near zero volatility, settlement in one to two business days, management fees of a few hundredths to a few tenths of a point, taxable interest. It takes the space left once the regulated ceilings are full. Two confusions are expensive: treating it as a bond fund, whose capital is not guaranteed, or picking a foreign currency version for its headline rate when exchange rate moves can wipe out several years of interest."
-            },
-            {
-              "lead": "A fonds en euros (capital-guaranteed insurance account) protects the principal and makes credited interest final",
-              "body": "though it rests on a slowly renewing bond portfolio: its return therefore follows market rates with several years of lag, upwards and downwards alike. The insurer smooths results through a reserve fed in good years and redistributable over eight years; regulation requires at least 85 % of financial profits to go to policyholders or to that reserve. The rate announced at the start of each year is net of the support's management fees but gross of social levies, withheld annually on the interest at 17.2 %, the rate life insurance keeps in 2026 while taxable interest and dividends move to 18.6 %. Two clauses still need reading: the guarantee stops covering the whole of the capital as soon as the support includes equities or property, and a withdrawal made before the announced top-up is paid forfeits the portion not yet credited."
-            },
-            {
-              "body": "Bank deposits are covered up to 100,000 euros per client and per institution, a ceiling harmonised across the Union. Securities fall under a separate scheme of around 70,000 euros, which covers their restitution rather than their value. Life insurance has its own, capped at 70,000 euros per policyholder and per insurer. Cover follows the institution's licence rather than the commercial brand: an online subsidiary does not necessarily create a second ceiling. Regulated passbooks rely instead on a state guarantee, separate from the deposit guarantee fund."
+              "lead": "Beware of comparisons:",
+              "body": "a fund that reinvests dividends, measured against an index that leaves them out, wins the payout yield from the start, around 1.5 to 2% a year on a global index."
             }
           ],
+          "figure": {
+            "value": "+22%",
+            "label": "gap over ten years between an index with and without 2% dividends"
+          },
+          "example": "priceIndex",
           "quiz": [
             {
-              "question": "How should a taxable bank passbook be compared with an exempt regulated one?",
+              "question": "A fund beats its index by 2% a year. What do you check first?",
               "options": [
-                "By reducing the taxable rate to what is left after tax.",
-                "By putting the two headline rates side by side as shown.",
-                "By deducting social levies from the exempt passbook rate."
+                "That the index counts dividends too",
+                "That the fund has far lower fees",
+                "That the fund holds many more lines"
               ],
               "answer": 0,
-              "why": "The exempt passbook rate is already net while the other bears the flat tax, so only converting gross into net puts the two figures on the same scale."
+              "why": "A price index ignores dividends; a fund that reinvests them beats it mechanically by their yield, with no skill involved."
+            }
+          ]
+        },
+        {
+          "id": "indice-regles",
+          "title": "An index is a set of rules",
+          "items": [
+            {
+              "body": "An index combines two rules: the scope sets the universe, the weighting decides how much each line weighs, by market value, by price or equally. The same universe, equally weighted or weighted by market value, gives two different exposures: choosing an index is already an allocation decision."
             },
             {
-              "question": "Why does the return of a fonds en euros react slowly to market rates?",
+              "body": "Market-value weighting dominates the popular indices and puts the weight on the largest companies, that is on those the market values most at that moment."
+            }
+          ],
+          "figure": {
+            "value": "5% or 0.1%",
+            "label": "the weight of a €3,000bn company in a €60,000bn index, or equally weighted among a thousand"
+          },
+          "example": "capWeight",
+          "quiz": [
+            {
+              "question": "What does market-value weighting imply in a broad index?",
               "options": [
-                "Because its rate is administered and revised twice a year.",
-                "Because it rests on a bond portfolio renewed slowly.",
-                "Because the insurer must pay out all of its financial profits."
+                "Weight follows the companies valued highest",
+                "Every company weighs the same, whatever its price",
+                "Each sector weighs its share of the economy"
+              ],
+              "answer": 0,
+              "why": "The weight comes from the price times the number of shares: the index follows current valuations, neither an equal split nor economic weight."
+            }
+          ]
+        },
+        {
+          "id": "indice-rotation",
+          "title": "An index renews itself",
+          "items": [
+            {
+              "body": "An index's members change without the holder deciding anything, at quarterly or half-yearly reviews; a developed-market equity index often covers more than a thousand companies. A declining company first loses weight with its price, then leaves at a review."
+            },
+            {
+              "body": "This only deals with one risk, companies becoming obsolete one at a time; it cushions nothing when the whole market falls. It does explain why a portfolio of shares picked once and left alone ages: nobody updates it."
+            }
+          ],
+          "figure": {
+            "value": "0.8%",
+            "label": "weight for a 2% company whose price lost 60%"
+          },
+          "example": "decline",
+          "quiz": [
+            {
+              "question": "What does the renewal of an index protect against?",
+              "options": [
+                "A general fall, cushioned by the reviews",
+                "One company declining, which ends up leaving",
+                "The gap with an index of another scope"
               ],
               "answer": 1,
-              "why": "The bonds held are only gradually replaced by recent issues, and the insurer's reserve smooths the result further, on the way up as much as on the way down."
+              "why": "Reviews gradually drop companies whose market value erodes, but they change nothing when the whole market falls."
+            }
+          ]
+        },
+        {
+          "id": "obligation-pret",
+          "title": "A bond is a loan cut into securities",
+          "items": [
+            {
+              "body": "A bond is a loan: the issuer pays coupons calculated on a face value, then repays that face value at maturity. Nothing else is promised. The face value of one bond is often €1,000 for issues open to individuals and €100,000 for the others; the coupon is fixed or follows a short-term rate."
+            },
+            {
+              "lead": "Held to maturity,",
+              "body": "a bond gives a return known at purchase and is only exposed to the issuer defaulting: a fall in price along the way disappears at repayment. A long-maturity bond fund does not do this and is no substitute for cash."
+            }
+          ],
+          "figure": {
+            "value": "4.1%",
+            "label": "a year to maturity for a 3% coupon bought at 95% of face value, five years out"
+          },
+          "example": "bondYield",
+          "quiz": [
+            {
+              "question": "What does holding a bond to maturity bring?",
+              "options": [
+                "A face value raised in line with inflation",
+                "The end of the risk that its issuer defaults",
+                "A return known at purchase, price swings aside"
+              ],
+              "answer": 2,
+              "why": "The contract fixes the coupons and the repayment: a price fall only becomes real if you sell early, and only default remains."
+            }
+          ]
+        },
+        {
+          "id": "taux-et-prix",
+          "title": "When rates rise, bonds fall",
+          "items": [
+            {
+              "body": "The coupon is a fixed amount; the yield relates it to the price paid. When market rates rise, new issues pay more and older bonds only sell at a discount. This sensitivity grows with the time left to maturity, which duration sums up: as a first approximation, the price falls by the duration times the rise in rates."
+            },
+            {
+              "body": "A bond fund can therefore show a loss while all its bonds pay their coupons as normal."
+            }
+          ],
+          "figure": {
+            "value": "−7%",
+            "label": "for a duration of 7 years when rates rise by one point"
+          },
+          "example": "duration",
+          "quiz": [
+            {
+              "question": "Why can a bond fund lose money while its bonds pay their coupons?",
+              "options": [
+                "The manager keeps the coupons collected",
+                "The issuers' ratings have all been cut",
+                "Rising rates push older bonds to a discount"
+              ],
+              "answer": 2,
+              "why": "When new issues pay more, the bonds already held only sell at a discount, deeper the further away their maturity."
+            }
+          ]
+        },
+        {
+          "id": "familles-d-obligations",
+          "title": "One word for very different contracts",
+          "items": [
+            {
+              "body": "An inflation-linked bond protects the face value in purchasing power, in exchange for a lower coupon. A subordinated bond accepts being repaid after other creditors and charges for it. A convertible can turn into shares, so it carries equity risk. A perpetual never repays its face value, hence its higher yield."
+            },
+            {
+              "lead": "On a low-return class, the vehicle matters more than the bonds:",
+              "body": "with €1,000 units, diversifying directly is costly, and three or four issuers cushion nothing. A fund solves diversification, but a few tenths of a point in fees take a large slice of a low return."
+            }
+          ],
+          "figure": {
+            "value": "17%",
+            "label": "of a 3% return taken by 0.5 point of fees"
+          },
+          "example": "feesOnYield",
+          "quiz": [
+            {
+              "question": "Why does a perpetual bond pay more?",
+              "options": [
+                "It never repays its face value",
+                "It is backed by the issuing state",
+                "Its coupons follow the inflation rate"
+              ],
+              "answer": 0,
+              "why": "The holder only gets the capital back by selling the bond at the price of the day: that extra risk is paid for with a higher yield."
+            }
+          ]
+        },
+        {
+          "id": "notation",
+          "title": "A rating is an opinion",
+          "items": [
+            {
+              "body": "Agencies rate the probability of default, from the top notch to the speculative grades; the boundary of so-called investment grade is BBB− (or Baa3). An issuer's rating is not that of each of its issues, whose rank can be lower."
+            },
+            {
+              "body": "A yield clearly above that of a benchmark borrower of the same maturity is the price of a more likely default. A rating remains an opinion: top-rated products proved toxic before 2008, and ratings often follow the market rather than lead it."
+            }
+          ],
+          "figure": {
+            "value": "6.7%",
+            "label": "yearly default that a 4-point gap pays for, if 40% is recovered"
+          },
+          "example": "spreadDefault",
+          "quiz": [
+            {
+              "question": "How should an agency's rating of an issuer be read?",
+              "options": [
+                "As a checked measure of default to come",
+                "As an opinion, often lagging prices",
+                "As valid for every one of its issues"
+              ],
+              "answer": 1,
+              "why": "A rating assesses a probability without guaranteeing it: prices have often priced in a downgrade when it appears, and a subordinated issue can be rated below its issuer."
+            }
+          ]
+        },
+        {
+          "id": "banque-centrale",
+          "title": "The central bank sets the price of money",
+          "items": [
+            {
+              "body": "The euro area central bank sets its rates to aim for 2% inflation over the medium term. A rise makes credit dearer, slows demand and pays guaranteed savings more. Its deposit rate went below zero in 2014, reached −0.50% in 2019, rose back to 4% in September 2023, came down to 2% by mid-2025, then was raised to 2.25% in June 2026."
+            },
+            {
+              "lead": "The rate regime is observed, not forecast.",
+              "body": "It drives at once what guaranteed savings pay, bond yields and the cost of a mortgage, which work in opposite directions for the same household."
+            }
+          ],
+          "figure": {
+            "value": "−0.50% → 4%",
+            "label": "the euro area deposit rate, from 2019 to September 2023"
+          },
+          "example": "loanPayment",
+          "quiz": [
+            {
+              "question": "What does a rise in policy rates do for a given household?",
+              "options": [
+                "It lowers the cost of their mortgage",
+                "It makes loans dearer, savings better paid",
+                "It only affects their investments in shares"
+              ],
+              "answer": 1,
+              "why": "Higher rates make credit dearer and pay guaranteed savings more: the two effects pull in opposite directions on one budget."
+            }
+          ]
+        },
+        {
+          "id": "courbe-des-taux",
+          "title": "Locking up cash does not always pay",
+          "items": [
+            {
+              "body": "A term deposit trades access to your money for a guaranteed rate over a fixed period; leaving early lowers the interest or costs the penalty set in the contract. The slope of the yield curve decides the rest."
+            },
+            {
+              "body": "After a quick rise in rates, the curve flattens and then inverts: long maturities pay less than the very short term, and locking money up becomes a cost with nothing in return."
+            }
+          ],
+          "figure": {
+            "value": "−€158",
+            "label": "on €10,000 locked for three years at 2.5% when the short term pays 3%"
+          },
+          "example": "curve",
+          "quiz": [
+            {
+              "question": "What happens to locked-up cash when the curve inverts?",
+              "options": [
+                "It earns more, time being better paid",
+                "It stays neutral, leaving early being free",
+                "It costs, long rates paying less than short"
+              ],
+              "answer": 2,
+              "why": "When the curve is inverted, long maturities pay less than overnight money: you give up access without getting a better rate in exchange."
+            }
+          ]
+        },
+        {
+          "id": "livrets-reglementes",
+          "title": "Regulated savings accounts",
+          "items": [
+            {
+              "body": "France's regulated savings accounts combine four properties that rarely go together: guaranteed capital, instant withdrawal, a rate set by the state, and exemption from income tax and social levies. Deposits are capped at €22,950 for the Livret A and €12,000 for the LDDS, interest excluded. One account of each type per person: a couple has two of each."
+            },
+            {
+              "lead": "Interest is counted by fortnights",
+              "body": "and added once a year. A deposit only earns from the next 1st or 16th: paying in at the start of a fortnight loses almost one. The rate comes from a formula linked to inflation, revised in principle on 1 February and 1 August, which the state can freeze."
+            }
+          ],
+          "figure": {
+            "value": "€34,950",
+            "label": "of combined caps, Livret A and LDDS, per person"
+          },
+          "example": "fortnight",
+          "quiz": [
+            {
+              "question": "On what day should you pay into a regulated savings account?",
+              "options": [
+                "The last day of a fortnight, the 15th or 30th",
+                "The first day of a fortnight, the 1st or 16th",
+                "Any day, as interest runs from the deposit"
+              ],
+              "answer": 0,
+              "why": "Interest only runs from the start of the next fortnight: a deposit made just before loses one day, one made just after loses fifteen."
+            }
+          ]
+        },
+        {
+          "id": "brut-ou-net",
+          "title": "A gross rate is multiplied by 0.686",
+          "items": [
+            {
+              "body": "Comparing the gross rate of a taxed investment with the rate of a tax-free savings account sets two different quantities side by side. Interest under the 31.4% flat tax is multiplied by 0.686 to become comparable: 3% gross makes 2.06% net."
+            },
+            {
+              "body": "That one calculation rules out most bank savings accounts with promotional rates, whose teaser rate lasts a few months on a capped amount before falling back."
+            }
+          ],
+          "figure": {
+            "value": "× 0.686",
+            "label": "to go from a gross rate to a net one under the flat tax"
+          },
+          "example": "flatTax",
+          "quiz": [
+            {
+              "question": "How do you compare a taxed bank account with a tax-free one?",
+              "options": [
+                "By bringing the taxed rate down to what is left",
+                "By comparing the two stated rates directly",
+                "By taking the levies off the tax-free rate"
+              ],
+              "answer": 0,
+              "why": "The rate of a tax-free account is already net; the other one pays the flat tax. Only converting gross to net puts both on the same scale."
+            }
+          ]
+        },
+        {
+          "id": "fonds-monetaire",
+          "title": "Money market funds, after the regulated accounts",
+          "items": [
+            {
+              "body": "A money market fund lends very short term to states and top-tier banks: it follows the euro overnight rate, barely moves, sells in one or two days, costs a few hundredths to a few tenths of a point a year, and its interest is taxed. It takes the place left once the caps of the regulated accounts are reached."
+            },
+            {
+              "lead": "Two mix-ups are costly:",
+              "body": "taking it for a bond fund, whose capital can fall, or choosing a foreign-currency version for its stated rate, when the exchange rate can wipe out several years of interest."
+            }
+          ],
+          "figure": {
+            "value": "−0.7%",
+            "label": "for 4.5% interest in dollars when the dollar loses 5%"
+          },
+          "example": "fxCash",
+          "quiz": [
+            {
+              "question": "What is the risk of a dollar money market fund, seen from Europe?",
+              "options": [
+                "A fall in capital when interest rates rise",
+                "Withdrawals frozen for several months",
+                "A currency swing that wipes out interest"
+              ],
+              "answer": 2,
+              "why": "The fund itself barely moves; the conversion into euros is what varies, and a few percent of currency weigh more than the rate gap."
+            }
+          ]
+        },
+        {
+          "id": "fonds-en-euros",
+          "title": "The euro fund follows rates with a lag",
+          "items": [
+            {
+              "body": "The euro fund of a French life insurance contract guarantees the capital and makes credited interest final. It rests on bonds renewed slowly: its return follows market rates several years late, both ways. The insurer smooths results with a reserve built up in good years."
+            },
+            {
+              "lead": "The announced rate is net of the fund's fees but before social levies,",
+              "body": "taken every year at the 17.2% rate life insurance keeps in 2026. Two clauses to read: the guarantee no longer covers all the capital if the fund holds shares or property, and withdrawing before an announced bonus is paid forfeits it."
+            }
+          ],
+          "figure": {
+            "value": "2.07%",
+            "label": "after social levies for an announced 2.5%"
+          },
+          "example": "euroFund",
+          "quiz": [
+            {
+              "question": "Why does a euro fund's return react slowly to rates?",
+              "options": [
+                "Its rate is set by the state twice a year",
+                "It rests on bonds that are renewed slowly",
+                "The insurer pays out all its profits yearly"
+              ],
+              "answer": 1,
+              "why": "The bonds held are only gradually replaced by recent issues, and the insurer's reserve smooths the result further, up and down."
+            }
+          ]
+        },
+        {
+          "id": "garanties-des-depots",
+          "title": "What the guarantees cover",
+          "items": [
+            {
+              "body": "Bank deposits are guaranteed up to €100,000 per customer and per institution, throughout the Union. Securities fall under another scheme, around €70,000, which covers their return to you and not their value; life insurance has its own, €70,000 per policyholder and per insurer. Regulated savings accounts are guaranteed by the state."
+            },
+            {
+              "lead": "The guarantee follows the licensed institution, not the brand:",
+              "body": "an online bank owned by another does not necessarily give a second cap."
+            }
+          ],
+          "figure": {
+            "value": "€100,000",
+            "label": "of deposits guaranteed per customer and per institution"
+          },
+          "example": "guarantee",
+          "quiz": [
+            {
+              "question": "Two online brands belong to the same licensed institution. How many €100,000 caps?",
+              "options": [
+                "Two, one for each of the two brands",
+                "One, that of the licensed institution",
+                "None, online banks being excluded"
+              ],
+              "answer": 1,
+              "why": "The cap applies per customer and per licensed institution: two brands of the same institution share one guarantee."
             }
           ]
         }

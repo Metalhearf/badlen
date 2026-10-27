@@ -55,20 +55,20 @@ describe('learn to learn cross references', () => {
     const fromCard = conceptCrossRefs(10);
     expect(fromCard.map((r) => r.to)).toEqual(['course', 'glossary', 'glossary', 'tool']);
     expect(fromCard.map((r) => crossRefLabel(r, 'fr'))).toEqual([
-      'Consommer le capital',
+      'Le capital qui finance des dépenses',
       'Taux de retrait',
       'Risque de séquence',
       "Votre patrimoine à l'épreuve des marchés",
     ]);
 
     // And the others point back, so no surface is a dead end.
-    expect(courseCrossRefs('consommer-le-capital').map((r) => crossRefLabel(r, 'fr'))).toEqual([
+    expect(courseCrossRefs('capital-cible').map((r) => crossRefLabel(r, 'fr'))).toEqual([
       'Taux de retrait',
       'Risque de séquence',
       "Votre patrimoine à l'épreuve des marchés",
     ]);
     expect(glossaryCrossRefs('Taux de retrait').map((r) => crossRefLabel(r, 'fr'))).toEqual([
-      'Consommer le capital',
+      'Le capital qui finance des dépenses',
       'Risque de séquence',
       "Votre patrimoine à l'épreuve des marchés",
     ]);
@@ -87,8 +87,8 @@ describe('learn to learn cross references', () => {
     expect(crossRefHref(monteCarlo, 'en')).toBe('/outils/monte-carlo');
     expect(crossRefLabel(monteCarlo, 'en')).toBe('Your wealth tested against the markets');
 
-    expect(courseCrossRefs('consommer-le-capital').at(-1)).toBe(monteCarlo);
-    expect(courseCrossRefs('horizon-sequence-et-desensibilisation')).toEqual([monteCarlo]);
+    expect(courseCrossRefs('capital-cible').at(-1)).toBe(monteCarlo);
+    expect(courseCrossRefs('risque-de-sequence')).toEqual([monteCarlo]);
     expect(conceptCrossRefs(6)).toEqual([monteCarlo]);
     expect(glossaryCrossRefs('Sequence risk').map((r) => r.to)).toEqual([
       'course',
@@ -98,8 +98,8 @@ describe('learn to learn cross references', () => {
 
     // And the simulator is not a dead end either.
     expect(MONTE_CARLO_SOURCES.map((r) => crossRefLabel(r, 'fr'))).toEqual([
-      'Consommer le capital',
-      'Horizon, séquence et désensibilisation',
+      'Le capital qui finance des dépenses',
+      "L'ordre des années compte quand on retire",
       'Risque de séquence',
     ]);
   });
@@ -168,7 +168,7 @@ describe('learn to learn cross references', () => {
 
   it('reads the target in the language being read', () => {
     const [lesson, term] = [conceptCrossRefs(10)[0]!, conceptCrossRefs(10)[1]!];
-    expect(crossRefLabel(lesson, 'en')).toBe('Spending the capital');
+    expect(crossRefLabel(lesson, 'en')).toBe('The capital that funds spending');
     expect(crossRefLabel(term, 'en')).toBe('Withdrawal rate');
     // i18next hands out tags like "en-GB" as well as "en".
     expect(crossRefLabel(term, 'en-GB')).toBe('Withdrawal rate');
@@ -179,7 +179,7 @@ describe('learn to learn cross references', () => {
   // follows the language, because it names content rather than a route.
   it('points at a French path that lands on the passage', () => {
     expect(crossRefHref(conceptCrossRefs(10)[0]!, 'fr')).toBe(
-      '/apprendre/cours/risque-horizon-allocation/consommer-le-capital',
+      '/apprendre/cours/risque-horizon-allocation/capital-cible',
     );
     expect(crossRefHref(conceptCrossRefs(10)[1]!, 'fr')).toBe(
       '/apprendre/concepts?terme=taux-de-retrait',

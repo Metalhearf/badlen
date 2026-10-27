@@ -40,13 +40,30 @@ describe('the frozen tables', () => {
 });
 
 describe('converting progress stored by section', () => {
-  // Every section read and every question right, with the answer key the old course had.
+  // Every section read and every question right, with the answer key the old course had
+  // for each chapter rewritten since.
   const OLD_ANSWERS: Record<string, number[][]> = {
     'arithmetique-du-long-terme': [
       [1, 0],
       [2, 1],
       [0, 2],
       [0, 2],
+      [1, 2],
+      [0, 1],
+    ],
+    'risque-horizon-allocation': [
+      [0, 2],
+      [1, 2],
+      [0, 2],
+      [1, 0],
+      [1, 0],
+      [1, 0],
+    ],
+    'marches-cotes-propriete-et-creance': [
+      [2, 0],
+      [1, 2],
+      [0, 1],
+      [2, 0],
       [1, 2],
       [0, 1],
     ],
@@ -76,7 +93,7 @@ describe('converting progress stored by section', () => {
           const id = questionId(l.id, qi);
           // A new lesson no old question pointed at starts unanswered; every other is right.
           const pointed = Object.values(RETIRED).some((r) => r.questions.some((x) => x.to === id));
-          if (c.slug !== 'arithmetique-du-long-terme' || pointed) {
+          if (!(c.slug in OLD_ANSWERS) || pointed) {
             expect(p.answers[id], id).toBe(q.answer);
           }
         });

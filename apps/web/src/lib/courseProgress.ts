@@ -137,7 +137,7 @@ function mergeProgress(local: Progress, remote: Progress): Progress {
 }
 
 /** Stable stringification, so "same progress" does not depend on key order. */
-function canonical(p: Progress): string {
+function canonical(p: unknown): string {
   const sortKeys = (v: unknown): unknown => {
     if (Array.isArray(v)) return [...v].sort();
     if (isRecord(v)) {
@@ -170,8 +170,10 @@ function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> 
         ? fromLegacy(stored.read ?? {}, stored.quiz ?? {})
         : sanitize(stored.lessons);
       const merged = mergeProgress(state, remote);
+      // Against what is stored, not its upgraded reading, so ids rewritten away get replaced.
       const differs =
-        canonical(merged) !== canonical(remote) || (migrating && merged.done.length > 0);
+        canonical(merged) !== canonical(migrating ? remote : stored.lessons) ||
+        (migrating && merged.done.length > 0);
       commit(merged, { push: false });
       canPush = canWrite;
       if (differs) schedulePush();

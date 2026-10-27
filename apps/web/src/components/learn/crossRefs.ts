@@ -34,14 +34,17 @@ const SEQUENCE_RISK: CrossRef = {
 const SPENDING_THE_CAPITAL: CrossRef = {
   to: 'course',
   chapter: 'risque-horizon-allocation',
-  lesson: 'consommer-le-capital',
-  title: ['Consommer le capital', 'Spending the capital'],
+  lesson: 'capital-cible',
+  title: ['Le capital qui finance des dépenses', 'The capital that funds spending'],
 };
 const HORIZON_AND_SEQUENCE: CrossRef = {
   to: 'course',
   chapter: 'risque-horizon-allocation',
-  lesson: 'horizon-sequence-et-desensibilisation',
-  title: ['Horizon, séquence et désensibilisation', 'Horizon, sequence and de-risking'],
+  lesson: 'risque-de-sequence',
+  title: [
+    "L'ordre des années compte quand on retire",
+    'The order of the years matters when you withdraw',
+  ],
 };
 /**
  * The Monte Carlo simulator, offered from every passage stating the 4 % rule or naming the
@@ -65,8 +68,8 @@ export const CONCEPT_CROSS_REFS: Record<number, CrossRef[]> = {
 
 /** Course cross references, keyed by lesson id like the bridges. */
 export const COURSE_CROSS_REFS: Record<string, CrossRef[]> = {
-  'horizon-sequence-et-desensibilisation': [MONTE_CARLO],
-  'consommer-le-capital': [WITHDRAWAL_RATE, SEQUENCE_RISK, MONTE_CARLO],
+  'risque-de-sequence': [MONTE_CARLO],
+  'capital-cible': [WITHDRAWAL_RATE, SEQUENCE_RISK, MONTE_CARLO],
 };
 
 /**

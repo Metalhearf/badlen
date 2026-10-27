@@ -29,9 +29,9 @@ export const COURSE_BRIDGES: Record<string, Bridge> = {
     anchor: ['Une garantie porte sur des euros', 'A guarantee is a number of euros'],
   },
   // The withdrawal rule of `SAFE_WITHDRAWAL_RATE_PCT`, not restated here.
-  'consommer-le-capital': {
+  'capital-cible': {
     tools: ['simulateur-patrimoine', 'objectif-epargne'],
-    anchor: ['Consommer le capital', 'Spending the capital'],
+    anchor: ['Le capital qui finance des dépenses', 'The capital that funds spending'],
   },
   // Borrowing capacity from the HCSF ceiling (`HCSF_MAX_DEBT_RATIO_PCT`), and the loan's
   // full cost.
