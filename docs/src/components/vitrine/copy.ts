@@ -806,7 +806,7 @@ const fr: Copy = {
         title: 'Comprendre',
         links: [
           { label: 'Docs', href: '/fr/docs/introduction/' },
-          { label: 'Feuille de route', href: '/fr/docs/start-here/roadmap/' },
+          { label: 'Roadmap', href: '/fr/docs/start-here/roadmap/' },
         ],
       },
       {

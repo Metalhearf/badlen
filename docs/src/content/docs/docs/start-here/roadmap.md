@@ -1,103 +1,95 @@
 ---
 title: Roadmap
-description: The ideas under consideration today, and what has been decided against, with the reason beside it.
+description: The ideas under consideration today, and what has been decided against, with the reason for each.
 ---
 
-"Under consideration" gathers the ideas the maintainer would like to build. "Decided
-against, and why" lists what has been refused, with the reason beside it. Neither carries a
-date or a version number.
+This page is the maintainer's vision of the project. Nothing on it is confirmed or binding, and
+any entry can change or be withdrawn. No entry carries a date or a version number.
 
-This page is the maintainer's vision of the project: nothing on it is confirmed or binding,
-and an entry can be withdrawn or changed.
-
-Read the refusals before you install. Each one was weighed and turned down, so the capability
-is not coming. Where a subject has been discussed in the open, the entry ends with a link to
-the thread.
+The first section lists ideas the maintainer would like to build. The second lists what has
+been turned down, with the reason. Read that second list before you install: those capabilities
+were weighed and refused, so they are not coming. When a subject was discussed in the open, its
+entry ends with a link to the thread.
 
 ## Under consideration
 
-- A video presentation of the product, for whoever would rather watch than read.
-- Reading the statement your bank hands you, from the interface, for whoever does not go
-  through the MCP server. [How it stays current](/docs/how-it-works/limits/#not-yet)
-  describes the gap.
+- A video presentation of the product, for people who would rather watch than read.
+- Reading the statement your bank gives you from the interface, without going through the MCP
+  server. [How it stays current](/docs/how-it-works/limits/#not-yet) describes the gap.
 - A first tagged release.
-- A public demonstration that rebuilds itself at a regular interval, so that whatever a visitor
-  damages there disappears on its own.
-
-Asking for something that is not on this page has its own section at the end.
+- A public demonstration that rebuilds itself at a regular interval, so anything a visitor
+  breaks there goes away on its own.
 
 ## Decided against, and why
 
 ### No bank synchronisation
 
-Nothing in Badlen signs in to a bank, and nothing will. A crypto wallet is the single
-exception, because a public address is not a credential.
+Nothing in Badlen signs in to a bank, and nothing will. The one exception is a crypto wallet,
+because a public address is not a credential.
 
 <details>
 <summary>Why a bank will not answer software installed on your own machine</summary>
 
-Reading somebody's payment accounts is a regulated activity in the European Union: a bank
-answers a registered, insured, supervised entity, and verifies that registration
-cryptographically on every call. A program a thousand people install on a thousand machines has
-no such entity behind it.
+In the European Union, reading someone's payment accounts is a regulated activity. A bank
+answers only a registered, insured and supervised entity, and checks that registration
+cryptographically on every call. A program that a thousand people install on a thousand
+machines has no such entity behind it.
 
-The other route, the one comparable projects take, is to ask you for the credentials of an
-aggregator you signed up with yourself. That is refused for a different reason: it would put
-a copy of your accounts on a company's servers, which is the one thing installing this
-software on your own machine was meant to avoid.
+Comparable projects take another route: they ask for the credentials of an aggregator you
+signed up with yourself. Badlen refuses that for a different reason. It would put a copy of
+your accounts on a company's servers, and keeping them off those servers is why you install
+the software on your own machine.
 
-[Why no bank sync](/docs/how-it-works/why-no-bank-sync/) carries the whole argument, with the texts
-and the sources behind it.
+[Why no bank sync](/docs/how-it-works/why-no-bank-sync/) makes the whole argument, with the
+legal texts and sources.
 
 </details>
 
 ### No source that needs a paid contract
 
-A price source ships only if a self-hoster can reach it without signing anything. Optional keys
-that merely raise a free rate limit are a different thing, and the product takes those.
+A price source ships only if a self-hoster can reach it without signing anything. An optional
+key that only raises a free rate limit is fine, and the product accepts those.
 
 <details>
-<summary>Why a paid source would make a published feature fail for everybody else</summary>
+<summary>Why a paid source would break a published feature for everyone else</summary>
 
-A request for a provider behind a paid contract, or for one that activates an application only
-after verifying a company, cannot be granted whatever its merits: it would make a published
-feature work for whoever pays and fail for everybody else.
+A provider behind a paid contract, or one that activates an application only after verifying
+a company, cannot be added however good it is. The feature would work for those who pay and
+fail for everyone else.
 
 </details>
 
 ### No investment advice
 
-Advice reads rules over the figures you entered and tells you what they say. It will not
+Advice applies rules to the figures you entered and tells you what they show. It will not
 recommend a product, a purchase or a sale, and no screen will ever rank one investment above
 another.
 
 <details>
 <summary>Why this is not an adviser, and where the product says so again</summary>
 
-The product is not a regulated adviser and knows nothing about you beyond what you typed into
-it; the course says the same thing above its own chapters, and the simulators repeat it on the
-page where a success rate could most easily be read as a promise.
+The product is not a regulated adviser, and it knows nothing about you beyond what you typed
+into it. The course says so above its chapters, and the simulators say it again on the page
+where a success rate could most easily read as a promise.
 
 </details>
 
 ### No measurement inside the application
 
-An installed instance contacts no server of this project's and sends no measurement
-anywhere. There is no telemetry switch to find, because there is nothing to switch off: the
-project does not count the people who use it to read their own wealth. The site you are
-reading is served online and measured, which is a different thing; the
-[privacy page](/privacy/) says what a visit to it leaves behind.
+An installed instance contacts none of this project's servers and sends no measurement
+anywhere. There is no telemetry setting because there is no telemetry: the project does not
+count the people who use it to look at their own wealth. The site you are reading is online and
+does measure visits; the [privacy page](/privacy/) says what a visit leaves behind.
 
 ### No official hosted Badlen
 
-There is no public Badlen to sign up to, and the demonstration account the documentation
-describes is one your own instance carries. The maintainer offers nothing official, so
-anything presenting itself as an official hosted Badlen is not, and deserves your suspicion.
-This page would be updated if that changed.
+There is no public Badlen to sign up to. The demonstration account the documentation describes
+runs on your own instance. The maintainer offers nothing official, so treat anything calling
+itself an official hosted Badlen with suspicion. This page will say so if that changes.
 
 ## Asking for something that is not on this page
 
-[Getting help](/docs/help/getting-help/) says where each kind of request goes. A capability
-you want goes to the issue tracker under the feature request template, which asks what you
-need the capability for; anything you cannot yet state that way goes to Discussions. What
-comes out of a discussion as a decision lands on this page, with a link back to the thread.
+[Getting help](/docs/help/getting-help/) says where each kind of request goes. For a capability
+you want, open an issue with the feature request template, which asks what you need it for. If
+you cannot put it that way yet, start a Discussion. When a discussion ends in a decision, the
+decision is added here with a link back to the thread.
