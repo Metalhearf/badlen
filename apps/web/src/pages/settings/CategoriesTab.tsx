@@ -8,7 +8,15 @@ import { invalidateOperation } from '../../lib/invalidate';
 import { countInput } from '../../lib/decimal';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { useAuth } from '../../auth/AuthProvider';
-import { Button, Card, Select, TextField, type SelectOption } from '../../components/ui';
+import {
+  Button,
+  Card,
+  LoadMore,
+  Select,
+  TextField,
+  useLot,
+  type SelectOption,
+} from '../../components/ui';
 import { LoadError, type LoadFailure } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { categoryOptions, groupCategories } from '../../lib/categoryTree';
@@ -485,6 +493,7 @@ function RulesCard({
   /** The rule whose deletion is waiting for a second click. */
   const [confirming, setConfirming] = useState<string | null>(null);
   const table = useRef<HTMLTableSectionElement>(null);
+  const ruleLot = useLot(rules);
   const deleteRule = useMutation({
     mutationFn: (id: string) => api.del(`/categories/rules/${id}`),
     onSuccess: () => {
@@ -576,73 +585,89 @@ function RulesCard({
         ) : rules.length === 0 ? (
           <p className="py-4 text-sm text-ink-faint">{t('categories.rules.empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-sm">
-              <thead>
-                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                  <th className="py-2.5 text-left font-medium">{t('categories.table.keyword')}</th>
-                  <th className="py-2.5 text-left font-medium">{t('categories.table.category')}</th>
-                  <th className="py-2.5 text-right font-medium">
-                    {t('categories.table.priority')}
-                  </th>
-                  <th className="py-2.5 pl-4 text-right font-medium">
-                    {t('categories.table.action')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody ref={table}>
-                {rules.map((r, i) => (
-                  <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-                    <td className="py-3 font-medium">{r.pattern}</td>
-                    <td className="py-3 text-ink-soft">
-                      {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
-                    </td>
-                    <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
-                    <td className="whitespace-nowrap py-3 pl-4 text-right">
-                      {confirming === r.id ? (
-                        <span className="-my-1 inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (deleteRule.isPending) return;
-                              setConfirming(null);
-                              deleted.current = { id: r.id, at: i };
-                              deleteRule.mutate(r.id);
-                            }}
-                            aria-label={t('categories.deleteRuleNamed', { pattern: r.pattern })}
-                            className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
-                          >
-                            {t('categories.deleteRuleYes')}
-                          </button>
-                          <button
-                            type="button"
-                            // Focus on the way back rather than on the deletion, so a
-                            // second Enter by reflex does not confirm it.
-                            autoFocus
-                            onClick={() => setConfirming(null)}
-                            className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
-                          >
-                            {t('categories.cancel')}
-                          </button>
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirming(r.id)}
-                          aria-disabled={deleteRule.isPending || undefined}
-                          aria-label={t('categories.deleteRule')}
-                          title={t('categories.deleteRule')}
-                          className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
-                        >
-                          <IconTrash width={16} height={16} />
-                        </button>
-                      )}
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[32rem] text-sm">
+                <thead>
+                  <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                    <th className="py-2.5 text-left font-medium">
+                      {t('categories.table.keyword')}
+                    </th>
+                    <th className="py-2.5 text-left font-medium">
+                      {t('categories.table.category')}
+                    </th>
+                    <th className="py-2.5 text-right font-medium">
+                      {t('categories.table.priority')}
+                    </th>
+                    <th className="py-2.5 pl-4 text-right font-medium">
+                      {t('categories.table.action')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody ref={table}>
+                  {ruleLot.shown.map((r, i) => (
+                    <tr
+                      key={r.id}
+                      className="border-b border-line last:border-0 hover:bg-surface-2"
+                    >
+                      <td className="py-3 font-medium">{r.pattern}</td>
+                      <td className="py-3 text-ink-soft">
+                        {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
+                      </td>
+                      <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
+                      <td className="whitespace-nowrap py-3 pl-4 text-right">
+                        {confirming === r.id ? (
+                          <span className="-my-1 inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (deleteRule.isPending) return;
+                                setConfirming(null);
+                                deleted.current = { id: r.id, at: i };
+                                deleteRule.mutate(r.id);
+                              }}
+                              aria-label={t('categories.deleteRuleNamed', { pattern: r.pattern })}
+                              className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
+                            >
+                              {t('categories.deleteRuleYes')}
+                            </button>
+                            <button
+                              type="button"
+                              // Focus on the way back rather than on the deletion, so a
+                              // second Enter by reflex does not confirm it.
+                              autoFocus
+                              onClick={() => setConfirming(null)}
+                              className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
+                            >
+                              {t('categories.cancel')}
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirming(r.id)}
+                            aria-disabled={deleteRule.isPending || undefined}
+                            aria-label={t('categories.deleteRule')}
+                            title={t('categories.deleteRule')}
+                            className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+                          >
+                            <IconTrash width={16} height={16} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {ruleLot.left > 0 && (
+              <LoadMore
+                className="mt-3"
+                label={t('categories.rules.loadMore', { count: ruleLot.left })}
+                onClick={ruleLot.more}
+              />
+            )}
+          </>
         )}
 
         <form

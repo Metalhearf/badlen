@@ -332,6 +332,8 @@
   "categories.rules.title": "Règles de catégorisation",
   "categories.rules.desc": "Personnelles, appliquées avant les mots-clés intégrés.",
   "categories.rules.empty": "Aucune règle. Ajoutez-en une ci-dessous pour trier automatiquement vos opérations.",
+  "categories.rules.loadMore_one": "Charger la suivante ({{count}} restante)",
+  "categories.rules.loadMore_other": "Charger les suivantes ({{count}} restantes)",
   "categories.recategorize": "Recatégoriser",
   "categories.recategorizing": "Recatégorisation…",
   "categories.table.keyword": "Mot-clé",

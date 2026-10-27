@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TimelineItem } from '@badlen/shared';
-import { Card, SectionTitle } from '../ui';
+import { Card, LoadMore, SectionTitle, useLot } from '../ui';
 import { timelineIcon } from '../icons';
 import { MoneyText } from '../../lib/privacy';
 import { formatPrecise, itemDetail, itemLabel, sourceText, whenText } from '../../lib/timeline';
@@ -9,6 +9,7 @@ import { formatPrecise, itemDetail, itemLabel, sourceText, whenText } from '../.
 /**
  * Every item as a list: what is ahead first, nearest first, then today, then the past by
  * year, latest first. A hidden item handed in is drawn muted and left out of the counts.
+ * Each side opens on the rows nearest today and grows a lot at a time, like the operations.
  */
 export function Chronology({
   items,
@@ -27,7 +28,9 @@ export function Chronology({
   const { t } = useTranslation('timeline');
   const ahead = items.filter((i) => i.date > today);
   const past = items.filter((i) => i.date <= today).reverse();
-  const years = [...new Set(past.map((i) => i.date.slice(0, 4)))];
+  const aheadLot = useLot(ahead);
+  const pastLot = useLot(past);
+  const years = [...new Set(pastLot.shown.map((i) => i.date.slice(0, 4)))];
   const counted = items.filter((i) => !i.hidden);
   const derived = counted.filter((i) => i.source !== 'stated').length;
 
@@ -79,6 +82,11 @@ export function Chronology({
     </h3>
   );
 
+  const more = ({ left, more }: { left: number; more: () => void }) =>
+    left > 0 && (
+      <LoadMore className="mt-3" label={t('list.loadMore', { count: left })} onClick={more} />
+    );
+
   return (
     <Card>
       <SectionTitle
@@ -88,7 +96,8 @@ export function Chronology({
       {ahead.length > 0 && (
         <>
           {heading(t('list.ahead'), ahead.filter((i) => !i.hidden).length)}
-          <ul className="divide-y divide-line">{ahead.map(row)}</ul>
+          <ul className="divide-y divide-line">{aheadLot.shown.map(row)}</ul>
+          {more(aheadLot)}
         </>
       )}
       <p className="mt-4 text-xs font-medium text-brand">
@@ -98,10 +107,11 @@ export function Chronology({
         <section key={year}>
           {heading(year)}
           <ul className="divide-y divide-line">
-            {past.filter((i) => i.date.startsWith(year)).map(row)}
+            {pastLot.shown.filter((i) => i.date.startsWith(year)).map(row)}
           </ul>
         </section>
       ))}
+      {more(pastLot)}
       {footer}
     </Card>
   );

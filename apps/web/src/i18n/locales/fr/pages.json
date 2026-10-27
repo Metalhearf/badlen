@@ -45,7 +45,6 @@
   "transactions.filters.periodReversed": "La fin de la période précède son début : il n'existe aucun jour entre ces deux dates.",
   "transactions.filters.periodClear": "Effacer la période",
   "transactions.loadMore": "Charger les suivantes ({{n}} restantes)",
-  "transactions.loadingMore": "Chargement…",
   "transactions.loadingList": "Chargement de vos opérations…",
   "transactions.loadMoreError": "Le chargement de la suite a échoué. Réessayez.",
   "transactions.categorizing": "Catégorisation…",

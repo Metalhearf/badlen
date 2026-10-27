@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { TransactionSort } from '@badlen/shared';
-import { Button, Card } from '../../ui';
+import { Card, LoadMore } from '../../ui';
 import { RecordList, SortMenu, type ColumnSort } from '../../recordList';
 import { useNarrowerThan } from '../../../lib/useNarrowerThan';
 import type { TxRow } from '../../../lib/movements';
@@ -139,18 +139,13 @@ export function OperationsListCard({
         what to do about it. The count above says how many are missing; this is where
         they get asked for. */}
       {hasNextPage && (
-        <div className="border-t border-line px-5 py-3">
-          <Button variant="outline" onClick={onLoadMore} disabled={loadingMore}>
-            {loadingMore
-              ? t('transactions.loadingMore')
-              : t('transactions.loadMore', { n: total - rows.length })}
-          </Button>
-          {loadMoreFailed && (
-            <p role="alert" className="mt-2 text-xs text-negative">
-              {t('transactions.loadMoreError')}
-            </p>
-          )}
-        </div>
+        <LoadMore
+          className="border-t border-line px-5 py-3"
+          label={t('transactions.loadMore', { n: total - rows.length })}
+          onClick={onLoadMore}
+          loading={loadingMore}
+          error={loadMoreFailed ? t('transactions.loadMoreError') : undefined}
+        />
       )}
     </Card>
   );

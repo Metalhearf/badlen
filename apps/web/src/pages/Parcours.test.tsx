@@ -196,3 +196,40 @@ describe('Parcours', () => {
     expect(document.body.textContent).toMatch(/vers juin 2052 · dans \d+ ans/);
   });
 });
+
+describe('the chronology, a lot at a time', () => {
+  const many = (n: number, year: (i: number) => number, prefix: string) =>
+    Array.from({ length: n }, (_, i) =>
+      item({ key: `event:${prefix}${i}`, type: 'family.pacs', date: `${year(i)}-01-01` }),
+    );
+  const rows = () =>
+    [...document.querySelectorAll('li')].filter((li) => /Saisi/.test(li.textContent ?? ''));
+  // By text rather than by role: a role query walks the whole page, and this one is long.
+  const more = (name: string) =>
+    [...document.querySelectorAll('button')].find((b) => b.textContent === name) ?? null;
+
+  it('opens on the rows nearest today on both sides, and walks each one to its end', async () => {
+    await mount({
+      ...TIMELINE,
+      items: [...many(45, (i) => 1980 + i, 'p'), ...many(21, (i) => 2030 + i, 'a')],
+    });
+    expect(rows()).toHaveLength(40);
+    // The far future and the far past are the ones held back.
+    const listed = rows()
+      .map((li) => li.textContent)
+      .join();
+    expect(listed).toContain('2049');
+    expect(listed).not.toContain('2050');
+    expect(listed).toContain('2005');
+    expect(listed).not.toContain('2004');
+
+    fireEvent.click(more('Charger le suivant (1 restant)')!);
+    expect(rows()).toHaveLength(41);
+    expect(more('Charger le suivant (1 restant)')).toBeNull();
+
+    fireEvent.click(more('Charger les suivants (25 restants)')!);
+    fireEvent.click(more('Charger les suivants (5 restants)')!);
+    expect(rows()).toHaveLength(66);
+    expect(document.body.textContent).not.toContain('Charger');
+  });
+});

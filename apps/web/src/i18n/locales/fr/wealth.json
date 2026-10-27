@@ -904,7 +904,9 @@
     "delete": "Supprimer",
     "deleteOf": "Supprimer le solde du {{date}}",
     "badAmount": "Montant attendu, avec deux décimales au plus",
-    "badDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres"
+    "badDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres",
+    "loadMore_one": "Charger le suivant ({{count}} restant)",
+    "loadMore_other": "Charger les suivants ({{count}} restants)"
   },
   "expenses.title": "Dépenses",
   "expenses.loading": "Chargement…",

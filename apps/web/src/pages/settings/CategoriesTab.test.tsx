@@ -339,6 +339,26 @@ describe('the rules card, by keyboard', () => {
     expect(document.activeElement).toBe(bins()[0]);
   });
 
+  it('opens on twenty rules and offers the rest', async () => {
+    const rules = Array.from({ length: 21 }, (_, i) => ({
+      ...RULE,
+      id: `r${i}`,
+      pattern: `P${i}`,
+    }));
+    get.mockImplementation((path: string) => {
+      if (path === '/categories/rules') return Promise.resolve(rules);
+      if (path === '/categories') return Promise.resolve(CATEGORIES);
+      return Promise.resolve([]);
+    });
+    await renderTab();
+
+    const bins = () => screen.getAllByRole('button', { name: 'Supprimer la règle' });
+    expect(bins()).toHaveLength(20);
+    await click(/^Charger la suivante \(1 restante\)$/);
+    expect(bins()).toHaveLength(21);
+    expect(screen.queryByRole('button', { name: /^Charger/ })).toBeNull();
+  });
+
   it('asks on the row before deleting a rule, and a cancel keeps it', async () => {
     const { del } = await import('../../test/doubles/api');
     del.mockClear();

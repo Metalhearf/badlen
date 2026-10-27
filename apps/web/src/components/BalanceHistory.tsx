@@ -8,7 +8,7 @@ import { formatDate } from '../lib/preferences';
 import { Money } from '../lib/privacy';
 import { IconEdit, IconTrash } from './icons';
 import { RowIconButton } from './RowIconButton';
-import { Button, DateField, SectionTitle, TextField } from './ui';
+import { Button, DateField, LoadMore, SectionTitle, TextField, useLot } from './ui';
 import { decimalInput } from '../lib/decimal';
 
 interface BalanceRow {
@@ -81,6 +81,7 @@ export function BalanceHistory({
     onError: failed,
   });
 
+  const lot = useLot(data ?? []);
   if (!data || data.length === 0) return null;
 
   const start = (row: BalanceRow) => {
@@ -114,7 +115,7 @@ export function BalanceHistory({
         </p>
       )}
       <ul className="mt-3 flex flex-col gap-2">
-        {data.map((row) => (
+        {lot.shown.map((row) => (
           <li key={row.id} className="rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2 text-sm">
             {editing === row.id ? (
               <div className="flex flex-col gap-2">
@@ -201,6 +202,13 @@ export function BalanceHistory({
           </li>
         ))}
       </ul>
+      {lot.left > 0 && (
+        <LoadMore
+          className="mt-3"
+          label={t('balances.loadMore', { count: lot.left })}
+          onClick={lot.more}
+        />
+      )}
     </section>
   );
 }

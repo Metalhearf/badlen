@@ -332,6 +332,8 @@
   "categories.rules.title": "Categorization rules",
   "categories.rules.desc": "Personal, applied before the built-in keywords.",
   "categories.rules.empty": "No rule. Add one below to sort your operations automatically.",
+  "categories.rules.loadMore_one": "Load the next one ({{count}} left)",
+  "categories.rules.loadMore_other": "Load the next ones ({{count}} left)",
   "categories.recategorize": "Recategorize",
   "categories.recategorizing": "Recategorizing…",
   "categories.table.keyword": "Keyword",

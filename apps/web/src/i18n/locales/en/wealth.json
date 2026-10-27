@@ -904,7 +904,9 @@
     "delete": "Delete",
     "deleteOf": "Delete the balance of {{date}}",
     "badAmount": "An amount is expected, with two decimals at most",
-    "badDate": "This date was not understood. The year is written in full"
+    "badDate": "This date was not understood. The year is written in full",
+    "loadMore_one": "Load the next one ({{count}} left)",
+    "loadMore_other": "Load the next ones ({{count}} left)"
   },
   "expenses.title": "Spending",
   "expenses.loading": "Loading…",

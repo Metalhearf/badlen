@@ -511,6 +511,23 @@ describe('repairing a manual balance', () => {
     });
   });
 
+  it('opens on the twenty latest balances and offers the older ones', async () => {
+    get.mockResolvedValue(
+      Array.from({ length: 25 }, (_, i) => ({
+        id: `bal-${i}`,
+        date: `${2026 - i}-01-31T00:00:00.000Z`,
+        balance: '100.00',
+        currency: 'EUR',
+      })),
+    );
+    wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);
+    await screen.findByText(/historique des soldes/i);
+    const edits = () => screen.getAllByRole('button', { name: /^Corriger le solde/ });
+    expect(edits()).toHaveLength(20);
+    await click(/^Charger les suivants \(5 restants\)$/);
+    expect(edits()).toHaveLength(25);
+  });
+
   it("shows the server's refusal when the date is already taken", async () => {
     get.mockResolvedValue(history);
     patch.mockRejectedValue(new ApiError(409, 'Un solde existe déjà à cette date sur ce compte'));

@@ -134,6 +134,8 @@
     "derived_other": "{{count}} tirés de vos comptes et de votre profil",
     "ahead": "À venir",
     "today": "Aujourd'hui · {{date}}",
+    "loadMore_one": "Charger le suivant ({{count}} restant)",
+    "loadMore_other": "Charger les suivants ({{count}} restants)",
     "edit": "Modifier « {{label}} »",
     "delete": "Supprimer « {{label}} »",
     "hide": "Masquer « {{label}} »",

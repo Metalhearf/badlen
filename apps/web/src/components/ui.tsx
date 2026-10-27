@@ -1021,6 +1021,48 @@ export function Loading({ label, className }: { label?: string; className?: stri
   );
 }
 
+/** How many rows a long list opens on, and how many more each press of LoadMore adds. */
+export const LOT = 20;
+
+/** The first lot of `items`, grown one lot at a time; `left` is how many are still held back. */
+export function useLot<T>(items: readonly T[]) {
+  const [n, setN] = useState(LOT);
+  return {
+    shown: items.slice(0, n),
+    left: Math.max(0, items.length - n),
+    more: () => setN((k) => k + LOT),
+  };
+}
+
+/** The button under a list shown one lot at a time, and what went wrong with the last lot. */
+export function LoadMore({
+  label,
+  onClick,
+  loading = false,
+  error,
+  className,
+}: {
+  label: string;
+  onClick: () => void;
+  loading?: boolean;
+  error?: string;
+  className?: string;
+}) {
+  const { t } = useTranslation('common');
+  return (
+    <div className={className}>
+      <Button variant="outline" onClick={onClick} disabled={loading}>
+        {loading ? t('loading') : label}
+      </Button>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-negative">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** A shimmering placeholder block. Compose several to sketch a loading layout. */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx('skeleton rounded-[var(--radius-sm)]', className)} />;
