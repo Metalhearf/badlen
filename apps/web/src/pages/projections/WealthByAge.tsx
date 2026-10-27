@@ -32,10 +32,10 @@ const WEALTH_BY_AGE: { key: string; gross: number }[] = [
 ];
 
 /** The by-age reference, kept together with the warning that gives it its meaning. */
-export function WealthByAge() {
+export function WealthByAge({ className = '' }: { className?: string }) {
   const { t } = useTranslation('analytics');
   return (
-    <section className="mt-6 border-t border-line pt-4">
+    <section className={`mt-6 border-t border-line pt-4 ${className}`}>
       {/* The warning is the longest paragraph of the page and it is read once, which is
           exactly the shape the mark is for. What cannot go behind it is the one word that
           keeps the figures from being misread, so that word moved into the heading: a

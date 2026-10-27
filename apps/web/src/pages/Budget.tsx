@@ -570,30 +570,74 @@ function DistributionCard({
 
 function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
   const { t } = useTranslation('pages');
+  const total = items.reduce((sum, it) => sum + Number(it.amount), 0);
+  // The run most charges share is said once above the list; a row repeats it only when it differs.
+  const runs = new Map<number, number>();
+  for (const it of items) runs.set(it.months, (runs.get(it.months) ?? 0) + 1);
+  const usual = [...runs].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const allUsual = items.every((it) => it.months === usual);
+  const head = 'text-xs font-medium uppercase tracking-wider text-ink-faint';
   return (
-    <Card className="animate-rise">
+    <Card className="animate-rise @container">
       <h2 className="font-display text-lg tracking-tight">{t('budget.recurring.title')}</h2>
       {/* The one thing the reader cannot guess: this card does not follow the window
           chips above it, because a month of history cannot show a monthly cadence. */}
-      <p className="mb-4 mt-1 text-xs text-ink-faint">{t('budget.recurring.span')}</p>
+      <p className="mb-4 mt-1 text-xs text-ink-faint">
+        {t('budget.recurring.span')}
+        {usual !== undefined &&
+          ` ${t(allUsual ? 'budget.recurring.usualAll' : 'budget.recurring.usual', { n: usual })}`}
+      </p>
       {items.length === 0 ? (
         <p className="py-4 text-sm text-ink-faint">{t('budget.recurring.empty')}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line">
-          {items.map((it) => (
-            <li key={it.label} className="flex items-center justify-between py-2.5 text-sm">
-              <span className="text-ink">{it.label}</span>
-              <span className="tnum text-ink-soft">
-                <MoneyText>
-                  {t('budget.recurring.item', {
-                    amount: formatEur(it.amount),
-                    n: it.months,
-                  })}
-                </MoneyText>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 @md:grid-cols-[minmax(0,auto)_minmax(3rem,1fr)_auto_auto]">
+          {/* Narrow, the year sits under the month in the same column, and so do their headings. */}
+          <div className="col-span-full grid grid-cols-subgrid pb-1 text-right" aria-hidden>
+            <span className={`col-start-2 row-start-1 @md:col-start-3 ${head}`}>
+              {t('budget.recurring.perMonth')}
+            </span>
+            <span className={`col-start-2 row-start-2 @md:col-start-4 @md:row-start-1 ${head}`}>
+              {t('budget.recurring.perYear')}
+            </span>
+          </div>
+          <ul className="col-span-full grid grid-cols-subgrid divide-y divide-line">
+            {items.map((it) => {
+              const amount = Number(it.amount);
+              return (
+                <li
+                  key={it.label}
+                  className="col-span-full grid grid-cols-subgrid items-center gap-y-1 py-2.5 text-sm"
+                >
+                  <span className="col-start-1 row-start-1 min-w-0 text-ink">
+                    {it.label}
+                    {it.months !== usual && (
+                      <span className="block text-xs text-ink-faint">
+                        {t('budget.recurring.months', { n: it.months })}
+                      </span>
+                    )}
+                  </span>
+                  <div className="col-start-1 row-start-2 h-1.5 overflow-hidden rounded-full bg-surface-2 @md:col-start-2 @md:row-start-1">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max((total > 0 ? amount / total : 0) * 100, 1)}%`,
+                        background: 'var(--brand)',
+                      }}
+                    />
+                  </div>
+                  <span className="col-start-2 row-start-1 text-right tnum text-ink @md:col-start-3">
+                    <Money>{formatEur(amount)}</Money>
+                    <span className="sr-only"> {t('budget.recurring.perMonth')}</span>
+                  </span>
+                  <span className="col-start-2 row-start-2 text-right text-xs tnum text-ink-soft @md:col-start-4 @md:row-start-1 @md:text-sm">
+                    <Money>{formatEur(amount * 12)}</Money>
+                    <span className="sr-only"> {t('budget.recurring.perYear')}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </Card>
   );

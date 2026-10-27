@@ -108,6 +108,18 @@ function RungDate({ milestone, isNext }: { milestone: Milestone; isNext: boolean
   return <span className="text-ink-faint">—</span>;
 }
 
+/**
+ * A dot's fill. Its `border-2` always draws `--line`, so a rung ahead painted `bg-line` was
+ * one flat disc of the card's own edge colour, gone on a dark paper; the inset ring is what
+ * the border cannot carry.
+ */
+function dotFill(reached: boolean, isNext: boolean): string {
+  if (reached) return 'bg-positive';
+  return isNext
+    ? 'bg-surface shadow-[inset_0_0_0_2px_var(--brand)]'
+    : 'bg-surface shadow-[inset_0_0_0_2px_var(--ink-faint)]';
+}
+
 interface RailProps {
   milestones: Milestone[];
   /** The first rung ahead of the reader, or -1 when every one is behind them. */
@@ -132,7 +144,7 @@ export function MilestoneLadder({
   label,
 }: RailProps & { label: string }) {
   return (
-    <ol className="py-2" aria-label={label}>
+    <ol className="max-w-[26rem] py-2" aria-label={label}>
       {milestones.map((m, i) => {
         const isNext = i === nextIdx;
         const reached = Boolean(m.reached);
@@ -166,9 +178,7 @@ export function MilestoneLadder({
                 style={i === 0 || above === null ? undefined : legFill(above, true)}
               />
               <span
-                className={`shrink-0 rounded-full border-2 ${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} ${
-                  reached ? 'bg-positive' : isNext ? 'bg-surface' : 'bg-line'
-                }`}
+                className={`shrink-0 rounded-full border-2 ${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} ${dotFill(reached, isNext)}`}
               />
               <div
                 className={`w-0.5 flex-1 ${i === milestones.length - 1 || below !== null ? '' : belowDone ? 'bg-positive/50' : 'bg-line'}`}
@@ -177,7 +187,7 @@ export function MilestoneLadder({
                 }
               />
             </div>
-            <div className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3 py-2.5">
+            <div className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-2.5">
               <span className="min-w-0">
                 <span
                   className={`whitespace-nowrap font-display tracking-tight tnum ${isNext ? 'text-base text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
@@ -226,7 +236,6 @@ export function MilestoneStrip({ milestones, nextIdx, railShare, caption }: Rail
         {milestones.map((m, i) => {
           const isNext = i === nextIdx;
           const reached = Boolean(m.reached);
-          const dot = reached ? 'bg-positive' : isNext ? 'bg-surface' : 'bg-line';
           return (
             <Fragment key={m.threshold}>
               {i > 0 &&
@@ -244,7 +253,7 @@ export function MilestoneStrip({ milestones, nextIdx, railShare, caption }: Rail
                 ))}
               <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">
                 <span
-                  className={`${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} rounded-full border-2 ${dot}`}
+                  className={`${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} rounded-full border-2 ${dotFill(reached, isNext)}`}
                 />
                 <span
                   className={`absolute -top-13 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] ${m.custom ? 'text-brand' : 'text-ink-faint'}`}

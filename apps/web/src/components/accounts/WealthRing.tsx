@@ -84,7 +84,7 @@ export function WealthRing({
 
   return (
     <>
-      <div className="relative mt-4 h-64 @[72rem]:mt-0 @[72rem]:w-64 @[72rem]:shrink-0">
+      <div className="relative mt-4 h-64 @[64rem]:mt-0 @[64rem]:w-64 @[64rem]:shrink-0">
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           {shown ? (
             // An echo of the legend entry in focus, which says the same words itself.
@@ -159,8 +159,8 @@ export function WealthRing({
         </ChartFrame>
       </div>
       {/* Beside the ring the legend is as wide as its words, so it measures nothing itself. */}
-      <div className="@container @[72rem]:min-w-0 @[72rem]:[container-type:normal]">
-        <div className="mt-4 grid gap-x-4 gap-y-3 text-xs @lg:grid-cols-[repeat(3,minmax(0,16rem))] @lg:text-sm @[72rem]:mt-0 @[72rem]:grid-cols-[repeat(3,auto)] @[72rem]:gap-x-7">
+      <div className="@container @[64rem]:min-w-0 @[64rem]:[container-type:normal]">
+        <div className="mt-4 grid gap-x-4 gap-y-3 text-xs @lg:grid-cols-[repeat(3,minmax(0,16rem))] @lg:text-sm @[64rem]:mt-0 @[64rem]:grid-cols-[repeat(3,auto)] @[64rem]:gap-x-3 @[64rem]:text-xs @[80rem]:gap-x-7 @[80rem]:text-sm">
           {pockets.map((pocket) => (
             <div key={pocket.key} className="min-w-0">
               <p

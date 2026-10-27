@@ -212,10 +212,30 @@ describe('Budget: the recurring expenses', () => {
     renderPage();
     await screen.findByText('Prêt Immobilier');
 
-    expect(screen.getByText('865,00 € · 12 mois de suite')).toBeTruthy();
-    expect(screen.getByText('32,00 € · 5 mois de suite')).toBeTruthy();
+    // A month and its year, the year read as twelve of that month.
+    expect(screen.getByText('865,00 €')).toBeTruthy();
+    expect(screen.getByText('10 380,00 €')).toBeTruthy();
+    // The run most rows share is said once above them; only the row that differs repeats it.
+    expect(screen.getByText(/Chacune revient depuis 12 mois, sauf mention/)).toBeTruthy();
+    expect(screen.getAllByText(/mois de suite/)).toHaveLength(1);
+    expect(screen.getByText('5 mois de suite')).toBeTruthy();
     // The window the card really read, stated rather than left to be guessed.
     expect(screen.getByText(/Lu sur 12 mois/)).toBeTruthy();
+  });
+
+  it('names no run on a row when every row shares it', async () => {
+    const same = {
+      ...WITH_RECURRING,
+      recurring: WITH_RECURRING.recurring.map((r) => ({ ...r, months: 12 })),
+    };
+    get.mockImplementation((path: string) => {
+      const m = /\/budget\/series\?months=(\d+)/.exec(path);
+      return Promise.resolve(m ? seriesOf(Number(m[1])) : same);
+    });
+    renderPage();
+    await screen.findByText('Prêt Immobilier');
+    expect(screen.getByText(/Chacune revient depuis 12 mois\./)).toBeTruthy();
+    expect(screen.queryByText(/mois de suite/)).toBeNull();
   });
 
   it('says so when it found nothing', async () => {

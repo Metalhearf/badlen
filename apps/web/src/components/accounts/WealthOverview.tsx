@@ -45,16 +45,17 @@ function NetWorthCard({ split, segment }: { split: CategorySplit; segment: Segme
 
   return (
     <Card className="@container">
-      {/* In a row the figure, the ring and the legend measure 1 145 px with their gaps, so
-          from 72rem (1 152) they sit side by side and the room left over gathers on the right. */}
-      <div className="flex flex-col @[72rem]:flex-row @[72rem]:items-center @[72rem]:gap-16">
-        <div className="contents @[72rem]:block">
+      {/* In a row the figure, the ring and a legend in `text-xs` measure 1 020 px with their
+          gaps, so from 64rem (1 024) they sit side by side; from 80rem the legend and the gaps
+          take back their room (1 187 px), and what is left gathers on the right. */}
+      <div className="flex flex-col @[64rem]:flex-row @[64rem]:items-center @[64rem]:gap-6 @[80rem]:gap-16">
+        <div className="contents @[64rem]:block">
           <p className="text-xs uppercase tracking-wider text-ink-faint">
             {t('accounts.net.title')}
           </p>
           <p
             className={clsx(
-              '@container tnum mt-1 whitespace-nowrap font-display text-4xl tracking-tight @[72rem]:[container-type:normal]',
+              '@container tnum mt-1 whitespace-nowrap font-display text-4xl tracking-tight @[64rem]:[container-type:normal]',
               compareAmounts(worth.net, '0') < 0 && 'text-negative',
             )}
           >

@@ -250,7 +250,16 @@ export function TabsBar<T extends string>({
       {/* The base line and the `-mb-px` that covers it belong to the folder row only:
           under a grid there is no line to cover, and only the last row's tabs would sit
           on one. */}
-      <div role="tablist" className="grid grid-cols-2 gap-1 sm:-mb-px sm:flex sm:overflow-x-auto">
+      {/* Three tabs or fewer make one segmented row on a phone; two columns left the third alone under them. */}
+      <div
+        role="tablist"
+        className={clsx(
+          'grid sm:-mb-px sm:flex sm:gap-1 sm:overflow-x-auto',
+          items.length <= 3
+            ? 'auto-cols-fr grid-flow-col gap-0.5 rounded-[var(--radius-sm)] bg-surface-2 p-0.5 sm:rounded-none sm:bg-transparent sm:p-0 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1.5 max-sm:[&>*]:text-center'
+            : 'grid-cols-2 gap-1',
+        )}
+      >
         {items.map((it) =>
           it.to != null ? (
             <TabLink key={it.key} item={it} styleFor={barTab} />

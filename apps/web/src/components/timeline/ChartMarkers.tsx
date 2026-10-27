@@ -6,7 +6,7 @@ import { usePlotArea, useXAxisDomain, useXAxisScale } from 'recharts';
 import type { TimelineCategory, TimelineItem } from '@badlen/shared';
 import { Button } from '../ui';
 import { HoverCard } from '../HoverCard';
-import { timelineIcon } from '../icons';
+import { IconMilestone, timelineIcon } from '../icons';
 import { ItemSummary } from './ItemSummary';
 import { CategoryChecks } from './CategoryChecks';
 import {
@@ -62,7 +62,8 @@ export function useChartMarkers(accountId?: string | null) {
 export type Markers = ReturnType<typeof useChartMarkers>;
 
 /** "Repères 6/8": opens the shared filter under the card's heading. */
-export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
+/** `compact`: below `sm` the word gives way to Parcours' signpost, so the header holds one row. */
+export function MarkersToggle({ m, id, compact }: { m: Markers; id: string; compact?: boolean }) {
   const { t } = useTranslation('timeline');
   if (m.counts.size === 0) return null;
   const on = [...m.counts.keys()].filter((c) => m.shown.includes(c)).length;
@@ -74,7 +75,8 @@ export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
       aria-controls={id}
       onClick={() => m.setOpen(!m.open)}
     >
-      {t('markers.button')}
+      {compact && <IconMilestone aria-hidden size={16} className="sm:hidden" />}
+      <span className={compact ? 'max-sm:sr-only' : undefined}>{t('markers.button')}</span>
       <span className="tnum text-ink-faint">
         {on}/{m.counts.size}
       </span>

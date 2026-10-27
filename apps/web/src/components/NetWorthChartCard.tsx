@@ -337,8 +337,11 @@ export function NetWorthChartCard({
 
   return (
     <Card className={`animate-rise ${className ?? ''}`}>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-        {/* The reading, as a menu that says what each of its entries means.
+      {/* On a phone the header comes apart: the figure goes straight under the title, and
+          the controls follow it on one row, rather than two rows of them before the figure. */}
+      <div className="flex flex-col">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3 max-sm:contents">
+          {/* The reading, as a menu that says what each of its entries means.
             Two labels alone could not: the wealth, the net and the gross are three words
             for one picture, and a reader told the curve was one of them had no way of
             knowing what the other would have been, nor what the one they were on had
@@ -347,81 +350,82 @@ export function NetWorthChartCard({
 
             Entries are refused rather than hidden, and the sentence under a refused name
             is the reason: see `readingsOf`. */}
-        <Select
-          value={mode}
-          onChange={onModeChange}
-          options={readingOptions}
-          buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink pointer-coarse:min-h-9"
-        />
-        {/* One wrapping row for every control of this header, the page's own included,
+          <Select
+            value={mode}
+            onChange={onModeChange}
+            options={readingOptions}
+            buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink pointer-coarse:min-h-9"
+          />
+          {/* One wrapping row for every control of this header, the page's own included,
             rather than a row of its own per control. On a phone the window chips take
             the full width and push whatever follows onto another line, so a toggle in
             a box of its own would cost a third 36px row before the reader reaches the
             figure; sharing the row lets it sit beside the category filter instead. */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Left of whatever the page adds, and left of the window chips, because
+          <div className="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:mt-3">
+            {/* Left of whatever the page adds, and left of the window chips, because
               this is the only control that changes what the drawing *is* rather than
               which stretch of it is on screen. Hidden outright when the curve cannot
               be taken apart: a control that would do nothing is worse than none. */}
-          {decomposable && (
-            <ViewToggle
-              view={view}
-              onChange={setView}
-              options={curveViews(t('netWorth.view.line'), t('netWorth.view.stack'), true)}
-            />
-          )}
-          {controls}
-          {markers && <MarkersToggle m={markers} id="nw-markers" />}
+            {decomposable && (
+              <ViewToggle
+                view={view}
+                onChange={setView}
+                options={curveViews(t('netWorth.view.line'), t('netWorth.view.stack'), true)}
+              />
+            )}
+            {controls}
+            {markers && <MarkersToggle m={markers} id="nw-markers" compact />}
+          </div>
         </div>
-      </div>
-      {markers && <MarkersFilter m={markers} id="nw-markers" />}
+        {markers && <MarkersFilter m={markers} id="nw-markers" />}
 
-      {/* The figure, and right of its euro sign the second way to mask it (the first is
+        {/* The figure, and right of its euro sign the second way to mask it (the first is
           in the user menu; both drive the one stored preference). The amount is stacked
           in a one-cell grid with an invisible copy of itself, so the cell is always as
           wide as the widest of the two states and the mask neither shrinks the figure
           nor drags the button leftwards under the reader's cursor. */}
-      {/* One step down below `sm`. A six-figure amount already measured 330px against
+        {/* One step down below `sm`. A six-figure amount already measured 330px against
           the 316px a 390px-wide phone leaves inside this card, so it spilled past the
           card's edge before anything was put beside it; at 2.25rem it fits with the
           button and room to spare. A larger amount steps down further (`fitFigure`), since
           an amount cut by an ellipsis is a wrong amount. */}
-      <p className="@container flex items-center gap-2 tnum font-display text-4xl tracking-tight sm:text-5xl">
-        <span
-          className="grid whitespace-nowrap"
-          style={fitFigure(formatEur(netWorthValue), '3rem')}
-        >
-          <span aria-hidden className="invisible col-start-1 row-start-1">
-            {formatEur(netWorthValue)}
+        <p className="@container flex items-center gap-2 tnum font-display text-4xl tracking-tight max-sm:mt-2 sm:text-5xl">
+          <span
+            className="grid whitespace-nowrap"
+            style={fitFigure(formatEur(netWorthValue), '3rem')}
+          >
+            <span aria-hidden className="invisible col-start-1 row-start-1">
+              {formatEur(netWorthValue)}
+            </span>
+            <span className="col-start-1 row-start-1">
+              <Money>{formatEur(netWorthValue)}</Money>
+            </span>
           </span>
-          <span className="col-start-1 row-start-1">
-            <Money>{formatEur(netWorthValue)}</Money>
-          </span>
-        </span>
-        <PrivacyToggleButton />
-      </p>
-      <div className="mt-2 flex items-center gap-2.5 text-sm">
-        <SignedEur value={changeAbs} className="font-medium" />
-        <SignedPct value={changePct} />
-        <span className="text-ink-faint">
-          {changeFrom
-            ? t('netWorth.variationSince', { date: formatDate(changeFrom) })
-            : period.kind === 'window' && period.window === 'all'
-              ? t('netWorth.variationSinceStart')
-              : t('netWorth.variationOverPeriod')}
-        </span>
-      </div>
-
-      {/* Whole euros: the amount is named inside a sentence, where cents are noise. */}
-      {changeContributions !== 0 && (
-        <p className="mt-1.5 text-xs text-ink-soft">
-          <MoneyText>
-            {t(changeContributions > 0 ? 'netWorth.exDeposits' : 'netWorth.exWithdrawals', {
-              amount: formatEur(Math.abs(changeContributions), { decimals: 0 }),
-            })}
-          </MoneyText>
+          <PrivacyToggleButton />
         </p>
-      )}
+        <div className="mt-2 flex items-center gap-2.5 text-sm">
+          <SignedEur value={changeAbs} className="font-medium" />
+          <SignedPct value={changePct} />
+          <span className="text-ink-faint">
+            {changeFrom
+              ? t('netWorth.variationSince', { date: formatDate(changeFrom) })
+              : period.kind === 'window' && period.window === 'all'
+                ? t('netWorth.variationSinceStart')
+                : t('netWorth.variationOverPeriod')}
+          </span>
+        </div>
+
+        {/* Whole euros: the amount is named inside a sentence, where cents are noise. */}
+        {changeContributions !== 0 && (
+          <p className="mt-1.5 text-xs text-ink-soft">
+            <MoneyText>
+              {t(changeContributions > 0 ? 'netWorth.exDeposits' : 'netWorth.exWithdrawals', {
+                amount: formatEur(Math.abs(changeContributions), { decimals: 0 }),
+              })}
+            </MoneyText>
+          </p>
+        )}
+      </div>
 
       {/* Said only where a hand was overruled. The refused entry carries this very
           sentence in the menu, but a menu is shut until it is opened, and a reader who
