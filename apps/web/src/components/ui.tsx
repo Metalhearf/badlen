@@ -1022,7 +1022,7 @@ export function Loading({ label, className }: { label?: string; className?: stri
 }
 
 /** How many rows a long list opens on, and how many more each press of LoadMore adds. */
-export const LOT = 20;
+const LOT = 20;
 
 /** The first lot of `items`, grown one lot at a time; `left` is how many are still held back. */
 export function useLot<T>(items: readonly T[]) {
