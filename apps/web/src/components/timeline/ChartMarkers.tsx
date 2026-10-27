@@ -20,6 +20,9 @@ import {
 import { usePrivacyFormat } from '../../lib/privacy';
 
 const PILL = 24;
+
+/** A finger's pointer: marks closer than their 38px hit areas then share one. */
+export const coarsePointer = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 const YEAR = 365.25 * 86_400_000;
 
 /** One point on a chart's time axis: a moment, or one end of a period. */
@@ -131,12 +134,13 @@ export function ChartMarkers({
     return a === undefined || b === undefined ? undefined : a + (b - a) * (at - lo);
   };
 
+  const gap = coarsePointer() ? 40 : PILL;
   const groups: { x: number; marks: Mark[] }[] = [];
   for (const mark of m.marks) {
     const x = xOf(mark.time);
     if (x === undefined) continue;
     const last = groups.at(-1);
-    if (last && x - last.x < PILL) last.marks.push(mark);
+    if (last && x - last.x < gap) last.marks.push(mark);
     else groups.push({ x, marks: [mark] });
   }
 
@@ -222,7 +226,7 @@ export function ChartMarkers({
                     : `${first.end ? when : whenText(t, first.item)}, ${label}`
                 }
                 className={clsx(
-                  'inline-flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-medium tnum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                  'relative inline-flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-medium tnum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:after:absolute pointer-coarse:after:-inset-[8px]',
                   ahead ? 'bg-paper text-ink-soft' : 'bg-ink-soft text-paper',
                   g.marks.some((x) => x.item.approximate) && 'border-dashed',
                 )}

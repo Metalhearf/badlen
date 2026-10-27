@@ -191,10 +191,14 @@ function Suggestions({ suggestions }: { suggestions: TimelineSuggestion[] }) {
       <p className="mt-1 text-sm text-ink-soft">{t('suggestions.help')}</p>
       <ul className="mt-3 divide-y divide-line">
         {suggestions.map((s) => (
-          <li key={s.transactionId} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-            <span className="w-28 text-xs text-ink-soft tnum">{formatPrecise(s.date, 'day')}</span>
-            <span className="min-w-0 flex-1 text-sm text-ink">
-              <MoneyText>{`${s.label} · ${formatEur(s.amount)}`}</MoneyText>
+          <li key={s.transactionId} className="flex items-center gap-3 py-2">
+            <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+              <span className="text-xs text-ink-soft tnum sm:w-28 sm:shrink-0">
+                {formatPrecise(s.date, 'day')}
+              </span>
+              <span className="text-sm text-ink">
+                <MoneyText>{`${s.label} · ${formatEur(s.amount)}`}</MoneyText>
+              </span>
             </span>
             <AddMarkerHere
               label={t('suggestions.add')}
@@ -243,7 +247,7 @@ function Upcoming({ items, today }: { items: TimelineItem[]; today: string }) {
       {tiles.length === 0 ? (
         <p className="mt-2 text-sm text-ink-soft">{t('upcoming.none')}</p>
       ) : (
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="mt-3 grid divide-y divide-line sm:grid-cols-2 sm:gap-3 sm:divide-y-0 xl:grid-cols-4">
           {tiles.map(({ kind, icon, hit }) => {
             const Icon = TIMELINE_CATEGORY_ICON[icon]!;
             const { item, date } = hit!;
@@ -251,7 +255,8 @@ function Upcoming({ items, today }: { items: TimelineItem[]; today: string }) {
             return (
               <li
                 key={kind}
-                className="min-w-0 rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3.5"
+                // A phone reads the four as a list; boxed tiles only from where they sit in a row.
+                className="min-w-0 max-sm:py-3 max-sm:first:pt-0 max-sm:last:pb-0 sm:rounded-[var(--radius-sm)] sm:border sm:border-line sm:bg-surface-2 sm:p-3.5"
               >
                 <p className="flex items-center gap-1.5 text-xs font-medium tracking-wider text-ink-faint uppercase">
                   <Icon width={14} height={14} aria-hidden />

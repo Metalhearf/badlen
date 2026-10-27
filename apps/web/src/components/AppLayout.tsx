@@ -469,7 +469,9 @@ export function AppLayout() {
       {/* Mobile slide-in drawer, same nav + user menu, below md only */}
       <div
         className={clsx('md:hidden', drawerOpen ? 'pointer-events-auto' : 'pointer-events-none')}
+        // Inert as well as hidden: closed, its links were still tab stops a reader never sees.
         aria-hidden={!drawerOpen}
+        inert={!drawerOpen}
       >
         {/* Backdrop */}
         <div

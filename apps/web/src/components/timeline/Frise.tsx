@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { TIMELINE_CATEGORIES, type TimelineCategory, type TimelineItem } from '@badlen/shared';
-import { Card, Chip, SectionTitle } from '../ui';
+import { Button, Card, Chip, SectionTitle } from '../ui';
 import { HoverCard } from '../HoverCard';
 import { TIMELINE_CATEGORY_ICON, timelineIcon } from '../icons';
 import { ItemSummary } from './ItemSummary';
+import { coarsePointer } from './ChartMarkers';
 import { CategoryChecks } from './CategoryChecks';
 import {
   ageOn,
@@ -21,16 +22,22 @@ const RANGES: Range[] = ['life', 'recent', 'ahead'];
 const YEAR = 365.25 * 86_400_000;
 /** Two points closer than this share of the track (24px at the frise's 860px floor) merge. */
 const CLUSTER = 2.8;
+/** The same under a finger: 40px at the floor, past the 38px a point's hit area spans. */
+const CLUSTER_COARSE = 4.7;
 const ROW = 28;
 
 const yearStart = (t: number, offset = 0) => Date.UTC(new Date(t).getUTCFullYear() + offset, 0, 1);
 
 /** Moments one beside the other until they come too close, then one numbered point. */
-function clusters(moments: TimelineItem[], pct: (iso: string) => number): TimelineItem[][] {
+function clusters(
+  moments: TimelineItem[],
+  pct: (iso: string) => number,
+  cluster: number,
+): TimelineItem[][] {
   const out: TimelineItem[][] = [];
   for (const m of moments) {
     const last = out.at(-1);
-    if (last && pct(m.date) - pct(last[0]!.date) < CLUSTER) last.push(m);
+    if (last && pct(m.date) - pct(last[0]!.date) < cluster) last.push(m);
     else out.push([m]);
   }
   return out;
@@ -52,7 +59,7 @@ function stack(periods: TimelineItem[], pct: (iso: string) => number, todayPct: 
 /**
  * The reader's life on one axis: a lane per category, the years under it and their age
  * under the years, today as a line and what lies ahead hatched. Below 860px it scrolls
- * sideways inside its card; the chronology under it is the reading a phone gets first.
+ * sideways inside its card, opened on today; narrower still, its lanes keep only their icon.
  */
 export function Frise({
   items,
@@ -66,7 +73,12 @@ export function Frise({
   const { t } = useTranslation('timeline');
   const [range, setRange] = useState<Range>('life');
   const { shown, setShown } = useTimelineFilter('frise');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
   const todayT = dayTime(today);
+  // Under a finger, points and rows of bars are spaced past their 38px hit areas.
+  const coarse = coarsePointer();
+  const rowHeight = coarse ? 40 : ROW;
 
   const counts = new Map<TimelineCategory, number>();
   for (const i of items) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
@@ -85,6 +97,15 @@ export function Frise({
   const pct = (iso: string) => pctT(dayTime(iso));
   const todayPct = pctT(todayT);
 
+  // A frise wider than its card opens with today in the middle, not on the reader's birth.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const line = el?.querySelector<HTMLElement>('[data-today]');
+    if (!el || !line) return;
+    const x = line.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+    el.scrollLeft = x - el.clientWidth / 2;
+  }, [range]);
+
   const inRange = (i: TimelineItem) =>
     dayTime(i.end ?? (i.ongoing ? today : i.date)) >= from && dayTime(i.date) <= to;
   const lanes = TIMELINE_CATEGORIES.filter((c) => shown.includes(c))
@@ -95,7 +116,13 @@ export function Frise({
       const bars = stack(own.filter(isPeriod), pct, todayPct);
       const offset = moments.length > 0 ? 1 : 0;
       const rows = offset + Math.max(0, ...bars.map((b) => b.row + 1));
-      return { category, groups: clusters(moments, pct), bars, offset, rows };
+      return {
+        category,
+        groups: clusters(moments, pct, coarse ? CLUSTER_COARSE : CLUSTER),
+        bars,
+        offset,
+        rows,
+      };
     })
     .filter((l) => l.rows > 0);
 
@@ -124,15 +151,34 @@ export function Frise({
         </div>
       </div>
 
-      <CategoryChecks counts={counts} shown={shown} setShown={setShown} />
+      <div className="sm:hidden">
+        <Button
+          variant="outline"
+          size="sm"
+          aria-expanded={filterOpen}
+          aria-controls="frise-filter"
+          onClick={() => setFilterOpen(!filterOpen)}
+        >
+          {t('frise.categories')}
+          <span className="tnum text-ink-faint">
+            {[...counts.keys()].filter((c) => shown.includes(c)).length}/{counts.size}
+          </span>
+        </Button>
+      </div>
+      <div id="frise-filter" className={clsx(!filterOpen && 'max-sm:hidden')}>
+        <CategoryChecks counts={counts} shown={shown} setShown={setShown} />
+      </div>
 
       {lanes.length === 0 ? (
         <p className="text-sm text-ink-soft">{t('frise.none')}</p>
       ) : (
-        <div className="overflow-x-auto pb-1">
+        <div ref={scroller} className="@container overflow-x-auto pb-1">
           <div className="relative min-w-[860px]">
             {/* Ticks, what lies ahead, and today: one layer under every lane. */}
-            <div aria-hidden className="pointer-events-none absolute inset-y-0 right-2 left-36">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 right-2 left-36 @max-md:left-8"
+            >
               {ticks.map((y) => (
                 <span
                   key={y}
@@ -149,12 +195,13 @@ export function Frise({
                 }}
               />
               <span
-                className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-brand"
+                data-today
+                className="absolute top-6 bottom-0 w-0.5 -translate-x-1/2 bg-brand"
                 style={{ left: `${todayPct}%` }}
               />
             </div>
 
-            <p className="relative mb-1 ml-36 h-5 text-xs font-medium text-brand">
+            <p className="relative mr-2 mb-1 ml-36 h-5 text-xs font-medium text-brand @max-md:ml-8">
               <span
                 className="absolute -translate-x-1/2 whitespace-nowrap"
                 style={{ left: `${todayPct}%` }}
@@ -171,13 +218,14 @@ export function Frise({
                 return (
                   <li
                     key={lane.category}
-                    className="grid grid-cols-[9rem_1fr] border-t border-line first:border-t-0"
+                    className="grid grid-cols-[9rem_1fr] border-t border-line first:border-t-0 @max-md:grid-cols-[2rem_1fr]"
                   >
-                    <span className="flex items-center gap-1.5 py-1 pr-2 text-xs text-ink-soft">
+                    {/* Sticky, so a lane scrolled far from its name keeps its icon beside it. */}
+                    <span className="sticky left-0 z-10 flex items-center gap-1.5 py-1 pr-2 text-xs text-ink-soft @max-[860px]:bg-surface @max-[860px]:shadow-[inset_-1px_0_0_var(--line)]">
                       <Icon width={14} height={14} aria-hidden className="shrink-0" />
-                      {t(`category.${lane.category}`)}
+                      <span className="@max-md:sr-only">{t(`category.${lane.category}`)}</span>
                     </span>
-                    <div className="relative mr-2" style={{ height: lane.rows * ROW + 8 }}>
+                    <div className="relative mr-2" style={{ height: lane.rows * rowHeight + 8 }}>
                       {lane.groups.map((group) => (
                         <Point
                           key={group[0]!.key}
@@ -193,7 +241,7 @@ export function Frise({
                           start={Math.max(0, start)}
                           end={Math.min(100, end)}
                           todayPct={todayPct}
-                          top={4 + (lane.offset + row) * ROW}
+                          top={4 + (lane.offset + row) * rowHeight}
                         />
                       ))}
                     </div>
@@ -202,8 +250,8 @@ export function Frise({
               })}
             </ul>
 
-            <div aria-hidden className="mt-1 ml-36 mr-2 border-t border-line">
-              <div className="relative h-5 text-[11px] text-ink-soft tnum">
+            <div aria-hidden className="mt-1 mr-2 ml-36 border-t border-line @max-md:ml-8">
+              <div className="relative h-5 text-xs text-ink-soft tnum">
                 {ticks.map((y) => (
                   <span
                     key={y}
@@ -215,7 +263,7 @@ export function Frise({
                 ))}
               </div>
               {birthDate && (
-                <div className="relative h-5 text-[11px] text-ink-faint tnum">
+                <div className="relative h-5 text-xs text-ink-faint tnum">
                   {ticks.map((y) => {
                     const age = y - Number(birthDate.slice(0, 4));
                     return age < 0 ? null : (
@@ -259,7 +307,7 @@ function Point({ group, left, today }: { group: TimelineItem[]; left: number; to
           type="button"
           aria-label={label}
           className={clsx(
-            'inline-flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-medium tnum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+            'relative inline-flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-medium tnum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:after:absolute pointer-coarse:after:-inset-[8px]',
             ahead ? 'bg-paper text-ink-soft' : 'bg-ink-soft text-paper',
             group.some((i) => i.approximate) && 'border-dashed',
           )}
@@ -304,7 +352,7 @@ function Bar({
           type="button"
           aria-label={`${whenText(t, item)}, ${label}`}
           className={clsx(
-            'h-5 w-full truncate rounded-[var(--radius-sm)] border px-1.5 text-left text-[11px] leading-[18px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+            'relative block h-5 w-full rounded-[var(--radius-sm)] border px-1.5 text-left text-[11px] leading-[18px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:after:absolute pointer-coarse:after:-inset-x-[13px] pointer-coarse:after:-inset-y-[10px]',
             item.approximate && 'border-dashed',
           )}
           style={{
@@ -315,7 +363,8 @@ function Bar({
             borderRightStyle: solid < 100 ? 'dashed' : undefined,
           }}
         >
-          {label}
+          {/* Truncated inside, so the clipping leaves the finger's wider box alone. */}
+          <span className="block truncate">{label}</span>
         </button>
       </HoverCard>
     </div>

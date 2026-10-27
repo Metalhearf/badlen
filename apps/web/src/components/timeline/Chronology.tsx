@@ -8,7 +8,7 @@ import { formatPrecise, itemDetail, itemLabel, sourceText, whenText } from '../.
 
 /**
  * Every item as a list: what is ahead first, nearest first, then today, then the past by
- * year, latest first. The reading a phone gets before the frise.
+ * year, latest first.
  */
 export function Chronology({
   items,
@@ -31,8 +31,8 @@ export function Chronology({
     const Icon = timelineIcon(item.type);
     const detail = itemDetail(t, item);
     return (
-      <li key={item.key} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
-        <span className="w-32 shrink-0 pt-0.5 text-xs text-ink-soft tnum max-sm:basis-full">
+      <li key={item.key} className="flex items-start gap-3 py-2.5">
+        <span className="w-32 shrink-0 pt-0.5 text-xs text-ink-soft tnum max-sm:hidden">
           {whenText(t, item)}
         </span>
         <span
@@ -42,6 +42,8 @@ export function Chronology({
           <Icon width={14} height={14} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
+          {/* On a phone the date heads the text, aligned with it rather than with the icon. */}
+          <span className="text-xs text-ink-soft tnum sm:hidden">{whenText(t, item)}</span>
           <span className="text-sm text-ink">
             {itemLabel(t, item)}
             {detail && (

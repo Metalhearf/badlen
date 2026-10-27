@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,6 +10,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  useActiveTooltipDataPoints,
 } from 'recharts';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
@@ -282,6 +283,21 @@ function SummaryRow({
   );
 }
 
+/** The point recharts holds active, picked while `armed`: its arrow keys never fire onClick. */
+function ActivePick({
+  armed,
+  onPick,
+}: {
+  armed: RefObject<boolean>;
+  onPick: (date: string) => void;
+}) {
+  const date = useActiveTooltipDataPoints<SeriesPoint>()?.[0]?.date;
+  useEffect(() => {
+    if (date && armed.current) onPick(date);
+  }, [date, armed, onPick]);
+  return null;
+}
+
 /* Portfolio evolution: stacked assets, securities + cash, with the net-worth
    line over them. ComposedChart because that is what this is, a mix of areas and
    a line, and a chart declared as one graphical type is free to treat a child of
@@ -307,8 +323,11 @@ function PortfolioCard({
   const rows = useMemo(() => outageSplit(series, (p) => p.total), [series]);
   const marked = hasOutagePoint(series);
   const markers = useChartMarkers();
-  // The point the reader last clicked, offered as the date of a new event.
+  // The point the reader last clicked or reached with the arrows, offered as a new event's date.
   const [picked, setPicked] = useState<string | null>(null);
+  // Armed by a key or a click, disarmed by the next pointer move: the arrows pick, and so does
+  // a tap, whose point recharts only takes a frame after the click reported the previous one.
+  const armed = useRef(false);
   // The jump a marker explains: what the gross wealth and the debts did that month.
   const reading = (time: number) => {
     const jump = jumpAt(series, time, (p) => ({
@@ -332,11 +351,23 @@ function PortfolioCard({
         <MarkersToggle m={markers} id="ev-markers" />
       </div>
       <MarkersFilter m={markers} id="ev-markers" />
-      <ChartFrame className="h-72" name={t('evolution.portfolio.title')}>
+      <ChartFrame
+        className="h-72"
+        name={t('evolution.portfolio.title')}
+        onKeyDown={() => (armed.current = true)}
+        onPointerMove={() => (armed.current = false)}
+        // A pointer has no use for focus here, and focus moves recharts' point to the first month.
+        onMouseDown={(e) => e.preventDefault()}
+      >
         <ComposedChart
           data={rows}
           margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
-          onClick={(state) => setPicked(rows[Number(state.activeTooltipIndex)]?.date ?? null)}
+          onClick={(state) => {
+            armed.current = true;
+            if (state.activeTooltipIndex != null) {
+              setPicked(rows[Number(state.activeTooltipIndex)]?.date ?? null);
+            }
+          }}
         >
           <defs>
             {/* Securities take the equities series colour, not `--brand`: the
@@ -401,20 +432,26 @@ function PortfolioCard({
             isAnimationActive={false}
           />
           <ChartMarkers m={markers} reading={reading} />
+          <ActivePick armed={armed} onPick={setPicked} />
         </ComposedChart>
       </ChartFrame>
-      <MarkerTrack m={markers} />
-      {picked && (
-        <AddMarkerHere
-          key={picked}
-          draft={draftEvent({
-            type: 'other.other',
-            date: picked.slice(0, 7) + '-01',
-            precision: 'month',
-          })}
-          label={tTimeline('markers.addHere', { date: formatPrecise(picked, 'month') })}
-        />
-      )}
+      {/* The button comes first in the DOM, so Tab goes from the curve to it before the pills. */}
+      <div className="flex flex-col">
+        {picked && (
+          <div className="order-last">
+            <AddMarkerHere
+              key={picked}
+              draft={draftEvent({
+                type: 'other.other',
+                date: picked.slice(0, 7) + '-01',
+                precision: 'month',
+              })}
+              label={tTimeline('markers.addHere', { date: formatPrecise(picked, 'month') })}
+            />
+          </div>
+        )}
+        <MarkerTrack m={markers} />
+      </div>
       <SeriesGapNote gap={gap} />
       <HistoryBackfill gap={gap} />
       <SeriesAssumptionNote assumption={assumption} />

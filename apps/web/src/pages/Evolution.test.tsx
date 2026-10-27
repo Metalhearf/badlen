@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
@@ -329,6 +329,20 @@ describe('Evolution', () => {
       await screen.findByText('Portfolio evolution');
       expect(screen.getByText(/Dashed line and hollow point/)).toBeTruthy();
     });
+  });
+
+  it('offers a marker at the month the arrow keys reach, as a click does', async () => {
+    const { container } = renderWith(payload(null));
+    await screen.findByText('Évolution du portefeuille');
+    const svg = container.querySelector<SVGElement>('svg[aria-label="Évolution du portefeuille"]')!;
+    const frame = () => act(() => new Promise((r) => requestAnimationFrame(r)));
+    // Tabbing in puts recharts on the first point; that alone offers nothing.
+    act(() => svg.focus());
+    await frame();
+    expect(screen.queryByRole('button', { name: /^Ajouter un repère/ })).toBeNull();
+    fireEvent.keyDown(svg, { key: 'ArrowRight' });
+    await frame();
+    expect(screen.getByRole('button', { name: 'Ajouter un repère en févr. 2026' })).toBeTruthy();
   });
 });
 
