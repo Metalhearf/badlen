@@ -11,7 +11,8 @@ An API key lets a script, a notebook or an MCP client reach your figures without
 session. Keys are issued one at a time from **Settings → Access** (`/reglages/acces`), each
 carrying its own list of permissions.
 
-The tab has two opposite halves, and they are not the same kind of secret. *What reaches
+The tab has two halves that point in opposite directions, and they hold different kinds of
+secret. *What reaches
 Badlen* is the keys you hand out. *What Badlen reaches* is the provider key Badlen presents
 to an outside service: a Moralis key, which finds the ERC-20 tokens of a watched Ethereum
 address, as [Where the data comes from](/docs/how-it-works/data-sources/#the-keys) explains. No
@@ -45,10 +46,10 @@ Each one opens a fixed set of routes and nothing else. The full request and resp
 every route is in the [REST API reference](/docs/automation/api-reference/), which lists the
 thirteen routes a key reaches and the scope each of them requires.
 
-A permission also bounds what the answers carry. A figure another permission names travels
-only with that permission: a key ticked for the achievement cards alone is answered the cards
-whose figures that permission covers, and not the net worth or the labels of your biggest
-expenses, and the account an operation or a holding sits in is named only with
+A permission also limits what the answers contain. A figure covered by another permission is
+returned only with that permission: a key ticked for the achievement cards alone gets the
+cards whose figures that permission covers, without the net worth or the labels of your
+biggest expenses, and the account an operation or a holding sits in is named only with
 `accounts:read`.
 
 | Permission           | What it opens                                                            |
@@ -63,20 +64,20 @@ expenses, and the account an operation or a holding sits in is named only with
 | `transactions:write` | Importing a batch of operations into an account, and its dry run         |
 | `accounts:write`     | Creating an account, setting a balance, adding a holding                 |
 
-Nothing on that list deletes, on purpose: what a leaked key can do to your data is additive,
-and additive damage stays visible. It is not the same as nothing being overwritten: a balance
+Nothing on that list deletes, on purpose: a leaked key can only add to your data, and
+additions stay visible. Some things can still be overwritten: a balance
 replaces the one already set for that day, and adding a holding sets the fund's expense ratio,
 which every line of that fund then reads.
 
 ## Living with a key
 
-A key reaching a route its permissions do not cover is answered `403`, so a key issued one
-tick short works everywhere but in the one place it is missing. The key list shows each
+A key calling a route its permissions do not cover gets a `403`, so a key issued one tick
+short works everywhere except where that tick is missing. The key list shows each
 key's first eleven characters, its permissions, the date it was last used and the date it
 expires. That is enough to tell a key still in service from one nobody calls any more.
 
 **Revoke** takes effect at once and cannot be undone. A revoked key answers `401` on every
 route from that moment.
 
-The demonstration account cannot issue or revoke keys: the whole card sits behind its veil,
-because minting one there would hand the next visitor a live credential.
+The demonstration account cannot issue or revoke keys: the whole card is hidden there,
+because a key issued on it would hand the next visitor a working credential.

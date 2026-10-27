@@ -88,10 +88,10 @@ const PAGES = [
 application's own routes are not here, because a key does not open them. Generated from
 \`apps/api/src/api-keys/public-api.controller.ts\`: its decorators for the verb, the path and
 the scope, its DTO classes for the body, the compiler's own return type for the answer.
-[API keys](/docs/automation/api-keys/) is the page that says how a key is issued.
+[API keys](/docs/automation/api-keys/) explains how a key is issued.
 
-A scope opens a route, and it also sizes the answer. A field another scope's name reserves
-is served only to a key carrying that scope, which is why the shapes below mark such fields
+A scope opens a route, and it also shapes the answer. A field reserved to another scope is
+served only to a key carrying that scope, which is why the shapes below mark such fields
 optional: the account an operation or a held line sits in is named by \`accounts:read\`, and
 an insights card is served only to a key carrying the scope of the figure it rests on
 (\`dashboard:read\` for the net worth, its change over the year and the allocation,
@@ -107,33 +107,33 @@ worth over time, and \`GET /api/v1/accounts\` answers what each account is worth
     label: 'API REST',
     title: "Référence de l'API REST",
     description:
-      "Toutes les routes qu'une clé d'API atteint, avec la portée qu'elle exige, le corps qu'elle accepte et la réponse qu'elle renvoie.",
+      "Toutes les routes accessibles avec une clé d'API, avec pour chacune la portée requise, le corps accepté et la réponse renvoyée.",
     prose: (prefix, count) =>
-      `La surface \`/${prefix}/v1\`${NBSP}: les ${count} routes qu'une clé d'API atteint, et rien d'autre.
-Les routes propres à l'application ne sont pas ici, parce qu'une clé ne les ouvre pas. Générée
-depuis \`apps/api/src/api-keys/public-api.controller.ts\`${NBSP}: ses décorateurs pour le verbe, le
-chemin et la portée, ses classes DTO pour le corps, le type de retour du compilateur lui-même
-pour la réponse. [Clés API](/fr/docs/automation/api-keys/) est la page qui dit comment une clé
-est émise.
+      `La surface \`/${prefix}/v1\`${NBSP}: les ${count} routes accessibles avec une clé d'API, et rien
+d'autre. Les routes internes de l'application n'y figurent pas, puisqu'une clé n'y donne pas
+accès. La page est générée à partir de \`apps/api/src/api-keys/public-api.controller.ts\`${NBSP}:
+ses décorateurs donnent le verbe, le chemin et la portée, ses classes DTO le corps de la
+requête, et le type de retour calculé par le compilateur la réponse. La page [Clés
+API](/fr/docs/automation/api-keys/) explique comment créer une clé.
 
-Une portée ouvre une route, et elle taille aussi la réponse. Un champ que le nom d'une autre
-portée réserve n'est servi qu'à une clé portant cette portée, et c'est pourquoi les formes
-ci-dessous le marquent optionnel${NBSP}: le compte où se trouve une opération ou une ligne
-détenue est nommé par \`accounts:read\`, et une carte de réalisations n'est servie qu'à une clé
-portant la portée de la figure sur laquelle elle repose (\`dashboard:read\` pour le patrimoine
-net, son évolution sur un an et la répartition, \`accounts:read\` pour la plus-value latente,
-\`transactions:read\` pour les plus grosses dépenses et les principales catégories). Deux
-choses sont voulues${NBSP}: \`analytics:read\` répond les séries de valeur et
-la dérive que l'écran des réglages nomme sous elle, c'est-à-dire le patrimoine net dans le
-temps, et \`GET /api/v1/accounts\` répond ce que vaut chaque compte sans son \`iban\`, son
-\`bic\` ni l'adresse d'un bien, que cette portée ne nomme nulle part.`,
+Une portée donne accès à une route, mais elle détermine aussi le contenu de la réponse. Un
+champ réservé à une autre portée n'est renvoyé qu'aux clés qui la possèdent, c'est pourquoi
+les formats ci-dessous le marquent comme facultatif. Ainsi, le compte d'une opération ou
+d'une ligne détenue relève de \`accounts:read\`, et une carte de réalisations n'est renvoyée
+qu'à une clé qui possède la portée du chiffre dont elle dépend (\`dashboard:read\` pour le
+patrimoine net, son évolution sur un an et la répartition, \`accounts:read\` pour la
+plus-value latente, \`transactions:read\` pour les plus grosses dépenses et les principales
+catégories). Deux choix sont délibérés${NBSP}: \`analytics:read\` renvoie les séries de valeur et
+la dérive que l'écran des réglages mentionne sous cette portée, c'est-à-dire le patrimoine
+net dans le temps, et \`GET /api/v1/accounts\` renvoie la valeur de chaque compte sans son
+\`iban\`, son \`bic\` ni l'adresse d'un bien, que cette portée ne mentionne nulle part.`,
     // The one sentence on this page that is addressed to a French reader rather than
     // describing the API. It is here and not on the English page because it answers a
     // question only a French reader asks.
     note: `:::note
-Cette page est en anglais${NBSP}: elle est générée depuis le code, dont les chemins, les portées
-et les noms de champs sont en anglais. Les traduire donnerait une référence qui ne
-correspondrait à rien de ce que le serveur accepte.
+Cette page est en anglais${NBSP}: elle est générée à partir du code, où les chemins, les portées
+et les noms de champs sont en anglais. Une version traduite ne correspondrait à rien de ce
+que le serveur accepte.
 :::`,
   },
 ];

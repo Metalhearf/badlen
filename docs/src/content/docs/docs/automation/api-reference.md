@@ -13,10 +13,10 @@ The `/api/v1` surface: the 13 routes an API key reaches, and nothing else. The
 application's own routes are not here, because a key does not open them. Generated from
 `apps/api/src/api-keys/public-api.controller.ts`: its decorators for the verb, the path and
 the scope, its DTO classes for the body, the compiler's own return type for the answer.
-[API keys](/docs/automation/api-keys/) is the page that says how a key is issued.
+[API keys](/docs/automation/api-keys/) explains how a key is issued.
 
-A scope opens a route, and it also sizes the answer. A field another scope's name reserves
-is served only to a key carrying that scope, which is why the shapes below mark such fields
+A scope opens a route, and it also shapes the answer. A field reserved to another scope is
+served only to a key carrying that scope, which is why the shapes below mark such fields
 optional: the account an operation or a held line sits in is named by `accounts:read`, and
 an insights card is served only to a key carrying the scope of the figure it rests on
 (`dashboard:read` for the net worth, its change over the year and the allocation,

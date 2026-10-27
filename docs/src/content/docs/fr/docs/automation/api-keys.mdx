@@ -1,84 +1,89 @@
 ---
 title: Clés API
-description: Émettre une clé depuis l'onglet Accès, choisir parmi les neuf droits ceux dont elle a besoin, et la révoquer quand le script qui la porte n'est plus là.
+description: Créer une clé depuis l'onglet Accès, lui accorder ceux des neuf droits dont elle a besoin, et la révoquer quand le script qui l'utilise a disparu.
 sidebar:
   order: 1
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-Une clé API permet à un script, à un notebook ou à un client MCP d'atteindre vos chiffres sans
-session de navigateur. Les clés s'émettent une à une depuis **Réglages → Accès**
-(`/reglages/acces`), chacune portant sa propre liste de droits.
+Une clé API permet à un script, à un notebook ou à un client MCP d'accéder à vos chiffres
+sans passer par une session de navigateur. Les clés se créent une par une depuis
+**Réglages → Accès** (`/reglages/acces`), chacune avec sa propre liste de droits.
 
-L'onglet a deux moitiés opposées, et ce ne sont pas des secrets de même nature. *Ce qui atteint
-Badlen*, ce sont les clés que vous distribuez. *Ce que Badlen atteint*, c'est la clé de fournisseur
-que Badlen présente à un service extérieur : une clé Moralis, qui trouve les jetons ERC-20 d'une
-adresse Ethereum suivie, comme l'explique
-[D'où viennent les données](/fr/docs/how-it-works/data-sources/#les-clés). Aucune clé API ne lit
-cette seconde moitié.
+L'onglet se divise en deux parties qui vont en sens inverse, et les secrets qu'elles
+contiennent ne sont pas de même nature. *Ce qui atteint Badlen*, ce sont les clés que vous
+distribuez. *Ce que Badlen atteint*, c'est la clé de fournisseur que Badlen présente à un
+service extérieur : une clé Moralis, qui permet de trouver les jetons ERC-20 d'une adresse
+Ethereum suivie, comme l'explique [D'où viennent les
+données](/fr/docs/how-it-works/data-sources/#les-clés). Aucune clé API ne peut lire cette
+seconde partie.
 
-## Émettre une clé
+## Créer une clé
 
 <Steps>
-  1. Ouvrez **Réglages → Accès** et pressez **Nouvelle clé**.
+  1. Ouvrez **Réglages → Accès** et appuyez sur **Nouvelle clé**.
 
-  2. Nommez-la d'après ce qui la portera. Le nom est tout ce dont vous disposerez plus tard pour
-     décider quelle clé révoquer : « Notebook analyse » vaut mieux que « clé 2 ».
+  2. Donnez-lui le nom de l'outil qui va l'utiliser. Plus tard, c'est ce nom seul qui vous
+     permettra de savoir quelle clé révoquer : « Notebook analyse » vaut mieux que « clé 2 ».
 
-  3. Cochez ses droits. Ils viennent en deux groupes : sept qui lisent et deux qui écrivent.
+  3. Cochez ses droits. Ils se répartissent en deux groupes : sept en lecture et deux en
+     écriture.
 
-  4. Posez une date d'expiration, ou laissez-la vide pour une clé qui n'expire jamais. Une date déjà
-     passée est refusée.
+  4. Choisissez une date d'expiration, ou laissez le champ vide pour une clé qui n'expire
+     jamais. Une date déjà passée est refusée.
 
-  5. Pressez **Créer la clé**.
+  5. Appuyez sur **Créer la clé**.
 </Steps>
 
-<Aside type="caution" title="La clé n'est montrée qu'une fois">
-  La clé apparaît en entier sur la carte qui suit, et nulle part jamais ensuite : Badlen n'en
-  stocke que l'empreinte SHA-256, il ne peut donc pas vous la montrer une seconde fois. Copiez-la
-  avant d'écarter la carte. La perdre ne laisse qu'une issue : révoquer la clé et en émettre une
-  autre.
+<Aside type="caution" title="La clé ne s'affiche qu'une fois">
+  La clé s'affiche en entier sur la carte suivante, et plus jamais ensuite : Badlen n'en
+  conserve que l'empreinte SHA-256 et ne peut donc pas vous la remontrer. Copiez-la avant
+  de fermer la carte. Si vous la perdez, la seule solution est de la révoquer et d'en créer
+  une autre.
 </Aside>
 
 ## Les neuf droits
 
-Chacun ouvre un ensemble fixe de routes et rien d'autre. La requête et la réponse complètes de
-chaque route sont dans la [référence de l'API REST](/fr/docs/automation/api-reference/), qui
-énumère les treize routes qu'une clé atteint et la portée que chacune exige.
+Chaque droit donne accès à un ensemble fixe de routes, et à rien d'autre. Le détail des
+requêtes et des réponses de chaque route se trouve dans la [référence de l'API
+REST](/fr/docs/automation/api-reference/), qui recense les treize routes accessibles avec
+une clé et la portée exigée par chacune.
 
-Un droit borne aussi ce que les réponses portent. Une figure que nomme un autre droit ne voyage
-qu'avec ce droit : une clé cochée pour les seules cartes de succès reçoit les cartes dont ce droit
-couvre les figures, et ni le patrimoine net ni les libellés de vos plus grosses dépenses, et le
-compte où se trouve une opération ou une ligne détenue n'est nommé qu'avec `accounts:read`.
+Un droit limite aussi le contenu des réponses. Un chiffre qui relève d'un autre droit n'est
+renvoyé qu'aux clés qui possèdent ce droit. Une clé qui n'a accès qu'aux cartes de succès
+reçoit uniquement les cartes dont les chiffres relèvent de ce droit, sans le patrimoine net
+ni les libellés de vos plus grosses dépenses ; et le compte d'une opération ou d'une ligne
+détenue n'est indiqué qu'avec `accounts:read`.
 
-| Droit                | Ce qu'il ouvre                                                                         |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| `accounts:read`      | Les comptes, avec leur valeur, leur plus-value et leur classe d'actifs                 |
-| `dashboard:read`     | Le patrimoine net et son allocation                                                    |
-| `insights:read`      | Les cartes de succès et leurs statistiques                                             |
-| `transactions:read`  | Les opérations récentes                                                                |
-| `prices:read`        | Le dernier cours connu de chaque actif                                                 |
-| `positions:read`     | Les lignes par titre, avec les plus-values latentes et réalisées                       |
-| `analytics:read`     | Les séries de valeur, la dérive, le drawdown, les jalons, et les mesures bâties dessus |
-| `transactions:write` | L'import d'un envoi d'opérations dans un compte, et sa simulation                      |
-| `accounts:write`     | La création d'un compte, la pose d'un solde, l'ajout d'une ligne                       |
+| Droit                | Ce qu'il permet de lire ou de faire                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `accounts:read`      | Les comptes, avec leur valeur, leur plus-value et leur classe d'actifs                    |
+| `dashboard:read`     | Le patrimoine net et sa répartition                                                       |
+| `insights:read`      | Les cartes de succès et leurs statistiques                                                |
+| `transactions:read`  | Les opérations récentes                                                                   |
+| `prices:read`        | Le dernier cours connu de chaque actif                                                    |
+| `positions:read`     | Les lignes par titre, avec les plus-values latentes et réalisées                          |
+| `analytics:read`     | Les séries de valeur, la dérive, le drawdown, les jalons, et les mesures qui en découlent |
+| `transactions:write` | L'import d'un envoi d'opérations dans un compte, et sa simulation                         |
+| `accounts:write`     | La création d'un compte, la saisie d'un solde, l'ajout d'une ligne                        |
 
-Rien dans cette liste ne supprime, et c'est voulu : ce qu'une clé fuitée peut faire à vos données
-s'ajoute, et un dégât qui s'ajoute reste visible. Ce n'est pas la même chose que de dire que rien
-n'est écrasé : un solde remplace celui déjà posé pour ce jour-là, et ajouter une ligne renseigne les
-frais courants du fonds, que toutes les lignes de ce fonds lisent ensuite.
+Aucun de ces droits ne permet de supprimer, et c'est voulu : une clé qui fuite ne peut
+qu'ajouter des données, et un ajout reste visible. Cela ne veut pas dire que rien ne peut
+être écrasé : un solde remplace celui déjà saisi pour le même jour, et ajouter une ligne
+renseigne les frais courants du fonds, que toutes les lignes de ce fonds reprennent
+ensuite.
 
-## Vivre avec une clé
+## Gérer ses clés
 
-Une clé qui atteint une route que ses droits ne couvrent pas reçoit un `403` : une clé émise avec
-une case en moins fonctionne partout sauf au seul endroit qui lui manque. La liste des clés montre
-les onze premiers caractères de chacune, ses droits, la date de sa dernière utilisation et la date à
-laquelle elle expire. C'est assez pour distinguer une clé encore en service d'une clé que plus
-personne n'appelle.
+Une clé qui appelle une route non couverte par ses droits reçoit une erreur `403` : s'il
+lui manque une case, elle fonctionne partout sauf à l'endroit précis où elle manque. La
+liste des clés affiche, pour chacune, ses onze premiers caractères, ses droits, sa date de
+dernière utilisation et sa date d'expiration. De quoi distinguer une clé encore utilisée
+d'une clé que plus personne n'appelle.
 
-**Révoquer** prend effet aussitôt et ne s'annule pas. Une clé révoquée répond `401` sur toutes les
-routes à partir de cet instant.
+**Révoquer** prend effet immédiatement et ne peut pas être annulé. Dès cet instant, la clé
+révoquée reçoit une erreur `401` sur toutes les routes.
 
-Le compte de démonstration ne peut ni émettre ni révoquer de clé : la carte entière reste derrière
-son voile, parce qu'en forger une là-bas remettrait un identifiant vivant au visiteur suivant.
+Le compte de démonstration ne peut ni créer ni révoquer de clé : toute la carte y est
+masquée, car en créer une donnerait au visiteur suivant un accès valide.
