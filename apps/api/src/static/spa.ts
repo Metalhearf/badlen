@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import express from 'express';
 import type { RequestHandler } from 'express';
 
@@ -37,6 +37,15 @@ export function resolveWebRoot(dir: string, override?: string): string | null {
 }
 
 export function spaHandler(root: string): RequestHandler {
+  // The Brotli copies the web build wrote beside its assets (apps/web/vite.config.ts).
+  const assetDir = join(root, IMMUTABLE_PREFIX);
+  const brotli = new Set(
+    existsSync(assetDir)
+      ? readdirSync(assetDir)
+          .filter((name) => name.endsWith('.br'))
+          .map((name) => `${IMMUTABLE_PREFIX}${name.slice(0, -'.br'.length)}`)
+      : [],
+  );
   const serveFile = express.static(root, {
     // Only the fallback serves index.html.
     index: false,
@@ -54,6 +63,17 @@ export function spaHandler(root: string): RequestHandler {
     if (isApiPath(req.path)) {
       next();
       return;
+    }
+    if (
+      (req.method === 'GET' || req.method === 'HEAD') &&
+      brotli.has(req.path) &&
+      req.acceptsEncodings('br')
+    ) {
+      // `compression` leaves an encoded body alone, and `send` keeps a type already set.
+      res.setHeader('Content-Encoding', 'br');
+      res.vary('Accept-Encoding');
+      res.type(extname(req.path));
+      req.url = `${req.path}.br`;
     }
     serveFile(req, res, (err?: unknown) => {
       if (err) {

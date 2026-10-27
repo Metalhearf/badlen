@@ -1,6 +1,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { brotliCompressSync } from 'node:zlib';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -31,6 +32,8 @@ beforeAll(async () => {
   writeFileSync(join(root, 'index.html'), '<!doctype html><title>Badlen</title>');
   writeFileSync(join(root, 'sw.js'), '// service worker');
   writeFileSync(join(root, 'assets', 'index-abc123.js'), `// ${'x'.repeat(4096)}`);
+  // Not the same text as the file beside it, so a body read back proves which was sent.
+  writeFileSync(join(root, 'assets', 'index-abc123.js.br'), brotliCompressSync('// prebuilt'));
 
   const app = express();
   app.use(compression());
@@ -117,6 +120,25 @@ describe('compression', () => {
       headers: { 'accept-encoding': 'gzip' },
     });
     expect(res.headers.get('content-encoding')).toBe('gzip');
+  });
+
+  it('sends the Brotli copy the build wrote to a browser that takes it', async () => {
+    const res = await fetch(`${base}/assets/index-abc123.js`, {
+      headers: { 'accept-encoding': 'gzip, br' },
+    });
+    expect(res.headers.get('content-encoding')).toBe('br');
+    expect(res.headers.get('content-type')).toContain('javascript');
+    expect(res.headers.get('cache-control')).toContain('immutable');
+    expect(res.headers.get('vary')).toBe('Accept-Encoding');
+    expect(await res.text()).toBe('// prebuilt');
+  });
+
+  it('never answers a write with the Brotli copy', async () => {
+    const res = await fetch(`${base}/assets/index-abc123.js`, {
+      method: 'POST',
+      headers: { 'accept-encoding': 'br' },
+    });
+    expect(res.headers.get('content-encoding')).toBeNull();
   });
 });
 

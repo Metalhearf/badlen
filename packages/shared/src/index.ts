@@ -5,6 +5,7 @@ export * from './assumptions.js';
 export * from './external-rules.js';
 export * from './tax.js';
 export * from './money.js';
+export * from './money-format.js';
 export * from './loan.js';
 export * from './canonical.js';
 export * from './perf.js';

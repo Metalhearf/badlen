@@ -1,12 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { Decimal } from 'decimal.js';
+import { formatEur, formatNumber, formatPct, maskAmountsIn, maskedEur } from './money-format.js';
 import {
   pctChange,
-  formatEur,
-  formatNumber,
-  formatPct,
-  maskAmountsIn,
-  maskedEur,
   multiplyToCents,
   proportionalAmount,
   round2,

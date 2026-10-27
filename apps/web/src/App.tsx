@@ -5,7 +5,7 @@ import { queryClient } from './lib/queryClient';
 import { shouldReloadAfterPreloadError } from './lib/preloadRecovery';
 import { TOOLS } from './components/tools/registry';
 import { ACCOUNT_CATEGORIES } from '@badlen/shared';
-import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './lib/wealthScreen';
+import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './lib/wealthAddress';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
 // to lazy-load a route ("Chargement..." that never resolves). Reload whenever a

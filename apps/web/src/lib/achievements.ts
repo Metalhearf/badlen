@@ -5,7 +5,7 @@ import { isDemoSession } from './demoSession';
 import { queryClient } from './queryClient';
 import { qk } from './queryKeys';
 import { readStoredJson, removeStored, writeStoredJson } from './storage';
-import { ACCOUNTS_OPERATIONS_PATH, ACCOUNTS_PATH } from './wealthScreen';
+import { ACCOUNTS_OPERATIONS_PATH, ACCOUNTS_PATH } from './wealthAddress';
 
 /** One criterion, as the API resolves it. Labels live in the `progress` locale. */
 export interface AchievementState {

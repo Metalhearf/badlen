@@ -13,7 +13,7 @@ import {
   IconTelescope,
   IconMilestone,
 } from './icons';
-import { ACCOUNTS_PATH, isAccountsAddress } from '../lib/wealthScreen';
+import { ACCOUNTS_PATH, isAccountsAddress } from '../lib/wealthAddress';
 
 /** One line of the sidebar. */
 export interface NavEntry {

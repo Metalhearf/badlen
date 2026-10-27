@@ -8,7 +8,7 @@ import { decimalInput } from '../../lib/decimal';
 import { activeLocale } from '../../lib/format';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import { Button, Card, Select, TextField } from '../ui';
-import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
+import { ACCOUNTS_PATH } from '../../lib/wealthAddress';
 
 /**
  * What the one amount this form asks for is called, per type, when "Solde" is the wrong

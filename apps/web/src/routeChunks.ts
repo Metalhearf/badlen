@@ -1,5 +1,5 @@
 import { ACCOUNT_CATEGORIES } from '@badlen/shared';
-import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './lib/wealthScreen';
+import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './lib/wealthAddress';
 
 /** Each protected page's chunk: `App.tsx` builds its `lazy` routes from these. */
 export const pages = {

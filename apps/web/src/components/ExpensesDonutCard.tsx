@@ -16,7 +16,7 @@ import { periodBounds, periodKey, periodLabel, type Period } from '../lib/period
 import { ChartFrame } from './ChartFrame';
 import { GhostBlock, useGhostBlock } from './ghost/GhostPage';
 import { filtersToParams, NO_FILTERS } from '../lib/transactionFilters';
-import { ACCOUNTS_OPERATIONS_PATH } from '../lib/wealthScreen';
+import { ACCOUNTS_OPERATIONS_PATH } from '../lib/wealthAddress';
 
 interface SummaryRow {
   categoryId: string | null;

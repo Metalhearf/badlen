@@ -7,7 +7,7 @@ import { Area, AreaChart, ComposedChart, Line, LineChart, Tooltip, XAxis, YAxis 
 import { EQUITY_REAL_RETURN_PCT, SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
-import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
+import { ACCOUNTS_PATH } from '../../lib/wealthAddress';
 import { LoadError } from '../LoadError';
 import { AXIS, eurAxis } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber, formatPercent } from '../../lib/format';

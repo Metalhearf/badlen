@@ -7,7 +7,7 @@ import { api, ApiError } from '../../lib/api';
 import { decimalInput, decimalNumber, optionalDecimalInput } from '../../lib/decimal';
 import { activeLocale } from '../../lib/format';
 import { Button, Card, DateField, Select, TextField } from '../ui';
-import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
+import { ACCOUNTS_PATH } from '../../lib/wealthAddress';
 
 // Stored `details.category` values, not identifiers: they live in the database.
 const OBJECT_CATEGORIES = ['metaux', 'montres', 'art', 'collection', 'vehicule', 'autre'];

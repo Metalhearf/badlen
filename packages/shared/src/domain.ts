@@ -740,3 +740,23 @@ export const MAX_STACK_BANDS = 10;
  * with no cuid and no category. The web gives it the neutral hue.
  */
 export const STACK_FOLD_KEY = 'autres';
+
+/**
+ * Time windows offered on the dashboard.
+ *
+ * The keys are stored: `'24h'` is what a reader's saved default period reads, so it keeps
+ * its spelling although the label above it now says one day.
+ */
+export const TIME_WINDOWS = [
+  '24h',
+  '7d',
+  '1m',
+  '3m',
+  'ytd',
+  '1y',
+  '2y',
+  '3y',
+  '5y',
+  'all',
+] as const;
+export type TimeWindow = (typeof TIME_WINDOWS)[number];

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { TIME_WINDOWS, windowStart, computeWindowChange } from './perf.js';
+import { TIME_WINDOWS } from './domain.js';
+import { windowStart, computeWindowChange } from './perf.js';
 
 const NOW = new Date('2026-07-20T12:00:00Z');
 

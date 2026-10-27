@@ -24,12 +24,14 @@ import { AccountDetail } from '../components/accounts/AccountDetail';
 import { HeldLinesOverview } from '../components/accounts/HeldLinesOverview';
 import { OperationsOverview } from '../components/accounts/OperationsOverview';
 import {
-  ACCOUNTS_HOME_KEY,
   ACCOUNTS_LINES_KEY,
   ACCOUNTS_LINES_PATH,
   ACCOUNTS_OPERATIONS_KEY,
   ACCOUNTS_OPERATIONS_PATH,
   ACCOUNTS_PATH,
+} from '../lib/wealthAddress';
+import {
+  ACCOUNTS_HOME_KEY,
   accountTabPath,
   accountTabs,
   categoryTabPath,

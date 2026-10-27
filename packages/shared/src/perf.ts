@@ -1,27 +1,8 @@
 import { Decimal } from 'decimal.js';
 import { ymd } from './day.js';
+import type { TimeWindow } from './domain.js';
 import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
 import { pctChange } from './money.js';
-
-/**
- * Time windows offered on the dashboard.
- *
- * The keys are stored: `'24h'` is what a reader's saved default period reads, so it keeps
- * its spelling although the label above it now says one day.
- */
-export const TIME_WINDOWS = [
-  '24h',
-  '7d',
-  '1m',
-  '3m',
-  'ytd',
-  '1y',
-  '2y',
-  '3y',
-  '5y',
-  'all',
-] as const;
-export type TimeWindow = (typeof TIME_WINDOWS)[number];
 
 /** Chip labels for the window selector, kept as short as the chip is narrow. */
 const WINDOW_SHORT: Localized<Record<TimeWindow, string>> = {
