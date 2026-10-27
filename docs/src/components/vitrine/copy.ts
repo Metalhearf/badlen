@@ -189,8 +189,8 @@ export interface Copy {
    *
    * It listed five for a while, in two kinds, with a lead over each kind: a page that
    * sells a product was spending its last section cataloguing what the product is not.
-   * The five are still written, in `start-here/limits.md`: that is where a reader who
-   * wants the argument goes and where it can carry its citations. Here there is the one a
+   * The five are still written, in `start-here/limits.mdx`, and the bank argument carries its
+   * citations in `start-here/why-no-bank-sync.md`. Here there is the one a
    * reader arrives with, and the one that follows from it -- balances are stated, which
    * the limits page argues as a property of the product rather than as a shortfall.
    *
@@ -459,7 +459,7 @@ const en: Copy = {
         'Badlen connects to no bank, and ',
         {
           link: 'that is the law',
-          href: '/docs/start-here/limits/#no-bank-sync',
+          href: '/docs/start-here/why-no-bank-sync/',
           name: 'That is the law, on the page that says why there is no bank sync',
         },
         ': reading a payment account in the European Union is reserved to registered ' +
@@ -759,7 +759,7 @@ const fr: Copy = {
         'Badlen ne se connecte à aucune banque, et ',
         {
           link: 'c’est le droit qui le dit',
-          href: '/fr/docs/start-here/limits/#aucune-synchronisation-bancaire',
+          href: '/fr/docs/start-here/why-no-bank-sync/',
           name:
             'C’est le droit qui le dit, sur la page qui explique l’absence de ' +
             'synchronisation bancaire',

@@ -18,7 +18,7 @@ the thread.
 
 - A video presentation of the product, for whoever would rather watch than read.
 - Reading the statement your bank hands you, from the interface, for whoever does not go
-  through the MCP server. [Limitations](/docs/start-here/limits/#no-statement-import-from-the-interface)
+  through the MCP server. [How it stays current](/docs/start-here/limits/#not-yet)
   describes the gap.
 - A first tagged release.
 - A public demonstration that rebuilds itself at a regular interval, so that whatever a visitor
@@ -46,7 +46,7 @@ aggregator you signed up with yourself. That is refused for a different reason: 
 a copy of your accounts on a company's servers, which is the one thing installing this
 software on your own machine was meant to avoid.
 
-[Limitations](/docs/start-here/limits/#no-bank-sync) carries the whole argument, with the texts
+[Why no bank sync](/docs/start-here/why-no-bank-sync/) carries the whole argument, with the texts
 and the sources behind it.
 
 </details>

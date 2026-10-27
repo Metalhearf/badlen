@@ -1,34 +1,13 @@
 ---
-title: Limitations
-description: 'The two structural limits Badlen will not grow out of (no bank sync, with the law behind it, and balances you type), and the two things it simply does not have yet: one currency, and no statement import from the interface.'
+title: Why no bank sync
+description: 'Why nothing in Badlen signs in to a bank: what PSD2 and its technical standards require of whoever reads an account, why no self-hosted program can hold that, what the other open-source projects do instead, and the choice behind it, with sources.'
 ---
-
-This page lists four things Badlen does not do and sorts them into two kinds.
-
-**Two are structural.** They follow from what a self-hosted program is allowed to do, so
-no amount of work on this codebase removes them. They are the two to know before you
-install.
-
-**Two are gaps.** Nothing in the design stands in the way of either; they are simply not
-built yet, and no version or date has been announced for them anywhere.
-
-There is no public site to try Badlen on before you install it: the read-only
-demonstration account is one your own instance carries, and [The demo
-account](/docs/administration/try-the-demo/) is the administrator's page for switching it
-on.
-
-## Two structural limits
-
-The second follows from the first, which is why they are together: a program that cannot
-read a bank is a program whose balances someone has to state.
-
-### No bank sync
 
 Nothing in Badlen synchronises with a bank, because nothing in it signs in to one. There
 is no aggregator, no screen-scraper and no open-banking connector, so no balance and no
 operation ever arrives on its own from an account you hold elsewhere.
 
-This limit is structural, and it applies to every self-hosted project as much as to this
+The reason is structural, and it applies to every self-hosted project as much as to this
 one. Four facts explain it:
 
 - a European bank's interface **answers only a registered entity**. No piece of software
@@ -41,13 +20,10 @@ one. Four facts explain it:
   providers, and in every case a copy of your accounts on their servers.
 
 The one exception is a crypto wallet. It is declared by its chain and its public address,
-and the **Synchronise** button on that account's settings tab reads the chain for what the
+and the **Sync** button on that account's **Settings** tab reads the chain for what the
 address holds. It needs no credential of yours, because a public address is not one.
 
-<details>
-<summary>The law, the other projects and the choice, with sources</summary>
-
-#### A regulated activity in the Union
+## A regulated activity in the Union
 
 Reading somebody's payment accounts for them is a regulated activity in the European
 Union. Directive (EU) [2015/2366](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32015L2366),
@@ -99,7 +75,7 @@ not read an account. It organises access around a named, registered, insured ent
 the technical standards turn that registration into a cryptographic object the bank
 verifies on every call.
 
-#### The certificate a self-hosted program cannot hold
+## The certificate a self-hosted program cannot hold
 
 A certificate belongs to somebody. It names an entity, that entity is registered, insured
 and supervised continuously, and it answers to its supervisor for every access made
@@ -117,7 +93,7 @@ between every reader and their bank, holding the registration, seeing the access
 carrying the liability. That is a centralised service with a self-hosted front end, and it
 is the opposite of what installing the software on your own machine was for.
 
-#### Three routes the other projects take
+## Three routes the other projects take
 
 Every comparable project gives the same answer: **no self-hosted open-source finance
 project holds an account information registration.** They fall into three cases.
@@ -148,7 +124,7 @@ Kreditwirtschaft and processed in ten to fifteen working days
 the client software rather than granting a provider status, and it covers one protocol in
 one country.
 
-##### And the bring-your-own-key route has narrowed
+### And the bring-your-own-key route has narrowed
 
 Firefly III and Actual both leaned on GoCardless Bank Account Data, the one European
 aggregator with a free tier a private individual could sign up to. It stopped taking
@@ -169,7 +145,7 @@ prototype rather than for a product thousands of people install.
 For the reader Badlen is written for, a household rather than a business, that route is
 now closed.
 
-#### Why Badlen chose differently
+## Why Badlen chose differently
 
 Everything above would still leave one option: ship the fields, let whoever can sign up
 with an aggregator paste their credentials in. Firefly III and Actual Budget do exactly
@@ -186,7 +162,7 @@ server, and once in a database you have no claim on.
 product is for, so it is on no list of work waiting to be done. If that ever changes, it
 will change in a legal text, and this page will say so.
 
-#### Sources
+## Sources
 
 Every claim above was read in the source named beside it. The primary texts:
 
@@ -206,78 +182,3 @@ The projects and the providers, each in its own documentation:
 [GoCardless](https://bankaccountdata.gocardless.com/new-signups-disabled),
 [Enable Banking](https://enablebanking.com/docs/faq),
 [OP Financial Group](https://op-developer.fi/p/psd2-tpp-setup).
-
-</details>
-
-### Balances are what you type
-
-The value of a current account, a savings book, a life-insurance contract, a property or
-a loan is a figure you state, on a date, and correct later if it was wrong. Badlen keeps
-every stated balance and builds the history from them; it never guesses one.
-
-What it does resolve by itself is the price of a security. One security held inside an
-account is what Badlen calls **a line**: you declare it by its ISIN and a quantity, and
-the quote comes from an outside source without you typing it. So Badlen does the
-arithmetic and you declare what it works on. A portfolio left untouched for six months
-therefore reports six-month-old balances, honestly labelled as such.
-
-Those quotes come from a handful of public services, none of which needs an account of yours,
-and [Where the data comes from](/docs/start-here/data-sources/) lists each one with what it is
-sent.
-
-So what Badlen quotes is what those sources can name: ETFs, shares and funds that have an
-ISIN and a listing, and the coins CoinGecko carries. What they do not quote is everything
-else you hold: a euro fund, an SCPI (the French unlisted property fund, shares in a
-landlord rather than in a building), a life-insurance contract, a property, a savings
-book, a loan. Those have no listing anywhere, so their value is the figure you state.
-
-## Two gaps
-
-### One currency, and no conversion
-
-Every total in Badlen is expressed in euros, and nothing anywhere converts money: there is
-no exchange-rate source. A quote arriving in another currency is stored with the currency
-it came in and kept out of every figure, because adding a dollar close to a euro total
-would make that total wrong.
-
-In practice, no total can value a line quoted outside the euro. It is counted among the
-unpriced lines and the currency is named next to it, on each account and in the table of
-your lines. An account declared in another currency is refused at creation rather than
-added one for one.
-
-What is missing is a rate source and the reading that would go with it. Every table that
-carries money already carries its own currency beside it, so nothing has to be redesigned
-or undone first; that door was left open on purpose. Taking it up is still real work
-(every converted figure in the history would have to say which rate it rests on), and it
-is not started.
-
-### No statement import from the interface
-
-There is no CSV upload, no bank-statement parser and no import screen in the web
-application. Operations get into Badlen one of three ways: typed one at a time from the
-operations register, written in batches through the `/api/v1` surface, which is the path
-[your assistant](/docs/getting-data-in/with-your-assistant/) takes with an API key carrying
-the `transactions:write` scope, or merged [from a file](/docs/getting-data-in/from-a-file/)
-already written in Badlen's own JSON format.
-
-The route that writes a batch already exists, and
-[With your assistant](/docs/getting-data-in/with-your-assistant/#the-import-route) documents
-it. What is missing is
-the half in front of it: something that reads a CSV, OFX or QIF file your bank hands you,
-and a screen to drop it on. That is the one way of getting data in that works for
-everybody, everywhere, with no third party, which is why most open-source finance tools
-treat it as the main road.
-
-## Your part, each month
-
-The part that moves on its own needs nothing: a nightly run refreshes every quote and
-records the day's net worth, and a wallet's **Synchronise** button reads the chain. The
-rest is yours to enter: one balance per account whose value you state, entered when it
-moves, and the operations, typed one at a time from the register or written in batches
-through `/api/v1`.
-
-How long that takes is not a figure this project has measured, and it follows what you
-hold: an instance of three savings books and an ETF is a few balances a quarter, one that
-tracks every operation on a current account is the register, every week. Nothing is due
-on a schedule and nothing breaks if you skip a month. The history holds the last figure
-you stated, labelled with the day you stated it.

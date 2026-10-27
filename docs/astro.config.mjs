@@ -73,8 +73,6 @@ export default defineConfig({
     '/fr/docs/start-here/what-it-does': '/fr/docs/introduction/',
     '/docs/start-here/limitations': '/docs/start-here/limits/',
     '/fr/docs/start-here/limitations': '/fr/docs/start-here/limits/',
-    '/docs/start-here/why-no-bank-sync': '/docs/start-here/limits/',
-    '/fr/docs/start-here/why-no-bank-sync': '/fr/docs/start-here/limits/',
     '/docs/start-here/accessibility': '/docs/help/accessibility/',
     '/fr/docs/start-here/accessibility': '/fr/docs/help/accessibility/',
     '/docs/start-here/try-the-demo': '/docs/administration/try-the-demo/',
@@ -225,8 +223,9 @@ export default defineConfig({
         {
           // Written out so the section keeps its shape. The introduction first, where
           // `/docs/` and `/fr/docs/` land; then the screens, so a visitor sees the product
-          // before its limits; then where its figures come from, `Limitations`, and `Roadmap`,
-          // which sorts what will never be built from what is only missing. No `Changelog` until a version is cut. The
+          // before its limits; then where its figures come from, how they stay current, why no
+          // bank is among the sources, and `Roadmap`, which sorts what will never be built
+          // from what is only missing. No `Changelog` until a version is cut. The
           // order below is the order: pages carry no `sidebar.order`. `Screens` is labelled,
           // since its title is a sentence in a column of nouns.
           label: 'Start here',
@@ -236,6 +235,7 @@ export default defineConfig({
             { slug: 'docs/screens', label: 'Screens', translations: { fr: 'Écrans' } },
             'docs/start-here/data-sources',
             'docs/start-here/limits',
+            'docs/start-here/why-no-bank-sync',
             'docs/start-here/roadmap',
           ],
         },

@@ -1,36 +1,14 @@
 ---
-title: Limites
-description: "Les deux limites de structure dont Badlen ne sortira pas (aucune synchronisation bancaire, avec le droit qui la commande, et des soldes que vous saisissez), et les deux choses qu'il n'a simplement pas encore : une seule devise, et aucun import de relevé depuis l'interface."
+title: Sans synchronisation bancaire
+description: 'Pourquoi rien dans Badlen ne se connecte à une banque : ce que la DSP2 et ses normes techniques exigent de qui lit un compte, pourquoi aucun logiciel auto-hébergé ne peut le détenir, ce que font les autres logiciels libres, et le choix qui en découle, avec les sources.'
 ---
-
-Cette page énumère quatre choses que Badlen ne fait pas et les range en deux sortes.
-
-**Deux sont de structure.** Elles découlent de ce qu'un programme auto-hébergé a le droit
-de faire, si bien qu'aucun effort sur ce code ne les lève. Ce sont les deux à connaître
-avant d'installer.
-
-**Deux sont des manques.** Rien dans la conception ne s'y oppose ; ils ne sont simplement
-pas encore construits, et aucune version ni aucune date n'a été annoncée nulle part pour
-eux.
-
-Il n'existe pas de site public pour essayer Badlen avant de l'installer : le compte de
-démonstration en lecture seule est porté par votre propre instance, et [Le compte de
-démonstration](/fr/docs/administration/try-the-demo/) est la page de l'administrateur pour
-l'allumer.
-
-## Deux limites de structure
-
-La seconde découle de la première, et c'est pourquoi elles vont ensemble : un programme
-qui ne peut pas lire une banque est un programme dont quelqu'un doit énoncer les soldes.
-
-### Aucune synchronisation bancaire
 
 Rien dans Badlen ne se synchronise avec une banque, parce que rien en lui ne s'y connecte.
 Il n'y a ni agrégateur, ni robot de collecte d'écran, ni connecteur open banking, donc
 aucun solde et aucune opération n'arrive jamais tout seul depuis un compte que vous tenez
 ailleurs.
 
-Cette limite est de structure, et elle vaut pour tout projet auto-hébergé autant que pour
+Cette absence est de structure, et elle vaut pour tout projet auto-hébergé autant que pour
 celui-ci. Quatre faits l'expliquent :
 
 - l'interface d'une banque européenne **ne répond qu'à une entité enregistrée**. Aucun
@@ -44,14 +22,11 @@ celui-ci. Quatre faits l'expliquent :
   de ses comptes sur leurs serveurs.
 
 La seule exception est le portefeuille crypto. Il se déclare par sa chaîne et son adresse
-publique, et le bouton **Synchroniser** de l'onglet Réglages de ce compte lit la chaîne
+publique, et le bouton **Synchroniser** de l'onglet **Réglages** de ce compte lit la chaîne
 pour savoir ce que l'adresse détient. Il ne demande aucun de vos identifiants, parce
 qu'une adresse publique n'en est pas un.
 
-<details>
-<summary>Le droit, les autres logiciels et le choix, avec les sources</summary>
-
-#### Une activité réglementée dans l'Union
+## Une activité réglementée dans l'Union
 
 Lire les comptes de paiement de quelqu'un pour lui est une activité réglementée dans
 l'Union européenne. La directive (UE) [2015/2366](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32015L2366),
@@ -106,7 +81,7 @@ logiciel libre n'aurait pas le droit de lire un compte. Elle organise l'accès a
 entité nommée, enregistrée, assurée, et les normes techniques transforment cet
 enregistrement en un objet cryptographique que la banque vérifie à chaque appel.
 
-#### Le certificat qu'un logiciel auto-hébergé ne peut pas détenir
+## Le certificat qu'un logiciel auto-hébergé ne peut pas détenir
 
 Un certificat appartient à quelqu'un. Il nomme une entité, cette entité est enregistrée,
 assurée et supervisée en continu, et elle répond devant son superviseur de chaque accès
@@ -124,7 +99,7 @@ chaque lecteur et sa banque, qui détiendrait l'enregistrement, verrait les acc�
 porterait la responsabilité. C'est un service centralisé avec une façade auto-hébergée, et
 c'est le contraire de ce pour quoi on installe un logiciel sur sa propre machine.
 
-#### Trois voies que prennent les autres logiciels libres
+## Trois voies que prennent les autres logiciels libres
 
 Tous les logiciels comparables donnent la même réponse : **aucun logiciel libre
 auto-hébergé ne détient d'enregistrement de prestataire d'information sur les comptes.**
@@ -161,7 +136,7 @@ enregistrement est accordé gratuitement par la Deutsche Kreditwirtschaft et tra
 le logiciel client et non sur un statut de prestataire, et il ne couvre qu'un protocole
 dans un pays.
 
-##### Et la voie « apportez votre clé » s'est rétrécie
+### Et la voie « apportez votre clé » s'est rétrécie
 
 Firefly III et Actual s'appuyaient tous deux sur GoCardless Bank Account Data, le seul
 agrégateur européen dont le palier gratuit était accessible à un particulier. Il a cessé
@@ -183,7 +158,7 @@ pas pour un produit que des milliers de personnes installent.
 Pour le lecteur auquel Badlen s'adresse, un foyer plutôt qu'une entreprise, cette voie est
 aujourd'hui fermée.
 
-#### Pourquoi Badlen a choisi autrement
+## Pourquoi Badlen a choisi autrement
 
 Tout ce qui précède laisserait encore une option : livrer les champs, et laisser celui qui
 peut s'inscrire chez un agrégateur y coller ses identifiants. Firefly III et Actual Budget
@@ -201,7 +176,7 @@ laquelle vous n'avez aucun droit.
 produit existe, si bien qu'il ne figure sur aucune liste de travaux en attente. Si cela
 change un jour, cela changera dans un texte de loi, et cette page le dira.
 
-#### Les sources
+## Les sources
 
 Chaque affirmation ci-dessus a été lue dans la source nommée à côté d'elle. Les textes
 primaires :
@@ -222,81 +197,3 @@ Les projets et les fournisseurs, chacun dans sa propre documentation :
 [GoCardless](https://bankaccountdata.gocardless.com/new-signups-disabled),
 [Enable Banking](https://enablebanking.com/docs/faq),
 [OP Financial Group](https://op-developer.fi/p/psd2-tpp-setup).
-
-</details>
-
-### Les soldes se saisissent
-
-La valeur d'un compte courant, d'un livret, d'un contrat d'assurance-vie, d'un bien ou
-d'un prêt est un chiffre que vous énoncez, à une date, et que vous corrigez plus tard s'il
-était faux. Badlen garde chaque solde énoncé et en construit l'historique ; il n'en devine
-jamais un.
-
-Ce qu'il résout seul, c'est le cours d'un titre. Un titre détenu dans un compte est ce que
-Badlen appelle **une ligne** : elle se déclare par son ISIN et une quantité, et le cours
-vient d'une source extérieure sans que vous le saisissiez. Badlen fait donc le calcul, et
-c'est vous qui déclarez ce sur quoi il porte. Un portefeuille laissé intact pendant six
-mois rapporte ainsi des soldes vieux de six mois, honnêtement étiquetés comme tels.
-
-Ces cours viennent de quelques services publics, dont aucun ne demande de compte à votre
-nom, et [D'où viennent les données](/fr/docs/start-here/data-sources/) les énumère un par un avec
-ce qui leur est envoyé.
-
-Ce que Badlen cote est donc ce que ces sources savent nommer : les ETF, les actions et les
-fonds qui ont un ISIN et une cotation, et les cryptomonnaies que CoinGecko porte. Ce
-qu'elles ne cotent pas, c'est tout le reste de ce que vous détenez : un fonds euro, une
-SCPI, un contrat d'assurance-vie, un bien, un livret, un prêt. Ceux-là ne sont cotés nulle
-part, donc leur valeur est le chiffre que vous énoncez.
-
-## Deux manques
-
-### Une devise, sans conversion
-
-Chaque total dans Badlen s'exprime en euros, et rien nulle part ne convertit d'argent : il
-n'y a aucune source de taux de change. Un cours qui arrive dans une autre devise est
-enregistré avec la devise dans laquelle il est venu et tenu hors de chaque chiffre, parce
-qu'ajouter une clôture en dollars à un total en euros rendrait ce total faux.
-
-En pratique, aucun total ne peut valoriser une ligne cotée hors euro. Elle est comptée
-parmi les lignes sans cours et la devise est nommée à côté d'elle, sur chaque compte et
-sur chaque rangée du tableau des lignes. Un compte déclaré dans une autre devise est
-refusé à la création plutôt qu'ajouté à raison d'une unité pour une.
-
-Ce qui manque est une source de taux et la lecture qui irait avec. Chaque table qui porte
-de l'argent porte déjà sa devise à côté, si bien que rien n'est à refondre ni à défaire
-d'abord ; cette porte a été laissée ouverte exprès. La saisir reste un vrai chantier
-(chaque chiffre converti de l'historique devrait dire sur quel taux il repose), et il
-n'est pas commencé.
-
-### Aucun import de relevé depuis l'interface
-
-Il n'y a ni dépôt de CSV, ni lecteur de relevé bancaire, ni écran d'import dans
-l'application web. Les opérations entrent dans Badlen de trois façons : saisies une à une
-depuis le registre des opérations, écrites par paquets à travers la surface `/api/v1`, qui
-est le chemin qu'emprunte [votre assistant](/fr/docs/getting-data-in/with-your-assistant/)
-avec une clé API portant la portée `transactions:write`, ou fusionnées
-[depuis un fichier](/fr/docs/getting-data-in/from-a-file/) déjà écrit au format JSON propre à
-Badlen.
-
-La route qui écrit un paquet existe déjà, et
-[Avec votre assistant](/fr/docs/getting-data-in/with-your-assistant/#la-route-dimport) la
-documente. Ce qui manque
-est la moitié qui se tient devant : de quoi lire un fichier CSV, OFX ou QIF tel que votre
-banque vous le remet, et un écran où le déposer. C'est la seule façon de faire entrer des
-données qui marche pour tout le monde, partout, sans tiers, et c'est pourquoi la plupart
-des outils de finances libres en font la voie principale.
-
-## Votre part, chaque mois
-
-La part qui bouge toute seule ne demande rien : une passe nocturne rafraîchit tous les
-cours et enregistre le patrimoine net du jour, et le bouton **Synchroniser** d'un
-portefeuille lit la chaîne. Le reste est à saisir par vous : un solde par compte dont vous
-énoncez la valeur, saisi quand il change, et les opérations, saisies une à une depuis le
-registre ou écrites par paquets à travers `/api/v1`.
-
-Le temps que cela prend n'est pas un chiffre que ce projet a mesuré, et il suit ce que
-vous détenez : une instance de trois livrets et d'un ETF, c'est quelques soldes par
-trimestre ; une instance qui suit chaque opération d'un compte courant, c'est le registre,
-chaque semaine. Rien n'est dû à une échéance et rien ne casse si vous sautez un mois.
-L'historique garde le dernier chiffre que vous avez énoncé, étiqueté du jour où vous
-l'avez énoncé.

@@ -10,8 +10,8 @@ voies. Laquelle dépend de ce que vous avez sous les yeux, pas du compte auquel 
 
 Badlen ne lit aucun fichier CSV, OFX ou QIF, et n'a aucun écran où déposer un relevé bancaire. Un
 relevé entre par un assistant qui le lit pour vous, ou par un fichier que vous mettez au format
-propre à Badlen. [Limites](/fr/docs/start-here/limits/#aucun-import-de-relevé-depuis-linterface)
-dit pourquoi.
+propre à Badlen. [Comment tout reste à jour](/fr/docs/start-here/limits/#pas-encore)
+dit ce qui manque.
 
 ## La voie d'entrée, selon ce que vous avez
 

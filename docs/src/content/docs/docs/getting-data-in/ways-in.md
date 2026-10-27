@@ -10,8 +10,8 @@ depends on what you have in front of you, not on the account it belongs to.
 
 Badlen reads no CSV, OFX or QIF file, and has no screen to drop a bank statement on. A
 statement gets in through an assistant that reads it for you, or through a file you shape
-into Badlen's own format. [Limitations](/docs/start-here/limits/#no-statement-import-from-the-interface)
-says why.
+into Badlen's own format. [How it stays current](/docs/start-here/limits/#not-yet)
+says what is missing.
 
 ## The way in, by what you have
 

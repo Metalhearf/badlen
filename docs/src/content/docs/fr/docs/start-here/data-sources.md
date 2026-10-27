@@ -46,4 +46,4 @@ gratuitement.
   [Portefeuilles crypto](/fr/docs/your-wealth/crypto-wallet/) montre ce qu'elle ajoute.
 
 Ce que ces services savent nommer est ce que Badlen sait coter, et
-[Limites](/fr/docs/start-here/limits/#les-soldes-se-saisissent) dit ce que cela vous laisse.
+[Comment tout reste à jour](/fr/docs/start-here/limits/#votre-part) dit ce que cela vous laisse.

@@ -21,7 +21,7 @@ le lire, le modifier, et publier vos modifications si vous servez une copie modi
 
 **Est-ce que ça marche hors de France ?** Il tourne partout, mais tout total est en euros, et le
 cours comme plusieurs simulateurs suivent les règles fiscales et les chiffres français.
-[Limites](/fr/docs/start-here/limits/#une-devise-sans-conversion) dit ce qu'une seule devise
+[Comment tout reste à jour](/fr/docs/start-here/limits/#pas-encore) dit ce qu'une seule devise
 laisse de côté.
 
 **Est-ce que je peux l'installer sur mon téléphone ?** Oui, comme application web : le
@@ -42,12 +42,12 @@ d'installation lance les deux conteneurs de Docker Compose, et aucune autre faç
 **Est-ce que Badlen se synchronise avec ma banque ?** Non : il n'utilise ni agrégateur,
 ni robot de collecte d'écran, ni open banking. La seule chose qu'il lit tout seul est un
 portefeuille crypto, depuis son adresse publique.
-[Limites](/fr/docs/start-here/limits/#aucune-synchronisation-bancaire) explique ce que le
+[Sans synchronisation bancaire](/fr/docs/start-here/why-no-bank-sync/) explique ce que le
 droit exige et ce que fait chaque logiciel comparable.
 
 **Puis-je tenir un compte en dollars ?** Non. Rien ici ne convertit d'argent, donc un tel
 compte est refusé à la création et un cours étranger n'entre dans aucun total.
-[Limites](/fr/docs/start-here/limits/) détaille ce que cela laisse de côté.
+[Comment tout reste à jour](/fr/docs/start-here/limits/#pas-encore) détaille ce que cela laisse de côté.
 
 **À quoi sert la clé Moralis de Réglages → Accès ?** À trouver les jetons ERC-20 d'une adresse
 Ethereum suivie ; sans elle, l'adresse ne rapporte que son ether. Un compte Moralis gratuit en
@@ -98,7 +98,7 @@ de passe. Il n'existe aucun export CSV.
 
 **Qu'est-ce qui se passe si je ne touche à rien pendant six mois ?** Rien ne casse : les cours
 continuent de se rafraîchir chaque nuit, et chaque solde que vous saisissez reste à son dernier
-chiffre, étiqueté de sa date. [Limites](/fr/docs/start-here/limits/#les-soldes-se-saisissent)
+chiffre, étiqueté de sa date. [Comment tout reste à jour](/fr/docs/start-here/limits/#votre-part)
 explique pourquoi.
 
 **Mes données sont-elles chiffrées ?** Deux colonnes le sont, votre secret de double
