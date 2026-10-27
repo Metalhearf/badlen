@@ -45,6 +45,18 @@ répond au-delà par sa propre page `413 Request Entity Too Large`. La requête 
 Badlen, et le journal de l'application n'en garde donc aucune trace. Ajoutez
 `client_max_body_size 25m;` dans le bloc `location` du proxy pour aligner les deux limites.
 
+## Servir HTTP/2
+
+Le serveur de Badlen ne parle que HTTP/1.1, et en HTTP/1.1 un navigateur ne télécharge que six
+fichiers à la fois. Le premier écran en compte deux douzaines : ils arrivent donc par vagues, et
+chaque vague paie le délai du réseau. Un proxy qui sert HTTP/2 les envoie tous ensemble. Mesuré sur
+la Synthèse, depuis un téléphone en 4G lente : le premier affichage arrive à 3,6 s au lieu de 5,7 s,
+et l'écran est complet à 8,4 s au lieu de 13,5 s.
+
+Pour nginx, ajoutez `http2 on;` dans le bloc `server` qui écoute sur le port 443
+(`listen 443 ssl http2;` avant nginx 1.25.1). Caddy sert HTTP/2 par défaut. Un accès direct au port
+publié reste en HTTP/1.1 : le gain ne vaut qu'à travers le proxy.
+
 ## Dire à l'application combien de proxies sont devant
 
 Derrière un proxy, toutes les requêtes semblent venir du proxy, et deux fonctions lisent l'adresse
