@@ -1,5 +1,16 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { says, saysLimit } from '../common/dto-message';
 import { currentLocale } from '../common/request-locale';
@@ -25,6 +36,29 @@ class AutoCategorizeDto {
   @MinLength(1, saysLimit('rule.patternTooShort'))
   @MaxLength(200, saysLimit('rule.patternTooLong'))
   pattern?: string;
+}
+
+class ProposalChoiceDto {
+  @IsString(says('transaction.idNotText'))
+  id!: string;
+
+  @IsString(says('transaction.stampNotText'))
+  stamp!: string;
+
+  /** Absent keeps the category the preview proposed. */
+  @IsOptional()
+  @IsString(says('transaction.categoryIdNotText'))
+  categoryId?: string;
+}
+
+class ApplyAutoCategorizeDto {
+  @IsArray(says('transaction.choicesNotArray'))
+  // Each operation once, or `stale` would count the repeat as a row that changed.
+  @ArrayUnique((c: ProposalChoiceDto) => c.id, says('transaction.choicesRepeated'))
+  @ArrayMaxSize(50_000, saysLimit('transaction.choicesTooMany'))
+  @ValidateNested({ each: true, ...says('transaction.choiceNotObject') })
+  @Type(() => ProposalChoiceDto)
+  choices!: ProposalChoiceDto[];
 }
 
 @Controller('transactions')
@@ -59,6 +93,17 @@ export class TransactionsController {
       // rather than in French beside an English one.
       locale: currentLocale(),
     });
+  }
+
+  /** What `auto-categorize` would file, written nowhere, for the reader to review first. */
+  @Get('auto-categorize/preview')
+  previewAutoCategorize(@CurrentUser() user: AuthUser) {
+    return this.transactions.previewAutoCategorize(user.id, currentLocale());
+  }
+
+  @Post('auto-categorize/apply')
+  applyAutoCategorize(@CurrentUser() user: AuthUser, @Body() dto: ApplyAutoCategorizeDto) {
+    return this.transactions.applyAutoCategorize(user.id, dto.choices, currentLocale());
   }
 
   // A fixed path, so it has to stay above any GET this controller ever gives an

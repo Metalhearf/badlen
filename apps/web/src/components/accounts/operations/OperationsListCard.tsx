@@ -94,7 +94,7 @@ export function OperationsListCard({
             {countLabel(t, { loaded: rows.length, total, searching })}
           </span>
         </div>
-        <AutoCategorizeButton onCategorized={onCategorized} />
+        <AutoCategorizeButton categories={categories} onCategorized={onCategorized} />
       </div>
       {narrow && (
         // The table's two sortable headers, for a list that has no header row; outside the

@@ -36,6 +36,11 @@ export interface CategoryTarget {
   child?: string;
 }
 
+/** The category a rule names, and the words of the label it recognised. */
+export interface KeywordMatch extends CategoryTarget {
+  match: string;
+}
+
 export interface CategoryRule extends CategoryTarget {
   patterns: RegExp[];
 }
@@ -406,10 +411,11 @@ export function matchCategoryIn(
   rules: CategoryRule[],
   label: string,
   amount: number,
-): CategoryTarget | null {
+): KeywordMatch | null {
   const normalized = normalizeLabel(label);
   for (const rule of rules) {
-    if (!rule.patterns.some((p) => p.test(normalized))) continue;
+    const hit = rule.patterns.map((p) => normalized.match(p)).find(Boolean);
+    if (!hit) continue;
     // The invariant: a rule whose target is an income family never applies to money
     // leaving the account. A salary, a benefit, a pension, a dividend, a rent received:
     // not one of them is ever paid out, so a negative amount is proof the pattern caught
@@ -422,7 +428,10 @@ export function matchCategoryIn(
     // `undefined` and `NaN` as well, since the API's test files escape the typecheck. A 0
     // is refused with them, which costs nothing.
     if (!(amount > 0) && INCOME_CATEGORIES.has(rule.parent)) continue;
-    return rule.child ? { parent: rule.parent, child: rule.child } : { parent: rule.parent };
+    const match = hit[0].trim();
+    return rule.child
+      ? { parent: rule.parent, child: rule.child, match }
+      : { parent: rule.parent, match };
   }
   return null;
 }
@@ -434,6 +443,6 @@ export function matchCategoryIn(
  * sign is read. Required and not optional, which is the whole protection: an optional
  * amount would let any caller that forgets it go back to deciding on the label alone.
  */
-export function matchCategory(label: string, amount: number): CategoryTarget | null {
+export function matchCategory(label: string, amount: number): KeywordMatch | null {
   return matchCategoryIn(CATEGORY_RULES, label, amount);
 }

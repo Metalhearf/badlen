@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   DEFAULT_LOCALE,
@@ -26,6 +26,44 @@ export interface AutoCategorizeResult {
   scanned: number;
   categorized: number;
   byCategory: Record<string, number>;
+}
+
+interface AutoCategorizeScope {
+  overwrite?: boolean;
+  pattern?: string;
+  ids?: string[];
+  locale?: Locale;
+}
+
+/** One operation the pass would file, as the review window lists it. */
+export interface CategoryProposal extends TransactionRow {
+  /** The proposed category; null when it does not exist yet and accepting creates it. */
+  categoryId: string | null;
+  categoryName: string;
+  /** What recognised it: one of the reader's rules (its pattern) or the built-in keywords (the words matched). */
+  matchedBy: 'rule' | 'keyword';
+  match: string;
+  /** The operation as the preview read it; applying leaves a row that no longer matches it. */
+  stamp: string;
+}
+
+/** A proposal the reader kept, with the category they picked instead, if they did. */
+export interface ProposalChoice {
+  id: string;
+  stamp: string;
+  categoryId?: string;
+}
+
+/** What the proposal was computed from; the category is not in it because only an uncategorized row is applied. */
+function stampOf(t: {
+  label: string;
+  amount: { toString(): string };
+  date: Date;
+  accountId: string;
+}) {
+  return createHash('sha256')
+    .update(JSON.stringify([t.label, t.amount.toString(), t.date.toISOString(), t.accountId]))
+    .digest('base64url');
 }
 
 /** The rule a hand-filed operation suggests, and what accepting it would do. */
@@ -614,8 +652,68 @@ export class TransactionsService {
    */
   async autoCategorize(
     userId: string,
-    opts: { overwrite?: boolean; pattern?: string; ids?: string[]; locale?: Locale } = {},
+    opts: AutoCategorizeScope = {},
   ): Promise<AutoCategorizeResult> {
+    const { scanned, proposals } = await this.proposeCategories(userId, opts, true);
+    return { scanned, ...(await this.fileUnder(proposals, {})) };
+  }
+
+  /** What `autoCategorize` would file, read without writing anything, for the reader to review. */
+  async previewAutoCategorize(userId: string, locale?: Locale): Promise<CategoryProposal[]> {
+    const { proposals } = await this.proposeCategories(userId, { locale }, false);
+    return proposals.map(({ tx, categoryId, categoryName, matchedBy, match }) => ({
+      ...toRow(tx),
+      categoryId,
+      categoryName,
+      matchedBy,
+      match,
+      stamp: stampOf(tx),
+    }));
+  }
+
+  /**
+   * Files the reviewed proposals: under the category the reader picked, or the one the
+   * pass proposes when they kept it. An operation categorized, edited or deleted since the
+   * preview is left alone and counted in `stale`, as is a category that is not theirs.
+   */
+  async applyAutoCategorize(
+    userId: string,
+    choices: ProposalChoice[],
+    locale?: Locale,
+  ): Promise<{ categorized: number; stale: number }> {
+    const picked = choices.flatMap((c) => (c.categoryId ? [c.categoryId] : []));
+    const [txs, categories] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: { id: { in: choices.map((c) => c.id) }, account: { userId }, categoryId: null },
+        select: { id: true, label: true, amount: true, date: true, accountId: true },
+      }),
+      this.prisma.category.findMany({
+        where: { userId, id: { in: picked } },
+        select: { id: true },
+      }),
+    ]);
+    const stamps = new Map(txs.map((t) => [t.id, stampOf(t)]));
+    const ours = new Set(categories.map((c) => c.id));
+    const fresh = choices.filter((c) => stamps.get(c.id) === c.stamp);
+    const kept = fresh.filter((c) => !c.categoryId).map((c) => c.id);
+    const proposed = kept.length
+      ? (await this.proposeCategories(userId, { ids: kept, locale }, true)).proposals
+      : [];
+    const corrected = fresh.flatMap((c) =>
+      c.categoryId && ours.has(c.categoryId)
+        ? [{ tx: { id: c.id }, categoryId: c.categoryId, categoryName: '' }]
+        : [],
+    );
+    // `categoryId: null` again, so a row filed between the read above and this write keeps its category.
+    const { categorized } = await this.fileUnder([...proposed, ...corrected], { categoryId: null });
+    return { categorized, stale: choices.length - categorized };
+  }
+
+  /**
+   * The category each scanned operation would be filed under, and what recognised it.
+   * Without `create` nothing is written: a category the tree lacks comes back with a null id.
+   */
+  private async proposeCategories(userId: string, opts: AutoCategorizeScope, create: boolean) {
     const scope = normalizeLabel(opts.pattern?.trim() ?? '');
     const [candidates, rules] = await Promise.all([
       this.prisma.transaction.findMany({
@@ -624,12 +722,17 @@ export class TransactionsService {
           ...(opts.overwrite ? {} : { categoryId: null }),
           ...(opts.ids ? { id: { in: opts.ids } } : {}),
         },
-        select: { id: true, label: true, amount: true },
+        include: ROW_INCLUDE,
+        orderBy: LIST_ORDER,
       }),
       this.prisma.categoryRule.findMany({
         where: { userId },
         orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
-        select: { pattern: true, categoryId: true },
+        select: {
+          pattern: true,
+          categoryId: true,
+          category: { select: { name: true, parent: { select: { name: true } } } },
+        },
       }),
     ]);
 
@@ -638,21 +741,31 @@ export class TransactionsService {
       ? candidates.filter((t) => normalizeLabel(t.label).includes(scope))
       : candidates;
 
+    // Named by path, parent included, like the generic branch.
     const personalRules = rules
-      .map((r) => ({ categoryId: r.categoryId, needle: normalizeLabel(r.pattern) }))
+      .map((r) => ({
+        categoryId: r.categoryId,
+        pattern: r.pattern,
+        name: r.category.parent
+          ? `${r.category.parent.name} > ${r.category.name}`
+          : r.category.name,
+        needle: normalizeLabel(r.pattern),
+      }))
       .filter((r) => r.needle.length > 0);
 
     // Personal matches carry a categoryId; generic ones a seed key resolved afterwards.
-    const idsByCategoryId = new Map<string, string[]>();
-    const idsByCategoryKey = new Map<string, string[]>();
+    const matches: {
+      tx: (typeof txs)[number];
+      rule?: (typeof personalRules)[number];
+      key?: string;
+      match: string;
+    }[] = [];
     const targetByKey = new Map<string, CategoryTarget>();
     for (const tx of txs) {
       const normalized = normalizeLabel(tx.label);
       const rule = personalRules.find((r) => normalized.includes(r.needle));
       if (rule) {
-        const list = idsByCategoryId.get(rule.categoryId);
-        if (list) list.push(tx.id);
-        else idsByCategoryId.set(rule.categoryId, [tx.id]);
+        matches.push({ tx, rule, match: rule.pattern });
         continue;
       }
       // The ruleset refuses money out under an income category (matchCategory); only the
@@ -662,55 +775,59 @@ export class TransactionsService {
       // Keyed by the path's seed key: two parents can carry a child of the same name.
       const key = seedKeyOf(target.parent, target.child);
       targetByKey.set(key, target);
-      const list = idsByCategoryKey.get(key);
-      if (list) list.push(tx.id);
-      else idsByCategoryKey.set(key, [tx.id]);
+      matches.push({ tx, key, match: target.match });
     }
 
+    const resolved =
+      targetByKey.size > 0
+        ? await this.resolveCategoryIds(
+            userId,
+            [...targetByKey.entries()],
+            opts.locale ?? DEFAULT_LOCALE,
+            create,
+          )
+        : new Map<string, { id: string | null; label: string }>();
+
+    const proposals = matches.flatMap(({ tx, rule, key, match }) => {
+      const category = rule ? { id: rule.categoryId, label: rule.name } : resolved.get(key!);
+      if (!category) return [];
+      return [
+        {
+          tx,
+          categoryId: category.id,
+          categoryName: category.label,
+          matchedBy: rule ? ('rule' as const) : ('keyword' as const),
+          match,
+        },
+      ];
+    });
+    return { scanned: txs.length, proposals };
+  }
+
+  /** One write per category; `byCategory` under the name the category carries now. */
+  private async fileUnder(
+    proposals: { tx: { id: string }; categoryId: string | null; categoryName: string }[],
+    where: Prisma.TransactionWhereInput,
+  ) {
+    const groups = new Map<string, { name: string; ids: string[] }>();
+    for (const p of proposals) {
+      if (!p.categoryId) continue;
+      const group = groups.get(p.categoryId);
+      if (group) group.ids.push(p.tx.id);
+      else groups.set(p.categoryId, { name: p.categoryName, ids: [p.tx.id] });
+    }
     const byCategory: Record<string, number> = {};
     let categorized = 0;
-
-    if (idsByCategoryKey.size > 0) {
-      const resolved = await this.resolveCategoryIds(
-        userId,
-        [...targetByKey.entries()],
-        opts.locale ?? DEFAULT_LOCALE,
-      );
-      for (const [key, ids] of idsByCategoryKey) {
-        const category = resolved.get(key);
-        if (!category) continue;
-        const res = await this.prisma.transaction.updateMany({
-          where: { id: { in: ids } },
-          data: { categoryId: category.id },
-        });
-        // Under the name the category carries now, renamed or not; two keys can land on
-        // one category, hence the sum.
-        byCategory[category.label] = (byCategory[category.label] ?? 0) + res.count;
-        categorized += res.count;
-      }
-    }
-
-    // Named by path, parent included, like the generic branch.
-    if (idsByCategoryId.size > 0) {
-      const cats = await this.prisma.category.findMany({
-        where: { userId, id: { in: [...idsByCategoryId.keys()] } },
-        select: { id: true, name: true, parent: { select: { name: true } } },
+    for (const [categoryId, { name, ids }] of groups) {
+      const res = await this.prisma.transaction.updateMany({
+        where: { ...where, id: { in: ids } },
+        data: { categoryId },
       });
-      const nameById = new Map(
-        cats.map((c) => [c.id, c.parent ? `${c.parent.name} > ${c.name}` : c.name]),
-      );
-      for (const [categoryId, ids] of idsByCategoryId) {
-        const res = await this.prisma.transaction.updateMany({
-          where: { id: { in: ids } },
-          data: { categoryId },
-        });
-        const name = nameById.get(categoryId) ?? categoryId;
-        byCategory[name] = (byCategory[name] ?? 0) + res.count;
-        categorized += res.count;
-      }
+      // Two keys can land on one category name, hence the sum.
+      byCategory[name] = (byCategory[name] ?? 0) + res.count;
+      categorized += res.count;
     }
-
-    return { scanned: txs.length, categorized, byCategory };
+    return { categorized, byCategory };
   }
 
   /**
@@ -730,13 +847,22 @@ export class TransactionsService {
     userId: string,
     targets: [string, CategoryTarget][],
     locale: Locale,
-  ): Promise<Map<string, { id: string; label: string }>> {
-    const rows = await adoptSeedKeys(this.prisma.category, userId);
+    create: boolean,
+  ): Promise<Map<string, { id: string | null; label: string }>> {
+    const rows = await adoptSeedKeys(
+      create
+        ? this.prisma.category
+        : { findMany: (args) => this.prisma.category.findMany(args), update: async () => {} },
+      userId,
+    );
     const byKey = new Map(rows.filter((r) => r.seedKey).map((r) => [r.seedKey!, r]));
 
-    const resolved = new Map<string, { id: string; label: string }>();
+    const resolved = new Map<string, { id: string | null; label: string }>();
     /** Parents answered in this run; `undefined` is a refusal that holds for the run. */
-    const parents = new Map<string, { id: string; label: string; root: boolean } | undefined>();
+    const parents = new Map<
+      string,
+      { id: string | null; label: string; root: boolean } | undefined
+    >();
 
     /** The row already carrying a name in that place, as the create route would ask. */
     const nameHeldBy = (parentId: string | null, name: string) => {
@@ -761,13 +887,15 @@ export class TransactionsService {
           ? undefined
           : row
             ? { id: row.id, label: labelOf(row), root: row.parentId === null }
-            : await this.prisma.category
-                .create({
-                  // Created with the key, so this happens once and no rename undoes it.
-                  data: { userId, name: defaultName(locale, key), parentId: null, seedKey: key },
-                  select: { id: true, name: true },
-                })
-                .then((c) => ({ id: c.id, label: c.name, root: true }));
+            : !create
+              ? { id: null, label: defaultName(locale, key), root: true }
+              : await this.prisma.category
+                  .create({
+                    // Created with the key, so this happens once and no rename undoes it.
+                    data: { userId, name: defaultName(locale, key), parentId: null, seedKey: key },
+                    select: { id: true, name: true },
+                  })
+                  .then((c) => ({ id: c.id, label: c.name, root: true }));
       parents.set(key, answer);
       return answer;
     };
@@ -787,12 +915,17 @@ export class TransactionsService {
         continue;
       }
       const name = defaultName(locale, target.parent, target.child);
-      const held = nameHeldBy(top.id, name);
+      // A parent not created yet has no children to ask.
+      const held = top.id === null ? undefined : nameHeldBy(top.id, name);
       // Only a key of ANOTHER family disqualifies the row. A child of this family is the
       // ordinary case, a row the reader renamed; at the root the two tests coincide.
       if (held?.seedKey && held.seedKey.split('/')[0] !== target.parent) continue;
       if (held) {
         resolved.set(pathKey, { id: held.id, label: `${top.label} > ${held.name}` });
+        continue;
+      }
+      if (!create || top.id === null) {
+        resolved.set(pathKey, { id: null, label: `${top.label} > ${name}` });
         continue;
       }
       const created = await this.prisma.category.create({

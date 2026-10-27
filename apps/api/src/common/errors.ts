@@ -385,6 +385,11 @@ const FR = {
   'transaction.afterNotText': 'Le curseur de pagination se transmet en texte.',
   'transaction.overwriteNotBoolean':
     "L'option « écraser les catégories déjà posées » se transmet en booléen.",
+  'transaction.stampNotText': "L'empreinte de l'opération se transmet en texte.",
+  'transaction.choicesNotArray': 'Les propositions retenues se transmettent en liste.',
+  'transaction.choicesRepeated': "Chaque opération ne figure qu'une fois parmi les propositions.",
+  'transaction.choiceNotObject':
+    'Chaque proposition retenue se transmet en objet portant son identifiant et son empreinte.',
 
   // Movements of a perimeter of accounts
   'movement.accountsNotText': 'Les identifiants des comptes se transmettent en texte.',
@@ -787,6 +792,11 @@ const EN: Record<keyof typeof FR, string> = {
   'transaction.afterNotText': 'The paging cursor travels as text.',
   'transaction.overwriteNotBoolean':
     'The "overwrite the categories already filed" option travels as a boolean.',
+  'transaction.stampNotText': 'The stamp of the operation travels as text.',
+  'transaction.choicesNotArray': 'The kept proposals travel as a list.',
+  'transaction.choicesRepeated': 'Each operation appears once among the proposals.',
+  'transaction.choiceNotObject':
+    'Each kept proposal travels as an object carrying its id and stamp.',
 
   'movement.accountsNotText': 'The account ids travel as text.',
   'movement.limitNotInteger': 'The number of movements per page travels as a whole number.',
@@ -1347,6 +1357,10 @@ const PARAMETERIZED = {
   },
 
   // Operations.
+  'transaction.choicesTooMany': {
+    fr: (n: string) => `Une validation porte ${n} propositions au maximum.`,
+    en: (n: string) => `One approval holds ${n} proposals at the most.`,
+  },
   'transaction.labelTooShort': {
     fr: (n: string) => `Le libellé fait ${frChars(n)} au minimum.`,
     en: (n: string) => `The label is ${enChars(n)} at the shortest.`,

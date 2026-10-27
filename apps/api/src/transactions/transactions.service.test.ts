@@ -12,6 +12,7 @@ interface TxRow {
   // category (see matchCategory). Written on every row of every case below rather than
   // defaulted, so no case can rely on a sign it does not say.
   amount: number;
+  date?: string;
 }
 interface CatRow {
   id: string;
@@ -55,7 +56,7 @@ function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = [])
         async ({
           where,
         }: {
-          where: { categoryId?: null; id?: { not: string } };
+          where: { categoryId?: null; id?: { not?: string; in?: string[] } };
           select?: unknown;
         }) => {
           const rows = (
@@ -64,11 +65,26 @@ function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = [])
             // `id: { not }` is how the offer keeps the operation being filed out of its
             // count of the others. A fake that ignored it would let the offer say
             // "1 other" about the very row on screen and still pass here.
-            .filter((r) => r.id !== where.id?.not);
+            .filter((r) => r.id !== where.id?.not)
+            .filter((r) => !where.id?.in || where.id.in.includes(r.id));
           // `amount` is a Decimal column, so the fake answers what Prisma answers: an
           // object with `toNumber`. A fake handing back a plain number would let a
           // service that forgot the conversion pass here and throw in production.
-          return rows.map((r) => ({ id: r.id, label: r.label, amount: new Decimal(r.amount) }));
+          return rows.map((r) => ({
+            id: r.id,
+            label: r.label,
+            amount: new Decimal(r.amount),
+            date: new Date(r.date ?? '2026-01-05T00:00:00.000Z'),
+            currency: 'EUR',
+            type: null,
+            fee: null,
+            tax: null,
+            note: null,
+            categoryId: r.categoryId,
+            category: null,
+            accountId: 'a1',
+            account: { id: 'a1', name: 'Compte courant' },
+          }));
         },
       ),
       updateMany: vi.fn(
@@ -321,9 +337,9 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.categorized).toBe(1);
     // The credit, and only it.
     expect(prisma.transaction.updateMany.mock.calls[0]![0].where.id.in).toEqual(['t2']);
-    // And the amount is really read off the row: without it in the select, the guard
-    // above would be decided on `undefined`.
-    expect(prisma.transaction.findMany.mock.calls[0]![0].select).toMatchObject({ amount: true });
+    // And the amount is really read off the row: read whole, with no select to forget it
+    // in, or the guard above would be decided on `undefined`.
+    expect(prisma.transaction.findMany.mock.calls[0]![0].select).toBeUndefined();
   });
 
   it('resolves no category when nothing matches', async () => {
@@ -961,5 +977,104 @@ describe('the merchant filed once, on the next import', () => {
       (c) => c[0]!.where.id.in as string[],
     );
     expect(touched.sort()).toEqual(['new1', 'new2']);
+  });
+});
+
+/**
+ * The pass the operations page asks for: proposed first, written only once the reader has
+ * kept, dropped or corrected each line.
+ */
+describe('TransactionsService.previewAutoCategorize and applyAutoCategorize', () => {
+  const cats: CatRow[] = [
+    { id: 'c-daily', name: 'Vie quotidienne', parentId: null },
+    { id: 'c-alim', name: 'Alimentation', parentId: 'c-daily' },
+    { id: 'c-out', name: 'Loisirs et sorties', parentId: null },
+    { id: 'c-resto', name: 'Restaurants et bars', parentId: 'c-out' },
+  ];
+  const rows = (): TxRow[] => [
+    { id: 't1', label: 'CB FRANPRIX 1024', categoryId: null, amount: -20 },
+    { id: 't2', label: 'CB RELAY FACT 090525', categoryId: null, amount: -2 },
+    { id: 't3', label: 'RETRAIT DAB 01/03/26', categoryId: null, amount: -50 },
+    { id: 't4', label: 'CBAEURXGQJATOU', categoryId: null, amount: -9 },
+  ];
+  const rule = [{ pattern: 'RELAY', categoryId: 'c-resto' }];
+
+  it('proposes without writing anything, a category the tree lacks included', async () => {
+    const { svc, prisma } = makeService(rows(), cats, rule);
+    const proposals = await svc.previewAutoCategorize('u1');
+
+    expect(prisma.transaction.updateMany).not.toHaveBeenCalled();
+    expect(prisma.category.create).not.toHaveBeenCalled();
+    expect(prisma.category.update).not.toHaveBeenCalled();
+    const byId = Object.fromEntries(proposals.map((p) => [p.id, p]));
+    expect(Object.keys(byId).sort()).toEqual(['t1', 't2', 't3']);
+    expect(byId.t1).toMatchObject({
+      categoryId: 'c-alim',
+      categoryName: 'Vie quotidienne > Alimentation',
+      matchedBy: 'keyword',
+      match: 'FRANPRIX',
+      accountName: 'Compte courant',
+      amount: '-20',
+      date: '2026-01-05',
+    });
+    expect(byId.t2).toMatchObject({ categoryId: 'c-resto', matchedBy: 'rule', match: 'RELAY' });
+    // No "Mouvements internes" in this tree: named, and created only if it is kept.
+    expect(byId.t3).toMatchObject({
+      categoryId: null,
+      categoryName: "Mouvements internes > Retrait d'espèces",
+    });
+  });
+
+  it('writes only the kept proposals, creating a missing category only then', async () => {
+    const { svc, prisma } = makeService(rows(), cats, rule);
+    const proposals = await svc.previewAutoCategorize('u1');
+    const kept = proposals.filter((p) => p.id !== 't1').map(({ id, stamp }) => ({ id, stamp }));
+
+    const res = await svc.applyAutoCategorize('u1', kept);
+
+    expect(res).toEqual({ categorized: 2, stale: 0 });
+    const writes = prisma.transaction.updateMany.mock.calls.map((c) => c[0]!);
+    expect(writes.flatMap((w) => w.where.id.in as string[]).sort()).toEqual(['t2', 't3']);
+    expect(writes.every((w) => (w.where as { categoryId?: null }).categoryId === null)).toBe(true);
+    expect(prisma.category.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('files a corrected line under the category the reader picked, if it is theirs', async () => {
+    const { svc, prisma } = makeService(rows(), cats, rule);
+    const proposals = await svc.previewAutoCategorize('u1');
+    const t1 = proposals.find((p) => p.id === 't1');
+    const t2 = proposals.find((p) => p.id === 't2');
+
+    const res = await svc.applyAutoCategorize('u1', [
+      { id: t1!.id, stamp: t1!.stamp, categoryId: 'c-out' },
+      { id: t2!.id, stamp: t2!.stamp, categoryId: 'someone-elses' },
+    ]);
+
+    expect(res).toEqual({ categorized: 1, stale: 1 });
+    const writes = prisma.transaction.updateMany.mock.calls.map((c) => c[0]!);
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      where: { id: { in: ['t1'] } },
+      data: { categoryId: 'c-out' },
+    });
+  });
+
+  it('leaves an operation edited or categorized since the preview', async () => {
+    const live = rows();
+    const { svc, prisma } = makeService(live, cats, rule);
+    const proposals = await svc.previewAutoCategorize('u1');
+    live[0]!.label = 'CB FRANPRIX 1024 REMBOURSEMENT';
+    live[1]!.categoryId = 'c-daily';
+
+    const res = await svc.applyAutoCategorize(
+      'u1',
+      proposals.map(({ id, stamp }) => ({ id, stamp })),
+    );
+
+    expect(res).toEqual({ categorized: 1, stale: 2 });
+    const touched = prisma.transaction.updateMany.mock.calls.flatMap(
+      (c) => c[0]!.where.id.in as string[],
+    );
+    expect(touched).toEqual(['t3']);
   });
 });

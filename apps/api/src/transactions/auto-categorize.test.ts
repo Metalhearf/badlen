@@ -363,7 +363,7 @@ describe('the sign invariant', () => {
       const label = labelByFamily[family]!;
       const rules = [{ parent: family, patterns: [new RegExp(normalizeLabel(label))] }];
       expect(matchCategoryIn(rules, label, -100)).toBeNull();
-      expect(matchCategoryIn(rules, label, 100)).toEqual({ parent: family });
+      expect(matchCategoryIn(rules, label, 100)).toMatchObject({ parent: family });
     });
   }
 

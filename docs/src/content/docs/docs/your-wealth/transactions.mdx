@@ -71,8 +71,15 @@ itself can be chosen too. Typing searches the whole tree at once, ignoring accen
 
 It runs in two layers: your own rules first, in priority order, then the built-in keyword
 set. The built-in layer refuses to file money going out under an income category; your own
-rules are applied as written, because you chose them. When it is done it says how many
-operations it filed, or that there was nothing to file.
+rules are applied as written, because you chose them.
+
+Nothing is filed straight away. A window lists what it recognised: the date, the label, the
+amount, the account, the proposed category and what gave it away (one of your rules, or the
+word it spotted). Every line is ticked; untick the ones that are wrong, or change the category
+in place. The button at the bottom files the lines still ticked; **Cancel** or the close
+button leaves everything as it was. An operation you edited or filed in the meantime is left
+alone, and the result says how many. When nothing is recognised, it says so without opening
+the window.
 
 Rules are written on the Categories tab, which [Categories and
 rules](/docs/your-wealth/categories-and-rules/) covers.

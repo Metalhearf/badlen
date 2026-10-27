@@ -79,11 +79,14 @@ export function CategorySelect({
   categories,
   onChange,
   saving = false,
+  placeholder,
   className,
 }: {
   tx: TxRow;
   categories: CategoryNode[];
   onChange: (categoryId: string | null) => void;
+  /** Shown instead of "Uncategorized" when the operation has no category, or one not in `categories`. */
+  placeholder?: string;
   /** The choice shown is not saved yet. */
   saving?: boolean;
   className?: string;
@@ -97,7 +100,7 @@ export function CategorySelect({
     ? family && family !== current
       ? `${family.name} > ${current.name}`
       : current.name
-    : t('transactions.uncategorized');
+    : (placeholder ?? t('transactions.uncategorized'));
   const close = (giveFocusBack: boolean) => {
     setOpen(false);
     if (giveFocusBack) trigger.current?.focus();
