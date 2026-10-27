@@ -224,6 +224,102 @@ export const RETIRED: Record<
       { answer: 1, to: 'fonds-en-euros#0', right: 1 },
     ],
   },
+  'ce-que-montrent-les-comparaisons-de-gerants': {
+    lessons: ['gestion-active', 'ecarts-flatteurs'],
+    questions: [
+      { answer: 1, to: 'gestion-active#0', right: 1 },
+      { answer: 2, to: 'ecarts-flatteurs#0', right: 2 },
+    ],
+  },
+  'fonds-indiciels-mecanique-et-verifications': {
+    lessons: ['fonds-indiciel', 'fonds-cote-ou-non', 'document-d-information'],
+    questions: [
+      { answer: 0, to: 'fonds-indiciel#0', right: 0 },
+      { answer: 2, to: 'document-d-information#0', right: 2 },
+    ],
+  },
+  'replication-ecart-de-suivi-traitement-des-revenus': {
+    lessons: ['replication', 'ecart-de-suivi', 'capitalisant-distribuant'],
+    questions: [
+      { answer: 1, to: 'replication#0', right: 1 },
+      { answer: 0, to: 'capitalisant-distribuant#0', right: 0 },
+    ],
+  },
+  'ou-se-cachent-les-frais-et-qui-paie-le-conseil': {
+    lessons: ['frais-deux-niveaux', 'qui-paie-le-conseil', 'produits-structures'],
+    questions: [
+      { answer: 2, to: 'frais-deux-niveaux#0', right: 2 },
+      { answer: 1, to: 'qui-paie-le-conseil#0', right: 1 },
+    ],
+  },
+  'cinq-axes-pour-comparer-des-enveloppes': {
+    lessons: ['cinq-axes', 'compte-titres', 'pea', 'assurance-vie', 'per', 'abondement'],
+    questions: [
+      { answer: 0, to: 'cinq-axes#0', right: 0 },
+      { answer: 2, to: 'per#0', right: 2 },
+    ],
+  },
+  'ordre-de-remplissage-et-horloges-d-anciennete': {
+    lessons: ['ouvrir-tot', 'vieux-contrat', 'ordre-de-remplissage'],
+    questions: [
+      { answer: 1, to: 'ouvrir-tot#0', right: 1 },
+      { answer: 0, to: 'vieux-contrat#0', right: 0 },
+    ],
+  },
+  'usage-ou-placement': {
+    lessons: ['residence-principale', 'frais-d-entree', 'acheter-ou-louer'],
+    questions: [
+      { answer: 1, to: 'residence-principale#0', right: 1 },
+      { answer: 2, to: 'acheter-ou-louer#0', right: 1 },
+    ],
+  },
+  'le-levier-et-le-cout-complet-de-la-dette': {
+    lessons: [
+      'levier-immobilier',
+      'capacite-d-emprunt',
+      'negocier-le-credit',
+      'cout-complet',
+      'credit-lombard',
+    ],
+    questions: [
+      { answer: 0, to: 'levier-immobilier#0', right: 0 },
+      { answer: 1, to: 'credit-lombard#0', right: 1 },
+    ],
+  },
+  'rendement-flux-et-comparabilite': {
+    lessons: ['rendement-brut-net', 'tri-immobilier', 'flux-de-tresorerie', 'emplacement-et-types'],
+    questions: [
+      { answer: 1, to: 'rendement-brut-net#0', right: 1 },
+      { answer: 0, to: 'tri-immobilier#0', right: 2 },
+    ],
+  },
+  'acheter-puis-exploiter': {
+    lessons: ['de-l-offre-a-l-acte', 'baux', 'solvabilite', 'encadrement-et-dpe'],
+    questions: [
+      { answer: 1, to: 'de-l-offre-a-l-acte#0', right: 1 },
+      { answer: 0, to: 'baux#0', right: 0 },
+    ],
+  },
+  'l-imposition-des-loyers': {
+    lessons: ['nu-ou-meuble', 'amortissement', 'lmp', 'societe-civile'],
+    questions: [
+      { answer: 2, to: 'amortissement#0', right: 2 },
+      { answer: 1, to: 'lmp#0', right: 1 },
+    ],
+  },
+  'pierre-papier': {
+    lessons: [
+      'pierre-papier-vehicules',
+      'scpi-frais',
+      'scpi-liquidite',
+      'nue-propriete',
+      'scpi-en-assurance-vie',
+    ],
+    questions: [
+      { answer: 2, to: 'scpi-frais#0', right: 2 },
+      { answer: 0, to: 'scpi-liquidite#0', right: 0 },
+    ],
+  },
 };
 
 /** A question's id: its lesson's, then its position in that lesson. */

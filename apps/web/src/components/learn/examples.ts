@@ -1,4 +1,10 @@
-import { DEFAULT_TAX_RATES, defaultTaxRates, loanInstalment, taxRateOnGains } from '@badlen/shared';
+import {
+  DEFAULT_TAX_RATES,
+  defaultTaxRates,
+  loanFromInstalment,
+  loanInstalment,
+  taxRateOnGains,
+} from '@badlen/shared';
 
 /**
  * The worked example of each lesson: a few sliders and what they produce. The formulas
@@ -541,6 +547,416 @@ export const EXAMPLES: Record<string, ExampleDef> = {
       { key: 'exposed', unit: 'eur', of: (v) => Math.max(0, v.deposits! - 1e5 * v.banks!) },
     ],
   },
+  survivorship: {
+    inputs: [pct('beaten', 80, 0, 100, 5), pct('closed', 30, 0, 60, 5)],
+    // The funds that closed are taken among the beaten ones, as they usually are.
+    outputs: [
+      {
+        key: 'survivors',
+        unit: 'pct',
+        of: (v) => (Math.max(0, v.beaten! - v.closed!) / (100 - v.closed!)) * 100,
+      },
+      { key: 'all', unit: 'pct', of: (v) => v.beaten! },
+    ],
+  },
+  cashDrag: {
+    inputs: [spct('market', -20, -40, 40, 5), pct('cash', 10, 0, 30, 1), pct('rate', 3, 0, 5)],
+    outputs: [
+      { key: 'fund', unit: 'signedPct', of: (v) => cashMix(v) },
+      { key: 'gap', unit: 'signedPct', of: (v) => cashMix(v) - v.market! },
+    ],
+  },
+  indexFall: {
+    inputs: [spct('market', -30, -50, 30, 5), pct('fees', 0.2, 0, 2, 0.05)],
+    outputs: [{ key: 'fund', unit: 'signedPct', decimals: 2, of: (v) => v.market! - v.fees! }],
+  },
+  minFee: {
+    inputs: [
+      eur('amount', 100, 50, 2000, 50),
+      eur('minimum', 2, 0, 10, 0.5, 2),
+      pct('rate', 0.1, 0, 1, 0.05),
+    ],
+    outputs: [
+      {
+        key: 'cost',
+        unit: 'pct',
+        decimals: 2,
+        of: (v) => (Math.max(v.minimum!, (v.amount! * v.rate!) / 100) / v.amount!) * 100,
+      },
+    ],
+  },
+  kidCost: {
+    inputs: [
+      pct('ongoing', 0.2, 0, 3, 0.05),
+      pct('trading', 0.1, 0, 1, 0.05),
+      pct('performance', 0, 0, 2, 0.05),
+    ],
+    outputs: [
+      {
+        key: 'total',
+        unit: 'pct',
+        decimals: 2,
+        of: (v) => v.ongoing! + v.trading! + v.performance!,
+      },
+    ],
+  },
+  swapReturn: {
+    inputs: [spct('basket', 3, -20, 20), spct('index', 10, -20, 30), pct('cost', 0.15, 0, 1, 0.05)],
+    outputs: [{ key: 'fund', unit: 'signedPct', decimals: 2, of: (v) => v.index! - v.cost! }],
+  },
+  trackingDiff: {
+    inputs: [
+      spct('index', 8, -20, 30),
+      pct('fees', 0.2, 0, 1, 0.05),
+      pct('costs', 0.05, 0, 0.5, 0.05),
+      pct('lending', 0.05, 0, 0.5, 0.05),
+    ],
+    outputs: [
+      { key: 'fund', unit: 'signedPct', decimals: 2, of: (v) => v.index! + tracking(v) },
+      { key: 'gap', unit: 'signedPct', decimals: 2, of: (v) => tracking(v) },
+    ],
+  },
+  distTax: {
+    inputs: [pct('dividend', 2, 0, 6), years(20, 40)],
+    // Seven per cent in all, the dividend share of it taxed every year when paid out.
+    outputs: [
+      { key: 'acc', unit: 'times', of: (v) => grow(7, v.years!) },
+      { key: 'dist', unit: 'times', of: (v) => grow(7 - v.dividend! * (1 - net), v.years!) },
+    ],
+  },
+  twoFees: {
+    inputs: [pct('low', 0.7, 0, 3, 0.1), pct('high', 2.7, 0, 4, 0.1), years(20, 40)],
+    outputs: [
+      { key: 'lowFinal', unit: 'times', of: (v) => grow(7 - v.low!, v.years!) },
+      { key: 'highFinal', unit: 'times', of: (v) => grow(7 - v.high!, v.years!) },
+      {
+        key: 'lost',
+        unit: 'pct',
+        of: (v) => (1 - grow(7 - v.high!, v.years!) / grow(7 - v.low!, v.years!)) * 100,
+      },
+    ],
+  },
+  retrocession: {
+    inputs: [
+      eur('assets', 100000, 10000, 500000, 10000),
+      pct('fees', 2, 0, 3, 0.1),
+      pct('share', 50, 0, 80, 5),
+    ],
+    outputs: [
+      { key: 'paid', unit: 'eur', of: (v) => (v.assets! * v.fees!) / 100 },
+      { key: 'distributor', unit: 'eur', of: (v) => (v.assets! * v.fees! * v.share!) / 1e4 },
+    ],
+  },
+  barrier: {
+    inputs: [spct('index', -45, -80, 30, 5), pct('barrier', 40, 10, 60, 5)],
+    outputs: [
+      {
+        key: 'returned',
+        unit: 'pct',
+        of: (v) => (v.index! >= -v.barrier! ? 100 : 100 + v.index!),
+      },
+    ],
+  },
+  feeVsTax: {
+    inputs: [pct('gap', 2, 0, 3, 0.1), years(20, 40)],
+    // A lean fund at 0.2 % in a securities account against a dearer one in a PEA past five
+    // years, seven per cent before fees, exit tax paid on the gain.
+    outputs: [
+      { key: 'sober', unit: 'times', of: (v) => 1 + (grow(6.8, v.years!) - 1) * net },
+      {
+        key: 'loaded',
+        unit: 'times',
+        of: (v) => 1 + (grow(6.8 - v.gap!, v.years!) - 1) * (1 - PEA_MATURED_PCT / 100),
+      },
+    ],
+  },
+  ctoTax: {
+    inputs: [eur('sale', 10000, 1000, 100000, 1000), eur('basis', 7000, 0, 100000, 1000)],
+    outputs: [
+      { key: 'gain', unit: 'eur', of: (v) => Math.max(0, v.sale! - v.basis!) },
+      { key: 'tax', unit: 'eur', of: (v) => Math.max(0, v.sale! - v.basis!) * (1 - net) },
+    ],
+  },
+  peaExit: {
+    inputs: [eur('gain', 20000, 1000, 100000, 1000), years(6, 15)],
+    outputs: [
+      { key: 'rate', unit: 'pct', of: (v) => peaRate(v.years!) },
+      { key: 'tax', unit: 'eur', of: (v) => (v.gain! * peaRate(v.years!)) / 100 },
+    ],
+  },
+  avWithdrawal: {
+    inputs: [
+      eur('amount', 20000, 1000, 100000, 1000),
+      pct('gainShare', 30, 0, 100, 5),
+      eur('allowance', 4600, 0, 9200, 4600),
+    ],
+    outputs: [
+      { key: 'gain', unit: 'eur', of: (v) => (v.amount! * v.gainShare!) / 100 },
+      {
+        key: 'income',
+        unit: 'eur',
+        of: (v) =>
+          (Math.max(0, (v.amount! * v.gainShare!) / 100 - v.allowance!) * LIFE.maturedIncomePct) /
+          100,
+      },
+      { key: 'social', unit: 'eur', of: (v) => (v.amount! * v.gainShare! * LIFE.socialPct) / 1e4 },
+    ],
+  },
+  perGain: {
+    inputs: [
+      eur('deposit', 5000, 500, 30000, 500),
+      pct('now', 30, 0, 45, 1),
+      pct('later', 11, 0, 45, 1),
+    ],
+    outputs: [
+      { key: 'saved', unit: 'eur', of: (v) => (v.deposit! * v.now!) / 100 },
+      { key: 'paid', unit: 'eur', of: (v) => (v.deposit! * v.later!) / 100 },
+      { key: 'net', unit: 'eur', of: (v) => (v.deposit! * (v.now! - v.later!)) / 100 },
+    ],
+  },
+  matching: {
+    inputs: [
+      eur('payment', 1000, 0, 5000, 100),
+      pct('rate', 300, 0, 300, 50),
+      eur('cap', 3800, 1000, 5000, 100),
+    ],
+    outputs: [
+      { key: 'matching', unit: 'eur', of: (v) => Math.min((v.payment! * v.rate!) / 100, v.cap!) },
+    ],
+  },
+  clock: {
+    inputs: [
+      { key: 'until', unit: 'years', value: 5, min: 0, max: 15, step: 1 },
+      { key: 'threshold', unit: 'years', value: 5, min: 5, max: 8, step: 3 },
+    ],
+    outputs: [
+      { key: 'now', unit: 'years', of: (v) => Math.max(0, v.threshold! - v.until!) },
+      { key: 'later', unit: 'years', of: (v) => v.threshold! },
+    ],
+  },
+  oldContract: {
+    inputs: [eur('assets', 50000, 5000, 500000, 5000), pct('gap', 1, 0, 3, 0.1), years(10, 30)],
+    // Four per cent a year after the lower fees.
+    outputs: [
+      {
+        key: 'cost',
+        unit: 'eur',
+        of: (v) => v.assets! * (grow(4, v.years!) - grow(4 - v.gap!, v.years!)),
+      },
+    ],
+  },
+  downPayment: {
+    inputs: [
+      eur('amount', 30000, 5000, 100000, 1000),
+      pct('share', 100, 0, 100, 10),
+      pct('drop', 20, 5, 50, 5),
+    ],
+    outputs: [
+      { key: 'loss', unit: 'eur', of: (v) => (v.amount! * v.share! * v.drop!) / 1e4 },
+      { key: 'left', unit: 'eur', of: (v) => v.amount! * (1 - (v.share! * v.drop!) / 1e4) },
+    ],
+  },
+  ownerCosts: {
+    inputs: [
+      eur('price', 300000, 50000, 1000000, 10000),
+      eur('tax', 1500, 0, 5000, 100),
+      eur('charges', 1200, 0, 6000, 100),
+      pct('upkeep', 1, 0, 3, 0.25),
+    ],
+    outputs: [
+      { key: 'yearly', unit: 'eur', of: (v) => ownership(v) },
+      { key: 'share', unit: 'pct', of: (v) => (ownership(v) / v.price!) * 100 },
+    ],
+  },
+  entryCosts: {
+    inputs: [
+      eur('price', 250000, 50000, 1000000, 10000),
+      pct('notary', 8, 2, 9),
+      pct('agency', 4, 0, 8),
+    ],
+    outputs: [
+      { key: 'costs', unit: 'eur', of: (v) => (v.price! * (v.notary! + v.agency!)) / 100 },
+      { key: 'total', unit: 'eur', of: (v) => v.price! * (1 + (v.notary! + v.agency!) / 100) },
+    ],
+  },
+  rentVsBuy: {
+    inputs: [
+      eur('rent', 1000, 300, 3000, 50),
+      eur('payment', 1100, 300, 4000, 50),
+      eur('extra', 250, 0, 1000, 10),
+    ],
+    outputs: [
+      { key: 'loaded', unit: 'eur', of: (v) => v.payment! + v.extra! },
+      { key: 'gap', unit: 'eur', of: (v) => v.payment! + v.extra! - v.rent! },
+    ],
+  },
+  borrowCapacity: {
+    inputs: [eur('income', 4000, 1000, 15000, 100), pct('rate', 3.5, 0, 7, 0.1), years(25, 25)],
+    // The 35 % ceiling, insurance left out of this example.
+    outputs: [
+      { key: 'payment', unit: 'eur', of: (v) => v.income! * 0.35 },
+      {
+        key: 'capital',
+        unit: 'eur',
+        of: (v) => loanFromInstalment(v.income! * 0.35, v.rate!, v.years! * 12),
+      },
+    ],
+  },
+  prepayPenalty: {
+    inputs: [eur('remaining', 150000, 10000, 500000, 10000), pct('rate', 3.5, 0, 7, 0.1)],
+    outputs: [
+      { key: 'threePct', unit: 'eur', of: (v) => v.remaining! * 0.03 },
+      { key: 'sixMonths', unit: 'eur', of: (v) => (v.remaining! * v.rate!) / 200 },
+      {
+        key: 'penalty',
+        unit: 'eur',
+        of: (v) => Math.min(v.remaining! * 0.03, (v.remaining! * v.rate!) / 200),
+      },
+    ],
+  },
+  marginCall: {
+    inputs: [
+      eur('portfolio', 100000, 10000, 500000, 10000),
+      eur('loan', 50000, 0, 300000, 5000),
+      pct('ratio', 70, 30, 90, 5),
+      pct('fall', 30, 0, 60, 5),
+    ],
+    outputs: [
+      { key: 'used', unit: 'pct', of: (v) => (v.loan! / pledged(v)) * 100 },
+      { key: 'call', unit: 'eur', of: (v) => Math.max(0, v.loan! - (pledged(v) * v.ratio!) / 100) },
+    ],
+  },
+  rentalYield: {
+    inputs: [
+      eur('price', 150000, 30000, 600000, 5000),
+      eur('costs', 20000, 0, 60000, 1000),
+      eur('rent', 750, 200, 3000, 10),
+      eur('charges', 1500, 0, 6000, 100),
+    ],
+    outputs: [
+      { key: 'onPrice', unit: 'pct', of: (v) => (v.rent! * 1200) / v.price! },
+      { key: 'onCost', unit: 'pct', of: (v) => (v.rent! * 1200) / (v.price! + v.costs!) },
+      {
+        key: 'net',
+        unit: 'pct',
+        of: (v) => ((v.rent! * 12 - v.charges!) * 100) / (v.price! + v.costs!),
+      },
+    ],
+  },
+  cashflow: {
+    inputs: [
+      eur('rent', 750, 200, 3000, 10),
+      num('vacancy', 1, 0, 3, 0.5, 1),
+      eur('payment', 650, 0, 3000, 10),
+      eur('charges', 125, 0, 600, 5),
+    ],
+    outputs: [
+      {
+        key: 'monthly',
+        unit: 'eur',
+        of: (v) => (v.rent! * (12 - v.vacancy!)) / 12 - v.payment! - v.charges!,
+      },
+    ],
+  },
+  vacancy: {
+    inputs: [num('months', 1, 0, 6, 0.5, 1), eur('rent', 750, 200, 3000, 10)],
+    outputs: [
+      { key: 'share', unit: 'pct', of: (v) => (v.months! / 12) * 100 },
+      { key: 'lost', unit: 'eur', of: (v) => v.rent! * v.months! },
+    ],
+  },
+  escrow: {
+    inputs: [eur('price', 250000, 50000, 1000000, 10000), pct('share', 5, 5, 10, 1)],
+    outputs: [{ key: 'amount', unit: 'eur', of: (v) => (v.price! * v.share!) / 100 }],
+  },
+  depositCap: {
+    inputs: [eur('rent', 800, 200, 3000, 10)],
+    outputs: [
+      { key: 'bare', unit: 'eur', of: (v) => v.rent! },
+      { key: 'furnished', unit: 'eur', of: (v) => v.rent! * 2 },
+    ],
+  },
+  effortRate: {
+    inputs: [eur('income', 2400, 1000, 8000, 100), eur('rent', 800, 200, 3000, 10)],
+    outputs: [{ key: 'ratio', unit: 'pct', of: (v) => (v.rent! / v.income!) * 100 }],
+  },
+  rentControl: {
+    inputs: [eur('reference', 25, 10, 40, 0.5, 1), num('surface', 30, 10, 120)],
+    outputs: [
+      { key: 'floor', unit: 'eur', of: (v) => v.reference! * v.surface! * 0.7 },
+      { key: 'base', unit: 'eur', of: (v) => v.reference! * v.surface! },
+      { key: 'ceiling', unit: 'eur', of: (v) => v.reference! * v.surface! * 1.2 },
+    ],
+  },
+  microRegimes: {
+    inputs: [eur('rents', 12000, 1000, 15000, 500), pct('marginal', 30, 0, 45, 1)],
+    outputs: [
+      {
+        key: 'furnished',
+        unit: 'eur',
+        of: (v) => (v.rents! * 0.5 * (v.marginal! + DEFAULT_TAX_RATES.socialPct)) / 100,
+      },
+      {
+        key: 'unfurnished',
+        unit: 'eur',
+        of: (v) => (v.rents! * 0.7 * (v.marginal! + LAND_SOCIAL_PCT)) / 100,
+      },
+    ],
+  },
+  depreciation: {
+    inputs: [eur('price', 200000, 50000, 1000000, 10000), pct('land', 15, 0, 40, 1), years(30, 50)],
+    outputs: [
+      { key: 'yearly', unit: 'eur', of: (v) => (v.price! * (1 - v.land! / 100)) / v.years! },
+    ],
+  },
+  lmpTest: {
+    inputs: [eur('receipts', 25000, 0, 80000, 1000), eur('other', 30000, 0, 100000, 1000)],
+    outputs: [
+      { key: 'aboveThreshold', unit: 'eur', of: (v) => v.receipts! - 23000 },
+      { key: 'aboveOther', unit: 'eur', of: (v) => v.receipts! - v.other! },
+    ],
+  },
+  sciIs: {
+    inputs: [eur('profit', 60000, 0, 200000, 1000)],
+    outputs: [
+      { key: 'tax', unit: 'eur', of: (v) => corporateTax(v.profit!) },
+      {
+        key: 'rate',
+        unit: 'pct',
+        of: (v) => (v.profit! ? (corporateTax(v.profit!) / v.profit!) * 100 : 0),
+      },
+    ],
+  },
+  scpiEntry: {
+    inputs: [eur('price', 250, 100, 1000, 5), pct('fee', 10, 0, 12), pct('yield', 4.5, 2, 7, 0.1)],
+    outputs: [
+      { key: 'withdrawal', unit: 'eur', of: (v) => v.price! * (1 - v.fee! / 100) },
+      { key: 'years', unit: 'years', of: (v) => v.fee! / v.yield! },
+    ],
+  },
+  queue: {
+    inputs: [pct('waiting', 3, 0, 10), pct('subscriptions', 0.25, 0.05, 2, 0.05)],
+    outputs: [
+      { key: 'months', unit: 'number', decimals: 1, of: (v) => v.waiting! / v.subscriptions! },
+    ],
+  },
+  bareOwnership: {
+    inputs: [pct('discount', 30, 5, 45, 1), years(10, 20)],
+    outputs: [
+      { key: 'paid', unit: 'eur', of: (v) => 1e5 * (1 - v.discount! / 100) },
+      {
+        key: 'yearly',
+        unit: 'pct',
+        of: (v) => ((1 / (1 - v.discount! / 100)) ** (1 / v.years!) - 1) * 100,
+      },
+    ],
+  },
+  insurerShare: {
+    inputs: [pct('yield', 4.5, 2, 7, 0.1), pct('share', 85, 50, 100, 1)],
+    outputs: [
+      { key: 'received', unit: 'pct', decimals: 2, of: (v) => (v.yield! * v.share!) / 100 },
+    ],
+  },
 };
 
 /** Monthly savings at the equivalent monthly rate, the convention the simulators use. */
@@ -580,3 +996,20 @@ function yieldToMaturity(couponPct: number, pricePct: number, years: number): nu
   }
   return ((lo + hi) / 2) * 100;
 }
+
+const cashMix = (v: Values) => ((100 - v.cash!) * v.market! + v.cash! * v.rate!) / 100;
+const tracking = (v: Values) => v.lending! - v.fees! - v.costs!;
+
+/** Life insurance past eight years: its social levies and its 7.5 % income tax share. */
+const LIFE = defaultTaxRates('av');
+/** What a PEA past five years pays on its gains, and before five years. */
+const PEA_MATURED_PCT = taxRateOnGains(defaultTaxRates('pea'), true);
+const peaRate = (heldYears: number) => taxRateOnGains(defaultTaxRates('pea'), heldYears >= 5);
+/** Social levies on property income, kept at 17.2 % in 2026 when investment income rose. */
+const LAND_SOCIAL_PCT = 17.2;
+
+const ownership = (v: Values) => v.tax! + v.charges! + (v.price! * v.upkeep!) / 100;
+const pledged = (v: Values) => v.portfolio! * (1 - v.fall! / 100);
+/** 15 % up to 42 500 €, 25 % beyond, the reduced rate's conditions assumed met. */
+const corporateTax = (profit: number) =>
+  0.15 * Math.min(profit, 42500) + 0.25 * Math.max(0, profit - 42500);

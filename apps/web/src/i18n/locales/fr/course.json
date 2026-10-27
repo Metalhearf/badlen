@@ -377,6 +377,278 @@
       "covered": "Garantis",
       "exposed": "Au-delà de la garantie",
       "note": "Dépôts répartis à parts égales."
+    },
+    "survivorship": {
+      "beaten": "Part réellement battue",
+      "closed": "Fonds fermés en route",
+      "survivors": "Part affichée, fonds survivants",
+      "all": "Part réelle, tous les fonds",
+      "note": "Les fonds fermés sont pris parmi les battus."
+    },
+    "cashDrag": {
+      "market": "Marché",
+      "cash": "Part en liquidités",
+      "rate": "Rémunération des liquidités",
+      "fund": "Fonds",
+      "gap": "Écart avec l'indice"
+    },
+    "indexFall": {
+      "market": "Variation du marché",
+      "fees": "Frais annuels",
+      "fund": "Fonds indiciel"
+    },
+    "minFee": {
+      "amount": "Montant de l'ordre",
+      "minimum": "Courtage minimum",
+      "rate": "Courtage proportionnel",
+      "cost": "Coût de l'ordre"
+    },
+    "kidCost": {
+      "ongoing": "Frais courants",
+      "trading": "Coûts de transaction",
+      "performance": "Commission de performance",
+      "total": "Coût réel par an"
+    },
+    "swapReturn": {
+      "basket": "Panier détenu",
+      "index": "Indice visé",
+      "cost": "Coût du contrat d'échange",
+      "fund": "Fonds"
+    },
+    "trackingDiff": {
+      "index": "Indice, dividendes réinvestis",
+      "fees": "Frais",
+      "costs": "Autres coûts",
+      "lending": "Prêt de titres",
+      "fund": "Fonds",
+      "gap": "Écart de suivi"
+    },
+    "distTax": {
+      "dividend": "Part en dividendes",
+      "years": "Durée",
+      "acc": "Part capitalisante",
+      "dist": "Part distribuante",
+      "note": "7 % par an en tout, hors enveloppe, au prélèvement forfaitaire de {{rate}}."
+    },
+    "twoFees": {
+      "low": "Montage sobre",
+      "high": "Montage chargé",
+      "years": "Durée",
+      "lowFinal": "Capital multiplié par, sobre",
+      "highFinal": "Capital multiplié par, chargé",
+      "lost": "Capital final perdu",
+      "note": "Rendement brut de 7 % par an."
+    },
+    "retrocession": {
+      "assets": "Montant placé",
+      "fees": "Frais annuels du produit",
+      "share": "Part rétrocédée",
+      "paid": "Frais payés par an",
+      "distributor": "Pour le distributeur"
+    },
+    "barrier": {
+      "index": "Indice à l'échéance",
+      "barrier": "Barrière de protection",
+      "returned": "Capital rendu, hors coupon"
+    },
+    "feeVsTax": {
+      "gap": "Frais en plus du support chargé",
+      "years": "Durée",
+      "sober": "Sobre, compte-titres",
+      "loaded": "Chargé, PEA",
+      "note": "7 % par an avant frais, impôt de sortie payé."
+    },
+    "ctoTax": {
+      "sale": "Prix de vente",
+      "basis": "Prix de revient",
+      "gain": "Gain réalisé",
+      "tax": "Impôt",
+      "note": "Au prélèvement forfaitaire de {{rate}}."
+    },
+    "peaExit": {
+      "gain": "Gain retiré",
+      "years": "Ancienneté du plan",
+      "rate": "Taux appliqué",
+      "tax": "Impôt"
+    },
+    "avWithdrawal": {
+      "amount": "Rachat",
+      "gainShare": "Part de gain dans le contrat",
+      "allowance": "Abattement",
+      "gain": "Gain racheté",
+      "income": "Impôt sur le revenu, à 7,5 %",
+      "social": "Prélèvements sociaux"
+    },
+    "perGain": {
+      "deposit": "Versement",
+      "now": "Taux marginal aujourd'hui",
+      "later": "Taux marginal à la retraite",
+      "saved": "Impôt évité aujourd'hui",
+      "paid": "Impôt payé à la sortie",
+      "net": "Gain net"
+    },
+    "matching": {
+      "payment": "Votre versement",
+      "rate": "Taux d'abondement",
+      "cap": "Plafond",
+      "matching": "Abondement reçu"
+    },
+    "clock": {
+      "until": "Années avant d'avoir le capital",
+      "threshold": "Seuil d'ancienneté",
+      "now": "Attente, si ouvert aujourd'hui",
+      "later": "Attente, si ouvert à l'arrivée"
+    },
+    "oldContract": {
+      "assets": "Encours",
+      "gap": "Frais en plus",
+      "years": "Durée",
+      "cost": "Capital perdu",
+      "note": "4 % par an après les frais les plus bas."
+    },
+    "downPayment": {
+      "amount": "Apport",
+      "share": "Part en actions",
+      "drop": "Baisse des actions",
+      "loss": "Perte",
+      "left": "Reste"
+    },
+    "ownerCosts": {
+      "price": "Prix du logement",
+      "tax": "Taxe foncière",
+      "charges": "Charges de copropriété",
+      "upkeep": "Entretien par an",
+      "yearly": "Sorties certaines par an",
+      "share": "En part du prix"
+    },
+    "entryCosts": {
+      "price": "Prix",
+      "notary": "Frais d'acte",
+      "agency": "Honoraires d'agence",
+      "costs": "Frais d'entrée",
+      "total": "Coût total"
+    },
+    "rentVsBuy": {
+      "rent": "Loyer",
+      "payment": "Mensualité du prêt",
+      "extra": "Taxe, charges et entretien par mois",
+      "loaded": "Mensualité chargée",
+      "gap": "Écart avec le loyer"
+    },
+    "borrowCapacity": {
+      "income": "Revenus nets par mois",
+      "rate": "Taux du crédit",
+      "years": "Durée",
+      "payment": "Mensualité maximale (35 %)",
+      "capital": "Capital empruntable",
+      "note": "Hors assurance emprunteur."
+    },
+    "prepayPenalty": {
+      "remaining": "Capital restant dû",
+      "rate": "Taux du crédit",
+      "threePct": "3 % du capital",
+      "sixMonths": "Six mois d'intérêts",
+      "penalty": "Indemnité au plus"
+    },
+    "marginCall": {
+      "portfolio": "Titres gagés",
+      "loan": "Montant prêté",
+      "ratio": "Quotité admise",
+      "fall": "Baisse des titres",
+      "used": "Quotité atteinte",
+      "call": "À apporter"
+    },
+    "rentalYield": {
+      "price": "Prix",
+      "costs": "Frais et travaux",
+      "rent": "Loyer par mois",
+      "charges": "Charges par an",
+      "onPrice": "Brut, sur le prix",
+      "onCost": "Brut, sur le coût complet",
+      "net": "Net de charges"
+    },
+    "cashflow": {
+      "rent": "Loyer par mois",
+      "vacancy": "Mois de vacance par an",
+      "payment": "Mensualité",
+      "charges": "Charges par mois",
+      "monthly": "Flux par mois, avant impôt"
+    },
+    "vacancy": {
+      "months": "Mois de vacance",
+      "rent": "Loyer par mois",
+      "share": "Part du loyer annuel perdue",
+      "lost": "Loyer perdu"
+    },
+    "escrow": {
+      "price": "Prix",
+      "share": "Dépôt de garantie",
+      "amount": "Montant à verser"
+    },
+    "depositCap": {
+      "rent": "Loyer hors charges",
+      "bare": "Dépôt au plus, location nue",
+      "furnished": "Dépôt au plus, meublé"
+    },
+    "effortRate": {
+      "income": "Revenus stables par mois",
+      "rent": "Loyer charges comprises",
+      "ratio": "Taux d'effort"
+    },
+    "rentControl": {
+      "reference": "Loyer de référence (€/m²)",
+      "surface": "Surface (m²)",
+      "floor": "Loyer minimal",
+      "base": "Loyer de référence",
+      "ceiling": "Loyer maximal"
+    },
+    "microRegimes": {
+      "rents": "Loyers par an",
+      "marginal": "Taux marginal",
+      "furnished": "Impôt, meublé (micro-BIC)",
+      "unfurnished": "Impôt, nu (micro-foncier)",
+      "note": "Prélèvements sociaux compris : 18,6 % en meublé, 17,2 % en nu."
+    },
+    "depreciation": {
+      "price": "Prix du bien",
+      "land": "Part du terrain",
+      "years": "Durée d'amortissement",
+      "yearly": "Amortissement par an"
+    },
+    "lmpTest": {
+      "receipts": "Recettes meublées par an",
+      "other": "Autres revenus d'activité",
+      "aboveThreshold": "Au-delà du seuil de 23 000 €",
+      "aboveOther": "Au-delà des autres revenus",
+      "note": "Professionnel si les deux écarts sont positifs."
+    },
+    "sciIs": {
+      "profit": "Bénéfice",
+      "tax": "Impôt sur les sociétés",
+      "rate": "Taux moyen"
+    },
+    "scpiEntry": {
+      "price": "Prix de la part",
+      "fee": "Commission de souscription",
+      "yield": "Taux de distribution",
+      "withdrawal": "Valeur de retrait",
+      "years": "Années de loyers pour la rattraper"
+    },
+    "queue": {
+      "waiting": "Parts en attente (% du capital)",
+      "subscriptions": "Souscriptions nettes par mois",
+      "months": "Mois pour écouler l'attente"
+    },
+    "bareOwnership": {
+      "discount": "Décote",
+      "years": "Durée",
+      "paid": "Prix payé pour 100 000 €",
+      "yearly": "Rendement annuel équivalent"
+    },
+    "insurerShare": {
+      "yield": "Taux distribué par la SCPI",
+      "share": "Part reversée par l'assureur",
+      "received": "Taux reçu"
     }
   },
   "note": "Contenu pédagogique, pas un conseil en investissement. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
@@ -2044,274 +2316,594 @@
       "takeaway": "Le contenu pèse plus que le contenant. On arbitre d'abord le support et son coût total, tous niveaux additionnés, puis l'enveloppe selon l'univers visé, l'horizon et le régime de sortie; l'ordre inverse fait payer un avantage fiscal avec plusieurs points de frais annuels.",
       "lessons": [
         {
-          "id": "ce-que-montrent-les-comparaisons-de-gerants",
-          "title": "Ce que montrent les comparaisons de gérants",
+          "id": "gestion-active",
+          "title": "Battre un indice est plus rare qu'il n'y paraît",
           "items": [
             {
-              "lead": "La gestion active cherche à faire mieux qu'un indice,",
-              "body": "soit en sélectionnant des titres, soit en choisissant ses moments d'entrée et de sortie. Les comparaisons publiées périodiquement par les fournisseurs d'indices convergent : plus l'horizon s'allonge, plus la proportion de gérants battus par leur référence augmente, et elle dépasse les quatre cinquièmes à dix ans dans la plupart des catégories. Le gérant a pourtant pour lui la recherche, les données et l'accès aux émetteurs."
+              "body": "La gestion active cherche à faire mieux qu'un indice, en choisissant ses titres ou ses moments. Les comparaisons publiées par les fournisseurs d'indices convergent : plus l'horizon s'allonge, plus la part de gérants battus par leur référence augmente, au-delà de quatre sur cinq à dix ans dans la plupart des catégories."
             },
             {
-              "body": "Ces proportions sont mesurées de façon indulgente. Un fonds liquidé ou absorbé après plusieurs mauvaises années disparaît des bases de données, si bien qu'une statistique calculée sur les fonds encore en vie oppose à l'indice une population de rescapés. La première vérification à faire sur un chiffre de gestion active porte donc sur le sort réservé aux fonds éteints."
-            },
-            {
-              "lead": "La performance passée d'un gérant n'a pas de valeur prédictive,",
-              "body": "ce qui déplace le problème. Un gagnant existe toujours rétrospectivement; encore faut-il l'avoir désigné avant. La persistance des palmarès est faible : un fonds du premier quartile sur une période s'y maintient rarement sur la suivante. Les exceptions durables existent, mais elles se reconnaissent après coup et leur capacité d'accueil est bornée."
-            },
-            {
-              "body": "Une part de la surperformance affichée par un gérant s'explique par la forme de son portefeuille plutôt que par son talent de sélection. Tout écart aux poids de capitalisation charge en pratique les sociétés de petite taille et les titres à faible multiple de valorisation. Ces deux expositions ont historiquement rémunéré davantage, au prix d'une volatilité supérieure et de retards qui se comptent en années. Elles se répliquent désormais dans des fonds indiciels factoriels dont les frais sont sans commune mesure avec ceux d'une gestion discrétionnaire."
-            },
-            {
-              "lead": "La comparaison qu'un fonds publie se prête à plusieurs arrangements,",
-              "body": "tous conformes à la réglementation. L'indice de référence retenu dans la documentation peut être plus étroit, ou moins performant, que l'univers réellement investi. Une poche de liquidités rémunérée au taux court apporte du rendement sans exposition au marché visé, et l'écart contre l'indice s'améliore donc pendant les phases de baisse. Comme la commission de surperformance se calcule sur ce même indice, l'arrangement finit par se facturer."
+              "lead": "Et ce chiffre est indulgent :",
+              "body": "un fonds fermé ou absorbé après de mauvaises années disparaît des bases, si bien qu'on compare l'indice à des rescapés. Les performances passées prédisent peu : un fonds du premier quart s'y maintient rarement la période suivante."
             }
           ],
+          "figure": {
+            "value": "4 sur 5",
+            "label": "des gérants battus par leur indice à dix ans, dans la plupart des catégories"
+          },
+          "example": "survivorship",
           "quiz": [
             {
-              "question": "Pourquoi la part de gérants battus par leur indice est-elle plutôt sous-estimée?",
+              "question": "Pourquoi la part de gérants battus par leur indice est-elle sous-estimée ?",
               "options": [
-                "Les frais des fonds actifs sont exclus du calcul.",
-                "Les fonds liquidés ou absorbés sortent des bases.",
-                "Les indices retenus couvrent un univers trop large."
+                "Les frais des fonds actifs sont exclus du calcul",
+                "Les fonds fermés ou absorbés sortent des bases",
+                "Les indices retenus couvrent un univers trop large"
               ],
               "answer": 1,
-              "why": "La mesure ne porte que sur les fonds encore en vie, alors que les moins bons ont disparu en cours de route : la population comparée à l'indice est celle des rescapés."
-            },
-            {
-              "question": "Un gérant bat son indice sur dix ans en surpondérant les petites capitalisations. Qu'en conclure?",
-              "options": [
-                "Sa sélection de titres a fait ses preuves sur un horizon long.",
-                "Ces expositions rapportent davantage sans risque additionnel.",
-                "Son résultat vient d'une exposition que des fonds répliquent."
-              ],
-              "answer": 2,
-              "why": "S'écarter des poids de capitalisation charge mécaniquement les petites valeurs et les titres décotés; ce profil se rémunère parfois mieux, mais il s'obtient aujourd'hui sans gérant et à bien moindre coût."
+              "why": "La mesure ne porte que sur les fonds encore en vie, alors que les moins bons ont disparu en route : on compare l'indice à des rescapés."
             }
           ]
         },
         {
-          "id": "fonds-indiciels-mecanique-et-verifications",
-          "title": "Fonds indiciels : mécanique et vérifications",
+          "id": "ecarts-flatteurs",
+          "title": "Un écart flatteur n'est pas un talent",
           "items": [
             {
-              "lead": "Un fonds indiciel renonce à sélectionner,",
-              "body": "donc sa performance est celle de l'indice diminuée de ses seuls coûts de fonctionnement. Sans recherche ni arbitrage discrétionnaire à financer, les frais annuels tombent d'un ordre de grandeur : environ 0,03 à 0,40 % pour un fonds actions large, contre 1,5 à 2,5 % pour un fonds actif distribué aux particuliers. Cet écart est acquis avant même de savoir lequel des deux aura raison sur les marchés."
+              "body": "Une part de la surperformance d'un gérant vient de la forme de son portefeuille : s'écarter des poids de l'indice charge les petites sociétés et les titres peu chers. Ces expositions ont parfois mieux rapporté, avec plus de volatilité et des années de retard, et des fonds indiciels les répliquent pour bien moins cher."
             },
             {
-              "body": "Frais bas ne veut pas dire risque bas. Un fonds indiciel encaisse intégralement les baisses de son marché, sans poche défensive ni gérant pour réduire l'exposition. On juge donc ce type de fonds sur son coût et sur son écart à l'indice, jamais sur sa performance absolue, qui reste celle de son marché. L'indicateur synthétique de risque figurant sur la documentation résume d'ailleurs la volatilité passée du support et ne dit rien de la perte définitive possible."
-            },
-            {
-              "lead": "Le même objectif de réplication se vend sous deux formes d'accès.",
-              "body": "Le fonds non coté se souscrit à une valeur liquidative arrêtée une fois par jour de bourse, que le souscripteur découvre après l'exécution; aucun courtage n'est dû, mais des droits d'entrée peuvent annuler l'avantage de coût. Le fonds coté s'échange en séance contre une commission de courtage et un écart achat-vente, avec un prix affiché au moment de la saisie. Sur un horizon long, la performance servie est la même, et la décision se joue sur la grille tarifaire du distributeur et sur la maîtrise du prix d'exécution."
-            },
-            {
-              "body": "Le document d'information réglementaire remis avant souscription reste la seule source non commerciale sur un fonds. Il énonce la stratégie, la méthode de réplication, l'indicateur synthétique de risque, l'ensemble des frais avec leur impact chiffré selon plusieurs scénarios de sortie et un horizon de détention recommandé. Le nom commercial, lui, ne dit rien du contenu; et les frais courants affichés laissent de côté les coûts de transaction internes du fonds ainsi que l'éventuelle commission de performance."
-            },
-            {
-              "body": "Les frais de transaction se jugent en pourcentage du montant investi, avec une cible nettement sous 1 % par ordre. Quand le courtier applique un minimum de courtage, multiplier les petits ordres dégrade ce ratio et il devient préférable d'espacer les versements. L'écart achat-vente s'élargit à l'ouverture, à la clôture et lorsque le marché du sous-jacent est fermé, ce qui suffit à écarter ces trois moments pour un versement programmé."
-            },
-            {
-              "lead": "Un fonds indiciel n'est pas diversifié par nature,",
-              "body": "puisque répliquer un indice sectoriel étroit, un pays unique ou un indice à levier reste de la gestion indicielle. L'étiquette indicielle renseigne sur la méthode de gestion, jamais sur l'étendue de l'exposition obtenue, qui se lit dans l'indice suivi. Une exposition mondiale tient d'ailleurs dans une seule ligne."
+              "lead": "La comparaison publiée se prête aussi à des arrangements légaux :",
+              "body": "un indice de référence plus étroit ou plus faible que l'univers investi, ou une poche de liquidités qui fait paraître le fonds meilleur quand le marché baisse. La commission de surperformance, calculée sur ce même indice, facture l'arrangement."
             }
           ],
+          "figure": {
+            "value": "+2,3 points",
+            "label": "d'avance sur l'indice pendant une baisse de 20 %, avec 10 % de liquidités à 3 %"
+          },
+          "example": "cashDrag",
           "quiz": [
             {
-              "question": "Un fonds indiciel actions affiche 0,05 % de frais annuels. Que dit ce chiffre de son risque?",
+              "question": "Un gérant bat son indice sur dix ans en surpondérant les petites sociétés. Qu'en conclure ?",
               "options": [
-                "Rien : il encaisse intégralement les baisses de son marché.",
-                "Son risque est faible, puisque son coût l'est aussi.",
-                "Son indicateur de risque borne la perte possible."
+                "Sa sélection de titres a fait ses preuves",
+                "Ce profil rapporte plus sans risque de plus",
+                "Son résultat vient d'une exposition réplicable"
+              ],
+              "answer": 2,
+              "why": "S'écarter des poids de l'indice charge les petites valeurs ; ce profil se paie parfois mieux, mais il s'obtient aujourd'hui sans gérant et à bien moindre coût."
+            }
+          ]
+        },
+        {
+          "id": "fonds-indiciel",
+          "title": "Un fonds indiciel : peu de frais, tout le risque",
+          "items": [
+            {
+              "body": "Un fonds indiciel renonce à choisir : sa performance est celle de l'indice, moins ses coûts. Ses frais tombent d'un ordre de grandeur, de 0,03 à 0,40 % par an pour un fonds d'actions large, contre 1,5 à 2,5 % pour un fonds actif vendu aux particuliers."
+            },
+            {
+              "lead": "Frais bas ne veut pas dire risque bas :",
+              "body": "le fonds encaisse toutes les baisses de son marché. On le juge sur son coût et son écart à l'indice, pas sur sa performance, qui est celle du marché. L'indicateur de risque de sa documentation résume la volatilité passée, rien de plus."
+            }
+          ],
+          "figure": {
+            "value": "0,03 à 0,40 %",
+            "label": "de frais annuels pour un fonds indiciel d'actions large"
+          },
+          "example": "indexFall",
+          "quiz": [
+            {
+              "question": "Un fonds indiciel affiche 0,05 % de frais. Que dit ce chiffre de son risque ?",
+              "options": [
+                "Rien : il encaisse toutes les baisses du marché",
+                "Que son risque est faible, comme son coût",
+                "Que son indicateur de risque borne la perte"
               ],
               "answer": 0,
-              "why": "Le coût et le risque sont deux dimensions séparées : sans poche défensive ni gérant pour réduire l'exposition, le fonds suit son marché à la baisse, et l'indicateur réglementaire ne résume que la volatilité passée."
-            },
-            {
-              "question": "Que garantit l'étiquette indicielle sur la diversification d'un fonds?",
-              "options": [
-                "Le risque est réparti sur un marché large par construction.",
-                "Le levier et la concentration sectorielle sont écartés.",
-                "Rien : l'étendue se lit dans l'indice effectivement suivi."
-              ],
-              "answer": 2,
-              "why": "Répliquer un secteur étroit, un pays unique ou un indice à levier reste de la gestion indicielle : l'étiquette décrit la méthode de gestion, pas le périmètre de l'exposition obtenue."
+              "why": "Le coût et le risque sont deux choses : sans poche défensive, le fonds suit son marché à la baisse, et l'indicateur réglementaire ne résume que la volatilité passée."
             }
           ]
         },
         {
-          "id": "replication-ecart-de-suivi-traitement-des-revenus",
-          "title": "Réplication, écart de suivi, traitement des revenus",
+          "id": "fonds-cote-ou-non",
+          "title": "Coté ou non, le même fonds",
           "items": [
             {
-              "body": "Trois techniques de réplication coexistent. La détention intégrale reprend toutes les lignes aux poids de l'indice; l'échantillonnage omet les titres minuscules ou peu liquides dont l'effet sur la performance est négligeable; la réplication par échange laisse le fonds détenir un panier quelconque, dont il troque contractuellement le rendement auprès d'une contrepartie bancaire contre le rendement indiciel. Cette troisième voie introduit un dérivé et un risque de contrepartie. La réglementation européenne des fonds grand public le plafonne à 10 % de l'actif net par contrepartie, et les émetteurs le maintiennent près de zéro par des réinitialisations et un collatéral ajusté quotidiennement. Si la contrepartie défaille, le fonds ne disparaît pas : il reste avec son panier réel et le collatéral reçu, dont la performance n'est plus celle de l'indice promis."
+              "body": "Le même objectif se vend sous deux formes. Le fonds non coté se souscrit à une valeur arrêtée une fois par jour, connue après coup, sans courtage mais parfois avec des droits d'entrée. Le fonds coté s'échange en séance, contre un courtage et l'écart achat-vente, à un prix visible. Sur le long terme, la performance est la même ; tout se joue sur les frais du distributeur."
             },
             {
-              "lead": "La contrainte d'univers d'une enveloppe porte sur les titres détenus, pas sur l'indice suivi.",
-              "body": "Un indice mondial ou américain devient donc accessible dans un plan réservé aux actions européennes, dès lors que le fonds détient au moins 75 % d'actions de l'Union, seuil légal d'éligibilité, et obtient la performance de l'autre indice par contrat d'échange. Rejeter cette technique par principe revient à renoncer, dans certains cas, à la seule voie d'accès à une exposition sous abri fiscal."
-            },
-            {
-              "body": "Le niveau et la régularité de l'écart de suivi sont deux mesures distinctes. Le niveau, écart de performance cumulé sur la période, est structurellement négatif puisqu'il paie les frais, les coûts de transaction, le coût du contrat d'échange et la fiscalité des revenus encaissés par le fonds : quelques centièmes à quelques dixièmes de point par an pour un fonds actions large bien géré. La régularité, elle, se lit dans la dispersion de cet écart d'une période à l'autre et renseigne sur la stabilité du suivi. L'écart peut d'ailleurs être positif quand le prêt de titres ou le traitement des retenues à la source compense les frais, et la comparaison n'a de sens que face à la version dividendes réinvestis de l'indice."
-            },
-            {
-              "body": "Les dividendes et coupons encaissés sur le panier remontent dans le fonds, qui les réinvestit en interne ou les distribue au porteur, le plus souvent une à quatre fois par an. La version capitalisante (mention \"acc\" ou \"cap\") produit l'effet cumulatif sans acte de gestion, sans frais d'ordre et sans événement fiscal; la version distribuante (\"dist\") crée un flux immédiat, déclenche l'imposition des revenus dans une enveloppe non protégée et oblige à réinvestir soi-même, souvent de façon incomplète puisque le montant distribué peut être inférieur au prix d'une part. En phase d'accumulation la capitalisation garde la main sur le calendrier fiscal; en phase de consommation la distribution devient l'outil naturel du revenu régulier."
+              "lead": "Visez des frais de transaction nettement sous 1 % par ordre.",
+              "body": "Avec un courtage minimum, de petits ordres coûtent cher : mieux vaut espacer les versements. Évitez l'ouverture, la clôture et les heures où le marché du sous-jacent est fermé, quand l'écart s'élargit."
             }
           ],
+          "figure": {
+            "value": "2 %",
+            "label": "de coût sur un ordre de 100 € avec un courtage minimum de 2 €"
+          },
+          "example": "minFee",
           "quiz": [
             {
-              "question": "Comment un plan réservé aux actions européennes donne-t-il accès à un indice mondial?",
+              "question": "Un courtier facture au moins 2 € par ordre. Comment investir 100 € par mois ?",
               "options": [
-                "Par une dérogation accordée aux indices très diversifiés.",
-                "Par un fonds détenant des titres éligibles et échangeant leur rendement.",
-                "En logeant une poche minoritaire hors de l'univers autorisé."
+                "Regrouper les versements en moins d'ordres",
+                "Passer un ordre chaque mois, à l'ouverture",
+                "Fractionner chaque versement en deux ordres"
+              ],
+              "answer": 0,
+              "why": "Un minimum de 2 € pèse 2 % sur 100 €, mais 0,33 % sur 600 € : regrouper les versements ramène le coût sous la cible de 1 %."
+            }
+          ]
+        },
+        {
+          "id": "document-d-information",
+          "title": "Ce que dit, et ne dit pas, la fiche d'un fonds",
+          "items": [
+            {
+              "body": "Le document d'information remis avant souscription est la seule source non commerciale sur un fonds : stratégie, méthode de réplication, indicateur de risque, frais et leur effet chiffré selon plusieurs durées, horizon recommandé. Le nom commercial ne dit rien du contenu, et les frais courants affichés laissent de côté les coûts de transaction du fonds et une éventuelle commission de performance."
+            },
+            {
+              "lead": "Indiciel ne veut pas dire diversifié :",
+              "body": "un secteur étroit, un seul pays ou un indice à levier se répliquent aussi. L'étendue de l'exposition se lit dans l'indice suivi, et une exposition mondiale tient en une ligne."
+            }
+          ],
+          "figure": {
+            "value": "0,30 %",
+            "label": "de coût réel pour 0,20 % de frais courants et 0,10 % de coûts de transaction"
+          },
+          "example": "kidCost",
+          "quiz": [
+            {
+              "question": "Que garantit l'étiquette indicielle sur la diversification d'un fonds ?",
+              "options": [
+                "Un risque réparti sur un marché large",
+                "L'absence de levier et de secteur unique",
+                "Rien : elle se lit dans l'indice suivi"
+              ],
+              "answer": 2,
+              "why": "Répliquer un secteur étroit, un pays unique ou un indice à levier reste de la gestion indicielle : l'étiquette décrit la méthode, pas l'étendue de l'exposition."
+            }
+          ]
+        },
+        {
+          "id": "replication",
+          "title": "Répliquer un indice : trois techniques",
+          "items": [
+            {
+              "body": "Un fonds peut détenir toutes les lignes de l'indice, n'en garder qu'un échantillon, ou détenir un panier quelconque dont il échange le rendement contre celui de l'indice auprès d'une banque. Ce contrat d'échange crée un risque de contrepartie, plafonné à 10 % de l'actif par contrepartie et tenu près de zéro par un collatéral ajusté chaque jour. Si la banque fait défaut, le fonds garde son panier et le collatéral."
+            },
+            {
+              "lead": "La contrainte d'un plan d'épargne en actions porte sur les titres détenus, pas sur l'indice :",
+              "body": "un fonds qui détient au moins 75 % d'actions de l'Union et échange leur rendement donne accès à un indice mondial dans le plan."
+            }
+          ],
+          "figure": {
+            "value": "75 %",
+            "label": "d'actions de l'Union au moins pour qu'un fonds entre dans un PEA"
+          },
+          "example": "swapReturn",
+          "quiz": [
+            {
+              "question": "Comment un PEA, réservé aux actions européennes, donne-t-il accès à un indice mondial ?",
+              "options": [
+                "Par une dérogation pour les indices très larges",
+                "Par un fonds qui échange le rendement de ses titres",
+                "Par une petite poche logée hors de l'univers permis"
               ],
               "answer": 1,
-              "why": "La contrainte d'univers porte sur les titres réellement détenus et non sur l'indice visé : le fonds respecte le seuil d'actions éligibles puis obtient la performance de l'autre indice par contrat d'échange."
-            },
-            {
-              "question": "Qu'entraîne le choix d'une part distribuante plutôt que capitalisante?",
-              "options": [
-                "Un flux à réinvestir soi-même, imposable hors enveloppe protégée.",
-                "Un rendement total supérieur servi par le même fonds.",
-                "Un effet cumulatif accéléré par le versement des revenus."
-              ],
-              "answer": 0,
-              "why": "Les revenus encaissés sur le panier sont identiques dans les deux versions; la distribution ne fait que les sortir du fonds, ce qui crée un événement fiscal et laisse le réinvestissement à la charge du porteur."
+              "why": "La contrainte porte sur les titres détenus, pas sur l'indice visé : le fonds respecte le seuil d'actions éligibles puis obtient la performance de l'autre indice par contrat d'échange."
             }
           ]
         },
         {
-          "id": "ou-se-cachent-les-frais-et-qui-paie-le-conseil",
-          "title": "Où se cachent les frais, et qui paie le conseil",
+          "id": "ecart-de-suivi",
+          "title": "L'écart de suivi : un niveau et une régularité",
           "items": [
             {
-              "lead": "Les frais se cumulent à deux niveaux et ne se comparent qu'additionnés.",
-              "body": "Le contenant facture des frais de gestion, parfois une tenue de compte ou des droits de garde, et selon les distributeurs des frais sur versement, d'arbitrage, d'entrée ou de sortie. Le support prélève les siens dans la valeur liquidative, donc ils n'apparaissent sur aucun relevé, et les coûts de transaction internes du fonds s'y ajoutent. Les intitulés et les bases de calcul varient selon les distributeurs, ce qui rend trompeuse toute comparaison poste par poste."
+              "body": "L'écart de suivi a deux mesures. Son niveau, l'écart de performance cumulé, est négatif par construction : il paie les frais, les transactions, le contrat d'échange et l'impôt sur les revenus encaissés, quelques centièmes à quelques dixièmes de point par an pour un bon fonds d'actions large. Sa régularité, la dispersion d'une période à l'autre, dit si le suivi est stable."
             },
             {
-              "body": "Le marché français s'étale entre deux montages. Le sobre additionne quelques dixièmes de point d'enveloppe et quelques dixièmes de point de support, sans commission de souscription. Le chargé dépasse le point de pourcentage sur l'enveloppe, ajoute plus de deux points sur des fonds maison et prélève en outre des droits d'entrée. L'écart total avoisine couramment deux points par an. Retranchés d'une espérance de rendement brut de l'ordre de sept points, ces deux points en confisquent près du tiers chaque année, et l'écart se compose d'une année sur l'autre."
-            },
-            {
-              "lead": "La question à poser avant tout choix de support est qui paie le conseil.",
-              "body": "Un conseil non facturé est rémunéré ailleurs : la rétrocession, soit une part prélevée sur les frais annuels du produit, remonte au distributeur tant que l'encours reste en place. La recommandation suit donc le niveau de chargement du support vendu. Des honoraires facturés directement coûtent visiblement et n'ont pas cette pente. Le statut de l'intermédiaire et son mode de rémunération figurent dans la documentation réglementaire; ils peuvent aussi se demander."
-            },
-            {
-              "body": "Un mandat de gestion pilotée ajoute ses propres frais à ceux des supports qu'il achète, et seule la somme des deux a un sens. Les produits structurés relèvent du même contrôle, avec des commissions de distribution cumulées de plusieurs points sur la durée du produit, invisibles derrière la promesse de coupon. Ce coupon est conditionnel : il dépend de conditions de rappel et de barrières qu'il faut lire, et une protection contractuelle partielle du capital n'est pas une garantie en capital."
+              "body": "L'écart peut être positif quand le prêt de titres compense les frais. La comparaison ne vaut que face à l'indice dividendes réinvestis."
             }
           ],
+          "figure": {
+            "value": "−0,20 point",
+            "label": "par an pour 0,20 % de frais, 0,05 % de coûts et 0,05 % de prêt de titres"
+          },
+          "example": "trackingDiff",
           "quiz": [
             {
-              "question": "Pourquoi les frais annoncés par un contenant ne suffisent-ils pas à juger un montage?",
+              "question": "Contre quelle version de l'indice juger l'écart de suivi d'un fonds ?",
               "options": [
-                "Ils intègrent des coûts de transaction qui ne seront pas payés.",
-                "Ils varient chaque année selon la performance du support.",
-                "Ceux du support sont prélevés dans la valeur liquidative."
+                "Celle qui compte les dividendes réinvestis",
+                "Celle qui laisse les dividendes de côté",
+                "Celle que le fonds choisit de publier"
+              ],
+              "answer": 0,
+              "why": "Le fonds encaisse les dividendes de ses titres : le comparer à un indice qui les ignore lui donne d'office une avance qu'il n'a pas gagnée."
+            }
+          ]
+        },
+        {
+          "id": "capitalisant-distribuant",
+          "title": "Capitaliser ou distribuer",
+          "items": [
+            {
+              "body": "Les dividendes encaissés par le fonds sont réinvestis dedans (part capitalisante) ou versés au porteur, une à quatre fois par an (part distribuante). La capitalisation compose sans ordre, sans frais et sans impôt ; la distribution crée un flux, imposé hors enveloppe, à réinvestir soi-même, souvent incomplètement."
+            },
+            {
+              "lead": "En phase d'épargne, la capitalisation garde la main sur le calendrier fiscal ;",
+              "body": "en phase de retraits, la distribution devient l'outil naturel d'un revenu régulier."
+            }
+          ],
+          "figure": {
+            "value": "× 3,87 contre × 3,44",
+            "label": "en vingt ans à 7 %, dont 2 % de dividendes taxés chaque année hors enveloppe"
+          },
+          "example": "distTax",
+          "quiz": [
+            {
+              "question": "Qu'entraîne le choix d'une part distribuante plutôt que capitalisante ?",
+              "options": [
+                "Un flux à réinvestir, imposé hors enveloppe",
+                "Un rendement total plus élevé du même fonds",
+                "Un effet composé accéléré par les versements"
+              ],
+              "answer": 0,
+              "why": "Les revenus encaissés sont les mêmes dans les deux versions ; distribuer les sort du fonds, ce qui crée un impôt et laisse le réinvestissement au porteur."
+            }
+          ]
+        },
+        {
+          "id": "frais-deux-niveaux",
+          "title": "Les frais s'additionnent sur deux niveaux",
+          "items": [
+            {
+              "body": "Le contenant facture ses frais de gestion, parfois des droits de garde ou des frais sur versement ; le support prélève les siens dans sa valeur, donc sur aucun relevé. Seule la somme des deux mesure le coût."
+            },
+            {
+              "lead": "Deux montages coexistent en France.",
+              "body": "Le sobre additionne quelques dixièmes de point d'enveloppe et de support. Le chargé dépasse un point sur l'enveloppe, ajoute plus de deux points sur des fonds maison et des droits d'entrée. L'écart avoisine deux points par an : sur sept points de rendement brut, près d'un tiers, chaque année."
+            }
+          ],
+          "figure": {
+            "value": "−32 %",
+            "label": "de capital final en vingt ans, à 2,7 % de frais au lieu de 0,7 %"
+          },
+          "example": "twoFees",
+          "quiz": [
+            {
+              "question": "Pourquoi les frais d'un contenant ne suffisent-ils pas à juger un montage ?",
+              "options": [
+                "Ils comptent des coûts qui ne seront pas payés",
+                "Ils varient chaque année avec la performance",
+                "Ceux du support sont prélevés dans sa valeur"
               ],
               "answer": 2,
-              "why": "Les frais du fonds sont retenus avant le calcul de la valeur, donc ils n'apparaissent sur aucun relevé : seule l'addition des deux niveaux mesure le coût réellement supporté."
-            },
-            {
-              "question": "Comment est financé un conseil présenté comme gratuit?",
-              "options": [
-                "Par une commission unique prélevée à la souscription.",
-                "Par une part des frais annuels du produit détenu.",
-                "Par le distributeur, qui l'offre pour capter l'encours."
-              ],
-              "answer": 1,
-              "why": "Cette rétrocession remonte au distributeur tant que l'encours reste placé, ce qui incline la recommandation vers les supports les plus chargés."
+              "why": "Les frais du fonds sont retenus avant le calcul de sa valeur, donc invisibles sur les relevés : seule l'addition des deux niveaux mesure le coût réel."
             }
           ]
         },
         {
-          "id": "cinq-axes-pour-comparer-des-enveloppes",
-          "title": "Cinq axes pour comparer des enveloppes",
+          "id": "qui-paie-le-conseil",
+          "title": "Qui paie le conseil ?",
           "items": [
             {
-              "lead": "Une enveloppe est un contenant juridique, jamais un placement,",
-              "body": "et elle se juge sur cinq axes : univers autorisé, imposition des opérations internes, imposition à la sortie, frais propres au contenant, régime de transmission. Les enveloppes ne s'excluent pas, elles s'empilent et se remplissent dans un ordre, ce qui rend la question \"faut-il ouvrir ceci ou cela\" mal posée. Comme la qualité et le coût du contenu pèsent davantage sur le résultat final que l'optimisation du contenant, l'ordre de décision est supports et frais d'abord, fiscalité ensuite : aucun avantage fiscal ne rattrape deux points de frais annuels."
+              "body": "Un conseil non facturé est payé ailleurs : la rétrocession, une part des frais annuels du produit, revient au distributeur tant que l'argent reste placé. La recommandation suit donc le niveau de frais du support vendu. Des honoraires facturés se voient et n'ont pas cette pente."
             },
             {
-              "body": "Le compte-titres ordinaire n'a ni plafond ni contrainte d'univers, la seule limite venant du catalogue de l'intermédiaire, et aucun avantage fiscal propre. Plus-values réalisées et revenus subissent le prélèvement forfaitaire unique, porté à 31,4 % depuis 2026, avec une option globale pour le barème progressif lorsque le taux marginal du foyer est plus faible. L'imposition frappe le gain et jamais le produit brut de la cession. Un courtier compétitif ne facture ni droits de garde ni frais annuels d'enveloppe, seulement les transactions; le titulaire déclare ses cessions chaque année."
-            },
-            {
-              "lead": "Le plan d'épargne en actions échange un univers restreint contre une exonération d'impôt sur le revenu.",
-              "body": "Les opérations internes ne sont ni imposées ni déclarées, et après cinq ans d'ancienneté un retrait ne supporte plus que les prélèvements sociaux sur la quote-part de gain, au taux de 18,6 % depuis 2026, au lieu de 31,4 % avant ce seuil. Le plan reste donc exonéré d'impôt sur le revenu, mais il figure parmi les enveloppes touchées par la hausse de la CSG sur les revenus du capital. Le plafond de 150 000 € porte sur les versements, pas sur la valorisation, qui peut le dépasser très largement sans conséquence; l'enveloppe n'a pas de terme et continue à recevoir des versements. En contrepartie, l'univers se limite aux actions européennes et aux fonds détenant au moins 75 % d'actions de l'Union, et un retrait avant cinq ans entraîne en principe la clôture du plan, hors les cas de sortie que la loi énumère."
-            },
-            {
-              "body": "En assurance vie, le souscripteur ne possède pas les titres mais une créance sur l'assureur assortie d'un droit de rachat. De là viennent la souplesse (arbitrages internes libres et sans fiscalité, accès fractionné à des supports variés, épargne disponible à tout moment) et les verrous (frais d'enveloppe inévitables, contrat non transférable d'un assureur à un autre, dépendance à la solidité de l'assureur, protégée à hauteur de 70 000 € par assuré et par assureur, plafond qui joue assureur par assureur de sorte qu'un encours réparti relève de plusieurs plafonds)."
-            },
-            {
-              "body": "Rien n'est imposé tant que rien ne sort, et un rachat partiel est réputé contenir capital et gain au prorata de la composition du contrat, si bien que seule la quote-part de gain est taxable. Après huit ans d'ancienneté s'ajoute un abattement annuel de 4 600 € sur les gains rachetés, doublé pour un couple marié ou pacsé, tous contrats du foyer confondus; au-delà, l'impôt tombe à 7,5 % pour la part correspondant à des versements inférieurs à 150 000 €. Les prélèvements sociaux restent dus sans abattement, au taux de 17,2 % que l'assurance vie conserve en 2026 alors que le compte-titres et le plan d'épargne en actions passent à 18,6 %. Fractionner les rachats sur plusieurs années permet donc une sortie progressive très peu imposée, mais l'assiette se calcule au niveau du contrat et non ligne par ligne : on ne choisit pas quelles positions racheter."
-            },
-            {
-              "lead": "Le plan d'épargne retraite n'exonère pas, il décale.",
-              "body": "Le versement se déduit du revenu imposable à hauteur de 10 % des revenus d'activité de l'année précédente, entre un plancher et un plafond tous deux indexés sur le plafond de la sécurité sociale; les droits non consommés des trois années antérieures restent utilisables. L'économie immédiate vaut le versement multiplié par le taux marginal. À la sortie en capital, la part correspondant aux versements déduits est réimposée au barème et les gains au prélèvement forfaitaire unique, désormais 31,4 %. L'intérêt repose donc sur deux effets : l'impôt non payé reste investi et produit un rendement pendant toute la phase d'épargne, et le taux marginal de la retraite est souvent inférieur à celui de la vie active. C'est un pari sur un écart de taux, payé par une indisponibilité jusqu'à la retraite hors cas limitativement énumérés."
-            },
-            {
-              "body": "L'abondement employeur figure parmi les rares rendements immédiats et indépendants des marchés qu'un particulier puisse obtenir. Une prime dirigée vers le plan d'épargne d'entreprise échappe à l'impôt sur le revenu et ne supporte que la CSG-CRDS. Elle peut déclencher un versement complémentaire de l'employeur allant jusqu'à 300 % des sommes versées, dans la limite de 8 % du plafond annuel de la sécurité sociale, soit environ 3 800 € en 2026. La contrepartie est une indisponibilité de cinq ans calculée prime par prime, donc glissante, assortie d'une longue liste de cas de déblocage anticipé. Verser au-delà du montant qui déclenche l'abondement maximal immobilise du capital sans contrepartie. Placer ces sommes sur le fonds investi en actions de son propre employeur superpose en revanche deux risques déjà liés, revenu du travail et capital dépendant de la même entreprise, alors que l'arbitrage interne reste libre à tout moment, même si les fonds indiciels cotés sont absents de la liste légale des supports éligibles."
+              "body": "Le statut de l'intermédiaire et son mode de rémunération figurent dans la documentation réglementaire, et se demandent."
             }
           ],
+          "figure": {
+            "value": "1 000 €",
+            "label": "par an pour le distributeur, sur 100 000 € placés à 2 % de frais dont la moitié rétrocédée"
+          },
+          "example": "retrocession",
           "quiz": [
             {
-              "question": "Dans quel ordre arbitrer entre le support et l'enveloppe?",
+              "question": "Comment est financé un conseil présenté comme gratuit ?",
               "options": [
-                "Le support et son coût total d'abord, la fiscalité ensuite.",
-                "L'enveloppe la mieux traitée d'abord, son catalogue ensuite.",
-                "Les deux ensemble, l'avantage fiscal compensant les frais."
+                "Par une commission prise à la souscription",
+                "Par une part des frais annuels du produit",
+                "Par le distributeur, pour attirer l'encours"
               ],
-              "answer": 0,
-              "why": "Le coût du contenu se prélève chaque année sur la totalité de l'encours et pèse plus lourd sur le résultat que l'optimisation du contenant : deux points de frais annuels ne se rattrapent pas."
+              "answer": 1,
+              "why": "Cette rétrocession revient au distributeur tant que l'argent reste placé, ce qui incline la recommandation vers les supports les plus chargés."
+            }
+          ]
+        },
+        {
+          "id": "produits-structures",
+          "title": "Gestion pilotée et produits structurés",
+          "items": [
+            {
+              "body": "Une gestion pilotée ajoute ses frais à ceux des fonds qu'elle achète ; seule la somme a un sens. Un produit structuré cache plusieurs points de commissions de distribution derrière sa promesse de coupon."
             },
             {
-              "question": "Quel avantage fiscal immédiat procure un versement sur le plan retraite?",
+              "lead": "Ce coupon est conditionnel,",
+              "body": "lié à des conditions de rappel et à des barrières qu'il faut lire, et une protection partielle du capital n'est pas une garantie : sous la barrière, la perte de l'indice s'applique en entier."
+            }
+          ],
+          "figure": {
+            "value": "55 %",
+            "label": "du capital rendu si l'indice finit à −45 % sous une barrière à −40 %"
+          },
+          "example": "barrier",
+          "quiz": [
+            {
+              "question": "Un produit protège le capital jusqu'à une baisse de 40 %. Que rend-il si l'indice finit à −45 % ?",
+              "options": ["55 % du capital", "60 % du capital", "100 % du capital"],
+              "answer": 0,
+              "why": "Sous la barrière, la protection disparaît d'un coup et la baisse entière s'applique : la perte passe de zéro à 45 %."
+            }
+          ]
+        },
+        {
+          "id": "cinq-axes",
+          "title": "Le contenu avant le contenant",
+          "items": [
+            {
+              "body": "Une enveloppe est un contenant juridique, pas un placement. Elle se juge sur cinq axes : univers permis, impôt sur les opérations internes, impôt à la sortie, frais propres, transmission. Les enveloppes ne s'excluent pas : elles s'empilent et se remplissent dans un ordre."
+            },
+            {
+              "lead": "Le support et ses frais d'abord, la fiscalité ensuite :",
+              "body": "aucun avantage fiscal ne rattrape deux points de frais annuels."
+            }
+          ],
+          "figure": {
+            "value": "× 2,87 contre × 2,26",
+            "label": "en vingt ans, impôt de sortie payé : un support sobre au compte-titres, un support chargé de 2 points au PEA"
+          },
+          "example": "feeVsTax",
+          "quiz": [
+            {
+              "question": "Dans quel ordre choisir entre le support et l'enveloppe ?",
               "options": [
-                "Une exonération définitive des sommes versées.",
-                "Une réduction d'impôt identique pour tous les foyers.",
-                "Une déduction du revenu, valorisée au taux marginal."
+                "Le support et son coût, la fiscalité ensuite",
+                "L'enveloppe la mieux traitée, son offre ensuite",
+                "Les deux ensemble, l'impôt compensant les frais"
+              ],
+              "answer": 0,
+              "why": "Les frais du contenu se prélèvent chaque année sur tout l'encours et pèsent plus que l'optimisation du contenant : deux points de frais ne se rattrapent pas."
+            }
+          ]
+        },
+        {
+          "id": "compte-titres",
+          "title": "Le compte-titres",
+          "items": [
+            {
+              "body": "Le compte-titres ordinaire n'a ni plafond ni contrainte d'univers, et aucun avantage fiscal propre. Plus-values et revenus subissent le prélèvement forfaitaire unique de 31,4 % depuis 2026, avec une option pour le barème quand le taux marginal du foyer est plus faible."
+            },
+            {
+              "body": "L'impôt frappe le gain, jamais le prix de vente. Un bon courtier ne facture que les transactions ; le titulaire déclare ses ventes chaque année."
+            }
+          ],
+          "figure": {
+            "value": "942 €",
+            "label": "d'impôt sur une vente de 10 000 € qui contient 3 000 € de gain"
+          },
+          "example": "ctoTax",
+          "quiz": [
+            {
+              "question": "Sur un compte-titres, sur quoi porte l'impôt d'une vente de 10 000 € ?",
+              "options": [
+                "Sur le montant entier de la vente",
+                "Sur le seul gain réalisé par la vente",
+                "Sur la valeur du compte au 31 décembre"
+              ],
+              "answer": 1,
+              "why": "Seule la plus-value, prix de vente moins prix de revient, est imposée ; le capital investi ressort sans impôt."
+            }
+          ]
+        },
+        {
+          "id": "pea",
+          "title": "Le plan d'épargne en actions",
+          "items": [
+            {
+              "body": "Le PEA échange un univers restreint, actions européennes et fonds qui en détiennent au moins 75 %, contre une exonération d'impôt sur le revenu. Les opérations internes ne sont ni imposées ni déclarées. Après cinq ans, un retrait ne paie que les prélèvements sociaux sur la part de gain, 18,6 % depuis 2026, au lieu de 31,4 % avant."
+            },
+            {
+              "lead": "Le plafond de 150 000 € porte sur les versements, pas sur la valeur,",
+              "body": "qui peut le dépasser sans conséquence. Le plan n'a pas de terme ; un retrait avant cinq ans le clôt en principe, sauf cas prévus par la loi."
+            }
+          ],
+          "figure": {
+            "value": "18,6 %",
+            "label": "sur les gains retirés d'un PEA de plus de cinq ans, au lieu de 31,4 %"
+          },
+          "example": "peaExit",
+          "quiz": [
+            {
+              "question": "Que plafonne le PEA à 150 000 € ?",
+              "options": [
+                "La valeur du plan à tout moment",
+                "Les gains réalisés chaque année",
+                "Les versements, pas la valeur"
               ],
               "answer": 2,
-              "why": "Le versement sort de l'assiette imposable, si bien que l'économie dépend du taux marginal du foyer; l'impôt n'est pas annulé mais décalé, la part déduite étant réimposée à la sortie."
+              "why": "Seules les sommes versées comptent : la valeur du plan peut dépasser largement 150 000 € sans conséquence."
             }
           ]
         },
         {
-          "id": "ordre-de-remplissage-et-horloges-d-anciennete",
-          "title": "Ordre de remplissage et horloges d'ancienneté",
+          "id": "assurance-vie",
+          "title": "L'assurance vie",
           "items": [
             {
-              "lead": "Ouvrir tôt une enveloppe à ancienneté arme un compteur qui ne coûte rien.",
-              "body": "Les seuils se comptent en années de détention, sans considération des montants versés : cinq ans pour le plan d'épargne en actions, huit ans pour l'assurance vie. Un contrat alimenté d'un versement symbolique fait courir l'horloge pendant qu'on épargne ailleurs, et l'antériorité acquise sera disponible le jour où le capital arrive. Attendre d'avoir du capital pour ouvrir consomme des années gratuites."
+              "body": "En assurance vie, on ne possède pas les titres mais une créance sur l'assureur. D'où sa souplesse, arbitrages internes libres et sans impôt, argent disponible, et ses verrous : frais d'enveloppe, contrat non transférable d'un assureur à un autre, garantie de 70 000 € par assuré et par assureur."
             },
             {
-              "body": "Le compteur d'ancienneté produit un piège symétrique. Le détenteur d'un vieux contrat chargé hésite à en changer pour ne pas repartir de zéro, alors que l'arithmétique tranche presque toujours en faveur des frais : l'écart de frais se compose chaque année sur la totalité de l'encours, tandis que l'économie fiscale ne joue qu'une fois, à la sortie, et sur la seule fraction de gain. L'assurance vie est la seule enveloppe non transférable entre établissements, alors que le plan d'épargne en actions, le compte-titres et le plan retraite le sont; un transfert interne chez le même assureur conserve l'ancienneté, et geler les versements sur l'ancien contrat tout en alimentant un contrat moderne évite de trancher."
-            },
-            {
-              "lead": "Les enveloppes se remplissent selon une hiérarchie de contraintes plutôt que par comparaison deux à deux.",
-              "body": "D'abord celle dont l'avantage fiscal est le plus fort et dont l'univers suffit au cœur du portefeuille; en parallèle l'ouverture anticipée, même au minimum, de celles dont l'avantage dépend d'une ancienneté, et tout dispositif employeur jusqu'à l'abondement maximal; ensuite le contenant sans plafond pour ce qui est inaccessible ailleurs; en dernier le contenant à déduction, et seulement si le taux marginal et l'horizon le justifient. Chaque arbitrage se ramène à quatre questions : univers accessible, fiscalité des gains, disponibilité, transmission."
-            },
-            {
-              "body": "Un besoin daté à horizon court n'a rien à faire dans un contenant conçu pour le long terme. Un apport immobilier prévu dans deux ans se loge en épargne réglementée puis en supports monétaires, dont la volatilité est quasi nulle, quel que soit l'avantage fiscal offert ailleurs. La règle vaut dans les deux sens : la fiscalité d'une enveloppe ne compense jamais l'obligation de vendre au mauvais moment, et ouvrir une enveloppe qu'on n'alimentera pas n'a de sens que si l'ancienneté est précisément l'enjeu."
+              "lead": "Rien n'est imposé tant que rien ne sort,",
+              "body": "et un rachat n'est imposé que sur sa part de gain. Après huit ans, un abattement annuel de 4 600 € (9 200 € pour un couple) s'applique aux gains rachetés, puis 7,5 % pour la part liée à moins de 150 000 € de versements. Les prélèvements sociaux, 17,2 %, restent dus sans abattement."
             }
           ],
+          "figure": {
+            "value": "4 600 €",
+            "label": "de gains rachetés sans impôt sur le revenu chaque année, après huit ans"
+          },
+          "example": "avWithdrawal",
           "quiz": [
             {
-              "question": "Pourquoi ouvrir tôt une enveloppe à ancienneté, même avec un versement minime?",
+              "question": "Après huit ans, sur quoi joue l'abattement de 4 600 € d'une assurance vie ?",
               "options": [
-                "Le premier versement fixe le plafond des suivants.",
-                "Les seuils se comptent en années de détention, pas en euros.",
-                "Les frais d'entrée sont réduits sur les petits montants."
+                "Sur les versements faits dans l'année",
+                "Sur les gains rachetés dans l'année",
+                "Sur la valeur totale du contrat"
               ],
               "answer": 1,
-              "why": "Le compteur démarre à l'ouverture et court indépendamment des sommes placées, donc l'antériorité est déjà acquise le jour où le capital arrive."
+              "why": "L'abattement porte sur la part de gain contenue dans les rachats de l'année ; ni les versements ni la valeur du contrat n'entrent en compte."
+            }
+          ]
+        },
+        {
+          "id": "per",
+          "title": "Le plan d'épargne retraite décale l'impôt",
+          "items": [
+            {
+              "body": "Le PER n'exonère pas, il décale. Le versement se déduit du revenu imposable, jusqu'à 10 % des revenus d'activité de l'année précédente, avec un plancher et un plafond. L'économie immédiate vaut le versement fois le taux marginal. À la sortie en capital, la part déduite est réimposée au barème et les gains au prélèvement forfaitaire."
             },
             {
-              "question": "Faut-il conserver un vieux contrat très chargé pour ne pas perdre son ancienneté?",
+              "lead": "C'est un pari sur un écart de taux,",
+              "body": "payé par une indisponibilité jusqu'à la retraite, hors cas prévus : l'impôt non payé travaille entre-temps, et le taux marginal à la retraite est souvent plus bas."
+            }
+          ],
+          "figure": {
+            "value": "950 €",
+            "label": "gagnés sur 5 000 € versés à 30 % de taux marginal et réimposés à 11 %"
+          },
+          "example": "perGain",
+          "quiz": [
+            {
+              "question": "Quel avantage immédiat procure un versement sur un PER ?",
               "options": [
-                "Rarement : l'écart de frais se compose sur tout l'encours.",
-                "Oui : l'avantage fiscal pèse plus lourd que les frais annuels.",
-                "Oui : un changement d'établissement conserve l'ancienneté."
+                "Une exonération définitive des sommes versées",
+                "Une réduction d'impôt égale pour tous les foyers",
+                "Une déduction du revenu, au taux marginal"
+              ],
+              "answer": 2,
+              "why": "Le versement sort du revenu imposable, donc l'économie dépend du taux marginal ; l'impôt n'est pas annulé mais décalé, la part déduite étant réimposée à la sortie."
+            }
+          ]
+        },
+        {
+          "id": "abondement",
+          "title": "L'abondement de l'employeur",
+          "items": [
+            {
+              "body": "L'abondement est l'un des rares rendements immédiats et sans marché qu'on puisse obtenir. Une prime versée sur le plan d'épargne d'entreprise échappe à l'impôt sur le revenu, et l'employeur peut compléter jusqu'à 300 % des sommes versées, dans la limite de 8 % du plafond de la sécurité sociale, environ 3 800 € en 2026. En échange, l'argent est bloqué cinq ans, versement par versement, avec de nombreux cas de déblocage."
+            },
+            {
+              "lead": "Deux erreurs :",
+              "body": "verser au-delà de ce qui déclenche l'abondement maximal, et placer l'argent dans le fonds d'actions de son propre employeur, qui fait dépendre salaire et capital de la même entreprise."
+            }
+          ],
+          "figure": {
+            "value": "3 800 €",
+            "label": "d'abondement au plus en 2026, à 8 % du plafond de la sécurité sociale"
+          },
+          "example": "matching",
+          "quiz": [
+            {
+              "question": "Pourquoi éviter le fonds d'actions de son propre employeur ?",
+              "options": [
+                "Salaire et épargne dépendent alors d'une seule société",
+                "Ce fonds ne reçoit aucun abondement de l'employeur",
+                "Ses gains sont imposés plus lourdement que les autres"
               ],
               "answer": 0,
-              "why": "Les frais se prélèvent chaque année sur la totalité du capital, alors que le bénéfice de l'ancienneté ne joue qu'une fois, à la sortie, et sur la seule fraction de gain."
+              "why": "Une difficulté de l'entreprise toucherait en même temps l'emploi et l'épargne ; or l'arbitrage vers un autre fonds du plan reste libre à tout moment."
+            }
+          ]
+        },
+        {
+          "id": "ouvrir-tot",
+          "title": "Ouvrir tôt fait tourner l'horloge",
+          "items": [
+            {
+              "body": "Les seuils d'ancienneté se comptent en années, pas en euros : cinq ans pour le PEA, huit pour l'assurance vie. Un plan ouvert avec un versement symbolique fait courir le compteur pendant qu'on épargne ailleurs, et l'ancienneté est acquise le jour où le capital arrive."
+            },
+            {
+              "body": "Attendre d'avoir de l'argent pour ouvrir, c'est perdre des années gratuites."
+            }
+          ],
+          "figure": {
+            "value": "0 an",
+            "label": "d'attente si un PEA ouvert aujourd'hui reçoit son capital dans cinq ans"
+          },
+          "example": "clock",
+          "quiz": [
+            {
+              "question": "Pourquoi ouvrir tôt une enveloppe à ancienneté, même avec très peu ?",
+              "options": [
+                "Le premier versement fixe le plafond des suivants",
+                "Les seuils comptent des années, pas des euros",
+                "Les frais d'entrée baissent sur les petits montants"
+              ],
+              "answer": 1,
+              "why": "Le compteur démarre à l'ouverture et court quel que soit le montant placé : l'ancienneté est déjà acquise quand le capital arrive."
+            }
+          ]
+        },
+        {
+          "id": "vieux-contrat",
+          "title": "Un vieux contrat chargé coûte plus que son ancienneté",
+          "items": [
+            {
+              "body": "Le détenteur d'un vieux contrat chargé hésite à en changer pour ne pas perdre son ancienneté. L'arithmétique tranche presque toujours pour les frais : leur écart se compose chaque année sur tout l'encours, l'avantage fiscal ne joue qu'une fois, à la sortie, sur la seule part de gain."
+            },
+            {
+              "lead": "L'assurance vie ne se transfère pas d'un assureur à l'autre,",
+              "body": "contrairement au PEA, au compte-titres et au PER. Geler les versements sur l'ancien contrat et alimenter un contrat moderne évite de trancher."
+            }
+          ],
+          "figure": {
+            "value": "6 800 €",
+            "label": "de capital perdu en dix ans pour un point de frais en plus sur 50 000 €"
+          },
+          "example": "oldContract",
+          "quiz": [
+            {
+              "question": "Faut-il garder un vieux contrat très chargé pour son ancienneté ?",
+              "options": [
+                "Rarement : l'écart de frais pèse sur tout l'encours",
+                "Oui : l'avantage fiscal pèse plus que les frais",
+                "Oui : changer d'assureur garde l'ancienneté"
+              ],
+              "answer": 0,
+              "why": "Les frais se prélèvent chaque année sur tout le capital, alors que l'ancienneté ne joue qu'une fois, à la sortie, sur la seule part de gain."
+            }
+          ]
+        },
+        {
+          "id": "ordre-de-remplissage",
+          "title": "L'ordre de remplissage",
+          "items": [
+            {
+              "body": "Les enveloppes se remplissent selon leurs contraintes : d'abord celle dont l'avantage est le plus fort et l'univers suffisant pour le cœur du portefeuille ; en parallèle, l'ouverture précoce de celles à ancienneté et le dispositif employeur jusqu'à l'abondement maximal ; ensuite le compte-titres pour ce qui manque ailleurs ; en dernier le PER, si le taux marginal et l'horizon le justifient."
+            },
+            {
+              "lead": "Un besoin daté et proche n'a rien à faire dans une enveloppe de long terme :",
+              "body": "un apport immobilier prévu dans deux ans reste en livrets puis en fonds monétaire, quel que soit l'avantage fiscal ailleurs."
+            }
+          ],
+          "figure": {
+            "value": "−6 000 €",
+            "label": "sur un apport de 30 000 € placé en actions qui perdent 20 %"
+          },
+          "example": "downPayment",
+          "quiz": [
+            {
+              "question": "Où loger un apport immobilier prévu dans deux ans ?",
+              "options": [
+                "En PEA, pour son avantage fiscal",
+                "En assurance vie, en unités de compte",
+                "En livrets, puis en fonds monétaire"
+              ],
+              "answer": 2,
+              "why": "À deux ans, une baisse ne se rattrape pas : la somme d'un besoin daté doit être disponible sans risque, quel que soit l'avantage fiscal ailleurs."
             }
           ]
         }
@@ -2324,270 +2916,730 @@
       "takeaway": "L'immobilier est le seul actif qu'un particulier finance couramment à crédit sur vingt ans, et cette dette amplifie les erreurs autant que les gains. Le résultat se joue sur le prix d'achat, les frais d'entrée, le taux d'occupation et le régime d'imposition arrêté avant l'acquisition, davantage que sur la tendance générale des prix.",
       "lessons": [
         {
-          "id": "usage-ou-placement",
-          "title": "Usage ou placement",
+          "id": "residence-principale",
+          "title": "Sa résidence principale rend un service",
           "items": [
             {
-              "lead": "Un logement occupé par son propriétaire",
-              "body": "produit un service, se loger, et non un flux de revenus. Le gain éventuel ne se matérialise qu'à la revente, sous forme de plus-value incertaine, alors que taxe foncière, charges de copropriété, entretien et intérêts sont des sorties certaines. Aucune de ces sorties ne dépend du prix de revente. Traiter la résidence principale comme un actif de rendement fausse donc la lecture de l'allocation, d'autant qu'elle constitue la majeure partie du patrimoine brut d'un ménage propriétaire médian."
+              "body": "Un logement occupé par son propriétaire produit un service, se loger, pas un revenu. Le gain éventuel n'apparaît qu'à la revente, incertain, quand taxe foncière, charges de copropriété, entretien et intérêts sont des sorties certaines, qui ne dépendent pas du prix de revente."
             },
             {
-              "body": "Une acquisition supporte des coûts d'entrée que rien ne restitue. Dans l'ancien, les frais d'acte tournent autour de 7 à 8,5 % du prix, la part départementale des droits de mutation ayant été relevée dans la plupart des départements depuis avril 2025, sauf pour un primo-accédant qui achète sa résidence principale. Dans le neuf, ils tombent à 2 ou 3 %. Les honoraires d'agence ajoutent 3 à 6 %, ce qui porte fréquemment le total à 10 ou 12 %. Il faut de l'ordre de 3 à 5 ans de capital amorti pour les absorber en régime de taux bas, plutôt 8 à 10 ans à taux élevés, frais de sortie et délai de vente compris. Les droits ne portent que sur l'immeuble : une ventilation du mobilier cédé réduit donc légalement l'assiette, à condition d'être justifiée par un inventaire chiffré et de rester dans une proportion modeste du prix, de l'ordre de 5 %."
-            },
-            {
-              "lead": "L'arbitrage entre acheter et louer",
-              "body": "se ramène à deux variables. La première est le rapport entre la mensualité chargée (taxe foncière, charges non récupérables et provision d'entretien comprises) et le loyer de marché équivalent; la seconde, l'horizon de stabilité géographique. Comparer un loyer à une mensualité nue surévalue systématiquement l'achat. La part affective de la décision est légitime et se budgète comme une dépense de confort, pas comme un rendement."
-            },
-            {
-              "body": "Le rapport du loyer annuel au prix mesure localement ce que coûte l'usage par rapport au capital : 2 à 4 % dans les métropoles les plus chères, 6 à 10 % dans des villes à prix bas. Un ratio bas favorise la location, un ratio élevé rend la propriété rationnelle, sachant que les marchés à faible rendement portent plus souvent le potentiel d'appréciation. S'y ajoute une asymétrie d'indexation. Un loyer se révalorise une fois l'an selon un indice; une mensualité à taux fixe reste figée en euros courants et peut être renégociée ou rachetée."
+              "body": "La traiter comme un placement de rendement fausse la lecture de l'allocation, d'autant qu'elle forme l'essentiel du patrimoine brut d'un ménage propriétaire médian."
             }
           ],
+          "figure": {
+            "value": "1,9 %",
+            "label": "du prix chaque année en sorties certaines pour un bien de 300 000 €"
+          },
+          "example": "ownerCosts",
           "quiz": [
             {
-              "question": "Pourquoi la résidence principale se lit-elle mal comme un actif de rendement?",
+              "question": "Pourquoi sa résidence principale se lit-elle mal comme un placement ?",
               "options": [
-                "Elle échappe à la taxe foncière et aux charges d'entretien.",
-                "Elle rend un service, et son gain éventuel n'apparaît qu'à la revente.",
-                "Elle verse un revenu implicite qui compense les intérêts du prêt."
+                "Elle échappe à la taxe foncière et à l'entretien",
+                "Elle rend un service ; son gain attend la revente",
+                "Elle verse un revenu qui compense les intérêts"
               ],
               "answer": 1,
-              "why": "Se loger est un service, pas un flux encaissé. Les sorties (taxe foncière, charges, intérêts) sont certaines alors que la plus-value reste incertaine et repoussée à la vente."
+              "why": "Se loger est un service, pas un revenu encaissé : les sorties sont certaines alors que la plus-value reste incertaine et repoussée à la vente."
+            }
+          ]
+        },
+        {
+          "id": "frais-d-entree",
+          "title": "Les frais d'entrée ne reviennent pas",
+          "items": [
+            {
+              "body": "Dans l'ancien, les frais d'acte tournent autour de 7 à 8,5 % du prix, la part départementale des droits de mutation ayant été relevée dans la plupart des départements depuis avril 2025, sauf pour un premier achat de résidence principale. Dans le neuf, 2 à 3 %. Les honoraires d'agence ajoutent 3 à 6 % : le total atteint souvent 10 à 12 %."
             },
             {
-              "question": "Pourquoi comparer un loyer de marché à la seule mensualité de prêt favorise-t-il l'achat?",
+              "body": "Il faut de l'ordre de trois à cinq ans de capital remboursé pour les absorber quand les taux sont bas, plutôt huit à dix quand ils sont hauts. Les droits ne portent que sur l'immeuble : un mobilier vendu avec, inventorié et chiffré, de l'ordre de 5 % du prix, réduit légalement l'assiette."
+            }
+          ],
+          "figure": {
+            "value": "30 000 €",
+            "label": "de frais d'entrée pour un bien ancien de 250 000 €, à 8 % d'acte et 4 % d'agence"
+          },
+          "example": "entryCosts",
+          "quiz": [
+            {
+              "question": "Pourquoi revendre deux ans après l'achat fait-il souvent perdre de l'argent ?",
               "options": [
-                "Le loyer de marché intègre déjà l'appréciation future du bien.",
-                "La mensualité rembourse du capital, qui reste acquis au propriétaire.",
-                "La mensualité nue laisse de côté taxe foncière, charges et entretien."
+                "Les prix baissent toujours après une vente",
+                "La plus-value est imposée à 100 % avant deux ans",
+                "Les frais d'entrée ne sont pas encore absorbés"
               ],
               "answer": 2,
-              "why": "Le bon terme de comparaison est la mensualité chargée. Tant que la taxe foncière, les charges non récupérables et la provision d'entretien manquent au calcul, le coût de la propriété est sous-estimé."
+              "why": "Les 10 à 12 % payés à l'achat ne sont rendus par personne : il faut des années de hausse ou de capital remboursé pour les couvrir."
             }
           ]
         },
         {
-          "id": "le-levier-et-le-cout-complet-de-la-dette",
-          "title": "Le levier et le coût complet de la dette",
+          "id": "acheter-ou-louer",
+          "title": "Acheter ou louer",
           "items": [
             {
-              "body": "Le levier est le rapport entre le coût total de l'opération, frais inclus, et les fonds propres engagés. Un apport de 20 % correspond donc à un levier de 5, et une variation de 10 % de la valeur du bien déplace environ la moitié des fonds propres, dans les deux sens. Il crée de la valeur tant que le rendement net de l'actif dépasse le coût complet de la dette, et détruit du capital dans le cas inverse. Chaque euro d'apport sort par ailleurs des autres classes d'actifs pour toute la durée du prêt : payer comptant supprime le levier et immobilise un capital qui aurait pu financer plusieurs opérations."
+              "body": "L'arbitrage se ramène à deux variables : la mensualité chargée (taxe foncière, charges non récupérables et provision d'entretien comprises) comparée au loyer de marché équivalent, et l'horizon pendant lequel on restera au même endroit. Comparer un loyer à une mensualité nue surévalue toujours l'achat."
             },
             {
-              "body": "La capacité d'emprunt résulte d'un taux d'effort maximal appliqué aux revenus, converti en capital par le taux et la durée. La norme de référence plafonne cet effort à 35 % des revenus, assurance emprunteur comprise, sur 25 ans au plus, 27 en cas de différé d'amortissement. Les prêteurs ne disposent que d'une marge de dérogation d'environ 20 % de leur production trimestrielle, majoritairement fléchée vers la résidence principale. Les loyers attendus ne sont retenus qu'à 70 ou 80 % et les crédits en cours se déduisent. La capacité est donc une ressource finie, partagée entre tous les projets, qu'une résidence principale consomme souvent en totalité."
-            },
-            {
-              "lead": "Le crédit immobilier est un produit d'acquisition de clientèle",
-              "body": "pour les banques, ce qui explique que les conditions varient d'un établissement à l'autre pour un dossier identique. Consulter plusieurs prêteurs, présenter trois mois de relevés sans incident et un plan de financement chiffré déplace davantage le taux qu'une discussion sur les frais de dossier. Un accord de principe n'a aucune valeur juridique : il sert d'argument de crédibilité face au vendeur. L'encours toléré par agence pour un même client oblige de toute façon à répartir les opérations entre plusieurs établissements."
-            },
-            {
-              "lead": "La structure du prêt pèse autant que son taux",
-              "body": "puisqu'elle fixe le calendrier des flux. Un prêt amortissable minimise le coût total. Un différé partiel ou total, souvent six mois et jusqu'à environ vingt-quatre en cas de travaux lourds, préserve la trésorerie contre un supplément d'intérêts. Un prêt in fine ne rembourse que des intérêts calculés sur un capital constant : il coûte le plus cher tout en libérant de la trésorerie plaçable. Allonger la durée augmente le total d'intérêts et réduit la mensualité, or pour un investissement locatif la trésorerie dégagée finance l'opération suivante, ce que l'économie d'intérêts ne fait pas."
-            },
-            {
-              "body": "Le coût réel d'un crédit additionne le taux, l'assurance emprunteur, la garantie et les frais de dossier, et ces trois derniers postes sont souvent plus négociables que le taux affiché. L'assurance se délègue à tout moment à garanties équivalentes depuis 2022, sans que la banque puisse s'y opposer; la garantie hypothécaire coûte de l'ordre de 1,5 % du capital emprunté, quand un cautionnement mutuel revient moins cher mais dépend de l'accord d'un organisme tiers; les frais de dossier prennent la forme d'un forfait de quelques centaines d'euros ou d'un pourcentage du capital rarement supérieur à 1 %. L'indemnité de remboursement anticipé est plafonnée au plus faible des deux montants, 3 % du capital restant dû ou six mois d'intérêts, et ne se supprime qu'à la signature."
-            },
-            {
-              "body": "Une dette se juge à l'usage du capital emprunté, pas à son montant. Financer un actif qui rapporte ou s'apprécie, à taux modéré, sur longue durée et sous garantie, n'a pas le même statut que financer une consommation qui se déprécie. On éteint en priorité toute dette dont le taux annuel effectif global dépasse le rendement attendu net d'un placement sans risque, puisque ce taux est une perte certaine opposée à un gain incertain. Le découvert autorisé et le crédit renouvelable en sont les cas extrêmes, à taux couramment à deux chiffres et proches du taux d'usure, avec des frais forfaitaires par incident au-delà du plafond."
-            },
-            {
-              "lead": "Un crédit garanti par un portefeuille de titres nantis",
-              "body": "mobilise de la liquidité sans vendre, donc sans déclencher l'imposition des plus-values ni sortir du marché, pour une quotité de l'ordre de 50 à 70 % de la valeur gagée selon la volatilité des actifs. Le prix de cette souplesse est un taux généralement variable, l'indisponibilité des titres nantis et l'appel de marge : une baisse des marchés impose alors un apport de liquidités ou une vente forcée au plus mauvais moment. C'est la différence structurelle avec un prêt amortissable adossé à un bien, où la baisse de valeur du bien n'oblige à rien tant que les mensualités sont payées."
+              "body": "Le loyer annuel rapporté au prix mesure le coût de l'usage : 2 à 4 % dans les métropoles chères, 6 à 10 % dans les villes à prix bas. Un rapport bas favorise la location. Un loyer se révise chaque année selon un indice ; une mensualité à taux fixe reste figée. La part affective de la décision est légitime et se budgète comme un confort."
             }
           ],
+          "figure": {
+            "value": "1 350 €",
+            "label": "de mensualité chargée pour 1 100 € de prêt, face à 1 000 € de loyer"
+          },
+          "example": "rentVsBuy",
           "quiz": [
             {
-              "question": "Avec un apport de 20 %, quel est l'effet d'une baisse de 10 % du prix du bien?",
+              "question": "Pourquoi comparer un loyer à la seule mensualité de prêt favorise-t-il l'achat ?",
               "options": [
-                "Environ la moitié des fonds propres engagés est effacée.",
-                "Les fonds propres reculent de 10 %, comme la valeur du bien.",
-                "La perte reste chez la banque tant que les mensualités sont payées."
-              ],
-              "answer": 0,
-              "why": "Un apport de 20 % correspond à un levier de 5. La variation porte sur le capital total, donc elle frappe les fonds propres cinq fois plus fort, à la hausse comme à la baisse."
-            },
-            {
-              "question": "Quel risque porte un crédit garanti par des titres nantis, à la différence d'un prêt adossé à un bien?",
-              "options": [
-                "L'imposition immédiate des plus-values sur les titres mis en gage.",
-                "Un appel de marge, donc un apport ou une vente forcée en pleine baisse.",
-                "Une hausse automatique des mensualités quand les marchés reculent."
+                "Le loyer comprend déjà la hausse future du bien",
+                "La mensualité nue oublie impôts, charges, entretien",
+                "La mensualité rembourse un capital acquis au bout"
               ],
               "answer": 1,
-              "why": "La valeur du gage bouge tous les jours. Sous la quotité admise, le prêteur réclame des liquidités, alors qu'un bien qui perd de la valeur n'oblige à rien tant que l'échéance est payée."
+              "why": "Le bon terme de comparaison est la mensualité chargée : sans taxe foncière, charges non récupérables et entretien, le coût de la propriété est sous-estimé."
             }
           ]
         },
         {
-          "id": "rendement-flux-et-comparabilite",
-          "title": "Rendement, flux et comparabilité",
+          "id": "levier-immobilier",
+          "title": "Le levier sur un bien",
           "items": [
             {
-              "body": "Le rendement brut rapporte le loyer annuel au coût complet de l'opération, soit prix plus honoraires plus frais d'acte plus travaux plus mobilier. Retenir le seul prix affiché gonfle le résultat d'environ dix pour cent en valeur relative. Le rendement net en retire les charges récurrentes, le rendement net d'impôt la fiscalité. Repères usuels sur le net de charges : 5 % acceptable, au-delà de 7 % bon, 10 % et plus rare, et un rendement net inférieur ou égal au taux d'emprunt signale une opération qui ne tient que par la plus-value espérée."
+              "body": "Le levier rapporte le coût total de l'opération, frais compris, à l'apport. Avec 20 % d'apport, il vaut 5 : une variation de 10 % de la valeur du bien déplace environ la moitié de l'apport, dans les deux sens. Il crée de la valeur tant que le bien rapporte plus que la dette ne coûte, et en détruit dans le cas inverse."
             },
             {
-              "lead": "Ces ratios sont statiques",
-              "body": "et ignorent le calendrier des flux. Le taux de rentabilité interne, qui annule la valeur actuelle nette de la chronique complète (apport, frais, loyers, mensualités, impôts, prix de revente net du capital restant dû), est le seul indicateur qui rende comparables une opération à crédit et un placement financier, ou deux structures de financement entre elles. Un achat à crédit affiche mécaniquement un taux supérieur à un achat comptant, puisque les sorties initiales se limitent à l'apport et aux frais. D'où l'obligation de comparer des taux calculés sur la même base fiscale."
-            },
-            {
-              "lead": "Le flux de trésorerie se lit par paliers successifs",
-              "body": "en partant des loyers, moins les mensualités, puis les charges réelles, puis l'impôt, et seul le dernier niveau dit si le bien s'autofinance. Un prévisionnel crédible provisionne la vacance, l'impayé et l'entretien au lieu de compter douze mois de loyer plein, et retient 1 000 à 2 000 € de charges annuelles récurrentes pour un petit logement (taxe foncière, assurance propriétaire non occupant, charges de copropriété, petits travaux). La délégation se soustrait du même flux : environ 5 à 9 % des loyers en gestion longue durée, 15 à 25 % en exploitation de courte durée, 2 à 4 % pour une garantie loyers impayés."
-            },
-            {
-              "body": "La tension locative d'une zone détermine la facilité de location, le pouvoir de fixation du loyer et la revente. Un mois de vacance coûte environ 8 % du loyer annuel, soit plus que la plupart des postes de charges, et c'est le premier filtre à appliquer, avant toute analyse du bien lui-même. Le couple rendement-risque se retrouve à l'échelle géographique : les zones à rendement élevé portent un risque locatif supérieur, les zones dites patrimoniales combinent faible rendement et potentiel d'appréciation."
-            },
-            {
-              "body": "Le loyer au mètre carré augmente quand la surface diminue, ce qui rend les petites surfaces plus rentables au prix d'une rotation plus forte. La valeur se fabrique ensuite par le travail sur le bien : remise en état, redistribution des surfaces, ameublement, le second œuvre restant chiffrable là où les travaux structurels sont aléatoires. Chaque support arbitre autrement liquidité, ticket d'entrée et charge de gestion. Un logement unique est liquide mais dépend d'un seul locataire; un immeuble mutualise ce risque contre un ticket élevé et une revente lente, quoique fractionnable lot par lot. Une place de stationnement échappe au statut protecteur des baux d'habitation, durée et préavis libres, sans suspension hivernale des expulsions, mais elle supporte des frais d'acte proportionnellement lourds pour un ticket qui reste parfois sous 10 000 €. Un local commercial relève d'un bail de neuf ans largement négociable, contre une exposition directe à l'économie locale."
+              "body": "Chaque euro d'apport sort des autres placements pour toute la durée du prêt : payer comptant supprime le levier et immobilise un capital qui aurait financé plusieurs opérations."
             }
           ],
+          "figure": {
+            "value": "± 50 %",
+            "label": "de l'apport pour une variation de 10 % du prix, avec 20 % d'apport"
+          },
+          "example": "leverage",
           "quiz": [
             {
-              "question": "Pourquoi un rendement brut calculé sur le seul prix affiché est-il trompeur?",
+              "question": "Avec 20 % d'apport, quel est l'effet d'une baisse de 10 % du prix du bien ?",
               "options": [
-                "Il retient le loyer brut au lieu du loyer net de charges.",
-                "Il ignore frais d'acte, honoraires et travaux, et gonfle le ratio.",
-                "Il suppose douze mois de loyer sans aucune vacance locative."
-              ],
-              "answer": 1,
-              "why": "Le dénominateur correct est le coût complet de l'opération. Oublier les frais d'entrée réduit artificiellement cette base et relève le rendement d'environ dix pour cent en valeur relative."
-            },
-            {
-              "question": "Qu'apporte le taux de rentabilité interne que les rendements brut et net n'apportent pas?",
-              "options": [
-                "La prise en compte du calendrier des flux sur toute la détention.",
-                "La neutralisation du levier, en ramenant l'opération à un achat comptant.",
-                "L'intégration de l'inflation dans le prix de revente retenu."
+                "Environ la moitié de l'apport est effacée",
+                "L'apport recule de 10 %, comme le bien",
+                "La banque porte la perte tant qu'on paie"
               ],
               "answer": 0,
-              "why": "Les rendements sont des ratios statiques d'une année type. Le taux de rentabilité interne actualise la chronique entière, ce qui rend comparables une opération à crédit et un placement financier."
+              "why": "Un apport de 20 % fait un levier de 5 : la variation porte sur le capital total et frappe l'apport cinq fois plus fort, à la hausse comme à la baisse."
             }
           ]
         },
         {
-          "id": "acheter-puis-exploiter",
-          "title": "Acheter puis exploiter",
+          "id": "capacite-d-emprunt",
+          "title": "La capacité d'emprunt est finie",
           "items": [
             {
-              "body": "L'analyse avant offre porte sur le bâtiment (structure, humidité, parties communes), sur le logement (plan modifiable, isolation, compteurs, étiquette énergétique) et sur la vie collective (procès-verbaux d'assemblée, travaux votés, impayés de charges, bail en cours). Des travaux votés mais non encore appelés se transmettent à l'acquéreur. La chaîne juridique va de l'offre écrite à l'acte authentique en passant par l'avant-contrat, qui fixe un dépôt de garantie de l'ordre de 5 à 10 % du prix et les conditions suspensives. Le point de non-retour est la fin du délai de rétractation de 10 jours suivant la notification de l'avant-contrat. Ensuite, seule la défaillance prouvée d'une condition suspensive, celle du financement en tête avec son montant, son taux et sa durée maximum, permet de sortir sans perdre le dépôt."
+              "body": "La capacité d'emprunt applique un taux d'effort maximal aux revenus, converti en capital par le taux et la durée. La norme plafonne cet effort à 35 % des revenus, assurance comprise, sur 25 ans au plus (27 avec un différé). Les banques ne peuvent y déroger que pour environ 20 % de leur production, surtout pour la résidence principale."
             },
             {
-              "lead": "Le choix du bail engage la durée d'occupation et le régime fiscal,",
-              "body": "avec 3 ans en location nue et un préavis locataire de 3 mois, ramené à 1 mois en zone tendue, 1 an en meublé de résidence principale avec un préavis de 1 mois, 9 mois non renouvelables pour un étudiant, 1 à 10 mois en bail mobilité sans dépôt de garantie. Un logement n'est juridiquement meublé que s'il comporte les onze catégories d'équipements fixées par décret, qui couvrent le couchage, l'occultation des chambres, la cuisson, le froid, la vaisselle et les ustensiles, le mobilier de repas et de rangement, l'éclairage et l'entretien ménager. En dessous, le bail est requalifiable en location nue, ce qui fait perdre l'amortissement et impose une durée de trois ans non voulue."
-            },
-            {
-              "body": "La solvabilité d'un candidat s'apprécie par un taux d'effort, loyer charges comprises rapporté aux revenus stables, avec un seuil de prudence usuel autour du tiers, et les pièces exigibles sont limitativement fixées par décret. Le dépôt de garantie est plafonné à un mois de loyer hors charges en location nue, deux mois en meublé. En cas de défaut, la récupération du logement prend de l'ordre de 6 à 18 mois, avec suspension des expulsions du 1er novembre au 31 mars. Une assurance loyers impayés coûte quelques pour cent du loyer, impose ses propres critères de dossier donc restreint le vivier de candidats et ne se cumule généralement pas avec une caution personne physique."
-            },
-            {
-              "lead": "Deux familles de règles plafonnent le revenu locatif et imposent des dépenses,",
-              "body": "à savoir l'encadrement des loyers et la performance énergétique. Là où l'encadrement s'applique, le loyer initial doit rester dans un intervalle borné autour d'un loyer de référence, environ moins 30 % et plus 20 %, puis ne se révalorise qu'une fois l'an selon un indice; le complément de loyer pour caractéristiques exceptionnelles reste contestable par le locataire. Le diagnostic de performance énergétique conditionne le droit de louer et la revente. Les loyers des classes F et G sont gelés. Les logements classés G ne peuvent plus faire l'objet d'un nouveau bail depuis janvier 2025; l'interdiction atteint les F en 2028 et les E en 2034. Ce calendrier a déjà été amendé et la méthode de calcul du diagnostic a été révisée au 1er janvier 2026. Remonter de plusieurs classes suppose généralement de toucher l'enveloppe du bâtiment, donc d'obtenir un vote de copropriété."
+              "body": "Les loyers attendus ne comptent qu'à 70 ou 80 %, et les crédits en cours se déduisent. C'est une ressource partagée entre tous les projets, qu'une résidence principale consomme souvent en entier."
             }
           ],
+          "figure": {
+            "value": "280 000 €",
+            "label": "empruntables sur 25 ans à 3,5 % avec 4 000 € de revenus nets par mois, hors assurance"
+          },
+          "example": "borrowCapacity",
           "quiz": [
             {
-              "question": "À partir de quand l'acquéreur ne peut-il plus renoncer sans perdre son dépôt?",
+              "question": "Que plafonne la norme de 35 % ?",
               "options": [
-                "Dès l'acceptation écrite de son offre par le vendeur.",
-                "À la fin du délai de rétractation, sauf condition suspensive défaillante.",
-                "À la signature de l'acte authentique chez le notaire."
-              ],
-              "answer": 1,
-              "why": "Le renoncement est libre pendant le délai qui suit la notification de l'avant-contrat. Ensuite, seule la défaillance prouvée d'une condition suspensive, le financement en premier, permet de sortir."
-            },
-            {
-              "question": "Que risque un bailleur dont le meublé n'a pas tous les équipements exigés?",
-              "options": [
-                "La requalification en location nue, donc la perte de l'amortissement.",
-                "Un plafonnement du loyer au loyer de référence de la zone.",
-                "Le remboursement au locataire du second mois de dépôt de garantie."
-              ],
-              "answer": 0,
-              "why": "Le régime fiscal suit la qualification du bail. Sans les équipements fixés par décret, le contrat redevient une location nue de trois ans et l'amortissement disparaît avec elle."
-            }
-          ]
-        },
-        {
-          "id": "l-imposition-des-loyers",
-          "title": "L'imposition des loyers",
-          "items": [
-            {
-              "body": "En location nue, les loyers sont des revenus fonciers imposés au barème de l'impôt sur le revenu majoré de prélèvements sociaux maintenus à 17,2 % en 2026, avec un micro-foncier à 30 % d'abattement sous 15 000 € de recettes ou un régime réel qui déduit charges, intérêts et assurances d'emprunt. En meublé, ils relèvent des bénéfices industriels et commerciaux, dont les prélèvements sociaux sont portés à 18,6 % : micro-BIC à 50 % d'abattement sous un plafond de recettes révisé tous les trois ans, de l'ordre de 84 000 € pour 2026, ou régime réel qui ouvre l'amortissement. Les régimes du meublé de tourisme ont été rabotés par réformes successives, le non classé étant ramené à un abattement de 30 % sous 15 000 € de recettes, et les grandes villes y ajoutent enregistrement, quota annuel de nuitées pour une résidence principale et parfois compensation."
-            },
-            {
-              "lead": "L'amortissement est une écriture comptable, pas un décaissement, et",
-              "body": "il étale la valeur du bâti et des équipements sur leur durée d'usage. Le terrain n'est jamais amortissable, le mobilier se déprécie sur quelques années, le bâti sur des durées longues et par composant. Il peut annuler le résultat fiscal pendant une décennie sans rien changer à la valeur du bien, la fraction non utilisée se reportant sans limite de temps, en échange d'une comptabilité, d'une déclaration d'activité et d'une cotisation foncière des entreprises due dès la deuxième année. Depuis la réforme applicable aux cessions intervenues à compter de février 2025, les amortissements déduits sont réintégrés au calcul de la plus-value, ce qui fait de l'avantage un report d'impôt."
-            },
-            {
-              "body": "Le statut de loueur professionnel ne se choisit pas : il s'impose dès que deux critères objectifs sont franchis ensemble, plus de 23 000 € de recettes meublées annuelles et des recettes supérieures aux autres revenus d'activité du foyer fiscal. Une baisse de salaire ou un congé peuvent donc faire basculer le statut sans décision de l'investisseur. Les effets sont l'imputation élargie des déficits sur le revenu global, le régime des plus-values professionnelles à la revente avec exonération possible après cinq ans d'activité sous conditions de recettes et l'affiliation aux cotisations sociales des indépendants, coût le plus souvent absent des simulations."
-            },
-            {
-              "lead": "Une société civile permet de détenir à plusieurs et d'organiser la transmission par donation de parts",
-              "body": "en laissant le choix entre la transparence fiscale, chaque associé étant imposé sur sa quote-part, et l'impôt sur les sociétés à 25 %, ramené sous conditions à 15 % sur les premiers 42 500 € de bénéfice; cette seconde option autorise l'amortissement du bien. L'option à l'impôt sur les sociétés se paie à la sortie : la plus-value de cession se calcule sur une valeur nette comptable diminuée des amortissements, puis la distribution du produit à une personne physique supporte le prélèvement forfaitaire unique, porté à 31,4 % depuis 2026. La structure suppose au moins deux associés, des comptes annuels et un formalisme d'assemblée. Exercer une activité de meublé de façon habituelle en société civile expose en outre à une requalification commerciale."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "Quel est l'effet de l'amortissement en meublé au régime réel?",
-              "options": [
-                "Il diminue la valeur du bien, donc le prix de revente attendu.",
-                "Il ouvre une réduction d'impôt égale à la fraction amortie chaque année.",
-                "Il efface le résultat imposable sans sortie d'argent, puis se reprend à la vente."
+                "L'apport minimal exigé sur le prix du bien",
+                "Le taux d'intérêt que la banque peut accorder",
+                "La mensualité, assurance comprise, sur les revenus"
               ],
               "answer": 2,
-              "why": "C'est une charge comptable sans décaissement, et les amortissements déduits sont désormais réintégrés au calcul de la plus-value. L'avantage est un report d'imposition, pas une exonération."
-            },
-            {
-              "question": "Comment un bailleur devient-il loueur en meublé professionnel?",
-              "options": [
-                "En optant pour ce statut lors de sa déclaration d'activité.",
-                "Automatiquement, dès que les deux critères de recettes sont franchis.",
-                "En dépassant le plafond de recettes du régime micro-BIC."
-              ],
-              "answer": 1,
-              "why": "Le statut se constate au lieu de se choisir : il exige des recettes meublées au-delà du seuil et supérieures aux autres revenus d'activité du foyer, si bien qu'une baisse de salaire suffit à le déclencher."
+              "why": "C'est le taux d'effort : la mensualité totale, assurance comprise, rapportée aux revenus. Le capital empruntable s'en déduit par le taux et la durée."
             }
           ]
         },
         {
-          "id": "pierre-papier",
-          "title": "Pierre-papier",
+          "id": "negocier-le-credit",
+          "title": "Négocier son crédit, choisir sa structure",
           "items": [
             {
-              "body": "Trois véhicules donnent une exposition immobilière sans gestion : la société civile de placement immobilier, non cotée, qui détient surtout de l'immobilier d'entreprise et distribue des loyers; une foncière cotée, qui se comporte comme une action et supporte la volatilité boursière en échange d'obligations de distribution; un organisme collectif mixte, qui mêle immeubles et titres financiers et dilue donc l'exposition recherchée. Les trois détiennent un sous-jacent proche mais portent des risques opposés, et la faible volatilité affichée par la société civile est un artefact de valorisation par expertise, pas une absence de risque."
+              "body": "Le crédit immobilier sert aux banques à gagner des clients : pour un même dossier, les conditions varient d'un établissement à l'autre. Consulter plusieurs prêteurs avec trois mois de relevés sans incident et un plan de financement chiffré pèse plus que de discuter les frais de dossier. Un accord de principe n'engage personne."
             },
             {
-              "lead": "Le prix de souscription d'une société civile de placement immobilier intègre une commission de 8 à 12 % qui n'est pas récupérable,",
-              "body": "si bien que la valeur de retrait correspond au prix diminué de cette commission et qu'une moins-value latente existe dès le premier jour, ce qui impose une détention longue. Ce prix doit rester dans une bande d'environ plus ou moins 10 % autour de la valeur de reconstitution du patrimoine, estimée par expertise : acheter au-dessus revient à payer une prime qui bride toute revalorisation future. S'y ajoutent un délai de jouissance de 1 à 6 mois avant le premier loyer et des frais de gestion de 10 à 20 % des loyers encaissés, déjà retirés du taux de distribution annoncé, lequel reste brut de fiscalité."
-            },
-            {
-              "body": "La sélection d'une société civile s'appuie sur la diversification sectorielle et géographique, sur le taux d'occupation financier, dont un niveau supérieur à 90 % constitue le seuil de confort, et sur le niveau réel de frais, le taux d'occupation physique n'ayant pas de définition homogène entre sociétés de gestion. Le risque dominant porte sur la liquidité : la société de gestion n'est pas tenue de racheter les parts, elle confronte des ordres, et une file d'attente se forme dès que les retraits dépassent les souscriptions. Le volume des demandes de retrait non satisfaites figure dans les bulletins périodiques. Une hausse des taux d'intérêt relève les rendements exigés, fait baisser les valeurs d'expertise et pousse le fonds à céder des immeubles en position de faiblesse, ce qui dégrade encore la valeur pour ceux qui restent."
-            },
-            {
-              "lead": "Une part de société civile peut être scindée entre la propriété du titre et le droit aux revenus pour une durée fixée,",
-              "body": "et le nu-propriétaire achète avec une décote qui correspond aux loyers auxquels il renonce, de l'ordre de 12 % de la valeur pour trois ans et de 30 à 35 % pour dix ans, tandis que l'usufruit est souvent acquis par une entreprise qui place sa trésorerie. À l'échéance, la pleine propriété se reconstitue automatiquement et la décote n'est pas imposée, seule l'est la plus-value au-delà de la valeur en pleine propriété initiale. En contrepartie, aucun revenu n'est perçu pendant toute la période et une baisse du prix de part n'est compensée par aucun loyer, ce qui exclut ce montage pour qui a besoin de flux."
-            },
-            {
-              "body": "Loger des parts de société civile dans un contrat d'assurance vie change six paramètres à la fois : univers restreint à la sélection de l'assureur, prix d'entrée minoré de 2 à 3 %, délai de jouissance raccourci, fraction des loyers conservée par l'assureur avec de l'ordre de 85 % reversés, fiscalité de l'enveloppe au lieu des revenus fonciers, impossibilité d'emprunter. L'arbitrage se joue entre efficacité fiscale et liberté de sélection; la détention directe reste la seule voie pour un projet à crédit. La liquidité présentée comme un avantage dépend de la volonté de l'assureur, qui a déjà suspendu des rachats sur certains supports en période de tension et peut modifier unilatéralement la liste des unités de compte disponibles."
+              "lead": "La structure compte autant que le taux.",
+              "body": "Un prêt amortissable coûte le moins ; un différé préserve la trésorerie contre des intérêts en plus ; un prêt in fine ne rembourse que des intérêts et coûte le plus. Allonger la durée baisse la mensualité et augmente les intérêts."
             }
           ],
+          "figure": {
+            "value": "+22 000 €",
+            "label": "d'intérêts pour cinq ans de plus, de 20 à 25 ans, sur 200 000 € à 3,5 %"
+          },
+          "example": "loanPayment",
           "quiz": [
             {
-              "question": "Pourquoi une part de société civile de placement immobilier est-elle en moins-value dès l'achat?",
+              "question": "Que coûte l'allongement de la durée d'un prêt ?",
               "options": [
-                "Le délai de jouissance retarde le premier loyer de plusieurs mois.",
-                "Les frais de gestion sont prélevés sur les loyers encaissés.",
-                "La valeur de retrait correspond au prix diminué de la commission d'entrée."
-              ],
-              "answer": 2,
-              "why": "La commission de souscription est comprise dans le prix payé mais pas dans le prix obtenu à la sortie. L'écart doit être rattrapé par les distributions et la revalorisation, d'où une détention longue."
-            },
-            {
-              "question": "Que se passe-t-il quand les demandes de retrait dépassent les souscriptions?",
-              "options": [
-                "Une file d'attente se forme, faute d'obligation de rachat.",
-                "La société de gestion rachète les parts sur sa propre trésorerie.",
-                "Le prix de part baisse jusqu'à ce que les ordres s'équilibrent."
+                "Plus d'intérêts en tout, une mensualité plus basse",
+                "Moins d'intérêts en tout, une mensualité plus haute",
+                "Rien, la banque reprenant le même taux sur la durée"
               ],
               "answer": 0,
-              "why": "Les parts s'échangent par confrontation d'ordres et non par cotation continue. Sans acheteur en face, la sortie est différée, et le volume en attente figure dans les bulletins périodiques."
+              "why": "Le capital est remboursé plus lentement, donc il porte intérêts plus longtemps : la mensualité baisse, le total d'intérêts monte."
+            }
+          ]
+        },
+        {
+          "id": "cout-complet",
+          "title": "Le coût complet d'un crédit",
+          "items": [
+            {
+              "body": "Le coût réel additionne le taux, l'assurance, la garantie et les frais de dossier, ces trois derniers souvent plus négociables que le taux. L'assurance se change à tout moment à garanties équivalentes depuis 2022 ; une hypothèque coûte de l'ordre de 1,5 % du capital, une caution moins. L'indemnité de remboursement anticipé est plafonnée au plus faible de 3 % du capital restant dû ou de six mois d'intérêts."
+            },
+            {
+              "lead": "Une dette se juge à son usage :",
+              "body": "on éteint d'abord toute dette dont le taux dépasse le rendement d'un placement sans risque. Le découvert et le crédit renouvelable, à des taux souvent à deux chiffres, en sont les cas extrêmes."
+            }
+          ],
+          "figure": {
+            "value": "2 625 €",
+            "label": "d'indemnité au plus pour rembourser 150 000 € empruntés à 3,5 %"
+          },
+          "example": "prepayPenalty",
+          "quiz": [
+            {
+              "question": "Quelle indemnité de remboursement anticipé une banque peut-elle exiger au plus ?",
+              "options": [
+                "Toujours 3 % du capital restant à rembourser",
+                "Le moindre de 3 % du capital ou 6 mois d'intérêts",
+                "Un an d'intérêts, quel que soit le capital restant"
+              ],
+              "answer": 1,
+              "why": "La loi plafonne l'indemnité au plus petit des deux montants, et elle ne se supprime qu'à la signature du prêt."
+            }
+          ]
+        },
+        {
+          "id": "credit-lombard",
+          "title": "Emprunter sur ses titres",
+          "items": [
+            {
+              "body": "Un crédit garanti par des titres nantis donne de la liquidité sans vendre, donc sans impôt sur les plus-values, pour 50 à 70 % de la valeur gagée selon sa volatilité. En contrepartie : un taux souvent variable, des titres bloqués, et l'appel de marge."
+            },
+            {
+              "lead": "Quand les marchés baissent, le prêteur réclame un apport ou vend,",
+              "body": "au pire moment. Un prêt adossé à un bien n'oblige à rien tant que les mensualités sont payées, même si le bien perd de la valeur."
+            }
+          ],
+          "figure": {
+            "value": "1 000 €",
+            "label": "à apporter si 100 000 € de titres gagés pour 50 000 € baissent de 30 %, à 70 % de quotité"
+          },
+          "example": "marginCall",
+          "quiz": [
+            {
+              "question": "Quel risque porte un crédit garanti par des titres, à la différence d'un prêt sur un bien ?",
+              "options": [
+                "L'impôt immédiat sur les gains des titres gagés",
+                "Un appel de marge : apport ou vente en pleine baisse",
+                "Une hausse des mensualités quand la Bourse baisse"
+              ],
+              "answer": 1,
+              "why": "La valeur du gage bouge chaque jour : sous la quotité admise, le prêteur réclame des liquidités, alors qu'un bien qui baisse n'oblige à rien tant que l'échéance est payée."
+            }
+          ]
+        },
+        {
+          "id": "rendement-brut-net",
+          "title": "Un rendement se calcule sur le coût complet",
+          "items": [
+            {
+              "body": "Le rendement brut rapporte le loyer annuel au coût complet : prix, honoraires, frais d'acte, travaux et mobilier. Le calculer sur le seul prix gonfle le résultat d'environ un dixième. Le net retire les charges, le net d'impôt la fiscalité."
+            },
+            {
+              "body": "Repères sur le net de charges : 5 % acceptable, plus de 7 % bon, 10 % et plus rare. Un net inférieur ou égal au taux du crédit signale une opération qui ne tient que par la plus-value espérée."
+            }
+          ],
+          "figure": {
+            "value": "5,3 % au lieu de 6 %",
+            "label": "de rendement brut, une fois 20 000 € de frais ajoutés à un prix de 150 000 €"
+          },
+          "example": "rentalYield",
+          "quiz": [
+            {
+              "question": "Pourquoi un rendement brut calculé sur le seul prix est-il trompeur ?",
+              "options": [
+                "Il retient le loyer brut au lieu du loyer net",
+                "Il oublie les frais d'entrée et gonfle le ratio",
+                "Il suppose douze mois de loyer sans vacance"
+              ],
+              "answer": 1,
+              "why": "Le bon dénominateur est le coût complet : oublier les frais réduit la base et relève le rendement d'environ un dixième."
+            }
+          ]
+        },
+        {
+          "id": "tri-immobilier",
+          "title": "Le taux de rentabilité interne d'une opération",
+          "items": [
+            {
+              "body": "Les rendements sont des ratios statiques. Le taux de rentabilité interne, qui tient compte de toute la chronique (apport, frais, loyers, mensualités, impôts, revente moins le capital restant dû), est le seul indicateur qui compare une opération à crédit à un placement financier, ou deux financements entre eux."
+            },
+            {
+              "body": "Un achat à crédit affiche mécaniquement un taux plus élevé qu'un achat comptant, puisque seuls l'apport et les frais sortent au départ : comparez des taux calculés sur la même base fiscale."
+            }
+          ],
+          "figure": {
+            "value": "19 %",
+            "label": "par an pour un apport doublé en quatre ans"
+          },
+          "example": "multiple",
+          "quiz": [
+            {
+              "question": "Qu'apporte le taux de rentabilité interne que les rendements n'apportent pas ?",
+              "options": [
+                "L'effet du levier, ramené à un achat comptant",
+                "L'inflation, intégrée au prix de revente",
+                "Le calendrier des flux sur toute la détention"
+              ],
+              "answer": 2,
+              "why": "Un rendement décrit une année type ; le taux de rentabilité interne actualise toute la chronique, ce qui rend comparables une opération à crédit et un placement."
+            }
+          ]
+        },
+        {
+          "id": "flux-de-tresorerie",
+          "title": "Le flux de trésorerie se lit par paliers",
+          "items": [
+            {
+              "body": "Partez des loyers, retirez la mensualité, puis les charges réelles, puis l'impôt : seul le dernier palier dit si le bien s'autofinance. Un prévisionnel crédible provisionne la vacance, l'impayé et l'entretien au lieu de compter douze mois pleins, et retient 1 000 à 2 000 € de charges par an pour un petit logement."
+            },
+            {
+              "body": "La gestion déléguée coûte 5 à 9 % des loyers en location longue, 15 à 25 % en courte durée, et la garantie des loyers impayés 2 à 4 %."
+            }
+          ],
+          "figure": {
+            "value": "−88 €",
+            "label": "par mois avant impôt : 750 € de loyer, un mois de vacance, 650 € de mensualité, 125 € de charges"
+          },
+          "example": "cashflow",
+          "quiz": [
+            {
+              "question": "Quel palier du flux dit si un bien s'autofinance ?",
+              "options": [
+                "Les loyers moins la seule mensualité du prêt",
+                "Le loyer annuel rapporté au prix d'achat",
+                "Le dernier, après charges réelles et impôt"
+              ],
+              "answer": 2,
+              "why": "Tant que les charges, la vacance et l'impôt ne sont pas retirés, un flux positif peut cacher un effort d'épargne chaque mois."
+            }
+          ]
+        },
+        {
+          "id": "emplacement-et-types",
+          "title": "L'emplacement d'abord, puis le type de bien",
+          "items": [
+            {
+              "body": "La tension locative décide de la facilité à louer, du loyer et de la revente. Un mois de vacance coûte environ 8 % du loyer annuel, plus que la plupart des charges : c'est le premier filtre. Les zones à fort rendement portent plus de risque locatif ; les zones recherchées rapportent peu et s'apprécient."
+            },
+            {
+              "body": "Les petites surfaces se louent plus cher au mètre carré, au prix d'une rotation plus forte. Un logement seul dépend d'un locataire, un immeuble mutualise le risque contre un ticket élevé ; une place de parking échappe au statut des baux d'habitation mais paie des frais lourds pour son prix ; un local commercial se loue sur neuf ans et suit l'économie locale."
+            }
+          ],
+          "figure": {
+            "value": "8 %",
+            "label": "du loyer annuel perdus par mois de vacance"
+          },
+          "example": "vacancy",
+          "quiz": [
+            {
+              "question": "Quel est le premier filtre avant d'étudier un bien locatif ?",
+              "options": [
+                "La tension locative de la zone",
+                "L'état de la cuisine et des sols",
+                "Le montant de la taxe foncière"
+              ],
+              "answer": 0,
+              "why": "La vacance coûte plus que la plupart des charges : une zone où l'on loue mal fait échouer l'opération quel que soit le bien."
+            }
+          ]
+        },
+        {
+          "id": "de-l-offre-a-l-acte",
+          "title": "De l'offre à l'acte",
+          "items": [
+            {
+              "body": "L'analyse avant offre porte sur le bâtiment, le logement et la vie de la copropriété : procès-verbaux d'assemblée, travaux votés (transmis à l'acheteur), impayés de charges. Puis viennent l'offre écrite, l'avant-contrat, avec un dépôt de garantie de 5 à 10 % du prix et des conditions suspensives, et l'acte authentique."
+            },
+            {
+              "lead": "Le point de non-retour est la fin du délai de rétractation de dix jours.",
+              "body": "Ensuite, seule la défaillance prouvée d'une condition suspensive, le financement en tête, permet de sortir sans perdre le dépôt."
+            }
+          ],
+          "figure": {
+            "value": "12 500 à 25 000 €",
+            "label": "de dépôt de garantie pour un bien à 250 000 €"
+          },
+          "example": "escrow",
+          "quiz": [
+            {
+              "question": "À partir de quand l'acheteur ne peut-il plus renoncer sans perdre son dépôt ?",
+              "options": [
+                "Dès que le vendeur accepte son offre écrite",
+                "À la fin du délai de rétractation, sauf condition",
+                "À la signature de l'acte chez le notaire"
+              ],
+              "answer": 1,
+              "why": "Le renoncement est libre pendant le délai qui suit l'avant-contrat ; ensuite, seule une condition suspensive défaillante, le financement d'abord, permet de sortir."
+            }
+          ]
+        },
+        {
+          "id": "baux",
+          "title": "Nu ou meublé : deux baux",
+          "items": [
+            {
+              "body": "Le bail nu dure trois ans, avec un préavis locataire de trois mois, un mois en zone tendue ; le meublé de résidence principale dure un an, préavis d'un mois ; le bail étudiant neuf mois ; le bail mobilité un à dix mois, sans dépôt de garantie."
+            },
+            {
+              "lead": "Un logement n'est meublé que s'il a les onze catégories d'équipements fixées par décret :",
+              "body": "couchage, occultation, cuisson, froid, vaisselle, mobilier, éclairage, entretien… Sinon le bail est requalifié en location nue : l'amortissement disparaît et une durée de trois ans s'impose."
+            }
+          ],
+          "figure": {
+            "value": "1 ou 2 mois",
+            "label": "de loyer de dépôt de garantie au plus, en nu ou en meublé"
+          },
+          "example": "depositCap",
+          "quiz": [
+            {
+              "question": "Que risque un bailleur dont le meublé n'a pas tous les équipements exigés ?",
+              "options": [
+                "La requalification en location nue",
+                "Un loyer plafonné au loyer de référence",
+                "Le remboursement du second mois de dépôt"
+              ],
+              "answer": 0,
+              "why": "Le régime suit la qualification du bail : sans les équipements du décret, le contrat redevient une location nue de trois ans et l'amortissement disparaît avec elle."
+            }
+          ]
+        },
+        {
+          "id": "solvabilite",
+          "title": "Choisir un locataire, prévoir l'impayé",
+          "items": [
+            {
+              "body": "La solvabilité se mesure par le taux d'effort, loyer charges comprises sur revenus stables, avec un seuil de prudence autour du tiers ; les pièces exigibles sont fixées par décret. En cas d'impayé, récupérer le logement prend six à dix-huit mois, et les expulsions sont suspendues du 1er novembre au 31 mars."
+            },
+            {
+              "body": "Une assurance loyers impayés coûte quelques pour cent du loyer, impose ses propres critères, ce qui réduit le choix de candidats, et ne se cumule en général pas avec une caution personnelle."
+            }
+          ],
+          "figure": {
+            "value": "33 %",
+            "label": "de taux d'effort pour 800 € de loyer sur 2 400 € de revenus"
+          },
+          "example": "effortRate",
+          "quiz": [
+            {
+              "question": "Combien de temps faut-il compter pour récupérer un logement après un impayé ?",
+              "options": [
+                "Un mois après l'impayé",
+                "Trois ans, comme le bail",
+                "De six à dix-huit mois"
+              ],
+              "answer": 2,
+              "why": "La procédure est longue, et la trêve hivernale suspend les expulsions du 1er novembre au 31 mars : d'où l'intérêt de bien choisir et de provisionner."
+            }
+          ]
+        },
+        {
+          "id": "encadrement-et-dpe",
+          "title": "Encadrement des loyers et étiquette énergie",
+          "items": [
+            {
+              "body": "Là où l'encadrement s'applique, le loyer initial doit rester entre environ −30 % et +20 % d'un loyer de référence, puis ne se révise qu'une fois par an selon un indice. Le diagnostic de performance énergétique conditionne le droit de louer : les loyers des classes F et G sont gelés, les G ne peuvent plus faire l'objet d'un nouveau bail depuis janvier 2025, les F suivront en 2028 et les E en 2034."
+            },
+            {
+              "body": "Ce calendrier a déjà été modifié, et la méthode du diagnostic a été révisée au 1er janvier 2026. Gagner plusieurs classes suppose souvent des travaux sur le bâtiment, donc un vote de copropriété."
+            }
+          ],
+          "figure": {
+            "value": "2028",
+            "label": "fin des nouveaux baux pour les logements classés F, après les G en 2025"
+          },
+          "example": "rentControl",
+          "quiz": [
+            {
+              "question": "Depuis janvier 2025, que ne peut plus faire le propriétaire d'un logement classé G ?",
+              "options": [
+                "Le vendre à un autre propriétaire",
+                "Y habiter lui-même toute l'année",
+                "Signer un nouveau bail pour le louer"
+              ],
+              "answer": 2,
+              "why": "L'interdiction porte sur la location : un logement G ne peut plus faire l'objet d'un nouveau bail, mais reste vendable et habitable par son propriétaire."
+            }
+          ]
+        },
+        {
+          "id": "nu-ou-meuble",
+          "title": "Revenus fonciers ou revenus de meublé",
+          "items": [
+            {
+              "body": "En location nue, les loyers sont des revenus fonciers, imposés au barème plus 17,2 % de prélèvements sociaux en 2026, avec un micro-foncier à 30 % d'abattement sous 15 000 € de recettes, ou un régime réel qui déduit charges et intérêts."
+            },
+            {
+              "body": "En meublé, ils relèvent des bénéfices commerciaux, à 18,6 % de prélèvements sociaux : micro-BIC à 50 % d'abattement sous un plafond de recettes révisé tous les trois ans, de l'ordre de 84 000 € pour 2026, ou régime réel qui ouvre l'amortissement. Le meublé de tourisme non classé n'a plus que 30 % d'abattement sous 15 000 €, et les grandes villes ajoutent leurs règles."
+            }
+          ],
+          "figure": {
+            "value": "2 916 € contre 3 965 €",
+            "label": "d'impôt sur 12 000 € de loyers à 30 % de taux marginal, en micro-BIC ou en micro-foncier"
+          },
+          "example": "microRegimes",
+          "quiz": [
+            {
+              "question": "Quel abattement le micro-BIC applique-t-il à un meublé classique ?",
+              "options": ["30 % des recettes", "50 % des recettes", "71 % des recettes"],
+              "answer": 1,
+              "why": "Le meublé de longue durée garde 50 % d'abattement sous le plafond de recettes ; 30 % est celui du micro-foncier et du meublé de tourisme non classé."
+            }
+          ]
+        },
+        {
+          "id": "amortissement",
+          "title": "L'amortissement reporte l'impôt",
+          "items": [
+            {
+              "body": "L'amortissement est une écriture comptable, pas une dépense : il étale la valeur du bâti et des équipements sur leur durée d'usage. Le terrain ne s'amortit pas, le mobilier sur quelques années, le bâti sur des durées longues. Il peut annuler le résultat imposable pendant une décennie, contre une comptabilité et une cotisation foncière des entreprises."
+            },
+            {
+              "lead": "Depuis les ventes de février 2025, les amortissements déduits sont réintégrés dans la plus-value :",
+              "body": "l'avantage est un report d'impôt, pas une exonération."
+            }
+          ],
+          "figure": {
+            "value": "5 667 €",
+            "label": "par an pour un bien de 200 000 € dont 15 % de terrain, amorti sur trente ans"
+          },
+          "example": "depreciation",
+          "quiz": [
+            {
+              "question": "Quel est l'effet de l'amortissement en meublé au régime réel ?",
+              "options": [
+                "Il fait baisser le prix de revente du bien",
+                "Il ouvre une réduction d'impôt chaque année",
+                "Il efface le résultat imposable, repris à la vente"
+              ],
+              "answer": 2,
+              "why": "C'est une charge sans décaissement, et les amortissements déduits sont réintégrés dans la plus-value : l'avantage est un report d'impôt."
+            }
+          ]
+        },
+        {
+          "id": "lmp",
+          "title": "Le statut de loueur professionnel s'impose",
+          "items": [
+            {
+              "body": "Le statut de loueur en meublé professionnel ne se choisit pas : il s'impose dès que deux critères sont franchis ensemble, plus de 23 000 € de recettes meublées par an et des recettes supérieures aux autres revenus d'activité du foyer. Une baisse de salaire ou un congé peuvent le déclencher."
+            },
+            {
+              "body": "Ses effets : des déficits imputables sur le revenu global, le régime des plus-values professionnelles à la revente, et l'affiliation aux cotisations sociales des indépendants, le coût le plus souvent oublié des simulations."
+            }
+          ],
+          "figure": {
+            "value": "23 000 €",
+            "label": "de recettes meublées par an, l'un des deux seuils du statut professionnel"
+          },
+          "example": "lmpTest",
+          "quiz": [
+            {
+              "question": "Comment devient-on loueur en meublé professionnel ?",
+              "options": [
+                "En choisissant ce statut à sa déclaration",
+                "D'office, dès que les deux seuils sont passés",
+                "En dépassant le plafond de recettes du micro-BIC"
+              ],
+              "answer": 1,
+              "why": "Le statut se constate : des recettes meublées au-delà du seuil et supérieures aux autres revenus d'activité du foyer suffisent, qu'on l'ait voulu ou non."
+            }
+          ]
+        },
+        {
+          "id": "societe-civile",
+          "title": "Détenir en société civile",
+          "items": [
+            {
+              "body": "Une société civile permet de détenir à plusieurs et de transmettre par donation de parts. Elle est transparente fiscalement, chaque associé imposé sur sa part, ou opte pour l'impôt sur les sociétés : 25 %, et 15 % sous conditions sur les premiers 42 500 € de bénéfice, avec l'amortissement du bien."
+            },
+            {
+              "lead": "L'impôt sur les sociétés se paie à la sortie :",
+              "body": "la plus-value se calcule sur une valeur diminuée des amortissements, puis la distribution aux associés supporte le prélèvement forfaitaire de 31,4 %. Il faut au moins deux associés et des comptes annuels ; louer en meublé de façon habituelle en société civile expose à une requalification commerciale."
+            }
+          ],
+          "figure": {
+            "value": "10 750 €",
+            "label": "d'impôt sur les sociétés pour 60 000 € de bénéfice"
+          },
+          "example": "sciIs",
+          "quiz": [
+            {
+              "question": "Quel est le coût caché d'une société civile à l'impôt sur les sociétés ?",
+              "options": [
+                "Une plus-value calculée après les amortissements",
+                "Des loyers imposés deux fois chaque année",
+                "L'interdiction de la transmettre par donation"
+              ],
+              "answer": 0,
+              "why": "Les amortissements réduisent la valeur comptable, donc grossissent la plus-value de cession, puis la distribution du produit est imposée à son tour."
+            }
+          ]
+        },
+        {
+          "id": "pierre-papier-vehicules",
+          "title": "De l'immobilier sans gérer de bien",
+          "items": [
+            {
+              "body": "Trois véhicules donnent une exposition immobilière sans gestion : la société civile de placement immobilier (SCPI), non cotée, surtout investie en bureaux et commerces, qui distribue des loyers ; la foncière cotée, qui se comporte comme une action ; l'organisme mixte, qui mêle immeubles et titres financiers et dilue l'exposition."
+            },
+            {
+              "body": "Le sous-jacent est proche, les risques opposés. La faible volatilité d'une SCPI vient de ses expertises, pas d'un risque plus faible."
+            }
+          ],
+          "figure": {
+            "value": "−5 %",
+            "label": "par trimestre pendant un an, pour une baisse de 20 % étalée sur quatre expertises"
+          },
+          "example": "smoothing",
+          "quiz": [
+            {
+              "question": "Pourquoi une SCPI paraît-elle moins risquée qu'une foncière cotée ?",
+              "options": [
+                "Ses immeubles sont toujours de meilleure qualité",
+                "Son prix vient d'expertises, lissées et en retard",
+                "Ses loyers sont garantis par la société de gestion"
+              ],
+              "answer": 1,
+              "why": "La foncière est cotée chaque jour, la SCPI valorisée par expertise : son calme vient du calendrier de mesure, pas d'un actif moins risqué."
+            }
+          ]
+        },
+        {
+          "id": "scpi-frais",
+          "title": "Une part de SCPI perd dès l'achat",
+          "items": [
+            {
+              "body": "Le prix d'une part comprend une commission de souscription de 8 à 12 %, que la sortie ne rend pas : la valeur de retrait est le prix moins cette commission, d'où une perte latente dès le premier jour et une détention forcément longue. Ce prix doit rester à environ 10 % de la valeur des immeubles estimée par expertise ; acheter au-dessus, c'est payer une prime."
+            },
+            {
+              "body": "S'y ajoutent un délai d'un à six mois avant le premier loyer et des frais de gestion de 10 à 20 % des loyers, déjà retirés du taux annoncé, lequel reste brut d'impôt."
+            }
+          ],
+          "figure": {
+            "value": "225 €",
+            "label": "de valeur de retrait pour une part achetée 250 € avec 10 % de commission"
+          },
+          "example": "scpiEntry",
+          "quiz": [
+            {
+              "question": "Pourquoi une part de SCPI est-elle en moins-value dès l'achat ?",
+              "options": [
+                "Le premier loyer arrive plusieurs mois après",
+                "Les frais de gestion sont pris sur les loyers",
+                "La sortie rend le prix moins la commission"
+              ],
+              "answer": 2,
+              "why": "La commission est comprise dans le prix payé mais pas dans le prix obtenu à la sortie : l'écart doit être rattrapé par les loyers et la revalorisation."
+            }
+          ]
+        },
+        {
+          "id": "scpi-liquidite",
+          "title": "Sortir d'une SCPI peut prendre du temps",
+          "items": [
+            {
+              "body": "On choisit une SCPI sur sa diversification, son taux d'occupation financier (au-delà de 90 %, c'est confortable) et ses frais réels. Le risque dominant est la liquidité : la société de gestion n'est pas tenue de racheter les parts, elle confronte des ordres, et une file d'attente se forme dès que les retraits dépassent les souscriptions."
+            },
+            {
+              "body": "Quand les taux montent, les valeurs d'expertise baissent et le fonds doit parfois vendre des immeubles au mauvais moment, ce qui pèse encore sur ceux qui restent. Les parts en attente figurent dans les bulletins périodiques."
+            }
+          ],
+          "figure": {
+            "value": "12 mois",
+            "label": "pour écouler 3 % du capital en attente avec 0,25 % de souscriptions nettes par mois"
+          },
+          "example": "queue",
+          "quiz": [
+            {
+              "question": "Que se passe-t-il quand les demandes de retrait dépassent les souscriptions ?",
+              "options": [
+                "Une file d'attente se forme, sans rachat obligé",
+                "La société rachète les parts sur ses fonds propres",
+                "Le prix baisse jusqu'à ce que les ordres s'équilibrent"
+              ],
+              "answer": 0,
+              "why": "Les parts s'échangent par confrontation d'ordres : sans acheteur en face, la sortie attend, et le volume en attente est publié."
+            }
+          ]
+        },
+        {
+          "id": "nue-propriete",
+          "title": "Acheter la nue-propriété d'une part",
+          "items": [
+            {
+              "body": "Une part de SCPI peut être scindée pour une durée fixée entre la propriété du titre et le droit aux loyers. Le nu-propriétaire achète avec une décote égale aux loyers auxquels il renonce, de l'ordre de 12 % pour trois ans et de 30 à 35 % pour dix ans ; l'usufruit est souvent acheté par une entreprise."
+            },
+            {
+              "body": "À l'échéance, la pleine propriété revient d'elle-même et la décote n'est pas imposée. En échange, aucun revenu pendant toute la durée, et une baisse du prix de la part n'est compensée par aucun loyer."
+            }
+          ],
+          "figure": {
+            "value": "3,6 %",
+            "label": "par an pour une part payée 70 % de sa valeur et récupérée en entier dix ans plus tard"
+          },
+          "example": "bareOwnership",
+          "quiz": [
+            {
+              "question": "Que perçoit le nu-propriétaire d'une part de SCPI pendant la durée ?",
+              "options": [
+                "La moitié des loyers distribués chaque année",
+                "Des loyers réduits du montant de la décote",
+                "Aucun loyer, en échange de la décote"
+              ],
+              "answer": 2,
+              "why": "Les loyers vont à l'usufruitier : la décote paie justement ce renoncement, et la pleine propriété revient à l'échéance."
+            }
+          ]
+        },
+        {
+          "id": "scpi-en-assurance-vie",
+          "title": "Une SCPI dans une assurance vie",
+          "items": [
+            {
+              "body": "Loger des parts dans une assurance vie change plusieurs paramètres à la fois : choix limité à la sélection de l'assureur, prix d'entrée souvent minoré de 2 à 3 %, délai avant le premier loyer raccourci, environ 85 % des loyers reversés, fiscalité de l'enveloppe au lieu des revenus fonciers, impossibilité d'emprunter."
+            },
+            {
+              "body": "La liquidité vantée dépend de l'assureur, qui a déjà suspendu des rachats sur certains supports en période de tension et peut retirer des supports de sa liste. Pour un projet à crédit, la détention directe reste la seule voie."
+            }
+          ],
+          "figure": {
+            "value": "3,8 %",
+            "label": "reçus sur 4,5 % distribués, quand l'assureur reverse 85 % des loyers"
+          },
+          "example": "insurerShare",
+          "quiz": [
+            {
+              "question": "De quoi dépend la liquidité d'une SCPI logée en assurance vie ?",
+              "options": [
+                "Du seul marché des parts de cette SCPI",
+                "De la garantie de l'État sur l'assurance vie",
+                "De l'assureur, qui peut bloquer les rachats"
+              ],
+              "answer": 2,
+              "why": "L'assureur promet de racheter, mais il a déjà suspendu des rachats sur certains supports quand le marché se tendait."
             }
           ]
         }

@@ -145,17 +145,17 @@ test('Continue counts a lesson and opens the next one', async ({ page }) => {
   await expect(page.getByText(/^0\/\d+$/)).toBeVisible();
 
   await page.getByRole('link', { name: 'Commencer' }).click();
-  await expect(page).toHaveURL(/\/immobilier-et-credit\/usage-ou-placement$/);
+  await expect(page).toHaveURL(/\/immobilier-et-credit\/residence-principale$/);
   await closeToasts(page);
   await page.getByRole('button', { name: 'Continuer' }).click();
-  await expect(page).toHaveURL(/\/immobilier-et-credit\/le-levier-et-le-cout-complet-de-la-dette$/);
+  await expect(page).toHaveURL(/\/immobilier-et-credit\/frais-d-entree$/);
 
   await page.getByRole('link', { name: 'Sommaire' }).click();
   await expect(page.getByText(/^1\/\d+$/)).toBeVisible();
 });
 
 test('a missed question is promised back for review', async ({ page }) => {
-  await page.goto(`${FRESH_CHAPTER}/usage-ou-placement`);
+  await page.goto(`${FRESH_CHAPTER}/residence-principale`);
   // Walk the options until one is wrong, so the test does not hardcode the answer.
   const block = page.locator('[data-quiz-question]').first();
   const options = block.locator('button');

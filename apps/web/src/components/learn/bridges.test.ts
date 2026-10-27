@@ -38,9 +38,10 @@ describe('learn to simulator bridges', () => {
   });
 
   it('resolves a bridge to its registry entries, in declared order', () => {
-    expect(
-      bridgeTools(courseBridge('le-levier-et-le-cout-complet-de-la-dette')).map((t) => t.slug),
-    ).toEqual(['mensualite-pret', 'capacite-emprunt']);
+    expect(bridgeTools(courseBridge('capacite-d-emprunt')).map((t) => t.slug)).toEqual([
+      'mensualite-pret',
+      'capacite-emprunt',
+    ]);
     expect(bridgeTools(conceptBridge(10)).map((t) => t.slug)).toEqual([
       'simulateur-patrimoine',
       'objectif-epargne',

@@ -22,7 +22,7 @@ describe('ToolBridge', () => {
   afterEach(cleanup);
 
   it('renders one link per tool, pointing at the tool route', () => {
-    const { container } = renderBridge(courseBridge('le-levier-et-le-cout-complet-de-la-dette'));
+    const { container } = renderBridge(courseBridge('capacite-d-emprunt'));
     expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
       '/outils/mensualite-pret',
       '/outils/capacite-emprunt',

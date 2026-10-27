@@ -4,8 +4,8 @@
  * progress is stored under, so it never changes once published; a lesson rewritten away
  * goes to `RETIRED` in `courseLegacy.ts`. A copy, inventoried by `courseOutline.test.ts`.
  *
- * Chapters 4 to 8 still carry one lesson per former section, named after its title, until
- * they are rewritten into short lessons like the first three.
+ * Chapters 6 to 8 still carry one lesson per former section, named after its title, until
+ * they are rewritten into short lessons like the first five.
  */
 export const COURSE_OUTLINE: { slug: string; lessons: string[] }[] = [
   {
@@ -80,23 +80,56 @@ export const COURSE_OUTLINE: { slug: string; lessons: string[] }[] = [
   {
     slug: 'supports-et-enveloppes',
     lessons: [
-      'ce-que-montrent-les-comparaisons-de-gerants',
-      'fonds-indiciels-mecanique-et-verifications',
-      'replication-ecart-de-suivi-traitement-des-revenus',
-      'ou-se-cachent-les-frais-et-qui-paie-le-conseil',
-      'cinq-axes-pour-comparer-des-enveloppes',
-      'ordre-de-remplissage-et-horloges-d-anciennete',
+      'gestion-active',
+      'ecarts-flatteurs',
+      'fonds-indiciel',
+      'fonds-cote-ou-non',
+      'document-d-information',
+      'replication',
+      'ecart-de-suivi',
+      'capitalisant-distribuant',
+      'frais-deux-niveaux',
+      'qui-paie-le-conseil',
+      'produits-structures',
+      'cinq-axes',
+      'compte-titres',
+      'pea',
+      'assurance-vie',
+      'per',
+      'abondement',
+      'ouvrir-tot',
+      'vieux-contrat',
+      'ordre-de-remplissage',
     ],
   },
   {
     slug: 'immobilier-et-credit',
     lessons: [
-      'usage-ou-placement',
-      'le-levier-et-le-cout-complet-de-la-dette',
-      'rendement-flux-et-comparabilite',
-      'acheter-puis-exploiter',
-      'l-imposition-des-loyers',
-      'pierre-papier',
+      'residence-principale',
+      'frais-d-entree',
+      'acheter-ou-louer',
+      'levier-immobilier',
+      'capacite-d-emprunt',
+      'negocier-le-credit',
+      'cout-complet',
+      'credit-lombard',
+      'rendement-brut-net',
+      'tri-immobilier',
+      'flux-de-tresorerie',
+      'emplacement-et-types',
+      'de-l-offre-a-l-acte',
+      'baux',
+      'solvabilite',
+      'encadrement-et-dpe',
+      'nu-ou-meuble',
+      'amortissement',
+      'lmp',
+      'societe-civile',
+      'pierre-papier-vehicules',
+      'scpi-frais',
+      'scpi-liquidite',
+      'nue-propriete',
+      'scpi-en-assurance-vie',
     ],
   },
   {

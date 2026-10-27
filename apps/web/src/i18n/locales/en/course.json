@@ -377,6 +377,278 @@
       "covered": "Guaranteed",
       "exposed": "Beyond the guarantee",
       "note": "Deposits split equally."
+    },
+    "survivorship": {
+      "beaten": "Share actually beaten",
+      "closed": "Funds closed on the way",
+      "survivors": "Share shown, surviving funds",
+      "all": "Real share, all funds",
+      "note": "The closed funds are taken among the beaten ones."
+    },
+    "cashDrag": {
+      "market": "Market",
+      "cash": "Share in cash",
+      "rate": "Interest on cash",
+      "fund": "Fund",
+      "gap": "Gap with the index"
+    },
+    "indexFall": {
+      "market": "Market change",
+      "fees": "Annual fees",
+      "fund": "Index fund"
+    },
+    "minFee": {
+      "amount": "Order amount",
+      "minimum": "Minimum commission",
+      "rate": "Proportional commission",
+      "cost": "Cost of the order"
+    },
+    "kidCost": {
+      "ongoing": "Ongoing charges",
+      "trading": "Trading costs",
+      "performance": "Performance fee",
+      "total": "Real cost a year"
+    },
+    "swapReturn": {
+      "basket": "Basket held",
+      "index": "Index targeted",
+      "cost": "Cost of the swap",
+      "fund": "Fund"
+    },
+    "trackingDiff": {
+      "index": "Index, net total return",
+      "fees": "Fees",
+      "costs": "Other costs",
+      "lending": "Securities lending",
+      "fund": "Fund",
+      "gap": "Tracking difference"
+    },
+    "distTax": {
+      "dividend": "Share in dividends",
+      "years": "Duration",
+      "acc": "Accumulating units",
+      "dist": "Distributing units",
+      "note": "7% a year in all, outside a wrapper, at the {{rate}} flat tax."
+    },
+    "twoFees": {
+      "low": "Lean set-up",
+      "high": "Loaded set-up",
+      "years": "Duration",
+      "lowFinal": "Capital multiplied by, lean",
+      "highFinal": "Capital multiplied by, loaded",
+      "lost": "Final capital lost",
+      "note": "Gross return of 7% a year."
+    },
+    "retrocession": {
+      "assets": "Amount invested",
+      "fees": "Product's yearly fees",
+      "share": "Share passed on",
+      "paid": "Fees paid a year",
+      "distributor": "For the distributor"
+    },
+    "barrier": {
+      "index": "Index at maturity",
+      "barrier": "Protection barrier",
+      "returned": "Capital returned, coupon aside"
+    },
+    "feeVsTax": {
+      "gap": "Extra fees of the loaded fund",
+      "years": "Duration",
+      "sober": "Lean, securities account",
+      "loaded": "Loaded, PEA",
+      "note": "7% a year before fees, exit tax paid."
+    },
+    "ctoTax": {
+      "sale": "Sale price",
+      "basis": "Cost",
+      "gain": "Gain made",
+      "tax": "Tax",
+      "note": "At the {{rate}} flat tax."
+    },
+    "peaExit": {
+      "gain": "Gain withdrawn",
+      "years": "Age of the plan",
+      "rate": "Rate applied",
+      "tax": "Tax"
+    },
+    "avWithdrawal": {
+      "amount": "Withdrawal",
+      "gainShare": "Share of gain in the contract",
+      "allowance": "Allowance",
+      "gain": "Gain withdrawn",
+      "income": "Income tax, at 7.5%",
+      "social": "Social levies"
+    },
+    "perGain": {
+      "deposit": "Contribution",
+      "now": "Marginal rate today",
+      "later": "Marginal rate in retirement",
+      "saved": "Tax saved today",
+      "paid": "Tax paid on exit",
+      "net": "Net gain"
+    },
+    "matching": {
+      "payment": "Your payment",
+      "rate": "Matching rate",
+      "cap": "Ceiling",
+      "matching": "Matching received"
+    },
+    "clock": {
+      "until": "Years before the capital arrives",
+      "threshold": "Seniority threshold",
+      "now": "Wait, if opened today",
+      "later": "Wait, if opened on arrival"
+    },
+    "oldContract": {
+      "assets": "Money invested",
+      "gap": "Extra fees",
+      "years": "Duration",
+      "cost": "Capital lost",
+      "note": "4% a year after the lower fees."
+    },
+    "downPayment": {
+      "amount": "Deposit",
+      "share": "Share in shares",
+      "drop": "Fall in shares",
+      "loss": "Loss",
+      "left": "Left"
+    },
+    "ownerCosts": {
+      "price": "Price of the home",
+      "tax": "Property tax",
+      "charges": "Service charges",
+      "upkeep": "Upkeep a year",
+      "yearly": "Certain outflows a year",
+      "share": "As a share of the price"
+    },
+    "entryCosts": {
+      "price": "Price",
+      "notary": "Purchase costs",
+      "agency": "Agency fees",
+      "costs": "Entry costs",
+      "total": "Total cost"
+    },
+    "rentVsBuy": {
+      "rent": "Rent",
+      "payment": "Loan payment",
+      "extra": "Tax, charges and upkeep a month",
+      "loaded": "Loaded monthly cost",
+      "gap": "Gap with the rent"
+    },
+    "borrowCapacity": {
+      "income": "Net income a month",
+      "rate": "Loan rate",
+      "years": "Term",
+      "payment": "Maximum payment (35%)",
+      "capital": "Capital you can borrow",
+      "note": "Before borrower insurance."
+    },
+    "prepayPenalty": {
+      "remaining": "Capital still owed",
+      "rate": "Loan rate",
+      "threePct": "3% of capital",
+      "sixMonths": "Six months' interest",
+      "penalty": "Penalty at most"
+    },
+    "marginCall": {
+      "portfolio": "Securities pledged",
+      "loan": "Amount lent",
+      "ratio": "Allowed ratio",
+      "fall": "Fall in the securities",
+      "used": "Ratio reached",
+      "call": "To put up"
+    },
+    "rentalYield": {
+      "price": "Price",
+      "costs": "Costs and works",
+      "rent": "Rent a month",
+      "charges": "Charges a year",
+      "onPrice": "Gross, on the price",
+      "onCost": "Gross, on the full cost",
+      "net": "Net of charges"
+    },
+    "cashflow": {
+      "rent": "Rent a month",
+      "vacancy": "Void months a year",
+      "payment": "Loan payment",
+      "charges": "Charges a month",
+      "monthly": "Flow a month, before tax"
+    },
+    "vacancy": {
+      "months": "Void months",
+      "rent": "Rent a month",
+      "share": "Share of yearly rent lost",
+      "lost": "Rent lost"
+    },
+    "escrow": {
+      "price": "Price",
+      "share": "Deposit",
+      "amount": "Amount to pay"
+    },
+    "depositCap": {
+      "rent": "Rent excluding charges",
+      "bare": "Deposit at most, unfurnished",
+      "furnished": "Deposit at most, furnished"
+    },
+    "effortRate": {
+      "income": "Stable income a month",
+      "rent": "Rent including charges",
+      "ratio": "Rent-to-income ratio"
+    },
+    "rentControl": {
+      "reference": "Reference rent (€/m²)",
+      "surface": "Floor area (m²)",
+      "floor": "Lowest rent",
+      "base": "Reference rent",
+      "ceiling": "Highest rent"
+    },
+    "microRegimes": {
+      "rents": "Rent a year",
+      "marginal": "Marginal rate",
+      "furnished": "Tax, furnished (simplified)",
+      "unfurnished": "Tax, unfurnished (simplified)",
+      "note": "Social levies included: 18.6% furnished, 17.2% unfurnished."
+    },
+    "depreciation": {
+      "price": "Price of the property",
+      "land": "Share of land",
+      "years": "Depreciation period",
+      "yearly": "Depreciation a year"
+    },
+    "lmpTest": {
+      "receipts": "Furnished revenue a year",
+      "other": "Other earned income",
+      "aboveThreshold": "Above the €23,000 threshold",
+      "aboveOther": "Above the other income",
+      "note": "Professional if both gaps are positive."
+    },
+    "sciIs": {
+      "profit": "Profit",
+      "tax": "Corporation tax",
+      "rate": "Average rate"
+    },
+    "scpiEntry": {
+      "price": "Unit price",
+      "fee": "Subscription fee",
+      "yield": "Distribution rate",
+      "withdrawal": "Withdrawal value",
+      "years": "Years of rent to make it up"
+    },
+    "queue": {
+      "waiting": "Units waiting (% of capital)",
+      "subscriptions": "Net subscriptions a month",
+      "months": "Months to clear the queue"
+    },
+    "bareOwnership": {
+      "discount": "Discount",
+      "years": "Period",
+      "paid": "Price paid for €100,000",
+      "yearly": "Equivalent yearly return"
+    },
+    "insurerShare": {
+      "yield": "Rate paid out by the SCPI",
+      "share": "Share passed on by the insurer",
+      "received": "Rate received"
     }
   },
   "note": "Educational content, not investment advice. Amounts, rates and caps are the 2026 French figures and will change.",
@@ -2044,274 +2316,594 @@
       "takeaway": "Contents matter more than the container. The fund and its all-in cost, every level added up, are settled first, then the wrapper according to the universe targeted, the horizon and the exit regime; the reverse order buys a tax advantage with several points of annual charges.",
       "lessons": [
         {
-          "id": "ce-que-montrent-les-comparaisons-de-gerants",
-          "title": "What manager comparisons actually show",
+          "id": "gestion-active",
+          "title": "Beating an index is rarer than it looks",
           "items": [
             {
-              "lead": "Active management tries to do better than an index,",
-              "body": "either by picking securities or by timing entries and exits. The comparisons index providers publish at regular intervals converge: the longer the horizon, the larger the share of managers beaten by their own benchmark, and that share passes four fifths at ten years in most categories. This happens even though research, data and access to issuers all sit on the manager's side."
+              "body": "Active management tries to do better than an index, by picking securities or timing. The comparisons published by index providers agree: the longer the horizon, the larger the share of managers beaten by their benchmark, above four in five over ten years in most categories."
             },
             {
-              "body": "Those proportions are measured generously. A fund wound up or merged away after several bad years drops out of the databases, so a statistic computed on funds still alive sets a population of survivors against the index. The first thing to check on any active management figure is therefore how extinct funds were treated."
-            },
-            {
-              "lead": "A manager's past performance has no predictive value,",
-              "body": "which shifts the problem. A winner always exists in hindsight; the difficulty is naming one in advance. Persistence in league tables is weak: a fund in the top quartile over one period rarely stays there over the next. Lasting exceptions do exist, but they are recognised after the fact and their capacity is limited."
-            },
-            {
-              "body": "Part of the outperformance a manager displays comes from the shape of the portfolio rather than from any skill at selection. Any departure from capitalisation weights loads up in practice on smaller companies and on securities trading at low valuation multiples. Those two exposures have historically paid more, at the price of higher volatility and of stretches of lagging that run for years. They can now be replicated through factor index funds whose charges bear no comparison with those of a discretionary mandate."
-            },
-            {
-              "lead": "The comparison a fund publishes lends itself to several arrangements,",
-              "body": "all of them within the rules. The reference index named in the documentation can be narrower, or weaker, than the universe actually invested in. A cash pocket earning the short-term rate brings return without exposure to the target market, so the gap against the index improves during falling phases. Since the performance fee is computed on that same index, the arrangement ends up being billed."
+              "lead": "And that figure is lenient:",
+              "body": "a fund closed or merged after bad years drops out of the databases, so the index is compared with survivors. Past performance predicts little: a top-quartile fund rarely stays there the next period."
             }
           ],
+          "figure": {
+            "value": "4 in 5",
+            "label": "managers beaten by their index over ten years, in most categories"
+          },
+          "example": "survivorship",
           "quiz": [
             {
-              "question": "Why is the share of managers beaten by their index likely understated?",
+              "question": "Why is the share of managers beaten by their index understated?",
               "options": [
-                "Active fund charges are left out of the count.",
-                "Funds wound up or merged away leave the databases.",
-                "The indices used cover too broad a universe."
+                "Active funds' fees are left out of the count",
+                "Closed or merged funds drop out of the data",
+                "The indices chosen cover too wide a universe"
               ],
               "answer": 1,
-              "why": "The measure covers only funds still alive, while the worst ones vanished along the way, so the index is compared against a population of survivors."
-            },
-            {
-              "question": "A manager beats the index over ten years by overweighting small caps. What follows?",
-              "options": [
-                "His stock picking has proved itself over a long horizon.",
-                "Those exposures pay more with no added risk.",
-                "The result comes from a tilt that index funds replicate."
-              ],
-              "answer": 2,
-              "why": "Departing from capitalisation weights loads up on small and cheaply valued companies; that profile has sometimes paid more but it is now available without a manager and at a fraction of the cost."
+              "why": "The measure only covers funds still alive, while the weakest disappeared along the way: the index is compared with survivors."
             }
           ]
         },
         {
-          "id": "fonds-indiciels-mecanique-et-verifications",
-          "title": "Index funds: mechanics and checks",
+          "id": "ecarts-flatteurs",
+          "title": "A flattering gap is not skill",
           "items": [
             {
-              "lead": "An index fund gives up selection,",
-              "body": "so its performance is the index minus its running costs alone. With no research and no discretionary trading to fund, annual charges drop by an order of magnitude: roughly 0.03 to 0.40 % for a broad equity index fund against 1.5 to 2.5 % for an actively managed fund sold to retail investors. That gap is banked before anyone knows which of the two will be right about markets."
+              "body": "Part of a manager's outperformance comes from the shape of the portfolio: moving away from index weights loads up on small companies and cheap stocks. Those exposures have sometimes paid more, with more volatility and years of lagging, and index funds now replicate them for far less."
             },
             {
-              "body": "Low cost does not mean low risk. An index fund takes the full drawdown of its market, with no defensive pocket and no manager to cut exposure. Such a fund is therefore judged on its cost and its tracking difference, never on its absolute return, which stays that of its market. The summary risk indicator printed in the documentation captures the vehicle's past volatility and says nothing about the permanent loss that remains possible."
-            },
-            {
-              "lead": "The same replication objective is sold through two access routes.",
-              "body": "A non-listed fund is subscribed at a net asset value struck once per trading day, which the subscriber discovers after execution; no brokerage is due, but entry loads can cancel out the cost advantage. A listed fund changes hands during the session against a brokerage commission and a bid-ask spread, at a price displayed when the order is entered. Over a long horizon the return delivered is the same, and the decision comes down to the distributor's fee schedule and to control over the execution price."
-            },
-            {
-              "body": "The regulatory information document handed over before subscription remains the only non-commercial source on a fund. It states the strategy, the replication method, the summary risk indicator, the full set of charges with their quantified impact under several exit scenarios and a recommended holding horizon. The commercial name says nothing about the contents; and the ongoing charges figure leaves out the fund's internal transaction costs as well as any performance fee."
-            },
-            {
-              "body": "Transaction costs are judged as a percentage of the amount invested, with a target well below 1 % per order. When the broker applies a minimum commission, splitting purchases into many small orders wrecks that ratio and spacing contributions out becomes preferable. The bid-ask spread widens at the open, at the close and whenever the underlying market is shut, which is reason enough to keep a scheduled contribution away from those three moments."
-            },
-            {
-              "lead": "An index fund is not diversified by nature,",
-              "body": "since replicating a narrow sector index, a single country or a leveraged index is still index management. The index label describes the management method, never the breadth of the exposure obtained, which is read in the index tracked. A global equity exposure, for that matter, fits in a single line."
+              "lead": "The published comparison also lends itself to legal arrangements:",
+              "body": "a benchmark narrower or weaker than the universe invested in, or a cash holding that makes the fund look better when the market falls. The performance fee, calculated against that same index, charges for the arrangement."
             }
           ],
+          "figure": {
+            "value": "+2.3 points",
+            "label": "ahead of the index during a 20% fall, with 10% in cash at 3%"
+          },
+          "example": "cashDrag",
           "quiz": [
             {
-              "question": "A broad equity index fund charges 0.05 % a year. What does that say about its risk?",
+              "question": "A manager beats the index over ten years by overweighting small companies. What follows?",
               "options": [
-                "Nothing: it takes the full fall of its market.",
-                "Its risk is low, since its cost is low too.",
-                "Its risk indicator caps the loss that is possible."
+                "Their stock picking has proved itself",
+                "This profile pays more with no added risk",
+                "The result comes from an exposure funds copy"
+              ],
+              "answer": 2,
+              "why": "Moving away from index weights loads up on small and cheap stocks; that profile sometimes pays better, but it can now be had without a manager and at far lower cost."
+            }
+          ]
+        },
+        {
+          "id": "fonds-indiciel",
+          "title": "An index fund: low fees, all the risk",
+          "items": [
+            {
+              "body": "An index fund gives up picking: its performance is that of the index, minus its costs. Its fees drop by an order of magnitude, from 0.03 to 0.40% a year for a broad equity fund, against 1.5 to 2.5% for an active fund sold to individuals."
+            },
+            {
+              "lead": "Low fees do not mean low risk:",
+              "body": "the fund takes every fall of its market. It is judged on its cost and its gap to the index, not on its performance, which is the market's. The risk indicator in its documentation sums up past volatility, nothing more."
+            }
+          ],
+          "figure": {
+            "value": "0.03 to 0.40%",
+            "label": "yearly fees for a broad equity index fund"
+          },
+          "example": "indexFall",
+          "quiz": [
+            {
+              "question": "An index fund shows 0.05% in fees. What does that say about its risk?",
+              "options": [
+                "Nothing: it takes every fall of its market",
+                "That its risk is low, like its cost",
+                "That its risk indicator caps the loss"
               ],
               "answer": 0,
-              "why": "Cost and risk are separate things: with no defensive pocket and no manager cutting exposure, the fund follows its market down, and the regulatory indicator only summarises past volatility."
+              "why": "Cost and risk are two different things: with no defensive holding, the fund follows its market down, and the regulatory indicator only sums up past volatility."
+            }
+          ]
+        },
+        {
+          "id": "fonds-cote-ou-non",
+          "title": "Listed or not, the same fund",
+          "items": [
+            {
+              "body": "The same aim is sold in two forms. An unlisted fund is bought at a value struck once a day, known afterwards, with no brokerage but sometimes entry fees. A listed fund (ETF) trades during the session, for a commission and the bid-ask gap, at a visible price. Over the long run, performance is the same; it all comes down to the distributor's fees."
             },
+            {
+              "lead": "Aim for trading costs well under 1% per order.",
+              "body": "With a minimum commission, small orders are expensive: better to space out contributions. Avoid the open, the close and the hours when the underlying market is shut, when the gap widens."
+            }
+          ],
+          "figure": {
+            "value": "2%",
+            "label": "cost on a €100 order with a €2 minimum commission"
+          },
+          "example": "minFee",
+          "quiz": [
+            {
+              "question": "A broker charges at least €2 an order. How should €100 a month be invested?",
+              "options": [
+                "Group contributions into fewer orders",
+                "Place one order a month, at the open",
+                "Split each contribution into two orders"
+              ],
+              "answer": 0,
+              "why": "A €2 minimum is 2% of €100 but 0.33% of €600: grouping contributions brings the cost back under the 1% target."
+            }
+          ]
+        },
+        {
+          "id": "document-d-information",
+          "title": "What a fund's factsheet says, and does not",
+          "items": [
+            {
+              "body": "The key information document given before investing is the only non-commercial source on a fund: strategy, replication method, risk indicator, fees and their effect over several holding periods, recommended horizon. The trade name says nothing about the contents, and the ongoing charges shown leave out the fund's trading costs and any performance fee."
+            },
+            {
+              "lead": "Index does not mean diversified:",
+              "body": "a narrow sector, a single country or a leveraged index can be replicated too. How broad the exposure is shows in the index tracked, and a global exposure fits in one line."
+            }
+          ],
+          "figure": {
+            "value": "0.30%",
+            "label": "real cost for 0.20% ongoing charges and 0.10% trading costs"
+          },
+          "example": "kidCost",
+          "quiz": [
             {
               "question": "What does the index label guarantee about a fund's diversification?",
               "options": [
-                "Risk is spread across a broad market by construction.",
-                "Leverage and sector concentration are ruled out.",
-                "Nothing: the breadth shows in the index actually tracked."
+                "A risk spread over a broad market",
+                "No leverage and no single sector",
+                "Nothing: it shows in the index tracked"
               ],
               "answer": 2,
-              "why": "Tracking a narrow sector, a single country or a leveraged index is still index management: the label describes the management method, not the reach of the exposure obtained."
+              "why": "Replicating a narrow sector, one country or a leveraged index is still index management: the label describes the method, not how broad the exposure is."
             }
           ]
         },
         {
-          "id": "replication-ecart-de-suivi-traitement-des-revenus",
-          "title": "Replication, tracking difference, income treatment",
+          "id": "replication",
+          "title": "Replicating an index: three techniques",
           "items": [
             {
-              "body": "Three replication techniques coexist. Full replication holds every line at index weights; sampling omits the tiny or illiquid securities whose effect on performance is negligible; synthetic replication lets the fund hold an arbitrary basket and contractually swap its performance for the index return with a bank counterparty. That third route introduces a derivative and counterparty risk. European rules for retail funds cap that exposure at 10 % of net assets per counterparty, and issuers hold it near zero through resets and collateral adjusted daily. If the counterparty fails the fund does not vanish: it is left with its real basket and the collateral received, whose return is no longer that of the promised index."
+              "body": "A fund can hold every line of the index, keep only a sample, or hold any basket and swap its return for the index's with a bank. That swap creates counterparty risk, capped at 10% of assets per counterparty and kept near zero by collateral adjusted daily. If the bank defaults, the fund keeps its basket and the collateral."
             },
             {
-              "lead": "A wrapper's universe restriction applies to the securities held, not to the index tracked.",
-              "body": "A global or US index therefore becomes reachable inside a plan reserved for European equities, provided the fund holds at least 75 % EU shares, the statutory eligibility threshold, and obtains the other index's return through a swap. Rejecting the technique on principle means, in some cases, giving up the only route to an exposure inside a tax shelter."
-            },
-            {
-              "body": "The level and the steadiness of tracking difference are two separate measures. The level, meaning cumulative return gap over the period, is structurally negative because it pays the charges, the transaction costs, the cost of the swap and the tax on income received by the fund: a few hundredths to a few tenths of a point per year for a well-run broad equity fund. Steadiness, in turn, shows in how much that gap varies from one period to the next and reports on the stability of the tracking. The gap can even turn positive when securities lending or withholding tax treatment offsets the charges, and the comparison only makes sense against the total return version of the index."
-            },
-            {
-              "body": "Dividends and coupons collected on the basket flow up into the fund, which either reinvests them internally or distributes them to holders, usually one to four times a year. The accumulating version (marked \"acc\" or \"cap\") produces the compounding effect with no action, no order costs and no taxable event; the distributing version (\"dist\") creates an immediate cash flow, triggers income tax inside an unprotected wrapper and forces manual reinvestment, often incomplete since the amount distributed can be smaller than the price of one share. During accumulation, capitalisation keeps control of the tax calendar; during the drawdown phase, distribution becomes the natural tool for regular income."
+              "lead": "The rule of a PEA applies to the securities held, not to the index:",
+              "body": "a fund holding at least 75% EU shares and swapping their return gives access to a global index within the plan."
             }
           ],
+          "figure": {
+            "value": "75%",
+            "label": "EU shares at least for a fund to be held in a PEA"
+          },
+          "example": "swapReturn",
           "quiz": [
             {
-              "question": "How does a plan reserved for European shares reach a global index?",
+              "question": "How does a PEA, limited to European shares, give access to a global index?",
               "options": [
-                "Through an exemption granted to very diversified indices.",
-                "Through a fund holding eligible shares and swapping their return.",
-                "By parking a minority pocket outside the permitted universe."
+                "Through an exemption for very broad indices",
+                "Through a fund that swaps its holdings' return",
+                "Through a small holding outside the universe"
               ],
               "answer": 1,
-              "why": "The universe restriction applies to the securities actually held rather than to the index targeted: the fund meets the eligible share threshold, then obtains the other index's return through a swap."
-            },
-            {
-              "question": "What does picking a distributing share class instead of an accumulating one bring?",
-              "options": [
-                "A cash flow to reinvest yourself, taxable outside a shelter.",
-                "A higher total return delivered by the same fund.",
-                "Faster compounding thanks to income being paid out."
-              ],
-              "answer": 0,
-              "why": "Income collected on the basket is the same in both versions; distribution merely moves it out of the fund, which creates a taxable event and leaves reinvestment to the holder."
+              "why": "The rule applies to the securities held, not to the index sought: the fund meets the eligible-share threshold and gets the other index's performance through a swap."
             }
           ]
         },
         {
-          "id": "ou-se-cachent-les-frais-et-qui-paie-le-conseil",
-          "title": "Where charges hide, and who pays for advice",
+          "id": "ecart-de-suivi",
+          "title": "Tracking: a level and a regularity",
           "items": [
             {
-              "lead": "Charges stack at two levels and only make sense once added up.",
-              "body": "The wrapper bills management fees, sometimes account keeping or custody fees and, depending on the distributor, contribution fees, switching fees, entry or exit loads. The fund deducts its own annual charges inside the net asset value, so they appear on no statement, and its internal transaction costs sit on top. Labels and calculation bases differ from one institution to the next, which makes a line-by-line comparison misleading."
+              "body": "Tracking is measured two ways. Its level, the cumulative performance gap, is negative by construction: it pays the fees, trading, the swap and tax on income received, a few hundredths to a few tenths of a point a year for a good broad equity fund. Its regularity, the spread from one period to the next, says whether tracking is steady."
             },
             {
-              "body": "The French market spreads between two set-ups. The lean one adds a few tenths of a point for the wrapper to a few tenths of a point for the fund, with no subscription commission. The heavy one passes a full percentage point on the wrapper, adds more than two points on in-house funds and takes entry loads on top. The total gap commonly sits around two points a year. Set against a gross return expectation of roughly seven points, those two points confiscate close to a third of it every year, and the shortfall compounds from one year to the next."
-            },
-            {
-              "lead": "The question to ask before choosing any fund is who pays for the advice.",
-              "body": "Advice that is not billed gets paid for elsewhere: a retrocession, meaning a slice of the product's annual charges, flows back to the distributor for as long as the balance stays in place. Recommendations therefore follow how heavily the fund sold is loaded. Fees billed directly cost visibly and carry no such tilt. The intermediary's status and remuneration model appear in the regulatory documentation; they can also simply be asked for."
-            },
-            {
-              "body": "A discretionary mandate adds its own fees to those of the funds it buys, and only the sum of the two means anything. Structured products call for the same scrutiny, with cumulative distribution commissions of several points over the life of the product, hidden behind the coupon promise. That coupon is conditional: it depends on call conditions and barriers that have to be read, and partial contractual protection of capital is not a capital guarantee."
+              "body": "The gap can be positive when securities lending offsets the fees. The comparison only holds against the net total return version of the index."
             }
           ],
+          "figure": {
+            "value": "−0.20 point",
+            "label": "a year for 0.20% fees, 0.05% costs and 0.05% securities lending"
+          },
+          "example": "trackingDiff",
           "quiz": [
             {
-              "question": "Why are the fees a wrapper quotes not enough to judge a set-up?",
+              "question": "Against which version of the index should tracking be judged?",
               "options": [
-                "They include transaction costs that will never be paid.",
-                "They move every year with the fund's performance.",
-                "The fund's own charges come out of the net asset value."
+                "The one that counts reinvested dividends",
+                "The one that leaves dividends out",
+                "The one the fund chooses to publish"
+              ],
+              "answer": 0,
+              "why": "The fund collects its holdings' dividends: comparing it with an index that ignores them gives it a lead it did not earn."
+            }
+          ]
+        },
+        {
+          "id": "capitalisant-distribuant",
+          "title": "Accumulating or distributing",
+          "items": [
+            {
+              "body": "Dividends received by the fund are reinvested inside it (accumulating units) or paid to the holder one to four times a year (distributing units). Accumulation compounds with no order, no fee and no tax; distribution creates a flow, taxed outside a wrapper, to reinvest yourself, often incompletely."
+            },
+            {
+              "lead": "While saving, accumulation keeps control of the tax calendar;",
+              "body": "while drawing down, distribution becomes the natural tool for a regular income."
+            }
+          ],
+          "figure": {
+            "value": "3.87× against 3.44×",
+            "label": "over twenty years at 7%, of which 2% dividends taxed every year outside a wrapper"
+          },
+          "example": "distTax",
+          "quiz": [
+            {
+              "question": "What does choosing distributing rather than accumulating units lead to?",
+              "options": [
+                "A flow to reinvest, taxed outside a wrapper",
+                "A higher total return from the same fund",
+                "Compounding sped up by the payments"
+              ],
+              "answer": 0,
+              "why": "The income received is the same in both versions; paying it out takes it out of the fund, which triggers tax and leaves reinvesting to the holder."
+            }
+          ]
+        },
+        {
+          "id": "frais-deux-niveaux",
+          "title": "Fees add up on two levels",
+          "items": [
+            {
+              "body": "The wrapper charges its management fees, sometimes custody or contribution fees; the fund takes its own from its value, so they appear on no statement. Only the sum of the two measures the cost."
+            },
+            {
+              "lead": "Two set-ups coexist in France.",
+              "body": "The lean one adds a few tenths of a point for the wrapper and the funds. The loaded one goes over a point for the wrapper, adds more than two points on in-house funds, and entry fees. The gap is around two points a year: out of seven points of gross return, nearly a third, every year."
+            }
+          ],
+          "figure": {
+            "value": "−32%",
+            "label": "of final capital over twenty years, at 2.7% fees instead of 0.7%"
+          },
+          "example": "twoFees",
+          "quiz": [
+            {
+              "question": "Why are a wrapper's fees not enough to judge a set-up?",
+              "options": [
+                "They include costs that will never be paid",
+                "They change every year with performance",
+                "The fund's own come out of its value"
               ],
               "answer": 2,
-              "why": "Fund charges are taken before the value is struck, so they show on no statement: only the two levels added together measure the cost actually borne."
-            },
-            {
-              "question": "How is advice presented as free actually paid for?",
-              "options": [
-                "By a one-off commission taken at subscription.",
-                "By a slice of the annual charges of the product held.",
-                "By the distributor, who offers it to win the balance."
-              ],
-              "answer": 1,
-              "why": "That retrocession flows back to the distributor for as long as the money stays put, which tilts the recommendation towards the most heavily loaded products."
+              "why": "The fund's fees are taken before its value is calculated, so they are invisible on statements: only adding both levels measures the real cost."
             }
           ]
         },
         {
-          "id": "cinq-axes-pour-comparer-des-enveloppes",
-          "title": "Five axes for comparing wrappers",
+          "id": "qui-paie-le-conseil",
+          "title": "Who pays for the advice?",
           "items": [
             {
-              "lead": "A wrapper is a legal container, never an investment,",
-              "body": "and it is judged on five axes: permitted universe, taxation of internal transactions, taxation on exit, charges belonging to the container itself, inheritance treatment. Wrappers are not mutually exclusive, they stack and are filled in a sequence, which makes the choice between opening one or the other a badly framed question. Since the quality and cost of the contents weigh more on the final outcome than optimising the container, the decision order is funds and charges first, tax second: no tax advantage makes up for two points of annual charges."
+              "body": "Advice that is not billed is paid for elsewhere: the retrocession, a share of the product's yearly fees, goes to the distributor for as long as the money stays invested. The recommendation therefore follows how loaded the product sold is. Fees billed directly are visible and have no such slant."
             },
             {
-              "body": "The compte-titres ordinaire (plain taxable brokerage account) has no cap and no universe restriction, the only limit being the intermediary's catalogue, and no tax advantage of its own. Realised gains and income bear the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, raised to 31.4 % in 2026, with a global option for the progressive scale when the household's marginal rate is lower. Tax applies to the gain and never to the gross sale proceeds. A competitive broker charges no custody fee and no annual wrapper fee, only transactions; the holder reports disposals each year."
-            },
-            {
-              "lead": "The PEA (French equity savings plan) trades a restricted universe for exemption from income tax.",
-              "body": "Internal transactions are neither taxed nor reported, and after five years of seniority a withdrawal bears social levies alone on the gain portion, at 18.6 % since 2026, instead of 31.4 % before that threshold. The plan stays free of income tax, but it sits among the wrappers hit by the rise in CSG on capital income. The 150,000 EUR ceiling applies to contributions, not to valuation, which can exceed it by a wide margin with no consequence, and the plan has no maturity date. In exchange the universe is limited to European equities and to funds holding at least 75 % EU shares, and a withdrawal before five years closes the plan as a rule, outside the exit cases the law lists."
-            },
-            {
-              "body": "In an assurance vie (French life insurance savings wrapper) the saver holds no securities but a claim on the insurer coupled with a right of surrender. That structure explains both the flexibility (free internal switches with no tax, fractional access to varied funds, savings available at any time) and the locks (unavoidable wrapper charges, contracts not transferable from one insurer to another, dependence on the insurer's solvency, protected up to 70,000 EUR per insured person per insurer, a ceiling that applies insurer by insurer so that a split balance falls under several ceilings)."
-            },
-            {
-              "body": "Nothing is taxed until something is withdrawn, and a partial surrender is deemed to contain principal and gain in proportion to the contract's composition, so only the gain portion is taxable. After eight years of seniority an annual allowance of 4,600 EUR applies to surrendered gains, doubled for a married or civil-partnered couple, across all household contracts; above it the income tax rate falls to 7.5 % on the portion matching premiums below 150,000 EUR. Social levies remain due with no allowance, at the 17.2 % rate life insurance keeps in 2026 while the brokerage account and the PEA move to 18.6 %. Splitting surrenders across several years therefore makes a gradual and barely taxed exit possible, but the taxable base is computed at contract level rather than line by line, so the saver does not get to choose which positions to sell."
-            },
-            {
-              "lead": "The PER (French retirement savings plan) does not exempt, it defers.",
-              "body": "A contribution is deductible from taxable income up to 10 % of the previous year's earned income, between a floor and a ceiling both indexed on the social security ceiling; unused allowances from the three preceding years stay available. The immediate saving equals the amount paid in multiplied by the marginal rate. On exit in capital, the portion matching deducted contributions is taxed again at the progressive scale and the gains at the prélèvement forfaitaire unique, now 31.4 %. The case therefore rests on two effects: the tax not paid stays invested and earns a return throughout the saving phase, and the marginal rate in retirement is often lower than the one earned income bears. It is a bet on a rate gap, paid for with funds locked until retirement outside an exhaustive list of cases."
-            },
-            {
-              "body": "The employer abondement (matching contribution) is one of the few immediate returns available to a private individual that owe nothing to markets. A bonus directed into the épargne salariale (French employee savings scheme) escapes income tax and bears only the CSG-CRDS social contributions. It can trigger an employer top-up of up to 300 % of the amount paid in, capped at 8 % of the annual social security ceiling, about 3,800 EUR in 2026. The counterpart is a five-year lock computed bonus by bonus, hence rolling, together with a long list of early release cases. Paying in beyond the amount that triggers the maximum match ties up capital for nothing. Putting those sums into the fund invested in one's own employer's shares stacks two already linked risks, earned income and capital depending on the same company, whereas internal switching stays free at any time, even though listed index funds are absent from the statutory list of eligible holdings."
+              "body": "The intermediary's status and how they are paid appear in the regulatory documents, and can be asked for."
             }
           ],
+          "figure": {
+            "value": "€1,000",
+            "label": "a year for the distributor, on €100,000 at 2% fees of which half is passed on"
+          },
+          "example": "retrocession",
           "quiz": [
             {
-              "question": "In which order should the fund and the wrapper be settled?",
+              "question": "How is advice presented as free paid for?",
               "options": [
-                "The fund and its all-in cost first, tax treatment second.",
-                "The best treated wrapper first, its catalogue second.",
-                "Both together, the tax break offsetting the charges."
+                "By a commission taken when you invest",
+                "By a share of the product's yearly fees",
+                "By the distributor, to win the money"
               ],
-              "answer": 0,
-              "why": "The cost of the contents is taken every year on the whole balance and weighs more on the outcome than optimising the container: two points of annual charges cannot be made up."
+              "answer": 1,
+              "why": "This retrocession goes to the distributor as long as the money stays invested, which tilts the recommendation towards the most loaded products."
+            }
+          ]
+        },
+        {
+          "id": "produits-structures",
+          "title": "Managed portfolios and structured products",
+          "items": [
+            {
+              "body": "A managed portfolio adds its fees to those of the funds it buys; only the sum means anything. A structured product hides several points of distribution fees behind its promised coupon."
             },
             {
-              "question": "What immediate tax effect does a contribution to the retirement plan have?",
+              "lead": "That coupon is conditional,",
+              "body": "tied to call conditions and barriers that must be read, and partial capital protection is not a guarantee: below the barrier, the index loss applies in full."
+            }
+          ],
+          "figure": {
+            "value": "55%",
+            "label": "of capital returned if the index ends at −45% under a −40% barrier"
+          },
+          "example": "barrier",
+          "quiz": [
+            {
+              "question": "A product protects capital down to a 40% fall. What does it return if the index ends at −45%?",
+              "options": ["55% of capital", "60% of capital", "100% of capital"],
+              "answer": 0,
+              "why": "Below the barrier the protection vanishes at once and the whole fall applies: the loss jumps from zero to 45%."
+            }
+          ]
+        },
+        {
+          "id": "cinq-axes",
+          "title": "The contents before the wrapper",
+          "items": [
+            {
+              "body": "A wrapper is a legal container, not an investment. It is judged on five axes: what it may hold, tax on internal switches, tax on exit, its own fees, and what happens on death. Wrappers do not exclude each other: they stack and fill in an order."
+            },
+            {
+              "lead": "The fund and its fees first, tax second:",
+              "body": "no tax advantage makes up for two points of yearly fees."
+            }
+          ],
+          "figure": {
+            "value": "2.87× against 2.26×",
+            "label": "over twenty years, exit tax paid: a lean fund in a securities account, one 2 points dearer in a PEA"
+          },
+          "example": "feeVsTax",
+          "quiz": [
+            {
+              "question": "In what order should the fund and the wrapper be chosen?",
               "options": [
-                "A permanent exemption on the amounts paid in.",
-                "A tax reduction of the same size for every household.",
-                "A deduction from income, worth the marginal rate."
+                "The fund and its cost, then the tax",
+                "The best-taxed wrapper, then its range",
+                "Both at once, tax offsetting the fees"
+              ],
+              "answer": 0,
+              "why": "The fees of the contents are taken every year on all the money and weigh more than optimising the wrapper: two points of fees cannot be made up."
+            }
+          ]
+        },
+        {
+          "id": "compte-titres",
+          "title": "The securities account",
+          "items": [
+            {
+              "body": "An ordinary securities account (compte-titres) has no cap and no restriction on what it holds, and no tax advantage of its own. Gains and income pay the 31.4% flat tax since 2026, with an option for the progressive scale when the household's marginal rate is lower."
+            },
+            {
+              "body": "Tax falls on the gain, never on the sale price. A good broker only charges for trades; the holder declares their sales every year."
+            }
+          ],
+          "figure": {
+            "value": "€942",
+            "label": "of tax on a €10,000 sale that holds €3,000 of gain"
+          },
+          "example": "ctoTax",
+          "quiz": [
+            {
+              "question": "In a securities account, what does the tax on a €10,000 sale fall on?",
+              "options": [
+                "The whole amount of the sale",
+                "Only the gain made on the sale",
+                "The account's value at year end"
+              ],
+              "answer": 1,
+              "why": "Only the gain, sale price minus cost, is taxed; the capital invested comes out tax-free."
+            }
+          ]
+        },
+        {
+          "id": "pea",
+          "title": "The PEA",
+          "items": [
+            {
+              "body": "The French equity savings plan (PEA) trades a narrow universe, European shares and funds holding at least 75% of them, for an exemption from income tax. Internal switches are neither taxed nor declared. After five years, a withdrawal only pays social levies on its gain, 18.6% since 2026, instead of 31.4% before."
+            },
+            {
+              "lead": "The €150,000 cap applies to contributions, not to value,",
+              "body": "which can exceed it with no consequence. The plan has no end date; a withdrawal before five years closes it in principle, outside the cases the law lists."
+            }
+          ],
+          "figure": {
+            "value": "18.6%",
+            "label": "on gains withdrawn from a PEA over five years old, instead of 31.4%"
+          },
+          "example": "peaExit",
+          "quiz": [
+            {
+              "question": "What does the PEA cap at €150,000?",
+              "options": [
+                "The plan's value at any time",
+                "The gains made each year",
+                "Contributions, not value"
               ],
               "answer": 2,
-              "why": "The contribution leaves the taxable base, so the saving depends on the household's marginal rate; tax is not cancelled but deferred, the deducted portion being taxed again on exit."
+              "why": "Only the sums paid in count: the value of the plan can go well past €150,000 with no consequence."
             }
           ]
         },
         {
-          "id": "ordre-de-remplissage-et-horloges-d-anciennete",
-          "title": "Filling order and seniority clocks",
+          "id": "assurance-vie",
+          "title": "Life insurance",
           "items": [
             {
-              "lead": "Opening a seniority-based wrapper early starts a clock that costs nothing.",
-              "body": "The thresholds are counted in years of holding, whatever the amounts paid in: five years for the PEA, eight for the assurance vie. A contract funded with a token amount runs the clock while saving happens elsewhere, and the seniority acquired will be there on the day the capital arrives. Waiting until there is capital to open one burns free years."
+              "body": "In French life insurance (assurance vie), you do not own the securities but a claim on the insurer. Hence its flexibility, free and tax-free internal switches, money available at any time, and its locks: wrapper fees, a contract that cannot move to another insurer, and a guarantee of €70,000 per policyholder and per insurer."
             },
             {
-              "body": "The seniority clock creates a symmetrical trap. The holder of an old expensive contract hesitates to move for fear of starting from zero, whereas the arithmetic almost always favours cutting charges: the fee gap compounds every year on the whole balance, while the tax saving applies once, on exit, and only to the gain portion. The assurance vie is the only wrapper that cannot be transferred between institutions, unlike the PEA, the brokerage account and the retirement plan; an internal transfer within the same insurer keeps the seniority, and freezing contributions to the old contract while funding a modern one avoids the choice altogether."
-            },
-            {
-              "lead": "Wrappers are filled by a hierarchy of constraints rather than compared two at a time.",
-              "body": "First the one whose tax advantage is strongest and whose universe covers the core of the portfolio; in parallel the early opening, even at the minimum, of those whose advantage depends on seniority and any employer scheme up to the maximum match; then the uncapped container for whatever is unavailable elsewhere; last the deduction-based container, and only if the marginal rate and the horizon justify it. Every trade-off reduces to four questions: accessible universe, taxation of gains, availability, inheritance treatment."
-            },
-            {
-              "body": "A dated short-term need has no place in a container designed for the long run. A property deposit due in two years belongs in regulated savings accounts and then in money market funds, whose volatility is close to zero, whatever tax advantage is on offer elsewhere. The rule works both ways: a wrapper's tax treatment never compensates for being forced to sell at the wrong moment, and opening a wrapper that will not be funded makes sense only when seniority is precisely the point."
+              "lead": "Nothing is taxed while nothing comes out,",
+              "body": "and a withdrawal is only taxed on its share of gain. After eight years, a yearly allowance of €4,600 (€9,200 for a couple) applies to gains withdrawn, then 7.5% on the part linked to under €150,000 of contributions. Social levies, 17.2%, remain due with no allowance."
             }
           ],
+          "figure": {
+            "value": "€4,600",
+            "label": "of withdrawn gains free of income tax each year, after eight years"
+          },
+          "example": "avWithdrawal",
           "quiz": [
             {
-              "question": "Why open a seniority-based wrapper early, even with a token payment?",
+              "question": "After eight years, what does the €4,600 life insurance allowance apply to?",
               "options": [
-                "The first payment sets the ceiling for later ones.",
-                "The thresholds count years held, not euros paid in.",
-                "Entry loads are lower on small amounts."
+                "Contributions made in the year",
+                "Gains withdrawn in the year",
+                "The total value of the contract"
               ],
               "answer": 1,
-              "why": "The clock starts at opening and runs regardless of the sums invested, so the seniority is already there on the day the capital shows up."
+              "why": "The allowance covers the share of gain within the year's withdrawals; neither contributions nor the contract's value come into it."
+            }
+          ]
+        },
+        {
+          "id": "per",
+          "title": "The retirement plan defers tax",
+          "items": [
+            {
+              "body": "The French retirement savings plan (PER) does not exempt, it defers. Contributions are deducted from taxable income, up to 10% of the previous year's earned income, between a floor and a ceiling. The immediate saving is the contribution times the marginal rate. On a lump-sum exit, the deducted part is taxed again on the scale and gains at the flat tax."
             },
             {
-              "question": "Should an old expensive contract be kept just to preserve its seniority?",
+              "lead": "It is a bet on a gap between rates,",
+              "body": "paid for by locking the money until retirement, outside listed cases: the unpaid tax works meanwhile, and the marginal rate in retirement is often lower."
+            }
+          ],
+          "figure": {
+            "value": "€950",
+            "label": "gained on €5,000 paid in at a 30% marginal rate and taxed again at 11%"
+          },
+          "example": "perGain",
+          "quiz": [
+            {
+              "question": "What immediate advantage does a contribution to a PER bring?",
               "options": [
-                "Rarely: the fee gap compounds on the whole balance.",
-                "Yes: the tax advantage outweighs the annual charges.",
-                "Yes: moving to another institution keeps the seniority."
+                "A final exemption of the sums paid in",
+                "The same tax cut for every household",
+                "A deduction from income, at the marginal rate"
+              ],
+              "answer": 2,
+              "why": "The contribution leaves taxable income, so the saving depends on the marginal rate; the tax is deferred, not cancelled, the deducted part being taxed on exit."
+            }
+          ]
+        },
+        {
+          "id": "abondement",
+          "title": "The employer's matching",
+          "items": [
+            {
+              "body": "Employer matching is one of the rare immediate returns that owe nothing to markets. A bonus paid into the company savings plan escapes income tax, and the employer can add up to 300% of the sums paid in, within 8% of the social security ceiling, about €3,800 in 2026. In exchange, the money is locked for five years, payment by payment, with many early release cases."
+            },
+            {
+              "lead": "Two mistakes:",
+              "body": "paying in beyond what triggers the full match, and investing in your own employer's share fund, which makes your pay and your capital depend on the same company."
+            }
+          ],
+          "figure": {
+            "value": "€3,800",
+            "label": "of matching at most in 2026, at 8% of the social security ceiling"
+          },
+          "example": "matching",
+          "quiz": [
+            {
+              "question": "Why avoid your own employer's share fund?",
+              "options": [
+                "Pay and savings then rest on one company",
+                "That fund receives no employer matching",
+                "Its gains are taxed more heavily than others"
               ],
               "answer": 0,
-              "why": "Charges are taken every year on the entire capital, whereas the seniority benefit applies once, on exit, and only to the gain portion."
+              "why": "Trouble at the company would hit both the job and the savings at once; switching to another fund in the plan is free at any time."
+            }
+          ]
+        },
+        {
+          "id": "ouvrir-tot",
+          "title": "Opening early starts the clock",
+          "items": [
+            {
+              "body": "Seniority thresholds count years, not euros: five years for the PEA, eight for life insurance. A plan opened with a token payment runs its clock while you save elsewhere, and the seniority is there the day the capital arrives."
+            },
+            {
+              "body": "Waiting until you have money to open one wastes free years."
+            }
+          ],
+          "figure": {
+            "value": "0 years",
+            "label": "of waiting if a PEA opened today receives its capital in five years"
+          },
+          "example": "clock",
+          "quiz": [
+            {
+              "question": "Why open a wrapper with a seniority clock early, even with very little?",
+              "options": [
+                "The first payment sets the cap for later ones",
+                "The thresholds count years, not euros",
+                "Entry fees are lower on small amounts"
+              ],
+              "answer": 1,
+              "why": "The clock starts at opening and runs whatever the amount invested: the seniority is already there when the capital arrives."
+            }
+          ]
+        },
+        {
+          "id": "vieux-contrat",
+          "title": "An old, loaded contract costs more than its seniority",
+          "items": [
+            {
+              "body": "Someone holding an old, loaded contract hesitates to switch so as not to lose its seniority. The arithmetic almost always favours the fees: their gap compounds every year on all the money, while the tax advantage plays once, on exit, and only on the share of gain."
+            },
+            {
+              "lead": "Life insurance cannot move from one insurer to another,",
+              "body": "unlike the PEA, the securities account and the PER. Freezing payments into the old contract and feeding a modern one avoids having to choose."
+            }
+          ],
+          "figure": {
+            "value": "€6,800",
+            "label": "of capital lost over ten years for one extra point of fees on €50,000"
+          },
+          "example": "oldContract",
+          "quiz": [
+            {
+              "question": "Should a very loaded old contract be kept for its seniority?",
+              "options": [
+                "Rarely: the fee gap weighs on all the money",
+                "Yes: the tax advantage outweighs the fees",
+                "Yes: changing insurer keeps the seniority"
+              ],
+              "answer": 0,
+              "why": "Fees are taken every year on all the capital, while seniority only counts once, on exit, and only on the share of gain."
+            }
+          ]
+        },
+        {
+          "id": "ordre-de-remplissage",
+          "title": "The order of filling",
+          "items": [
+            {
+              "body": "Wrappers fill according to their constraints: first the one with the strongest advantage and a universe broad enough for the core of the portfolio; alongside, opening early those with a seniority clock and the employer scheme up to the full match; then the securities account for what fits nowhere else; last the PER, if the marginal rate and the horizon justify it."
+            },
+            {
+              "lead": "A dated, near need has no place in a long-term wrapper:",
+              "body": "a home deposit planned in two years stays in regulated savings, then a money market fund, whatever the tax advantage elsewhere."
+            }
+          ],
+          "figure": {
+            "value": "−€6,000",
+            "label": "on a €30,000 deposit held in shares that fall 20%"
+          },
+          "example": "downPayment",
+          "quiz": [
+            {
+              "question": "Where should a home deposit planned in two years be held?",
+              "options": [
+                "In a PEA, for its tax advantage alone",
+                "In life insurance, in unit-linked funds",
+                "In savings accounts, then money market"
+              ],
+              "answer": 2,
+              "why": "In two years a fall cannot be made up: the money for a dated need must be available without risk, whatever the tax advantage elsewhere."
             }
           ]
         }
@@ -2324,270 +2916,730 @@
       "takeaway": "Property is the only asset a private individual routinely finances with twenty-year debt, and that debt amplifies mistakes as much as gains. The outcome is decided by the purchase price, the entry costs, the occupancy rate and the tax regime chosen before the acquisition, more than by the general direction of prices.",
       "lessons": [
         {
-          "id": "usage-ou-placement",
-          "title": "Use or investment",
+          "id": "residence-principale",
+          "title": "Your home provides a service",
           "items": [
             {
-              "lead": "A home occupied by its owner",
-              "body": "delivers a service, shelter, not a stream of income. Any gain only materialises on resale, as an uncertain capital gain, while property tax, service charges, maintenance and interest are certain outflows. None of those outflows depends on the resale price. Treating the main residence as a yielding asset therefore distorts the reading of an allocation, all the more so since it makes up most of the gross wealth of a median owner household."
+              "body": "A home lived in by its owner produces a service, housing, not an income. Any gain only appears on resale, and is uncertain, while property tax, service charges, upkeep and interest are certain outflows that do not depend on the resale price."
             },
             {
-              "body": "A purchase carries entry costs that nothing gives back. On existing property, deed costs run to roughly 7 to 8.5 % of the price, since most départements raised the departmental share of transfer duty in April 2025, first-time buyers of a main residence excepted. On new build they fall to 2 or 3 %. Agency fees add 3 to 6 %, which often brings the total to 10 or 12 %. Amortised capital and any appreciation take about 3 to 5 years to absorb that when rates are low, closer to 8 to 10 years when rates are high, exit costs and selling time included. Transfer duty applies to the building alone: allocating part of the price to furniture sold with it therefore reduces the taxable base legally, provided the split rests on a costed inventory and stays a modest share of the price, on the order of 5 %."
-            },
-            {
-              "lead": "The buy or rent decision",
-              "body": "comes down to two variables. The first is the ratio between the fully loaded monthly instalment (property tax, non-recoverable charges and a maintenance provision included) and the equivalent market rent; the second is the horizon of geographic stability. Comparing a rent with a bare instalment systematically flatters buying. The emotional share of the decision is legitimate and goes into the budget as a comfort expense rather than as a return."
-            },
-            {
-              "body": "Annual rent divided by price measures locally what use costs relative to capital: 2 to 4 % in the most expensive metropolitan areas, 6 to 10 % in low-price towns. A low ratio favours renting, a high ratio makes ownership rational, bearing in mind that low-yield markets more often carry the appreciation potential. An indexation asymmetry follows. A rent is revised once a year against an index; a fixed-rate instalment stays frozen in nominal euros and can be renegotiated or refinanced."
+              "body": "Treating it as a yielding investment distorts how the allocation reads, all the more since it makes up most of the gross wealth of a median owner household."
             }
           ],
+          "figure": {
+            "value": "1.9%",
+            "label": "of the price a year in certain outflows for a €300,000 home"
+          },
+          "example": "ownerCosts",
           "quiz": [
             {
-              "question": "Why does a main residence read poorly as a yielding asset?",
+              "question": "Why does your own home read badly as an investment?",
               "options": [
-                "It escapes property tax and maintenance charges.",
-                "It provides a service and any gain only shows up on resale.",
-                "It pays an implicit income that offsets the loan interest."
+                "It escapes both property tax and upkeep",
+                "A service; its gain waits for the sale",
+                "It pays an income that offsets the interest"
               ],
               "answer": 1,
-              "why": "Shelter is a service, not a cash inflow. The outflows such as property tax, charges and interest are certain while the capital gain stays uncertain and deferred to the sale."
+              "why": "Housing is a service, not income received: the outflows are certain while the gain stays uncertain and deferred to the sale."
+            }
+          ]
+        },
+        {
+          "id": "frais-d-entree",
+          "title": "Entry costs never come back",
+          "items": [
+            {
+              "body": "For an existing home in France, purchase taxes and notary fees run at about 7 to 8.5% of the price, the regional share of transfer duties having been raised in most départements since April 2025, except for first-time buyers of a main home. For a new build, 2 to 3%. Agency fees add 3 to 6%: the total often reaches 10 to 12%."
             },
             {
-              "question": "Why does comparing a market rent with the loan instalment alone flatter buying?",
+              "body": "It takes about three to five years of capital repaid to absorb them when rates are low, more like eight to ten when they are high. Duties only apply to the building: furniture sold with it, listed and priced, at around 5% of the price, legally reduces the base."
+            }
+          ],
+          "figure": {
+            "value": "€30,000",
+            "label": "of entry costs for a €250,000 existing home, at 8% purchase costs and 4% agency"
+          },
+          "example": "entryCosts",
+          "quiz": [
+            {
+              "question": "Why does reselling two years after buying often lose money?",
               "options": [
-                "The market rent already prices in the future appreciation.",
-                "The instalment repays principal which stays with the owner.",
-                "The bare instalment leaves out property tax, charges and maintenance."
+                "Prices always fall right after a sale",
+                "The gain is fully taxed within two years",
+                "The entry costs are not absorbed yet"
               ],
               "answer": 2,
-              "why": "The right comparison uses the fully loaded instalment. Leaving out property tax, non-recoverable charges and a maintenance provision understates what ownership actually costs."
+              "why": "The 10 to 12% paid on purchase is returned by nobody: it takes years of rising prices or capital repaid to cover it."
             }
           ]
         },
         {
-          "id": "le-levier-et-le-cout-complet-de-la-dette",
-          "title": "Leverage and the full cost of debt",
+          "id": "acheter-ou-louer",
+          "title": "Buy or rent",
           "items": [
             {
-              "body": "Leverage is the ratio between the total cost of the operation, fees included, and the equity committed. A 20 % down payment therefore corresponds to leverage of 5, and a 10 % move in the property's value shifts around half of the equity, in either direction. It creates value as long as the asset's net yield exceeds the full cost of the debt, and destroys capital in the opposite case. Every euro of down payment also leaves the other asset classes for the whole life of the loan: paying cash removes the leverage and locks up capital that could have funded several operations."
+              "body": "The choice comes down to two variables: the loaded monthly payment (property tax, non-recoverable charges and an upkeep provision included) against the equivalent market rent, and how long you will stay in the same place. Comparing a rent with a bare loan payment always flatters buying."
             },
             {
-              "body": "Borrowing capacity comes from a maximum effort ratio applied to income, converted into a principal by the rate and the term. The reference rule caps that effort at 35 % of income including the borrower's insurance, over 25 years at most, 27 where a deferral applies. Lenders hold only a discretionary margin of about 20 % of their quarterly production, mostly directed at main residences. Expected rents count for 70 or 80 % at best and existing loans are deducted. Capacity is therefore a finite resource shared between all projects, one that a main residence often consumes entirely."
-            },
-            {
-              "lead": "A mortgage is a customer acquisition product",
-              "body": "for banks, which is why terms differ from one bank to another on an identical file. Consulting several lenders, showing three months of statements without incidents and a costed funding plan moves the rate more than any discussion of arrangement fees. An agreement in principle has no legal force: it serves as a credibility argument with the seller. The exposure a branch tolerates per client makes spreading operations across several lenders necessary anyway."
-            },
-            {
-              "lead": "The structure of the loan matters as much as its rate",
-              "body": "since it sets the timing of the flows. An amortising loan minimises total cost. A partial or full deferral, often six months and up to about twenty-four for heavy works, preserves cash against extra interest. An interest-only loan repays interest computed on a constant principal: it costs the most while freeing cash that can be invested. Extending the term raises total interest and lowers the instalment, and for a rental investment the cash released funds the next operation, which the interest saving does not."
-            },
-            {
-              "body": "The real cost of a loan adds the rate, the borrower's insurance, the guarantee and the arrangement fee, and those last three lines are usually more negotiable than the headline rate. Insurance can be switched at any time to an equivalent cover since 2022 and the bank cannot refuse; a mortgage lien costs around 1.5 % of the borrowed principal, whereas a mutual guarantee scheme is cheaper but depends on a third party's approval; the arrangement fee is either a flat few hundred euros or a share of the principal rarely above 1 %. The early repayment indemnity is capped at the lower of two amounts, 3 % of the outstanding principal or six months of interest, and can only be waived at signature."
-            },
-            {
-              "body": "Debt is judged on the use of the borrowed capital, not on its size. Funding an asset that yields or appreciates, at a moderate rate, over a long term and against collateral, does not have the same status as funding consumption that depreciates. Clear first any debt whose annual percentage rate exceeds the expected net return of a risk-free investment, since that rate is a certain loss set against an uncertain gain. Authorised overdrafts and revolving credit are the extreme cases, commonly at double-digit rates close to the usury ceiling, with flat incident fees once the limit is passed."
-            },
-            {
-              "lead": "A loan secured on a pledged securities portfolio",
-              "body": "raises liquidity without selling, so without triggering capital gains tax or leaving the market, for a loan-to-value of roughly 50 to 70 % depending on the volatility of the pledged assets. The price of that flexibility is a usually floating rate, the immobilisation of the pledged securities and the margin call: a market fall then forces a cash top-up or a forced sale at the worst moment. That is the structural difference with an amortising loan secured on a property, where a fall in the property's value compels nothing as long as the instalments are paid."
+              "body": "Yearly rent over the price measures the cost of use: 2 to 4% in expensive cities, 6 to 10% in low-price towns. A low ratio favours renting. Rent is revised each year by an index; a fixed-rate payment stays frozen. The emotional part of the decision is legitimate and is budgeted as a comfort."
             }
           ],
+          "figure": {
+            "value": "€1,350",
+            "label": "loaded monthly cost for a €1,100 loan payment, against €1,000 of rent"
+          },
+          "example": "rentVsBuy",
           "quiz": [
             {
-              "question": "With a 20 % down payment, what does a 10 % fall in the property's value do?",
+              "question": "Why does comparing rent with the loan payment alone favour buying?",
               "options": [
-                "It wipes out around half of the equity committed.",
-                "It cuts the equity by 10 %, in line with the value.",
-                "It stays with the bank as long as the instalments are paid."
-              ],
-              "answer": 0,
-              "why": "A 20 % down payment means leverage of 5. The move applies to the whole capital, so it hits the equity five times harder, upwards as well as downwards."
-            },
-            {
-              "question": "What risk does a loan secured on pledged securities carry that a property-backed loan does not?",
-              "options": [
-                "Immediate taxation of the gains on the pledged securities.",
-                "A margin call forcing a top-up or a sale into a falling market.",
-                "An automatic rise in the instalments when markets drop."
+                "The rent already includes the home's future rise",
+                "The bare payment leaves out tax, charges, upkeep",
+                "The payment repays capital you own at the end"
               ],
               "answer": 1,
-              "why": "The collateral is repriced daily, so once it drops below the accepted ratio the lender asks for cash, whereas a property losing value demands nothing while the instalment is paid."
+              "why": "The right comparison is the loaded payment: without property tax, non-recoverable charges and upkeep, the cost of owning is understated."
             }
           ]
         },
         {
-          "id": "rendement-flux-et-comparabilite",
-          "title": "Yield, cash flow and comparability",
+          "id": "levier-immobilier",
+          "title": "Leverage on a property",
           "items": [
             {
-              "body": "Gross yield divides the annual rent by the full cost of the operation, meaning price plus agency fees plus deed costs plus works plus furniture. Using the headline price alone inflates the figure by about ten percent in relative terms. Net yield removes recurring charges, and after-tax yield removes tax. Common markers on the net-of-charges figure: 5 % acceptable, above 7 % good, 10 % and beyond rare, while a net yield at or below the borrowing rate signals an operation that only holds together through hoped-for appreciation."
+              "body": "Leverage is the total cost of the deal, fees included, over your deposit. With a 20% deposit it is 5: a 10% change in the value of the property moves about half the deposit, both ways. It creates value as long as the property earns more than the debt costs, and destroys it otherwise."
             },
             {
-              "lead": "These ratios are static",
-              "body": "and ignore the timing of the flows. The internal rate of return, which sets the net present value of the full series to zero (down payment, fees, rents, instalments, taxes, resale price net of outstanding principal), is the only measure that makes a debt-financed operation comparable with a financial investment, or two funding structures comparable with each other. A credit purchase mechanically shows a higher rate than a cash purchase, since the initial outflows are limited to the down payment and fees. Hence the requirement to compare rates computed on the same tax basis."
-            },
-            {
-              "lead": "Cash flow reads in successive layers",
-              "body": "starting from rents, minus instalments, then actual charges, then tax, and only the last level says whether the property funds itself. A credible projection provisions vacancy, arrears and maintenance instead of counting twelve full months of rent, and allows 1,000 to 2,000 € of recurring annual charges for a small flat (property tax, non-occupying owner insurance, service charges, minor works). Delegation comes out of the same flow: about 5 to 9 % of rents for long-term management, 15 to 25 % for short-stay operation, 2 to 4 % for rent arrears cover."
-            },
-            {
-              "body": "The rental tension of an area determines how easily a property lets, how much pricing power the landlord has and how it resells. One month of vacancy costs about 8 % of the annual rent, more than most charge lines, and it is the first filter to apply, before any analysis of the property itself. The risk and return pairing reappears geographically: high-yield areas carry greater letting risk, while so-called heritage areas combine low yield with appreciation potential."
-            },
-            {
-              "body": "Rent per square metre rises as floor area falls, which makes small units more profitable at the price of faster turnover. Value is then manufactured by work on the property: refurbishment, redistribution of space, furnishing, with fit-out costs that can be quoted where structural work stays unpredictable. Each format trades liquidity, entry ticket and management load differently. A single flat is liquid but depends on one tenant; a whole building pools that risk against a high ticket and a slow resale, albeit one that can be split unit by unit. A parking space escapes the protective regime of residential leases, with free term and notice and no winter eviction moratorium, but it carries proportionally heavy deed costs for a ticket that sometimes stays under 10,000 €. A commercial unit comes with a nine-year lease that is largely negotiable, against direct exposure to the local economy."
+              "body": "Every euro of deposit leaves your other investments for the life of the loan: paying cash removes the leverage and ties up capital that could have funded several deals."
             }
           ],
+          "figure": {
+            "value": "± 50%",
+            "label": "of the deposit for a 10% change in price, with a 20% deposit"
+          },
+          "example": "leverage",
           "quiz": [
             {
-              "question": "Why is a gross yield computed on the headline price alone misleading?",
+              "question": "With a 20% deposit, what does a 10% fall in the price do?",
               "options": [
-                "It uses gross rent instead of rent net of charges.",
-                "It ignores deed costs, fees and works, so it inflates the ratio.",
-                "It assumes twelve months of rent with no vacancy at all."
-              ],
-              "answer": 1,
-              "why": "The denominator should be the full cost of the operation. Dropping the entry costs shrinks that base and lifts the yield by roughly ten percent in relative terms."
-            },
-            {
-              "question": "What does the internal rate of return add that gross and net yields do not?",
-              "options": [
-                "It accounts for the timing of the flows over the whole holding.",
-                "It neutralises leverage by restating the deal as a cash purchase.",
-                "It builds inflation into the resale price that is used."
+                "About half the deposit is wiped out",
+                "The deposit falls 10%, like the home",
+                "The bank carries the loss while you pay"
               ],
               "answer": 0,
-              "why": "Yields are static ratios for a typical year. The internal rate of return discounts the whole series of flows, which is what makes a debt-financed deal comparable with a financial investment."
+              "why": "A 20% deposit means leverage of 5: the change applies to the whole price and hits the deposit five times as hard, up or down."
             }
           ]
         },
         {
-          "id": "acheter-puis-exploiter",
-          "title": "Buying then letting",
+          "id": "capacite-d-emprunt",
+          "title": "Borrowing capacity is finite",
           "items": [
             {
-              "body": "Pre-offer analysis covers the building (structure, damp, common areas), the unit (alterable layout, insulation, meters, energy rating) and collective life (minutes of general meetings, works already voted, unpaid charges, any lease in place). Works voted but not yet called for pass to the buyer. The legal chain runs from the written offer to the notarised deed through the preliminary contract, which sets a deposit of roughly 5 to 10 % of the price and the conditions precedent. The point of no return is the end of the 10-day withdrawal period following notification of the preliminary contract. After that, only the proven failure of a condition precedent, financing first among them with its amount, rate and maximum term, allows an exit without losing the deposit."
+              "body": "Borrowing capacity applies a maximum debt-to-income ratio to income, turned into capital by the rate and the term. The French standard caps that ratio at 35% of income, insurance included, over 25 years at most (27 with a deferral). Banks can only depart from it for about 20% of their lending, mostly for main homes."
             },
             {
-              "lead": "The choice of lease fixes both the occupancy term and the tax regime,",
-              "body": "with 3 years for an unfurnished letting and three months of tenant notice, cut to one month in a designated tight area, 1 year for a furnished main residence with one month of notice, 9 non-renewable months for a student, 1 to 10 months under a bail mobilité (short-term mobility lease) with no deposit. A dwelling only counts as furnished in law if it holds the eleven categories of equipment set by decree, covering bedding, blackout in bedrooms, cooking, refrigeration, tableware and utensils, furniture for eating and storage, lighting and household cleaning. Below that, the lease can be requalified as unfurnished, which forfeits depreciation and imposes an unwanted three-year term."
-            },
-            {
-              "body": "An applicant's solvency is assessed through an effort ratio, rent including charges over stable income, with a customary prudence threshold around one third, and the documents a landlord may ask for are exhaustively listed by decree. The deposit is capped at one month of rent excluding charges for an unfurnished letting and two months for a furnished one. If payment stops, recovering the dwelling takes on the order of 6 to 18 months, with evictions suspended from 1 November to 31 March. Rent arrears insurance costs a few percent of the rent, imposes its own file criteria and therefore narrows the pool of applicants and generally cannot be combined with a personal guarantor."
-            },
-            {
-              "lead": "Two families of rules cap rental income and force spending,",
-              "body": "namely rent control and energy performance. Where rent control applies, the initial rent must stay within a band around a reference rent, roughly minus 30 % and plus 20 %, then rises only once a year against an index; the supplement charged for exceptional features remains contestable by the tenant. The energy performance certificate governs both the right to let and the resale. Rents on classes F and G are frozen. Dwellings rated G can no longer be let under a new lease since January 2025; the ban reaches F in 2028 and E in 2034. That timetable has already been amended and the calculation method of the certificate was revised on 1 January 2026. Climbing several classes usually means touching the building envelope, hence obtaining a vote of the co-ownership."
+              "body": "Expected rents only count at 70 or 80%, and existing loans are deducted. It is a resource shared by all your projects, which a main home often uses up entirely."
             }
           ],
+          "figure": {
+            "value": "€280,000",
+            "label": "borrowable over 25 years at 3.5% on €4,000 of net income a month, before insurance"
+          },
+          "example": "borrowCapacity",
+          "quiz": [
+            {
+              "question": "What does the 35% standard cap?",
+              "options": [
+                "The minimum deposit required on the price",
+                "The interest rate the bank is allowed to offer",
+                "The monthly payment, insurance included, to income"
+              ],
+              "answer": 2,
+              "why": "It is the debt-to-income ratio: the total monthly payment, insurance included, over income. The capital you can borrow follows from the rate and the term."
+            }
+          ]
+        },
+        {
+          "id": "negocier-le-credit",
+          "title": "Negotiating the loan, choosing its structure",
+          "items": [
+            {
+              "body": "Banks use mortgages to win customers: for the same file, terms vary from one lender to another. Approaching several lenders with three months of clean statements and a costed financing plan weighs more than haggling over arrangement fees. An agreement in principle binds nobody."
+            },
+            {
+              "lead": "The structure matters as much as the rate.",
+              "body": "An amortising loan costs least; a deferral protects cash flow for extra interest; an interest-only loan repays nothing until the end and costs most. A longer term lowers the payment and raises the interest."
+            }
+          ],
+          "figure": {
+            "value": "+€22,000",
+            "label": "of interest for five more years, from 20 to 25, on €200,000 at 3.5%"
+          },
+          "example": "loanPayment",
+          "quiz": [
+            {
+              "question": "What does lengthening a loan cost?",
+              "options": [
+                "More interest in all, a lower payment",
+                "Less interest in all, a higher payment",
+                "Nothing, the bank keeping the same rate"
+              ],
+              "answer": 0,
+              "why": "Capital is repaid more slowly, so it bears interest for longer: the payment falls, total interest rises."
+            }
+          ]
+        },
+        {
+          "id": "cout-complet",
+          "title": "The full cost of a loan",
+          "items": [
+            {
+              "body": "The real cost adds the rate, the insurance, the guarantee and the arrangement fees, the last three often more negotiable than the rate. Since 2022, insurance can be switched at any time for equivalent cover; a mortgage charge costs around 1.5% of the capital, a guarantee company less. The early repayment penalty is capped at the lower of 3% of the remaining capital or six months of interest."
+            },
+            {
+              "lead": "A debt is judged by its use:",
+              "body": "pay off first any debt whose rate exceeds what a risk-free investment earns. Overdrafts and revolving credit, at rates often in double digits, are the extreme cases."
+            }
+          ],
+          "figure": {
+            "value": "€2,625",
+            "label": "penalty at most to repay €150,000 borrowed at 3.5%"
+          },
+          "example": "prepayPenalty",
+          "quiz": [
+            {
+              "question": "What early repayment penalty can a bank charge at most?",
+              "options": [
+                "Always 3% of the capital still owed",
+                "The lower of 3% or 6 months' interest",
+                "A full year of interest, whatever is left"
+              ],
+              "answer": 1,
+              "why": "The law caps the penalty at the smaller of the two amounts, and it can only be waived when the loan is signed."
+            }
+          ]
+        },
+        {
+          "id": "credit-lombard",
+          "title": "Borrowing against your securities",
+          "items": [
+            {
+              "body": "A loan secured on pledged securities raises cash without selling, so without tax on gains, for 50 to 70% of the pledged value depending on its volatility. In return: an often variable rate, securities locked up, and the margin call."
+            },
+            {
+              "lead": "When markets fall, the lender asks for cash or sells,",
+              "body": "at the worst moment. A loan backed by a property demands nothing as long as the payments are made, even if the property loses value."
+            }
+          ],
+          "figure": {
+            "value": "€1,000",
+            "label": "to put up if €100,000 of securities pledged for €50,000 fall 30%, at a 70% ratio"
+          },
+          "example": "marginCall",
+          "quiz": [
+            {
+              "question": "What risk does a loan on securities carry, unlike a loan on a property?",
+              "options": [
+                "Immediate tax on the gains of the securities",
+                "A margin call: cash or a sale in a fall",
+                "Higher monthly payments when markets fall"
+              ],
+              "answer": 1,
+              "why": "The value of the pledge moves every day: below the allowed ratio, the lender asks for cash, whereas a property that falls demands nothing while the payment is made."
+            }
+          ]
+        },
+        {
+          "id": "rendement-brut-net",
+          "title": "A yield is calculated on the full cost",
+          "items": [
+            {
+              "body": "The gross yield relates yearly rent to the full cost: price, agency, purchase costs, works and furniture. Calculating it on the price alone inflates the result by about a tenth. The net yield takes off charges, the net-of-tax yield the tax."
+            },
+            {
+              "body": "Benchmarks on the net of charges: 5% acceptable, over 7% good, 10% and more rare. A net yield at or below the loan rate signals a deal that only works through the hoped-for gain."
+            }
+          ],
+          "figure": {
+            "value": "5.3% instead of 6%",
+            "label": "gross yield, once €20,000 of costs are added to a €150,000 price"
+          },
+          "example": "rentalYield",
+          "quiz": [
+            {
+              "question": "Why is a gross yield on the price alone misleading?",
+              "options": [
+                "It uses gross rent instead of net rent",
+                "It leaves out entry costs, inflating it",
+                "It assumes twelve months of rent with no void"
+              ],
+              "answer": 1,
+              "why": "The right denominator is the full cost: leaving out the costs shrinks the base and lifts the yield by about a tenth."
+            }
+          ]
+        },
+        {
+          "id": "tri-immobilier",
+          "title": "A deal's internal rate of return",
+          "items": [
+            {
+              "body": "Yields are static ratios. The internal rate of return, which takes the whole sequence into account (deposit, costs, rents, payments, tax, resale minus the capital still owed), is the only measure that compares a leveraged deal with a financial investment, or two financings with each other."
+            },
+            {
+              "body": "A purchase on credit mechanically shows a higher rate than a cash purchase, since only the deposit and costs go out at the start: compare rates computed on the same tax basis."
+            }
+          ],
+          "figure": {
+            "value": "19%",
+            "label": "a year for a deposit doubled in four years"
+          },
+          "example": "multiple",
+          "quiz": [
+            {
+              "question": "What does the internal rate of return bring that yields do not?",
+              "options": [
+                "The effect of leverage, as if bought in cash",
+                "Inflation, built into the resale price",
+                "The timing of flows over the whole holding"
+              ],
+              "answer": 2,
+              "why": "A yield describes a typical year; the internal rate of return discounts the whole sequence, which makes a leveraged deal and an investment comparable."
+            }
+          ]
+        },
+        {
+          "id": "flux-de-tresorerie",
+          "title": "Cash flow is read in tiers",
+          "items": [
+            {
+              "body": "Start from the rent, take off the loan payment, then the real charges, then the tax: only the last tier says whether the property pays for itself. A credible forecast provides for voids, arrears and upkeep instead of counting twelve full months, and allows €1,000 to €2,000 of charges a year for a small flat."
+            },
+            {
+              "body": "Letting management costs 5 to 9% of rents for long lets, 15 to 25% for short lets, and rent guarantee insurance 2 to 4%."
+            }
+          ],
+          "figure": {
+            "value": "−€88",
+            "label": "a month before tax: €750 rent, one void month, €650 loan payment, €125 charges"
+          },
+          "example": "cashflow",
+          "quiz": [
+            {
+              "question": "Which tier of the cash flow says whether a property pays for itself?",
+              "options": [
+                "The rent minus the loan payment alone",
+                "The yearly rent over the purchase price",
+                "The last one, after real charges and tax"
+              ],
+              "answer": 2,
+              "why": "Until charges, voids and tax are taken off, a positive flow can hide a monthly top-up from your own pocket."
+            }
+          ]
+        },
+        {
+          "id": "emplacement-et-types",
+          "title": "Location first, then the type of property",
+          "items": [
+            {
+              "body": "Rental demand decides how easily a home lets, the rent and the resale. One void month costs about 8% of yearly rent, more than most charges: it is the first filter. High-yield areas carry more letting risk; sought-after areas yield little and appreciate."
+            },
+            {
+              "body": "Small flats let for more per square metre, at the price of more turnover. A single flat depends on one tenant, a whole building spreads the risk for a large ticket; a parking space escapes residential tenancy rules but pays heavy costs for its price; a commercial unit lets on nine-year terms and follows the local economy."
+            }
+          ],
+          "figure": {
+            "value": "8%",
+            "label": "of yearly rent lost per void month"
+          },
+          "example": "vacancy",
+          "quiz": [
+            {
+              "question": "What is the first filter before studying a rental property?",
+              "options": [
+                "The rental demand in the area",
+                "The state of the kitchen and floors",
+                "The amount of the property tax"
+              ],
+              "answer": 0,
+              "why": "Voids cost more than most charges: an area where homes let badly sinks the deal whatever the property."
+            }
+          ]
+        },
+        {
+          "id": "de-l-offre-a-l-acte",
+          "title": "From offer to deed",
+          "items": [
+            {
+              "body": "The check before an offer covers the building, the flat and the life of the co-ownership: minutes of general meetings, works voted (passed on to the buyer), unpaid service charges. Then come the written offer, the preliminary contract, with a deposit of 5 to 10% of the price and conditions precedent, and the deed."
+            },
+            {
+              "lead": "The point of no return is the end of the ten-day cooling-off period.",
+              "body": "After that, only the proven failure of a condition precedent, financing first, lets you walk away without losing the deposit."
+            }
+          ],
+          "figure": {
+            "value": "€12,500 to €25,000",
+            "label": "of deposit for a €250,000 property"
+          },
+          "example": "escrow",
           "quiz": [
             {
               "question": "From when can the buyer no longer walk away without losing the deposit?",
               "options": [
-                "As soon as the seller accepts the written offer.",
-                "At the end of the withdrawal period, failed conditions aside.",
-                "At the signature of the notarised deed."
+                "As soon as the seller accepts the offer",
+                "At the end of cooling-off, barring a condition",
+                "When the deed is signed at the notary"
               ],
               "answer": 1,
-              "why": "Backing out is free during the period that follows notification of the preliminary contract. After that only a proven failure of a condition precedent, financing above all, allows an exit."
-            },
-            {
-              "question": "What does a landlord risk if a furnished let lacks some required equipment?",
-              "options": [
-                "Requalification as an unfurnished let, so no more depreciation.",
-                "The rent being capped at the reference rent of the area.",
-                "Repaying the tenant the second month of the deposit."
-              ],
-              "answer": 0,
-              "why": "The tax regime follows the legal nature of the lease. Without the equipment set by decree the contract reverts to a three-year unfurnished let and depreciation goes with it."
+              "why": "Withdrawing is free during the period that follows the preliminary contract; after it, only a failed condition precedent, financing first, lets you out."
             }
           ]
         },
         {
-          "id": "l-imposition-des-loyers",
-          "title": "Taxation of rental income",
+          "id": "baux",
+          "title": "Unfurnished or furnished: two leases",
           "items": [
             {
-              "body": "In an unfurnished letting, rents are revenus fonciers (property income) taxed at the income tax schedule plus social levies held at 17.2 % in 2026, with a micro-foncier regime granting a 30 % allowance under 15,000 € of receipts, or an actual-expenses regime deducting charges, interest and loan insurance. Furnished lettings fall under industrial and commercial profits, where social levies rise to 18.6 %: a micro-BIC regime with a 50 % allowance under a receipts ceiling revised every three years, around 84,000 € for 2026, or an actual-expenses regime that opens up depreciation. Tourist letting regimes have been cut back by successive reforms, the unclassified category being brought down to a 30 % allowance under 15,000 € of receipts, and large cities add registration, an annual night cap for a main residence and sometimes a compensation requirement."
+              "body": "An unfurnished lease runs three years, with three months' notice for the tenant, one in high-demand areas; a furnished main-home lease one year, one month's notice; a student lease nine months; a mobility lease one to ten months, with no deposit."
             },
             {
-              "lead": "Depreciation is an accounting entry rather than a cash outflow, and",
-              "body": "it spreads the value of the structure and the equipment over their useful life. Land is never depreciable, furniture writes down over a few years, the structure over long periods and by component. It can wipe out taxable income for a decade without changing the value of the property, with any unused fraction carried forward indefinitely, in exchange for bookkeeping, a business registration and a cotisation foncière des entreprises (local business tax) due from the second year. Under the reform applying to sales from February 2025, depreciation already deducted is added back into the capital gain, which turns the advantage into a deferral of tax."
-            },
-            {
-              "body": "Professional landlord status is not chosen: it applies as soon as two objective tests are crossed together, more than 23,000 € of annual furnished rental receipts and receipts above the household's other earned income. A pay cut or a career break can therefore flip the status with no decision by the investor. The effects are broader offsetting of losses against overall income, the professional capital gains regime on resale with a possible exemption after five years of activity subject to receipt limits and affiliation to the self-employed social contributions, a cost usually missing from projections."
-            },
-            {
-              "lead": "A société civile (French civil property company) allows joint ownership and organises transmission through gifts of shares",
-              "body": "leaving a choice between tax transparency, each partner being taxed on their share, and corporation tax at 25 %, cut under conditions to 15 % on the first 42,500 € of profit; that second option permits depreciating the property. The corporation tax option is paid for on exit: the gain is computed on a net book value reduced by depreciation, then distributing the proceeds to an individual bears the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, 31.4 % since 2026. The structure requires at least two partners, annual accounts and meeting formalities. Carrying on a furnished letting business habitually through such a company also invites requalification as commercial."
+              "lead": "A home only counts as furnished with the eleven categories of equipment set by decree:",
+              "body": "bed, blackout, cooking, fridge, crockery, furniture, lighting, cleaning… Otherwise the lease is reclassified as unfurnished: depreciation disappears and a three-year term applies."
             }
           ],
+          "figure": {
+            "value": "1 or 2 months",
+            "label": "of rent as a deposit at most, unfurnished or furnished"
+          },
+          "example": "depositCap",
           "quiz": [
             {
-              "question": "What does depreciation do in a furnished let under the actual-expenses regime?",
+              "question": "What does a landlord risk if a furnished let lacks required equipment?",
               "options": [
-                "It lowers the value of the property and the expected resale price.",
-                "It grants a tax reduction equal to the amount written down each year.",
-                "It wipes out taxable profit with no cash out, then is clawed back on sale."
+                "Reclassification as an unfurnished let",
+                "A rent capped at the reference rent",
+                "Repaying the second month of deposit"
               ],
-              "answer": 2,
-              "why": "It is a book entry with no cash outflow, and the amounts deducted are now added back into the capital gain. The benefit is a deferral rather than an exemption."
-            },
-            {
-              "question": "How does a landlord become a professional furnished landlord?",
-              "options": [
-                "By opting for the status when registering the activity.",
-                "Automatically, once both receipt tests are crossed together.",
-                "By going over the receipts ceiling of the micro-BIC regime."
-              ],
-              "answer": 1,
-              "why": "The status is observed rather than chosen: it needs furnished receipts above the threshold and above the household's other earned income, so a pay cut alone can trigger it."
+              "answer": 0,
+              "why": "The regime follows how the lease is classified: without the equipment in the decree, the contract becomes a three-year unfurnished let and depreciation goes with it."
             }
           ]
         },
         {
-          "id": "pierre-papier",
-          "title": "Paper property",
+          "id": "solvabilite",
+          "title": "Choosing a tenant, planning for arrears",
           "items": [
             {
-              "body": "Three vehicles give property exposure without management: the société civile de placement immobilier or SCPI, an unlisted collective property fund holding mostly commercial real estate and distributing rents; a listed property company, which behaves like a share and carries stock market volatility in exchange for distribution obligations; a mixed collective vehicle, which blends buildings with financial securities and therefore dilutes the exposure sought. The three hold similar underlying assets but carry opposite risks, and the low volatility displayed by the SCPI is an artefact of appraisal-based valuation, not an absence of risk."
+              "body": "Solvency is measured by the rent-to-income ratio, rent and charges over stable income, with a prudent threshold around a third; the documents that can be asked for are set by decree. After arrears, getting the home back takes six to eighteen months, and evictions are suspended from 1 November to 31 March."
             },
             {
-              "lead": "The subscription price of an SCPI embeds an 8 to 12 % entry commission that is not recoverable,",
-              "body": "so the redemption value equals the price minus that commission and an unrealised loss exists from day one, which forces a long holding period. That price must stay within a band of roughly plus or minus 10 % around the appraised reconstitution value of the portfolio: buying above it means paying a premium that caps any future revaluation. Add a delay of 1 to 6 months before the first rent and management fees of 10 to 20 % of rents collected, already netted out of the advertised distribution rate, which itself remains gross of tax."
-            },
-            {
-              "body": "Selecting an SCPI rests on sector and geographic diversification, on the financial occupancy rate, where a level above 90 % is the comfort threshold, and on the real level of fees, the physical occupancy rate having no consistent definition across management companies. The dominant risk is liquidity: the manager is not obliged to buy shares back, it matches orders, and a queue forms as soon as redemptions exceed subscriptions. The volume of unmet redemption requests appears in the periodic reports. A rise in interest rates lifts required yields, pushes appraisal values down and forces the fund to sell buildings from a position of weakness, which further degrades value for those who stay."
-            },
-            {
-              "lead": "An SCPI unit can be split between title to the unit and the right to its income for a set period,",
-              "body": "and the bare owner buys at a discount matching the rents forgone, on the order of 12 % of value over three years and 30 to 35 % over ten, while the usufruct is often bought by a company placing its cash. At maturity full ownership rebuilds automatically and the discount is not taxed, only the gain above the initial full-ownership value being taxable. In return no income is received throughout the period and a fall in the share price is offset by no rent, which rules the arrangement out for anyone who needs cash flow."
-            },
-            {
-              "body": "Holding SCPI units inside a French life insurance contract changes six parameters at once: a universe restricted to the insurer's selection, an entry price cut by 2 to 3 %, a shorter delay before income starts, a fraction of the rents kept by the insurer with around 85 % passed on, the taxation of the wrapper instead of property income, and no possibility of borrowing. The trade-off runs between tax efficiency and freedom of selection; direct ownership remains the only route for a debt-funded project. The liquidity presented as an advantage depends on the insurer's willingness, which has already suspended redemptions on some units in stressed periods and can unilaterally change the list of available units."
+              "body": "Rent guarantee insurance costs a few percent of the rent, imposes its own criteria, which narrows the choice of tenants, and usually cannot be combined with a personal guarantor."
             }
           ],
+          "figure": {
+            "value": "33%",
+            "label": "rent-to-income ratio for €800 of rent on €2,400 of income"
+          },
+          "example": "effortRate",
           "quiz": [
             {
-              "question": "Why does an SCPI unit sit at an unrealised loss from day one?",
+              "question": "How long does getting a home back after arrears take?",
               "options": [
-                "The delay before the first rent runs to several months.",
-                "Management fees are taken out of the rents collected.",
-                "The redemption value is the price minus the entry commission."
+                "One month after the arrears",
+                "Three years, like the lease",
+                "Six to eighteen months"
               ],
               "answer": 2,
-              "why": "The subscription commission is inside the price paid but not inside the price obtained on exit. That gap has to be earned back through distributions and revaluation, hence a long holding period."
+              "why": "The procedure is long, and the winter truce suspends evictions from 1 November to 31 March: hence choosing carefully and providing for it."
+            }
+          ]
+        },
+        {
+          "id": "encadrement-et-dpe",
+          "title": "Rent control and the energy rating",
+          "items": [
+            {
+              "body": "Where rent control applies, the starting rent must stay between about −30% and +20% of a reference rent, then can only be revised once a year by an index. The energy performance rating governs the right to let: rents of F and G homes are frozen, G homes cannot take a new lease since January 2025, F will follow in 2028 and E in 2034."
             },
             {
-              "question": "What happens when redemption requests exceed subscriptions?",
+              "body": "That timetable has already been changed, and the rating method was revised on 1 January 2026. Gaining several classes often requires works on the building, so a co-ownership vote."
+            }
+          ],
+          "figure": {
+            "value": "2028",
+            "label": "end of new leases for homes rated F, after G in 2025"
+          },
+          "example": "rentControl",
+          "quiz": [
+            {
+              "question": "Since January 2025, what can the owner of a G-rated home no longer do?",
               "options": [
-                "A queue forms because there is no buy-back obligation.",
-                "The manager buys the units back with its own cash.",
-                "The unit price falls until the orders balance out."
+                "Sell it to another owner",
+                "Live in it all year round",
+                "Sign a new lease to let it"
+              ],
+              "answer": 2,
+              "why": "The ban concerns letting: a G home can no longer take a new lease, but it can still be sold and lived in by its owner."
+            }
+          ]
+        },
+        {
+          "id": "nu-ou-meuble",
+          "title": "Property income or furnished-letting income",
+          "items": [
+            {
+              "body": "For an unfurnished let, rent is property income, taxed on the scale plus 17.2% social levies in 2026, with a simplified regime taking 30% off below €15,000 of rent, or an actual regime that deducts charges and interest."
+            },
+            {
+              "body": "For a furnished let, it is business income, at 18.6% social levies: a simplified regime taking 50% off below a revenue ceiling revised every three years, around €84,000 for 2026, or an actual regime that opens depreciation. An unclassified holiday let only gets 30% off below €15,000, and big cities add their own rules."
+            }
+          ],
+          "figure": {
+            "value": "€2,916 against €3,965",
+            "label": "of tax on €12,000 of rent at a 30% marginal rate, furnished or unfurnished, simplified regimes"
+          },
+          "example": "microRegimes",
+          "quiz": [
+            {
+              "question": "What allowance does the simplified furnished regime apply to a standard let?",
+              "options": ["30% of revenue", "50% of revenue", "71% of revenue"],
+              "answer": 1,
+              "why": "Long-term furnished lets keep a 50% allowance below the revenue ceiling; 30% is that of unfurnished lets and unclassified holiday lets."
+            }
+          ]
+        },
+        {
+          "id": "amortissement",
+          "title": "Depreciation defers tax",
+          "items": [
+            {
+              "body": "Depreciation is an accounting entry, not an expense: it spreads the value of the building and equipment over their useful life. Land is never depreciated, furniture over a few years, the building over long periods. It can wipe out taxable profit for a decade, in exchange for bookkeeping and a local business tax."
+            },
+            {
+              "lead": "Since sales from February 2025, depreciation deducted is added back into the gain:",
+              "body": "the advantage is a deferral of tax, not an exemption."
+            }
+          ],
+          "figure": {
+            "value": "€5,667",
+            "label": "a year for a €200,000 property with 15% land, depreciated over thirty years"
+          },
+          "example": "depreciation",
+          "quiz": [
+            {
+              "question": "What does depreciation do for a furnished let under the actual regime?",
+              "options": [
+                "It lowers the resale price of the property",
+                "It gives a tax credit every single year",
+                "It wipes out profit, taken back on sale"
+              ],
+              "answer": 2,
+              "why": "It is a charge with no cash out, and depreciation deducted is added back into the gain: the advantage is a deferral of tax."
+            }
+          ]
+        },
+        {
+          "id": "lmp",
+          "title": "Professional landlord status is imposed",
+          "items": [
+            {
+              "body": "Professional furnished landlord status is not chosen: it applies once two criteria are crossed together, more than €23,000 of furnished-letting revenue a year and revenue above the household's other earned income. A pay cut or a leave can trigger it."
+            },
+            {
+              "body": "Its effects: losses deductible from total income, the business capital-gains regime on resale, and social contributions as a self-employed person, the cost most often missing from simulations."
+            }
+          ],
+          "figure": {
+            "value": "€23,000",
+            "label": "of furnished-letting revenue a year, one of the two thresholds of the status"
+          },
+          "example": "lmpTest",
+          "quiz": [
+            {
+              "question": "How does someone become a professional furnished landlord?",
+              "options": [
+                "By choosing this status when registering",
+                "Automatically, once both criteria are crossed",
+                "By going over the simplified regime ceiling"
+              ],
+              "answer": 1,
+              "why": "The status is a finding: furnished revenue above the threshold and above the household's other earned income is enough, wanted or not."
+            }
+          ]
+        },
+        {
+          "id": "societe-civile",
+          "title": "Holding through a property company",
+          "items": [
+            {
+              "body": "A French property company (société civile) lets several people hold together and pass on shares by gift. It is tax-transparent, each partner taxed on their share, or opts for corporation tax: 25%, and 15% under conditions on the first €42,500 of profit, with depreciation of the property."
+            },
+            {
+              "lead": "Corporation tax is paid on the way out:",
+              "body": "the gain is calculated on a value reduced by depreciation, then paying it out to partners carries the 31.4% flat tax. It needs at least two partners and annual accounts; regular furnished letting through such a company risks being reclassified as a business."
+            }
+          ],
+          "figure": {
+            "value": "€10,750",
+            "label": "of corporation tax on €60,000 of profit"
+          },
+          "example": "sciIs",
+          "quiz": [
+            {
+              "question": "What is the hidden cost of a property company under corporation tax?",
+              "options": [
+                "A gain computed after depreciation",
+                "Rents taxed twice over every year",
+                "A ban on passing shares on by gift"
               ],
               "answer": 0,
-              "why": "Units change hands by matching orders rather than by continuous quotation. With no buyer facing the seller the exit is postponed, and the pending volume appears in the periodic reports."
+              "why": "Depreciation lowers the book value, so it enlarges the gain on sale, and paying the proceeds out is taxed in turn."
+            }
+          ]
+        },
+        {
+          "id": "pierre-papier-vehicules",
+          "title": "Property without managing a property",
+          "items": [
+            {
+              "body": "Three vehicles give exposure to property without managing any: the unlisted French real estate fund (SCPI), mostly invested in offices and shops, which pays out rents; the listed property company, which behaves like a share; and the mixed fund, which blends buildings and financial securities and dilutes the exposure."
+            },
+            {
+              "body": "The underlying assets are close, the risks opposite. An SCPI's low volatility comes from its appraisals, not from lower risk."
+            }
+          ],
+          "figure": {
+            "value": "−5%",
+            "label": "a quarter for a year, when a 20% fall is spread over four appraisals"
+          },
+          "example": "smoothing",
+          "quiz": [
+            {
+              "question": "Why does an SCPI look less risky than a listed property company?",
+              "options": [
+                "Its buildings are always of better quality",
+                "Its price comes from smoothed, late appraisals",
+                "Its rents are guaranteed by the manager"
+              ],
+              "answer": 1,
+              "why": "The listed company is priced every day, the SCPI valued by appraisal: its calm comes from the measuring calendar, not from a less risky asset."
+            }
+          ]
+        },
+        {
+          "id": "scpi-frais",
+          "title": "An SCPI unit loses value on day one",
+          "items": [
+            {
+              "body": "The price of a unit includes a subscription fee of 8 to 12% that the exit does not return: the withdrawal value is the price minus that fee, hence a paper loss from the first day and a necessarily long holding. The price should stay within about 10% of the buildings' appraised value; buying above it means paying a premium."
+            },
+            {
+              "body": "On top come one to six months before the first rent and management fees of 10 to 20% of rents, already taken out of the announced rate, which is still before tax."
+            }
+          ],
+          "figure": {
+            "value": "€225",
+            "label": "withdrawal value for a unit bought at €250 with a 10% fee"
+          },
+          "example": "scpiEntry",
+          "quiz": [
+            {
+              "question": "Why is an SCPI unit at a loss from the moment it is bought?",
+              "options": [
+                "The first rent arrives months later",
+                "Management fees come out of the rents",
+                "The exit returns the price minus the fee"
+              ],
+              "answer": 2,
+              "why": "The fee is included in the price paid but not in the price obtained on exit: the gap has to be made up by rents and revaluation."
+            }
+          ]
+        },
+        {
+          "id": "scpi-liquidite",
+          "title": "Getting out of an SCPI can take time",
+          "items": [
+            {
+              "body": "An SCPI is chosen on its diversification, its financial occupancy rate (above 90% is comfortable) and its real fees. The dominant risk is liquidity: the manager is not obliged to buy units back, it matches orders, and a queue forms as soon as withdrawals exceed subscriptions."
+            },
+            {
+              "body": "When rates rise, appraised values fall and the fund sometimes has to sell buildings at the wrong time, which weighs further on those who stay. Units waiting to be sold appear in the periodic reports."
+            }
+          ],
+          "figure": {
+            "value": "12 months",
+            "label": "to clear 3% of capital waiting with 0.25% net subscriptions a month"
+          },
+          "example": "queue",
+          "quiz": [
+            {
+              "question": "What happens when withdrawal requests exceed subscriptions?",
+              "options": [
+                "A queue forms, with no duty to buy back",
+                "The manager buys units with its own funds",
+                "The price falls until the orders balance"
+              ],
+              "answer": 0,
+              "why": "Units change hands by matching orders: with no buyer on the other side, the exit waits, and the volume waiting is published."
+            }
+          ]
+        },
+        {
+          "id": "nue-propriete",
+          "title": "Buying the bare ownership of a unit",
+          "items": [
+            {
+              "body": "An SCPI unit can be split for a set period between ownership of the unit and the right to its rents. The bare owner buys at a discount equal to the rents given up, around 12% for three years and 30 to 35% for ten; the right to the rents is often bought by a company."
+            },
+            {
+              "body": "At the end, full ownership returns by itself and the discount is not taxed. In exchange, no income for the whole period, and a fall in the unit price is offset by no rent."
+            }
+          ],
+          "figure": {
+            "value": "3.6%",
+            "label": "a year for a unit paid 70% of its value and recovered in full ten years later"
+          },
+          "example": "bareOwnership",
+          "quiz": [
+            {
+              "question": "What does the bare owner of an SCPI unit receive during the period?",
+              "options": [
+                "Half the rents paid out each year",
+                "Rents cut by the amount of the discount",
+                "No rent, in return for the discount"
+              ],
+              "answer": 2,
+              "why": "The rents go to the holder of the income right: the discount pays for exactly that, and full ownership returns at the end."
+            }
+          ]
+        },
+        {
+          "id": "scpi-en-assurance-vie",
+          "title": "An SCPI inside life insurance",
+          "items": [
+            {
+              "body": "Holding units inside life insurance changes several things at once: a choice limited to the insurer's selection, an entry price often 2 to 3% lower, a shorter wait for the first rent, about 85% of rents passed on, the wrapper's tax instead of property income tax, and no borrowing."
+            },
+            {
+              "body": "The liquidity on offer depends on the insurer, which has already suspended withdrawals on some funds in stressed periods and can remove funds from its list. For a project on credit, holding directly is the only route."
+            }
+          ],
+          "figure": {
+            "value": "3.8%",
+            "label": "received out of 4.5% paid out, when the insurer passes on 85% of rents"
+          },
+          "example": "insurerShare",
+          "quiz": [
+            {
+              "question": "What does the liquidity of an SCPI held in life insurance depend on?",
+              "options": [
+                "The market for the SCPI's units alone",
+                "A state guarantee on life insurance",
+                "The insurer, who can suspend withdrawals"
+              ],
+              "answer": 2,
+              "why": "The insurer promises to buy back, but has already suspended withdrawals on some funds when the market tightened."
             }
           ]
         }

@@ -35,9 +35,9 @@ export const COURSE_BRIDGES: Record<string, Bridge> = {
   },
   // Borrowing capacity from the HCSF ceiling (`HCSF_MAX_DEBT_RATIO_PCT`), and the loan's
   // full cost.
-  'le-levier-et-le-cout-complet-de-la-dette': {
+  'capacite-d-emprunt': {
     tools: ['mensualite-pret', 'capacite-emprunt'],
-    anchor: ['Le levier et le coût complet de la dette', 'Leverage and the full cost of debt'],
+    anchor: ["La capacité d'emprunt est finie", 'Borrowing capacity is finite'],
   },
   // The savings rate, the budget simulator's headline figure.
   'le-taux-d-epargne-comme-variable-de-commande': {

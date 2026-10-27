@@ -67,6 +67,22 @@ describe('converting progress stored by section', () => {
       [1, 2],
       [0, 1],
     ],
+    'supports-et-enveloppes': [
+      [1, 2],
+      [0, 2],
+      [1, 0],
+      [2, 1],
+      [0, 2],
+      [1, 0],
+    ],
+    'immobilier-et-credit': [
+      [1, 2],
+      [0, 1],
+      [1, 0],
+      [1, 0],
+      [2, 1],
+      [2, 0],
+    ],
   };
   const everything = () => {
     const read: Record<string, number[]> = {};
@@ -126,8 +142,8 @@ describe('converting progress stored by section', () => {
   });
 
   it('keeps a pick, wrong or right, on a section that is still a lesson', () => {
-    const p = fromLegacy({}, { 'immobilier-et-credit': { '1': [2, null] } });
-    expect(p.answers).toEqual({ 'le-levier-et-le-cout-complet-de-la-dette#0': 2 });
+    const p = fromLegacy({}, { 'impot-du-foyer-et-transmission': { '1': [2, null] } });
+    expect(p.answers).toEqual({ 'deduction-reduction-credit-trois-valeurs-differentes#0': 2 });
   });
 
   it('drops what never existed', () => {

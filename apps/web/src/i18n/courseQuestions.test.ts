@@ -14,8 +14,6 @@ import { LEGACY_SECTIONS } from '../lib/courseLegacy';
  * questions. A chapter leaves it when it is rewritten, and cannot stay in it afterwards.
  */
 const PENDING = new Set([
-  'supports-et-enveloppes',
-  'immobilier-et-credit',
   'actifs-numeriques-non-cote-tangibles',
   'impot-du-foyer-et-transmission',
   'flux-reserve-et-discipline',
