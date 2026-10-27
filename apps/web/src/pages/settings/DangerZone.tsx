@@ -9,12 +9,12 @@ import { downloadBlob } from '../../lib/download';
 import { backupFileName } from '../../lib/backup';
 import { resetAchievements, useAchievements } from '../../lib/achievements';
 import {
-  readCount,
+  lessonsDone,
   resetCourseProgress,
   useCourseSync,
   useProgress,
 } from '../../lib/courseProgress';
-import { COURSE_OUTLINE, COURSE_SECTIONS } from '../../lib/courseOutline';
+import { COURSE_LESSONS, COURSE_OUTLINE } from '../../lib/courseOutline';
 import { Button, Card, Refusal, Spinner, TextField } from '../../components/ui';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { TierRing, tierMedal } from '../../components/progress/TierRing';
@@ -110,7 +110,7 @@ function ProgressRecap() {
   const { t } = useTranslation('settings');
   const { t: tp } = useTranslation('progress');
   const { data } = useAchievements();
-  const { read } = useProgress();
+  const progress = useProgress();
   // The place in the course lives in this browser and mirrors to the API. A reader who
   // lands here without opening Learn first would otherwise be shown their local copy
   // alone, which on a second device is an empty course they did read.
@@ -118,7 +118,7 @@ function ProgressRecap() {
 
   if (!data) return null;
 
-  const sectionsRead = COURSE_OUTLINE.reduce((n, c) => n + readCount(read, c.slug, c.total), 0);
+  const lessonsRead = COURSE_OUTLINE.reduce((n, c) => n + lessonsDone(progress, c.lessons), 0);
   const earned = data.tiers
     .flatMap((x) => x.achievements)
     .filter((a) => a.done && a.key !== GIVEN_ON_SIGN_UP).length;
@@ -126,7 +126,7 @@ function ProgressRecap() {
   // Nothing started is a sentence, not a ring at nothing: an empty arc above a
   // destructive button reads as a panel that failed to load. Same box either way, so the
   // recap is one object a reader learns once rather than two.
-  if (!earned && !sectionsRead) {
+  if (!earned && !lessonsRead) {
     return (
       <p className="mt-3 w-fit max-w-full rounded-[var(--radius-sm)] bg-surface px-3 py-2.5 text-sm text-ink-soft">
         {t('danger.recapEmpty')}
@@ -157,7 +157,7 @@ function ProgressRecap() {
           {tp('overall', { done: data.done, total: data.total })}
         </p>
         <p className="text-sm text-ink-soft">
-          {t('danger.recapCourse', { count: sectionsRead, total: COURSE_SECTIONS })}
+          {t('danger.recapCourse', { count: lessonsRead, total: COURSE_LESSONS })}
         </p>
       </div>
     </div>

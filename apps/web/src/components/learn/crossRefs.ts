@@ -11,8 +11,8 @@ export type CrossRef =
       to: 'course';
       /** Chapter slug, the same one `/apprendre/cours/:slug` resolves. */
       chapter: string;
-      /** Section index within the chapter, the identity `lib/courseProgress` uses. */
-      section: number;
+      /** Lesson id within the chapter, the identity `lib/courseProgress` uses. */
+      lesson: string;
       title: [fr: string, en: string];
     }
   /** A term of the vocabulary, by its wording in both languages. */
@@ -34,13 +34,13 @@ const SEQUENCE_RISK: CrossRef = {
 const SPENDING_THE_CAPITAL: CrossRef = {
   to: 'course',
   chapter: 'risque-horizon-allocation',
-  section: 5,
+  lesson: 'consommer-le-capital',
   title: ['Consommer le capital', 'Spending the capital'],
 };
 const HORIZON_AND_SEQUENCE: CrossRef = {
   to: 'course',
   chapter: 'risque-horizon-allocation',
-  section: 3,
+  lesson: 'horizon-sequence-et-desensibilisation',
   title: ['Horizon, séquence et désensibilisation', 'Horizon, sequence and de-risking'],
 };
 /**
@@ -63,28 +63,28 @@ export const CONCEPT_CROSS_REFS: Record<number, CrossRef[]> = {
   10: [SPENDING_THE_CAPITAL, WITHDRAWAL_RATE, SEQUENCE_RISK, MONTE_CARLO],
 };
 
-/** Course cross references, keyed by `${chapter slug}#${section index}` like the bridges. */
+/** Course cross references, keyed by lesson id like the bridges. */
 export const COURSE_CROSS_REFS: Record<string, CrossRef[]> = {
-  'risque-horizon-allocation#3': [MONTE_CARLO],
-  'risque-horizon-allocation#5': [WITHDRAWAL_RATE, SEQUENCE_RISK, MONTE_CARLO],
+  'horizon-sequence-et-desensibilisation': [MONTE_CARLO],
+  'consommer-le-capital': [WITHDRAWAL_RATE, SEQUENCE_RISK, MONTE_CARLO],
 };
 
 /**
  * The two passages the Objectifs page points at, the only references read from outside
  * Learn; declared here for the integrity check. `CUSHION_INFLATION`: a guarantee covers the
  * nominal, never the value (the slider's top band). `CUSHION_RESERVE`: the feature's own
- * section (the under-funded case).
+ * lesson (the under-funded case).
  */
 export const CUSHION_INFLATION: CrossRef = {
   to: 'course',
   chapter: 'arithmetique-du-long-terme',
-  section: 1,
-  title: ["Nominal, réel, pouvoir d'achat", 'Nominal, real, purchasing power'],
+  lesson: 'garantie-nominale',
+  title: ['Une garantie porte sur des euros', 'A guarantee is a number of euros'],
 };
 export const CUSHION_RESERVE: CrossRef = {
   to: 'course',
   chapter: 'flux-reserve-et-discipline',
-  section: 2,
+  lesson: 'la-reserve-de-precaution',
   title: ['La réserve de précaution', 'The precautionary reserve'],
 };
 
@@ -109,8 +109,7 @@ export const MONTE_CARLO_SOURCES: CrossRef[] = [
 
 export const conceptCrossRefs = (index: number): CrossRef[] => CONCEPT_CROSS_REFS[index] ?? [];
 
-export const courseCrossRefs = (chapterSlug: string, sectionIndex: number): CrossRef[] =>
-  COURSE_CROSS_REFS[`${chapterSlug}#${sectionIndex}`] ?? [];
+export const courseCrossRefs = (lessonId: string): CrossRef[] => COURSE_CROSS_REFS[lessonId] ?? [];
 
 /** The references for a glossary term, found by its wording in either language. */
 export const glossaryCrossRefs = (term: string): CrossRef[] =>
@@ -130,20 +129,15 @@ export function termSlug(term: string): string {
     .replace(/^-|-$/g, '');
 }
 
-/** The section fragment a course cross reference lands on. */
-export const sectionAnchorId = (sectionIndex: number): string => `section-${sectionIndex}`;
-
 /** Visible label of a reference, in the language being read. */
 export function crossRefLabel(ref: CrossRef, lang: string): string {
   const pair = ref.to === 'glossary' ? ref.term : ref.title;
   return lang.startsWith('en') ? pair[1] : pair[0];
 }
 
-/** Where a reference points, including the fragment that lands on the passage itself. */
+/** Where a reference points: a course one lands on its lesson. */
 export function crossRefHref(ref: CrossRef, lang: string): string {
-  if (ref.to === 'course') {
-    return `/apprendre/cours/${ref.chapter}#${sectionAnchorId(ref.section)}`;
-  }
+  if (ref.to === 'course') return `/apprendre/cours/${ref.chapter}/${ref.lesson}`;
   if (ref.to === 'tool') return `/outils/${ref.slug}`;
   return `/apprendre/concepts?terme=${termSlug(crossRefLabel(ref, lang))}`;
 }

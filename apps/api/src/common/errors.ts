@@ -426,6 +426,7 @@ const FR = {
   // Course (PUT /course/progress)
   'course.readNotObject': "L'avancement de lecture se transmet en objet JSON.",
   'course.quizNotObject': 'Les réponses au quiz se transmettent en objet JSON.',
+  'course.lessonsNotObject': "L'avancement dans les leçons se transmet en objet JSON.",
 
   // Budget (GET /budget, GET /budget/series)
   'budget.startNotIso': "Le début de la période s'écrit au format ISO 8601.",
@@ -827,6 +828,7 @@ const EN: Record<keyof typeof FR, string> = {
 
   'course.readNotObject': 'Reading progress travels as a JSON object.',
   'course.quizNotObject': 'The quiz answers travel as a JSON object.',
+  'course.lessonsNotObject': 'Progress through the lessons travels as a JSON object.',
 
   'budget.startNotIso': 'The start of the period is written in ISO 8601.',
   'budget.endNotIso': 'The end of the period is written in ISO 8601.',

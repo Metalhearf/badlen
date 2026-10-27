@@ -131,8 +131,10 @@ model CourseProgress {
   id        String   @id @default(cuid())
   userId    String   @unique
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // From before the course had lessons; the browser converts them while `lessons` is null.
   read      Json     @default("{}") // { chapterSlug: [sectionIndex, ...] }
   quiz      Json     @default("{}") // { chapterSlug: { sectionIndex: [pickedOption|null, ...] } }
+  lessons   Json? // { done: [lessonId], answers: { questionId: option }, reviews: { questionId: { step, due, seen? } } }
   updatedAt DateTime @updatedAt
 }
 

@@ -169,9 +169,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // The month's letter in the pattern a date box spells out. `MM` in French and `MM`
     // in English, where the day's and the year's letters beside it are not.
     'common:date.month',
-    'course:pointsLabel',
     'course:percent',
-    'course:sectionsDone',
     'course:chapters.0.slug',
     'course:chapters.1.slug',
     'course:chapters.2.slug',

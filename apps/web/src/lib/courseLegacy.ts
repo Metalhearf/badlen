@@ -1,0 +1,187 @@
+import type { Progress } from './courseProgress';
+
+/**
+ * Where progress stored under an older shape of the course goes, so no reader loses a
+ * lesson they went through or a question they got right. Content-free on purpose: the
+ * sync runs on the settings page too, where the course text is not loaded.
+ */
+
+/**
+ * The 48 sections as they were stored until the course became lessons: by chapter slug,
+ * then by position. Frozen; it only ever reads old progress.
+ */
+export const LEGACY_SECTIONS: Record<string, string[]> = {
+  'arithmetique-du-long-terme': [
+    'la-duree-en-exposant',
+    'nominal-reel-pouvoir-d-achat',
+    'frais-et-frottement-fiscal',
+    'l-origine-economique-d-un-rendement',
+    'mesurer-un-resultat',
+    'prime-de-risque-et-rendement-attendu',
+  ],
+  'risque-horizon-allocation': [
+    'deux-risques-qui-ne-se-mesurent-pas-de-la-meme-facon',
+    'le-risque-que-le-marche-ne-paie-pas',
+    'correlations-instables-et-scenarios-extremes',
+    'horizon-sequence-et-desensibilisation',
+    'poches-plafonds-et-reequilibrage',
+    'consommer-le-capital',
+  ],
+  'marches-cotes-propriete-et-creance': [
+    'formation-des-prix-et-execution-des-ordres',
+    'l-action-droits-dividendes-segments-de-taille',
+    'indices-perimetre-ponderation-rotation',
+    'l-obligation-coupon-portage-sensibilite-aux-taux',
+    'qualite-de-credit-et-regime-monetaire',
+    'tresorerie-remuneree-et-garanties',
+  ],
+  'supports-et-enveloppes': [
+    'ce-que-montrent-les-comparaisons-de-gerants',
+    'fonds-indiciels-mecanique-et-verifications',
+    'replication-ecart-de-suivi-traitement-des-revenus',
+    'ou-se-cachent-les-frais-et-qui-paie-le-conseil',
+    'cinq-axes-pour-comparer-des-enveloppes',
+    'ordre-de-remplissage-et-horloges-d-anciennete',
+  ],
+  'immobilier-et-credit': [
+    'usage-ou-placement',
+    'le-levier-et-le-cout-complet-de-la-dette',
+    'rendement-flux-et-comparabilite',
+    'acheter-puis-exploiter',
+    'l-imposition-des-loyers',
+    'pierre-papier',
+  ],
+  'actifs-numeriques-non-cote-tangibles': [
+    'ce-que-detient-un-registre-distribue',
+    'conservation-contrepartie-cout-d-execution',
+    'le-cycle-de-vie-d-un-fonds-non-cote',
+    'l-acces-plutot-que-la-classe-d-actifs',
+    'participations-directes-et-biens-tangibles',
+    'dimensionner-une-poche-a-perte-totale-plausible',
+  ],
+  'impot-du-foyer-et-transmission': [
+    'bareme-taux-marginal-taux-moyen',
+    'deduction-reduction-credit-trois-valeurs-differentes',
+    'plus-values-une-assiette-par-nature-d-actif',
+    'patrimoine-immobilier-taxe-et-effets-de-seuil',
+    'transmission-reserve-abattements-demembrement',
+    'le-calendrier-comme-variable-determinante',
+  ],
+  'flux-reserve-et-discipline': [
+    'le-taux-d-epargne-comme-variable-de-commande',
+    'diagnostic-des-flux-et-methodes-de-budget',
+    'la-reserve-de-precaution',
+    'frais-de-compte-incidents-et-depenses-recurrentes',
+    'automatiser-plutot-que-decider',
+    'capital-humain-et-ordre-des-operations',
+  ],
+};
+
+/**
+ * Lessons rewritten away, and what replaced them: going through the old one counts as
+ * going through every successor, and a successor question counts as answered right once
+ * every old question pointing at it was. `answer` is the old question's right option,
+ * `right` the new one's, both frozen here because the old text is gone.
+ */
+export const RETIRED: Record<
+  string,
+  { lessons: string[]; questions: { answer: number; to: string; right: number }[] }
+> = {
+  'la-duree-en-exposant': {
+    lessons: ['interets-composes', 'regle-des-72', 'versements-reguliers'],
+    questions: [
+      { answer: 1, to: 'interets-composes#0', right: 2 },
+      { answer: 0, to: 'versements-reguliers#0', right: 0 },
+    ],
+  },
+  'nominal-reel-pouvoir-d-achat': {
+    lessons: ['rendement-reel', 'garantie-nominale', 'cout-d-opportunite'],
+    questions: [
+      { answer: 2, to: 'rendement-reel#0', right: 1 },
+      { answer: 1, to: 'garantie-nominale#0', right: 2 },
+    ],
+  },
+  'frais-et-frottement-fiscal': {
+    lessons: ['frais-composes', 'impot-annuel', 'impot-differe'],
+    questions: [
+      { answer: 0, to: 'frais-composes#0', right: 1 },
+      { answer: 2, to: 'impot-differe#0', right: 0 },
+    ],
+  },
+  'l-origine-economique-d-un-rendement': {
+    lessons: ['origine-du-rendement', 'actif-sans-flux', 'dividende', 'levier'],
+    questions: [
+      { answer: 0, to: 'dividende#0', right: 2 },
+      { answer: 2, to: 'actif-sans-flux#0', right: 1 },
+    ],
+  },
+  'mesurer-un-resultat': {
+    lessons: ['moyenne-trompeuse', 'deux-performances'],
+    questions: [
+      { answer: 1, to: 'moyenne-trompeuse#0', right: 0 },
+      { answer: 2, to: 'deux-performances#0', right: 2 },
+    ],
+  },
+  'prime-de-risque-et-rendement-attendu': {
+    lessons: ['prime-de-risque', 'rendement-trop-beau'],
+    questions: [
+      { answer: 0, to: 'prime-de-risque#0', right: 1 },
+      { answer: 1, to: 'prime-de-risque#0', right: 1 },
+    ],
+  },
+};
+
+/** A question's id: its lesson's, then its position in that lesson. */
+export const questionId = (lesson: string, index: number) => `${lesson}#${index}`;
+
+const lessonOf = (question: string) => question.slice(0, question.lastIndexOf('#'));
+
+/** Moves whatever sits on a retired lesson onto its successors; anything else stays. */
+export function upgrade(p: Progress): Progress {
+  const done = [...new Set(p.done.flatMap((id) => RETIRED[id]?.lessons ?? [id]))];
+  const answers: Progress['answers'] = {};
+  const reviews: Progress['reviews'] = {};
+  for (const [q, pick] of Object.entries(p.answers)) if (!RETIRED[lessonOf(q)]) answers[q] = pick;
+
+  const sources = new Map<string, { from: string; answer: number; right: number }[]>();
+  for (const [id, r] of Object.entries(RETIRED)) {
+    r.questions.forEach((q, i) => {
+      sources.set(q.to, [
+        ...(sources.get(q.to) ?? []),
+        { from: questionId(id, i), answer: q.answer, right: q.right },
+      ]);
+    });
+  }
+  for (const [to, from] of sources) {
+    if (to in answers || !from.some((s) => s.from in p.answers)) continue;
+    if (from.every((s) => p.answers[s.from] === s.answer)) answers[to] = from[0]!.right;
+  }
+
+  for (const [q, review] of Object.entries(p.reviews)) {
+    const retired = RETIRED[lessonOf(q)];
+    const to = retired ? retired.questions[Number(q.slice(q.lastIndexOf('#') + 1))]?.to : q;
+    if (to) reviews[to] ??= review;
+  }
+  return { done, answers, reviews };
+}
+
+/** Progress stored by section, before the course had lessons. */
+export function fromLegacy(
+  read: Record<string, number[]>,
+  quiz: Record<string, Record<string, (number | null)[]>>,
+): Progress {
+  const done = Object.entries(read).flatMap(([slug, list]) =>
+    list.map((i) => LEGACY_SECTIONS[slug]?.[i]).filter((id): id is string => id !== undefined),
+  );
+  const answers: Progress['answers'] = {};
+  for (const [slug, sections] of Object.entries(quiz)) {
+    for (const [si, picks] of Object.entries(sections)) {
+      const id = LEGACY_SECTIONS[slug]?.[Number(si)];
+      if (!id || !Array.isArray(picks)) continue;
+      picks.forEach((pick, qi) => {
+        if (typeof pick === 'number') answers[questionId(id, qi)] = pick;
+      });
+    }
+  }
+  return upgrade({ done, answers, reviews: {} });
+}

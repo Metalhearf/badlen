@@ -374,7 +374,7 @@ export class DataIoService {
       investorProfile: user?.investorProfile ?? null,
       preferences: user?.preferences ?? null,
       courseProgress: courseProgress
-        ? { read: courseProgress.read, quiz: courseProgress.quiz }
+        ? { read: courseProgress.read, quiz: courseProgress.quiz, lessons: courseProgress.lessons }
         : null,
       categories: categories.map((c) => ({
         name: c.name,
@@ -825,9 +825,11 @@ export class DataIoService {
     // reading position is nobody's reading position.
     const course = file.courseProgress;
     if (course && typeof course === 'object') {
+      // A file from before the lessons has none: the browser then converts the two maps.
       const row = {
         read: (course.read ?? {}) as Prisma.InputJsonValue,
         quiz: (course.quiz ?? {}) as Prisma.InputJsonValue,
+        lessons: jsonColumn(course.lessons ?? null),
       };
       await this.prisma.courseProgress.upsert({
         where: { userId },

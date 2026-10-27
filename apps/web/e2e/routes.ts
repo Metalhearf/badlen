@@ -210,10 +210,18 @@ const TOOL_SLUGS = propertyValues(
 const COURSE_CHAPTERS = (
   JSON.parse(
     readFileSync(new URL('../src/i18n/locales/fr/course.json', import.meta.url), 'utf8'),
-  ) as { chapters: Record<string, { slug: string }> }
+  ) as { chapters: { slug: string; lessons: { id: string }[] }[] }
 ).chapters;
 
-const CHAPTER_SLUGS = Object.values(COURSE_CHAPTERS).map((chapter) => chapter.slug);
+const CHAPTER_SLUGS = COURSE_CHAPTERS.map((chapter) => chapter.slug);
+
+/**
+ * The first lesson of each chapter: the rewritten chapter opens on one with its worked
+ * example, the others on a former section, which are the two shapes a lesson comes in.
+ */
+const LESSON_SAMPLES = COURSE_CHAPTERS.map(
+  (chapter) => `/apprendre/cours/${chapter.slug}/${chapter.lessons[0]!.id}`,
+);
 
 /**
  * One address per declared route that carries a parameter, since a pattern cannot be
@@ -227,6 +235,7 @@ const PARAM_SAMPLES: Record<string, string[]> = {
   '/ajouter/:kind': ['/ajouter/courant', '/ajouter/titres', '/ajouter/crypto'],
   '/outils/:slug': TOOL_SLUGS.map((slug) => `/outils/${slug}`),
   '/apprendre/cours/:slug': CHAPTER_SLUGS.map((slug) => `/apprendre/cours/${slug}`),
+  '/apprendre/cours/:slug/:lesson': LESSON_SAMPLES,
   '/*': ['/pas-une-route'],
 };
 

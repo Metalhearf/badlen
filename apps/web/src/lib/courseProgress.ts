@@ -1,57 +1,95 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { ymd } from '@badlen/shared';
 import { api } from './api';
 import { readStored, readStoredJson, writeStored, writeStoredJson } from './storage';
 import { useAuth } from '../auth/AuthProvider';
+import { fromLegacy, questionId, upgrade } from './courseLegacy';
 
 /**
- * Course progress: which sections the reader ticked off and which quiz option they picked.
+ * Course progress: the lessons the reader went through, the option they last picked on
+ * each question, and the questions they missed, which come back on a widening schedule.
  *
- * The store lives in the browser, so ticking stays instant and works offline, and mirrors
+ * The store lives in the browser, so moving on stays instant and works offline, and mirrors
  * to the API, which is the source of truth across devices: the course achievements are
- * read off this progress, so without that mirror a cleared browser would take them with
- * it.
+ * read off this progress, so without that mirror a cleared browser would take them with it.
  *
- * A tiny store with subscribers keeps the chapter reader and the contents page in sync
+ * A tiny store with subscribers keeps the reader, the review and the contents page in sync
  * within the same tab.
  */
-const READ_KEY = 'badlen:course:read';
-const QUIZ_KEY = 'badlen:course:quiz';
+const KEY = 'badlen:course:lessons';
+// Where progress lived when the course was sections; read once, never written again.
+const LEGACY_READ_KEY = 'badlen:course:read';
+const LEGACY_QUIZ_KEY = 'badlen:course:quiz';
 const SEEDED_KEY = 'badlen:course:seeded';
 
-/** Sections ticked off, by chapter slug. */
-export type ReadState = Record<string, number[]>;
-/** Option picked per question, by chapter slug then section index. */
-export type QuizState = Record<string, Record<number, (number | null)[]>>;
-
-interface Progress {
-  read: ReadState;
-  quiz: QuizState;
+/** A missed question coming back: `step` into `REVIEW_DAYS`, on `due`, last reviewed `seen`. */
+export interface Review {
+  step: number;
+  due: string;
+  seen?: string;
 }
 
-let state: Progress = { read: loadRead(), quiz: loadQuiz() };
+export interface Progress {
+  /** Lesson ids gone through. */
+  done: string[];
+  /** Option last picked, by question id (`lesson#index`). */
+  answers: Record<string, number>;
+  reviews: Record<string, Review>;
+}
+
+/** Days before a missed question comes back, step by step; right at the last step retires it. */
+export const REVIEW_DAYS = [1, 3, 7];
+/** Missed questions served in a day, however many are due. */
+const REVIEWS_A_DAY = 4;
+
+const EMPTY: Progress = { done: [], answers: {}, reviews: {} };
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** Whatever a store or the API hands back, cut down to the shape above. */
+function sanitize(raw: unknown): Progress {
+  if (!isRecord(raw)) return EMPTY;
+  const done = Array.isArray(raw.done)
+    ? raw.done.filter((v): v is string => typeof v === 'string')
+    : [];
+  const answers: Progress['answers'] = {};
+  if (isRecord(raw.answers)) {
+    for (const [q, pick] of Object.entries(raw.answers)) {
+      if (Number.isInteger(pick)) answers[q] = pick as number;
+    }
+  }
+  const reviews: Progress['reviews'] = {};
+  if (isRecord(raw.reviews)) {
+    for (const [q, r] of Object.entries(raw.reviews)) {
+      if (!isRecord(r) || !Number.isInteger(r.step) || !isDay(r.due)) continue;
+      reviews[q] = { step: r.step as number, due: r.due, ...(isDay(r.seen) && { seen: r.seen }) };
+    }
+  }
+  return upgrade({ done, answers, reviews });
+}
+
+function load(): Progress {
+  const stored = readStoredJson(KEY);
+  if (stored) return sanitize(stored);
+  const read = readStoredJson(LEGACY_READ_KEY);
+  const quiz = readStoredJson(LEGACY_QUIZ_KEY);
+  return isRecord(read) || isRecord(quiz)
+    ? fromLegacy(
+        (isRecord(read) ? read : {}) as Record<string, number[]>,
+        (isRecord(quiz) ? quiz : {}) as Record<string, Record<string, (number | null)[]>>,
+      )
+    : EMPTY;
+}
+
+let state: Progress = load();
 const listeners = new Set<() => void>();
 
-function loadRead(): ReadState {
-  const parsed = readStoredJson(READ_KEY);
-  if (!parsed || typeof parsed !== 'object') return {};
-  const out: ReadState = {};
-  for (const [slug, list] of Object.entries(parsed as Record<string, unknown>)) {
-    if (Array.isArray(list)) out[slug] = list.filter((n): n is number => typeof n === 'number');
-  }
-  return out;
-}
-
-function loadQuiz(): QuizState {
-  const parsed = readStoredJson(QUIZ_KEY);
-  if (!parsed || typeof parsed !== 'object') return {};
-  return parsed as QuizState;
-}
-
-function commit(next: Partial<Progress>, { push = true } = {}) {
-  state = { ...state, ...next };
+function commit(next: Progress, { push = true } = {}) {
+  state = next;
   // Best-effort: a refused store keeps the progress for this page and loses it on reload.
-  if (next.read) writeStoredJson(READ_KEY, state.read);
-  if (next.quiz) writeStoredJson(QUIZ_KEY, state.quiz);
+  writeStoredJson(KEY, state);
   if (push) schedulePush();
   for (const l of listeners) l();
 }
@@ -65,62 +103,60 @@ let canPush = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let hydrating: Promise<void> | null = null;
 
-/** Debounced: ticking every section of a chapter in a row is one request. */
+/** Debounced: answering a run of questions is one request. */
 function schedulePush() {
   if (!canPush) return;
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(() => {
     pushTimer = null;
-    void api.put('/course/progress', { read: state.read, quiz: state.quiz }).catch(() => {
-      // Offline or a restarting API: the local copy stands, and the next tick retries.
+    void api.put('/course/progress', { lessons: state }).catch(() => {
+      // Offline or a restarting API: the local copy stands, and the next answer retries.
     });
   }, 800);
 }
 
-/** Union of the ticks: a section read on either side stays read. */
-function mergeRead(local: ReadState, remote: ReadState): ReadState {
-  const out: ReadState = {};
-  for (const slug of new Set([...Object.keys(local), ...Object.keys(remote)])) {
-    const union = new Set([...(local[slug] ?? []), ...(remote[slug] ?? [])]);
-    out[slug] = [...union].sort((a, b) => a - b);
-  }
-  return out;
-}
+/** A retired review ranks last, so a stale copy cannot bring it back. */
+const reviewRank = (r: Review) => (r.step >= REVIEW_DAYS.length ? '9999-12-31' : r.due);
 
-/** Answer by answer, this browser wins where it has a pick: it is the one the
- * reader just used. Elsewhere the server's answers fill in. */
-function mergeQuiz(local: QuizState, remote: QuizState): QuizState {
-  const out: QuizState = {};
-  for (const slug of new Set([...Object.keys(local), ...Object.keys(remote)])) {
-    const l = local[slug] ?? {};
-    const r = remote[slug] ?? {};
-    const sections: Record<number, (number | null)[]> = {};
-    for (const key of new Set([...Object.keys(l), ...Object.keys(r)])) {
-      const si = Number(key);
-      const lp = l[si] ?? [];
-      const rp = r[si] ?? [];
-      const len = Math.max(lp.length, rp.length);
-      sections[si] = Array.from({ length: len }, (_, i) => lp[i] ?? rp[i] ?? null);
-    }
-    out[slug] = sections;
+/**
+ * Lessons are a union: gone through on either side stays gone through. Answers: this
+ * browser wins where it has a pick, being the one the reader just used. Reviews: the one
+ * scheduled furthest out, which is the one answered last.
+ */
+function mergeProgress(local: Progress, remote: Progress): Progress {
+  const reviews = { ...remote.reviews };
+  for (const [q, r] of Object.entries(local.reviews)) {
+    const other = reviews[q];
+    if (!other || reviewRank(r) >= reviewRank(other)) reviews[q] = r;
   }
-  return out;
+  return {
+    done: [...new Set([...remote.done, ...local.done])].sort(),
+    answers: { ...remote.answers, ...local.answers },
+    reviews,
+  };
 }
 
 /** Stable stringification, so "same progress" does not depend on key order. */
 function canonical(p: Progress): string {
   const sortKeys = (v: unknown): unknown => {
-    if (Array.isArray(v)) return v;
-    if (v && typeof v === 'object') {
+    if (Array.isArray(v)) return [...v].sort();
+    if (isRecord(v)) {
       return Object.fromEntries(
-        Object.entries(v as Record<string, unknown>)
+        Object.entries(v)
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([k, val]) => [k, sortKeys(val)]),
       );
     }
     return v;
   };
-  return JSON.stringify(sortKeys({ read: p.read, quiz: p.quiz }));
+  return JSON.stringify(sortKeys(p));
+}
+
+interface Stored {
+  read?: Record<string, number[]>;
+  quiz?: Record<string, Record<string, (number | null)[]>>;
+  /** Null until a lesson-aware browser first writes: `read` and `quiz` are then the place. */
+  lessons?: unknown;
 }
 
 /** Loads the stored progress and merges it with whatever this browser holds, once per
@@ -128,13 +164,14 @@ function canonical(p: Progress): string {
 function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> {
   hydrating ??= (async () => {
     try {
-      const remote = await api.get<Progress>('/course/progress');
-      const merged: Progress = {
-        read: mergeRead(state.read, remote.read ?? {}),
-        quiz: mergeQuiz(state.quiz, remote.quiz ?? {}),
-      };
+      const stored = await api.get<Stored>('/course/progress');
+      const migrating = stored.lessons == null;
+      const remote = migrating
+        ? fromLegacy(stored.read ?? {}, stored.quiz ?? {})
+        : sanitize(stored.lessons);
+      const merged = mergeProgress(state, remote);
       const differs =
-        canonical(merged) !== canonical({ read: remote.read ?? {}, quiz: remote.quiz ?? {} });
+        canonical(merged) !== canonical(remote) || (migrating && merged.done.length > 0);
       commit(merged, { push: false });
       canPush = canWrite;
       if (differs) schedulePush();
@@ -148,10 +185,10 @@ function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> 
 /** Clears the reader's place, here and on the server. The course text is untouched. */
 export async function resetCourseProgress(): Promise<void> {
   await api.del('/course/progress');
-  commit({ read: {}, quiz: {} }, { push: false });
+  commit(EMPTY, { push: false });
 }
 
-/** Mounted once by the Learn area: pulls the stored progress, then mirrors ticks. */
+/** Mounted once by the Learn area: pulls the stored progress, then mirrors answers. */
 export function useCourseSync(): void {
   const { user } = useAuth();
   const canWrite = Boolean(user) && !user?.isDemo;
@@ -161,34 +198,43 @@ export function useCourseSync(): void {
   }, [user, canWrite]);
 }
 
-export function toggleSectionRead(slug: string, index: number) {
-  const current = state.read[slug] ?? [];
-  const next = current.includes(index)
-    ? current.filter((i) => i !== index)
-    : [...current, index].sort((a, b) => a - b);
-  commit({ read: { ...state.read, [slug]: next } });
+/** The reader's calendar day, UTC like every other day this product reads. */
+const today = () => ymd(new Date());
+
+const addDays = (day: string, n: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return ymd(d);
+};
+
+export function completeLesson(id: string) {
+  if (state.done.includes(id)) return;
+  commit({ ...state, done: [...state.done, id].sort() });
 }
 
-/** Ticks a section without ever unticking it (used when a quiz comes out right). */
-export function markSectionRead(slug: string, index: number) {
-  const current = state.read[slug] ?? [];
-  if (current.includes(index)) return;
-  commit({ read: { ...state.read, [slug]: [...current, index].sort((a, b) => a - b) } });
+/** Records a pick in a lesson; a miss schedules the question for tomorrow. */
+export function answerQuestion(question: string, pick: number, right: boolean) {
+  const reviews = right
+    ? state.reviews
+    : { ...state.reviews, [question]: { step: 0, due: addDays(today(), REVIEW_DAYS[0]!) } };
+  commit({ ...state, answers: { ...state.answers, [question]: pick }, reviews });
 }
 
-/** Ticks every section of a chapter, or clears them all when already complete. */
-export function setChapterRead(slug: string, total: number, read: boolean) {
+/** Records a review: right moves the question one step further out, wrong starts it over. */
+export function answerReview(question: string, pick: number, right: boolean): Review {
+  const day = today();
+  const step = right ? (state.reviews[question]?.step ?? 0) + 1 : 0;
+  const review: Review = {
+    step,
+    due: addDays(day, REVIEW_DAYS[Math.min(step, REVIEW_DAYS.length - 1)]!),
+    seen: day,
+  };
   commit({
-    read: { ...state.read, [slug]: read ? Array.from({ length: total }, (_, i) => i) : [] },
+    ...state,
+    answers: { ...state.answers, [question]: pick },
+    reviews: { ...state.reviews, [question]: review },
   });
-}
-
-/** Records (or clears, with null) the option picked for one question. */
-export function setQuizPick(slug: string, section: number, question: number, value: number | null) {
-  const chapter = state.quiz[slug] ?? {};
-  const picks = [...(chapter[section] ?? [])];
-  picks[question] = value;
-  commit({ quiz: { ...state.quiz, [slug]: { ...chapter, [section]: picks } } });
+  return review;
 }
 
 export function useProgress(): Progress {
@@ -204,51 +250,52 @@ export function useProgress(): Progress {
   );
 }
 
-export const readCount = (s: ReadState, slug: string, total: number) =>
-  (s[slug] ?? []).filter((i) => i < total).length;
+type Outline = { slug: string; lessons: string[] }[];
 
-export const isSectionRead = (s: ReadState, slug: string, index: number) =>
-  (s[slug] ?? []).includes(index);
+export const lessonsDone = (p: Progress, lessons: string[]) =>
+  lessons.filter((id) => p.done.includes(id)).length;
 
-export const sectionPicks = (s: QuizState, slug: string, section: number): (number | null)[] =>
-  s[slug]?.[section] ?? [];
-
-/** Chapters whose every section is ticked off. Drives the course achievements. */
-export const chaptersDone = (s: ReadState, chapters: { slug: string; total: number }[]): number =>
-  chapters.filter((c) => c.total > 0 && readCount(s, c.slug, c.total) === c.total).length;
+/** Chapters whose every lesson is done. Drives the course achievements. */
+export const chaptersDone = (p: Progress, chapters: Outline): number =>
+  chapters.filter((c) => c.lessons.length > 0 && lessonsDone(p, c.lessons) === c.lessons.length)
+    .length;
 
 /** Overall percentage across every chapter, rounded to an integer. */
-export function overallPercent(s: ReadState, chapters: { slug: string; total: number }[]): number {
-  const total = chapters.reduce((n, c) => n + c.total, 0);
+export function overallPercent(p: Progress, chapters: Outline): number {
+  const total = chapters.reduce((n, c) => n + c.lessons.length, 0);
   if (!total) return 0;
-  const done = chapters.reduce((n, c) => n + readCount(s, c.slug, c.total), 0);
-  return Math.round((done / total) * 100);
+  return Math.round((chapters.reduce((n, c) => n + lessonsDone(p, c.lessons), 0) / total) * 100);
 }
 
-/**
- * Where to send the reader next: the first chapter with unread sections, or
- * null once everything is ticked.
- */
-export function nextUnread(
-  s: ReadState,
-  chapters: { slug: string; total: number }[],
-): { slug: string; index: number } | null {
+/** The first lesson not gone through, in course order, or null once all are. */
+export function nextLesson(p: Progress, chapters: Outline): { slug: string; id: string } | null {
   for (const c of chapters) {
-    for (let i = 0; i < c.total; i += 1) {
-      if (!isSectionRead(s, c.slug, i)) return { slug: c.slug, index: i };
-    }
+    const id = c.lessons.find((l) => !p.done.includes(l));
+    if (id) return { slug: c.slug, id };
   }
   return null;
 }
 
+/** Questions due today, oldest first, within what is left of the day's allowance. */
+export function dueReviews(p: Progress, day = today()): string[] {
+  const reviews = Object.entries(p.reviews);
+  const left = REVIEWS_A_DAY - reviews.filter(([, r]) => r.seen === day).length;
+  return reviews
+    .filter(([, r]) => r.step < REVIEW_DAYS.length && r.due <= day)
+    .sort(([qa, a], [qb, b]) => a.due.localeCompare(b.due) || qa.localeCompare(qb))
+    .slice(0, Math.max(0, left))
+    .map(([q]) => q);
+}
+
 /**
  * Gives the demo visitor a course already under way, so the feature shows itself instead
- * of starting empty. Runs once, and never on a browser that already carries progress.
+ * of starting empty: two chapters done with two misses now due for review, then a third
+ * chapter begun. Runs once, and never on a browser that already carries progress.
  */
 export function seedDemoProgress(
-  chapters: { slug: string; sections: { quiz?: { answer: number; options: unknown[] }[] }[] }[],
+  chapters: { lessons: { id: string; quiz?: { answer: number; options: unknown[] }[] }[] }[],
 ) {
-  if (Object.keys(state.read).length || Object.keys(state.quiz).length) return;
+  if (state.done.length || Object.keys(state.answers).length) return;
   if (chapters.length < 3) return;
   // Once per browser: someone who deliberately clears their progress should not
   // get the sample back on the next page load.
@@ -257,37 +304,23 @@ export function seedDemoProgress(
   // write and not the read that decides whether to seed at all.
   if (!writeStored(SEEDED_KEY, '1')) return;
 
-  const right = (q: { answer: number }) => q.answer;
-  const wrong = (q: { answer: number; options: unknown[] }) =>
-    (q.answer + 1) % Math.max(1, q.options.length);
-
-  const read: ReadState = {};
-  const quiz: QuizState = {};
-
-  // Two chapters done, the last of them with one miss, then a third under way.
-  chapters.slice(0, 2).forEach((c, ci) => {
-    read[c.slug] = c.sections.map((_, i) => i);
-    quiz[c.slug] = {};
-    c.sections.forEach((s, si) => {
-      const missHere = ci === 1 && si === c.sections.length - 1;
-      quiz[c.slug]![si] = (s.quiz ?? []).map((q, qi) =>
-        missHere && qi === 0 ? wrong(q) : right(q),
-      );
+  const done: string[] = [];
+  const answers: Progress['answers'] = {};
+  const reviews: Progress['reviews'] = {};
+  const day = today();
+  const walk = (lessons: (typeof chapters)[number]['lessons'], missEvery: number) =>
+    lessons.forEach((lesson, li) => {
+      done.push(lesson.id);
+      (lesson.quiz ?? []).forEach((q, qi) => {
+        const id = questionId(lesson.id, qi);
+        const miss = missEvery > 0 && li % missEvery === missEvery - 1 && qi === 0;
+        answers[id] = miss ? (q.answer + 1) % Math.max(1, q.options.length) : q.answer;
+        if (miss) reviews[id] = { step: 0, due: day };
+      });
     });
-  });
+  walk(chapters[0]!.lessons, 8);
+  walk(chapters[1]!.lessons, 0);
+  walk(chapters[2]!.lessons.slice(0, 2), 0);
 
-  const current = chapters[2]!;
-  read[current.slug] = [0, 1];
-  quiz[current.slug] = {};
-  current.sections.forEach((s, si) => {
-    const picks = (s.quiz ?? []).map((q, qi) => {
-      if (si === 0) return right(q);
-      if (si === 1) return qi === 0 ? right(q) : wrong(q);
-      if (si === 2 && qi === 0) return wrong(q);
-      return null;
-    });
-    if (picks.some((v) => v !== null)) quiz[current.slug]![si] = picks;
-  });
-
-  commit({ read, quiz });
+  commit({ done: done.sort(), answers, reviews });
 }

@@ -66,7 +66,7 @@
       "help": "A balance or a line in it, otherwise there is nothing to value."
     },
     "course_first_section": {
-      "label": "Read one section of the course",
+      "label": "Finish one lesson of the course",
       "help": "Just one, to see what it covers."
     },
     "pyramid_visited": {
@@ -131,7 +131,7 @@
     },
     "course_done": {
       "label": "Finish the course",
-      "help": "All eight chapters, every section ticked."
+      "help": "All eight chapters, every lesson done."
     },
     "categorized_95": {
       "label": "Categorize 95% of your operations",

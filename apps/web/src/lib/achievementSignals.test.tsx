@@ -29,12 +29,13 @@ installLocalStorage();
 installMatchMedia();
 
 // The course progress the API holds for this reader. Empty by default, since most of
-// these tests tick their sections here in the browser; a test that fills it is asking
+// these tests complete their lessons here in the browser; a test that fills it is asking
 // what a browser holding nothing of its own does with progress that outlived it.
-let storedCourse: { read: Record<string, number[]>; quiz: Record<string, unknown> } = {
-  read: {},
-  quiz: {},
-};
+let storedCourse: {
+  read: Record<string, number[]>;
+  quiz: Record<string, unknown>;
+  lessons: { done: string[] } | null;
+} = { read: {}, quiz: {}, lessons: null };
 // The account under test has done nothing yet: exactly the payload a fresh reader's
 // first `/achievements` read returns.
 const { get, post, del } = await import('../test/doubles/api');
@@ -87,7 +88,7 @@ beforeAll(async () => {
 beforeEach(() => {
   post.mockClear();
   localStorage.clear();
-  storedCourse = { read: {}, quiz: {} };
+  storedCourse = { read: {}, quiz: {}, lessons: null };
 });
 
 afterEach(() => {
@@ -274,19 +275,19 @@ describe('the four criteria of the course', () => {
       </MemoryRouter>,
     );
 
-  /** The chapter slugs and section counts the `course` bundle really carries. */
+  /** The chapter slugs and lesson ids the `course` bundle really carries. */
   const chapters = () => {
     const list = i18n.t('chapters', { ns: 'course', returnObjects: true }) as {
       slug: string;
-      sections: unknown[];
+      lessons: { id: string }[];
     }[];
-    return list.map((c) => ({ slug: c.slug, total: c.sections.length }));
+    return list.map((c) => ({ slug: c.slug, lessons: c.lessons.map((l) => l.id) }));
   };
 
-  it('has one section read report course_first_section, and it alone', async () => {
+  it('has one lesson done report course_first_section, and it alone', async () => {
     const { CourseIndex, course } = await freshModules();
     const [first] = chapters();
-    act(() => course.toggleSectionRead(first!.slug, 0));
+    act(() => course.completeLesson(first!.lessons[0]!));
     await act(async () => void mountCourse(CourseIndex));
     expect(signalled()).toEqual(['course_first_section']);
   });
@@ -294,7 +295,7 @@ describe('the four criteria of the course', () => {
   it('has a whole chapter report course_chapter_1 as well', async () => {
     const { CourseIndex, course } = await freshModules();
     const [first] = chapters();
-    act(() => course.setChapterRead(first!.slug, first!.total, true));
+    act(() => first!.lessons.forEach(course.completeLesson));
     await act(async () => void mountCourse(CourseIndex));
     expect(signalled().sort()).toEqual(['course_chapter_1', 'course_first_section']);
   });
@@ -304,7 +305,7 @@ describe('the four criteria of the course', () => {
     const all = chapters();
     expect(all.length).toBeGreaterThanOrEqual(4);
     act(() => {
-      for (const c of all.slice(0, 4)) course.setChapterRead(c.slug, c.total, true);
+      for (const c of all.slice(0, 4)) c.lessons.forEach(course.completeLesson);
     });
     await act(async () => void mountCourse(CourseIndex));
     expect(signalled()).toContain('course_chapters_4');
@@ -312,7 +313,7 @@ describe('the four criteria of the course', () => {
 
     cleanup();
     act(() => {
-      for (const c of all) course.setChapterRead(c.slug, c.total, true);
+      for (const c of all) c.lessons.forEach(course.completeLesson);
     });
     await act(async () => void mountCourse(CourseIndex));
     expect(signalled()).toContain('course_done');
@@ -325,18 +326,30 @@ describe('the four criteria of the course', () => {
    * in apps/api/src/achievements/achievements.service.ts keeps them out of what it says
    * goes to zero for good.
    */
-  it("reports all four from the server's progress, with no section to tick again", async () => {
+  it("reports all four from the server's progress, with no lesson to go through again", async () => {
     const all = chapters();
+    storedCourse = { read: {}, quiz: {}, lessons: { done: all.flatMap((c) => c.lessons) } };
+    const { CourseIndex } = await freshModules();
+    // This browser went through nothing: it all comes from the row left on the server.
+    expect(localStorage.getItem('badlen:course:lessons')).toBeNull();
+
+    await act(async () => void mountCourse(CourseIndex));
+    expect(signalled().sort()).toEqual([
+      'course_chapter_1',
+      'course_chapters_4',
+      'course_done',
+      'course_first_section',
+    ]);
+  });
+
+  /** A reader who finished the course before it had lessons keeps all four. */
+  it('reports all four from progress stored by section', async () => {
     storedCourse = {
-      read: Object.fromEntries(
-        all.map((c) => [c.slug, Array.from({ length: c.total }, (_, i) => i)]),
-      ),
+      read: Object.fromEntries(chapters().map((c) => [c.slug, [0, 1, 2, 3, 4, 5]])),
       quiz: {},
+      lessons: null,
     };
     const { CourseIndex } = await freshModules();
-    // This browser ticked nothing: it all comes from the row left on the server.
-    expect(localStorage.getItem('badlen:course:read')).toBeNull();
-
     await act(async () => void mountCourse(CourseIndex));
     expect(signalled().sort()).toEqual([
       'course_chapter_1',
@@ -349,7 +362,7 @@ describe('the four criteria of the course', () => {
   it('has a half-read chapter report no finished chapter', async () => {
     const { CourseIndex, course } = await freshModules();
     const [first] = chapters();
-    act(() => course.setChapterRead(first!.slug, first!.total - 1, true));
+    act(() => first!.lessons.slice(1).forEach(course.completeLesson));
     await act(async () => void mountCourse(CourseIndex));
     expect(signalled()).toEqual(['course_first_section']);
   });

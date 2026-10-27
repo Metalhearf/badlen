@@ -1,308 +1,713 @@
 {
-  "intro": "Huit chapitres pour comprendre comment un patrimoine se construit, se mesure et se transmet. À lire dans l'ordre ou par sujet.",
-  "note": "Contenu pédagogique, pas un conseil en investissement. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
+  "intro": "Huit chapitres découpés en leçons pour comprendre comment un patrimoine se construit, se mesure et se transmet. Les questions manquées reviennent quelques jours plus tard, pour être retenues.",
   "chapterLabel": "Chapitre {{n}}",
-  "pointsLabel": "{{count}} points",
+  "lessonsLabel_one": "{{count}} leçon",
+  "lessonsLabel_other": "{{count}} leçons",
+  "minutes": "{{count}} min",
   "back": "Le cours",
-  "prev": "Chapitre précédent",
-  "next": "Chapitre suivant",
+  "toChapter": "Sommaire",
+  "prev": "Leçon précédente",
+  "next": "Leçon suivante",
+  "prevChapter": "Chapitre précédent",
+  "nextChapter": "Chapitre suivant",
+  "chapterNav": "Chapitres voisins",
   "takeawayLabel": "À retenir",
-  "sidePanelLabel": "Exercices du chapitre",
   "missing": "Ce chapitre n'existe pas.",
+  "lessonMissing": "Cette leçon n'existe pas.",
   "progressLabel": "Votre progression",
-  "progressDetail": "{{done}} sections sur {{total}} marquées comme lues.",
+  "progressDetail": "{{done}} leçons terminées sur {{total}}.",
   "percent": "{{pct}} %",
-  "allDone": "Vous avez parcouru les huit chapitres.",
+  "allDone": "Vous avez terminé les huit chapitres.",
   "start": "Commencer",
   "resume": "Reprendre",
-  "doneBadge": "Lu",
-  "sectionsDone": "{{done}}/{{total}}",
-  "markRead": "Marquer comme lu",
-  "markedRead": "Lu",
-  "markChapterRead": "Marquer tout le chapitre comme lu",
-  "markChapterUnread": "Réinitialiser ce chapitre",
-  "skipTitle": "Sûr de vous ?",
-  "skipSectionBody": "Vous n'avez pas encore répondu juste aux questions de cette section. Ce n'est pas un examen : si vous préférez la cocher quand même, libre à vous.",
-  "skipChapterBody": "Certaines sections de ce chapitre ont des questions auxquelles vous n'avez pas encore répondu juste. Ce n'est pas un examen : si vous préférez tout cocher quand même, libre à vous.",
-  "skipCancel": "Revenir aux questions",
+  "chapterDone": "Terminé",
+  "lessonDone": "Terminée",
+  "lessonOf": "Leçon {{n}} sur {{total}}",
+  "continue": "Continuer",
+  "finish": "Terminer le chapitre",
+  "figureLabel": "Le chiffre",
+  "exampleLabel": "À vous d'essayer",
   "quizTitle": "Vérifier",
   "quizRight": "Exact.",
   "quizWrong": "Non.",
+  "quizHint": "Choisissez une réponse. Vous pouvez en changer.",
+  "quizComesBack": "Cette question reviendra en révision.",
+  "reviewHeading": "Révision",
+  "reviewTitle": "À revoir aujourd'hui",
+  "reviewDetail_one": "{{count}} question manquée revient aujourd'hui.",
+  "reviewDetail_other": "{{count}} questions manquées reviennent aujourd'hui.",
+  "reviewStart": "Réviser",
+  "reviewProgress": "Question {{n}} sur {{total}}",
+  "reviewNext": "Question suivante",
+  "reviewFinish": "Terminer",
+  "reviewTomorrow": "Elle reviendra demain.",
+  "reviewIn": "Elle reviendra dans {{count}} jours.",
+  "reviewRetired": "Retenue : elle ne reviendra plus.",
+  "reviewNone": "Rien à revoir aujourd'hui. Une question manquée revient un jour, puis trois, puis sept jours plus tard.",
+  "reviewDone": "Révision terminée.",
+  "reviewLesson": "Revoir la leçon",
+  "yearsValue_one": "{{value}} an",
+  "yearsValue_other": "{{value}} ans",
+  "timesValue": "× {{value}}",
+  "examples": {
+    "compound": {
+      "capital": "Capital placé",
+      "rate": "Rendement annuel",
+      "years": "Durée",
+      "final": "Capital final",
+      "multiple": "Multiplié par"
+    },
+    "doubling": {
+      "rate": "Rendement annuel",
+      "rule": "Règle des 72",
+      "exact": "Calcul exact"
+    },
+    "monthly": {
+      "monthly": "Versement mensuel",
+      "rate": "Rendement annuel",
+      "years": "Durée",
+      "paid": "Total versé",
+      "final": "Capital final",
+      "gains": "Part des gains"
+    },
+    "real": {
+      "nominal": "Rendement nominal",
+      "inflation": "Inflation annuelle",
+      "real": "Rendement réel",
+      "naive": "Par soustraction"
+    },
+    "erosion": {
+      "rate": "Taux garanti",
+      "inflation": "Inflation annuelle",
+      "years": "Durée",
+      "power": "Pouvoir d'achat"
+    },
+    "opportunity": {
+      "amount": "Somme",
+      "low": "Taux bas",
+      "high": "Taux haut",
+      "years": "Durée",
+      "atLow": "Au taux bas",
+      "atHigh": "Au taux haut",
+      "gap": "Écart"
+    },
+    "fees": {
+      "rate": "Rendement brut",
+      "fee": "Frais annuels",
+      "years": "Durée",
+      "lost": "Capital final perdu"
+    },
+    "flatTax": {
+      "gross": "Revenu distribué",
+      "net": "Net d'impôt",
+      "note": "Au prélèvement forfaitaire de {{rate}}."
+    },
+    "deferral": {
+      "rate": "Rendement brut",
+      "years": "Durée",
+      "once": "Impôt à la sortie",
+      "yearly": "Impôt chaque année",
+      "note": "Capital multiplié par, au taux de {{rate}}."
+    },
+    "realGrowth": {
+      "equities": "Actions, au-delà de l'inflation",
+      "bonds": "Prêts, au-delà de l'inflation",
+      "years": "Durée",
+      "equityMultiple": "Pouvoir d'achat, actions",
+      "bondMultiple": "Pouvoir d'achat, prêts"
+    },
+    "valuation": {
+      "income": "Revenu annuel",
+      "yield": "Rendement exigé",
+      "value": "Valeur",
+      "note": "Sans revenu, la formule ne donne rien : seul le prochain acheteur fixe le prix."
+    },
+    "dividend": {
+      "yield": "Dividende",
+      "price": "Cours après détachement",
+      "cash": "Dividende après impôt",
+      "total": "Patrimoine",
+      "note": "Pour une action à 100 €, au prélèvement forfaitaire de {{rate}}."
+    },
+    "leverage": {
+      "deposit": "Apport",
+      "move": "Variation du prix",
+      "multiplier": "Multiplicateur",
+      "equity": "Sur votre apport",
+      "note": "Hors coût de la dette."
+    },
+    "sequence": {
+      "up": "Hausse, première année",
+      "down": "Baisse, deuxième année",
+      "average": "Moyenne affichée",
+      "result": "Sur deux ans",
+      "annual": "Par an, réellement"
+    },
+    "multiple": {
+      "multiple": "Multiple obtenu",
+      "years": "Durée",
+      "annual": "Taux annuel"
+    },
+    "premium": {
+      "riskFree": "Taux sans risque",
+      "premium": "Prime de risque",
+      "years": "Durée",
+      "safe": "Capital, sans risque",
+      "risky": "Capital, avec la prime"
+    },
+    "recovery": {
+      "drop": "Baisse",
+      "rate": "Rendement annuel ensuite",
+      "needed": "Hausse nécessaire",
+      "years": "Durée pour revenir"
+    }
+  },
+  "note": "Contenu pédagogique, pas un conseil en investissement. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
   "chapters": [
     {
       "slug": "arithmetique-du-long-terme",
-      "emoji": "📈",
       "title": "L'arithmétique du long terme",
       "subtitle": "Ce qui multiplie un capital, ce qui l'érode sans apparaître sur un relevé et comment lire un rendement sans se tromper.",
-      "sections": [
+      "takeaway": "Un capital final se déduit de quatre variables : le montant versé, la durée, le rendement net de frais, d'impôt et d'inflation, et le calendrier des flux. Les trois dernières se mesurent mal dès qu'on confond nominal et réel, brut et net, ou moyenne arithmétique et rendement annualisé.",
+      "lessons": [
         {
-          "title": "La durée en exposant",
+          "id": "interets-composes",
+          "title": "Un capital suit une courbe",
           "items": [
             {
-              "lead": "Un capital placé ne suit pas une droite",
-              "body": "mais une courbe : le capital initial multiplié par (1 + r) élevé à la puissance n, où le taux entre en base et la durée en exposant. À 7 % par an, 1 000 € valent environ 2 000 € après dix ans, 3 900 € après vingt ans et 7 600 € après trente ans. Tripler la durée élève le résultat au cube au lieu de le tripler."
+              "lead": "Un capital placé ne suit pas une droite mais une courbe :",
+              "body": "chaque année, le rendement s'applique au capital de départ et aux gains déjà acquis. Le capital final vaut le capital initial multiplié par (1 + r) puissance n : le taux est dans la base, la durée dans l'exposant. À 7 % par an, 1 000 € deviennent environ 2 000 € en dix ans, 3 900 € en vingt ans et 7 600 € en trente ans."
             },
             {
-              "body": "La règle des 72 convertit un taux en durée de doublement : 72 divisé par le taux annuel exprimé en pourcentage donne le nombre d'années. À 7 %, un placement double en une dizaine d'années. À 3 %, il lui faut 24 ans, à 2 % il en faut 36. L'approximation tient entre 2 et 12 % environ et dérive au-delà; son usage réel est de traduire un écart de rendement en années perdues."
+              "body": "Chaque doublement porte sur une base plus large. Sur trente ans, la première décennie fait passer le capital de 1 à 2, la deuxième de 2 à 4, la troisième de 4 à près de 8 : la dernière décennie rapporte plus que les vingt années qui la précèdent."
             },
             {
-              "lead": "La richesse finale se concentre dans le dernier tiers de la période",
-              "body": "parce que chaque doublement porte sur une base plus large. Sur trente ans à 7 %, la première décennie fait passer le capital de 1 à 2, la deuxième de 2 à 4, la troisième de 4 à près de 8. La dernière décennie apporte donc davantage que les vingt années qui la précèdent, et reporter un démarrage d'un an ne retire pas la première année de la courbe : cela retire la dernière."
-            },
-            {
-              "body": "Sur un plan de versements réguliers, la part des gains dans le capital final dépend surtout de la durée. Avec un rendement de 6 à 7 % par an, les gains représentent du quart au tiers du total au bout de dix ans, et de 75 à 80 % au bout de quarante. Les premières années sont pilotées par le montant versé, les dernières par le rendement composé. Suivre la performance de près au démarrage n'apprend donc presque rien."
-            },
-            {
-              "lead": "La régularité pèse plus que le montant initial",
-              "body": "dès que l'horizon s'allonge. À 7 % par an, 500 € versés chaque mois pendant vingt ans donnent de l'ordre de 260 000 € pour 120 000 € versés; sur quarante ans, environ 1,3 million d'euros pour 240 000 € versés. Doubler la durée multiplie le résultat par cinq alors que l'effort n'a fait que doubler. Symétriquement, un démarrage retardé de dix ans oblige à verser un peu plus du double chaque mois pour viser la même cible."
+              "lead": "Commencer un an plus tard ne retire donc pas la première année de la courbe,",
+              "body": "mais la dernière, celle où le capital est le plus gros."
             }
           ],
+          "figure": {
+            "value": "7 600 €",
+            "label": "pour 1 000 € placés trente ans à 7 % par an"
+          },
+          "example": "compound",
           "quiz": [
             {
-              "question": "Pourquoi reporter d'un an le début d'un placement pèse-t-il autant?",
+              "question": "Pourquoi reporter d'un an le début d'un placement pèse-t-il autant ?",
               "options": [
-                "Il manque la première année, la moins rentable",
-                "Il manque la dernière année, la plus productive",
-                "Le taux annuel obtenu est mécaniquement réduit"
+                "On perd la première année, la moins rentable",
+                "Le taux annuel obtenu baisse mécaniquement",
+                "On perd la dernière année, la plus forte"
               ],
-              "answer": 1,
-              "why": "Le capital croît par doublements successifs sur une base de plus en plus large : l'année sacrifiée est celle de la fin de parcours, pas celle du départ."
-            },
-            {
-              "question": "Dans un plan de versements mensuels, qu'est-ce qui détermine surtout le capital au bout de dix ans?",
-              "options": [
-                "Les sommes effectivement versées",
-                "Les gains accumulés par la capitalisation",
-                "La performance du support sur la dernière année"
-              ],
-              "answer": 0,
-              "why": "Après dix ans, les gains ne pèsent qu'un quart à un tiers du total : c'est l'effort d'épargne qui pilote, le rendement composé ne prend le dessus que bien plus tard."
+              "answer": 2,
+              "why": "Le capital croît par doublements sur une base toujours plus large : l'année sacrifiée est celle de la fin, la plus grosse, pas celle du départ."
             }
           ]
         },
         {
-          "title": "Nominal, réel, pouvoir d'achat",
+          "id": "regle-des-72",
+          "title": "La règle des 72",
           "items": [
             {
-              "body": "Le rendement réel se calcule en divisant et non en soustrayant : (1 + nominal) divisé par (1 + inflation), moins 1. À 7 % nominal et 2 % d'inflation, le réel vaut 4,90 % et non 5 %. L'écart entre les deux méthodes reste négligeable à faible inflation et devient sensible au-delà de 5 % : 3 % nominal contre 6 % d'inflation donne -2,83 %, pas -3 %."
+              "body": "Pour savoir en combien d'années un placement double, divisez 72 par son taux annuel en pourcentage. À 7 %, il double en une dizaine d'années ; à 3 %, en 24 ans ; à 2 %, en 36 ans."
             },
             {
-              "lead": "Une garantie porte sur le nominal, jamais sur la valeur,",
-              "body": "et l'érosion n'apparaît sur aucune ligne d'un relevé. Un support servant 1,5 % face à 2,5 % d'inflation fait perdre environ 1 % de pouvoir d'achat par an, soit près de 10 % en dix ans, avec un solde qui monte chaque mois. La banque centrale de la zone euro vise 2 % à moyen terme et l'inflation française tourne autour de 2 % par an sur les dernières décennies, avec des pics au-delà de 5 % lors des chocs. Un rendement durablement inférieur à ce repère a une espérance réelle négative."
+              "body": "L'approximation est bonne entre 2 et 12 % environ et s'écarte au-delà. Elle ne sert pas à faire des comptes précis : elle traduit un écart de rendement en années."
             },
             {
-              "body": "L'indice général des prix pondère un panier moyen qui n'est celui de personne. Un ménage dont le logement, l'énergie et les transports absorbent une large part du budget subit une inflation propre, qui peut s'écarter de plusieurs points de l'indice publié, dans les deux sens. Une cible de capital exprimée en euros d'aujourd'hui doit donc être réindexée chaque année. Sans quoi elle recule pendant qu'on l'approche."
-            },
-            {
-              "lead": "L'inflation érode aussi les dettes,",
-              "body": "ce qui place l'emprunteur à taux fixe dans la seule position où elle joue en sa faveur : la mensualité est figée en euros courants pendant que les prix et les revenus suivent la hausse. Un crédit à 3 % fixe dans un régime d'inflation à 2 % coûte de l'ordre de 1 % en termes réels. C'est ce qui sépare un emprunt long à taux fixe d'un placement, et pourquoi son remboursement anticipé n'est pas mécaniquement rentable."
-            },
-            {
-              "body": "Tout euro immobilisé se compare au rendement composé auquel on renonce, pas à zéro. Un excédent de 20 000 € rémunéré 2 % face à une allocation à 6 % laisse de l'ordre de 34 000 € sur la table au bout de vingt ans, soit environ 29 700 € contre 64 100 €. Ce montant est le prix accepté d'une réserve utile. Il ne devient une perte que sur la fraction qui dépasse le besoin de liquidité identifié."
+              "lead": "Deux points d'écart, c'est une génération :",
+              "body": "à 6 %, un capital double tous les 12 ans ; à 4 %, tous les 18 ans. En trente-six ans, le premier double trois fois, le second deux."
             }
           ],
+          "figure": {
+            "value": "12 ans",
+            "label": "pour doubler un capital à 6 % par an"
+          },
+          "example": "doubling",
           "quiz": [
             {
-              "question": "Comment obtient-on le rendement réel à partir du rendement nominal?",
-              "options": [
-                "En retranchant le taux d'inflation au taux nominal",
-                "En retranchant l'inflation puis les frais de gestion",
-                "En divisant (1 + nominal) par (1 + inflation)"
-              ],
-              "answer": 2,
-              "why": "Les deux taux se composent au lieu de s'additionner : la soustraction reste une approximation acceptable tant que l'inflation est faible, et devient fausse au-delà."
+              "question": "À 4 % par an, en combien de temps un capital double-t-il à peu près ?",
+              "options": ["En 12 ans environ", "En 18 ans environ", "En 25 ans environ"],
+              "answer": 1,
+              "why": "72 divisé par 4 donne 18 : la règle traduit directement un taux en durée de doublement."
+            }
+          ]
+        },
+        {
+          "id": "versements-reguliers",
+          "title": "Verser chaque mois : la durée fait le travail",
+          "items": [
+            {
+              "body": "Dans un plan de versements réguliers, le capital final mêle deux choses : l'argent versé et les gains qu'il a produits. Leur part respective dépend surtout de la durée."
             },
             {
-              "question": "Que garantit vraiment un support à capital garanti qui rapporte moins que l'inflation?",
+              "body": "À 6 ou 7 % par an, les gains font un quart à un tiers du total au bout de dix ans, et les trois quarts ou plus au bout de quarante. Les premières années, c'est le montant versé qui fait le capital ; ensuite, le rendement composé prend le relais."
+            },
+            {
+              "lead": "La durée pèse plus que le montant :",
+              "body": "500 € par mois à 7 % donnent environ 254 000 € en vingt ans, pour 120 000 € versés, et environ 1,24 million d'euros en quarante ans, pour 240 000 €. L'effort double, le résultat est multiplié par près de cinq."
+            }
+          ],
+          "figure": {
+            "value": "1,24 M€",
+            "label": "pour 500 € par mois pendant quarante ans à 7 %"
+          },
+          "example": "monthly",
+          "quiz": [
+            {
+              "question": "Dans un plan de versements mensuels, qu'est-ce qui fait surtout le capital au bout de dix ans ?",
               "options": [
-                "Que le solde affiché baissera certains mois",
-                "Que le solde monte mais que le pouvoir d'achat recule",
-                "Que la valeur d'usage du capital est préservée"
+                "Les sommes versées chaque mois",
+                "Les gains de la capitalisation",
+                "Le rendement de la dernière année"
+              ],
+              "answer": 0,
+              "why": "Après dix ans, les gains ne pèsent qu'un quart à un tiers du total : l'effort d'épargne pilote, le rendement composé ne prend le dessus que bien plus tard."
+            }
+          ]
+        },
+        {
+          "id": "rendement-reel",
+          "title": "Le rendement réel se divise",
+          "items": [
+            {
+              "body": "Le rendement réel est ce que gagne votre pouvoir d'achat. Il se calcule en divisant, pas en soustrayant : (1 + taux nominal) ÷ (1 + inflation) − 1. À 7 % nominal et 2 % d'inflation, il vaut 4,90 %, pas 5 %."
+            },
+            {
+              "body": "L'écart entre les deux méthodes est négligeable quand l'inflation est basse, et devient sensible au-delà de 5 % : 3 % nominal face à 6 % d'inflation donnent −2,83 %, pas −3 %."
+            },
+            {
+              "lead": "Le calcul vaut aussi pour une dette.",
+              "body": "Un crédit à 3 % fixe avec 2 % d'inflation coûte environ 1 % en termes réels : la mensualité est figée en euros pendant que les prix et les revenus montent. C'est la seule position où l'inflation joue en votre faveur."
+            }
+          ],
+          "figure": {
+            "value": "4,90 %",
+            "label": "de rendement réel pour 7 % nominal et 2 % d'inflation"
+          },
+          "example": "real",
+          "quiz": [
+            {
+              "question": "Comment passe-t-on du rendement nominal au rendement réel ?",
+              "options": [
+                "On soustrait l'inflation du taux nominal",
+                "On divise 1 + nominal par 1 + inflation",
+                "On soustrait l'inflation puis les frais"
               ],
               "answer": 1,
+              "why": "Les deux taux se composent au lieu de s'additionner : la soustraction est une approximation acceptable quand l'inflation est basse, et devient fausse au-delà."
+            }
+          ]
+        },
+        {
+          "id": "garantie-nominale",
+          "title": "Une garantie porte sur des euros",
+          "items": [
+            {
+              "body": "Un support garanti promet un nombre d'euros, pas ce qu'ils permettront d'acheter. À 1,5 % par an face à 2,5 % d'inflation, il fait perdre environ 1 % de pouvoir d'achat chaque année, environ 9 % en dix ans, avec un solde qui monte tous les mois. Cette perte n'apparaît sur aucune ligne du relevé."
+            },
+            {
+              "body": "La banque centrale de la zone euro vise 2 % d'inflation à moyen terme, et la France a tourné autour de ce chiffre ces dernières décennies, avec des pics au-delà de 5 %. Un placement qui rapporte durablement moins perd de la valeur, même s'il ne baisse jamais."
+            },
+            {
+              "lead": "Votre inflation n'est pas celle de l'indice :",
+              "body": "le panier moyen n'est celui de personne. Un objectif exprimé en euros d'aujourd'hui doit être réindexé chaque année, sinon il recule à mesure qu'on s'en approche."
+            }
+          ],
+          "figure": {
+            "value": "−9 %",
+            "label": "de pouvoir d'achat en dix ans, à 1,5 % face à 2,5 % d'inflation"
+          },
+          "example": "erosion",
+          "quiz": [
+            {
+              "question": "Que garantit un support à capital garanti qui rapporte moins que l'inflation ?",
+              "options": [
+                "Un solde qui baissera certains mois de l'année",
+                "Un pouvoir d'achat préservé quoi qu'il arrive",
+                "Un solde en hausse, un pouvoir d'achat en baisse"
+              ],
+              "answer": 2,
               "why": "La garantie porte sur un nombre d'euros, pas sur ce qu'ils permettent d'acheter, et cette perte ne se lit nulle part sur le relevé."
             }
           ]
         },
         {
-          "title": "Frais et frottement fiscal",
+          "id": "cout-d-opportunite",
+          "title": "L'argent qui dort a un prix",
           "items": [
             {
-              "lead": "Un pourcentage de frais annuels ne coûte pas ce pourcentage",
-              "body": "mais son cumul composé, le capital final valant celui du même placement sans frais multiplié par ((1 + r - f) / (1 + r)) élevé à la puissance n. Un point de frais par an ampute le capital final de l'ordre de 20 à 25 % sur trente ans, deux points de 40 à 45 %. Ces amplitudes dépendent du rendement brut retenu et se recalculent dès qu'on change l'hypothèse."
+              "body": "Un euro immobilisé ne se compare pas à zéro, mais à ce qu'il aurait rapporté ailleurs. 20 000 € laissés à 2 % pendant vingt ans deviennent environ 29 700 € ; placés à 6 %, ils en auraient fait 64 100 €. L'écart, plus de 34 000 €, est le prix de l'immobilisation."
             },
             {
-              "body": "Le prélèvement annuel s'applique à un capital croissant : faible la première année, maximal la dernière. Juger un pourcentage négligeable au regard du capital d'aujourd'hui se trompe donc toujours dans le même sens. Traduit en durée, un point de frais sur un rendement brut de 7 % fait passer le temps de doublement d'environ dix ans à douze, soit près de deux ans de retard par doublement. Les écarts de chargement entre deux supports concurrents dépassent couramment un point par an."
-            },
-            {
-              "lead": "Un revenu distribué est imposé l'année du versement",
-              "body": "alors qu'une plus-value latente ne l'est qu'à la cession, ce qui fait du calendrier fiscal une variable de rendement. Hors enveloppe privilégiée, le prélèvement forfaitaire unique, taux fixe appliqué par défaut aux revenus du capital, atteint 31,4 % depuis 2026. Un dividende de 3 % ainsi taxé ne laisse que 2,06 % à réinvestir. Répété chaque année, cet écart de 0,94 point se comporte exactement comme un frais."
-            },
-            {
-              "body": "Le report d'imposition est en soi un levier de composition, puisque l'impôt non encore payé continue de produire du rendement. À rendement brut identique de 7 % sur vingt ans, un gain taxé une seule fois à la sortie laisse un multiple net d'environ 2,97, contre 2,55 si le même taux frappe le gain chaque année. Seize pour cent de capital final séparent les deux trajectoires, à pression fiscale nominalement égale."
-            },
-            {
-              "body": "Deux rendements ne sont comparables qu'à conditions égales, sur quatre points : même durée, même liquidité, même traitement des frais, même traitement de l'impôt. Un taux annoncé net de frais de gestion mais brut de fiscalité, un rendement locatif brut de charges et une performance de fonds nette de frais courants ne sont pas sur la même échelle. Ramener les candidats au même point de mesure avant de les comparer fait souvent disparaître l'écart apparent."
+              "lead": "Ce prix est parfois le bon.",
+              "body": "Une réserve de précaution sert à ne jamais vendre au mauvais moment : son rendement plus faible est le coût d'une assurance. Il ne devient une perte que sur la part qui dépasse le besoin de liquidité que vous avez identifié."
             }
           ],
+          "figure": {
+            "value": "34 400 €",
+            "label": "d'écart en vingt ans entre 20 000 € placés à 2 % et à 6 %"
+          },
+          "example": "opportunity",
           "quiz": [
             {
-              "question": "Pourquoi un point de frais annuels coûte-t-il bien plus qu'un point de capital?",
+              "question": "Quand un excédent placé à 2 % plutôt qu'à 6 % devient-il une vraie perte ?",
               "options": [
-                "Parce qu'il se prélève chaque année sur une base qui grossit",
-                "Parce qu'il s'ajoute aux frais d'entrée du contrat",
-                "Parce qu'il réduit d'un point le rendement de la dernière année"
+                "Sur la part qui dépasse le besoin de liquidité",
+                "Dès le premier euro laissé sur un livret",
+                "Seulement quand l'inflation dépasse 2 %"
               ],
               "answer": 0,
-              "why": "Le prélèvement se répète et porte sur un capital de plus en plus gros, si bien que son effet se compose au lieu de rester proportionnel."
-            },
-            {
-              "question": "Pourquoi un gain taxé chaque année finit-il plus bas qu'un gain taxé une seule fois à la sortie?",
-              "options": [
-                "Parce que le taux appliqué à la sortie est plus faible",
-                "Parce que l'impôt annuel porte sur le capital et non sur le gain",
-                "Parce que l'impôt différé continue de produire du rendement"
-              ],
-              "answer": 2,
-              "why": "Tant qu'il n'est pas versé, le montant dû reste investi et travaille : le report agit comme un capital supplémentaire, à pression fiscale identique."
+              "why": "Le moindre rendement d'une réserve utile est le prix de sa disponibilité : seule la part qui excède ce besoin coûte sans rien rapporter en échange."
             }
           ]
         },
         {
-          "title": "L'origine économique d'un rendement",
+          "id": "frais-composes",
+          "title": "Un point de frais se compose",
           "items": [
             {
-              "body": "Un rendement se rattache toujours à un mécanisme identifiable : bénéfices d'une entreprise conservés ou distribués, coupon contractuel dû par un emprunteur, loyer versé par un occupant, prime payée pour accepter un blocage de capital, amplification par la dette, ou rareté sans aucun flux. Nommer le mécanisme indique ce qui peut casser et à quelle vitesse."
+              "body": "Des frais annuels de 1 % ne coûtent pas 1 % : ils se prélèvent chaque année sur un capital qui grossit, et leur effet se compose. Sur trente ans à 7 % brut, un point de frais retire environ un quart du capital final ; deux points, un peu plus de 40 %."
             },
             {
-              "lead": "Un actif sans flux ne rapporte que par le prix payé par l'acheteur suivant",
-              "body": "car il n'existe aucun revenu à actualiser, donc aucune borne interne de valorisation. S'y ajoutent des coûts de portage inconnus des actifs financiers : assurance, stockage, conservation, garde des clés selon les cas. Une offre plafonnée ne crée pas la demande, et un actif rare sans usage ni flux peut valoir zéro."
+              "body": "Le prélèvement est faible la première année et maximal la dernière. Juger des frais au regard du capital d'aujourd'hui les sous-estime donc toujours. En durée, un point de frais sur 7 % fait passer le temps de doublement de dix ans à douze."
             },
             {
-              "body": "Le dividende ne crée pas de valeur le jour du versement, puisque le cours s'ajuste du montant détaché : la trésorerie quitte l'entreprise et arrive sur le compte du porteur, dont le patrimoine total n'a pas bougé. La grandeur à suivre est donc le rendement total, appréciation plus revenus, et non le taux de distribution affiché. Un support qui verse 5 % en rognant sa valeur d'autant ne rapporte rien, et cette illusion de revenu coûte en plus l'impôt dû sur le versement."
-            },
-            {
-              "lead": "Une action et une obligation ne portent pas le même contrat",
-              "body": "puisque la première est un droit de propriété résiduel, non plafonné, non garanti et servi après les créanciers en cas de faillite. La seconde est un prêt à rendement contractuel plafonné, connu dès l'achat si le titre est porté jusqu'à l'échéance, et exposé au défaut de l'émetteur. Sur plus d'un siècle, le rendement réel des actions de pays développés ressort de l'ordre de 5 % par an, à un ou deux points près selon les marchés, celui d'un prêt de bonne qualité très en dessous."
-            },
-            {
-              "body": "Le levier n'est pas une source de rendement mais un multiplicateur de celui de l'actif financé, mesuré par le rapport entre coût total de l'opération et fonds propres engagés. Il ajoute de la valeur seulement quand le rendement net de l'actif dépasse le coût complet de la dette, assurance et frais accessoires compris. Le rapport de levier fixe l'amplitude : plus il est élevé, plus une variation modeste du prix de l'actif absorbe ou double les fonds propres engagés."
+              "body": "Les écarts de frais entre deux contrats ou deux fonds concurrents dépassent couramment un point par an."
             }
           ],
+          "figure": {
+            "value": "−24 %",
+            "label": "de capital final pour un point de frais sur trente ans à 7 %"
+          },
+          "example": "fees",
           "quiz": [
             {
-              "question": "Que devient le patrimoine d'un actionnaire le jour du détachement d'un dividende?",
+              "question": "Pourquoi un point de frais annuels coûte-t-il bien plus qu'un point de capital ?",
               "options": [
-                "Il est inchangé, le cours reculant du montant versé",
-                "Il augmente du montant reçu sur le compte",
-                "Il augmente tant que l'entreprise reste bénéficiaire"
+                "Il s'ajoute chaque année aux frais d'entrée",
+                "Il revient chaque année, sur un capital plus gros",
+                "Il ampute surtout le rendement de la dernière année"
               ],
-              "answer": 0,
-              "why": "La trésorerie passe de l'entreprise au porteur sans rien créer : seul le rendement total, cours plus revenus, dit ce qui a été gagné."
-            },
-            {
-              "question": "Pourquoi un actif qui ne produit aucun revenu n'a-t-il pas de repère de valorisation?",
-              "options": [
-                "Parce que sa quantité disponible est plafonnée",
-                "Parce que ses coûts de garde sont difficiles à chiffrer",
-                "Parce qu'aucun flux futur ne peut être actualisé"
-              ],
-              "answer": 2,
-              "why": "Une valorisation se construit en ramenant des revenus attendus à aujourd'hui : sans flux, il ne reste que le prix accepté par l'acheteur suivant."
-            }
-          ]
-        },
-        {
-          "title": "Mesurer un résultat",
-          "items": [
-            {
-              "lead": "La moyenne arithmétique des rendements annuels n'est pas le rendement obtenu",
-              "body": "puisque seule la moyenne géométrique se compose. Une hausse de 50 % suivie d'une baisse de 50 % affiche une moyenne de 0 % et laisse un capital amputé de 25 %, soit -13,4 % par an. L'écart entre les deux mesures croît avec la volatilité, parce qu'une baisse retire de la base ce que la hausse suivante devra reconstituer avant de produire le moindre gain."
-            },
-            {
-              "body": "Le taux de rentabilité interne (TRI) est le taux d'actualisation qui annule la valeur actuelle d'une chronique de flux datés, apports négatifs et retraits positifs. Il intègre montants et dates, mesure donc ce que l'investisseur a obtenu, et se calcule dans un tableur à partir de la seule liste des mouvements. Deux limites techniques : il peut admettre plusieurs solutions ou aucune quand les flux changent plusieurs fois de signe, et il n'a de sens qu'accompagné de sa période, un résultat semestriel ne s'annualisant pas de façon fiable."
-            },
-            {
-              "lead": "Deux performances mesurent deux objets différents",
-              "body": "car la performance pondérée par le temps neutralise le calendrier des versements et évalue le support ou le gérant, alors que le TRI, pondéré par les montants, évalue l'investisseur. Un versement important juste avant une hausse gonfle le second sans rien changer au premier. Comparer le TRI d'un portefeuille à la performance affichée d'un indice ne veut donc rien dire : on compare pondéré temps avec indice, et TRI avec TRI."
-            },
-            {
-              "body": "Un TRI se pilote sans créer un euro de valeur : retarder un appel de capitaux, financer temporairement par une ligne de crédit ou distribuer tôt améliorent le taux à multiple final inchangé. D'où la lecture du multiple à côté du taux, capital rendu rapporté au capital appelé. Un multiple de 2 atteint en quatre ans correspond à environ 19 % par an, le même multiple en huit ans à environ 9 %."
-            },
-            {
-              "body": "Un ratio statique et un taux dynamique ne répondent pas à la même question. Un rapport de revenu annuel au capital engagé sert à trier des candidats et à poser un seuil de refus; le TRI compare deux structures de financement ou un projet à un placement. Le premier suppose un dénominateur complet, tous frais d'entrée inclus, le second une chronique complète, flux de sortie inclus. Chacun se fausse par omission, et toujours dans le sens qui flatte l'opération examinée."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "Un placement gagne 50 % une année puis perd 50 % l'année suivante : où en est le capital?",
-              "options": ["Revenu à son point de départ", "Amputé d'un quart", "Amputé de moitié"],
               "answer": 1,
+              "why": "Le prélèvement se répète et porte sur un capital de plus en plus gros : son effet se compose au lieu de rester proportionnel."
+            }
+          ]
+        },
+        {
+          "id": "impot-annuel",
+          "title": "Un revenu distribué paie l'impôt chaque année",
+          "items": [
+            {
+              "body": "Un dividende ou un coupon est imposé l'année où il est versé ; une plus-value ne l'est qu'à la vente. Hors enveloppe fiscale, le prélèvement forfaitaire unique, le taux appliqué par défaut aux revenus du capital, est de 31,4 % depuis 2026. Un dividende de 3 % ainsi taxé ne laisse que 2,06 % à réinvestir."
+            },
+            {
+              "body": "Répété chaque année, cet écart de 0,94 point agit exactement comme des frais."
+            },
+            {
+              "lead": "Deux rendements ne se comparent qu'au même niveau :",
+              "body": "même durée, même liquidité, frais et impôt déduits des deux côtés. Un taux net de frais mais brut d'impôt, un loyer brut de charges et une performance de fonds nette de frais ne sont pas sur la même échelle."
+            }
+          ],
+          "figure": {
+            "value": "2,06 %",
+            "label": "net pour un dividende de 3 % au prélèvement forfaitaire"
+          },
+          "example": "flatTax",
+          "quiz": [
+            {
+              "question": "Un fonds affiche 4 % net de frais, un livret 3 % net d'impôt. Que faire avant de les comparer ?",
+              "options": [
+                "Retirer l'impôt du rendement du fonds",
+                "Retenir le plus élevé des deux taux",
+                "Ajouter des frais au taux du livret"
+              ],
+              "answer": 0,
+              "why": "Le fonds est encore brut d'impôt : à 31,4 %, ses 4 % deviennent 2,74 %, moins que les 3 % du livret, qui sont déjà nets."
+            }
+          ]
+        },
+        {
+          "id": "impot-differe",
+          "title": "L'impôt différé travaille encore",
+          "items": [
+            {
+              "body": "Tant qu'un impôt n'est pas payé, la somme correspondante reste placée et continue de rapporter. Reporter l'imposition est donc, à lui seul, un levier de composition."
+            },
+            {
+              "body": "À 7 % brut pendant vingt ans, un gain taxé une seule fois à la sortie, à 31,4 %, laisse un capital multiplié par environ 2,97. Taxé chaque année au même taux, il n'est multiplié que par 2,55. Seize pour cent de capital final séparent les deux, pour une même pression fiscale apparente."
+            },
+            {
+              "body": "C'est ce que font les enveloppes qui gardent les revenus à l'intérieur et n'imposent qu'au retrait."
+            }
+          ],
+          "figure": {
+            "value": "+16 %",
+            "label": "de capital final quand l'impôt est payé à la sortie plutôt que chaque année"
+          },
+          "example": "deferral",
+          "quiz": [
+            {
+              "question": "Pourquoi un gain taxé chaque année finit-il plus bas qu'un gain taxé à la sortie ?",
+              "options": [
+                "L'impôt différé reste placé et rapporte",
+                "Le taux appliqué à la sortie est plus bas",
+                "L'impôt annuel frappe aussi le capital"
+              ],
+              "answer": 0,
+              "why": "Tant qu'il n'est pas versé, l'impôt dû reste investi et travaille : le report agit comme un capital supplémentaire, à taux d'imposition identique."
+            }
+          ]
+        },
+        {
+          "id": "origine-du-rendement",
+          "title": "Nommer le mécanisme",
+          "items": [
+            {
+              "body": "Un rendement vient toujours d'un mécanisme qu'on peut nommer : les bénéfices d'une entreprise, le coupon dû par un emprunteur, le loyer payé par un occupant, une prime pour accepter un blocage, l'effet de la dette, ou la seule rareté. Le nommer dit ce qui peut casser, et à quelle vitesse."
+            },
+            {
+              "lead": "Une action et une obligation ne sont pas le même contrat.",
+              "body": "L'action est un droit de propriété : sa part des bénéfices n'est ni plafonnée ni garantie, et passe après les créanciers en cas de faillite. L'obligation est un prêt : son rendement est connu dès l'achat si on la garde jusqu'au terme, et elle reste exposée au défaut de l'émetteur."
+            },
+            {
+              "body": "Sur plus d'un siècle, les actions des pays développés ont rapporté de l'ordre de 5 % par an au-delà de l'inflation ; les prêts de bonne qualité, nettement moins."
+            }
+          ],
+          "figure": {
+            "value": "5 %",
+            "label": "par an au-delà de l'inflation : les actions des pays développés sur plus d'un siècle"
+          },
+          "example": "realGrowth",
+          "quiz": [
+            {
+              "question": "Que reçoit le porteur d'une action que ne reçoit pas celui d'une obligation ?",
+              "options": [
+                "Un coupon dont le montant est fixé à l'achat",
+                "Une priorité sur les créanciers en cas de faillite",
+                "Une part des bénéfices, sans plafond ni garantie"
+              ],
+              "answer": 2,
+              "why": "L'actionnaire est propriétaire : il touche ce qui reste après tous les autres, sans plafond ni garantie, quand le prêteur touche un coupon convenu d'avance."
+            }
+          ]
+        },
+        {
+          "id": "actif-sans-flux",
+          "title": "Un actif sans revenu n'a pas de point d'appui",
+          "items": [
+            {
+              "body": "Un actif qui ne verse ni dividende, ni coupon, ni loyer ne rapporte que par le prix que paiera l'acheteur suivant. Sans revenu à ramener au présent, il n'a aucune borne interne de valorisation : son prix ne tient qu'à la demande."
+            },
+            {
+              "body": "S'y ajoutent des coûts de détention que les placements financiers ignorent : assurance, stockage, garde. Une offre limitée ne crée pas la demande, et un actif rare, sans usage ni revenu, peut valoir zéro."
+            }
+          ],
+          "figure": {
+            "value": "25 fois",
+            "label": "son revenu annuel : ce que vaut un actif quand on en exige 4 % par an"
+          },
+          "example": "valuation",
+          "quiz": [
+            {
+              "question": "Pourquoi un actif qui ne produit aucun revenu n'a-t-il pas de repère de valorisation ?",
+              "options": [
+                "Parce que sa quantité totale est plafonnée",
+                "Parce qu'aucun revenu ne peut être actualisé",
+                "Parce que sa garde coûte trop cher à chiffrer"
+              ],
+              "answer": 1,
+              "why": "Une valorisation ramène des revenus attendus à aujourd'hui : sans revenu, il ne reste que le prix qu'acceptera l'acheteur suivant."
+            }
+          ]
+        },
+        {
+          "id": "dividende",
+          "title": "Un dividende ne crée rien le jour du versement",
+          "items": [
+            {
+              "body": "Le jour où un dividende est détaché, le cours de l'action baisse d'autant : l'argent quitte l'entreprise et arrive sur le compte de l'actionnaire, dont le patrimoine total n'a pas bougé."
+            },
+            {
+              "body": "Ce qui compte est le rendement total, la hausse du cours plus les revenus, et non le taux de distribution affiché. Un fonds qui verse 5 % en perdant 5 % de valeur ne rapporte rien, et ce revenu illusoire coûte en plus l'impôt dû sur le versement."
+            }
+          ],
+          "figure": {
+            "value": "100 € = 95 € + 5 €",
+            "label": "le patrimoine de l'actionnaire, avant et après un dividende de 5 %"
+          },
+          "example": "dividend",
+          "quiz": [
+            {
+              "question": "Que devient le patrimoine d'un actionnaire le jour où un dividende est détaché ?",
+              "options": [
+                "Il augmente du montant versé sur le compte",
+                "Il augmente si l'entreprise reste bénéficiaire",
+                "Il ne bouge pas : le cours baisse d'autant"
+              ],
+              "answer": 2,
+              "why": "L'argent passe de l'entreprise à l'actionnaire sans rien créer : seul le rendement total, cours plus revenus, dit ce qui a été gagné."
+            }
+          ]
+        },
+        {
+          "id": "levier",
+          "title": "Le levier multiplie, il ne rapporte pas",
+          "items": [
+            {
+              "body": "S'endetter pour investir ne crée pas de rendement : cela multiplie celui de l'actif financé, dans les deux sens. Le multiplicateur est le rapport entre le prix total de l'opération et l'argent que vous y mettez."
+            },
+            {
+              "lead": "Le levier n'ajoute de la valeur que si l'actif rapporte plus que la dette ne coûte,",
+              "body": "assurance et frais compris. Avec 20 % d'apport, le multiplicateur est de 5 : une hausse de 10 % du prix fait gagner 50 % de l'apport, une baisse de 20 % l'efface entièrement."
+            }
+          ],
+          "figure": {
+            "value": "× 5",
+            "label": "le multiplicateur d'un achat financé avec 20 % d'apport"
+          },
+          "example": "leverage",
+          "quiz": [
+            {
+              "question": "Quand un emprunt améliore-t-il le rendement de l'argent que vous y mettez ?",
+              "options": [
+                "Quand l'actif rapporte plus que la dette ne coûte",
+                "Dès que le taux d'emprunt est fixe jusqu'au bout",
+                "Quand l'apport fait moins du quart du prix total"
+              ],
+              "answer": 0,
+              "why": "La dette multiplie l'écart entre ce que rapporte l'actif et ce qu'elle coûte : un écart négatif est multiplié tout autant."
+            }
+          ]
+        },
+        {
+          "id": "moyenne-trompeuse",
+          "title": "La moyenne des rendements n'est pas votre rendement",
+          "items": [
+            {
+              "body": "Une hausse de 50 % suivie d'une baisse de 50 % affiche une moyenne de 0 %, mais laisse un capital amputé d'un quart : 100 € deviennent 150 €, puis 75 €. Le rendement réellement obtenu est de −13,4 % par an."
+            },
+            {
+              "body": "Seule la moyenne géométrique, celle qui se compose, dit ce qui a été gagné. L'écart entre les deux grandit avec la volatilité : une baisse retire de la base ce que la hausse suivante devra d'abord reconstituer."
+            }
+          ],
+          "figure": {
+            "value": "−25 %",
+            "label": "après +50 % puis −50 %, pour une moyenne affichée de 0 %"
+          },
+          "example": "sequence",
+          "quiz": [
+            {
+              "question": "Un placement gagne 50 % une année puis perd 50 % l'année suivante. Où en est le capital ?",
+              "options": ["Il a perdu un quart", "Il est revenu au départ", "Il a perdu la moitié"],
+              "answer": 0,
               "why": "Les taux se multiplient au lieu de s'additionner : la baisse s'applique à un capital plus gros que celui sur lequel la hausse avait porté."
-            },
-            {
-              "question": "Que mesure une performance pondérée par le temps?",
-              "options": [
-                "Le résultat obtenu par l'investisseur, versements compris",
-                "Le rendement moyen des sommes investies récemment",
-                "Le comportement du support, calendrier des versements neutralisé"
-              ],
-              "answer": 2,
-              "why": "Elle isole le support ou le gérant des dates de versement, quand le TRI dépend au contraire des montants engagés et du moment où ils l'ont été."
             }
           ]
         },
         {
-          "title": "Prime de risque et rendement attendu",
+          "id": "deux-performances",
+          "title": "Deux performances, deux questions",
           "items": [
             {
-              "body": "La prime de risque est l'écart entre le rendement attendu d'un actif et le taux sans risque de même durée, seule justification recevable d'un rendement supérieur. Sur longue période, les actions ont dégagé face au sans risque une prime de l'ordre de 3 à 5 points par an. C'est la contrepartie des séquences de pertes qu'il faut traverser."
+              "body": "La performance pondérée par le temps neutralise les dates et les montants des versements : elle juge le support ou le gérant. Le taux de rentabilité interne (TRI) en tient compte : il juge l'investisseur, et se calcule dans un tableur à partir de la liste des mouvements."
             },
             {
-              "lead": "Le taux sans risque est la rémunération d'un emprunt d'État",
-              "body": "de la durée considérée, porté jusqu'à son terme : le remboursement y est certain en euros, jamais en pouvoir d'achat. Ce taux fixe le point de départ de toute comparaison et change avec la durée retenue, si bien qu'une prime se mesure toujours contre une échéance équivalente. Comparer un placement à dix ans au taux du jour le jour surestime mécaniquement la prime offerte. Et un taux sans risque nominalement positif mais inférieur à l'inflation garantit une perte réelle à celui qui s'y réfugie."
+              "body": "Un gros versement juste avant une hausse gonfle le TRI sans rien changer à l'autre. Comparez donc le TRI d'un portefeuille à un autre TRI, et la performance d'un indice à une performance pondérée par le temps."
             },
             {
-              "body": "Un rendement élevé annoncé sans risque cache l'un de quatre mécanismes : une illiquidité, un levier, une probabilité de défaut ou une fraude. Le test consiste à demander qui paie ce rendement et qui perd si l'hypothèse casse. Un rendement obligataire supérieur au sans risque rémunère une probabilité de défaut, il ne l'annule pas, et une prime d'illiquidité paie une contrainte réelle, l'impossibilité de sortir avant plusieurs années."
-            },
-            {
-              "lead": "Un rendement passé n'est pas un rendement attendu,",
-              "body": "et le chiffre de 5 % réels par an sur les actions de pays développés est une moyenne de très longue période, qui contient des décennies plates et des reculs d'indice de l'ordre de 50 % lors des crises majeures. Extrapoler la dernière décennie sur les trois suivantes suppose que le régime de taux, les niveaux de valorisation d'entrée et la démographie qui l'ont produite se répètent. Une projection composée sert de test de sensibilité, pas de prévision."
+              "lead": "Un TRI se lit avec son multiple.",
+              "body": "Retarder un appel de fonds ou distribuer tôt améliore le taux sans créer un euro. Le multiple, capital rendu sur capital engagé, ne se laisse pas flatter ainsi : doubler sa mise en quatre ans fait environ 19 % par an, en huit ans environ 9 %."
             }
           ],
+          "figure": {
+            "value": "19 % ou 9 %",
+            "label": "par an, pour une mise doublée en quatre ou en huit ans"
+          },
+          "example": "multiple",
           "quiz": [
             {
-              "question": "Que représente la prime de risque d'un actif?",
+              "question": "Que mesure une performance pondérée par le temps ?",
               "options": [
-                "La contrepartie de périodes de pertes à traverser",
-                "Un supplément de rendement propre aux bons actifs",
-                "Une marge acquise au-dessus du taux sans risque"
+                "Le résultat de l'investisseur, versements compris",
+                "Le rendement moyen des sommes versées récemment",
+                "Le support, sans l'effet des dates de versement"
               ],
-              "answer": 0,
-              "why": "Ce surcroît de rendement attendu se paie en séquences de baisse : il rémunère un inconfort, il ne s'ajoute pas gratuitement au taux sans risque."
+              "answer": 2,
+              "why": "Elle isole le support ou le gérant du calendrier des versements, quand le TRI dépend au contraire des montants engagés et du moment où ils l'ont été."
+            }
+          ]
+        },
+        {
+          "id": "prime-de-risque",
+          "title": "La prime de risque se paie en baisses",
+          "items": [
+            {
+              "body": "La prime de risque est l'écart entre le rendement attendu d'un actif et le taux sans risque de même durée : la seule raison recevable d'attendre davantage. Sur longue période, les actions ont dégagé une prime de l'ordre de 3 à 5 points par an, contrepartie des pertes qu'il a fallu traverser."
             },
             {
-              "question": "Quel biais introduit la comparaison d'un placement à dix ans avec un taux court terme?",
+              "lead": "Le taux sans risque est celui d'un emprunt d'État gardé jusqu'à son terme :",
+              "body": "le remboursement est certain en euros, pas en pouvoir d'achat. Il change avec la durée, si bien qu'une prime se mesure toujours contre une échéance équivalente. Comparer un placement à dix ans au taux à un jour gonfle la prime en apparence."
+            }
+          ],
+          "figure": {
+            "value": "3 à 5 points",
+            "label": "de prime annuelle des actions sur le taux sans risque, sur longue période"
+          },
+          "example": "premium",
+          "quiz": [
+            {
+              "question": "Que rémunère la prime de risque des actions ?",
               "options": [
-                "Aucun, le taux sans risque ne dépend pas de la durée",
-                "La prime apparente est gonflée par un repère mal choisi",
-                "La prime apparente est réduite par un repère trop élevé"
+                "Une marge gagnée sans contrepartie",
+                "Les périodes de pertes à traverser",
+                "La qualité propre aux bonnes actions"
               ],
               "answer": 1,
-              "why": "Le taux sans risque se lit à échéance équivalente : prendre un repère plus court, en général moins rémunéré, élargit artificiellement l'écart mesuré."
+              "why": "Ce surcroît de rendement attendu se paie en séquences de baisse : il rémunère un inconfort, il ne s'ajoute pas gratuitement au taux sans risque."
+            }
+          ]
+        },
+        {
+          "id": "rendement-trop-beau",
+          "title": "Un rendement élevé sans risque cache quelque chose",
+          "items": [
+            {
+              "body": "Un rendement supérieur au taux sans risque, présenté comme sûr, cache l'un de quatre mécanismes : un blocage long, un endettement, un risque de défaut ou une fraude. La question utile : qui paie ce rendement, et qui perd si l'hypothèse casse ?"
+            },
+            {
+              "lead": "Un rendement passé n'est pas un rendement attendu.",
+              "body": "Les 5 % réels des actions sont une moyenne de très longue période, qui contient des décennies plates et des baisses d'indice de l'ordre de 50 % lors des crises majeures. Une projection sert à tester une hypothèse, pas à prédire."
+            }
+          ],
+          "figure": {
+            "value": "+100 %",
+            "label": "pour revenir au point de départ après une baisse de 50 %"
+          },
+          "example": "recovery",
+          "quiz": [
+            {
+              "question": "Un placement promet 8 % par an sans aucun risque. Quelle question poser d'abord ?",
+              "options": [
+                "Depuis quand ce taux est-il servi ?",
+                "Le gain est-il versé chaque mois ?",
+                "Qui paie ce rendement, et pourquoi ?"
+              ],
+              "answer": 2,
+              "why": "Un rendement a toujours un payeur : le nommer fait apparaître le blocage, la dette, le défaut ou la fraude qui le rendent possible."
             }
           ]
         }
-      ],
-      "takeaway": "Un capital final se déduit de quatre variables : le montant versé, la durée, le rendement net de frais, d'impôt et d'inflation, et le calendrier des flux. Les trois dernières se mesurent mal dès qu'on confond nominal et réel, brut et net, ou moyenne arithmétique et rendement annualisé."
+      ]
     },
     {
       "slug": "risque-horizon-allocation",
-      "emoji": "⚖️",
       "title": "Risque, horizon et répartition du capital",
       "subtitle": "Séparer la variation de prix de la perte définitive, puis dimensionner chaque poche selon son horizon et la perte acceptable.",
-      "sections": [
+      "takeaway": "Le risque se décompose en deux questions séparées : ce qui peut varier et ce qui peut disparaître. La variation se traite par l'horizon, la diversification et le rééquilibrage; la disparition se traite par un plafond écrit en pourcentage du patrimoine avant le premier achat.",
+      "lessons": [
         {
+          "id": "deux-risques-qui-ne-se-mesurent-pas-de-la-meme-facon",
           "title": "Deux risques qui ne se mesurent pas de la même façon",
           "items": [
             {
@@ -346,6 +751,7 @@
           ]
         },
         {
+          "id": "le-risque-que-le-marche-ne-paie-pas",
           "title": "Le risque que le marché ne paie pas",
           "items": [
             {
@@ -390,6 +796,7 @@
           ]
         },
         {
+          "id": "correlations-instables-et-scenarios-extremes",
           "title": "Corrélations instables et scénarios extrêmes",
           "items": [
             {
@@ -434,6 +841,7 @@
           ]
         },
         {
+          "id": "horizon-sequence-et-desensibilisation",
           "title": "Horizon, séquence et désensibilisation",
           "items": [
             {
@@ -478,6 +886,7 @@
           ]
         },
         {
+          "id": "poches-plafonds-et-reequilibrage",
           "title": "Poches, plafonds et rééquilibrage",
           "items": [
             {
@@ -525,6 +934,7 @@
           ]
         },
         {
+          "id": "consommer-le-capital",
           "title": "Consommer le capital",
           "items": [
             {
@@ -565,16 +975,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "Le risque se décompose en deux questions séparées : ce qui peut varier et ce qui peut disparaître. La variation se traite par l'horizon, la diversification et le rééquilibrage; la disparition se traite par un plafond écrit en pourcentage du patrimoine avant le premier achat."
+      ]
     },
     {
       "slug": "marches-cotes-propriete-et-creance",
-      "emoji": "🏛️",
       "title": "Marchés cotés : propriété, créance et taux",
       "subtitle": "Ce qu'un titre de capital, un titre de dette et un support de trésorerie confèrent réellement, et par quel mécanisme leur prix s'établit.",
-      "sections": [
+      "takeaway": "Ces trois briques se distinguent par le droit qu'elles confèrent : propriété résiduelle pour l'action, créance contractuelle pour l'obligation, dépôt garanti pour la trésorerie. Le rang de remboursement, la maturité et le traitement fiscal du support en disent plus long qu'un rendement affiché.",
+      "lessons": [
         {
+          "id": "formation-des-prix-et-execution-des-ordres",
           "title": "Formation des prix et exécution des ordres",
           "items": [
             {
@@ -619,6 +1029,7 @@
           ]
         },
         {
+          "id": "l-action-droits-dividendes-segments-de-taille",
           "title": "L'action : droits, dividendes, segments de taille",
           "items": [
             {
@@ -663,6 +1074,7 @@
           ]
         },
         {
+          "id": "indices-perimetre-ponderation-rotation",
           "title": "Indices : périmètre, pondération, rotation",
           "items": [
             {
@@ -704,6 +1116,7 @@
           ]
         },
         {
+          "id": "l-obligation-coupon-portage-sensibilite-aux-taux",
           "title": "L'obligation : coupon, portage, sensibilité aux taux",
           "items": [
             {
@@ -749,6 +1162,7 @@
           ]
         },
         {
+          "id": "qualite-de-credit-et-regime-monetaire",
           "title": "Qualité de crédit et régime monétaire",
           "items": [
             {
@@ -793,6 +1207,7 @@
           ]
         },
         {
+          "id": "tresorerie-remuneree-et-garanties",
           "title": "Trésorerie rémunérée et garanties",
           "items": [
             {
@@ -840,16 +1255,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "Ces trois briques se distinguent par le droit qu'elles confèrent : propriété résiduelle pour l'action, créance contractuelle pour l'obligation, dépôt garanti pour la trésorerie. Le rang de remboursement, la maturité et le traitement fiscal du support en disent plus long qu'un rendement affiché."
+      ]
     },
     {
       "slug": "supports-et-enveloppes",
-      "emoji": "🧱",
       "title": "Choisir un support, puis un contenant",
       "subtitle": "Deux décisions distinctes : quel support acheter, et dans quel contenant le loger. Les frais tranchent la première, cinq axes la seconde.",
-      "sections": [
+      "takeaway": "Le contenu pèse plus que le contenant. On arbitre d'abord le support et son coût total, tous niveaux additionnés, puis l'enveloppe selon l'univers visé, l'horizon et le régime de sortie; l'ordre inverse fait payer un avantage fiscal avec plusieurs points de frais annuels.",
+      "lessons": [
         {
+          "id": "ce-que-montrent-les-comparaisons-de-gerants",
           "title": "Ce que montrent les comparaisons de gérants",
           "items": [
             {
@@ -895,6 +1310,7 @@
           ]
         },
         {
+          "id": "fonds-indiciels-mecanique-et-verifications",
           "title": "Fonds indiciels : mécanique et vérifications",
           "items": [
             {
@@ -943,6 +1359,7 @@
           ]
         },
         {
+          "id": "replication-ecart-de-suivi-traitement-des-revenus",
           "title": "Réplication, écart de suivi, traitement des revenus",
           "items": [
             {
@@ -983,6 +1400,7 @@
           ]
         },
         {
+          "id": "ou-se-cachent-les-frais-et-qui-paie-le-conseil",
           "title": "Où se cachent les frais, et qui paie le conseil",
           "items": [
             {
@@ -1024,6 +1442,7 @@
           ]
         },
         {
+          "id": "cinq-axes-pour-comparer-des-enveloppes",
           "title": "Cinq axes pour comparer des enveloppes",
           "items": [
             {
@@ -1075,6 +1494,7 @@
           ]
         },
         {
+          "id": "ordre-de-remplissage-et-horloges-d-anciennete",
           "title": "Ordre de remplissage et horloges d'ancienneté",
           "items": [
             {
@@ -1115,16 +1535,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "Le contenu pèse plus que le contenant. On arbitre d'abord le support et son coût total, tous niveaux additionnés, puis l'enveloppe selon l'univers visé, l'horizon et le régime de sortie; l'ordre inverse fait payer un avantage fiscal avec plusieurs points de frais annuels."
+      ]
     },
     {
       "slug": "immobilier-et-credit",
-      "emoji": "🏠",
       "title": "Immobilier et crédit : le levier appliqué à un actif réel",
       "subtitle": "Coût d'entrée, capacité d'emprunt, flux de trésorerie et régimes d'exploitation : ce qui décide du résultat d'un bien financé à crédit.",
-      "sections": [
+      "takeaway": "L'immobilier est le seul actif qu'un particulier finance couramment à crédit sur vingt ans, et cette dette amplifie les erreurs autant que les gains. Le résultat se joue sur le prix d'achat, les frais d'entrée, le taux d'occupation et le régime d'imposition arrêté avant l'acquisition, davantage que sur la tendance générale des prix.",
+      "lessons": [
         {
+          "id": "usage-ou-placement",
           "title": "Usage ou placement",
           "items": [
             {
@@ -1166,6 +1586,7 @@
           ]
         },
         {
+          "id": "le-levier-et-le-cout-complet-de-la-dette",
           "title": "Le levier et le coût complet de la dette",
           "items": [
             {
@@ -1217,6 +1638,7 @@
           ]
         },
         {
+          "id": "rendement-flux-et-comparabilite",
           "title": "Rendement, flux et comparabilité",
           "items": [
             {
@@ -1261,6 +1683,7 @@
           ]
         },
         {
+          "id": "acheter-puis-exploiter",
           "title": "Acheter puis exploiter",
           "items": [
             {
@@ -1302,6 +1725,7 @@
           ]
         },
         {
+          "id": "l-imposition-des-loyers",
           "title": "L'imposition des loyers",
           "items": [
             {
@@ -1343,6 +1767,7 @@
           ]
         },
         {
+          "id": "pierre-papier",
           "title": "Pierre-papier",
           "items": [
             {
@@ -1386,16 +1811,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "L'immobilier est le seul actif qu'un particulier finance couramment à crédit sur vingt ans, et cette dette amplifie les erreurs autant que les gains. Le résultat se joue sur le prix d'achat, les frais d'entrée, le taux d'occupation et le régime d'imposition arrêté avant l'acquisition, davantage que sur la tendance générale des prix."
+      ]
     },
     {
       "slug": "actifs-numeriques-non-cote-tangibles",
-      "emoji": "🛰️",
       "title": "Actifs numériques, non coté et biens tangibles",
       "subtitle": "Trois familles d'actifs où la perte totale est un scénario ordinaire : mécanique, accès réel, conservation, dimensionnement.",
-      "sections": [
+      "takeaway": "Ces poches se jugent d'abord sur l'accès et la conservation, ensuite seulement sur le rendement espéré. Leur taille se déduit de la perte que le patrimoine peut absorber sans changer de plan.",
+      "lessons": [
         {
+          "id": "ce-que-detient-un-registre-distribue",
           "title": "Ce que détient un registre distribué",
           "items": [
             {
@@ -1440,6 +1865,7 @@
           ]
         },
         {
+          "id": "conservation-contrepartie-cout-d-execution",
           "title": "Conservation, contrepartie, coût d'exécution",
           "items": [
             {
@@ -1484,6 +1910,7 @@
           ]
         },
         {
+          "id": "le-cycle-de-vie-d-un-fonds-non-cote",
           "title": "Le cycle de vie d'un fonds non coté",
           "items": [
             {
@@ -1528,6 +1955,7 @@
           ]
         },
         {
+          "id": "l-acces-plutot-que-la-classe-d-actifs",
           "title": "L'accès plutôt que la classe d'actifs",
           "items": [
             {
@@ -1572,6 +2000,7 @@
           ]
         },
         {
+          "id": "participations-directes-et-biens-tangibles",
           "title": "Participations directes et biens tangibles",
           "items": [
             {
@@ -1619,6 +2048,7 @@
           ]
         },
         {
+          "id": "dimensionner-une-poche-a-perte-totale-plausible",
           "title": "Dimensionner une poche à perte totale plausible",
           "items": [
             {
@@ -1658,16 +2088,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "Ces poches se jugent d'abord sur l'accès et la conservation, ensuite seulement sur le rendement espéré. Leur taille se déduit de la perte que le patrimoine peut absorber sans changer de plan."
+      ]
     },
     {
       "slug": "impot-du-foyer-et-transmission",
-      "emoji": "🧾",
       "title": "Impôt du foyer et transmission",
       "subtitle": "Taux marginal, valeur réelle d'un avantage fiscal, assiettes de plus-value par actif et calendrier de transmission.",
-      "sections": [
+      "takeaway": "L'impôt du foyer se pilote sur le taux marginal, la fiscalité d'un gain change de règle avec la nature de l'actif cédé, et la transmission dépend surtout du nombre de cycles de quinze ans encore disponibles. Les montants, eux, se revérifient à la date où la décision est prise.",
+      "lessons": [
         {
+          "id": "bareme-taux-marginal-taux-moyen",
           "title": "Barème, taux marginal, taux moyen",
           "items": [
             {
@@ -1712,6 +2142,7 @@
           ]
         },
         {
+          "id": "deduction-reduction-credit-trois-valeurs-differentes",
           "title": "Déduction, réduction, crédit : trois valeurs différentes",
           "items": [
             {
@@ -1757,6 +2188,7 @@
           ]
         },
         {
+          "id": "plus-values-une-assiette-par-nature-d-actif",
           "title": "Plus-values : une assiette par nature d'actif",
           "items": [
             {
@@ -1808,6 +2240,7 @@
           ]
         },
         {
+          "id": "patrimoine-immobilier-taxe-et-effets-de-seuil",
           "title": "Patrimoine immobilier taxé et effets de seuil",
           "items": [
             {
@@ -1845,6 +2278,7 @@
           ]
         },
         {
+          "id": "transmission-reserve-abattements-demembrement",
           "title": "Transmission : réserve, abattements, démembrement",
           "items": [
             {
@@ -1892,6 +2326,7 @@
           ]
         },
         {
+          "id": "le-calendrier-comme-variable-determinante",
           "title": "Le calendrier comme variable déterminante",
           "items": [
             {
@@ -1932,16 +2367,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "L'impôt du foyer se pilote sur le taux marginal, la fiscalité d'un gain change de règle avec la nature de l'actif cédé, et la transmission dépend surtout du nombre de cycles de quinze ans encore disponibles. Les montants, eux, se revérifient à la date où la décision est prise."
+      ]
     },
     {
       "slug": "flux-reserve-et-discipline",
-      "emoji": "🔁",
       "title": "Flux, réserve et discipline d'exécution",
       "subtitle": "Le taux d'épargne, la réserve de précaution et les automatismes : les seules variables que l'on pilote réellement.",
-      "sections": [
+      "takeaway": "Un foyer ne fixe pas son rendement, mais il décide de son taux d'épargne. Une réserve dimensionnée en mois de dépenses réelles, des frais d'incident supprimés et des versements automatisés produisent un effet mesurable là où le choix du moment d'entrée n'en produit pas.",
+      "lessons": [
         {
+          "id": "le-taux-d-epargne-comme-variable-de-commande",
           "title": "Le taux d'épargne comme variable de commande",
           "items": [
             {
@@ -1984,6 +2419,7 @@
           ]
         },
         {
+          "id": "diagnostic-des-flux-et-methodes-de-budget",
           "title": "Diagnostic des flux et méthodes de budget",
           "items": [
             {
@@ -2028,6 +2464,7 @@
           ]
         },
         {
+          "id": "la-reserve-de-precaution",
           "title": "La réserve de précaution",
           "items": [
             {
@@ -2079,6 +2516,7 @@
           ]
         },
         {
+          "id": "frais-de-compte-incidents-et-depenses-recurrentes",
           "title": "Frais de compte, incidents et dépenses récurrentes",
           "items": [
             {
@@ -2122,6 +2560,7 @@
           ]
         },
         {
+          "id": "automatiser-plutot-que-decider",
           "title": "Automatiser plutôt que décider",
           "items": [
             {
@@ -2166,6 +2605,7 @@
           ]
         },
         {
+          "id": "capital-humain-et-ordre-des-operations",
           "title": "Capital humain et ordre des opérations",
           "items": [
             {
@@ -2206,9 +2646,7 @@
             }
           ]
         }
-      ],
-      "takeaway": "Un foyer ne fixe pas son rendement, mais il décide de son taux d'épargne. Une réserve dimensionnée en mois de dépenses réelles, des frais d'incident supprimés et des versements automatisés produisent un effet mesurable là où le choix du moment d'entrée n'en produit pas."
+      ]
     }
-  ],
-  "quizHint": "Choisissez une réponse. Vous pouvez en changer."
+  ]
 }

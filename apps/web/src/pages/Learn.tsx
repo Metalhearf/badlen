@@ -8,6 +8,8 @@ import { Card, TabsBar } from '../components/ui';
 import { IconChevronLeft, IconClose, IconSearch } from '../components/icons';
 import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
 import { CourseIndex, CourseChapterView } from '../components/learn/CourseView';
+import { LessonView } from '../components/learn/LessonView';
+import { ReviewView } from '../components/learn/ReviewView';
 import { conceptBridge } from '../components/learn/bridges';
 import { conceptCrossRefs, glossaryCrossRefs, termSlug } from '../components/learn/crossRefs';
 import { conceptOfTermSlug, conceptVocabulary } from '../components/learn/lexicon';
@@ -28,12 +30,12 @@ interface Term {
 
 // Learning space: one page, three tabs (Course, Concepts, Pyramid), URL-driven so each is
 // deep-linkable. The course is the landing tab, being the substance of the section.
-// Reading a chapter drops the page title and the tab strip, the chapter carrying its own
-// compact bar, so the reader is not three levels deep in chrome.
+// A chapter's contents, a lesson and the day's review drop the page title and the tab
+// strip, so the reader is not three levels deep in chrome.
 export function Learn() {
   const { t } = useTranslation('learn');
   const { pathname } = useLocation();
-  const { slug } = useParams();
+  const { slug, lesson } = useParams();
 
   // The path segments stay French (they are bookmarked URLs); the view ids they
   // map to are English. Do not "fix" one side to match the other.
@@ -51,7 +53,9 @@ export function Learn() {
     if (view === 'concepts') signalAchievement('concept_read');
   }, [view, slug]);
 
+  if (lesson) return <LessonView />;
   if (slug) return <CourseChapterView />;
+  if (pathname === '/apprendre/revision') return <ReviewView />;
 
   return (
     <div className="flex flex-col gap-6">

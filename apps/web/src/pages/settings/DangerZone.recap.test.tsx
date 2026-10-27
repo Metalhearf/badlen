@@ -31,8 +31,8 @@ stubSession(() => ({
   logout: vi.fn(),
 }));
 const { DangerZoneCard } = await import('./DangerZone');
-const { setChapterRead } = await import('../../lib/courseProgress');
-const { COURSE_OUTLINE, COURSE_SECTIONS } = await import('../../lib/courseOutline');
+const { completeLesson, resetCourseProgress } = await import('../../lib/courseProgress');
+const { COURSE_OUTLINE, COURSE_LESSONS } = await import('../../lib/courseOutline');
 
 const t = (key: string, opts?: Record<string, unknown>) => i18n.t(key, opts ?? {});
 
@@ -124,7 +124,7 @@ const confirm = async (id: 'achievements' | 'course') => {
   await settle();
 };
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   get.mockReset();
   del.mockReset();
@@ -132,7 +132,7 @@ afterEach(() => {
   storage.clear();
   // The course store is a module singleton: empty it between cases the way the
   // card's own button does, so one test's chapters are not the next one's.
-  for (const c of COURSE_OUTLINE) setChapterRead(c.slug, c.total, false);
+  await act(() => resetCourseProgress());
 });
 
 describe('the recap inside a progress confirmation', () => {
@@ -140,7 +140,7 @@ describe('the recap inside a progress confirmation', () => {
     get.mockImplementation(answers(['account_created', 'theme_picked', 'first_account']));
     // One chapter behind them, so the course line has a real number to show.
     const first = COURSE_OUTLINE[0]!;
-    setChapterRead(first.slug, first.total, true);
+    act(() => first.lessons.forEach(completeLesson));
 
     await mount();
     // Nothing of the sort while the list is being read: the figures belong to the moment
@@ -153,7 +153,9 @@ describe('the recap inside a progress confirmation', () => {
     expect(screen.getByText(t('progress:noTierYet'))).toBeTruthy();
     expect(
       screen.getByText(
-        asRead(t('settings:danger.recapCourse', { count: first.total, total: COURSE_SECTIONS })),
+        asRead(
+          t('settings:danger.recapCourse', { count: first.lessons.length, total: COURSE_LESSONS }),
+        ),
       ),
     ).toBeTruthy();
     // The share is drawn as the arc the sidebar and the progression page draw.
@@ -190,14 +192,16 @@ describe('the recap inside a progress confirmation', () => {
   it('follows the reset it just ran instead of showing what was erased', async () => {
     get.mockImplementation(answers(['account_created', 'theme_picked']));
     const first = COURSE_OUTLINE[0]!;
-    setChapterRead(first.slug, first.total, true);
+    act(() => first.lessons.forEach(completeLesson));
     del.mockResolvedValue({});
 
     await mount();
     await open('course');
     expect(
       screen.getByText(
-        asRead(t('settings:danger.recapCourse', { count: first.total, total: COURSE_SECTIONS })),
+        asRead(
+          t('settings:danger.recapCourse', { count: first.lessons.length, total: COURSE_LESSONS }),
+        ),
       ),
     ).toBeTruthy();
 
@@ -210,7 +214,7 @@ describe('the recap inside a progress confirmation', () => {
     await open('course');
     expect(
       screen.getByText(
-        asRead(t('settings:danger.recapCourse', { count: 0, total: COURSE_SECTIONS })),
+        asRead(t('settings:danger.recapCourse', { count: 0, total: COURSE_LESSONS })),
       ),
     ).toBeTruthy();
   });

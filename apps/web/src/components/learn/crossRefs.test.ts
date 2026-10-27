@@ -11,7 +11,6 @@ import {
   crossRefHref,
   crossRefLabel,
   glossaryCrossRefs,
-  sectionAnchorId,
   termSlug,
   CONCEPT_CROSS_REFS,
   COURSE_CROSS_REFS,
@@ -36,15 +35,15 @@ const every = (): CrossRef[] => [
   ...Object.values(COURSE_CROSS_REFS).flat(),
   ...GLOSSARY_CROSS_REFS.flatMap((e) => e.refs),
   // Read from the Objectifs page rather than from a Learn surface, and held to the same
-  // anchor: a retitled section fails here instead of sending a reader to its neighbour.
+  // anchor: a retitled lesson fails here instead of sending a reader to another one.
   CUSHION_INFLATION,
   CUSHION_RESERVE,
   // What the Monte Carlo tab points back at, held to the same anchor as the rest.
   ...MONTE_CARLO_SOURCES,
 ];
 
-const sectionTitle = (course: typeof courseFr, slug: string, index: number) =>
-  course.chapters.find((c) => c.slug === slug)?.sections[index]?.title;
+const lessonTitle = (course: typeof courseFr, slug: string, id: string) =>
+  course.chapters.find((c) => c.slug === slug)?.lessons.find((l) => l.id === id)?.title;
 
 const terms = (learn: typeof learnFr) => learn.glossary.list.map((e) => e.term);
 
@@ -63,9 +62,7 @@ describe('learn to learn cross references', () => {
     ]);
 
     // And the others point back, so no surface is a dead end.
-    expect(
-      courseCrossRefs('risque-horizon-allocation', 5).map((r) => crossRefLabel(r, 'fr')),
-    ).toEqual([
+    expect(courseCrossRefs('consommer-le-capital').map((r) => crossRefLabel(r, 'fr'))).toEqual([
       'Taux de retrait',
       'Risque de séquence',
       "Votre patrimoine à l'épreuve des marchés",
@@ -80,7 +77,7 @@ describe('learn to learn cross references', () => {
   /**
    * The one reference that leaves the Learn area. The simulator lives under /outils
    * because it answers "what happens to my money if" from figures the reader sets, so
-   * the lesson has to carry every way in to it: the section that states the rule, the
+   * the lesson has to carry every way in to it: the lesson that states the rule, the
    * one on horizon and sequence, the concept card of the same name, and both terms.
    */
   it('offers the simulator wherever the 4 % rule or the sequence is named', () => {
@@ -90,8 +87,8 @@ describe('learn to learn cross references', () => {
     expect(crossRefHref(monteCarlo, 'en')).toBe('/outils/monte-carlo');
     expect(crossRefLabel(monteCarlo, 'en')).toBe('Your wealth tested against the markets');
 
-    expect(courseCrossRefs('risque-horizon-allocation', 5).at(-1)).toBe(monteCarlo);
-    expect(courseCrossRefs('risque-horizon-allocation', 3)).toEqual([monteCarlo]);
+    expect(courseCrossRefs('consommer-le-capital').at(-1)).toBe(monteCarlo);
+    expect(courseCrossRefs('horizon-sequence-et-desensibilisation')).toEqual([monteCarlo]);
     expect(conceptCrossRefs(6)).toEqual([monteCarlo]);
     expect(glossaryCrossRefs('Sequence risk').map((r) => r.to)).toEqual([
       'course',
@@ -134,7 +131,7 @@ describe('learn to learn cross references', () => {
 
   it('resolves to nothing for a passage that declares no reference', () => {
     expect(conceptCrossRefs(1)).toEqual([]);
-    expect(courseCrossRefs('arithmetique-du-long-terme', 0)).toEqual([]);
+    expect(courseCrossRefs('interets-composes')).toEqual([]);
     expect(glossaryCrossRefs('Taux de rendement interne')).toEqual([]);
   });
 
@@ -143,13 +140,12 @@ describe('learn to learn cross references', () => {
     expect(glossaryCrossRefs('Sequence risk')).toHaveLength(3);
   });
 
-  // Keys and indices are positional, so retitling or reordering a passage has to fail
-  // here rather than move a link onto its neighbour.
+  // Retitling a passage has to fail here rather than leave a link that names another.
   it('keys still point at the passage each reference was written for', () => {
     for (const { lng, course, learn, tools, at } of LOCALES) {
       for (const ref of every()) {
         if (ref.to === 'course') {
-          expect(sectionTitle(course, ref.chapter, ref.section), `${ref.chapter} in ${lng}`).toBe(
+          expect(lessonTitle(course, ref.chapter, ref.lesson), `${ref.lesson} in ${lng}`).toBe(
             ref.title[at],
           );
         } else if (ref.to === 'tool') {
@@ -171,19 +167,19 @@ describe('learn to learn cross references', () => {
   });
 
   it('reads the target in the language being read', () => {
-    const [section, term] = [conceptCrossRefs(10)[0]!, conceptCrossRefs(10)[1]!];
-    expect(crossRefLabel(section, 'en')).toBe('Spending the capital');
+    const [lesson, term] = [conceptCrossRefs(10)[0]!, conceptCrossRefs(10)[1]!];
+    expect(crossRefLabel(lesson, 'en')).toBe('Spending the capital');
     expect(crossRefLabel(term, 'en')).toBe('Withdrawal rate');
     // i18next hands out tags like "en-GB" as well as "en".
     expect(crossRefLabel(term, 'en-GB')).toBe('Withdrawal rate');
     expect(crossRefLabel(term, 'fr')).toBe('Taux de retrait');
   });
 
-  // Every user-visible path in this app is French and bookmarked. Only the fragment and
-  // the query value follow the language, because they name content rather than a route.
-  it('points at a French path, with a fragment that lands on the passage', () => {
+  // Every user-visible path in this app is French and bookmarked. Only the query value
+  // follows the language, because it names content rather than a route.
+  it('points at a French path that lands on the passage', () => {
     expect(crossRefHref(conceptCrossRefs(10)[0]!, 'fr')).toBe(
-      '/apprendre/cours/risque-horizon-allocation#section-5',
+      '/apprendre/cours/risque-horizon-allocation/consommer-le-capital',
     );
     expect(crossRefHref(conceptCrossRefs(10)[1]!, 'fr')).toBe(
       '/apprendre/concepts?terme=taux-de-retrait',
@@ -191,7 +187,6 @@ describe('learn to learn cross references', () => {
     expect(crossRefHref(conceptCrossRefs(10)[1]!, 'en')).toBe(
       '/apprendre/concepts?terme=withdrawal-rate',
     );
-    expect(sectionAnchorId(5)).toBe('section-5');
   });
 
   it('slugs a term into something a URL can carry', () => {
@@ -218,10 +213,10 @@ describe('learn to learn cross references', () => {
    */
   it('sends the cushion at the passages that argue its two messages', () => {
     expect(crossRefHref(CUSHION_INFLATION, 'fr')).toBe(
-      '/apprendre/cours/arithmetique-du-long-terme#section-1',
+      '/apprendre/cours/arithmetique-du-long-terme/garantie-nominale',
     );
     expect(crossRefHref(CUSHION_RESERVE, 'fr')).toBe(
-      '/apprendre/cours/flux-reserve-et-discipline#section-2',
+      '/apprendre/cours/flux-reserve-et-discipline/la-reserve-de-precaution',
     );
     expect(crossRefLabel(CUSHION_RESERVE, 'en')).toBe('The precautionary reserve');
   });
@@ -229,7 +224,7 @@ describe('learn to learn cross references', () => {
   it('translates its own wording in both languages', () => {
     for (const { learn } of LOCALES) {
       expect(learn.crossRef.label).toBeTruthy();
-      expect(learn.crossRef.openSection).toContain('{{title}}');
+      expect(learn.crossRef.openLesson).toContain('{{title}}');
       expect(learn.crossRef.openTerm).toContain('{{title}}');
     }
   });

@@ -10,36 +10,37 @@ export interface Bridge {
   tools: string[];
   /**
    * The passage's titles in both languages, never rendered: an integrity anchor, so
-   * retitling or reordering fails `bridges.test.ts`.
+   * retitling it fails `bridges.test.ts`.
    */
   anchor: [fr: string, en: string];
 }
 
-/** Course bridges, keyed by `${chapter slug}#${section index}` (see `lib/courseProgress`). */
+/** Course bridges, keyed by lesson id (see `lib/courseOutline`). */
 export const COURSE_BRIDGES: Record<string, Bridge> = {
-  // 1 000 € at 7 % over ten to thirty years, 500 €/month, and the rule of 72.
-  'arithmetique-du-long-terme#0': {
-    tools: ['interets-composes', 'regle-72'],
-    anchor: ['La durée en exposant', 'Duration in the exponent'],
+  // 1 000 € at 7 % over ten to thirty years.
+  'interets-composes': {
+    tools: ['interets-composes'],
+    anchor: ['Un capital suit une courbe', 'Capital follows a curve'],
   },
+  'regle-des-72': { tools: ['regle-72'], anchor: ['La règle des 72', 'The rule of 72'] },
   // "1,5 % face à 2,5 % d'inflation" is the residual-purchasing-power calculation.
-  'arithmetique-du-long-terme#1': {
+  'garantie-nominale': {
     tools: ['erosion-monetaire'],
-    anchor: ["Nominal, réel, pouvoir d'achat", 'Nominal, real, purchasing power'],
+    anchor: ['Une garantie porte sur des euros', 'A guarantee is a number of euros'],
   },
   // The withdrawal rule of `SAFE_WITHDRAWAL_RATE_PCT`, not restated here.
-  'risque-horizon-allocation#5': {
+  'consommer-le-capital': {
     tools: ['simulateur-patrimoine', 'objectif-epargne'],
     anchor: ['Consommer le capital', 'Spending the capital'],
   },
   // Borrowing capacity from the HCSF ceiling (`HCSF_MAX_DEBT_RATIO_PCT`), and the loan's
   // full cost.
-  'immobilier-et-credit#1': {
+  'le-levier-et-le-cout-complet-de-la-dette': {
     tools: ['mensualite-pret', 'capacite-emprunt'],
     anchor: ['Le levier et le coût complet de la dette', 'Leverage and the full cost of debt'],
   },
   // The savings rate, the budget simulator's headline figure.
-  'flux-reserve-et-discipline#0': {
+  'le-taux-d-epargne-comme-variable-de-commande': {
     tools: ['budget-mensuel'],
     anchor: [
       "Le taux d'épargne comme variable de commande",
@@ -52,15 +53,14 @@ export const COURSE_BRIDGES: Record<string, Bridge> = {
 export const CONCEPT_BRIDGES: Record<number, Bridge> = {
   0: { tools: ['interets-composes'], anchor: ['Les intérêts composés', 'Compound interest'] },
   3: { tools: ['erosion-monetaire'], anchor: ["L'inflation", 'Inflation'] },
-  // Both halves of the rule, as the course section offers them.
+  // Both halves of the rule, as the course lesson offers them.
   10: {
     tools: ['simulateur-patrimoine', 'objectif-epargne'],
     anchor: ['La règle des 4\u202f%', 'The 4\u202f% rule'],
   },
 };
 
-export const courseBridge = (chapterSlug: string, sectionIndex: number): Bridge | undefined =>
-  COURSE_BRIDGES[`${chapterSlug}#${sectionIndex}`];
+export const courseBridge = (lessonId: string): Bridge | undefined => COURSE_BRIDGES[lessonId];
 
 export const conceptBridge = (index: number): Bridge | undefined => CONCEPT_BRIDGES[index];
 

@@ -2,6 +2,7 @@ import { BadRequestException, ValidationPipe, type ValidationError } from '@nest
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { Prisma } from '../generated/prisma/client';
 import { PutProgressDto } from './course.controller';
 import { CourseService } from './course.service';
 
@@ -13,13 +14,24 @@ const USER = 'user-1';
  * has to hand back exactly what was written to it.
  */
 function makeService() {
-  type Row = { userId: string; read: unknown; quiz: unknown };
+  type Row = { userId: string; read: unknown; quiz: unknown; lessons: unknown };
   let row: Row | null = null;
+  // What Postgres does with the two defaults and the null marker.
+  const stored = (data: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === Prisma.DbNull ? null : v]));
   const prisma = {
     courseProgress: {
       findUnique: async () => row,
       upsert: async ({ create, update }: { create: object; update: object }) => {
-        row = row ? { ...row, ...update } : { ...(create as Row), userId: USER };
+        row = row
+          ? { ...row, ...stored(update as Record<string, unknown>) }
+          : {
+              read: {},
+              quiz: {},
+              lessons: null,
+              ...stored(create as Record<string, unknown>),
+              userId: USER,
+            };
         return row;
       },
       deleteMany: async () => {
@@ -76,6 +88,50 @@ describe('CourseService.put, what the cleaning keeps', () => {
   });
 });
 
+describe('CourseService.put, the lessons', () => {
+  it('writes the lessons alone and leaves the older maps for a rollback', async () => {
+    const { service } = makeService();
+    await service.put(USER, { read: { chapitre: [0] }, quiz: {} });
+    const out = await service.put(USER, {
+      lessons: { done: ['b', 'a'], answers: { 'a#0': 2 }, reviews: {} },
+    });
+    expect(out).toEqual({
+      read: { chapitre: [0] },
+      quiz: {},
+      lessons: { done: ['a', 'b'], answers: { 'a#0': 2 }, reviews: {} },
+    });
+  });
+
+  it('is null until a lesson-aware browser writes, so the browser converts the older maps', async () => {
+    const { service } = makeService();
+    expect((await service.get(USER)).lessons).toBeNull();
+    await service.put(USER, { read: { chapitre: [0] } });
+    expect((await service.get(USER)).lessons).toBeNull();
+  });
+
+  it('drops what does not have the shape, refusing nothing', async () => {
+    const { service } = makeService();
+    const out = await service.put(USER, {
+      lessons: {
+        done: ['a', 'a', 3, '', 'x'.repeat(121)],
+        answers: { 'a#0': 1, 'a#1': 1.5, 'a#2': -1, 'a#3': '2' },
+        reviews: {
+          'a#0': { step: 1, due: '2026-11-02', seen: 'hier' },
+          'a#1': { step: 99, due: '2026-11-02' },
+          'a#2': { step: 0, due: 'demain' },
+          'a#3': 'nope',
+        },
+        notes: 'ignored',
+      },
+    });
+    expect(out.lessons).toEqual({
+      done: ['a'],
+      answers: { 'a#0': 1 },
+      reviews: { 'a#0': { step: 1, due: '2026-11-02' } },
+    });
+  });
+});
+
 /**
  * The four caps at the head of course.service.ts open on a sentence about the real
  * course, and the whole worth of that sentence is that no reader can ever meet one of
@@ -93,12 +149,13 @@ describe("the ceilings keep the real course at arm's length", () => {
   interface Question {
     options: string[];
   }
-  interface Section {
+  interface Lesson {
+    id: string;
     quiz: Question[];
   }
   interface Chapter {
     slug: string;
-    sections: Section[];
+    lessons: Lesson[];
   }
 
   const LOCALES = join(__dirname, '..', '..', '..', '..', 'apps', 'web', 'src', 'i18n', 'locales');
@@ -109,37 +166,51 @@ describe("the ceilings keep the real course at arm's length", () => {
       }
     ).chapters;
 
-  it('8 chapters of 6 sections, 2 questions a section, 3 options a question', () => {
+  it('8 chapters, a few hundred lessons at most, 1 or 2 questions of 3 options each', () => {
     for (const locale of ['fr', 'en']) {
       const chapters = chaptersOf(locale);
       expect(chapters, locale).toHaveLength(8);
-      // A set rather than a max: the sentence says every chapter has six, so a single
-      // chapter of five falsifies it just as much as one of forty.
-      expect([...new Set(chapters.map((c) => c.sections.length))], locale).toEqual([6]);
-      const sections = chapters.flatMap((c) => c.sections);
-      expect([...new Set(sections.map((s) => s.quiz.length))], locale).toEqual([2]);
-      const questions = sections.flatMap((s) => s.quiz);
+      const lessons = chapters.flatMap((c) => c.lessons);
+      expect(lessons.length, locale).toBeLessThanOrEqual(200);
+      expect(Math.max(...lessons.map((l) => l.id.length)), locale).toBeLessThanOrEqual(60);
+      expect([...new Set(lessons.map((l) => l.quiz.length))].sort(), locale).toEqual([1, 2]);
+      const questions = lessons.flatMap((l) => l.quiz);
       expect([...new Set(questions.map((q) => q.options.length))], locale).toEqual([3]);
     }
   });
 
-  it('serves intact the place of a reader who has read and answered everything', async () => {
-    // Every section of every chapter ticked, every question answered with its last
-    // option: the largest state the real course can produce, and the highest index it
-    // can name. A cap dropping under the course, or the course growing over a cap,
-    // truncates this and the sentence at the head of course.service.ts stops holding.
+  it('serves intact the place of a reader who has done and missed everything', async () => {
+    // Every lesson done, every question answered with its last option and under review:
+    // the largest state the real course can produce. A cap dropping under the course, or
+    // the course growing over a cap, truncates this and the sentence at the head of
+    // course.service.ts stops holding.
     const { service } = makeService();
-    const chapters = chaptersOf('fr');
+    const lessons = chaptersOf('fr').flatMap((c) => c.lessons);
+    const state = {
+      done: lessons.map((l) => l.id).sort(),
+      answers: Object.fromEntries(
+        lessons.flatMap((l) => l.quiz.map((q, i) => [`${l.id}#${i}`, q.options.length - 1])),
+      ),
+      reviews: Object.fromEntries(
+        lessons.flatMap((l) =>
+          l.quiz.map((_, i) => [
+            `${l.id}#${i}`,
+            { step: 2, due: '2026-11-02', seen: '2026-10-26' },
+          ]),
+        ),
+      ),
+    };
+    const out = await service.put(USER, { lessons: state });
+    expect(out.lessons).toEqual(state);
+  });
+
+  it('still serves intact the fullest place stored by section', async () => {
+    const { service } = makeService();
     const read: Record<string, number[]> = {};
     const quiz: Record<string, Record<string, number[]>> = {};
-    for (const chapter of chapters) {
-      read[chapter.slug] = chapter.sections.map((_, i) => i);
-      quiz[chapter.slug] = Object.fromEntries(
-        chapter.sections.map((section, i) => [
-          String(i),
-          section.quiz.map((question) => question.options.length - 1),
-        ]),
-      );
+    for (const { slug } of chaptersOf('fr')) {
+      read[slug] = [0, 1, 2, 3, 4, 5];
+      quiz[slug] = Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [String(i), [2, 2]]));
     }
     const out = await service.put(USER, { read, quiz });
     expect(out.read).toEqual(read);
@@ -169,12 +240,17 @@ describe('PUT /course/progress, the body itself', () => {
     return { refused, body };
   }
 
-  it('refuses a third map beside read and quiz', async () => {
-    expect((await throughPipe({ read: {}, quiz: {}, notes: {} })).refused).toEqual(['notes']);
+  it('refuses a map beside read, quiz and lessons', async () => {
+    expect((await throughPipe({ lessons: {}, notes: {} })).refused).toEqual(['notes']);
   });
 
-  it('accepts both maps, and neither', async () => {
-    for (const payload of [{ read: {}, quiz: {} }, {}]) {
+  it('accepts each map, all three, and none', async () => {
+    for (const payload of [
+      { read: {}, quiz: {} },
+      { lessons: {} },
+      { read: {}, quiz: {}, lessons: {} },
+      {},
+    ]) {
       const { refused, body } = await throughPipe(payload);
       expect(refused).toEqual([]);
       expect(body).not.toBeNull();

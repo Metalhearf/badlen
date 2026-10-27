@@ -1193,20 +1193,18 @@
   "learn": {
     "chapters": [
       {
-        "emoji": "📈",
         "number": { "en": "Chapter 1", "fr": "Chapitre 1" },
-        "points": { "en": "29 points", "fr": "29 points" },
+        "lessons": { "en": "17 lessons", "fr": "17 leçons" },
         "title": { "en": "The arithmetic of the long run", "fr": "L'arithmétique du long terme" },
         "subtitle": {
           "en": "What multiplies capital, what erodes it without ever appearing on a statement and how to read a return without fooling yourself.",
           "fr": "Ce qui multiplie un capital, ce qui l'érode sans apparaître sur un relevé et comment lire un rendement sans se tromper."
         },
-        "pct": 33
+        "pct": 35
       },
       {
-        "emoji": "⚖️",
         "number": { "en": "Chapter 2", "fr": "Chapitre 2" },
-        "points": { "en": "30 points", "fr": "30 points" },
+        "lessons": { "en": "6 lessons", "fr": "6 leçons" },
         "title": {
           "en": "Risk, horizon and how capital is split",
           "fr": "Risque, horizon et répartition du capital"

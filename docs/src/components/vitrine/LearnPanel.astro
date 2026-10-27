@@ -26,12 +26,9 @@ const { lang } = Astro.props;
       <li class="lp__card">
         <p class="lp__meta">
           <span>{chapter.number[lang]}</span>
-          <span>{chapter.points[lang]}</span>
+          <span>{chapter.lessons[lang]}</span>
         </p>
         <p class="lp__head">
-          <span class="lp__emoji" aria-hidden="true">
-            {chapter.emoji}
-          </span>
           <span class="lp__title">{chapter.title[lang]}</span>
         </p>
         <p class="lp__says">{chapter.subtitle[lang]}</p>
@@ -98,11 +95,6 @@ const { lang } = Astro.props;
     align-items: center;
     gap: 0.625rem;
     margin: 0;
-  }
-
-  .lp__emoji {
-    font-size: 1.25rem;
-    line-height: 1;
   }
 
   .lp__title {

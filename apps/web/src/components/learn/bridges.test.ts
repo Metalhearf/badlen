@@ -21,8 +21,8 @@ const LOCALES = [
   { lng: 'en', course: courseEn, learn: learnEn, anchorAt: 1 },
 ] as const;
 
-const sectionTitle = (course: typeof courseFr, chapterSlug: string, index: number) =>
-  course.chapters.find((c) => c.slug === chapterSlug)?.sections[index]?.title;
+const lessonTitle = (course: typeof courseFr, id: string) =>
+  course.chapters.flatMap((c) => c.lessons).find((l) => l.id === id)?.title;
 
 describe('learn to simulator bridges', () => {
   // The guard the mechanism exists for: a slug typo must not be able to ship.
@@ -38,10 +38,9 @@ describe('learn to simulator bridges', () => {
   });
 
   it('resolves a bridge to its registry entries, in declared order', () => {
-    expect(bridgeTools(courseBridge('arithmetique-du-long-terme', 0)).map((t) => t.slug)).toEqual([
-      'interets-composes',
-      'regle-72',
-    ]);
+    expect(
+      bridgeTools(courseBridge('le-levier-et-le-cout-complet-de-la-dette')).map((t) => t.slug),
+    ).toEqual(['mensualite-pret', 'capacite-emprunt']);
     expect(bridgeTools(conceptBridge(10)).map((t) => t.slug)).toEqual([
       'simulateur-patrimoine',
       'objectif-epargne',
@@ -49,7 +48,7 @@ describe('learn to simulator bridges', () => {
   });
 
   it('resolves to nothing for a passage that declares no bridge', () => {
-    expect(courseBridge('arithmetique-du-long-terme', 3)).toBeUndefined();
+    expect(courseBridge('dividende')).toBeUndefined();
     expect(conceptBridge(1)).toBeUndefined();
     expect(bridgeTools(undefined)).toEqual([]);
   });
@@ -61,15 +60,11 @@ describe('learn to simulator bridges', () => {
     expect(bridgeTools(bridge).map((t) => t.slug)).toEqual(['regle-72']);
   });
 
-  // Keys are positional, so a reordered, inserted or retitled passage has to fail
-  // here rather than move a link onto its neighbour.
+  // A retitled passage has to fail here rather than keep a link written for another one.
   it('keys still point at the passage each bridge was written for', () => {
     for (const { lng, course, anchorAt } of LOCALES) {
-      for (const [key, bridge] of Object.entries(COURSE_BRIDGES)) {
-        const [chapterSlug, index] = key.split('#');
-        expect(sectionTitle(course, chapterSlug!, Number(index)), `${key} in ${lng}`).toBe(
-          bridge.anchor[anchorAt],
-        );
+      for (const [id, bridge] of Object.entries(COURSE_BRIDGES)) {
+        expect(lessonTitle(course, id), `${id} in ${lng}`).toBe(bridge.anchor[anchorAt]);
       }
     }
     for (const { lng, learn, anchorAt } of LOCALES) {
@@ -85,8 +80,8 @@ describe('learn to simulator bridges', () => {
   // the two locales describe the same content in the same order.
   it('sees the same content structure in both languages', () => {
     expect(courseEn.chapters.map((c) => c.slug)).toEqual(courseFr.chapters.map((c) => c.slug));
-    expect(courseEn.chapters.map((c) => c.sections.length)).toEqual(
-      courseFr.chapters.map((c) => c.sections.length),
+    expect(courseEn.chapters.map((c) => c.lessons.map((l) => l.id))).toEqual(
+      courseFr.chapters.map((c) => c.lessons.map((l) => l.id)),
     );
     expect(learnEn.concepts.list).toHaveLength(learnFr.concepts.list.length);
   });

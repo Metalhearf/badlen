@@ -66,7 +66,7 @@
       "help": "Un solde ou une ligne dedans, sinon il n'y a rien à valoriser."
     },
     "course_first_section": {
-      "label": "Lire une section du cours",
+      "label": "Terminer une leçon du cours",
       "help": "Une seule, juste pour voir de quoi il parle."
     },
     "pyramid_visited": {
@@ -131,7 +131,7 @@
     },
     "course_done": {
       "label": "Terminer le cours",
-      "help": "Les huit chapitres, toutes sections cochées."
+      "help": "Les huit chapitres, toutes leçons terminées."
     },
     "categorized_95": {
       "label": "Catégoriser 95 % de vos opérations",

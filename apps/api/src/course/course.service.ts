@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Sections ticked off, by chapter slug. */
@@ -6,22 +7,35 @@ type ReadState = Record<string, number[]>;
 /** Option picked per question, by chapter slug then section index. */
 type QuizState = Record<string, Record<string, (number | null)[]>>;
 
+/** Lessons gone through, last pick by question, and the missed questions coming back. */
+interface LessonState {
+  done: string[];
+  answers: Record<string, number>;
+  reviews: Record<string, { step: number; due: string; seen?: string }>;
+}
+
 export interface CourseProgressPayload {
   read: ReadState;
   quiz: QuizState;
+  /** Null until a lesson-aware browser first writes; it converts `read` and `quiz` then. */
+  lessons: LessonState | null;
 }
 
-// The course is 8 chapters of 6 sections, 2 questions a section, 3 options a question,
-// and both locales carry that same shape. Every cap below sits well above it: 40
-// chapters for 8, 200 ticked sections in a chapter for 6, 20 picks in a section for 2,
-// and a highest accepted index of 999 where the highest real one is 5. So none of them
-// can ever cut a real reader's place short; what they stop is a hand-crafted request
-// bloating the row. `course.service.test.ts` reads both `course.json` files and fails
-// the day the course grows past one of them.
+// Before lessons, the course was 8 chapters of 6 sections, 2 questions a section, 3
+// options a question. Every cap below sits well above that: 40 chapters for 8, 200 ticked
+// sections in a chapter for 6, 20 picks in a section for 2, and a highest accepted index
+// of 999 where the highest real one is 5. The lesson caps do the same for the course as
+// it is now, at most a few hundred lessons and questions, ids of a few dozen characters,
+// and three review steps. So none of them can ever cut a real reader's place short; what
+// they stop is a hand-crafted request bloating the row. `course.service.test.ts` reads
+// both `course.json` files and fails the day the course grows past one of them.
 const MAX_CHAPTERS = 40;
 const MAX_SECTIONS = 200;
 const MAX_QUESTIONS = 20;
 const MAX_INDEX = 999;
+const MAX_LESSONS = 2000;
+const MAX_ID = 120;
+const MAX_STEP = 10;
 
 const isIndex = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= MAX_INDEX;
@@ -41,7 +55,7 @@ const isIndex = (v: unknown): v is number =>
  * one key this file does drop is a quiz section, which has to read as a whole number.
  *
  * And the tolerance stops at the sanitizer: the body goes through the global pipe with
- * `forbidNonWhitelisted`, so a third map next to `read` and `quiz` is a 400 naming it,
+ * `forbidNonWhitelisted`, so a map other than `read`, `quiz` and `lessons` is a 400 naming it,
  * not a key quietly left behind. Both halves are pinned in `course.service.test.ts`.
  */
 function sanitizeRead(input: unknown): ReadState {
@@ -70,11 +84,37 @@ function sanitizeQuiz(input: unknown): QuizState {
   return out;
 }
 
+const isId = (v: unknown): v is string =>
+  typeof v === 'string' && v.length > 0 && v.length <= MAX_ID;
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** The same tolerance for the lesson state: what does not fit the shape goes, alone. */
+function sanitizeLessons(input: unknown): LessonState | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const { done, answers, reviews } = input as Record<string, unknown>;
+  const out: LessonState = { done: [], answers: {}, reviews: {} };
+  if (Array.isArray(done)) out.done = [...new Set(done.filter(isId))].sort().slice(0, MAX_LESSONS);
+  if (answers && typeof answers === 'object') {
+    for (const [q, pick] of Object.entries(answers).slice(0, MAX_LESSONS)) {
+      if (isId(q) && isIndex(pick)) out.answers[q] = pick;
+    }
+  }
+  if (reviews && typeof reviews === 'object') {
+    for (const [q, r] of Object.entries(reviews).slice(0, MAX_LESSONS)) {
+      if (!isId(q) || !r || typeof r !== 'object') continue;
+      const { step, due, seen } = r as Record<string, unknown>;
+      if (!Number.isInteger(step) || (step as number) < 0 || (step as number) > MAX_STEP) continue;
+      if (!isDay(due)) continue;
+      out.reviews[q] = { step: step as number, due, ...(isDay(seen) && { seen }) };
+    }
+  }
+  return out;
+}
+
 /**
  * The reader's place in the course, stored server-side so it follows them across
  * browsers. The whole state travels in one row: it is always read and written
- * whole for a single user and never aggregated, so two Json columns beat a row
- * per section.
+ * whole for a single user and never aggregated, so Json columns beat a row per lesson.
  */
 @Injectable()
 export class CourseService {
@@ -82,29 +122,46 @@ export class CourseService {
 
   async get(userId: string): Promise<CourseProgressPayload> {
     const row = await this.prisma.courseProgress.findUnique({ where: { userId } });
-    if (!row) return { read: {}, quiz: {} };
-    return { read: sanitizeRead(row.read), quiz: sanitizeQuiz(row.quiz) };
+    if (!row) return { read: {}, quiz: {}, lessons: null };
+    return {
+      read: sanitizeRead(row.read),
+      quiz: sanitizeQuiz(row.quiz),
+      lessons: sanitizeLessons(row.lessons),
+    };
   }
 
-  /** Replaces the stored state. The client owns the merge (it holds the full
-   * state in memory), so a partial write would lose ticks. */
+  /**
+   * Replaces what the body carries and leaves the rest: a lesson-aware browser sends
+   * `lessons` alone, so the older maps stay as they were for a rollback, and a browser
+   * still on the old bundle sends `read` and `quiz`. The client owns the merge (it holds
+   * the full state in memory), so each part it sends is whole.
+   */
   async put(
     userId: string,
-    body: { read?: unknown; quiz?: unknown },
+    body: { read?: unknown; quiz?: unknown; lessons?: unknown },
   ): Promise<CourseProgressPayload> {
-    const read = sanitizeRead(body.read);
-    const quiz = sanitizeQuiz(body.quiz);
-    await this.prisma.courseProgress.upsert({
+    const data = {
+      ...(body.read !== undefined && { read: sanitizeRead(body.read) }),
+      ...(body.quiz !== undefined && { quiz: sanitizeQuiz(body.quiz) }),
+      ...(body.lessons !== undefined && {
+        lessons: (sanitizeLessons(body.lessons) as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
+      }),
+    };
+    const row = await this.prisma.courseProgress.upsert({
       where: { userId },
-      create: { userId, read, quiz },
-      update: { read, quiz },
+      create: { userId, ...data },
+      update: data,
     });
-    return { read, quiz };
+    return {
+      read: sanitizeRead(row.read),
+      quiz: sanitizeQuiz(row.quiz),
+      lessons: sanitizeLessons(row.lessons),
+    };
   }
 
   /** Back to a blank course: the reader keeps the text, loses their place. */
   async reset(userId: string): Promise<CourseProgressPayload> {
     await this.prisma.courseProgress.deleteMany({ where: { userId } });
-    return { read: {}, quiz: {} };
+    return { read: {}, quiz: {}, lessons: null };
   }
 }

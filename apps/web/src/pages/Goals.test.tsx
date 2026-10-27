@@ -237,7 +237,9 @@ describe('Goals: the safety cushion', () => {
 
     fireEvent.change(screen.getByLabelText('Mois couverts'), { target: { value: '11' } });
     const link = screen.getByRole('link');
-    expect(link.getAttribute('href')).toBe('/apprendre/cours/arithmetique-du-long-terme#section-1');
+    expect(link.getAttribute('href')).toBe(
+      '/apprendre/cours/arithmetique-du-long-terme/garantie-nominale',
+    );
   });
 
   /**
@@ -391,7 +393,7 @@ describe('Goals: the safety cushion', () => {
     expect(screen.getByText('Sous-financé')).toBeTruthy();
     expect(screen.getByText(/il vous manque 6\s?700,00\s?€/)).toBeTruthy();
     expect(screen.getByRole('link').getAttribute('href')).toBe(
-      '/apprendre/cours/flux-reserve-et-discipline#section-2',
+      '/apprendre/cours/flux-reserve-et-discipline/la-reserve-de-precaution',
     );
   });
 

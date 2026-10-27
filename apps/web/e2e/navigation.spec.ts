@@ -111,8 +111,8 @@ test('opens each half of the property question from the rail', async ({ page }) 
   await expect(page.getByText('Mensualité maximale')).toBeVisible();
 });
 
-// The Learn area lands on the course contents; a chapter is a deep-linkable page
-// with prev/next navigation back to the contents.
+// The Learn area lands on the course contents; a chapter is a deep-linkable page listing
+// its lessons, with prev/next navigation between chapters and back to the contents.
 test('opens a course chapter and walks to the next one', async ({ page }) => {
   await page.getByRole('link', { name: 'Apprendre', exact: true }).click();
   await expect(page).toHaveURL(/\/apprendre$/);
@@ -121,61 +121,52 @@ test('opens a course chapter and walks to the next one', async ({ page }) => {
   await expect(page).toHaveURL(/\/apprendre\/cours\/[a-z-]+$/);
   await expect(page.getByText('À retenir')).toBeVisible();
 
-  // Two of each: the icon in the sticky bar and the labelled card at the end.
-  await page.getByRole('link', { name: 'Chapitre suivant', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Chapitre précédent', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /^Chapitre suivant/ }).click();
+  await expect(page.getByRole('link', { name: /^Chapitre précédent/ })).toBeVisible();
   await page.getByRole('link', { name: 'Le cours' }).click();
   await expect(page).toHaveURL(/\/apprendre$/);
 });
 
-// Reading state is local: marking a section moves the progress counter, and a
-// section answered correctly marks itself. A chapter the demo sample does not
-// touch keeps these two starting from zero.
+// Progress is local: a chapter the demo sample does not touch starts from zero.
 const FRESH_CHAPTER = '/apprendre/cours/immobilier-et-credit';
 
-/** Reads the "done/total" counter of the sticky chapter bar. */
-async function counter(page: import('@playwright/test').Page) {
-  return (
-    await page
-      .getByText(/^\d+\/\d+$/)
-      .first()
-      .innerText()
-  ).split('/');
+/**
+ * The demo announces its course achievements on every load, bottom right, where a lesson
+ * ends on Continue; a pointer resting on a toast holds it, so they are closed first.
+ */
+async function closeToasts(page: import('@playwright/test').Page) {
+  const close = page.getByRole('button', { name: 'Fermer', exact: true });
+  await expect(close.first()).toBeVisible();
+  while ((await close.count()) > 0) await close.first().click();
 }
 
-test('marks a section as read by hand', async ({ page }) => {
+test('Continue counts a lesson and opens the next one', async ({ page }) => {
   await page.goto(FRESH_CHAPTER);
-  await expect(page.locator('ol').first()).toBeVisible();
-  const [done, total] = await counter(page);
-  expect(done).toBe('0');
+  await expect(page.getByText(/^0\/\d+$/)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Marquer comme lu' }).first().click();
-  await expect(page.getByRole('button', { name: 'Lu', exact: true }).first()).toBeVisible();
-  await expect(page.getByText(`1/${total}`)).toBeVisible();
+  await page.getByRole('link', { name: 'Commencer' }).click();
+  await expect(page).toHaveURL(/\/immobilier-et-credit\/usage-ou-placement$/);
+  await closeToasts(page);
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page).toHaveURL(/\/immobilier-et-credit\/le-levier-et-le-cout-complet-de-la-dette$/);
+
+  await page.getByRole('link', { name: 'Sommaire' }).click();
+  await expect(page.getByText(/^1\/\d+$/)).toBeVisible();
 });
 
-test('answering a section quiz correctly ticks it off', async ({ page }) => {
-  await page.goto(FRESH_CHAPTER);
-  // Scoped to the content: the app sidebar is an <aside> too.
-  const quiz = page.locator('main aside').first();
-  await expect(quiz).toBeVisible();
-
-  // Walk the options of each question until the feedback reads "Exact.", so the
-  // test does not hardcode which answer is the right one.
-  for (const block of await quiz.locator('[data-quiz-question]').all()) {
-    const options = block.locator('button');
-    const feedback = block.getByText(/^(Exact\.|Non\.)/).first();
-    for (let i = 0; i < (await options.count()); i += 1) {
-      await options.nth(i).click();
-      // Wait for the verdict to render before reading it.
-      await expect(feedback).toBeVisible();
-      if ((await feedback.innerText()).startsWith('Exact.')) break;
-    }
+test('a missed question is promised back for review', async ({ page }) => {
+  await page.goto(`${FRESH_CHAPTER}/usage-ou-placement`);
+  // Walk the options until one is wrong, so the test does not hardcode the answer.
+  const block = page.locator('[data-quiz-question]').first();
+  const options = block.locator('button');
+  const feedback = block.getByRole('status');
+  await expect(options.first()).toBeVisible();
+  for (let i = 0; i < (await options.count()); i += 1) {
+    await options.nth(i).click();
+    await expect(feedback).toHaveText(/^(Exact\.|Non\.)/);
+    if ((await feedback.innerText()).startsWith('Non.')) break;
   }
-
-  await expect(page.getByRole('button', { name: 'Lu', exact: true }).first()).toBeVisible();
-  const [done] = await counter(page);
-  expect(done).toBe('1');
+  await expect(feedback).toContainText('Cette question reviendra en révision.');
 });
 
 // The add hub separates what you create: a container (an account) in section 1,

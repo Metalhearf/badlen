@@ -1,308 +1,713 @@
 {
-  "intro": "Eight chapters on how wealth is built, measured and passed on. Read them in order or pick a topic.",
-  "note": "Educational content, not investment advice. Amounts, rates and caps are the 2026 French figures and will change.",
+  "intro": "Eight chapters, split into lessons, on how wealth is built, measured and passed on. The questions you miss come back a few days later, so they stick.",
   "chapterLabel": "Chapter {{n}}",
-  "pointsLabel": "{{count}} points",
+  "lessonsLabel_one": "{{count}} lesson",
+  "lessonsLabel_other": "{{count}} lessons",
+  "minutes": "{{count}} min",
   "back": "The course",
-  "prev": "Previous chapter",
-  "next": "Next chapter",
+  "toChapter": "Contents",
+  "prev": "Previous lesson",
+  "next": "Next lesson",
+  "prevChapter": "Previous chapter",
+  "nextChapter": "Next chapter",
+  "chapterNav": "Neighbouring chapters",
   "takeawayLabel": "Key point",
-  "sidePanelLabel": "Chapter exercises",
   "missing": "That chapter does not exist.",
+  "lessonMissing": "That lesson does not exist.",
   "progressLabel": "Your progress",
-  "progressDetail": "{{done}} of {{total}} sections marked as read.",
-  "percent": "{{pct}} %",
-  "allDone": "You have been through all eight chapters.",
+  "progressDetail": "{{done}} of {{total}} lessons done.",
+  "percent": "{{pct}} %",
+  "allDone": "You have finished all eight chapters.",
   "start": "Start",
   "resume": "Resume",
-  "doneBadge": "Read",
-  "sectionsDone": "{{done}}/{{total}}",
-  "markRead": "Mark as read",
-  "markedRead": "Read",
-  "markChapterRead": "Mark the whole chapter as read",
-  "markChapterUnread": "Reset this chapter",
-  "skipTitle": "Are you sure?",
-  "skipSectionBody": "You have not answered this section's questions correctly yet. This is not an exam, though: if you would rather tick it off anyway, go ahead.",
-  "skipChapterBody": "Some sections of this chapter have questions you have not answered correctly yet. This is not an exam, though: if you would rather tick it all off anyway, go ahead.",
-  "skipCancel": "Back to the questions",
+  "chapterDone": "Done",
+  "lessonDone": "Done",
+  "lessonOf": "Lesson {{n}} of {{total}}",
+  "continue": "Continue",
+  "finish": "Finish the chapter",
+  "figureLabel": "The figure",
+  "exampleLabel": "Try it",
   "quizTitle": "Check yourself",
   "quizRight": "Correct.",
   "quizWrong": "No.",
+  "quizHint": "Pick an answer. You can change it.",
+  "quizComesBack": "This question will come back for review.",
+  "reviewHeading": "Review",
+  "reviewTitle": "To review today",
+  "reviewDetail_one": "{{count}} missed question is back today.",
+  "reviewDetail_other": "{{count}} missed questions are back today.",
+  "reviewStart": "Start reviewing",
+  "reviewProgress": "Question {{n}} of {{total}}",
+  "reviewNext": "Next question",
+  "reviewFinish": "Finish",
+  "reviewTomorrow": "It will come back tomorrow.",
+  "reviewIn": "It will come back in {{count}} days.",
+  "reviewRetired": "Learnt: it will not come back.",
+  "reviewNone": "Nothing to review today. A missed question comes back after one day, then three, then seven.",
+  "reviewDone": "Review done.",
+  "reviewLesson": "Back to the lesson",
+  "yearsValue_one": "{{value}} year",
+  "yearsValue_other": "{{value}} years",
+  "timesValue": "{{value}}×",
+  "examples": {
+    "compound": {
+      "capital": "Amount invested",
+      "rate": "Annual return",
+      "years": "Duration",
+      "final": "Final capital",
+      "multiple": "Multiplied by"
+    },
+    "doubling": {
+      "rate": "Annual return",
+      "rule": "Rule of 72",
+      "exact": "Exact figure"
+    },
+    "monthly": {
+      "monthly": "Monthly saving",
+      "rate": "Annual return",
+      "years": "Duration",
+      "paid": "Total paid in",
+      "final": "Final capital",
+      "gains": "Share of gains"
+    },
+    "real": {
+      "nominal": "Nominal return",
+      "inflation": "Annual inflation",
+      "real": "Real return",
+      "naive": "By subtraction"
+    },
+    "erosion": {
+      "rate": "Guaranteed rate",
+      "inflation": "Annual inflation",
+      "years": "Duration",
+      "power": "Purchasing power"
+    },
+    "opportunity": {
+      "amount": "Amount",
+      "low": "Low rate",
+      "high": "High rate",
+      "years": "Duration",
+      "atLow": "At the low rate",
+      "atHigh": "At the high rate",
+      "gap": "Gap"
+    },
+    "fees": {
+      "rate": "Gross return",
+      "fee": "Annual fees",
+      "years": "Duration",
+      "lost": "Final capital lost"
+    },
+    "flatTax": {
+      "gross": "Income paid out",
+      "net": "After tax",
+      "note": "At the {{rate}} flat tax."
+    },
+    "deferral": {
+      "rate": "Gross return",
+      "years": "Duration",
+      "once": "Tax on exit",
+      "yearly": "Tax every year",
+      "note": "Capital multiplied by, at a {{rate}} tax rate."
+    },
+    "realGrowth": {
+      "equities": "Shares, above inflation",
+      "bonds": "Loans, above inflation",
+      "years": "Duration",
+      "equityMultiple": "Purchasing power, shares",
+      "bondMultiple": "Purchasing power, loans"
+    },
+    "valuation": {
+      "income": "Annual income",
+      "yield": "Required return",
+      "value": "Value",
+      "note": "With no income the formula gives nothing: only the next buyer sets the price."
+    },
+    "dividend": {
+      "yield": "Dividend",
+      "price": "Price after the dividend",
+      "cash": "Dividend after tax",
+      "total": "Wealth",
+      "note": "For a €100 share, at the {{rate}} flat tax."
+    },
+    "leverage": {
+      "deposit": "Deposit",
+      "move": "Price change",
+      "multiplier": "Multiplier",
+      "equity": "On your deposit",
+      "note": "Before the cost of the debt."
+    },
+    "sequence": {
+      "up": "Rise, first year",
+      "down": "Fall, second year",
+      "average": "Displayed average",
+      "result": "Over two years",
+      "annual": "A year, actually"
+    },
+    "multiple": {
+      "multiple": "Multiple achieved",
+      "years": "Duration",
+      "annual": "Annual rate"
+    },
+    "premium": {
+      "riskFree": "Risk-free rate",
+      "premium": "Risk premium",
+      "years": "Duration",
+      "safe": "Capital, risk-free",
+      "risky": "Capital, with the premium"
+    },
+    "recovery": {
+      "drop": "Fall",
+      "rate": "Annual return after",
+      "needed": "Rise needed",
+      "years": "Time to recover"
+    }
+  },
+  "note": "Educational content, not investment advice. Amounts, rates and caps are the 2026 French figures and will change.",
   "chapters": [
     {
       "slug": "arithmetique-du-long-terme",
-      "emoji": "📈",
       "title": "The arithmetic of the long run",
       "subtitle": "What multiplies capital, what erodes it without ever appearing on a statement and how to read a return without fooling yourself.",
-      "sections": [
+      "takeaway": "Final capital follows from four variables: the amount contributed, the duration, the return net of fees, tax and inflation, and the timing of the flows. The last three are measured badly as soon as nominal is confused with real, gross with net, or the arithmetic mean with the annualised return.",
+      "lessons": [
         {
-          "title": "Duration in the exponent",
+          "id": "interets-composes",
+          "title": "Capital follows a curve",
           "items": [
             {
-              "lead": "Invested capital does not follow a straight line",
-              "body": "but a curve: the initial amount multiplied by (1 + r) raised to the power n, where the rate sits in the base and the duration in the exponent. At 7 % a year, 1 000 EUR is worth roughly 2 000 EUR after ten years, 3 900 EUR after twenty and 7 600 EUR after thirty. Tripling the duration cubes the result instead of tripling it."
+              "lead": "Invested capital does not follow a straight line but a curve:",
+              "body": "each year the return applies to the starting amount and to the gains already made. Final capital is the initial amount multiplied by (1 + r) to the power n: the rate sits in the base, the duration in the exponent. At 7% a year, €1,000 becomes about €2,000 in ten years, €3,900 in twenty and €7,600 in thirty."
             },
             {
-              "body": "The rule of 72 turns a rate into a doubling time: 72 divided by the annual rate in percent gives the number of years. At 7 % a holding doubles in about a decade. At 3 % it takes 24 years, at 2 % it takes 36. The approximation holds between roughly 2 and 12 % and drifts beyond that; its practical use is translating a difference in return into years lost."
+              "body": "Each doubling works on a wider base. Over thirty years, the first decade takes the capital from 1 to 2, the second from 2 to 4, the third from 4 to nearly 8: the last decade earns more than the twenty years before it."
             },
             {
-              "lead": "Final wealth concentrates in the last third of the period",
-              "body": "because each doubling applies to a wider base. Over thirty years at 7 %, the first decade takes capital from 1 to 2, the second from 2 to 4, the third from 4 to nearly 8. The last decade therefore contributes more than the twenty years before it, and postponing a start by one year does not remove the first year of the curve: it removes the last."
-            },
-            {
-              "body": "In a regular contribution plan, the share of gains in final capital depends mostly on duration. At a return of 6 to 7 % a year, gains account for a quarter to a third of the total after ten years, and for 75 to 80 % after forty. The early years are driven by the amount paid in, the late years by compounding. Watching performance closely at the start therefore teaches almost nothing."
-            },
-            {
-              "lead": "Regularity matters more than the initial amount",
-              "body": "as soon as the horizon lengthens. At 7 % a year, 500 EUR paid in monthly for twenty years produces on the order of 260 000 EUR against 120 000 EUR contributed; over forty years, about 1.3 million EUR against 240 000 EUR contributed. Doubling the duration multiplies the result by five while the effort has merely doubled. Symmetrically, a ten-year late start means paying in a little more than twice as much each month to aim at the same target."
+              "lead": "Starting a year later therefore does not remove the first year of the curve,",
+              "body": "but the last one, when the capital is at its largest."
             }
           ],
+          "figure": {
+            "value": "€7,600",
+            "label": "from €1,000 invested for thirty years at 7% a year"
+          },
+          "example": "compound",
           "quiz": [
             {
-              "question": "Why does delaying the start of an investment by one year cost so much?",
+              "question": "Why does delaying the start of an investment by a year cost so much?",
               "options": [
-                "The missing year is the first one, the least productive",
-                "The missing year is the last one, the largest",
-                "The annual rate obtained is mechanically lower"
-              ],
-              "answer": 1,
-              "why": "Capital grows through successive doublings on an ever wider base, so the year given up is the final one rather than the opening one."
-            },
-            {
-              "question": "In a monthly contribution plan, what mostly determines the balance after ten years?",
-              "options": [
-                "The amounts actually paid in",
-                "The gains built up by compounding",
-                "The vehicle's return over the past year"
-              ],
-              "answer": 0,
-              "why": "After ten years gains make up only a quarter to a third of the balance, so saving effort dominates and compounding takes over much later."
-            }
-          ]
-        },
-        {
-          "title": "Nominal, real, purchasing power",
-          "items": [
-            {
-              "body": "Real return is computed by dividing, not subtracting: (1 + nominal) divided by (1 + inflation), minus 1. At 7 % nominal and 2 % inflation, the real figure is 4.90 % rather than 5 %. The gap between the two methods stays negligible at low inflation and becomes material above 5 %: 3 % nominal against 6 % inflation gives -2.83 %, not -3 %."
-            },
-            {
-              "lead": "A guarantee covers the nominal amount, never the value,",
-              "body": "and erosion shows up on no line of any statement. A vehicle paying 1.5 % against 2.5 % inflation loses about 1 % of purchasing power a year, close to 10 % over a decade, while the balance rises every month. The euro area central bank aims at 2 % over the medium term and French inflation has run around 2 % a year over recent decades, with spikes above 5 % during shocks. A return persistently below that marker has a negative real expectation."
-            },
-            {
-              "body": "A general price index weights an average basket that belongs to nobody. A household whose housing, energy and transport absorb a large share of the budget faces its own inflation, which can diverge from the published index by several points in either direction. A capital target expressed in today's euros therefore has to be reindexed every year. Otherwise it recedes as you approach it."
-            },
-            {
-              "lead": "Inflation also erodes debt",
-              "body": "which puts the fixed-rate borrower in the only position where it works in their favour: the instalment is frozen in current euros while prices and incomes follow the rise. A loan at 3 % fixed under a 2 % inflation regime costs on the order of 1 % in real terms. That is what separates a long fixed-rate loan from an investment and why early repayment is not automatically worthwhile."
-            },
-            {
-              "body": "Every euro tied up is measured against the compounded return given up, not against zero. A 20 000 EUR surplus earning 2 % against an allocation at 6 % leaves around 34 000 EUR on the table after twenty years, roughly 29 700 EUR versus 64 100 EUR. That amount is the accepted price of a useful reserve. It turns into a loss only on the portion beyond the identified liquidity need."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "How is a real return derived from a nominal one?",
-              "options": [
-                "By subtracting inflation from the nominal rate",
-                "By subtracting inflation then management fees",
-                "By dividing (1 + nominal) by (1 + inflation)"
+                "You lose the first year, the least productive",
+                "The annual rate you get is mechanically lower",
+                "You lose the last year, the most productive"
               ],
               "answer": 2,
-              "why": "The two rates compound rather than add up, so subtraction is an acceptable shortcut only while inflation stays low."
-            },
-            {
-              "question": "What does a capital-guaranteed vehicle paying less than inflation actually guarantee?",
-              "options": [
-                "That the displayed balance will dip in some months",
-                "That the balance rises while purchasing power falls",
-                "That the spending power of the capital is preserved"
-              ],
-              "answer": 1,
-              "why": "The guarantee covers a number of euros not what they buy, and the shortfall never shows up as a line on the statement."
+              "why": "Capital grows by doublings on an ever wider base: the year given up is the final one, the largest, not the first."
             }
           ]
         },
         {
-          "title": "Fees and tax friction",
+          "id": "regle-des-72",
+          "title": "The rule of 72",
           "items": [
             {
-              "lead": "A percentage of annual fees does not cost that percentage",
-              "body": "but its compounded total, final capital being that of the same fee-free holding multiplied by ((1 + r - f) / (1 + r)) raised to the power n. One point of annual fees cuts final capital by roughly 20 to 25 % over thirty years, two points by 40 to 45 %. Those magnitudes depend on the gross return assumed and have to be recomputed when the assumption changes."
+              "body": "To find how many years an investment takes to double, divide 72 by its annual rate in percent. At 7% it doubles in about ten years; at 3%, in 24 years; at 2%, in 36."
             },
             {
-              "body": "The annual charge applies to a growing capital: small in the first year, largest in the last. Judging a percentage negligible against today's balance therefore always errs in the same direction. Expressed in time, one point of fees on a 7 % gross return stretches the doubling time from about ten years to twelve, close to two years lost per doubling. Fee gaps between two competing vehicles commonly exceed one point a year."
+              "body": "The approximation holds between roughly 2% and 12% and drifts beyond. It is not for precise sums: it turns a gap in returns into years."
             },
             {
-              "lead": "Distributed income is taxed in the year it is paid",
-              "body": "whereas an unrealised gain is taxed only on disposal, which makes the tax calendar a component of return. Outside a privileged wrapper, the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, reaches 31.4 % since 2026. A 3 % dividend taxed this way leaves only 2.06 % to reinvest. Repeated every year, that 0.94 point behaves exactly like a fee."
-            },
-            {
-              "body": "Deferral is itself a compounding lever, since tax not yet paid keeps producing a return. At an identical 7 % gross return over twenty years, a gain taxed once on exit leaves a net multiple of about 2.97, against 2.55 if the same rate hits the gain every year. Sixteen percent of final capital separates the two paths at nominally equal tax pressure."
-            },
-            {
-              "body": "Two returns are comparable only under equal conditions, on four counts: same duration, same liquidity, same treatment of fees, same treatment of tax. A rate quoted net of management fees but gross of tax, a rental yield gross of running costs and a fund performance net of ongoing charges do not sit on the same scale. Bringing candidates to the same measurement point before comparing them often makes the apparent gap disappear."
+              "lead": "Two points of difference is a generation:",
+              "body": "at 6%, capital doubles every 12 years; at 4%, every 18. In thirty-six years the first doubles three times, the second twice."
             }
           ],
+          "figure": {
+            "value": "12 years",
+            "label": "to double capital at 6% a year"
+          },
+          "example": "doubling",
+          "quiz": [
+            {
+              "question": "At 4% a year, roughly how long does capital take to double?",
+              "options": ["About 12 years", "About 18 years", "About 25 years"],
+              "answer": 1,
+              "why": "72 divided by 4 is 18: the rule turns a rate straight into a doubling time."
+            }
+          ]
+        },
+        {
+          "id": "versements-reguliers",
+          "title": "Saving monthly: time does the work",
+          "items": [
+            {
+              "body": "In a regular savings plan, the final capital mixes two things: the money paid in and the gains it produced. How much of each depends mostly on the duration."
+            },
+            {
+              "body": "At 6 or 7% a year, gains make up a quarter to a third of the total after ten years, and three quarters or more after forty. In the early years the amount paid in builds the capital; later, compounding takes over."
+            },
+            {
+              "lead": "Duration weighs more than the amount:",
+              "body": "€500 a month at 7% grows to about €254,000 in twenty years, for €120,000 paid in, and to about €1.24 million in forty years, for €240,000. The effort doubles, the result is multiplied by nearly five."
+            }
+          ],
+          "figure": {
+            "value": "€1.24m",
+            "label": "from €500 a month for forty years at 7%"
+          },
+          "example": "monthly",
+          "quiz": [
+            {
+              "question": "In a monthly savings plan, what mostly makes up the capital after ten years?",
+              "options": [
+                "The sums paid in each month",
+                "The gains from compounding",
+                "The return of the final year"
+              ],
+              "answer": 0,
+              "why": "After ten years, gains are only a quarter to a third of the total: the saving effort leads, and compounding takes over much later."
+            }
+          ]
+        },
+        {
+          "id": "rendement-reel",
+          "title": "Real return is a division",
+          "items": [
+            {
+              "body": "The real return is what your purchasing power earns. It is computed by dividing, not subtracting: (1 + nominal rate) ÷ (1 + inflation) − 1. At 7% nominal and 2% inflation it is 4.90%, not 5%."
+            },
+            {
+              "body": "The gap between the two methods is negligible when inflation is low and becomes noticeable above 5%: 3% nominal against 6% inflation gives −2.83%, not −3%."
+            },
+            {
+              "lead": "The same sum applies to a debt.",
+              "body": "A 3% fixed-rate loan with 2% inflation costs about 1% in real terms: the monthly payment is frozen in euros while prices and incomes rise. It is the one position in which inflation works for you."
+            }
+          ],
+          "figure": {
+            "value": "4.90%",
+            "label": "real return for 7% nominal and 2% inflation"
+          },
+          "example": "real",
+          "quiz": [
+            {
+              "question": "How do you get from the nominal return to the real return?",
+              "options": [
+                "Subtract inflation from the nominal rate",
+                "Divide 1 + nominal by 1 + inflation",
+                "Subtract inflation and then the fees"
+              ],
+              "answer": 1,
+              "why": "The two rates compound rather than add up: subtracting is an acceptable shortcut when inflation is low, and becomes wrong above that."
+            }
+          ]
+        },
+        {
+          "id": "garantie-nominale",
+          "title": "A guarantee is a number of euros",
+          "items": [
+            {
+              "body": "A guaranteed product promises a number of euros, not what they will buy. At 1.5% a year against 2.5% inflation it loses about 1% of purchasing power each year, about 9% in ten years, while the balance rises every month. That loss shows on no line of the statement."
+            },
+            {
+              "body": "The euro area central bank aims for 2% inflation over the medium term, and France has hovered around that figure in recent decades, with peaks above 5%. An investment that durably earns less loses value, even if it never falls."
+            },
+            {
+              "lead": "Your inflation is not the index:",
+              "body": "the average basket is nobody's. A goal set in today's euros has to be re-indexed every year, or it recedes as you approach it."
+            }
+          ],
+          "figure": {
+            "value": "−9%",
+            "label": "of purchasing power in ten years, at 1.5% against 2.5% inflation"
+          },
+          "example": "erosion",
+          "quiz": [
+            {
+              "question": "What does a capital-guaranteed product earning less than inflation guarantee?",
+              "options": [
+                "A balance that will fall in some months",
+                "A purchasing power kept whatever happens",
+                "A rising balance, a falling purchasing power"
+              ],
+              "answer": 2,
+              "why": "The guarantee covers a number of euros, not what they can buy, and the loss shows nowhere on the statement."
+            }
+          ]
+        },
+        {
+          "id": "cout-d-opportunite",
+          "title": "Idle money has a price",
+          "items": [
+            {
+              "body": "An idle euro is not compared with zero but with what it would have earned elsewhere. €20,000 left at 2% for twenty years becomes about €29,700; invested at 6% it would have made €64,100. The gap, over €34,000, is the price of keeping it idle."
+            },
+            {
+              "lead": "Sometimes that price is right.",
+              "body": "An emergency reserve is there so you never have to sell at the wrong time: its lower return is the cost of an insurance. It only becomes a loss on the part above the cash need you have identified."
+            }
+          ],
+          "figure": {
+            "value": "€34,400",
+            "label": "apart after twenty years between €20,000 at 2% and at 6%"
+          },
+          "example": "opportunity",
+          "quiz": [
+            {
+              "question": "When does a surplus kept at 2% rather than 6% become a real loss?",
+              "options": [
+                "On the part above the cash you need",
+                "From the first euro left in savings",
+                "Only once inflation goes above 2%"
+              ],
+              "answer": 0,
+              "why": "The lower return of a useful reserve is the price of having it to hand: only the part beyond that need costs without giving anything back."
+            }
+          ]
+        },
+        {
+          "id": "frais-composes",
+          "title": "A point of fees compounds",
+          "items": [
+            {
+              "body": "Annual fees of 1% do not cost 1%: they are taken every year from a growing capital, and their effect compounds. Over thirty years at 7% gross, one point of fees takes about a quarter of the final capital; two points, a little over 40%."
+            },
+            {
+              "body": "The charge is small in the first year and largest in the last. Judging fees against today's capital therefore always underestimates them. In time, one point of fees on 7% stretches the doubling time from ten years to twelve."
+            },
+            {
+              "body": "The fee gap between two competing contracts or funds commonly exceeds a point a year."
+            }
+          ],
+          "figure": {
+            "value": "−24%",
+            "label": "of final capital for one point of fees over thirty years at 7%"
+          },
+          "example": "fees",
           "quiz": [
             {
               "question": "Why does one point of annual fees cost far more than one point of capital?",
               "options": [
-                "Because it is taken every year on a growing base",
-                "Because it comes on top of the entry charges",
-                "Because it cuts one point off the final year's return"
-              ],
-              "answer": 0,
-              "why": "The charge repeats and applies to an ever larger balance, so its effect compounds instead of staying proportional."
-            },
-            {
-              "question": "Why does a gain taxed every year end up below the same gain taxed once on exit?",
-              "options": [
-                "Because the rate charged on exit is lower",
-                "Because the annual tax applies to capital not to the gain",
-                "Because deferred tax keeps earning a return"
-              ],
-              "answer": 2,
-              "why": "As long as it is unpaid the amount owed stays invested and works, so deferral acts like extra capital at the same tax rate."
-            }
-          ]
-        },
-        {
-          "title": "Where a return comes from",
-          "items": [
-            {
-              "body": "A return always traces back to an identifiable mechanism: company profits retained or paid out, a contractual coupon owed by a borrower, rent paid by an occupier, a premium collected for accepting locked capital, amplification through debt, or scarcity with no cash flow at all. Naming the mechanism tells you what can break and how fast."
-            },
-            {
-              "lead": "An asset with no cash flow only pays through the price the next buyer accepts",
-              "body": "since there is no income to discount and therefore no internal valuation anchor. Carrying costs unknown to financial assets pile on top: insurance, storage, conservation, key custody depending on the case. A capped supply does not create demand, and a scarce asset with no use and no flow can be worth zero."
-            },
-            {
-              "body": "A dividend creates no value on payment day, since the price adjusts by the amount detached: cash leaves the company and lands in the holder's account, whose total wealth has not moved. The figure to track is therefore total return, appreciation plus income, not the advertised distribution rate. A vehicle paying out 5 % while shaving 5 % off its value returns nothing, and that illusion of income also costs the tax due on the payment."
-            },
-            {
-              "lead": "A share and a bond do not carry the same contract",
-              "body": "since the first is a residual ownership claim, uncapped, unguaranteed and served after creditors in a bankruptcy. The second is a loan with a capped contractual return, known at purchase if the security is held to maturity, and exposed to issuer default. Over more than a century the real return on developed-market equities comes out around 5 % a year, give or take a point or two depending on the market, that of a good quality loan far below."
-            },
-            {
-              "body": "Leverage is not a source of return but a multiplier of the financed asset's return, measured as the ratio of the total cost of the operation to the equity committed. It adds value only when the asset's net return exceeds the full cost of the debt, insurance and ancillary charges included. The leverage ratio sets the amplitude: the higher it is, the more a modest move in the asset price absorbs or doubles the equity committed."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "What happens to a shareholder's wealth on the day a dividend is detached?",
-              "options": [
-                "It stays flat since the price drops by the amount paid",
-                "It rises by the amount credited to the account",
-                "It rises as long as the company stays profitable"
-              ],
-              "answer": 0,
-              "why": "Cash simply moves from the company to the holder without creating anything, so only total return, price plus income, shows what was earned."
-            },
-            {
-              "question": "Why does an asset producing no income lack a valuation anchor?",
-              "options": [
-                "Because its available supply is capped",
-                "Because its custody costs are hard to price",
-                "Because there is no future flow to discount"
-              ],
-              "answer": 2,
-              "why": "A valuation is built by discounting expected income back to today, so with no flow only the next buyer's price remains."
-            }
-          ]
-        },
-        {
-          "title": "Measuring a result",
-          "items": [
-            {
-              "lead": "The arithmetic mean of annual returns is not the return obtained",
-              "body": "since only the geometric mean compounds. A 50 % rise followed by a 50 % fall shows an average of 0 % and leaves capital down 25 %, or -13.4 % a year. The gap between the two measures widens with volatility, because a fall removes from the base what the next rise has to rebuild before producing any gain at all."
-            },
-            {
-              "body": "The internal rate of return (IRR) is the discount rate that zeroes the present value of a series of dated flows, contributions negative and withdrawals positive. It incorporates amounts and dates, so it measures what the investor obtained, and it is computed in a spreadsheet from the list of movements alone. Two technical limits: it can admit several solutions or none when the flows change sign more than once, and it means nothing without its period, since a six-month result does not annualise reliably."
-            },
-            {
-              "lead": "Two performance figures measure two different objects",
-              "body": "because time-weighted performance neutralises the timing of contributions and assesses the vehicle or the manager, whereas the money-weighted IRR assesses the investor. A large contribution just before a rise inflates the second and changes nothing in the first. Comparing a portfolio's IRR with an index's published performance is therefore meaningless: time-weighted goes with index, IRR with IRR."
-            },
-            {
-              "body": "An IRR can be steered without creating a single euro of value: delaying a capital call, bridging with a credit line or distributing early all improve the rate at an unchanged final multiple. Hence reading the multiple alongside the rate, capital returned over capital called. A multiple of 2 reached in four years corresponds to roughly 19 % a year, the same multiple in eight years to roughly 9 %."
-            },
-            {
-              "body": "A static ratio and a dynamic rate answer different questions. A ratio of annual income to capital committed serves to screen candidates and set a rejection threshold; the IRR compares two financing structures or a project against a financial investment. The first assumes a complete denominator, all entry costs included, the second a complete series of flows, exit included. Each is distorted by omission, and always in the direction that flatters the operation under review."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "A holding gains 50 % one year then loses 50 % the next: where does the capital stand?",
-              "options": ["Back at its starting point", "Down by a quarter", "Down by half"],
-              "answer": 1,
-              "why": "Returns multiply instead of adding up, and the fall applies to a larger base than the one the rise was computed on."
-            },
-            {
-              "question": "What does a time-weighted performance measure?",
-              "options": [
-                "The result obtained by the investor, contributions included",
-                "The average return on recently invested amounts",
-                "The vehicle's behaviour with contribution timing removed"
-              ],
-              "answer": 2,
-              "why": "It isolates the vehicle or the manager from payment dates, whereas an IRR depends on how much was committed and when."
-            }
-          ]
-        },
-        {
-          "title": "Risk premium and expected return",
-          "items": [
-            {
-              "body": "The risk premium is the gap between an asset's expected return and the risk-free rate of the same duration, and it is the only acceptable justification for a higher return. Over long periods equities have delivered a premium of roughly 3 to 5 points a year over the risk-free rate. It is the compensation paid for living through sequences of losses."
-            },
-            {
-              "lead": "The risk-free rate is the return on a government loan",
-              "body": "of the duration considered, held to term: repayment there is certain in euros, never in purchasing power. That rate sets the starting point of any comparison and moves with the maturity chosen, so a premium is always measured against an equivalent term. Comparing a ten-year holding with the overnight rate mechanically overstates the premium on offer. And a risk-free rate that is nominally positive but below inflation guarantees a real loss to whoever shelters there."
-            },
-            {
-              "body": "A high return advertised as risk-free hides one of four mechanisms: illiquidity, leverage, a probability of default or fraud. The test is to ask who pays that return and who loses if the assumption breaks. A bond yield above the risk-free rate compensates a probability of default, it does not cancel it, and an illiquidity premium pays for a real constraint, the impossibility of exiting for several years."
-            },
-            {
-              "lead": "A past return is not an expected return,",
-              "body": "and the 5 % real figure on developed-market equities is a very long-period average, one that contains flat decades and index falls on the order of 50 % during major crises. Extrapolating the last decade over the next three assumes that the rate regime, the entry valuations and the demographics that produced it repeat. A compounded projection is a sensitivity test, not a forecast."
-            }
-          ],
-          "quiz": [
-            {
-              "question": "What does an asset's risk premium represent?",
-              "options": [
-                "Compensation for loss periods to be lived through",
-                "Extra return specific to the better assets",
-                "A margin secured above the risk-free rate"
-              ],
-              "answer": 0,
-              "why": "The expected excess return is paid for with stretches of losses, so it rewards discomfort rather than stacking freely on the risk-free rate."
-            },
-            {
-              "question": "What bias comes from comparing a ten-year holding with a short-term rate?",
-              "options": [
-                "None, the risk-free rate does not vary with maturity",
-                "The apparent premium is inflated by a mismatched benchmark",
-                "The apparent premium is shrunk by an overly high benchmark"
+                "It adds to the entry fees each year",
+                "It recurs each year, on a larger capital",
+                "It mostly cuts the return of the final year"
               ],
               "answer": 1,
-              "why": "The risk-free rate has to be read at an equivalent maturity, and a shorter benchmark usually pays less which widens the measured gap."
+              "why": "The charge repeats and falls on an ever larger capital: its effect compounds instead of staying proportional."
+            }
+          ]
+        },
+        {
+          "id": "impot-annuel",
+          "title": "Paid-out income is taxed every year",
+          "items": [
+            {
+              "body": "A dividend or a coupon is taxed in the year it is paid; a capital gain only when you sell. Outside a tax wrapper, the prélèvement forfaitaire unique, the flat rate France applies by default to investment income, is 31.4% since 2026. A 3% dividend taxed this way leaves only 2.06% to reinvest."
+            },
+            {
+              "body": "Repeated every year, that 0.94 point works exactly like a fee."
+            },
+            {
+              "lead": "Two returns only compare on the same footing:",
+              "body": "same duration, same liquidity, fees and tax taken off on both sides. A rate net of fees but gross of tax, a rent gross of charges and a fund performance net of fees are not on the same scale."
+            }
+          ],
+          "figure": {
+            "value": "2.06%",
+            "label": "net from a 3% dividend under the flat tax"
+          },
+          "example": "flatTax",
+          "quiz": [
+            {
+              "question": "A fund shows 4% net of fees, a savings account 3% net of tax. What do you do before comparing them?",
+              "options": [
+                "Take the tax off the fund's return",
+                "Keep the higher of the two rates",
+                "Add fees to the account's rate"
+              ],
+              "answer": 0,
+              "why": "The fund is still gross of tax: at 31.4%, its 4% becomes 2.74%, less than the account's 3%, which is already net."
+            }
+          ]
+        },
+        {
+          "id": "impot-differe",
+          "title": "Deferred tax keeps working",
+          "items": [
+            {
+              "body": "As long as a tax is unpaid, the money stays invested and keeps earning. Deferring tax is therefore a compounding lever in its own right."
+            },
+            {
+              "body": "At 7% gross for twenty years, a gain taxed once on exit, at 31.4%, multiplies the capital by about 2.97. Taxed every year at the same rate, it only multiplies it by 2.55. Sixteen percent of final capital separates the two, for the same apparent tax burden."
+            },
+            {
+              "body": "That is what wrappers do when they keep income inside and only tax withdrawals."
+            }
+          ],
+          "figure": {
+            "value": "+16%",
+            "label": "of final capital when tax is paid on exit rather than every year"
+          },
+          "example": "deferral",
+          "quiz": [
+            {
+              "question": "Why does a gain taxed every year end lower than one taxed on exit?",
+              "options": [
+                "Deferred tax stays invested and earns",
+                "The rate charged on exit is lower",
+                "The annual tax also falls on the capital"
+              ],
+              "answer": 0,
+              "why": "Until it is paid, the tax owed stays invested and works: deferral acts like extra capital, at an identical tax rate."
+            }
+          ]
+        },
+        {
+          "id": "origine-du-rendement",
+          "title": "Name the mechanism",
+          "items": [
+            {
+              "body": "A return always comes from a mechanism you can name: a company's profits, a coupon owed by a borrower, rent paid by an occupant, a premium for accepting a lock-up, the effect of debt, or scarcity alone. Naming it tells you what can break, and how fast."
+            },
+            {
+              "lead": "A share and a bond are not the same contract.",
+              "body": "A share is ownership: its part of the profits is neither capped nor guaranteed, and comes after the creditors in a bankruptcy. A bond is a loan: its return is known at purchase if you hold it to maturity, and it remains exposed to the issuer defaulting."
+            },
+            {
+              "body": "Over more than a century, developed-market shares have returned around 5% a year above inflation; good-quality loans, markedly less."
+            }
+          ],
+          "figure": {
+            "value": "5%",
+            "label": "a year above inflation: developed-market shares over more than a century"
+          },
+          "example": "realGrowth",
+          "quiz": [
+            {
+              "question": "What does a shareholder receive that a bondholder does not?",
+              "options": [
+                "A coupon whose amount is set at purchase",
+                "Priority over the creditors in a bankruptcy",
+                "A share of profits, uncapped and unguaranteed"
+              ],
+              "answer": 2,
+              "why": "The shareholder is an owner: they get what is left after everyone else, with no cap and no guarantee, while the lender gets a coupon agreed in advance."
+            }
+          ]
+        },
+        {
+          "id": "actif-sans-flux",
+          "title": "An asset with no income has nothing to stand on",
+          "items": [
+            {
+              "body": "An asset that pays no dividend, coupon or rent only earns through the price the next buyer will pay. With no income to bring back to the present, it has no internal anchor for its value: its price rests on demand alone."
+            },
+            {
+              "body": "On top come holding costs that financial investments do not have: insurance, storage, custody. A limited supply does not create demand, and a rare asset with no use and no income can be worth nothing."
+            }
+          ],
+          "figure": {
+            "value": "25 times",
+            "label": "its annual income: what an asset is worth when you require 4% a year from it"
+          },
+          "example": "valuation",
+          "quiz": [
+            {
+              "question": "Why does an asset that produces no income have no valuation anchor?",
+              "options": [
+                "Because its total quantity is capped",
+                "Because no income can be discounted",
+                "Because its custody is hard to price"
+              ],
+              "answer": 1,
+              "why": "A valuation brings expected income back to today: with no income, all that is left is the price the next buyer will accept."
+            }
+          ]
+        },
+        {
+          "id": "dividende",
+          "title": "A dividend creates nothing on the day it is paid",
+          "items": [
+            {
+              "body": "On the day a dividend goes ex, the share price falls by the same amount: the cash leaves the company and lands in the shareholder's account, whose total wealth has not moved."
+            },
+            {
+              "body": "What counts is the total return, price gains plus income, not the payout rate on display. A fund that pays 5% while losing 5% of its value earns nothing, and that illusory income also costs the tax due on the payment."
+            }
+          ],
+          "figure": {
+            "value": "€100 = €95 + €5",
+            "label": "the shareholder's wealth before and after a 5% dividend"
+          },
+          "example": "dividend",
+          "quiz": [
+            {
+              "question": "What happens to a shareholder's wealth on the day a dividend goes ex?",
+              "options": [
+                "It rises by the amount paid into the account",
+                "It rises as long as the company makes a profit",
+                "It does not move: the price falls by as much"
+              ],
+              "answer": 2,
+              "why": "The cash moves from the company to the shareholder without creating anything: only the total return, price plus income, says what was earned."
+            }
+          ]
+        },
+        {
+          "id": "levier",
+          "title": "Leverage multiplies, it does not earn",
+          "items": [
+            {
+              "body": "Borrowing to invest does not create a return: it multiplies the return of the asset financed, both ways. The multiplier is the ratio between the total price of the deal and the money you put in."
+            },
+            {
+              "lead": "Leverage only adds value if the asset earns more than the debt costs,",
+              "body": "insurance and fees included. With a 20% deposit the multiplier is 5: a 10% rise in the price earns 50% on the deposit, a 20% fall wipes it out."
+            }
+          ],
+          "figure": {
+            "value": "× 5",
+            "label": "the multiplier on a purchase financed with a 20% deposit"
+          },
+          "example": "leverage",
+          "quiz": [
+            {
+              "question": "When does a loan improve the return on the money you put in?",
+              "options": [
+                "When the asset earns more than the debt costs",
+                "As soon as the loan rate is fixed to the end",
+                "When the deposit is under a quarter of the price"
+              ],
+              "answer": 0,
+              "why": "Debt multiplies the gap between what the asset earns and what the debt costs: a negative gap is multiplied just as much."
+            }
+          ]
+        },
+        {
+          "id": "moyenne-trompeuse",
+          "title": "The average of returns is not your return",
+          "items": [
+            {
+              "body": "A 50% rise followed by a 50% fall shows an average of 0%, yet leaves the capital a quarter smaller: €100 becomes €150, then €75. The return actually earned is −13.4% a year."
+            },
+            {
+              "body": "Only the geometric mean, the one that compounds, says what was earned. The gap between the two widens with volatility: a fall removes from the base what the next rise must first rebuild."
+            }
+          ],
+          "figure": {
+            "value": "−25%",
+            "label": "after +50% then −50%, for a displayed average of 0%"
+          },
+          "example": "sequence",
+          "quiz": [
+            {
+              "question": "An investment gains 50% one year and loses 50% the next. Where is the capital?",
+              "options": ["Down by a quarter", "Back where it began", "Down by one half"],
+              "answer": 0,
+              "why": "Rates multiply rather than add up: the fall applies to a larger capital than the rise did."
+            }
+          ]
+        },
+        {
+          "id": "deux-performances",
+          "title": "Two performances, two questions",
+          "items": [
+            {
+              "body": "The time-weighted return neutralises the dates and amounts of contributions: it judges the product or the manager. The internal rate of return (IRR) takes them into account: it judges the investor, and a spreadsheet computes it from the list of movements."
+            },
+            {
+              "body": "A large contribution just before a rise inflates the IRR without changing the other. So compare a portfolio's IRR with another IRR, and an index's performance with a time-weighted return."
+            },
+            {
+              "lead": "An IRR is read alongside its multiple.",
+              "body": "Delaying a capital call or paying out early improves the rate without creating a euro. The multiple, capital returned over capital committed, cannot be flattered that way: doubling your money in four years is about 19% a year, in eight years about 9%."
+            }
+          ],
+          "figure": {
+            "value": "19% or 9%",
+            "label": "a year, for money doubled in four or in eight years"
+          },
+          "example": "multiple",
+          "quiz": [
+            {
+              "question": "What does a time-weighted return measure?",
+              "options": [
+                "The investor's result, contributions included",
+                "The average return of recent contributions",
+                "The product, without the timing of payments"
+              ],
+              "answer": 2,
+              "why": "It isolates the product or the manager from the timing of contributions, whereas the IRR depends on the amounts committed and when they were."
+            }
+          ]
+        },
+        {
+          "id": "prime-de-risque",
+          "title": "The risk premium is paid in falls",
+          "items": [
+            {
+              "body": "The risk premium is the gap between the expected return of an asset and the risk-free rate of the same duration: the only sound reason to expect more. Over the long run, shares have earned a premium of around 3 to 5 points a year, in return for the losses that had to be sat through."
+            },
+            {
+              "lead": "The risk-free rate is that of a government bond held to maturity:",
+              "body": "repayment is certain in euros, not in purchasing power. It changes with the duration, so a premium is always measured against an equivalent maturity. Comparing a ten-year investment with the overnight rate inflates the premium on paper."
+            }
+          ],
+          "figure": {
+            "value": "3 to 5 points",
+            "label": "of annual premium of shares over the risk-free rate, over the long run"
+          },
+          "example": "premium",
+          "quiz": [
+            {
+              "question": "What does the equity risk premium pay for?",
+              "options": [
+                "A margin earned for nothing",
+                "The losing years to sit through",
+                "The quality of the best shares"
+              ],
+              "answer": 1,
+              "why": "That extra expected return is paid for in runs of falls: it rewards discomfort, it is not a free addition to the risk-free rate."
+            }
+          ]
+        },
+        {
+          "id": "rendement-trop-beau",
+          "title": "A high return with no risk hides something",
+          "items": [
+            {
+              "body": "A return above the risk-free rate, presented as safe, hides one of four mechanisms: a long lock-up, borrowing, a risk of default, or fraud. The useful question: who pays this return, and who loses if the assumption breaks?"
+            },
+            {
+              "lead": "A past return is not an expected return.",
+              "body": "The 5% real return of shares is a very long-run average that contains flat decades and index falls of around 50% in major crises. A projection tests an assumption; it does not predict."
+            }
+          ],
+          "figure": {
+            "value": "+100%",
+            "label": "to get back to where you started after a 50% fall"
+          },
+          "example": "recovery",
+          "quiz": [
+            {
+              "question": "An investment promises 8% a year with no risk at all. What do you ask first?",
+              "options": [
+                "How long has it paid this rate?",
+                "Is the gain paid out monthly?",
+                "Who pays this return, and why?"
+              ],
+              "answer": 2,
+              "why": "A return always has a payer: naming it brings out the lock-up, the debt, the default or the fraud that make it possible."
             }
           ]
         }
-      ],
-      "takeaway": "Final capital follows from four variables: the amount contributed, the duration, the return net of fees, tax and inflation, and the timing of the flows. The last three are measured badly as soon as nominal is confused with real, gross with net, or the arithmetic mean with the annualised return."
+      ]
     },
     {
       "slug": "risque-horizon-allocation",
-      "emoji": "⚖️",
       "title": "Risk, horizon and how capital is split",
       "subtitle": "Telling price variation apart from permanent loss, then sizing each sleeve by its horizon and by the loss it can absorb.",
-      "sections": [
+      "takeaway": "Risk splits into two separate questions: what can move and what can disappear. Movement is handled with horizon, diversification and rebalancing; disappearance is handled with a cap written as a percentage of wealth before the first purchase.",
+      "lessons": [
         {
+          "id": "deux-risques-qui-ne-se-mesurent-pas-de-la-meme-facon",
           "title": "Two risks that are not measured the same way",
           "items": [
             {
@@ -346,6 +751,7 @@
           ]
         },
         {
+          "id": "le-risque-que-le-marche-ne-paie-pas",
           "title": "The risk the market does not pay for",
           "items": [
             {
@@ -390,6 +796,7 @@
           ]
         },
         {
+          "id": "correlations-instables-et-scenarios-extremes",
           "title": "Unstable correlations and extreme scenarios",
           "items": [
             {
@@ -434,6 +841,7 @@
           ]
         },
         {
+          "id": "horizon-sequence-et-desensibilisation",
           "title": "Horizon, sequence and de-risking",
           "items": [
             {
@@ -478,6 +886,7 @@
           ]
         },
         {
+          "id": "poches-plafonds-et-reequilibrage",
           "title": "Sleeves, caps and rebalancing",
           "items": [
             {
@@ -525,6 +934,7 @@
           ]
         },
         {
+          "id": "consommer-le-capital",
           "title": "Spending the capital",
           "items": [
             {
@@ -565,16 +975,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "Risk splits into two separate questions: what can move and what can disappear. Movement is handled with horizon, diversification and rebalancing; disappearance is handled with a cap written as a percentage of wealth before the first purchase."
+      ]
     },
     {
       "slug": "marches-cotes-propriete-et-creance",
-      "emoji": "🏛️",
       "title": "Listed markets: ownership, debt and interest rates",
       "subtitle": "What an equity stake, a debt claim and a cash vehicle actually confer, and by what mechanism each one arrives at a price.",
-      "sections": [
+      "takeaway": "These three building blocks differ in the right they confer: residual ownership for a share, a contractual claim for a bond, a guaranteed deposit for cash. Repayment rank, maturity and the tax treatment of the support say more than any headline yield.",
+      "lessons": [
         {
+          "id": "formation-des-prix-et-execution-des-ordres",
           "title": "Price formation and order execution",
           "items": [
             {
@@ -619,6 +1029,7 @@
           ]
         },
         {
+          "id": "l-action-droits-dividendes-segments-de-taille",
           "title": "The share: rights, dividends, size segments",
           "items": [
             {
@@ -663,6 +1074,7 @@
           ]
         },
         {
+          "id": "indices-perimetre-ponderation-rotation",
           "title": "Indices: scope, weighting, turnover",
           "items": [
             {
@@ -704,6 +1116,7 @@
           ]
         },
         {
+          "id": "l-obligation-coupon-portage-sensibilite-aux-taux",
           "title": "The bond: coupon, holding to maturity, rate sensitivity",
           "items": [
             {
@@ -749,6 +1162,7 @@
           ]
         },
         {
+          "id": "qualite-de-credit-et-regime-monetaire",
           "title": "Credit quality and the rate regime",
           "items": [
             {
@@ -793,6 +1207,7 @@
           ]
         },
         {
+          "id": "tresorerie-remuneree-et-garanties",
           "title": "Remunerated cash and guarantees",
           "items": [
             {
@@ -840,16 +1255,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "These three building blocks differ in the right they confer: residual ownership for a share, a contractual claim for a bond, a guaranteed deposit for cash. Repayment rank, maturity and the tax treatment of the support say more than any headline yield."
+      ]
     },
     {
       "slug": "supports-et-enveloppes",
-      "emoji": "🧱",
       "title": "Pick the fund first, the wrapper second",
       "subtitle": "Two separate decisions: which fund to buy, and which wrapper to hold it in. Costs settle the first, five axes settle the second.",
-      "sections": [
+      "takeaway": "Contents matter more than the container. The fund and its all-in cost, every level added up, are settled first, then the wrapper according to the universe targeted, the horizon and the exit regime; the reverse order buys a tax advantage with several points of annual charges.",
+      "lessons": [
         {
+          "id": "ce-que-montrent-les-comparaisons-de-gerants",
           "title": "What manager comparisons actually show",
           "items": [
             {
@@ -895,6 +1310,7 @@
           ]
         },
         {
+          "id": "fonds-indiciels-mecanique-et-verifications",
           "title": "Index funds: mechanics and checks",
           "items": [
             {
@@ -943,6 +1359,7 @@
           ]
         },
         {
+          "id": "replication-ecart-de-suivi-traitement-des-revenus",
           "title": "Replication, tracking difference, income treatment",
           "items": [
             {
@@ -983,6 +1400,7 @@
           ]
         },
         {
+          "id": "ou-se-cachent-les-frais-et-qui-paie-le-conseil",
           "title": "Where charges hide, and who pays for advice",
           "items": [
             {
@@ -1024,6 +1442,7 @@
           ]
         },
         {
+          "id": "cinq-axes-pour-comparer-des-enveloppes",
           "title": "Five axes for comparing wrappers",
           "items": [
             {
@@ -1075,6 +1494,7 @@
           ]
         },
         {
+          "id": "ordre-de-remplissage-et-horloges-d-anciennete",
           "title": "Filling order and seniority clocks",
           "items": [
             {
@@ -1115,16 +1535,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "Contents matter more than the container. The fund and its all-in cost, every level added up, are settled first, then the wrapper according to the universe targeted, the horizon and the exit regime; the reverse order buys a tax advantage with several points of annual charges."
+      ]
     },
     {
       "slug": "immobilier-et-credit",
-      "emoji": "🏠",
       "title": "Property and credit: leverage applied to a real asset",
       "subtitle": "Entry costs, borrowing capacity, cash flow and letting regimes: what determines the outcome of a debt-financed property.",
-      "sections": [
+      "takeaway": "Property is the only asset a private individual routinely finances with twenty-year debt, and that debt amplifies mistakes as much as gains. The outcome is decided by the purchase price, the entry costs, the occupancy rate and the tax regime chosen before the acquisition, more than by the general direction of prices.",
+      "lessons": [
         {
+          "id": "usage-ou-placement",
           "title": "Use or investment",
           "items": [
             {
@@ -1166,6 +1586,7 @@
           ]
         },
         {
+          "id": "le-levier-et-le-cout-complet-de-la-dette",
           "title": "Leverage and the full cost of debt",
           "items": [
             {
@@ -1217,6 +1638,7 @@
           ]
         },
         {
+          "id": "rendement-flux-et-comparabilite",
           "title": "Yield, cash flow and comparability",
           "items": [
             {
@@ -1261,6 +1683,7 @@
           ]
         },
         {
+          "id": "acheter-puis-exploiter",
           "title": "Buying then letting",
           "items": [
             {
@@ -1302,6 +1725,7 @@
           ]
         },
         {
+          "id": "l-imposition-des-loyers",
           "title": "Taxation of rental income",
           "items": [
             {
@@ -1343,6 +1767,7 @@
           ]
         },
         {
+          "id": "pierre-papier",
           "title": "Paper property",
           "items": [
             {
@@ -1386,16 +1811,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "Property is the only asset a private individual routinely finances with twenty-year debt, and that debt amplifies mistakes as much as gains. The outcome is decided by the purchase price, the entry costs, the occupancy rate and the tax regime chosen before the acquisition, more than by the general direction of prices."
+      ]
     },
     {
       "slug": "actifs-numeriques-non-cote-tangibles",
-      "emoji": "🛰️",
       "title": "Digital assets, private markets and tangible goods",
       "subtitle": "Three families of assets where total loss is an ordinary outcome: mechanics, real access, custody and sizing.",
-      "sections": [
+      "takeaway": "These pockets are judged first on access and custody, then on expected return. Their size follows from the loss the portfolio can absorb without changing plan.",
+      "lessons": [
         {
+          "id": "ce-que-detient-un-registre-distribue",
           "title": "What a distributed ledger actually holds",
           "items": [
             {
@@ -1440,6 +1865,7 @@
           ]
         },
         {
+          "id": "conservation-contrepartie-cout-d-execution",
           "title": "Custody, counterparty and execution cost",
           "items": [
             {
@@ -1484,6 +1910,7 @@
           ]
         },
         {
+          "id": "le-cycle-de-vie-d-un-fonds-non-cote",
           "title": "The life cycle of a private fund",
           "items": [
             {
@@ -1528,6 +1955,7 @@
           ]
         },
         {
+          "id": "l-acces-plutot-que-la-classe-d-actifs",
           "title": "Access matters more than the asset class",
           "items": [
             {
@@ -1572,6 +2000,7 @@
           ]
         },
         {
+          "id": "participations-directes-et-biens-tangibles",
           "title": "Direct stakes and tangible goods",
           "items": [
             {
@@ -1619,6 +2048,7 @@
           ]
         },
         {
+          "id": "dimensionner-une-poche-a-perte-totale-plausible",
           "title": "Sizing a pocket where total loss is plausible",
           "items": [
             {
@@ -1658,16 +2088,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "These pockets are judged first on access and custody, then on expected return. Their size follows from the loss the portfolio can absorb without changing plan."
+      ]
     },
     {
       "slug": "impot-du-foyer-et-transmission",
-      "emoji": "🧾",
       "title": "Household tax and transfer of wealth",
       "subtitle": "Marginal rate, the real value of a tax break, capital gains rules by asset type and the timing of transfers.",
-      "sections": [
+      "takeaway": "Household tax is steered on the marginal rate, the tax treatment of a gain changes with the nature of the asset sold, and transfer of wealth depends mostly on how many fifteen year cycles are still available. The amounts themselves are rechecked on the date the decision is made.",
+      "lessons": [
         {
+          "id": "bareme-taux-marginal-taux-moyen",
           "title": "Bracket, marginal rate, average rate",
           "items": [
             {
@@ -1712,6 +2142,7 @@
           ]
         },
         {
+          "id": "deduction-reduction-credit-trois-valeurs-differentes",
           "title": "Deduction, reduction, credit: three different values",
           "items": [
             {
@@ -1753,6 +2184,7 @@
           ]
         },
         {
+          "id": "plus-values-une-assiette-par-nature-d-actif",
           "title": "Capital gains: one tax base per asset type",
           "items": [
             {
@@ -1804,6 +2236,7 @@
           ]
         },
         {
+          "id": "patrimoine-immobilier-taxe-et-effets-de-seuil",
           "title": "Taxed real estate wealth and threshold effects",
           "items": [
             {
@@ -1841,6 +2274,7 @@
           ]
         },
         {
+          "id": "transmission-reserve-abattements-demembrement",
           "title": "Transfer of wealth: forced heirship, allowances, split ownership",
           "items": [
             {
@@ -1888,6 +2322,7 @@
           ]
         },
         {
+          "id": "le-calendrier-comme-variable-determinante",
           "title": "Timing as the deciding variable",
           "items": [
             {
@@ -1928,16 +2363,16 @@
             }
           ]
         }
-      ],
-      "takeaway": "Household tax is steered on the marginal rate, the tax treatment of a gain changes with the nature of the asset sold, and transfer of wealth depends mostly on how many fifteen year cycles are still available. The amounts themselves are rechecked on the date the decision is made."
+      ]
     },
     {
       "slug": "flux-reserve-et-discipline",
-      "emoji": "🔁",
       "title": "Cash flow, reserve and execution discipline",
       "subtitle": "Savings rate, precautionary reserve and automation: the only variables a household genuinely controls.",
-      "sections": [
+      "takeaway": "A household cannot set its returns but decides its savings rate. A reserve sized in months of actual spending, incident fees eliminated and contributions automated produce a measurable effect where the choice of entry point does not.",
+      "lessons": [
         {
+          "id": "le-taux-d-epargne-comme-variable-de-commande",
           "title": "The savings rate as the control variable",
           "items": [
             {
@@ -1980,6 +2415,7 @@
           ]
         },
         {
+          "id": "diagnostic-des-flux-et-methodes-de-budget",
           "title": "Diagnosing flows and budgeting methods",
           "items": [
             {
@@ -2024,6 +2460,7 @@
           ]
         },
         {
+          "id": "la-reserve-de-precaution",
           "title": "The precautionary reserve",
           "items": [
             {
@@ -2075,6 +2512,7 @@
           ]
         },
         {
+          "id": "frais-de-compte-incidents-et-depenses-recurrentes",
           "title": "Account fees, incidents and recurring spending",
           "items": [
             {
@@ -2118,6 +2556,7 @@
           ]
         },
         {
+          "id": "automatiser-plutot-que-decider",
           "title": "Automate rather than decide",
           "items": [
             {
@@ -2162,6 +2601,7 @@
           ]
         },
         {
+          "id": "capital-humain-et-ordre-des-operations",
           "title": "Human capital and the order of operations",
           "items": [
             {
@@ -2202,9 +2642,7 @@
             }
           ]
         }
-      ],
-      "takeaway": "A household cannot set its returns but decides its savings rate. A reserve sized in months of actual spending, incident fees eliminated and contributions automated produce a measurable effect where the choice of entry point does not."
+      ]
     }
-  ],
-  "quizHint": "Pick an answer. You can change it."
+  ]
 }

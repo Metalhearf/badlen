@@ -168,6 +168,8 @@ export function App() {
                     <Route path="apprendre" element={<Learn />} />
                     <Route path="apprendre/cours" element={<Navigate to="/apprendre" replace />} />
                     <Route path="apprendre/cours/:slug" element={<Learn />} />
+                    <Route path="apprendre/cours/:slug/:lesson" element={<Learn />} />
+                    <Route path="apprendre/revision" element={<Learn />} />
                     <Route path="apprendre/concepts" element={<Learn />} />
                     {/* The Glossary tab is now the vocabulary of the concept cards.
                       The address is in bookmarks and in the cross references shared

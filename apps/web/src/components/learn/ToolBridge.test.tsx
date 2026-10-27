@@ -22,10 +22,10 @@ describe('ToolBridge', () => {
   afterEach(cleanup);
 
   it('renders one link per tool, pointing at the tool route', () => {
-    const { container } = renderBridge(courseBridge('arithmetique-du-long-terme', 0));
+    const { container } = renderBridge(courseBridge('le-levier-et-le-cout-complet-de-la-dette'));
     expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/outils/interets-composes',
-      '/outils/regle-72',
+      '/outils/mensualite-pret',
+      '/outils/capacite-emprunt',
     ]);
   });
 

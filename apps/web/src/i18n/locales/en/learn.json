@@ -8,7 +8,7 @@
   },
   "crossRef": {
     "label": "Read also",
-    "openSection": "Open the course passage \"{{title}}\"",
+    "openLesson": "Open the lesson \"{{title}}\"",
     "openTerm": "See the definition of \"{{title}}\"",
     "openTool": "Open the \"{{title}}\" simulator"
   },

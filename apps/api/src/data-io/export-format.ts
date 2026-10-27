@@ -54,7 +54,7 @@ export interface DataExport {
    */
   assets: ExportedAsset[];
   /** Where the reader is in the course, kept server-side so it survives a cleared browser. */
-  courseProgress: { read: unknown; quiz: unknown } | null;
+  courseProgress: { read: unknown; quiz: unknown; lessons?: unknown } | null;
   /**
    * What the reader is saving toward, the safety cushion included. Funding accounts travel
    * by name; a name a restore cannot match is dropped, not refused. Absent means "no

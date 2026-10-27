@@ -220,15 +220,16 @@ const PAGE_SHOTS = [
   { name: 'course', route: '/apprendre' },
   {
     name: 'course-reader',
-    route: '/apprendre/cours/marches-cotes-propriete-et-creance',
-    // The quiz rail is worth showing answered, right answer and explanation out.
-    // Seeded in the store the reader itself writes to (chapter slug, then section
-    // index, then one pick per question, here the two `answer` fields of that
-    // section's quiz in locales/en/course.json) rather than clicked: a click races
-    // with the pull of server-side progress on load and loses.
+    route: '/apprendre/cours/arithmetique-du-long-terme/interets-composes',
+    // The question is worth showing answered, right answer and explanation out. Seeded in
+    // the store the reader itself writes to (question id, then the option picked, here
+    // the `answer` of that lesson's question in locales/en/course.json) rather than
+    // clicked: a click races with the pull of server-side progress on load and loses.
     storage: {
-      'badlen:course:quiz': JSON.stringify({
-        'marches-cotes-propriete-et-creance': { 0: [2, 0] },
+      'badlen:course:lessons': JSON.stringify({
+        done: [],
+        answers: { 'interets-composes#0': 2 },
+        reviews: {},
       }),
     },
   },

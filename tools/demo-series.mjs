@@ -1191,23 +1191,21 @@ function toolPreviews() {
  * Two and not four: the column they are drawn in is a third of the page beside a
  * photograph of a phone, so a card is a card and four of them would run off the section.
  *
- * The first under way, two sections of its six read, and the second untouched: a course
+ * The first under way, a third of its lessons done, and the second untouched: a course
  * nobody has opened shows nothing of what reading it looks like. `course.json` is 200 kB a
  * language and stays where it is -- what is taken from it is titles, summaries and counts.
  */
 function courseChapters() {
   const chapters = LANGS.map((lang) => locales[lang]('course').chapters);
   return chapters[0].slice(0, 2).map((chapter, i) => ({
-    emoji: chapter.emoji,
     number: both((lang) => say('course', 'chapterLabel', lang, { n: i + 1 })),
-    points: both((lang) =>
-      say('course', 'pointsLabel', lang, {
-        count: chapter.sections.reduce((n, section) => n + section.items.length, 0),
-      }),
-    ),
+    lessons: both((lang) => plural('course', 'lessonsLabel', lang, chapter.lessons.length)),
     title: both((lang) => chapters[LANGS.indexOf(lang)][i].title),
     subtitle: both((lang) => chapters[LANGS.indexOf(lang)][i].subtitle),
-    pct: i === 0 ? Math.round((2 / chapter.sections.length) * 100) : 0,
+    pct:
+      i === 0
+        ? Math.round((Math.round(chapter.lessons.length / 3) / chapter.lessons.length) * 100)
+        : 0,
   }));
 }
 

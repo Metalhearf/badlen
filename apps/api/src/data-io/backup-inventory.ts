@@ -56,7 +56,11 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
     },
   },
   CourseProgress: {
-    carried: { read: 'courseProgress.read', quiz: 'courseProgress.quiz' },
+    carried: {
+      read: 'courseProgress.read',
+      quiz: 'courseProgress.quiz',
+      lessons: 'courseProgress.lessons',
+    },
     leftOut: { id: SURROGATE, userId: IDENTITY, updatedAt: CLOCK },
   },
   Goal: {
