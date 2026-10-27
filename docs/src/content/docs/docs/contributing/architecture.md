@@ -19,9 +19,9 @@ sidebar:
 
 This page is for whoever is changing the code: what each module owns, what the database holds, how
 a request is authenticated, how a value is computed, and where a figure read on more than one side
-is written down once. If you came here to use Badlen rather than to change it, the
-[introduction](/docs/introduction/) is the page you want, and [Contributing](/docs/contributing/)
-is the one next door if what you need is a checkout that runs.
+is written down once. If you came here to use Badlen rather than to change it, start with the
+[introduction](/docs/introduction/); if what you need is a checkout that runs, see
+[Contributing](/docs/contributing/).
 
 Badlen is a self-hosted personal wealth manager built as a pnpm monorepo:
 
@@ -45,7 +45,7 @@ both ends call.
 
 ### The modules
 
-The API is organized as one NestJS module per domain. `app.module.ts` is the list, and this is it,
+The API is organized as one NestJS module per domain. `app.module.ts` lists them; here they are,
 with the path prefix each one answers on:
 
 | Module            | Answers on                               |
@@ -78,7 +78,7 @@ with the path prefix each one answers on:
 | `settings`        | nothing; reads and writes `AppSetting`   |
 | `prisma`          | nothing; the database client             |
 
-`/health` and `/version` hang off `AppModule` itself and belong to no module.
+`/health` and `/version` are declared on `AppModule` itself and belong to no module.
 
 ### The adapters
 
@@ -99,7 +99,7 @@ PEA-PME contribution caps and the per-product caps on regulated savings, each wi
 set it and the day it took effect.
 
 :::tip[Where a new shared figure belongs]
-Those two files carry the rule for which of them a new figure belongs in; a figure with a single
+Those two files state which of them a new figure belongs in; a figure with a single
 reader stays beside that reader instead, with the same source and date.
 :::
 
@@ -180,7 +180,7 @@ the clear.
 
 ### Administration, demonstration and read-only paths
 
-A user carries a `role`. `AdminGuard` gates `/api/admin` on `role === 'admin'`, and on boot the
+A user has a `role`. `AdminGuard` gates `/api/admin` on `role === 'admin'`, and on boot the
 admin module promotes the oldest non-demo account if no admin exists, so an existing single-user
 install does not lock its owner out. The admin surface lists users with their activity (accounts,
 transactions, live sessions, API keys, 2FA state) and toggles registration and demo mode through
@@ -249,8 +249,8 @@ entity through cascading relations.
   the keyword ruleset and the non-expense exclusion name: the name is the reader's and they may
   rename it, so naming a category by its label made a rename produce a duplicate. The key is
   derived rather than declared (`adoptSeedKeys` works it out from a row's own name and from the
-  shape of what hangs under it), so a category the reader built themselves is given one when what
-  it carries says which branch of the tree it is, and a null key means nothing could identify the
+  shape of its subcategories), so a category the reader built themselves gets one when its contents
+  show which branch of the tree it belongs to, and a null key means nothing could identify the
   row rather than that the reader created it.
 - **PriceHistory**: dated prices per asset and currency, unique per asset, date and currency.
 - **NetWorthSnapshot**: a daily point of gross, liabilities and net worth with a JSON `breakdown`,
@@ -383,7 +383,7 @@ the teaching material, `course.json` and `learn.json` in both locales, whose cha
 a rate is and how it came to be what it is rather than computing anything. Part of those files is
 under test all the same: the two glossary entries that recite the figures with no history around
 them are pinned against the table by `apps/web/src/i18n/taxRates.test.ts`, so moving a rate without
-moving them reddens a test, while the chapter bodies stay a residue edited by hand. The docblock at
+moving them fails a test, while the chapter bodies are still edited by hand. The docblock at
 the head of `tax.ts` argues that exception and is the note to read before moving a figure.
 
 Those rates are a default that each account can override. Three nullable columns on the account
@@ -498,7 +498,7 @@ thousands separator:
 { "amount": 1234.56 }                                         400
 ```
 
-A string lands in its `Decimal` column exactly as written.
+A string is stored in its `Decimal` column exactly as written.
 
 :::caution[A JSON number is refused on purpose]
 A number has been through a double before the server ever reads it, so taking one would mean
@@ -512,7 +512,7 @@ eighteen for a held quantity, four for a rate), and they live in
 
 ## Running it, and changing it
 
-This page stops at the code. The rest of this site runs what is described above:
+This page stops at the code. The rest of this site covers running what is described above:
 [Configuration](/docs/install/configuration/) is the compose file and the environment it reads, [Updating an instance](/docs/administration/updating/)
 moves to a new image without losing the volume, and [Taking backups](/docs/administration/backups/)
 is the JSON export, the `pg_dump` copy and what neither of them carries.

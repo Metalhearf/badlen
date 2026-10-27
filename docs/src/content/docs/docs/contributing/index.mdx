@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: Getting a Badlen checkout running, the five commands the quality gate is, and the conventions a pull request is read against.
+description: Getting a Badlen checkout running, the one command that runs the quality gate, and the conventions a pull request is checked against.
 sidebar:
   order: 1
 ---
@@ -9,14 +9,14 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 The full guide is
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md),
-and it is the one kept current. This page is the shape of the cycle, so you know what you
-are walking into before you clone. Code, comments and documentation are written in
+and it is the one kept current. This page outlines the cycle, so you know what to expect
+before you clone. Code, comments and documentation are written in
 **English**; the interface ships in French and English, French being the source language.
 
 A question rather than a change goes to
 [Discussions](https://github.com/Metalhearf/badlen/discussions), and so does an installation
-you cannot get up. The issue tracker takes reproducible defects and feature requests;
-[Getting help](/docs/help/getting-help/) says where to send what.
+you cannot get working. The issue tracker takes reproducible defects and feature requests;
+[Getting help](/docs/help/getting-help/) explains where each kind of request goes.
 
 ## Get it running
 
@@ -26,7 +26,7 @@ names the pnpm, which Corepack installs for you.
 
 <Steps>
   1. `pnpm install`, then `docker compose -f docker-compose.dev.yml up -d` for the database.
-     That stack runs under its own compose project, so it sits beside a self-hosted instance.
+     That stack runs under its own compose project, so it can run beside a self-hosted instance.
 
   2. Copy `apps/api/.env.example` to `apps/api/.env` and fill in its secrets, or the next step
      stops on an empty database URL.
@@ -46,7 +46,7 @@ holds the sweeps run against a live instance.
 This site is written in the same repository as the code it describes. Its pages are the
 Markdown files under `docs/src/content/docs/`, nested one level deeper than that path
 suggests: the documentation is in `docs/src/content/docs/docs/`, its French counterpart in
-`docs/src/content/docs/fr/docs/`, and `pnpm --filter @badlen/docs dev` serves the lot.
+`docs/src/content/docs/fr/docs/`, and `pnpm --filter @badlen/docs dev` serves both.
 English is the master and French follows it; `pnpm translations` says which pages have
 fallen behind. The guide has the rest, under *The documentation site*.
 
@@ -62,14 +62,15 @@ It runs `format:check`, `lint`, `typecheck`, `test`, `build` and `knip` in the o
 `check` job runs them, stops at the first one that fails and names it on the last line:
 `check failed at: pnpm <step>`.
 
-The suites needing a real PostgreSQL skip themselves out of that run, and CI asserts none
-of them did. Replay them as CI does, on a port of your own: `PG_PORT=55613 pnpm live`.
+The suites needing a real PostgreSQL skip themselves in that run, and CI checks that none
+of them was skipped there. Replay them as CI does, on a port of your own: `PG_PORT=55613 pnpm live`.
 
 <Aside type="caution" title="Two things are generated, not written">
   The [REST API reference](/docs/automation/api-reference/) comes from the controller, both
   language versions of it, and a test re-runs the generator and fails on any difference, so a
-  route or a scope you change reddens the API suite until `pnpm api:reference` rewrites them. The
-  Prisma client is generated too, so after editing `schema.prisma` re-run it with `pnpm --filter @badlen/api prisma:generate`.
+  route or a scope you change fails the API suite until `pnpm api:reference` rewrites them. The
+  Prisma client is generated too, so after editing `schema.prisma` regenerate it with
+  `pnpm --filter @badlen/api prisma:generate`.
 </Aside>
 
 ## Opening a pull request
