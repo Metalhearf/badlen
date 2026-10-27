@@ -22,7 +22,7 @@ docker run --rm --network badlen_default -e PGPASSWORD postgres:18-alpine \
 docker compose up -d app
 ```
 
-## À quoi sert chaque ligne
+## Le rôle de chaque ligne
 
 La première ligne est aussi celle par laquelle commençait le dump. Elle est répétée ici
 parce qu'on restaure généralement dans un terminal ouvert longtemps après la sauvegarde, où

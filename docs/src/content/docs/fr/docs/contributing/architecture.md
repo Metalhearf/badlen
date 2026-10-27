@@ -245,7 +245,7 @@ appartiennent toutes les autres entités, par des relations en cascade.
   essentiellement des portées de lecture, plus les deux portées d'écriture dont les outils
   MCP ont besoin. Seuls l'empreinte SHA-256 et un préfixe d'affichage sont stockés, avec
   `scopes`, `expiresAt`, `lastUsedAt` et `revokedAt`.
-- **Account** : un compte financier, avec un `type` (checking, savings, cto, pea, av,
+- **Account** : un compte financier avec un `type` (checking, savings, cto, pea, av,
   crypto_wallet, crowdlending, real_estate, loan, object, other), un `syncMode` (manual ou
   connector), un `connectorMeta` qui contient en clair la chaîne et l'adresse d'un
   portefeuille, `openedAt` (la date à partir de laquelle se compte la durée de détention

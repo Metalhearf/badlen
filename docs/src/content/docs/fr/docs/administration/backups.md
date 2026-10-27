@@ -39,7 +39,7 @@ données sur le réseau de la pile. La dernière ligne est la vérification à g
 interrompu laisse quand même un gros fichier d'apparence normale, et seule la marque de
 fin vous garantit qu'il est complet.
 
-## À quel rythme
+## À quelle fréquence
 
 L'export JSON ne demande qu'un clic : faites-en un avant toute opération qui modifie la
 structure de vos données, comme une mise à jour, l'import d'une nouvelle banque ou une

@@ -45,7 +45,7 @@ Si vous préférez garder le second facteur tel quel, générez une nouvelle sé
 de récupération depuis le même écran avant d'épuiser la vôtre. Là non plus, aucun code
 n'est demandé : la session ouverte suffit.
 
-## Ce que coûte une clé perdue
+## Le coût d'une clé perdue
 
 Perdre la clé vous coûte vos clés de fournisseur, et un passage par la 2FA pour les
 comptes qui l'avaient activée. Aucun chiffre n'est perdu.
