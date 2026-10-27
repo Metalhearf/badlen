@@ -1,105 +1,101 @@
 ---
 title: Immobilier
-description: La seule catégorie qui dessine une carte par bien au lieu d'un tableau, l'échéancier du prêt sous chaque carte, et la fiche que vous remplissez en ajoutant un bien.
+description: La seule catégorie qui affiche une carte par bien au lieu d'un tableau, l'échéancier du prêt sous chaque carte, et la fiche à remplir quand vous ajoutez un bien.
 sidebar:
   order: 5
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-**Immobilier** (`/immobilier`) est la catégorie des murs que vous détenez : une résidence
-principale, une résidence secondaire, un investissement locatif, un meublé (LMNP). C'est la
-seule catégorie qui dessine une carte par bien au lieu d'un tableau, parce qu'un bien porte
-une fiche et un prêt et qu'aucun des deux ne tient dans une rangée.
+**Immobilier** (`/immobilier`) regroupe les biens dont vous détenez les murs : résidence principale,
+résidence secondaire, investissement locatif, meublé (LMNP). C'est la seule catégorie qui affiche
+une carte par bien au lieu d'un tableau, car un bien a une fiche et un prêt, et ni l'un ni l'autre
+ne tient dans une rangée.
 
-Les parts de SCPI sont de l'immobilier aussi et se rangent ailleurs, sous **Pierre-papier**
-(`/papier`) : ce sont des parts dans un bailleur plutôt que dans un bâtiment, et un bien
-enregistré avec ce type quitte cette page pour celle-là.
+Les parts de SCPI relèvent aussi de l'immobilier, mais se rangent ailleurs, sous **Pierre-papier**
+(`/papier`) : ce sont des parts d'une société qui loue, pas d'un bâtiment. Un bien enregistré avec
+ce type quitte cette page pour celle-là.
 
-Le cadre est celui de toutes les catégories, que décrit
-[Comptes](/fr/docs/your-wealth/accounts/) : deux onglets, **Biens** et **Mouvements**, sous
-la valeur de la catégorie, sa performance sur la période que vous choisissez et sa
-répartition par compte. Le reste de cette page est ce qui le remplit ici.
+La structure est la même que pour toutes les catégories, décrite dans
+[Comptes](/fr/docs/your-wealth/accounts/) : deux onglets, **Biens** et **Mouvements**, sous la
+valeur de la catégorie, sa performance sur la période choisie et sa répartition par compte. La suite
+de cette page décrit ce que contient cette structure ici.
 
 ## Trois chiffres, puis une carte par bien
 
-Au-dessus des cartes se tiennent **Valeur des biens**, la somme de ce que valent vos biens,
-**Capital restant dû**, ce que les prêts qui les financent doivent encore, et **Valeur
-nette**, la différence.
+Au-dessus des cartes figurent **Valeur des biens**, la valeur totale de vos biens, **Capital restant
+dû**, ce qu'il reste à rembourser sur les prêts qui les financent, et **Valeur nette**, la
+différence entre les deux.
 
-Une carte nomme le bien et son type, puis sa surface, son année de construction, son
-adresse et l'établissement derrière lui. À droite se trouvent sa valeur, sa valeur nette et
-le jour où cette valeur a été saisie : rien ne rafraîchit le prix d'un bien tout seul, donc
-un chiffre vieux d'un an est marqué comme tel. En dessous, sur un bien financé, une barre
-dit quelle part du bien le crédit finance encore, et viennent ensuite la description que
-vous avez écrite et les faits de la fiche en pastilles : le type, le DPE, les pièces, les
-salles de bains, l'étage. Un bien sans prêt le dit là où serait l'échéancier.
+Chaque carte indique le nom et le type du bien, puis sa surface, son année de construction, son
+adresse et l'établissement concerné. À droite figurent sa valeur, sa valeur nette et la date à
+laquelle cette valeur a été saisie : le prix d'un bien ne se met jamais à jour tout seul, et un
+chiffre vieux d'un an est donc signalé comme tel. En dessous, pour un bien financé à crédit, une
+barre montre la part du bien que le prêt finance encore ; viennent ensuite la description que vous
+avez rédigée et les caractéristiques de la fiche en pastilles : type, DPE, pièces, salles de bains,
+étage. Pour un bien sans prêt, une mention le signale à la place de l'échéancier.
 
-Chaque carte s'ouvre dépliée, parce que le détail en dessous est ce pour quoi on ouvre
-cette page. Un bien archivé reste listé et compté comme les autres, marqué **Archivé** :
-archiver met un bien de côté et n'enregistre aucune vente.
+Chaque carte s'affiche dépliée, car c'est pour ce détail qu'on vient sur cette page. Un bien archivé
+reste listé et compté comme les autres, avec la mention **Archivé** : archiver un bien le met de
+côté, sans enregistrer de vente.
 
 ## Le prêt sous un bien
 
-Le capital restant dû en haut du bloc de prêt est le solde que vous avez énoncé. Tout ce
-qui est en dessous vient de l'échéancier qu'impliquent vos conditions, et les deux sont
-tenus à part exprès : le lecteur qui a remboursé par anticipation lit ce que l'échéancier
-aurait projeté pour aujourd'hui, sur une ligne sous le chiffre, au lieu de voir l'un
-corrigé en silence par l'autre.
+Le capital restant dû, en haut du bloc de prêt, est le solde que vous avez déclaré. Tout ce qui suit
+est tiré de l'échéancier calculé à partir de vos conditions, et les deux sont volontairement
+séparés : si vous avez remboursé par anticipation, vous voyez sur une ligne sous le chiffre ce que
+l'échéancier aurait prévu pour aujourd'hui, au lieu que l'un corrige discrètement l'autre.
 
-L'échéancier donne la mensualité et son partage entre capital et intérêts, la fin du prêt,
-les mois restants et le taux, la part du capital remboursé, et trois totaux : capital
-remboursé, intérêts déjà payés, intérêts sur toute la durée. Deux graphiques suivent, ce
-que vous remboursez chaque année et le capital restant dû prévu, avec aujourd'hui marqué
-sur les deux.
+L'échéancier indique la mensualité et sa répartition entre capital et intérêts, la date de fin du
+prêt, le nombre de mois restants et le taux, la part du capital déjà remboursée, et trois totaux :
+capital remboursé, intérêts déjà payés, intérêts sur toute la durée. Suivent deux graphiques, les
+remboursements annuels et le capital restant dû prévu, avec la date du jour marquée sur chacun.
 
-Un prêt dont le montant, la durée ou le jour de départ manque n'a aucun échéancier à
-dessiner. Il le dit et s'arrête au capital restant dû, qui reste compté partout.
+Si le montant, la durée ou la date de départ d'un prêt manque, aucun échéancier ne peut être
+calculé. Le bloc le signale et n'affiche que le capital restant dû, qui reste compté partout.
 
-Un prêt qu'aucune carte de bien au-dessus ne dessine reçoit sa propre carte en bas de
-page : un crédit à la consommation, un prêt sur de la pierre-papier, un prêt dont le bien a
-été supprimé.
+Un prêt rattaché à aucune carte de bien a sa propre carte en bas de page : un crédit à la
+consommation, un prêt finançant de la pierre-papier, un prêt dont le bien a été supprimé.
 
 ## Ajouter un bien
 
-Tant que la catégorie est vide, elle propose **Ajouter un bien** ; dès qu'elle en porte
-un, la voie d'entrée est l'écran d'ajout lui-même, `/ajouter/immobilier`. Le formulaire est
-le même dans les deux cas. Seul le nom est obligatoire, et un bien saisi sans rien d'autre
-est une carte avec un nom dessus, dont le reste peut se remplir plus tard.
+Tant que la catégorie est vide, elle propose **Ajouter un bien** ; dès qu'elle contient un bien, on
+passe par l'écran d'ajout, `/ajouter/immobilier`. Le formulaire est le même dans les deux cas. Seul
+le nom est obligatoire : un bien enregistré avec son seul nom donne une carte que vous compléterez
+plus tard.
 
-À côté du nom se trouvent l'établissement, le type de bien, la valeur et la date
-d'acquisition. Puis la fiche, en cinq parties : **Général** (description, type, DPE,
-adresse), **Achat & frais** (prix d'achat hors frais, frais d'agence, de notaire, de
-travaux et d'ameublement), **Surface & pièces** (surface, année de construction, étage,
-pièces, salles de bains, garages, places de parking, jardin, balcon), **Options**
-(ascenseur, neuf, meublé) et **Prestations**, où la cuisine, la salle de bains, les sols,
-les fenêtres et l'état général prennent chacun une qualité et un état. Chaque champ peut
-rester vide ; un champ vide est inconnu, jamais zéro.
+À côté du nom se trouvent l'établissement, le type de bien, la valeur et la date d'acquisition.
+Vient ensuite la fiche, en cinq parties : **Général** (description, type, DPE, adresse), **Achat &
+frais** (prix d'achat hors frais, frais d'agence, de notaire, de travaux et d'ameublement),
+**Surface & pièces** (surface, année de construction, étage, pièces, salles de bains, garages,
+places de parking, jardin, balcon), **Options** (ascenseur, neuf, meublé) et **Prestations**, où la
+cuisine, la salle de bains, les sols, les fenêtres et l'état général reçoivent chacun une qualité et
+un état. Chaque champ peut rester vide ; un champ vide signifie « inconnu », jamais zéro.
 
-Le prêt vient en dernier et il est facultatif : montant emprunté, taux annuel, durée en
-mois et jour de début du prêt. Ces quatre-là sont ce qui construit l'échéancier, et un prêt
-à qui il en manque un dessine son capital restant dû et rien d'autre.
+Le prêt vient en dernier, et il est facultatif : montant emprunté, taux annuel, durée en mois et
+date de début. Ces quatre informations servent à calculer l'échéancier ; s'il en manque une, le prêt
+n'affiche que son capital restant dû.
 
-<Aside type="caution" title="Le prêt s'attache à la création">
-  Un bien enregistré sans prêt garde sa carte, et ce formulaire n'en ajoutera pas plus
-  tard : sur un bien existant, le bloc de prêt n'est dessiné que là où il y a déjà un prêt.
-  Un emprunt déclaré après coup est un compte à lui, sous **Prêts / passifs**, et il
-  dessine sa propre carte en bas de cette page.
+<Aside type="caution" title="Le prêt se rattache à la création">
+  Un bien enregistré sans prêt garde sa carte, mais ce formulaire ne permettra pas d'en ajouter un
+  plus tard : sur un bien existant, le bloc de prêt n'apparaît que s'il y a déjà un prêt. Un emprunt
+  déclaré après coup devient un compte à part, sous **Prêts / passifs**, avec sa propre carte en bas
+  de cette page.
 </Aside>
 
 ## Corriger un bien
 
-**Modifier**, sur la carte, rouvre tout ce formulaire sur le bien : la fiche, la valeur,
-les dates, et les conditions du prêt là où il y en a un. C'est aussi le seul endroit de
-Badlen où un compte se renomme.
+**Modifier**, sur la carte, rouvre tout le formulaire pour ce bien : la fiche, la valeur, les dates,
+et les conditions du prêt s'il y en a un. C'est aussi le seul endroit de Badlen où l'on peut
+renommer un compte.
 
-Une valeur saisie là est enregistrée comme un solde énoncé à la date du jour, et celles
-d'avant sont gardées. Le capital restant dû d'un prêt n'est jamais réécrit depuis
-l'échéancier, ce qui explique que les deux puissent diverger sur la carte.
+Une valeur saisie ici est enregistrée comme un solde déclaré à la date du jour, et les précédentes
+sont conservées. Le capital restant dû d'un prêt n'est jamais recalculé à partir de l'échéancier :
+c'est pourquoi les deux peuvent diverger sur la carte.
 
-Un bien a aussi une page de compte à lui, sur `/immobilier/compte/<id>` : trois onglets,
-**Détails** avec la liste entière des soldes énoncés et le bouton qui en ajoute un,
-**Mouvements**, et **Réglages**, d'où le bien s'archive ou se supprime.
-[Réglages d'un compte](/fr/docs/your-wealth/account-settings/) décrit ce dernier onglet.
+Un bien a aussi sa propre page de compte, à `/immobilier/compte/<id>`, avec trois onglets :
+**Détails**, avec la liste complète des soldes déclarés et le bouton pour en ajouter un,
+**Mouvements**, et **Réglages**, d'où l'on archive ou supprime le bien. [Réglages d'un
+compte](/fr/docs/your-wealth/account-settings/) décrit ce dernier onglet.
 
 {/* Tenu par apps/web/src/pages/RealEstate.tsx et les fichiers à côté. */}

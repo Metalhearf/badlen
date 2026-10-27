@@ -1,6 +1,6 @@
 ---
 title: Lignes
-description: Les deux endroits où vos titres et vos cryptos sont listés, comment un cours en retard se rafraîchit, l'usage de la poche d'espèces, et comment une ligne se corrige.
+description: Les deux endroits où vos titres et vos cryptos sont listés, comment rafraîchir un cours en retard, à quoi sert la poche d'espèces, et comment corriger une ligne.
 sidebar:
   order: 4
 ---
@@ -9,72 +9,72 @@ import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 Une **ligne** est un titre ou une crypto que vous détenez dans un compte : un ETF, un fonds, une
-action, un jeton. Quatre types de comptes tiennent des lignes (PEA, compte-titres,
-assurance-vie et portefeuille crypto), et leur valeur est la somme de leurs lignes plutôt
-qu'un solde que vous avez saisi.
+action, un jeton. Quatre types de comptes contiennent des lignes (PEA, compte-titres, assurance-vie
+et portefeuille crypto), et leur valeur est la somme de ces lignes, et non un solde que vous avez
+saisi.
 
 ## Vos lignes, et l'onglet Lignes d'un compte
 
-**Vos lignes** (`/lignes`), sur la barre d'onglets de l'écran du patrimoine, liste chaque
-ligne de chaque compte, sous trois chiffres : **Plus-value latente**, **Plus-value
-réalisée** et **Plus-value totale**. Le chiffre réalisé vient des seules ventes datées ;
-sans aucun lot daté enregistré, il le dit plutôt que d'afficher zéro.
+**Vos lignes** (`/lignes`), dans la barre d'onglets de l'écran du patrimoine, liste toutes les
+lignes de tous les comptes, sous trois chiffres : **Plus-value latente**, **Plus-value réalisée** et
+**Plus-value totale**. La plus-value réalisée provient uniquement des ventes datées ; si aucun lot
+daté n'est enregistré, l'écran l'indique au lieu d'afficher zéro.
 
-L'onglet **Lignes** d'un compte liste les siennes, avec la répartition du compte et ses
-frais courants au-dessus du tableau.
+L'onglet **Lignes** d'un compte liste les lignes de ce compte, avec sa répartition et ses frais
+courants au-dessus du tableau.
 
-Cliquer une ligne ouvre un panneau où il n'y a rien à saisir et deux lectures qu'aucun
-autre écran ne donne : ce que la ligne a valu dans le temps, avec ses ordres marqués sur la
-courbe, et de quoi elle est faite en secteurs et en principales lignes.
+Un clic sur une ligne ouvre un panneau sans rien à saisir, qui montre deux choses qu'aucun autre
+écran ne donne : l'évolution de la valeur de la ligne, avec ses ordres marqués sur la courbe, et sa
+composition par secteur et par principales positions.
 
 ## La poche d'espèces
 
-Un PEA, un compte-titres et un portefeuille crypto portent une poche **Espèces** à côté de
-leurs titres. Elle apparaît dans le tableau des lignes comme une rangée à elle, sans
-plus-value : c'est de l'argent, pas une ligne qui a monté.
+Un PEA, un compte-titres et un portefeuille crypto ont une poche **Espèces** à côté de leurs titres.
+Elle occupe sa propre rangée dans le tableau des lignes, sans plus-value : c'est de l'argent, pas un
+titre qui a pris de la valeur.
 
 <Screenshot
   name="compte-lignes"
-  alt="Le tableau des lignes d'un compte : une rangée d'en-tête, une rangée Total, une ligne de fonds avec son ticker, sa part, sa valeur et sa plus-value, et sous elle une rangée Espèces qui ne porte aucune plus-value."
+  alt="Le tableau des lignes d'un compte : une rangée d'en-tête, une rangée Total, une ligne de fonds avec son ticker, sa part, sa valeur et sa plus-value, et sous elle une rangée Espèces sans plus-value."
 />
 
-**Saisir un solde espèces** l'enregistre, et chaque chiffre est daté : le crayon en corrige
-un, la corbeille le retire. Une poche vide le dit : *Le compte espèces de cette enveloppe
-est vide*.
+**Saisir un solde espèces** enregistre ce solde, et chaque chiffre est daté : le crayon permet d'en
+corriger un, la corbeille de le supprimer. Une poche vide l'indique : *Le compte espèces de cette
+enveloppe est vide*.
 
-Un contrat d'assurance-vie n'a pas de poche d'espèces. Il porte à la place un solde saisi à
-la main, ajouté à ses lignes, et le compte le dit sous le tableau.
+Un contrat d'assurance-vie n'a pas de poche d'espèces. Il a à la place un solde saisi à la main, qui
+s'ajoute à ses lignes, comme le rappelle une mention sous le tableau.
 
-## Quand un cours est vieux
+## Quand un cours est ancien
 
-Badlen valorise les lignes depuis des sources extérieures, et dit quand il n'a pas pu. Sous
-un total, vous pouvez lire qu'une ligne n'a aucun cours connu et n'est pas comptée, ou que
-le cours le plus ancien retenu date de tel jour. Deux commandes répondent :
+Badlen valorise les lignes à partir de sources extérieures, et signale quand il n'y est pas parvenu.
+Sous un total, une mention peut indiquer qu'une ligne n'a aucun cours connu et n'est pas comptée, ou
+que le plus ancien cours retenu date de tel jour. Deux boutons permettent d'y remédier :
 
-- **Rafraîchir ce cours**, sur la ligne elle-même, à côté de la date qui dit que le cours
-  est vieux. Il est limité en débit : rafraîchir deux fois de suite répond *Déjà rafraîchi :
+- **Rafraîchir ce cours**, sur la ligne elle-même, à côté de la date qui signale l'ancienneté du
+  cours. Son usage est limité : deux rafraîchissements de suite donnent *Déjà rafraîchi :
   réessayez dans n secondes*. Un cours obtenu dans une autre devise est stocké mais pas
-  converti, et aucun total ne le lit.
-- **Relancer le rattrapage**, là où des points d'historique ont été relevés alors qu'une
-  ligne n'avait pas de cours. Ces points sont dessinés en pointillé et en creux, et ils
+  converti, et n'entre dans aucun total.
+- **Relancer le rattrapage**, quand des points d'historique ont été enregistrés alors qu'une
+  ligne n'avait pas de cours. Ces points apparaissent en pointillé et en creux, et
   sous-estiment le total.
 
 ## Corriger une ligne
 
-**Corriger** sur une rangée ouvre ce qui a été déclaré à la main : quantité, montant
-investi, frais payés, frais courants, et le jour où la ligne est entrée dans votre
-patrimoine. Un champ vide vaut inconnu, pas zéro.
+**Corriger**, sur une rangée, ouvre ce qui a été déclaré à la main : quantité, montant investi,
+frais payés, frais courants, et la date à laquelle la ligne est entrée dans votre patrimoine. Un
+champ vide signifie « inconnu », pas zéro.
 
 <Aside type="note" title="Les ordres datés l'emportent">
-  Dès qu'une ligne porte des ordres datés, sa quantité et son coût s'en déduisent et le
-  formulaire le dit. Les frais demandent plus : ils ne se déduisent des ordres que si
-  chacun porte les siens, et tant qu'une partie seulement en porte, le total payé est inconnu
-  et la ligne l'affiche ainsi plutôt que de montrer un chiffre faux. Corrigez l'ordre
-  lui-même depuis l'onglet **Mouvements** du compte ; ce que vous avez saisi à la main
-  redevient la vérité le jour où tous les lots sont supprimés.
+  Dès qu'une ligne a des ordres datés, sa quantité et son coût en sont déduits, et le formulaire le
+  signale. Pour les frais, c'est plus exigeant : ils ne se déduisent des ordres que si chacun
+  indique les siens. Tant que ce n'est le cas que pour une partie d'entre eux, le total payé est
+  inconnu, et la ligne l'affiche comme tel plutôt que de montrer un chiffre faux. Corrigez l'ordre
+  lui-même depuis l'onglet **Mouvements** du compte ; ce que vous avez saisi à la main reprend effet
+  le jour où tous les lots sont supprimés.
 </Aside>
 
-Une ligne qui ne vaut plus rien, une action radiée, un fonds liquidé ou un jeton mort, se
-déclare ici : elle vaut zéro et la perte reste comptée.
+C'est aussi ici qu'on déclare une ligne qui ne vaut plus rien (action radiée, fonds liquidé, jeton
+abandonné) : elle vaut alors zéro, et la perte reste comptée.
 
 {/* Tenu par apps/web/src/lib/accounts.ts et packages/shared/src/domain.ts. */}

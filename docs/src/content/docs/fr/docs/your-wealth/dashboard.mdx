@@ -1,6 +1,6 @@
 ---
 title: Tableau de bord
-description: L'écran d'accueil lit tout votre patrimoine d'un coup, sur dix périodes, et porte l'interrupteur qui masque tous les montants de l'application.
+description: L'écran d'accueil présente tout votre patrimoine d'un coup d'œil, sur dix périodes, et abrite l'interrupteur qui masque tous les montants de l'application.
 sidebar:
   order: 1
 ---
@@ -8,95 +8,93 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-Le tableau de bord est l'accueil de l'application, à `/`. Rien ne s'y crée : ce sont quatre
-lectures de ce que vous détenez déjà, et un interrupteur qui n'appartient à aucune autre
+Le tableau de bord est la page d'accueil de l'application, à `/`. On n'y crée rien : il présente de
+quatre façons ce que vous détenez déjà, et abrite un interrupteur qu'on ne trouve sur aucune autre
 page.
 
 ## Le patrimoine dans le temps
 
-La grande carte de gauche porte le chiffre, la variation sur la période et la courbe. Quatre
-commandes y figurent :
+La grande carte de gauche affiche le montant, sa variation sur la période et la courbe. On y trouve
+quatre commandes :
 
 <Screenshot
   name="dashboard-cartes"
-  alt="Le haut de la synthèse : à gauche une grande carte portant le chiffre du patrimoine net, la rangée de dix puces de période et la courbe, et à côté une carte plus étroite portant l'anneau d'allocation et sa légende."
+  alt="Le haut de la synthèse : à gauche une grande carte avec le montant du patrimoine net, la rangée de dix puces de période et la courbe, et à côté une carte plus étroite avec l'anneau d'allocation et sa légende."
 />
 
-- **Patrimoine net / Patrimoine brut.** Un menu dont chaque entrée est définie sous son
-  nom : le net, c'est ce que vous possédez moins ce que vous devez ; le brut, le total
-  de ce que vous possédez, dettes non déduites. Là où le filtre par catégorie ci-dessous
-  a mis vos dettes hors de la courbe, l'entrée *Patrimoine net* est grisée avec sa raison,
-  puisqu'il ne lui reste rien à soustraire ; une sélection qui ne contient que des
-  emprunts grise l'autre pour la raison inverse.
-- **La période**, en une liste de dix : 1 jour, 7 jours, 1 mois, 3 mois, depuis janvier, 1 an,
-  2 ans, 3 ans, 5 ans et Tout, chacune avec la date à laquelle elle remonte. Dix partout, pour
-  que celle que vous avez choisie par défaut dans Réglages soit toujours sélectionnable. Sous
-  elles, **Choisir les dates…** ouvre deux cases pour une période à vous, entre deux jours
-  quelconques.
+- **Patrimoine net / Patrimoine brut.** Un menu dont chaque entrée est expliquée sous son nom : le
+  net, c'est ce que vous possédez moins ce que vous devez ; le brut, tout ce que vous possédez, sans
+  déduire les dettes. Si le filtre par catégorie décrit plus bas exclut vos dettes de la courbe,
+  l'entrée *Patrimoine net* est grisée, avec la raison : il n'y a plus rien à soustraire. À
+  l'inverse, une sélection qui ne contient que des emprunts grise l'autre entrée.
+- **La période**, parmi dix : 1 jour, 7 jours, 1 mois, 3 mois, depuis janvier, 1 an, 2 ans, 3 ans, 5
+  ans et Tout, chacune avec sa date de départ. Les dix sont proposées partout, pour que la période
+  choisie par défaut dans les Réglages reste toujours disponible. En dessous, **Choisir les dates…**
+  ouvre deux cases pour définir votre propre période, entre deux jours quelconques.
 - **Lecture du graphique** : *Courbe du total*, une seule ligne, ou *Composition par
-  catégorie*, le même total réparti en bandes. La seconde n'apparaît que là où il y a
+  catégorie*, le même total réparti en bandes. La seconde n'apparaît que s'il y a
   quelque chose à répartir.
-- **Catégories affichées.** N'en cocher aucune veut dire toutes les catégories : le retour
-  se fait par l'entrée *Toutes les catégories* au-dessus de la liste, pas par une onzième
-  case.
+- **Catégories affichées.** Ne cocher aucune case revient à afficher toutes les catégories : pour
+  revenir à cet état, choisissez *Toutes les catégories* au-dessus de la liste (il n'y a pas de
+  onzième case).
 
-**Repères**, à côté, pose sous la courbe les dates de votre [parcours](/fr/docs/planning/journey/),
-chacune disant ce qu'a fait le net de part et d'autre.
+  À côté, **Repères** place sous la courbe les dates de votre
+  [parcours](/fr/docs/planning/journey/), avec pour chacune l'évolution du patrimoine net avant et
+  après.
 
-La variation à côté du chiffre retire vos versements et vos retraits avant de mesurer :
-verser 1 000 € n'est pas un gain de 1 000 €.
+La variation affichée à côté du montant exclut vos versements et vos retraits : verser 1 000 € ne
+compte pas comme un gain de 1 000 €.
 
 ## Allocation, puis dépenses
 
-La carte étroite à côté répartit ce que vous détenez de trois façons (**Par actif**, **Par
-type d'actif**, **Par classe d'actifs**) et le dessine en **Camembert** ou en **Blocs**. Les
-dettes n'y sont pas : une part ne peut pas être négative, et la carte dit donc plutôt quel
-est l'écart avec le patrimoine net.
+La carte plus étroite, à côté, répartit ce que vous détenez de trois façons (**Par actif**, **Par
+type d'actif**, **Par classe d'actifs**), en **Camembert** ou en **Blocs**. Les dettes n'y figurent
+pas, car une part ne peut pas être négative : la carte indique plutôt l'écart avec le patrimoine
+net.
 
-Les **Dépenses** lisent où est allé votre argent sur la même période que la courbe. Dans une
-fenêtre de moins de 1 600 pixels de large, elles se tiennent sous les deux cartes, en
-anneau. Plus large, elles les rejoignent en troisième carte et s'y dessinent en barres : deux
-anneaux côte à côte se liraient comme les deux moitiés d'une même répartition, alors que l'un
-divise un stock et l'autre un flux.
+Les **Dépenses** montrent où est passé votre argent, sur la même période que la courbe. Dans une
+fenêtre de moins de 1 600 pixels de large, elles s'affichent sous les deux cartes, en anneau.
+Au-delà, elles forment une troisième carte à côté des deux autres, en barres : deux anneaux côte à
+côte passeraient pour les deux moitiés d'une même répartition, alors que l'un découpe un stock et
+l'autre un flux.
 
 ## Chiffres clés
 
-La grille du bas porte jusqu'à dix tuiles : Patrimoine net, Évolution sur 1 an, Plus-value
-latente investie, Classe dominante, Plus grosses dépenses, Postes de dépense principaux,
-Données catégorisées, et trois tirées de votre profil investisseur. **Personnaliser** éteint
-et rallume chacune ; le choix est enregistré sur votre compte, et le bouton affiche alors
+La grille du bas affiche jusqu'à dix tuiles : Patrimoine net, Évolution sur 1 an, Plus-value latente
+investie, Classe dominante, Plus grosses dépenses, Postes de dépense principaux, Données
+catégorisées, et trois tirées de votre profil investisseur. **Personnaliser** permet de masquer ou
+d'afficher chacune ; ce choix est enregistré dans votre compte, et le bouton affiche alors
 *Personnaliser (3 masquée)*.
 
 <Screenshot
   name="dashboard-vignettes"
-  alt="Le bas de la synthèse : neuf vignettes sur trois rangées, chacune un chiffre et une phrase en dessous, du profil de risque et du matelas de sécurité au patrimoine net, à la variation de l'année et aux plus gros postes de dépense."
+  alt="Le bas de la synthèse : neuf vignettes sur trois rangées, chacune avec un chiffre et une phrase en dessous, du profil de risque et du matelas de sécurité au patrimoine net, à la variation de l'année et aux plus gros postes de dépense."
 />
 
 ## Masquer les montants
 
 <Aside type="tip" title="Un interrupteur pour toute l'application">
-  **Masquer les montants** masque chaque montant en euros dans Badlen, sur toutes les pages,
-  pas seulement sur le tableau de bord. Les pourcentages restent visibles, et un graphique se
-  lit donc encore.
+  **Masquer les montants** masque chaque montant en euros dans Badlen, sur toutes les pages, pas
+  seulement sur le tableau de bord. Les pourcentages restent visibles : les graphiques restent donc
+  lisibles.
 </Aside>
 
-Deux commandes le pilotent, et c'est un seul réglage :
+Deux commandes agissent sur ce même réglage :
 
 - le petit œil à côté du chiffre du patrimoine net sur cette page ;
 - l'entrée **Masquer les montants** dans le menu de votre nom, en bas de la barre latérale.
 
-Masquez depuis le chiffre, puis ouvrez le menu : il propose déjà *Afficher les
+Si vous masquez depuis le montant puis ouvrez le menu, celui-ci propose déjà *Afficher les
 montants*.
 
 {/* Tenu par apps/web/src/components/PrivacyToggle.tsx et packages/shared/src/perf.ts. */}
 
-Le choix est une préférence de votre compte et non un réglage du navigateur : il vous suit
-sur un autre appareil, et il est lu avant le premier affichage, de sorte que les montants ne
-sont jamais dessinés puis masqués.
+Ce choix est une préférence de votre compte, pas un réglage du navigateur : il vous suit sur un
+autre appareil, et il est appliqué avant le premier affichage, si bien que les montants
+n'apparaissent jamais avant d'être masqués.
 
 ## La première fois
 
-Tant que votre premier compte n'existe pas, cette page est un écran vide avec un bouton
-**Ajouter un compte**. Une carte **Découvrez Badlen** se tient au-dessus des cartes jusqu'à
-ce que ses étapes soient faites ; voir
-[Votre premier compte](/fr/docs/first-steps/your-first-account/).
+Tant que vous n'avez créé aucun compte, cette page est vide, avec un bouton **Ajouter un compte**.
+Une carte **Découvrez Badlen** reste au-dessus des autres jusqu'à ce que ses étapes soient
+terminées ; voir [Votre premier compte](/fr/docs/first-steps/your-first-account/).

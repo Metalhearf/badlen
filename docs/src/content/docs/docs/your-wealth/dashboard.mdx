@@ -8,13 +8,13 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-The dashboard is the application's home, at `/`. Nothing is created here: it is four
-readings of what you already hold, and one switch that belongs to no other page.
+The dashboard is the application's home, at `/`. Nothing is created here: it shows what you already
+hold in four ways, and holds one switch that no other page has.
 
 ## Net worth over time
 
-The large card on the left carries the figure, the change over the period, and the curve.
-Four controls sit on it:
+The large card on the left shows the figure, the change over the period, and the curve. It has four
+controls:
 
 <Screenshot
   name="dashboard-cartes"
@@ -22,24 +22,24 @@ Four controls sit on it:
 />
 
 - **Net worth / Gross worth.** A menu, each entry defined under its name: net is what you
-  own less what you owe, gross is everything you own before any debt is taken off. Where
-  the category filter below has put your debts outside the curve, the net entry is greyed
-  with the reason, since there is nothing left for it to subtract; a selection holding
-  nothing but loans greys the gross one for the mirror reason.
-- **The period**, as a list of ten: 1 day, 7 days, 1 month, 3 months, year to date, 1 year,
-  2 years, 3 years, 5 years and All, each with the date it reaches back to. Ten everywhere, so
-  the one you chose as your default in Settings is always selectable. Under them, **Pick
-  dates…** opens two boxes for a period of your own, between any two days.
+  own less what you owe, gross is everything you own before any debt is taken off. When
+  the category filter below leaves your debts out of the curve, the net entry is greyed out
+  with the reason, since there is nothing left to subtract; a selection holding
+  nothing but loans greys out the gross one for the opposite reason.
+- **The period**, as a list of ten: 1 day, 7 days, 1 month, 3 months, year to date, 1 year, 2 years,
+  3 years, 5 years and All, each with the date it reaches back to. All ten are offered everywhere,
+  so the default you chose in Settings is always available. Under them, **Pick dates…** opens two
+  boxes for a period of your own, between any two days.
 - **Chart reading**: *Total as a curve*, one line, or *Composition by category*, the same
   total split into bands. The second only appears where there is something to split.
-- **Categories shown.** Ticking none means every category: the way back is the *All
-  categories* entry above the list, not an eleventh box.
+- **Categories shown.** Ticking none means every category: to get back to that, pick *All
+  categories* above the list (there is no eleventh box).
 
-**Markers**, beside them, lays the dates of your [journey](/docs/planning/journey/) under
-the curve, each one saying what the net did across it.
+**Markers**, beside them, places the dates of your [journey](/docs/planning/journey/) under the
+curve, each with what net worth did before and after it.
 
-The change beside the figure takes your deposits and withdrawals back out before
-measuring: paying in €1,000 is not a gain of €1,000.
+The change beside the figure leaves out your deposits and withdrawals: paying in €1,000 is not a
+gain of €1,000.
 
 ## Allocation, then spending
 
@@ -47,17 +47,17 @@ The narrow card beside it splits what you own three ways (**By asset**, **By ass
 type**, **By asset class**) and draws it as a **Pie** or as **Blocks**. Debts are not in it: a
 slice cannot be negative, so the card says what the gap with net worth is instead.
 
-**Spending** reads where your money went over the same period the curve is set to. In a
-window narrower than 1,600 pixels it sits under both cards, as a ring. Wider, it joins them
-as a third card and draws bars there instead: two rings side by side would read as two
-halves of one split, where one divides a stock and the other a flow.
+**Spending** shows where your money went over the same period as the curve. In a window narrower
+than 1,600 pixels it sits under both cards, as a ring. Wider, it joins them as a third card, drawn
+as bars: two rings side by side would look like two halves of one split, where one divides a stock
+and the other a flow.
 
 ## Key figures
 
-The grid at the foot holds up to ten tiles: net worth, change over the year, investment
-gain, allocation, top expense, top category, completeness, and three drawn from your
-investor profile. **Customize** turns each one off and on; the choice is stored on your
-account, and the button then reads *Customize (3 hidden)*.
+The grid at the foot holds up to ten tiles: net worth, change over the year, investment gain,
+allocation, top expense, top category, completeness, and three drawn from your investor profile.
+**Customize** hides or shows each one; the choice is stored on your account, and the button then
+reads *Customize (3 hidden)*.
 
 <Screenshot
   name="dashboard-vignettes"
@@ -68,16 +68,15 @@ account, and the button then reads *Customize (3 hidden)*.
 
 <Aside type="tip" title="One switch for the whole application">
   **Hide amounts** masks every euro figure in Badlen, on every page, not only on the
-  dashboard. Percentages stay visible, so a chart still reads.
+  dashboard. Percentages stay visible, so charts can still be read.
 </Aside>
 
-Two controls drive it, and they are one setting:
+Two controls act on the same setting:
 
 - the small eye beside the net-worth figure on this page;
 - the **Hide amounts** entry in the user menu, at the foot of the sidebar.
 
-Masking from the figure and then opening the menu finds the menu already offering *Show
-amounts*.
+Hide amounts from the figure, then open the menu, and it already offers *Show amounts*.
 
 {/* Held by apps/web/src/components/PrivacyToggle.tsx and packages/shared/src/perf.ts. */}
 
@@ -87,6 +86,6 @@ then hidden.
 
 ## First run
 
-Until your first account exists this page is an empty state with an **Add an account**
-button. A **Discover Badlen** card sits above the cards until its steps are done; see
-[Your first account](/docs/first-steps/your-first-account/).
+Until your first account exists this page is empty, with an **Add an account** button. A **Discover
+Badlen** card stays above the others until its steps are done; see [Your first
+account](/docs/first-steps/your-first-account/).

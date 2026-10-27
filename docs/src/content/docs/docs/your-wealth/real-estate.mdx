@@ -7,24 +7,24 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-**Real estate** (`/immobilier`) is the category of the walls you own: a primary residence,
-a second home, a rental investment, a furnished rental (LMNP). It is the one category that
-draws a card per property instead of a table, because a property carries a sheet and a
-loan and neither fits a row.
+**Real estate** (`/immobilier`) is the category for the property you own: a primary residence, a
+second home, a rental investment, a furnished rental (LMNP). It is the one category that shows a
+card per property instead of a table, because a property has a sheet and a loan and neither fits in
+a row.
 
 REIT and SCPI shares are real estate too and are filed apart, under **Paper real estate**
 (`/papier`): they are shares in a landlord rather than a building, and a property saved
 with that type leaves this page for that one.
 
-The frame is every category's, and
-[Accounts](/docs/your-wealth/accounts/) describes it: two tabs, **Properties** and
-**Movements**, under the category's value, its performance over the period you pick and
-its breakdown by account. The rest of this page is what fills it here.
+The layout is the same as every other category's, described in
+[Accounts](/docs/your-wealth/accounts/): two tabs, **Properties** and **Movements**, under the
+category's value, its performance over the period you pick and its breakdown by account. The rest of
+this page covers what fills it here.
 
 ## Three figures, then one card for each property
 
-Above the cards stand **Property value**, the sum of what your properties are worth,
-**Balance owed**, what the loans on them still owe, and **Net equity**, the difference.
+Above the cards are **Property value**, the sum of what your properties are worth, **Balance owed**,
+what the loans on them still owe, and **Net equity**, the difference.
 
 A card names the property and its type, then its area, the year it was built, its address
 and the institution behind it. On the right are its value, its net equity, and the day
@@ -34,9 +34,9 @@ much of it the loan still finances, and below that come the description you wrot
 facts from the sheet as chips: the type, the EPC grade, the rooms, the bathrooms, the
 floor. A property with no loan says so where the schedule would be.
 
-Every card opens expanded, because the detail under it is what this page is opened for. A
-closed property is listed and counted like any other, marked **Archived**: archiving sets
-a property aside and records no sale.
+Every card opens expanded, because the detail under it is what you come to this page for. A closed
+property is listed and counted like any other, marked **Archived**: archiving sets a property aside
+and records no sale.
 
 ## The loan under a property
 
@@ -54,8 +54,8 @@ marked on both.
 A loan whose principal, term or start day is missing has no schedule to draw. It says so
 and stops at the debt, which is still counted everywhere.
 
-A loan no property card above is drawing gets a card of its own at the foot of the page: a
-consumer loan, a loan on paper real estate, a loan whose property has been deleted.
+A loan attached to no property card gets a card of its own at the foot of the page: a consumer loan,
+a loan on paper real estate, a loan whose property has been deleted.
 
 ## Adding a property
 
@@ -73,22 +73,21 @@ where the kitchen, the bathroom, the flooring, the windows and the overall condi
 take a quality and a condition. Every field may be left empty; an empty field is unknown,
 never zero.
 
-The loan comes last and is optional: amount borrowed, annual rate, term in months and the
-day the loan started. Those four are what build the schedule, and a loan missing one of
-them draws its debt and nothing else.
+The loan comes last and is optional: amount borrowed, annual rate, term in months and the day the
+loan started. Those four build the schedule, and a loan missing one of them shows only its debt.
 
 <Aside type="caution" title="The loan is attached at creation">
   A property saved without a loan keeps its card, and this form will not add one later: on
-  an existing property the loan block is drawn only where there already is a loan. A
+  an existing property the loan block appears only where there already is a loan. A
   borrowing declared afterwards is an account of its own, under **Loans / liabilities**,
-  and it draws its own card at the foot of this page.
+  with its own card at the foot of this page.
 </Aside>
 
 ## Correcting one
 
-**Edit**, on the card, reopens that whole form on the property: the sheet, the value, the
-dates, and the loan's terms where it has one. It is also the one place in Badlen where an
-account is renamed.
+**Edit**, on the card, reopens that whole form on the property: the sheet, the value, the dates, and
+the loan's terms where it has one. It is also the one place in Badlen where you can rename an
+account.
 
 A value typed there is recorded as a stated balance on today's date, and the ones before
 it are kept. The loan's outstanding balance is never rewritten from the schedule, which is

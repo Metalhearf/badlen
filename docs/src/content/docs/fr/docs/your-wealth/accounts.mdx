@@ -1,6 +1,6 @@
 ---
 title: Comptes
-description: L'écran du patrimoine groupe vos comptes en dix catégories, chacune avec sa page, et chaque compte s'ouvre sur trois ou quatre onglets.
+description: L'écran du patrimoine range vos comptes en dix catégories, chacune avec sa page, et chaque compte s'ouvre sur trois ou quatre onglets.
 sidebar:
   order: 2
 ---
@@ -8,35 +8,35 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-**Patrimoine**, dans la barre latérale, ouvre `/patrimoine`, l'écran qui liste ce que vous
-détenez. Il s'ouvre sur votre patrimoine net et un **anneau double** : l'anneau intérieur
-partage vos actifs en trois poches, *Disponible*, *Investi* et *Immobilisé*, l'anneau
-extérieur partage chaque poche en ses catégories, posées au-dessus d'elle, et le centre porte
-le total des actifs. La légende sous l'anneau reprend chaque poche et ses catégories avec leur
-part. Survolez un arc ou une entrée de la légende, ou atteignez-la au clavier : elle
-s'éclaire et le reste s'estompe, et une poche éclaire ses catégories avec elle.
+**Patrimoine**, dans la barre latérale, ouvre `/patrimoine`, l'écran qui recense ce que vous
+détenez. En haut, votre patrimoine net et un **anneau double** : l'anneau intérieur répartit vos
+actifs en trois poches, *Disponible*, *Investi* et *Immobilisé*, l'anneau extérieur découpe chaque
+poche en catégories, placées au-dessus d'elle, et le centre affiche le total des actifs. La légende
+sous l'anneau reprend chaque poche et ses catégories, avec leur part. Survolez un arc ou une entrée
+de la légende, ou atteignez-la au clavier : elle est mise en évidence et le reste s'estompe ; une
+poche met aussi en évidence ses catégories.
 
-Sous l'anneau, le relevé range chaque catégorie dans sa poche, avec sa valeur, sa part des
-actifs et la part cumulée. Chaque ligne porte une barre, toutes à la même échelle, la poche la
-plus lourde occupant toute la longueur : la barre d'une catégorie se lit directement contre
-celle d'une poche. Le nombre de comptes suit le nom, entre parenthèses. Les **Passifs**
-viennent à part, sous leur propre titre : une dette n'entre dans aucune des parts au-dessus
-d'elle.
+Sous l'anneau, un tableau range chaque catégorie dans sa poche, avec sa valeur, sa part des actifs
+et la part cumulée. Chaque ligne comporte une barre, toutes à la même échelle, la poche la plus
+lourde occupant toute la largeur : on compare donc directement la barre d'une catégorie à celle
+d'une poche. Le nombre de comptes figure entre parenthèses après le nom. Les **Passifs** sont
+présentés à part, sous leur propre titre : une dette n'entre dans aucune des parts calculées
+au-dessus.
 
-Chaque ligne du relevé est le chemin vers sa catégorie : la barre latérale n'en liste aucune.
-Une catégorie où vous ne détenez rien n'a donc pas de ligne ; son adresse répond toujours,
-mais il faut la saisir.
+C'est par ces lignes qu'on accède aux catégories, car la barre latérale n'en liste aucune. Une
+catégorie où vous ne détenez rien n'a donc pas de ligne ; son adresse fonctionne toujours, mais il
+faut la saisir.
 
 <Screenshot
   name="patrimoine-categories"
-  alt="Le relevé de la page Patrimoine : les catégories rangées par poche, chacune avec le nombre de ses comptes, une barre à l'échelle commune, sa valeur, sa part des actifs et le cumul."
+  alt="Le tableau de la page Patrimoine : les catégories rangées par poche, chacune avec le nombre de ses comptes, une barre à l'échelle commune, sa valeur, sa part des actifs et le cumul."
 />
 
 ## Les dix catégories
 
-Chaque ligne ouvre une page à elle, adressée par un mot français :
+Chaque ligne ouvre une page dédiée, dont l'adresse est un mot français :
 
-| Page              | Catégorie            | Ce qui s'y range                     |
+| Page              | Catégorie            | Contenu                              |
 | ----------------- | -------------------- | ------------------------------------ |
 | `/courant`        | Comptes courants     | Les comptes bancaires du quotidien   |
 | `/livret`         | Livrets              | Livrets, comptes à terme             |
@@ -49,46 +49,44 @@ Chaque ligne ouvre une page à elle, adressée par un mot français :
 | `/passif`         | Prêts / passifs      | Ce que vous devez                    |
 | `/autre`          | Autre                | Tout le reste                        |
 
-La catégorie se déduit du type que vous avez choisi en créant le compte ; vous ne la
-choisissez jamais. Un PEA se range dans *Actions & fonds* quel que soit le nom que vous lui
-donnez.
+La catégorie découle du type choisi à la création du compte ; vous ne la choisissez jamais
+vous-même. Un PEA se range dans *Actions & fonds*, quel que soit le nom que vous lui donnez.
 
 ## Dans une catégorie
 
-Une page de catégorie a **deux onglets**. Le premier liste ce que la catégorie contient,
-sous *Comptes*, ou sous *Biens* pour l'immobilier, la seule catégorie qui dessine une carte
-par bien plutôt qu'un tableau ([Immobilier](/fr/docs/your-wealth/real-estate/)). Le second,
-*Mouvements*, liste ce qui y est passé.
+Une page de catégorie a **deux onglets**. Le premier liste son contenu, sous *Comptes*, ou sous
+*Biens* pour l'immobilier, la seule catégorie qui affiche une carte par bien plutôt qu'un tableau
+([Immobilier](/fr/docs/your-wealth/real-estate/)). Le second, *Mouvements*, liste les mouvements de
+la catégorie.
 
-Au-dessus du tableau, le premier onglet dessine jusqu'à trois blocs, et seulement là où
-chacun a quelque chose à dire : **Performance** sur la période que vous choisissez,
-**Répartition par compte** en anneau, et **Analyse** (frais courants et exposition
-sectorielle), qui n'apparaît qu'une fois que la catégorie contient un compte portant des
-titres.
+Au-dessus du tableau, le premier onglet affiche jusqu'à trois blocs, chacun seulement s'il a quelque
+chose à montrer : **Performance** sur la période de votre choix, **Répartition par compte** en
+anneau, et **Analyse** (frais courants et exposition sectorielle), qui n'apparaît que si la
+catégorie contient un compte détenant des titres.
 
 ## Dans un compte
 
-Cliquer une rangée ouvre le compte, à `/<category>/compte/<id>`. Il a trois onglets, ou
-quatre :
+Un clic sur une rangée ouvre le compte, à `/<category>/compte/<id>`. Il compte trois ou quatre
+onglets :
 
 1. **Lignes** sur un PEA, un compte-titres, un contrat d'assurance-vie ou un portefeuille
-   crypto ; **Détails** sur un compte dont toute la valeur est un solde que vous avez saisi.
+   crypto ; **Détails** sur un compte dont la valeur se résume à un solde que vous avez saisi.
    Voir [Lignes](/fr/docs/your-wealth/holdings/).
 2. **Mouvements** : chaque opération, ordre daté et variation de solde de ce compte.
-3. **Fiscalité**, dessiné seulement quand le compte a une plus-value latente imposable à
+3. **Fiscalité**, présent seulement quand le compte a une plus-value latente imposable à
    estimer.
-4. **Réglages**, qui sont ceux du compte et non ceux de l'application. Voir
+4. **Réglages** : ceux du compte, pas ceux de l'application. Voir
    [Réglages d'un compte](/fr/docs/your-wealth/account-settings/).
 
-<Aside type="note" title="Deux vues traversent les catégories">
-  Une barre d'onglets au-dessus de l'écran du patrimoine propose **Vue d'ensemble**, **Vos
-  opérations** (`/operations`), le registre unique de chaque entrée et sortie d'argent, et
-  **Vos lignes** (`/lignes`), chaque titre que vous détenez quel que soit le compte. Le
-  dernier n'est dessiné qu'une fois que vous détenez une ligne.
+<Aside type="note" title="Deux vues toutes catégories confondues">
+  Une barre d'onglets en haut de l'écran du patrimoine propose **Vue d'ensemble**, **Vos
+  opérations** (`/operations`), le registre unique de toutes les entrées et sorties d'argent, et
+  **Vos lignes** (`/lignes`), tous les titres que vous détenez, quel que soit le compte. Ce
+  dernier onglet n'apparaît qu'une fois que vous détenez une ligne.
 
   Cette **Vue d'ensemble** est l'écran du patrimoine lui-même, `/patrimoine`, et non l'écran
-  d'accueil à `/`, que le menu de gauche appelle **Synthèse**. L'interface anglaise les
-  appelle toutes deux *Overview*.
+  d'accueil à `/`, que le menu de gauche appelle **Synthèse**. L'interface anglaise appelle les deux
+  *Overview*.
 </Aside>
 
 {/* Tenu par packages/shared/src/domain.ts. */}

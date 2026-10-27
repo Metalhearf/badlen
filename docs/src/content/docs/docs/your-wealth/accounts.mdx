@@ -8,26 +8,25 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-**Wealth** in the sidebar opens `/patrimoine`, the screen that lists what you own. It leads
-with your net worth and a **double ring**: the inner ring splits your assets into three
-pockets, *Available*, *Invested* and *Tied up*; the outer ring splits each pocket into its
-categories, laid over it; and the centre holds the total of your assets. The legend under the
-ring lists each pocket with its categories and their shares. Point at an arc or a legend
-entry, or tab to it, and it lights up while the rest fades; a pocket lights its categories
-with it.
+**Wealth** in the sidebar opens `/patrimoine`, the screen that lists what you own. It opens on your
+net worth and a **double ring**: the inner ring splits your assets into three pockets, *Available*,
+*Invested* and *Tied up*; the outer ring splits each pocket into its categories, laid over it; and
+the centre holds the total of your assets. The legend under the ring lists each pocket with its
+categories and their shares. Point at an arc or a legend entry, or tab to it, and it is highlighted
+while the rest fades; a pocket highlights its categories too.
 
-Below the ring, the statement files every category under its pocket, with its value, its
-share of your assets and the running total. Each row carries a bar, all on one scale where
-the heaviest pocket is the full length, so a category's bar reads straight against a
-pocket's. The number of accounts follows the name, in parentheses. **Liabilities** come
-apart, under a heading of their own: a debt counts towards none of the shares above it.
+Below the ring, a table files every category under its pocket, with its value, its share of your
+assets and the running total. Each row has a bar, all on one scale where the heaviest pocket takes
+the full length, so you can compare a category's bar directly with a pocket's. The number of
+accounts follows the name, in parentheses. **Liabilities** come separately, under a heading of their
+own: a debt counts towards none of the shares above it.
 
-Each row of the statement is the way into its category: the sidebar lists none of them. So a
-category you hold nothing in has no row; its address still answers, but you have to type it.
+These rows are the way into the categories: the sidebar lists none of them. So a category you hold
+nothing in has no row; its address still answers, but you have to type it.
 
 <Screenshot
   name="patrimoine-categories"
-  alt="The statement on the wealth screen: categories filed by pocket, each with its number of accounts, a bar on a shared scale, its value, its share of your assets and the running total."
+  alt="The table on the wealth screen: categories filed by pocket, each with its number of accounts, a bar on a shared scale, its value, its share of your assets and the running total."
 />
 
 ## The ten categories
@@ -52,15 +51,15 @@ choose it. A PEA files under *Stocks & funds* whatever you call it.
 
 ## Inside a category
 
-A category page has **two tabs**. The first lists what the category holds, under
-*Accounts*, or under *Properties* for real estate, the one category that draws a card per
-property rather than a table ([Real estate](/docs/your-wealth/real-estate/)). The second,
-*Movements*, lists what has gone through it.
+A category page has **two tabs**. The first lists what the category holds, under *Accounts*, or
+under *Properties* for real estate, the one category that shows a card per property rather than a
+table ([Real estate](/docs/your-wealth/real-estate/)). The second, *Movements*, lists what has gone
+through it.
 
-Above the table the first tab draws up to three blocks, and only where each has something
-to say: **Performance** over the period you pick, **Breakdown by account** as a ring, and
-**Analysis** (ongoing charges and sector split), which appears only once the category
-holds an account that carries securities.
+Above the table the first tab shows up to three blocks, each only when it has something to show:
+**Performance** over the period you pick, **Breakdown by account** as a ring, and **Analysis**
+(ongoing charges and sector split), which appears only once the category holds an account that
+carries securities.
 
 ## Inside an account
 
@@ -70,14 +69,14 @@ Clicking a row opens the account, at `/<category>/compte/<id>`. It has three tab
    **Details** on an account whose whole value is a balance you typed. See
    [Holdings](/docs/your-wealth/holdings/).
 2. **Movements**: every cash operation, dated order and balance change on this account.
-3. **Tax**, drawn only when the account has a latent taxable gain to estimate.
+3. **Tax**, shown only when the account has a latent taxable gain to estimate.
 4. **Settings**, which is the account's own, not the application's. See
    [Account settings](/docs/your-wealth/account-settings/).
 
 <Aside type="note" title="Two views cut across the categories">
   A tab bar over the wealth screen offers **Overview**, **Your operations** (`/operations`),
   the single ledger of every payment in and out, and **Your lines** (`/lignes`), every
-  security you hold whatever the account. The last one is drawn only once you hold a line.
+  security you hold whatever the account. The last one appears only once you hold a line.
 
   This **Overview** is the wealth screen itself, `/patrimoine`, and not the landing screen
   at `/`, which the left-hand menu also calls Overview. The French interface tells the two

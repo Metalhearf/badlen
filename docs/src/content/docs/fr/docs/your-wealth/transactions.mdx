@@ -1,6 +1,6 @@
 ---
 title: Opérations
-description: Le registre unique des entrées et sorties d'argent, ses six filtres, et ce que le bouton Catégoriser automatiquement touche et ne touche pas.
+description: Le registre unique des entrées et sorties d'argent, ses six filtres, et ce que le bouton Catégoriser automatiquement modifie ou laisse intact.
 sidebar:
   order: 7
 ---
@@ -8,29 +8,29 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-**Vos opérations** (`/operations`), sur la barre d'onglets de l'écran du patrimoine, est un
-registre unique pour chaque entrée et sortie d'argent, tous comptes confondus. Une opération
-se pose toujours sur un compte : le premier doit donc exister avant le registre.
+**Vos opérations** (`/operations`), dans la barre d'onglets de l'écran du patrimoine, rassemble dans
+un registre unique toutes les entrées et sorties d'argent, tous comptes confondus. Une opération
+appartient toujours à un compte : il faut donc avoir créé un compte avant de remplir le registre.
 
 ## En enregistrer une
 
-**Nouvelle opération** ouvre un formulaire : le compte, la date, le montant, le libellé, une
-nature et une catégorie, puis en option des frais, un impôt et une note. **Le signe est le
-sens** : un montant négatif est une sortie d'argent, comme le dit le texte d'aide du champ.
-Rien ne remplit le formulaire pour vous : Badlen ne se connecte à aucune banque. Un relevé entier
-entre [avec votre assistant](/fr/docs/getting-data-in/with-your-assistant/) ou
-[depuis un fichier](/fr/docs/getting-data-in/from-a-file/), et
-[Les cinq voies d'entrée](/fr/docs/getting-data-in/ways-in/) les compare.
+**Nouvelle opération** ouvre un formulaire : le compte, la date, le montant, le libellé, une nature
+et une catégorie, puis, en option, des frais, un impôt et une note. **Le signe indique le sens** :
+un montant négatif est une sortie d'argent, comme le rappelle l'aide du champ. Rien ne remplit ce
+formulaire à votre place, puisque Badlen ne se connecte à aucune banque. Pour un relevé entier,
+passez [par votre assistant](/fr/docs/getting-data-in/with-your-assistant/) ou [par un
+fichier](/fr/docs/getting-data-in/from-a-file/) ; [Les cinq voies
+d'entrée](/fr/docs/getting-data-in/ways-in/) comparent ces options.
 
 ## Lire la liste
 
-Les opérations se chargent **200 à la fois**, les plus récentes d'abord, et **Charger les
-suivantes** récupère la suite. L'en-tête compte ce qui est chargé face au total : une page
-qui affiche 200 opérations sur 5 304 le dit.
+Les opérations se chargent **par 200**, les plus récentes d'abord, et **Charger les suivantes**
+affiche la suite. L'en-tête indique le nombre d'opérations chargées par rapport au total, par
+exemple 200 sur 5 304.
 
-Six filtres la resserrent :
+Six filtres permettent d'affiner la liste :
 
-| Filtre                       | Ce qu'il prend                                                                                  |
+| Filtre                       | Valeur attendue                                                                                 |
 | ---------------------------- | ----------------------------------------------------------------------------------------------- |
 | **Rechercher une opération** | Un libellé de la banque ou une note : *plombier*, *facture 2026-114*                            |
 | **Compte**                   | Un compte, ou tous                                                                              |
@@ -39,12 +39,11 @@ Six filtres la resserrent :
 | **Du / Au**                  | Une période. Une fin avant son début est refusée, avec un bouton pour l'effacer                 |
 | **Sens**                     | Entrées, ou sorties                                                                             |
 
-Chaque filtre actif devient une puce au-dessus du tableau, que l'on retire une par une, avec
-**Tout effacer** à côté. Une recherche qui ne trouve rien le dit et propose d'effacer les
-filtres, ce qui n'est pas le même écran que de n'avoir aucune opération du tout.
+Chaque filtre actif apparaît comme une puce au-dessus du tableau ; on peut les retirer une à une, ou
+toutes d'un coup avec **Tout effacer**. Quand une recherche ne trouve rien, l'écran le signale et
+propose d'effacer les filtres ; ce n'est pas le même écran que lorsque vous n'avez aucune opération.
 
-Chaque rangée porte une liste déroulante de catégorie, une note, **Modifier** et
-**Supprimer**.
+Chaque rangée comporte une liste déroulante de catégories, une note, **Modifier** et **Supprimer**.
 
 <Screenshot
   name="operations-filtres"
@@ -53,28 +52,27 @@ Chaque rangée porte une liste déroulante de catégorie, une note, **Modifier**
 
 ## Catégoriser automatiquement
 
-<Aside type="caution" title="Il n'écrase jamais une catégorie posée">
-  **Catégoriser automatiquement** lit le libellé de chaque opération qui n'a **aucune
-  catégorie** et la classe par enseigne et par mots-clés. Une opération déjà classée est
-  laissée exactement telle quelle, quoi qu'en disent les règles aujourd'hui.
+<Aside type="caution" title="Il n'écrase jamais une catégorie existante">
+  **Catégoriser automatiquement** lit le libellé de chaque opération qui n'a **aucune catégorie** et
+  la classe par enseigne et par mots-clés. Une opération déjà classée reste exactement telle quelle,
+  même si les règles actuelles la classeraient autrement.
 
   {/* Tenu par apps/api/src/transactions/transactions.service.ts. */}
 </Aside>
 
-Il tourne en deux couches : vos propres règles d'abord, par ordre de priorité, puis le jeu
-de mots-clés intégré. La couche intégrée refuse de classer une sortie d'argent sous une
-catégorie de revenus ; vos propres règles s'appliquent telles qu'écrites, puisque vous les
-avez choisies. Une fois fini, il dit combien d'opérations il a classées, ou qu'il n'y avait
-rien à classer.
+Il procède en deux temps : vos propres règles d'abord, par ordre de priorité, puis les mots-clés
+intégrés. Ces derniers ne classent jamais une sortie d'argent dans une catégorie de revenus ; vos
+règles, elles, s'appliquent telles que vous les avez écrites, puisque vous les avez choisies. À la
+fin, il indique combien d'opérations il a classées, ou qu'il n'y avait rien à classer.
 
-Les règles s'écrivent sur l'onglet Catégories, que couvre
-[Catégories et règles](/fr/docs/your-wealth/categories-and-rules/).
+Les règles s'écrivent dans l'onglet Catégories, décrit dans [Catégories et
+règles](/fr/docs/your-wealth/categories-and-rules/).
 
 ## Un mouvement n'est pas une opération
 
-L'onglet **Mouvements** d'un compte liste trois choses différentes : des opérations comme
-celles-ci, des ordres d'achat et de vente datés sur une ligne, et la variation entre deux
-soldes que vous avez saisis. La troisième n'est pas une opération et Badlen ne peut pas
-savoir ce que c'était, alors il demande : un livret passé de 7 500 à 8 000 a peut-être
-rapporté 500 ou reçu un virement. Un clic sur **Intérêts** ou **Versement** tranche, et
-recliquer sur le mot choisi revient en arrière.
+L'onglet **Mouvements** d'un compte liste trois choses différentes : des opérations comme celles-ci,
+des ordres d'achat et de vente datés sur une ligne, et l'écart entre deux soldes que vous avez
+saisis. Ce dernier n'est pas une opération, et Badlen ne peut pas savoir à quoi il correspond : il
+vous pose donc la question. Un livret passé de 7 500 à 8 000 a pu rapporter 500 d'intérêts ou
+recevoir un virement. Un clic sur **Intérêts** ou **Versement** tranche, et un nouveau clic sur le
+même mot annule ce choix.

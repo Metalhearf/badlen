@@ -13,36 +13,34 @@ import { Aside } from '@astrojs/starlight/components';
   Archiving and deleting an account are here, and nowhere else.
 </Aside>
 
-The tab gathers every fact only the account's owner can state, each in its own card. Which
-cards are drawn depends on the account; a card with nothing true to say is not drawn at
-all.
+The tab gathers what only the account's owner can state, each in its own card. Which cards appear
+depends on the account; a card that does not apply is not shown at all.
 
 {/* Held by apps/web/src/components/accounts/AccountSettingsTab.tsx. */}
 
 ## Always there
 
-**Account details** reads the bank, the currency, the type and the IBAN and BIC. **Edit**
-unfolds three of them in place: bank, IBAN and BIC. The currency and the type are not
-editable: changing the type would move the account to another category and change where
-its value comes from, which makes it a different account. An IBAN is checked against its
-own check digits before it is stored.
+**Account details** shows the bank, the currency, the type and the IBAN and BIC. **Edit** makes
+three of them editable in place: bank, IBAN and BIC. The currency and the type are not editable:
+changing the type would move the account to another category and change where its value comes from,
+which makes it a different account. An IBAN is checked against its own check digits before it is
+stored.
 
-**Platform fees** takes what the platform charges a year, in euros or as a percentage of
-the account's value, picked beside the box. It is read off a statement Badlen has never
-seen, so nothing is validated against a schedule of charges. The box saves when you leave
-it: there is no button.
+**Platform fees** takes what the platform charges a year, in euros or as a percentage of the
+account's value, picked beside the box. You read it off a statement Badlen has never seen, so it is
+not checked against any schedule of charges. The box saves when you leave it: there is no button.
 
 **Manage this account**, at the foot, is the danger zone:
 
-- **Archive**: the account stays listed and counted, greyed out, but is no longer written
-  to. **Reactivate** undoes it. Once archived, **Closed on** takes the day it really closed,
+- **Archive**: the account stays listed and counted, greyed out, but nothing more can be entered on
+  it. **Reactivate** undoes it. Once archived, **Closed on** takes the day it really closed,
   or the property was sold, which is the day your [journey](/docs/planning/journey/) shows.
 - **Delete**: asks for confirmation, then erases the account and everything in it. This
   cannot be undone.
-- **Sync**, drawn on a crypto wallet and nowhere else: it asks the chain what the address
-  holds now. [Crypto wallets](/docs/your-wealth/crypto-wallet/) says what it writes.
+- **Sync**, on a crypto wallet only: it asks the chain what the address
+  holds now. [Crypto wallets](/docs/your-wealth/crypto-wallet/) explains what it records.
 
-## Drawn where they apply
+## Depending on the account
 
 | Card                                                    | On which account                                                                                                          |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -52,13 +50,12 @@ it: there is no button.
 | **Savings product**                                     | A passbook: which one it is, since the ceiling is set per product and not per account type                                |
 | **Tax rates**                                           | An account with a latent gain: social charges and income tax, when the ordinary case is not yours                         |
 
-The date card refuses an empty box and a day that does not exist. Clearing a date on
-record is its own button, **Remove the date**, so you cannot reach the empty state by
-half-typing.
+The date card refuses an empty box and a day that does not exist. Clearing a recorded date has its
+own button, **Remove the date**, so a half-typed entry cannot empty the field by accident.
 
 <Aside type="note" title="An account cannot be renamed here">
-  No card on this tab renames an account, and no other screen does either. The name is the
+  No card on this tab renames an account, and no other screen does either: the name stays the
   one you gave at creation. The exception is a property: its card on `/immobilier` has an
-  **Edit** button that rewrites the name along with the rest of the sheet, which
+  **Edit** button that changes the name along with the rest of the sheet, as
   [Real estate](/docs/your-wealth/real-estate/) describes.
 </Aside>

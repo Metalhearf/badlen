@@ -8,8 +8,8 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-**Advice** (`/conseils`) reads the portfolio you have actually entered and writes what it
-finds. There is nothing to fill in and nothing to submit: open it and read.
+**Advice** (`/conseils`) analyses the portfolio you have actually entered and tells you what it
+finds. There is nothing to fill in and nothing to submit: just open the page.
 
 <Aside type="note" title="Rules over your figures, with no external call">
   The engine is a set of rules over your own figures. It makes no external call and no
@@ -31,7 +31,8 @@ its legal ceiling means the plan worked, so it costs the score nothing.
 
 <Screenshot
   name="conseils-cartes"
-  alt="The advice screen: a card scoring portfolio health 85 out of 100 with the band Solid, the three severity toggles under it each counting what it holds, and the first two cards, an Attention and an Informational."
+  alt="The advice screen: a card scoring portfolio health 85 out of 100 with the band Solid, the three severity toggles under it, each with
+its number of cards, and the first two cards, an Attention and an Informational."
 />
 
 ## The cards
@@ -47,12 +48,12 @@ Each card carries a severity, a title, one sentence of detail, and often a figur
 There is no fourth level and no alarm. In a wealth tracker nothing arrives fast enough to
 deserve one.
 
-The list is sorted with Attention first. **Filter by level** is three toggles, each
-showing how many cards it holds, so a level that holds nothing still tells you so. Untick
-all three and the page says which to tick to read your advice again.
+The list is sorted with Attention first. **Filter by level** is three toggles, each showing how many
+cards it holds, so you can see when a level has none. Untick all three and the page says which to
+tick to read your advice again.
 
-A card that counts down to a day shows the day and how far off it is: *In 14 days*,
-*More than 2 years ago*. Most cards count down to nothing and show neither.
+A card tied to a deadline shows the date and how far off it is: *In 14 days*, *More than 2 years
+ago*. Most cards have no deadline and show neither.
 
 ## Following a card
 

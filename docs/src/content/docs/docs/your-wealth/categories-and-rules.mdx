@@ -18,9 +18,9 @@ families of spending, three of income (*Revenus*, *Revenus du patrimoine*,
 *Remboursements*) and two that are neither, *Épargne et placements* and *Mouvements
 internes*.
 
-Cheques, withdrawals and transfers file under *Mouvements internes* because they are means
-of payment rather than natures of spending, and putting money on a passbook is a move too,
-not an expense. Neither counts in your spending.
+Cheques, withdrawals and transfers file under *Mouvements internes* because they are means of
+payment rather than kinds of spending, and putting money on a passbook is a move too, not an
+expense. Neither counts in your spending.
 
 <Aside type="note" title="Category names are French, in every language">
   The seeded names are French literals and stay that way whatever language you read Badlen
@@ -29,8 +29,8 @@ not an expense. Neither counts in your spending.
   its name.
 </Aside>
 
-There is **no catch-all category**. An operation filed nowhere is already the catch-all,
-and the breakdown and the budget both name that bucket.
+There is **no catch-all category**. Uncategorized operations already play that part, and the
+breakdown and the budget both show them as a group of their own.
 
 ## Organization
 
@@ -62,8 +62,8 @@ So a rule added today applies to what is still unfiled, and to everything that a
 afterwards, not retroactively to what you have already sorted. To refile something
 already categorized, change it on its own row in the ledger.
 
-Deleting a category leaves the operations filed under it, which become uncategorized
-rather than disappearing, but it does take its own rules with it.
+Deleting a category does not delete the operations filed under it: they become uncategorized. Its
+rules, however, are deleted with it.
 
 {/* Held by apps/api/src/categories/default-taxonomy.ts,
     apps/web/src/pages/settings/CategoriesTab.tsx and apps/api/prisma/schema.prisma. */}
