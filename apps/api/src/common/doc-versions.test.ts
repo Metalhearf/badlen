@@ -107,8 +107,8 @@ describe('the versions the documentation states', () => {
   });
 
   it('leaves the toolchain versions of the site to be generated', () => {
-    // The two pages that tell a reader what to install import them from
-    // docs/src/versions.ts, so neither digit is in a page's source to go stale.
+    // The page that tells a reader what to install imports them from
+    // docs/src/versions.ts, so neither digit is in its source to go stale.
     expect(read('docs/src/versions.ts')).toContain("from '../../package.json'");
     // Containment rather than equality: a page that stops importing them is the
     // regression, a fifth page that starts is the correct act.
@@ -116,9 +116,7 @@ describe('the versions the documentation states', () => {
     expect(generated).toEqual(
       expect.arrayContaining([
         'docs/src/content/docs/docs/getting-data-in/with-your-assistant.mdx',
-        'docs/src/content/docs/docs/contributing/index.mdx',
         'docs/src/content/docs/fr/docs/getting-data-in/with-your-assistant.mdx',
-        'docs/src/content/docs/fr/docs/contributing/index.mdx',
       ]),
     );
   });

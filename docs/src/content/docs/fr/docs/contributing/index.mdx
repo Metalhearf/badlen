@@ -7,8 +7,6 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-import { NODE_MIN, PNPM_VERSION } from '../../../../../versions';
-
 Le guide complet est
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md),
 et c'est lui qui est tenu à jour. Cette page donne la forme du cycle, pour que vous sachiez
@@ -24,8 +22,9 @@ dit où adresser quoi.
 
 ## Le faire tourner
 
-Il vous faut Node {NODE_MIN} ou plus récent, pnpm {PNPM_VERSION}, et Docker pour le
-PostgreSQL local.
+Il vous faut Node, pnpm et Docker pour le PostgreSQL local. Le dépôt fixe les versions :
+le champ `engines` de `package.json` donne la version minimale de Node, et `packageManager`
+celle de pnpm, que Corepack installe pour vous.
 
 <Steps>
   1. `pnpm install`, puis `docker compose -f docker-compose.dev.yml up -d` pour la base de

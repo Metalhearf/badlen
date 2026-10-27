@@ -7,8 +7,6 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-import { NODE_MIN, PNPM_VERSION } from '../../../../versions';
-
 The full guide is
 [.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md),
 and it is the one kept current. This page is the shape of the cycle, so you know what you
@@ -22,8 +20,9 @@ you cannot get up. The issue tracker takes reproducible defects and feature requ
 
 ## Get it running
 
-You need Node {NODE_MIN} or newer, pnpm {PNPM_VERSION}, and Docker for the local
-PostgreSQL.
+You need Node, pnpm, and Docker for the local PostgreSQL. The repository pins the
+versions: `engines` in `package.json` sets the oldest Node it accepts, and `packageManager`
+names the pnpm, which Corepack installs for you.
 
 <Steps>
   1. `pnpm install`, then `docker compose -f docker-compose.dev.yml up -d` for the database.
