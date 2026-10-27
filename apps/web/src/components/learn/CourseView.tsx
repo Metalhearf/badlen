@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Card } from '../ui';
 import { IconArrowLeft, IconArrowRight, IconChevronLeft, IconTick } from '../icons';
@@ -8,7 +9,6 @@ import {
   chaptersDone,
   dueReviews,
   lessonsDone,
-  nextLesson,
   overallPercent,
   seedDemoProgress,
   useCourseSync,
@@ -16,6 +16,10 @@ import {
   type Progress,
 } from '../../lib/courseProgress';
 import { LEGACY_SECTIONS, RETIRED } from '../../lib/courseLegacy';
+import { PATH_TRACKS, pathOrder, pathTracks } from '../../lib/coursePath';
+import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
+import { useUiLocale } from '../../lib/useUiLocale';
 import { signalAchievement } from '../../lib/achievements';
 import { useAuth } from '../../auth/AuthProvider';
 import type { QuizQuestion } from './Question';
@@ -124,7 +128,105 @@ export function ProgressBar({
 const PRIMARY =
   'inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 pointer-coarse:min-h-11';
 
-/** Table of contents: where to resume, what to review today, then one card per chapter. */
+/** Lessons listed after the one to read now. */
+const AHEAD = 4;
+
+/**
+ * The reader's way through the course: the lessons their advice is about first, then the
+ * rest in order. Their situation is read off the same cards the advice page draws, so this
+ * page never judges it a second time. While those cards are on the wire the course order
+ * holds the place, unseen, so nothing moves when they land.
+ */
+function CoursePath({ chapters, progress }: { chapters: CourseChapter[]; progress: Progress }) {
+  const { t } = useTranslation('course');
+  const lang = useUiLocale();
+  const { data, isPending, isError } = useQuery({
+    queryKey: qk.recommendations(lang),
+    queryFn: () =>
+      api.get<{ recommendations: { category: string; severity: string }[] }>('/recommendations'),
+  });
+  const tracks = pathTracks(data?.recommendations ?? []);
+  const done = new Set(progress.done);
+  const lessons = new Map(
+    chapters.flatMap((c, i) => c.lessons.map((l) => [l.id, { l, n: i + 1 }])),
+  );
+  const left = pathOrder(tracks, outlineOf(chapters)).filter((l) => !done.has(l.id));
+  const [next, ...ahead] = left;
+  const shown = next && lessons.get(next.id);
+  if (!next || !shown) return null;
+
+  const raised = new Set(tracks.flatMap((track) => PATH_TRACKS[track]));
+  const raisedDone = [...raised].filter((id) => done.has(id)).length;
+  const reason = next.track
+    ? t(`path.reasons.${next.track}`)
+    : tracks.length
+      ? t('path.inOrder')
+      : isError
+        ? ''
+        : t('path.noSignal');
+
+  return (
+    <Card
+      className={clsx(
+        'flex flex-col gap-4 transition-opacity duration-200',
+        isPending && 'pointer-events-none opacity-0',
+      )}
+    >
+      <div className="flex flex-col gap-1">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="font-display text-lg tracking-tight">{t('path.title')}</h2>
+          {next.track && (
+            <span className="tnum shrink-0 font-mono text-xs text-ink-faint">
+              {t('path.count', { done: raisedDone, total: raised.size })}
+            </span>
+          )}
+        </div>
+        <p className="min-h-5 text-sm text-ink-soft">{isPending ? '' : reason}</p>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 rounded-[var(--radius-sm)] bg-surface-2 p-4 max-sm:flex-col max-sm:items-stretch">
+        <div className="min-w-0">
+          <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+            {t('chapterLabel', { n: shown.n })} · {t('minutes', { count: lessonMinutes(shown.l) })}
+          </span>
+          <p className="mt-0.5 font-display text-base tracking-tight text-ink">{shown.l.title}</p>
+        </div>
+        <Link to={lessonHref(next.slug, next.id)} className={PRIMARY}>
+          {progress.done.length === 0 ? t('start') : t('resume')}
+          <IconArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+
+      {ahead.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+            {t('path.ahead')}
+          </h3>
+          <ol className="flex flex-col">
+            {ahead.slice(0, AHEAD).map((l) => {
+              const lesson = lessons.get(l.id)!.l;
+              return (
+                <li key={l.id} className="border-line not-first:border-t">
+                  <Link
+                    to={lessonHref(l.slug, l.id)}
+                    className="-mx-2 flex items-center gap-4 rounded-[var(--radius-sm)] px-2 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-11"
+                  >
+                    <span className="min-w-0 flex-1 text-sm text-ink">{lesson.title}</span>
+                    <span className="shrink-0 text-xs text-ink-faint">
+                      {t('minutes', { count: lessonMinutes(lesson) })}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Table of contents: the reader's path, what to review today, then one card per chapter. */
 export function CourseIndex() {
   const { t } = useTranslation('course');
   const chapters = useChapters();
@@ -132,21 +234,15 @@ export function CourseIndex() {
   useCourse(chapters, progress);
   const outline = outlineOf(chapters);
   const pct = overallPercent(progress, outline);
-  const next = nextLesson(progress, outline);
   const due = dueReviews(progress).length;
-  const total = outline.reduce((n, c) => n + c.lessons.length, 0);
+  const ids = outline.flatMap((c) => c.lessons);
+  const finished = ids.length > 0 && lessonsDone(progress, ids) === ids.length;
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-end justify-between gap-6 max-md:flex-col max-md:items-start">
-        <p className="text-sm text-ink-soft">{t('intro')}</p>
-        {next ? (
-          <Link to={lessonHref(next.slug, next.id)} className={PRIMARY}>
-            {progress.done.length === 0 ? t('start') : t('resume')}
-            <IconArrowRight className="h-4 w-4" />
-          </Link>
-        ) : null}
-      </div>
+      <p className="text-sm text-ink-soft">{t('intro')}</p>
+
+      <CoursePath chapters={chapters} progress={progress} />
 
       <Card className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
@@ -157,7 +253,9 @@ export function CourseIndex() {
         </div>
         <ProgressBar pct={pct} label={t('progressLabel')} />
         <p className="text-xs text-ink-faint">
-          {next ? t('progressDetail', { done: progress.done.length, total }) : t('allDone')}
+          {finished
+            ? t('allDone')
+            : t('progressDetail', { done: progress.done.length, total: ids.length })}
         </p>
         {due > 0 && (
           <div className="mt-2 flex items-center justify-between gap-4 border-t border-line pt-4 max-sm:flex-col max-sm:items-start">

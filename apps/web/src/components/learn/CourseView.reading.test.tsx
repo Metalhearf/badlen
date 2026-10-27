@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import i18n from '../../i18n';
 import {
@@ -11,6 +12,7 @@ import {
 } from '../../lib/courseProgress';
 import { COURSE_OUTLINE } from '../../lib/courseOutline';
 import { stubSession } from '../../test/doubles/auth';
+import { get } from '../../test/doubles/api';
 import { CourseChapterView, CourseIndex } from './CourseView';
 import { LessonView } from './LessonView';
 import { ReviewView } from './ReviewView';
@@ -31,15 +33,19 @@ function Probe() {
 
 const renderAt = (at: string) =>
   render(
-    <MemoryRouter initialEntries={[at]}>
-      <Routes>
-        <Route path="/apprendre" element={<CourseIndex />} />
-        <Route path="/apprendre/revision" element={<ReviewView />} />
-        <Route path="/apprendre/cours/:slug" element={<CourseChapterView />} />
-        <Route path="/apprendre/cours/:slug/:lesson" element={<LessonView />} />
-      </Routes>
-      <Probe />
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={[at]}>
+        <Routes>
+          <Route path="/apprendre" element={<CourseIndex />} />
+          <Route path="/apprendre/revision" element={<ReviewView />} />
+          <Route path="/apprendre/cours/:slug" element={<CourseChapterView />} />
+          <Route path="/apprendre/cours/:slug/:lesson" element={<LessonView />} />
+        </Routes>
+        <Probe />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe('reading the course', () => {
@@ -63,6 +69,39 @@ describe('reading the course', () => {
     renderAt('/apprendre');
     expect(screen.getByRole('link', { name: 'Reprendre' }).getAttribute('href')).toBe(
       `/apprendre/cours/${SECOND}/${lessons(SECOND)[1]}`,
+    );
+  });
+
+  /** What `/recommendations` answers, by category and severity only: all the path reads. */
+  const advise = (...cards: [category: string, severity: string][]) =>
+    get.mockImplementation(async (at: string) =>
+      at === '/recommendations'
+        ? {
+            score: 50,
+            recommendations: cards.map(([category, severity]) => ({ category, severity })),
+          }
+        : undefined,
+    );
+
+  it('opens on the reserve when the advice warns about it, and says why', async () => {
+    advise(['fees', 'info'], ['liquidity', 'warning']);
+    renderAt('/apprendre');
+    expect(
+      await screen.findByText(/^Vos conseils signalent votre réserve de précaution\s: ces leçons/),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Commencer' }).getAttribute('href')).toBe(
+      '/apprendre/cours/flux-reserve-et-discipline/reserve-de-precaution',
+    );
+    expect(screen.getByText('0 sur 9 lues')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Trois filtres pour loger la réserve/ })).toBeTruthy();
+  });
+
+  it('follows the course in order when the advice raises nothing', async () => {
+    advise(['liquidity', 'good']);
+    renderAt('/apprendre');
+    expect(await screen.findByText(/ne demande de commencer ailleurs/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Commencer' }).getAttribute('href')).toBe(
+      `/apprendre/cours/${FIRST}/interets-composes`,
     );
   });
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
@@ -169,11 +169,13 @@ describe('privacy_tried: trying privacy mode', () => {
 describe('pyramid_visited and concept_read: the two tabs of the Learn page', () => {
   const mountLearn = (Learn: () => React.ReactElement, path: string) =>
     render(
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/apprendre/*" element={<Learn />} />
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/apprendre/*" element={<Learn />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
   it('has the pyramid report pyramid_visited and nothing else', async () => {
@@ -270,9 +272,11 @@ describe('tool_used: using a simulator', () => {
 describe('the four criteria of the course', () => {
   const mountCourse = (CourseIndex: () => React.ReactElement) =>
     render(
-      <MemoryRouter>
-        <CourseIndex />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <CourseIndex />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
   /** The chapter slugs and lesson ids the `course` bundle really carries. */

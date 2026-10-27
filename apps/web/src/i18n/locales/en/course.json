@@ -20,6 +20,22 @@
   "allDone": "You have finished all eight chapters.",
   "start": "Start",
   "resume": "Resume",
+  "path": {
+    "title": "Your path",
+    "count": "{{done}} of {{total}} read",
+    "ahead": "Next",
+    "reasons": {
+      "liquidity": "Your advice flags your precautionary reserve: these lessons come first.",
+      "diversification": "Your advice flags the weight of one holding in your wealth: these lessons come first.",
+      "regularity": "Your advice flags how regularly you invest: these lessons come first.",
+      "crypto": "Your advice flags your share of digital assets: these lessons come first.",
+      "tax": "One of your wrappers is nearing its tax milestone: these lessons come first.",
+      "caps": "One of your wrappers is nearing its ceiling: these lessons come first.",
+      "fees": "Your investments carry fees: these lessons come first."
+    },
+    "inOrder": "The path now follows the course in order.",
+    "noSignal": "Nothing in your accounts calls for starting elsewhere: the path follows the course in order."
+  },
   "chapterDone": "Done",
   "lessonDone": "Done",
   "lessonOf": "Lesson {{n}} of {{total}}",
@@ -1101,7 +1117,7 @@
       "gain": "Gained a year by repaying first"
     }
   },
-  "note": "Educational content, not investment advice. Amounts, rates and caps are the 2026 French figures and will change.",
+  "note": "Educational content, not investment advice. The order of your path follows what your accounts show and does not replace personal advice. Amounts, rates and caps are the 2026 French figures and will change.",
   "chapters": [
     {
       "slug": "arithmetique-du-long-terme",

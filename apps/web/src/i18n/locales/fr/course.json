@@ -20,6 +20,22 @@
   "allDone": "Vous avez terminé les huit chapitres.",
   "start": "Commencer",
   "resume": "Reprendre",
+  "path": {
+    "title": "Votre parcours",
+    "count": "{{done}} sur {{total}} lues",
+    "ahead": "Ensuite",
+    "reasons": {
+      "liquidity": "Vos conseils signalent votre réserve de précaution : ces leçons passent en premier.",
+      "diversification": "Vos conseils signalent le poids d'une ligne dans votre patrimoine : ces leçons passent en premier.",
+      "regularity": "Vos conseils signalent la régularité de vos versements : ces leçons passent en premier.",
+      "crypto": "Vos conseils signalent la part de vos actifs numériques : ces leçons passent en premier.",
+      "tax": "Une de vos enveloppes approche de son échéance fiscale : ces leçons passent en premier.",
+      "caps": "Une de vos enveloppes approche de son plafond : ces leçons passent en premier.",
+      "fees": "Vos placements portent des frais : ces leçons passent en premier."
+    },
+    "inOrder": "Le parcours reprend maintenant le cours dans l'ordre.",
+    "noSignal": "Rien dans vos comptes ne demande de commencer ailleurs : le parcours suit le cours dans l'ordre."
+  },
   "chapterDone": "Terminé",
   "lessonDone": "Terminée",
   "lessonOf": "Leçon {{n}} sur {{total}}",
@@ -1101,7 +1117,7 @@
       "gain": "Gagné par an en remboursant d'abord"
     }
   },
-  "note": "Contenu pédagogique, pas un conseil en investissement. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
+  "note": "Contenu pédagogique, pas un conseil en investissement. L'ordre du parcours suit ce que vos comptes laissent voir et ne remplace pas un conseil personnalisé. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
   "chapters": [
     {
       "slug": "arithmetique-du-long-terme",

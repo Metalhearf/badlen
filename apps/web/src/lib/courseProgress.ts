@@ -269,15 +269,6 @@ export function overallPercent(p: Progress, chapters: Outline): number {
   return Math.round((chapters.reduce((n, c) => n + lessonsDone(p, c.lessons), 0) / total) * 100);
 }
 
-/** The first lesson not gone through, in course order, or null once all are. */
-export function nextLesson(p: Progress, chapters: Outline): { slug: string; id: string } | null {
-  for (const c of chapters) {
-    const id = c.lessons.find((l) => !p.done.includes(l));
-    if (id) return { slug: c.slug, id };
-  }
-  return null;
-}
-
 /** Questions due today, oldest first, within what is left of the day's allowance. */
 export function dueReviews(p: Progress, day = today()): string[] {
   const reviews = Object.entries(p.reviews);
