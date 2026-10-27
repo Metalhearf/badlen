@@ -8,9 +8,9 @@ sidebar:
 Badlen is under active development: what you install from these pages is built from the
 current sources and moves as they do.
 
-Docker with Docker Compose, and a few minutes for the first build. There is no runtime to
-install, no database to set up by hand and no web server to configure; what the machine
-itself has to be is the section below.
+You need Docker with Docker Compose, and a few minutes for the first build. There is no
+runtime to install, no database to set up by hand and no web server to configure. The
+section below says which machines qualify.
 
 ## The machine
 
@@ -20,12 +20,12 @@ ordinary x86 server and a 64-bit ARM board (a Raspberry Pi on a 64-bit system, a
 NAS) each qualify. A 32-bit ARM system does not: the application's base image has no
 build for it.
 
-Memory is asked for by the build rather than by the running stack. Measured on a
+The build needs far more memory than the running stack. Measured on a
 two-core machine: compiling the interface peaked near 800 MB in one process and
 compiling the API near 660 MB, while the application afterwards sits around 225 MB and
-an idle PostgreSQL around 50 MB. Those are figures from one machine rather than a
-certified minimum, and what they settle is the order of magnitude: hundreds of
-megabytes to run, close to a gigabyte to build.
+an idle PostgreSQL around 50 MB. Those figures come from one machine and are not a
+certified minimum, but they give the order of magnitude: hundreds of megabytes to run,
+close to a gigabyte to build.
 
 ## Two containers
 
@@ -39,18 +39,18 @@ Nothing else has to be run against the database, on the first start or on any la
 
 ## Disk and time
 
-The first `docker compose up -d --build` builds the image from the sources, which on a
-small home machine is minutes rather than seconds, most of it the interface being
-compiled. Every start after that answers in about fifteen seconds.
+The first `docker compose up -d --build` builds the image from the sources. On a small
+home machine that takes minutes rather than seconds, most of it spent compiling the
+interface. Every start after that takes about fifteen seconds.
 
 The built image is close to 800 MB, and every later update builds another one beside it.
-[Updating](/docs/administration/updating/) says what becomes of the one it replaced.
+[Updating](/docs/administration/updating/) explains what happens to the old one.
 
 ## Getting the sources
 
-There is no published image: the stack builds from a clone of the repository, which
-[Configuration](/docs/install/configuration/) takes as its first step along with the
-commands that follow it. That page is the one procedure; nothing here has to be run.
+There is no published image: the stack builds from a clone of the repository. Cloning is
+the first step of [Configuration](/docs/install/configuration/), followed by the commands
+to run after it. That page holds the procedure; there is nothing to run on this one.
 
 A source archive downloaded without git history works too: the version the instance
 reports comes from the `VERSION` file committed in the repository, which the image

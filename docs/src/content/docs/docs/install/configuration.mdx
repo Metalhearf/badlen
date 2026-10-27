@@ -8,8 +8,8 @@ sidebar:
 import { Aside, Code, Steps } from '@astrojs/starlight/components';
 import compose from '../../../../../../docker-compose.yml?raw';
 
-Everything is set in one file, `.env`, copied from the `.env.example` the repository
-ships, and read by the `docker-compose.yml` beside it.
+Everything is set in one file, `.env`, which you copy from the `.env.example` the repository ships
+and which the `docker-compose.yml` beside it reads.
 
 <Steps>
   1. Get the sources and copy the environment file.
@@ -20,8 +20,8 @@ ships, and read by the `docker-compose.yml` beside it.
      cp .env.example .env
      ```
 
-  2. Fill in [the three secrets](#the-three-secrets). The stack will not come up before they
-     are set, and [the rest of the file](#the-rest-of-the-file) can stay as it ships.
+  2. Fill in [the three secrets](#the-three-secrets). The stack will not start without them, and
+     [the rest of the file](#the-rest-of-the-file) can stay as it ships.
 
      ```bash
      $EDITOR .env
@@ -37,7 +37,7 @@ ships, and read by the `docker-compose.yml` beside it.
      itself and starts serving; nothing has to be run against the database by hand.
 
   4. Open **`http://localhost:8080`**, or whatever `WEB_PORT` you chose. The first screen
-     is the login page, and [First start](/docs/install/first-start/) is what happens there.
+     is the login page; [First start](/docs/install/first-start/) covers what happens next.
 </Steps>
 
 <details>
@@ -48,13 +48,12 @@ ships, and read by the `docker-compose.yml` beside it.
 
 ## The three secrets
 
-Three values ship empty and have to be set before the first start. The stack refuses to
-come up while any of them is empty, naming every empty variable in one pass and the
-command that fills it.
+Three values ship empty and have to be set before the first start. While any of them is empty, the
+stack refuses to start and lists every empty variable at once, each with the command that generates
+it.
 
-They ship empty rather than pre-generated on purpose. An example file carrying real keys
-is a set of keys that is public and identical on every installation, and anyone who
-forgets to replace them runs on those.
+They are left empty on purpose. Keys written into an example file would be public and identical on
+every installation, and anyone who forgot to replace them would run on those.
 
 ```bash
 openssl rand -hex 24        # paste after POSTGRES_PASSWORD=
@@ -69,21 +68,20 @@ openssl rand -base64 32     # paste after SECRET_ENCRYPTION_KEY=
 | `SECRET_ENCRYPTION_KEY` | encrypts your 2FA secret and stored provider API keys | must decode to exactly 32 bytes |
 
 <Aside type="danger" title="SECRET_ENCRYPTION_KEY is generated once and never again">
-  It is the AES-256-GCM key the database columns holding your 2FA secret and your provider API keys
-  are encrypted with, and the application keeps no second copy. Changing it does not re-encrypt
-  those columns, it leaves them sealed under a key that no longer exists. Back the value up wherever
-  you keep the database backup: [Restoring under another key](/docs/administration/encryption-key/) is
-  what a restore gives back without it.
+  It is the AES-256-GCM key that encrypts the database columns holding your 2FA secret and your
+  provider API keys, and the application keeps no second copy. Changing it does not re-encrypt those
+  columns: they stay sealed under a key that no longer exists. Back the value up wherever you keep
+  the database backup. [Restoring under another key](/docs/administration/encryption-key/) explains
+  what a restore recovers without it.
 </Aside>
 
-A passphrase-sealed JSON export is deliberately not tied to that key: the file carries
-its own derivation parameters, so it survives a key you no longer have.
+A passphrase-sealed JSON export is deliberately not tied to that key: the file carries its own
+derivation parameters, so you can still read it after losing the key.
 
-Two things about the database password. It is interpolated into the connection URL as
-written, so a `/`, a `?` or a `#` in it makes that URL unparsable and the application
-never starts. And it is read once and only once, when the database directory is created:
-changing it later locks the application out of its own database instead of changing
-anything.
+Two things about the database password. It is interpolated into the connection URL as written, so a
+`/`, a `?` or a `#` in it makes that URL unparsable and the application never starts. And it is read
+only once, when the database directory is created: changing it later changes nothing except that the
+application loses access to its own database.
 
 ## The rest of the file
 
@@ -102,24 +100,24 @@ anything.
 | `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                | the database's user and name, read once when it is created, like its password                          |
 | `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | empty                   | optional free integration keys; both sources work without one                                          |
 
-The last two are the operator's and are set here only: the settings screen has no field
-for either. `REGISTRATION_ENABLED` and `DEMO_SEED_ENABLED` are fallbacks: the equivalent
-toggles in **Settings → Administration** are stored in the database and win over these
-values from the moment either is first used.
+The last two are the operator's and are set here only: the settings screen has no field for either.
+`REGISTRATION_ENABLED` and `DEMO_SEED_ENABLED` are only defaults: the equivalent toggles in
+**Settings → Administration** are stored in the database and take over from these values the first
+time either is used.
 
-Inside the container `PUBLIC_URL` is called `WEB_ORIGIN`: the compose file passes one on
-as the other, and an image run by hand, as in [Testing a backup](/docs/administration/backup-drill/),
-takes the second name. The compose file also sets `NODE_ENV`, `PORT` and `DATABASE_URL`
-itself, from the values above, so none of the three belongs in `.env`. Two more are read
-by the application and not passed by the compose file, both for working on the sources:
-`WEB_DIST`, where to find the compiled interface outside the image, and `DEMO_RESEED`,
-which wipes and seeds the demonstration account again on every boot.
+Inside the container `PUBLIC_URL` is called `WEB_ORIGIN`: the compose file passes one on as the
+other, and an image run by hand, as in [Testing a backup](/docs/administration/backup-drill/),
+expects `WEB_ORIGIN`. The compose file also sets `NODE_ENV`, `PORT` and `DATABASE_URL` itself, from
+the values above, so none of the three belongs in `.env`. Two more are read by the application and
+not passed by the compose file, both for working on the sources: `WEB_DIST`, where to find the
+compiled interface outside the image, and `DEMO_RESEED`, which wipes and seeds the demonstration
+account again on every boot.
 
 ## Three settings filled in
 
-The secrets are left out of each; they are the same three lines in every case.
+The secrets are left out: they are the same three lines in every case.
 
-On this machine only, nobody else on the network reaching it:
+Reachable from this machine only, and from nothing else on the network:
 
 ```ini
 BIND_ADDRESS=127.0.0.1
@@ -127,7 +125,7 @@ WEB_PORT=8080
 PUBLIC_URL=http://localhost:8080
 ```
 
-On the home network, at a port of your choosing, from a phone or another computer:
+Reachable on the home network, at a port of your choosing, from a phone or another computer:
 
 ```ini
 BIND_ADDRESS=0.0.0.0
@@ -145,14 +143,14 @@ COOKIE_SECURE=true
 TRUSTED_PROXY_HOPS=1
 ```
 
-The address in the second is the machine's own on your network, and the domain in the third
-is yours. [Behind a proxy](/docs/install/behind-a-proxy/) is what the proxy itself needs.
+In the second, use the machine's own address on your network; in the third, your own domain. [Behind
+a proxy](/docs/install/behind-a-proxy/) covers what the proxy itself needs.
 
 ## The mail server
 
-One thing in Badlen sends an email, a forgotten password, and it does it only if you
-give it a server. Leave `SMTP_HOST` empty and nothing changes: the reset link goes to the
-application log, which is what [First start](/docs/install/first-start/) describes.
+Badlen sends one email, for a forgotten password, and only if you give it a server. Leave
+`SMTP_HOST` empty and nothing changes: the reset link goes to the application log, as [First
+start](/docs/install/first-start/) describes.
 
 | Variable        | Default | What it decides                                                            |
 | --------------- | ------- | -------------------------------------------------------------------------- |
@@ -163,29 +161,26 @@ application log, which is what [First start](/docs/install/first-start/) describ
 | `SMTP_PASSWORD` | empty   | that account's password                                                    |
 | `SMTP_FROM`     | empty   | the address messages leave from; falls back to `SMTP_USER`                 |
 
-Setting `SMTP_HOST` with neither `SMTP_FROM` nor `SMTP_USER` refuses the boot and names
-the variable, because a message with no sender is refused by the server instead, which
-reads as a broken instance rather than as a missing line.
+If you set `SMTP_HOST` with neither `SMTP_FROM` nor `SMTP_USER`, the application refuses to start
+and names the missing variable. Otherwise the server would reject every message for having no
+sender, and the instance would look broken when only a line is missing.
 
-A server is half of it; the other half is `PUBLIC_URL` from the table above, because that
-is what the emailed link is built on. Left at its default it says `localhost`, an address
-only the machine itself can open, and the reset is then not emailed at all: the link goes
-to the log and a line there names the variable. Set it to the address your readers type.
+The server is not enough on its own: the emailed link is built on `PUBLIC_URL`, from the table
+above. Left at its default it is `localhost`, an address only the machine itself can open, and the
+reset is then not emailed at all: the link goes to the log, with a line naming the variable. Set it
+to the address your users type.
 
-These are fallbacks in the same sense as the two toggles above. **Settings →
-Administration** carries the same six fields, stores what you save there encrypted, and
-wins over the environment from that moment on, which is what lets you correct a port
-without restarting the container. The screen says which of the two places the active
-values came from, and offers to drop the saved ones and hand the question back to the
-environment. **Send a trial** posts one message to your own address and shows the
-server's own refusal when it fails.
+Like the two toggles above, these are only defaults. **Settings → Administration** has the same six
+fields, stores what you save there encrypted, and takes over from the environment from then on, so
+you can correct a port without restarting the container. The screen shows where the active values
+come from, and lets you drop the saved ones to go back to the environment. **Send a trial** posts
+one message to your own address and shows the server's refusal when it fails.
 
-The password is written and never read back, by the screen or by the API: it is
-encrypted with `SECRET_ENCRYPTION_KEY`, like a provider key and your 2FA secret, so
-restoring a database under a different key means typing it again. A server that is
-unreachable, refuses the login or presents a certificate nothing trusts never stops the
-application from starting and never fails a reset request; the link falls back to the
-log.
+The password can be written but never read back, by the screen or by the API: it is encrypted with
+`SECRET_ENCRYPTION_KEY`, like a provider key and your 2FA secret, so restoring a database under a
+different key means typing it again. A server that is unreachable, refuses the login or presents a
+certificate nothing trusts never stops the application from starting and never fails a reset
+request; the link falls back to the log.
 
 ## Checking it came up
 
@@ -196,12 +191,12 @@ docker compose logs app | tail -30
 
 <Aside type="caution" title="Read the log, not the status">
   A stack that will not start still reports the app as `Up`. [Startup
-  failures](/docs/administration/startup-failures/) says why, which two failures never reach that log at
-  all, and the five lines that account for most first starts.
+  failures](/docs/administration/startup-failures/) explains why, describes the two failures that
+  never reach that log, and lists the five lines behind most failed first starts.
 </Aside>
 
-A change to `.env` is read when the containers are created, so after one, run
-`docker compose up -d` again; a plain restart keeps the old values.
+`.env` is read only when the containers are created, so after a change, run `docker compose up -d`
+again. A plain restart keeps the old values.
 
 ## Stopping and restarting
 

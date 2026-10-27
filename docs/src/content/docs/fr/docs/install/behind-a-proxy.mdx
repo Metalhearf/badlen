@@ -1,108 +1,103 @@
 ---
 title: Derrière un proxy
-description: Pointer un reverse proxy vers Badlen, la taille de corps à relever, et les deux variables qui décident si les sessions et les limites de débit sont croyables.
+description: Pointer un reverse proxy vers Badlen, la taille de requête à relever, et les deux variables dont dépend la fiabilité des sessions et des limites de débit.
 sidebar:
   order: 4
 ---
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Pointez votre proxy vers le `WEB_PORT` publié et laissez-le terminer HTTPS. Deux variables
-doivent alors suivre dans `.env`, et la pile être redémarrée : `PUBLIC_URL` est l'adresse
-publique sur laquelle vous servez l'application, et `COOKIE_SECURE=true` marque le cookie
-de session comme réservé à HTTPS.
+Faites pointer votre proxy vers le `WEB_PORT` publié et laissez-lui la terminaison HTTPS. Il faut
+alors ajuster deux variables dans `.env`, puis redémarrer la pile : `PUBLIC_URL`, l'adresse publique
+sous laquelle vous servez l'application, et `COOKIE_SECURE=true`, qui réserve le cookie de session à
+HTTPS.
 
 ## L'adresse en amont
 
-L'endroit où tourne le proxy lui-même décide de l'amont.
+L'amont dépend de l'endroit où tourne le proxy.
 
 <Tabs syncKey="proxy-location">
   <TabItem label="Sur l'hôte">
-    Le port publié s'atteint à `127.0.0.1:8080`, la seule adresse où
-    `BIND_ADDRESS=127.0.0.1` le laisse et le réglage qui ferme l'instance à tout sauf au
-    proxy.
+    Le port publié se joint à `127.0.0.1:8080`. Avec `BIND_ADDRESS=127.0.0.1`, c'est la seule
+    adresse où il écoute, et ce réglage ferme l'instance à tout ce qui n'est pas le proxy.
   </TabItem>
 
   <TabItem label="Dans un conteneur">
-    Un proxy en conteneur a sa propre boucle locale, si bien que `127.0.0.1` n'y atteint
-    rien : chaque requête répond `502` et le journal du proxy dit `connect() failed (111: Connection refused)`. Mettez plutôt le conteneur sur le réseau de la pile et atteignez
-    l'application par son nom :
+    Un proxy en conteneur a sa propre boucle locale : `127.0.0.1` n'y mène à rien, chaque requête
+    reçoit une `502` et le journal du proxy affiche `connect() failed (111: Connection refused)`.
+    Branchez plutôt le conteneur sur le réseau de la pile et joignez l'application par son nom :
 
     ```bash
     docker network connect badlen_default my-proxy   # avant de le démarrer
     ```
 
-    L'amont est alors `http://app:3001`. Connectez le conteneur *avant* qu'il ne démarre :
-    nginx résout un nom d'amont une seule fois, au démarrage, et sort avec
-    `host not found in upstream "app"` s'il n'est pas encore sur le réseau. Rien n'a besoin
-    d'être publié sur l'hôte dans cette disposition.
+    L'amont devient alors
+    `http://app:3001`. Branchez le conteneur *avant* de le démarrer : nginx ne résout le nom d'un amont qu'une fois, au démarrage, et s'arrête sur `host not found in upstream "app"` s'il n'est pas encore sur le réseau. Dans ce cas, rien n'a besoin
+    d'être publié sur l'hôte.
   </TabItem>
 </Tabs>
 
 ## Relever la taille du corps
 
-L'application accepte des requêtes jusqu'à 25 Mo, qui est la taille qu'atteint l'export
-JSON d'une instance pleine et à laquelle il doit être réimporté. nginx accepte 1 Mo par
-défaut et répond à tout ce qui dépasse par sa propre page `413 Request Entity Too Large`.
-La requête n'atteint jamais Badlen, donc le journal de l'application n'en garde rien.
-Mettez `client_max_body_size 25m;` dans le bloc `location` proxifié pour accorder les
-deux.
+L'application accepte des requêtes jusqu'à 25 Mo : c'est la taille que peut atteindre l'export JSON
+d'une instance bien remplie, qu'il faut pouvoir réimporter. nginx s'arrête par défaut à 1 Mo et
+répond au-delà par sa propre page `413 Request Entity Too Large`. La requête n'arrive jamais jusqu'à
+Badlen, et le journal de l'application n'en garde donc aucune trace. Ajoutez
+`client_max_body_size 25m;` dans le bloc `location` du proxy pour aligner les deux limites.
 
 ## Dire à l'application combien de proxies sont devant
 
-Derrière un proxy, chaque requête arrive du proxy, et deux choses lisent une adresse sur
-une requête. Les limites de débit se comptent par adresse, si bien que la limite de dix
-par minute sur les routes qui vérifient un mot de passe devient dix par minute pour tout
-le foyer, et qu'une personne qui se trompe deux fois de frappe verrouille tous les autres.
-Et chaque session sous **Réglages → Sécurité** est montrée à l'adresse depuis laquelle
-elle a été ouverte, si bien que chaque appareil de la maison est listé à la même.
+Derrière un proxy, toutes les requêtes semblent venir du proxy, et deux fonctions lisent l'adresse
+d'origine d'une requête. Les limites de débit se comptent par adresse : la limite de dix tentatives
+par minute sur les routes qui vérifient un mot de passe s'applique alors au foyer entier, et une
+personne qui se trompe deux fois bloque tous les autres. Par ailleurs, **Réglages → Sécurité**
+affiche chaque session avec l'adresse depuis laquelle elle a été ouverte : tous les appareils de la
+maison y apparaissent avec la même.
 
-`TRUSTED_PROXY_HOPS=1` rend aux deux leur lecteur. Le nombre est un pour un seul nginx ou
-Caddy, un de plus pour chacun de vos proxies supplémentaires derrière lui. Il se lit comme un
-décompte depuis la fin de l'en-tête `X-Forwarded-For`, parce que chaque proxy y ajoute
-l'adresse dont il a reçu la requête : avec un proxy devant, la dernière adresse de cet
-en-tête est celle qu'a écrite votre proxy. Un client qui invente un en-tête à lui ne fait que
-pousser cette invention plus à gauche, et c'est pourquoi le décompte vient de vous et non de
-l'en-tête.
+`TRUSTED_PROXY_HOPS=1` rend aux deux la bonne adresse. La valeur est de un pour un seul nginx ou
+Caddy, plus un pour chaque proxy supplémentaire à vous placé derrière. Elle se lit comme un décompte
+depuis la fin de l'en-tête `X-Forwarded-For`, car chaque proxy y ajoute l'adresse dont il a reçu la
+requête : avec un seul proxy devant, la dernière adresse de cet en-tête est celle qu'il a écrite. Un
+client qui fabrique son propre en-tête ne fait que repousser son invention vers la gauche ; c'est
+pour cela que le décompte vient de vous, et non de l'en-tête.
 
-Trop bas, et c'est le proxy extérieur qui est compté. Trop haut, et le décompte irait
-au-delà de vos proxies jusque dans la part de la chaîne qu'écrit un client : le nombre
-seul n'est donc pas cru, et chaque saut entre l'adresse lue et l'application doit se
-tenir sur votre propre réseau, là où une pile Docker ou un nginx sur l'hôte en place un.
-Un décompte qui va plus loin que cela, comme un décompte qui va plus loin que l'en-tête,
-retombe sur l'adresse de connexion et le journal le dit, une fois par minute :
+Trop bas, c'est le proxy extérieur qui est compté. Trop haut, le décompte dépasserait vos proxies et
+irait lire la partie de la chaîne écrite par le client. La valeur seule ne suffit donc pas : chaque
+saut entre l'adresse lue et l'application doit se trouver sur votre propre réseau, comme c'est le
+cas pour une pile Docker ou un nginx sur l'hôte. Si le décompte va au-delà, ou au-delà de la
+longueur de l'en-tête, l'application revient à l'adresse de connexion et le signale dans le journal,
+une fois par minute :
 
 ```bash
 docker compose logs app | grep TRUSTED_PROXY_HOPS
 ```
 
 <Aside type="note" title="Un proxy à une adresse publique n'est pas compté">
-  Un proxy à vous sur l'internet ouvert, un CDN ou le répartiteur de charge d'un hébergeur,
-  s'écrit dans la chaîne exactement comme l'invention d'un client, et rien ne distingue les
-  deux. Ne comptez que les proxies de votre propre réseau : l'adresse lue est alors celle
-  qu'a écrite votre proxy le plus extérieur, c'est-à-dire la façade du CDN plutôt que le
-  lecteur, et les limites se comptent par façade.
+  Un proxy à vous sur l'internet public, un CDN ou le répartiteur de charge d'un hébergeur s'inscrit
+  dans la chaîne exactement comme l'invention d'un client, et rien ne permet de les distinguer. Ne
+  comptez que les proxies de votre propre réseau : l'adresse lue sera celle qu'a écrite votre proxy
+  le plus extérieur, donc celle du point de présence du CDN et non celle de l'utilisateur, et les
+  limites se compteront par point de présence.
 </Aside>
 
 <Aside type="caution" title="Une valeur positive suppose que rien ne contourne le proxy">
-  Elle dit qu'un proxy est devant **et** que rien n'atteint l'application en le contournant. Si
-  l'application est aussi atteignable directement, quiconque l'atteint ainsi écrit cet en-tête
-  lui-même : une limite de débit neuve à chaque requête, et une connexion qu'il peut faire lister à
-  l'adresse de son choix. `BIND_ADDRESS=127.0.0.1` supprime cet accès direct pour un proxy sur
-  l'hôte ; un proxy dans un conteneur sur le réseau de la pile n'a besoin d'aucune publication.
+  Elle affirme qu'un proxy est devant **et** que rien ne joint l'application sans passer par lui. Si
+  l'application est aussi joignable directement, quiconque passe par là écrit cet en-tête lui-même :
+  il obtient une limite de débit neuve à chaque requête, et peut faire afficher sa connexion à
+  l'adresse de son choix. Pour un proxy sur l'hôte, `BIND_ADDRESS=127.0.0.1` supprime cet accès
+  direct ; un proxy en conteneur sur le réseau de la pile n'a besoin d'aucune publication.
 </Aside>
 
 ## La boucle de connexion
 
-`COOKIE_SECURE=true` est le seul réglage qui puisse vous renvoyer indéfiniment à la page
-de connexion. Le navigateur garde un cookie marqué ainsi sur une origine HTTPS et le jette
-sur une origine en clair, `localhost` excepté. Atteindre la même instance directement à
-`http://<lan-ip>:8080` pendant qu'il est posé vous connecte et perd la session
-sur-le-champ : la connexion répond `201`, l'application s'ouvre, la première navigation
-retombe sur la page de connexion, et rien nulle part ne dit pourquoi. Passez par le proxy,
-ou posez `COOKIE_SECURE=false` tant qu'il n'y a pas d'HTTPS devant.
+`COOKIE_SECURE=true` est le seul réglage qui puisse vous renvoyer sans fin à la page de connexion.
+Le navigateur conserve un cookie ainsi marqué sur une origine HTTPS et le jette sur une origine en
+clair, sauf `localhost`. Si vous joignez la même instance directement à `http://<lan-ip>:8080` avec
+ce réglage actif, vous êtes connecté puis aussitôt déconnecté : la connexion répond `201`,
+l'application s'ouvre, la première navigation vous ramène à la page de connexion, et rien n'indique
+pourquoi. Passez par le proxy, ou réglez `COOKIE_SECURE=false` tant qu'aucun HTTPS n'est en place.
 
-Une dernière chose que le navigateur décide seul : un certificat auquel il ne fait pas
-confiance, y compris auto-signé, coûte l'application installable. Il refuse d'enregistrer
-le service worker et affiche une erreur SSL dans la console. L'interface et les données
-n'en souffrent pas.
+Dernier point, que le navigateur tranche seul : avec un certificat auquel il ne fait pas confiance,
+auto-signé compris, vous perdez l'application installable. Le navigateur refuse d'enregistrer le
+service worker et affiche une erreur SSL dans la console. L'interface et les données n'en souffrent
+pas.

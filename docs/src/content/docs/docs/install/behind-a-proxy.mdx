@@ -7,24 +7,26 @@ sidebar:
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Point your proxy at the published `WEB_PORT` and let it terminate HTTPS. Two variables
-must then follow in `.env`, and the stack restarted: `PUBLIC_URL` is the public address
-you serve the app on, and `COOKIE_SECURE=true` marks the session cookie HTTPS-only.
+Point your proxy at the published `WEB_PORT` and let it terminate HTTPS. Two variables in `.env`
+then have to follow, and the stack has to be restarted: `PUBLIC_URL` is the public address you serve
+the app on, and `COOKIE_SECURE=true` marks the session cookie HTTPS-only.
 
 ## The upstream address
 
-Where the proxy itself runs decides the upstream.
+The upstream depends on where the proxy itself runs.
 
 <Tabs syncKey="proxy-location">
   <TabItem label="On the host">
-    The published port is reached at `127.0.0.1:8080`, the only address
-    `BIND_ADDRESS=127.0.0.1` leaves it on and the setting that closes the instance to
+    The published port is reached at `127.0.0.1:8080`. With `BIND_ADDRESS=127.0.0.1` it listens on
+    that address
+    only, which closes the instance to
     everything but the proxy.
   </TabItem>
 
   <TabItem label="In a container">
-    A containerised proxy has its own loopback, so `127.0.0.1` there reaches nothing: every
-    request answers `502` and the proxy log says `connect() failed (111: Connection refused)`. Put the container on the stack's network instead and reach the app by name:
+    A containerised proxy has its own loopback, so `127.0.0.1` there reaches nothing: every request
+    answers `502` and the proxy log says `connect() failed (111: Connection refused)`. Put the
+    container on the stack's network instead and reach the app by name:
 
     ```bash
     docker network connect badlen_default my-proxy   # before starting it
@@ -39,34 +41,31 @@ Where the proxy itself runs decides the upstream.
 
 ## Raise the body size
 
-The application takes requests up to 25 MB, which is the size a JSON export of a full
-instance reaches and has to be re-imported at. nginx accepts 1 MB by default and answers
-anything larger with its own `413 Request Entity Too Large` page. The request never
-reaches Badlen, so the application log holds nothing about it. Put
-`client_max_body_size 25m;` in the proxied location to match the two.
+The application takes requests up to 25 MB, the size a JSON export of a full instance can reach and
+still has to be re-imported at. nginx accepts 1 MB by default and answers anything larger with its
+own `413 Request Entity Too Large` page. The request never reaches Badlen, so the application log
+holds nothing about it. Put `client_max_body_size 25m;` in the proxied location to match the two.
 
 ## Tell the app how many proxies are in front
 
-Behind a proxy every request arrives from the proxy, and two things read an address off a
-request. Rate limits are counted per address, so the ten-a-minute limit on the routes
-that check a password becomes ten a minute for the whole household, and one person
-mistyping twice locks everybody else out. And each session under **Settings → Security**
-is shown at the address it was opened from, so every device in the house is listed at the
-same one.
+Behind a proxy every request seems to come from the proxy, and two features read the address a
+request comes from. Rate limits are counted per address, so the ten-a-minute limit on the routes
+that check a password becomes ten a minute for the whole household, and one person mistyping twice
+locks everybody else out. And each session under **Settings → Security** is shown at the address it
+was opened from, so every device in the house is listed at the same one.
 
-`TRUSTED_PROXY_HOPS=1` gives both the reader again. The number is one for a single nginx
-or Caddy, one more for each further proxy of yours behind it. It is read as a count from
-the end of the `X-Forwarded-For` header, because each proxy appends the address it
-received the request from: with one proxy in front, the last address in that header is
-the one your proxy wrote. A client inventing a header of its own only pushes that
-invention further left, which is why the count comes from you and not from the header.
+`TRUSTED_PROXY_HOPS=1` gives both of them the reader's address again. The number is one for a single
+nginx or Caddy, one more for each further proxy of yours behind it. It is read as a count from the
+end of the `X-Forwarded-For` header, because each proxy appends the address it received the request
+from: with one proxy in front, the last address in that header is the one your proxy wrote. A client
+inventing a header of its own only pushes that invention further left, which is why the count comes
+from you and not from the header.
 
-Too low and the outer proxy is what gets counted. Too high and the count would reach
-past your proxies into the part of the chain a client writes, so the number alone is not
-believed: every hop between the address read and the app has to be on your own network,
-which is where a Docker stack or an nginx on the host puts one. A count that reaches
-further than that, like one that reaches further than the header, falls back to the
-connecting address and the log says so, once a minute:
+Too low and the outer proxy is what gets counted. Too high and the count would reach past your
+proxies into the part of the chain a client writes, so the number alone is not trusted: every hop
+between the address read and the app has to be on your own network, which is the case for a Docker
+stack or an nginx on the host. A count that reaches further than that, like one that reaches further
+than the header, falls back to the connecting address and the log says so, once a minute:
 
 ```bash
 docker compose logs app | grep TRUSTED_PROXY_HOPS
@@ -97,6 +96,6 @@ the sign-in answers `201`, the app opens, the first navigation lands back on the
 page, and nothing anywhere says why. Go through the proxy, or set `COOKIE_SECURE=false`
 while there is no HTTPS in front.
 
-One last thing the browser decides alone: a certificate it does not trust, a self-signed
-one included, costs the installable app. It refuses to register the service worker and
-prints an SSL error in the console. The interface and the data are unaffected.
+One last thing the browser decides alone: with a certificate it does not trust, a self-signed one
+included, you lose the installable app. It refuses to register the service worker and prints an SSL
+error in the console. The interface and the data are unaffected.
