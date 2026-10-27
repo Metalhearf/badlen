@@ -52,6 +52,24 @@ describe('Frise under a finger', () => {
         today="2026-10-27"
       />,
     );
-    expect(screen.getByRole('button', { name: /2 événements/ })).toBeTruthy();
+    // Named by its whole span, not by its first date alone.
+    expect(
+      screen.getByRole('button', { name: '15 juin 1988 à 1 mai 1990\u202f: 2 événements' }),
+    ).toBeTruthy();
+  });
+
+  it('names a point merging one day by that day alone', () => {
+    cleanup();
+    render(
+      <Frise
+        items={[
+          moment('birth', 'family.birth', '1988-06-15'),
+          moment('pacs', 'family.pacs', '1988-06-15'),
+        ]}
+        birthDate="1988-06-15"
+        today="2026-10-27"
+      />,
+    );
+    expect(screen.getByRole('button', { name: '15 juin 1988\u202f: 2 événements' })).toBeTruthy();
   });
 });

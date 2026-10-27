@@ -122,6 +122,7 @@
     "today": "Aujourd'hui",
     "todayAge": "Aujourd'hui · {{age}} ans",
     "cluster": "{{date}} : {{count}} événements",
+    "clusterSpan": "{{from}} à {{to}} : {{count}} événements",
     "none": "Aucune catégorie cochée.",
     "age_one": "{{count}} an",
     "age_other": "{{count}} ans"

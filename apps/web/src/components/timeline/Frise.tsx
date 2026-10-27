@@ -59,9 +59,9 @@ function stack(periods: TimelineItem[], pct: (iso: string) => number, todayPct: 
 }
 
 /**
- * The reader's life on one axis: a lane per category, the years under it and their age
- * under the years, today as a line and what lies ahead hatched. Below 860px it scrolls
- * sideways inside its card, opened on today; narrower still, its lanes keep only their icon.
+ * The reader's life on one axis: the years and their age on top, a lane per category under
+ * them, today as a line and what lies ahead hatched. Below 860px it scrolls sideways inside
+ * its card, opened on today; narrower still, its lanes keep only their icon.
  */
 export function Frise({
   items,
@@ -214,6 +214,36 @@ export function Frise({
               </span>
             </p>
 
+            <div aria-hidden className="mr-2 mb-1 ml-41 border-b border-line @max-md:ml-13">
+              <div className="relative h-5 text-xs text-ink-soft tnum">
+                {ticks.map((y) => (
+                  <span
+                    key={y}
+                    className="absolute -translate-x-1/2"
+                    style={{ left: `${pctT(Date.UTC(y, 0, 1))}%` }}
+                  >
+                    {y}
+                  </span>
+                ))}
+              </div>
+              {birthDate && (
+                <div className="relative h-5 text-xs text-ink-faint tnum">
+                  {ticks.map((y) => {
+                    const age = y - Number(birthDate.slice(0, 4));
+                    return age < 0 ? null : (
+                      <span
+                        key={y}
+                        className="absolute -translate-x-1/2 whitespace-nowrap"
+                        style={{ left: `${pctT(Date.UTC(y, 0, 1))}%` }}
+                      >
+                        {t('frise.age', { count: age })}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <ul>
               {lanes.map((lane) => {
                 const Icon = TIMELINE_CATEGORY_ICON[lane.category]!;
@@ -254,36 +284,6 @@ export function Frise({
                 );
               })}
             </ul>
-
-            <div aria-hidden className="mt-1 mr-2 ml-41 border-t border-line @max-md:ml-13">
-              <div className="relative h-5 text-xs text-ink-soft tnum">
-                {ticks.map((y) => (
-                  <span
-                    key={y}
-                    className="absolute -translate-x-1/2"
-                    style={{ left: `${pctT(Date.UTC(y, 0, 1))}%` }}
-                  >
-                    {y}
-                  </span>
-                ))}
-              </div>
-              {birthDate && (
-                <div className="relative h-5 text-xs text-ink-faint tnum">
-                  {ticks.map((y) => {
-                    const age = y - Number(birthDate.slice(0, 4));
-                    return age < 0 ? null : (
-                      <span
-                        key={y}
-                        className="absolute -translate-x-1/2 whitespace-nowrap"
-                        style={{ left: `${pctT(Date.UTC(y, 0, 1))}%` }}
-                      >
-                        {t('frise.age', { count: age })}
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       )}
@@ -295,15 +295,17 @@ export function Frise({
 function Point({ group, left, today }: { group: TimelineItem[]; left: number; today: string }) {
   const { t } = useTranslation('timeline');
   const first = group[0]!;
+  const last = group.at(-1)!;
   const ahead = first.date > today;
   const Icon = timelineIcon(first.type);
+  const from = formatPrecise(first.date, first.precision);
+  const to = formatPrecise(last.date, last.precision);
   const label =
-    group.length > 1
-      ? t('frise.cluster', {
-          date: formatPrecise(first.date, first.precision),
-          count: group.length,
-        })
-      : `${whenText(t, first)}, ${itemLabel(t, first)}`;
+    group.length === 1
+      ? `${whenText(t, first)}, ${itemLabel(t, first)}`
+      : from === to
+        ? t('frise.cluster', { date: from, count: group.length })
+        : t('frise.clusterSpan', { from, to, count: group.length });
   return (
     <div className="absolute top-1 -translate-x-1/2" style={{ left: `${left}%` }}>
       <HoverCard body={<ItemSummary items={group} />} detached cardClassName="w-64">
