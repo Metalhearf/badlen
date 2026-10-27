@@ -24,6 +24,13 @@ const i18n = (await import('../../i18n')).default;
  */
 const PAGE = 25;
 
+/**
+ * The page the tests that turn pages are served instead. A row costs about 10 ms to build here,
+ * so sixty of them timed the walk to the last one out on a loaded machine; five still takes
+ * three pages to walk, and a continuation still has to resume behind the right row.
+ */
+const SHORT_PAGE = 5;
+
 /** `n` operations, dated backwards from a fixed day so nothing here reads a clock. */
 function rows(n: number, notes: Record<number, string> = {}) {
   return Array.from({ length: n }, (_, i) => ({
@@ -73,7 +80,7 @@ type Row = ReturnType<typeof rows>[number];
  * A screen that filtered its own array would fail the assertions below rather than satisfy
  * them.
  */
-function install(all: Row[]) {
+function install(all: Row[], page = PAGE) {
   const childrenOf = (id: string) => [
     id,
     ...CATEGORIES.filter((c) => c.parentId === id).map((c) => c.id),
@@ -111,7 +118,7 @@ function install(all: Row[]) {
       }
       const after = params.get('after');
       const start = after ? matching.findIndex((r) => r.id === after) + 1 : 0;
-      return Promise.resolve({ rows: matching.slice(start, start + PAGE), total: matching.length });
+      return Promise.resolve({ rows: matching.slice(start, start + page), total: matching.length });
     }
     return Promise.resolve([]);
   });
@@ -154,10 +161,9 @@ const count = () => screen.getByText(/^\d+ (chargées|sur \d+)$/).textContent;
  *
  * The one place in this file where that trade is worth making, and it is a measured one. A
  * `*ByRole` query walks the whole document and works out a role, a visibility and an
- * accessible name for every candidate it meets; over the sixty rows this file builds, each
- * carrying a combo box and three named buttons, that is 186 buttons a call and it measured
- * 74 ms against 1 ms for the sweep below. The walk down to the last operation asks for this
- * button five times.
+ * accessible name for every candidate it meets; over sixty rows, each carrying a combo box
+ * and three named buttons, that is 186 buttons a call and it measured 74 ms against 1 ms for
+ * the sweep below.
  *
  * Nothing is given up by it, because the button being a reachable button is asserted where it
  * is the subject rather than the transport: `propose la suite en disant combien il en reste`
@@ -368,15 +374,15 @@ describe('the count of operations', () => {
   });
 
   it('tells what is loaded apart from what exists', async () => {
-    answer(60);
+    install(rows(12), SHORT_PAGE);
     await renderPage();
 
-    expect(count()).toBe('25 sur 60');
-    expect(rowCount()).toBe(PAGE);
+    expect(count()).toBe('5 sur 12');
+    expect(rowCount()).toBe(SHORT_PAGE);
   });
 
   it('offers no continuation when the list is whole', async () => {
-    answer(PAGE - 1);
+    install(rows(SHORT_PAGE - 1), SHORT_PAGE);
     await renderPage();
 
     expect(loadMore()).toBeNull();
@@ -385,7 +391,7 @@ describe('the count of operations', () => {
 
 describe('the progressive loading', () => {
   it('offers the continuation while saying how many are left', async () => {
-    answer(60);
+    install(rows(12), SHORT_PAGE);
     await renderPage();
 
     // By role here and by text everywhere else, which is where the whole of this file's
@@ -394,21 +400,21 @@ describe('the progressive loading', () => {
     // being named after what it loads, has to be caught. The last line ties the cheap
     // lookup to it, so the two can never drift onto different buttons.
     const button = screen.getByRole('button', { name: /^Charger les suivantes/ });
-    expect(button.textContent).toBe('Charger les suivantes (35 restantes)');
+    expect(button.textContent).toBe('Charger les suivantes (7 restantes)');
     expect(loadMore()).toBe(button);
   });
 
   it('adds the next page under the ones already read, without replaying them', async () => {
-    answer(60);
+    install(rows(12), SHORT_PAGE);
     await renderPage();
 
     await clickMore();
 
-    expect(count()).toBe('50 sur 60');
-    expect(rowCount()).toBe(50);
+    expect(count()).toBe('10 sur 12');
+    expect(rowCount()).toBe(10);
     // The second request resumed behind the last row of the first, rather than asking for
     // the first page a second time.
-    expect(get).toHaveBeenCalledWith(`/transactions?after=t${PAGE - 1}`);
+    expect(get).toHaveBeenCalledWith(`/transactions?after=t${SHORT_PAGE - 1}`);
   });
 
   /**
@@ -416,13 +422,13 @@ describe('the progressive loading', () => {
    * they have, the page says so with one number instead of two and stops offering more.
    */
   it('walks down to the last operation, then goes quiet', async () => {
-    answer(60);
+    install(rows(12), SHORT_PAGE);
     await renderPage();
 
     while (loadMore()) await clickMore();
 
-    expect(count()).toBe('60 chargées');
-    expect(rowCount()).toBe(60);
+    expect(count()).toBe('12 chargées');
+    expect(rowCount()).toBe(12);
     expect(get).toHaveBeenCalledTimes(5);
   });
 });
@@ -578,12 +584,12 @@ describe('the search bar', () => {
 
   /**
    * The whole point, stated as a test. `Plombier Duchemin` is the 300th of 400 operations
-   * and the page holds 25 of them, so nothing in the browser knows it exists.
+   * and the page holds five of them, so nothing in the browser knows it exists.
    */
   it('finds an operation the page never loaded', async () => {
     const all = rows(400);
     all[300]!.label = 'Plombier Duchemin';
-    install(all);
+    install(all, SHORT_PAGE);
     await renderPage();
     expect(screen.queryByText('Plombier Duchemin')).toBeNull();
 
@@ -595,7 +601,7 @@ describe('the search bar', () => {
 
   it('searches the note the reader wrote as well', async () => {
     const all = rows(400, { 312: 'Facture 2026-114, Camille me rembourse' });
-    install(all);
+    install(all, SHORT_PAGE);
     await renderPage();
 
     await search('2026-114');
@@ -609,34 +615,34 @@ describe('the search bar', () => {
    * reason it had to stop saying 200 to a reader holding 5304.
    */
   it('counts the results that exist, and not the ones on screen', async () => {
-    install(rows(400));
+    install(rows(400), SHORT_PAGE);
     await renderPage();
 
     await search('Opération 1');
 
-    // 1, then 10 to 19, then 100 to 199: a hundred and eleven, of which the page shows 25.
-    await waitFor(() => expect(results()).toBe('25 sur 111 résultats'));
-    expect(rowCount()).toBe(25);
+    // 1, then 10 to 19, then 100 to 199: a hundred and eleven, of which the page shows five.
+    await waitFor(() => expect(results()).toBe('5 sur 111 résultats'));
+    expect(rowCount()).toBe(SHORT_PAGE);
   });
 
   it('goes on loading the next ones inside a search', async () => {
-    install(rows(400));
+    install(rows(400), SHORT_PAGE);
     await renderPage();
     await search('Opération 1');
-    await waitFor(() => expect(results()).toBe('25 sur 111 résultats'));
+    await waitFor(() => expect(results()).toBe('5 sur 111 résultats'));
 
     await clickMore();
 
-    expect(results()).toBe('50 sur 111 résultats');
-    // Behind the last row of the first page of the search, which is the 25th match and
-    // not the 25th operation: 1, then 10 to 19, then 100 to 113.
-    expect(get).toHaveBeenCalledWith('/transactions?q=Op%C3%A9ration+1&after=t113');
+    expect(results()).toBe('10 sur 111 résultats');
+    // Behind the last row of the first page of the search, which is the fifth match and
+    // not the fifth operation: 1, then 10 to 13.
+    expect(get).toHaveBeenCalledWith('/transactions?q=Op%C3%A9ration+1&after=t13');
   });
 
   it('agrees the count in the singular when one operation is left', async () => {
     const all = rows(400);
     all[300]!.label = 'Plombier Duchemin';
-    install(all);
+    install(all, SHORT_PAGE);
     await renderPage();
 
     await search('Duchemin');
@@ -649,7 +655,7 @@ describe('the search bar', () => {
    * to somebody who mistyped a word makes them doubt their data rather than their search.
    */
   it('says a search found nothing, without saying the list is empty', async () => {
-    install(rows(60));
+    install(rows(60), SHORT_PAGE);
     await renderPage();
 
     await search('notaire');
@@ -660,7 +666,7 @@ describe('the search bar', () => {
   });
 
   it('leaves the bar in place when a search finds nothing, and a way out of it', async () => {
-    install(rows(60));
+    install(rows(60), SHORT_PAGE);
     await renderPage();
     await search('notaire');
     await screen.findByText('Aucune opération ne correspond');
