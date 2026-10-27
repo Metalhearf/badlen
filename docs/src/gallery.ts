@@ -86,8 +86,8 @@ export const GALLERY: Group[] = [
         doc: 'your-wealth/dashboard',
         screen: { en: 'Overview', fr: 'Synthèse' },
         shows: {
-          en: 'the net-worth card over its curve, the split by category beside it, and a grid of key figures under both',
-          fr: 'la carte du patrimoine net au-dessus de sa courbe, la répartition par catégorie à côté, et une grille de chiffres clés sous les deux',
+          en: 'the net-worth card over its curve, the split by category beside it, and the spending of the period as a ring under both',
+          fr: 'la carte du patrimoine net au-dessus de sa courbe, la répartition par catégorie à côté, et les dépenses de la période en anneau sous les deux',
         },
         says: {
           en: 'Net worth over time, read over ten windows from the last 24 hours to everything you hold history for, with the split across categories beside it.',
@@ -147,8 +147,8 @@ export const GALLERY: Group[] = [
         doc: 'your-wealth/accounts',
         screen: { en: 'Wealth', fr: 'Patrimoine' },
         shows: {
-          en: 'the net worth over a double ring of the pockets and their categories, then the statement with a bar on every row, and the debts listed apart under it',
-          fr: 'le patrimoine net au-dessus d’un anneau double des poches et de leurs catégories, puis le relevé avec une barre sur chaque ligne, et les dettes listées à part en dessous',
+          en: 'the net worth beside a double ring of the pockets and their categories, then the statement of assets with a bar on every row',
+          fr: 'le patrimoine net à côté d’un anneau double des poches et de leurs catégories, puis le relevé des actifs avec une barre sur chaque ligne',
         },
         says: {
           en: 'Three pockets and ten categories, each with its total and what it weighs. A debt is listed apart and counts towards none of the shares above it.',
@@ -234,8 +234,8 @@ export const GALLERY: Group[] = [
         doc: 'planning/performance',
         screen: { en: 'Performance', fr: 'Performance' },
         shows: {
-          en: 'the two readings side by side, the invested portfolio in percent and the whole estate in euros',
-          fr: 'les deux lectures côte à côte, le portefeuille investi en pourcentage et le patrimoine entier en euros',
+          en: 'the figures of the invested portfolio, from IRR to Sharpe, over its comparison with a world index and its decline from the peak',
+          fr: 'les chiffres du portefeuille investi, du TRI au Sharpe, au-dessus de sa comparaison à un indice mondial et de sa baisse depuis le sommet',
         },
         says: {
           en: 'Two readings that answer two different questions: the invested portfolio as a rate, with IRR, TWR, volatility and a world index to sit beside, and the whole estate in euros.',
@@ -295,8 +295,8 @@ export const GALLERY: Group[] = [
         doc: 'planning/simulators',
         screen: { en: 'Simulators', fr: 'Simulateurs' },
         shows: {
-          en: 'the eleven calculators as a row of tabs, with compound interest open under them',
-          fr: 'les onze calculatrices en rangée d’onglets, avec les intérêts composés ouverts en dessous',
+          en: 'the eleven calculators in a rail of three families, with compound interest open beside it',
+          fr: 'les onze calculatrices dans un rail en trois familles, avec les intérêts composés ouverts à côté',
         },
         says: {
           en: 'Eleven calculators that touch none of your figures: compound interest, a Monte-Carlo run, a gross-to-net salary, a loan payment, a monthly budget drawn as an editable Sankey.',
@@ -354,8 +354,8 @@ export const GALLERY: Group[] = [
         name: 'mobile-patrimoine',
         screen: { en: 'Wealth, on a phone', fr: 'Patrimoine, sur un téléphone' },
         shows: {
-          en: 'the double ring and its legend in two columns on a 414-pixel screen, the statement stacked under it',
-          fr: 'l’anneau double et sa légende sur deux colonnes sur un écran de 414 pixels, le relevé empilé dessous',
+          en: 'the three tabs, then the net worth over the double ring and its legend stacked under it, on a 414-pixel screen',
+          fr: 'les trois onglets, puis le patrimoine net au-dessus de l’anneau double et de sa légende empilée dessous, sur un écran de 414 pixels',
         },
         says: {
           en: 'And the same ring, with the statement stacked into the one column there is room for.',
