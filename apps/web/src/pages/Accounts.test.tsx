@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
@@ -1825,6 +1825,22 @@ describe('L adresse /operations', () => {
    * and the whole panel came out empty under a bar of three tabs.
    */
   it('draws the ledger in its skeleton when the accounts are not in yet', async () => {
+    // A desktop's box: the file's 640px is under what the ledger's table asks for.
+    const narrowBox = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        width: 1200,
+        height: 288,
+        top: 0,
+        left: 0,
+        right: 1200,
+        bottom: 288,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
+    onTestFinished(() => {
+      Element.prototype.getBoundingClientRect = narrowBox;
+    });
     get.mockImplementation((path: string) =>
       path === '/accounts' ? new Promise<never>(() => {}) : Promise.resolve(answer(path)),
     );

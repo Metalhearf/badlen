@@ -28,6 +28,13 @@ Les opérations se chargent **par 200**, les plus récentes d'abord, et **Charge
 affiche la suite. L'en-tête indique le nombre d'opérations chargées par rapport au total, par
 exemple 200 sur 5 304.
 
+Un clic sur l'en-tête **Montant** trie par montant, du plus gros au plus petit, et un second clic
+inverse l'ordre ; **Date** revient à l'ordre chronologique. Le montant se compare sans son
+signe : un loyer de −1 180 € passe avant un salaire de 900 €. À montant égal, la sortie passe
+avant l'entrée, puis la plus récente. Le tri porte sur toutes les opérations qui répondent aux
+filtres, pas seulement sur celles déjà chargées, et il est conservé dans l'adresse. Sur un
+téléphone, **Trier par** au-dessus de la liste fait la même chose.
+
 Six filtres permettent d'affiner la liste :
 
 | Filtre                       | Valeur attendue                                                                                 |
@@ -37,7 +44,7 @@ Six filtres permettent d'affiner la liste :
 | **Catégorie**                | Une catégorie ; une catégorie parente rapporte aussi ce qui est classé dans ses sous-catégories |
 | **Sans catégorie**           | Seulement ce qui n'est classé nulle part                                                        |
 | **Du / Au**                  | Une période. Une fin avant son début est refusée, avec un bouton pour l'effacer                 |
-| **Sens**                     | Entrées, ou sorties                                                                             |
+| **Sens**                     | Tout, Entrées ou Sorties                                                                        |
 
 Chaque filtre actif apparaît comme une puce au-dessus du tableau ; on peut les retirer une à une, ou
 toutes d'un coup avec **Tout effacer**. Quand une recherche ne trouve rien, l'écran le signale et
@@ -47,7 +54,7 @@ Chaque rangée comporte une liste déroulante de catégories, une note, **Modifi
 
 <Screenshot
   name="operations-filtres"
-  alt="La carte de filtres du journal : une case de recherche, le sélecteur de compte, celui de catégorie suivi de la bascule Sans catégorie, deux cases de date et un sélecteur de sens à deux flèches, la recherche étant reprise en dessous comme une puce à retirer, à côté de Tout effacer."
+  alt="La carte de filtres du journal : une case de recherche, le sélecteur de compte, celui de catégorie suivi de la bascule Sans catégorie, deux cases de date et le choix du sens en trois mots (Tout, Entrées, Sorties), la recherche étant reprise en dessous comme une puce à retirer, à côté de Tout effacer."
 />
 
 ## Catégoriser automatiquement

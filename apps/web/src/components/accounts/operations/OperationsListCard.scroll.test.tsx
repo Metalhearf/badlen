@@ -46,6 +46,8 @@ function List() {
         loadingMore={false}
         loadMoreFailed={false}
         onLoadMore={noop}
+        sort={{ key: 'date', dir: 'desc' }}
+        onSort={noop}
       />
       <button onClick={() => navigate('/budget')}>away</button>
     </>

@@ -13,12 +13,16 @@ import {
   ValidateIf,
 } from 'class-validator';
 import {
+  SORT_ORDERS,
   TRANSACTION_DIRECTIONS,
+  TRANSACTION_SORTS,
   TRANSACTION_NOTE_MAX_LENGTH,
   TRANSACTION_SEARCH_MAX_LENGTH,
   TRANSACTION_TYPES,
   TRANSACTIONS_MAX_PAGE_SIZE,
+  type SortOrder,
   type TransactionDirection,
+  type TransactionSort,
   type TransactionType,
 } from '@badlen/shared';
 import { AMOUNT, DecimalString, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
@@ -121,6 +125,15 @@ export class ListTransactionsQueryDto {
   @IsOptional()
   @IsIn(TRANSACTION_DIRECTIONS, saysLimit('transaction.directionUnknown'))
   direction?: TransactionDirection;
+
+  /** Newest first when absent; see `TransactionsService.page` for the ties. */
+  @IsOptional()
+  @IsIn(TRANSACTION_SORTS, saysLimit('transaction.sortUnknown'))
+  sort?: TransactionSort;
+
+  @IsOptional()
+  @IsIn(SORT_ORDERS, saysLimit('transaction.orderUnknown'))
+  order?: SortOrder;
 
   // Arrives as a string on the URL, so the conversion is declared rather than left to
   // implicit coercion, which the global pipe does not enable.

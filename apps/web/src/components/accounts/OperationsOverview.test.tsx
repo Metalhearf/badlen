@@ -171,8 +171,7 @@ const loadMore = () =>
 /**
  * The rows on screen, counted without a document-wide role query. See `clickMore`.
  *
- * `tbody`, and that is what makes it the operations: the table carries a header row a
- * reader hears and nobody sees, so `getAllByRole('row')` answers one more than the number
+ * `tbody`, and that is what makes it the operations: the table carries a header row, so `getAllByRole('row')` answers one more than the number
  * of operations. Six assertions here counted rows that way and each was off by that one.
  */
 const rowCount = () => document.querySelectorAll('tbody tr').length;
@@ -318,19 +317,11 @@ describe("an operation's date", () => {
 });
 
 /**
- * The ledger draws no column titles, and for a reader who sees the table that costs
- * nothing: the five columns are read from their shape. A screen reader has no shape to
- * read. It announced a row as five values in a row, with nothing saying which was the date
- * and which was the amount, because the table held no header cell at all: `tools/a11y.mjs`
- * found it on the only headerless table of the forty-seven pages it walked.
- *
- * So the header row exists and is `sr-only`, which is the app's own way of saying a thing
- * out loud without drawing it (`AssetsTable` uses it for the caption of the same kind of
- * table). The geometry is unchanged, measured in a browser: 982 x 10599 with 53px rows,
- * before and after.
+ * A screen reader has no shape to read: without header cells it announced a row as five
+ * unrelated values (`tools/a11y.mjs`). The headers are drawn now, since two of them sort.
  */
 describe('the table headers', () => {
-  it('names the five columns, and the table itself, without drawing anything', async () => {
+  it('names the five columns, and the table itself', async () => {
     answer(3);
     await renderPage();
 
@@ -801,6 +792,7 @@ describe('the filters', () => {
   it('tells money in apart from money out', async () => {
     statement();
     await renderPage();
+    expect(screen.getByRole('button', { name: 'Tout' }).getAttribute('aria-pressed')).toBe('true');
 
     await act(async () => {
       screen.getByRole('button', { name: 'Entrées' }).click();
@@ -864,6 +856,18 @@ describe('the filters', () => {
     await waitFor(() => expect(get).toHaveBeenLastCalledWith('/transactions?direction=out'));
     expect(screen.getByText('Sens : Sorties')).toBeTruthy();
   });
+
+  it('goes back to both ways by its own word', async () => {
+    statement();
+    await renderPage('/operations?sens=sorties');
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Tout' }).click();
+    });
+
+    expect(address()).toBe('/operations');
+    await waitFor(() => expect(get).toHaveBeenLastCalledWith('/transactions'));
+  });
 });
 
 /**
@@ -878,6 +882,59 @@ describe('the filters', () => {
  * the names the API takes: the address is a sentence the account's owner reads, the query
  * string is a wire format.
  */
+/**
+ * The order is asked of the route, never applied to the rows in hand: the list arrives a
+ * page at a time, so sorting the loaded slice would put the biggest of 25 first and not the
+ * biggest of all.
+ */
+describe('the order of the list', () => {
+  const header = (name: string) =>
+    screen.getByRole('columnheader', { name: new RegExp(`^${name}`) });
+
+  it('sorts by amount on the server, biggest first, then smallest first', async () => {
+    statement();
+    await renderPage();
+    expect(header('Date').getAttribute('aria-sort')).toBe('descending');
+
+    await act(async () => {
+      within(header('Montant')).getByRole('button').click();
+    });
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?sort=amount'));
+    expect(address()).toBe('/operations?tri=montant');
+    expect(header('Montant').getAttribute('aria-sort')).toBe('descending');
+    expect(header('Date').getAttribute('aria-sort')).toBe('none');
+
+    await act(async () => {
+      within(header('Montant')).getByRole('button').click();
+    });
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?sort=amount&order=asc'));
+    expect(address()).toBe('/operations?tri=montant&ordre=croissant');
+    expect(header('Montant').getAttribute('aria-sort')).toBe('ascending');
+  });
+
+  it('starts from the order an address names, inside its filters', async () => {
+    statement();
+
+    await renderPage('/operations?sens=sorties&tri=montant&ordre=croissant');
+
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/transactions?direction=out&sort=amount&order=asc'),
+    );
+    expect(header('Montant').getAttribute('aria-sort')).toBe('ascending');
+  });
+
+  it('keeps the order when the filters are cleared', async () => {
+    statement();
+    await renderPage('/operations?sens=sorties&tri=montant');
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Tout effacer' }).click();
+    });
+
+    expect(address()).toBe('/operations?tri=montant');
+  });
+});
+
 describe('the state of the search in the address', () => {
   it('writes the search and the filters into the address in French', async () => {
     statement();

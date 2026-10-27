@@ -27,6 +27,13 @@ in for you: Badlen connects to no bank. A whole statement comes in
 Operations load **200 at a time**, newest first, and **Load the next ones** fetches the rest. The
 header shows how many are loaded against the total, such as 200 of 5,304.
 
+Clicking the **Amount** header sorts by amount, biggest first, and a second click turns the
+order round; **Date** goes back to the order in time. The amount is compared without its
+sign: a −€1,180 rent comes before a €900 salary. At equal amounts, money out comes before
+money in, then the newest first. The sort covers every operation the filters match, not only
+the ones already loaded, and it is kept in the address. On a phone, **Sort by** above the
+list does the same.
+
 Six filters narrow it:
 
 | Filter            | What it takes                                                                 |
@@ -36,7 +43,7 @@ Six filters narrow it:
 | **Category**      | One category; a parent also brings back what is filed under its subcategories |
 | **Uncategorized** | Only what is filed nowhere                                                    |
 | **From / To**     | A period. An end before its start is refused, with a button to clear it       |
-| **Direction**     | Money in, or money out                                                        |
+| **Direction**     | All, Money in or Money out                                                    |
 
 Each active filter becomes a chip above the table, removable one at a time, with **Clear
 everything** beside them. A search that matches nothing says so and offers to clear the
@@ -46,7 +53,7 @@ Every row carries a category dropdown, a note, **Edit** and **Delete**.
 
 <Screenshot
   name="operations-filtres"
-  alt="The filter card of the ledger: a search box, the account picker, the category picker followed by the Uncategorized switch, two date boxes and a two-arrow direction pair, with the search read back under them as a removable chip beside Clear everything."
+  alt="The filter card of the ledger: a search box, the account picker, the category picker followed by the Uncategorized switch, two date boxes and the direction as three words (All, Money in, Money out), with the search read back under them as a removable chip beside Clear everything."
 />
 
 ## Categorize automatically

@@ -7,7 +7,9 @@ import {
   TRANSACTIONS_MAX_PAGE_SIZE,
   TRANSACTIONS_PAGE_SIZE,
   type Locale,
+  type SortOrder,
   type TransactionDirection,
+  type TransactionSort,
 } from '@badlen/shared';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -102,20 +104,33 @@ export interface TransactionPageQuery {
   to?: string;
   /** `in` for credits, `out` for debits, read off the sign of the amount. */
   direction?: TransactionDirection;
+  /** `date` when absent. */
+  sort?: TransactionSort;
+  /** `desc` when absent: newest first, or biggest first. */
+  order?: SortOrder;
   limit?: number;
   /** The row the caller already reached: a keyset, so rows written meanwhile shift nothing. */
   after?: string;
 }
 
+/** One ordering key of the list, and which way it runs. */
+type OrderKey = [field: keyof CursorRow, order: SortOrder];
+
 /**
  * Newest first, and total: `date` ties within a day and `createdAt` across a `createMany`,
  * so without `id` paging could show one line twice and never show another.
  */
-const LIST_ORDER: Prisma.TransactionOrderByWithRelationInput[] = [
-  { date: 'desc' },
-  { createdAt: 'desc' },
-  { id: 'desc' },
+const NEWEST: OrderKey[] = [
+  ['date', 'desc'],
+  ['createdAt', 'desc'],
+  ['id', 'desc'],
 ];
+const OLDEST: OrderKey[] = NEWEST.map(([field]) => [field, 'asc']);
+
+const orderBy = (keys: OrderKey[]): Prisma.TransactionOrderByWithRelationInput[] =>
+  keys.map(([field, order]) => ({ [field]: order }));
+
+const LIST_ORDER = orderBy(NEWEST);
 
 /** The joins `toRow` reads. Every method that returns a row asks for exactly these. */
 const ROW_INCLUDE = {
@@ -142,11 +157,12 @@ interface PersistedRow {
   note: string | null;
 }
 
-/** The three ordering keys of the row a cursor names. */
+/** The ordering keys of the row a cursor names. */
 interface CursorRow {
   id: string;
   date: Date;
   createdAt: Date;
+  amount: Prisma.Decimal;
 }
 
 /** How many rows one page reads: the request held between one and the ceiling. */
@@ -156,16 +172,15 @@ function pageSize(limit?: number): number {
 }
 
 /**
- * Strictly behind `at` in `LIST_ORDER`, spelled as three alternatives: Prisma has no
- * tuple comparison.
+ * Strictly behind `at` in `keys`, spelled as one alternative per key: Prisma has no tuple
+ * comparison.
  */
-function behind(at: CursorRow): Prisma.TransactionWhereInput {
+function behind(keys: OrderKey[], at: CursorRow): Prisma.TransactionWhereInput {
   return {
-    OR: [
-      { date: { lt: at.date } },
-      { date: at.date, createdAt: { lt: at.createdAt } },
-      { date: at.date, createdAt: at.createdAt, id: { lt: at.id } },
-    ],
+    OR: keys.map(([field, order], i) => ({
+      ...Object.fromEntries(keys.slice(0, i).map(([f]) => [f, at[f]])),
+      [field]: { [order === 'desc' ? 'lt' : 'gt']: at[field] },
+    })),
   };
 }
 
@@ -237,17 +252,79 @@ export class TransactionsService {
   async page(userId: string, query: TransactionPageQuery = {}): Promise<TransactionPage> {
     const where = await this.filter(userId, query);
     const cursor = query.after ? await this.cursor(userId, query.after) : null;
+    const take = pageSize(query.limit);
+    const order = query.order ?? 'desc';
+    const keys = order === 'desc' ? NEWEST : OLDEST;
     const [rows, total] = await Promise.all([
-      this.prisma.transaction.findMany({
-        where: cursor ? { AND: [where, behind(cursor)] } : where,
-        orderBy: LIST_ORDER,
-        take: pageSize(query.limit),
-        include: ROW_INCLUDE,
-      }),
+      query.sort === 'amount'
+        ? this.bySize(where, cursor, take, order)
+        : this.prisma.transaction.findMany({
+            where: cursor ? { AND: [where, behind(keys, cursor)] } : where,
+            orderBy: orderBy(keys),
+            take,
+            include: ROW_INCLUDE,
+          }),
       // Counted on every page, so an import landing mid-read shows on the next click.
       this.prisma.transaction.count({ where }),
     ]);
     return { rows: rows.map((t) => toRow(t)), total };
+  }
+
+  /**
+   * One page by the size of the movement, the sign left aside: a reader asking for the
+   * biggest first means -1 180 rent before a -4,80 baguette, which a signed order puts last.
+   * At equal size a debit comes before a credit, then the newest first.
+   *
+   * Prisma cannot order by `abs(amount)`, so debits and credits are each read in their own
+   * signed order, which is the size order within one sign, and merged here. Each side reads
+   * a whole page at most, so a page costs two bounded reads.
+   */
+  private async bySize(
+    where: Prisma.TransactionWhereInput,
+    cursor: CursorRow | null,
+    take: number,
+    order: SortOrder,
+  ) {
+    const flip = (o: SortOrder): SortOrder => (o === 'asc' ? 'desc' : 'asc');
+    const [debits, credits] = await Promise.all(
+      ([-1, 1] as const).map((sign) => {
+        // Bigger first means the most negative debit first: the signed order runs backwards.
+        const keys: OrderKey[] = [['amount', sign < 0 ? flip(order) : order], ...NEWEST];
+        const and: Prisma.TransactionWhereInput[] = [
+          where,
+          { amount: sign < 0 ? { lt: 0 } : { gte: 0 } },
+        ];
+        if (cursor) {
+          const cursorSign = cursor.amount.isNegative() ? -1 : 1;
+          if (cursorSign === sign) and.push(behind(keys, cursor));
+          else {
+            // The cursor's size, on this side of zero. Credits of that same size are still
+            // to come after a debit cursor; debits of that size were already served.
+            const at = cursor.amount.abs().times(sign);
+            const desc = keys[0]![1] === 'desc';
+            const past = sign > 0 ? (desc ? 'lte' : 'gte') : desc ? 'lt' : 'gt';
+            and.push({ amount: { [past]: at } });
+          }
+        }
+        return this.prisma.transaction.findMany({
+          where: { AND: and },
+          orderBy: orderBy(keys),
+          take,
+          include: ROW_INCLUDE,
+        });
+      }),
+    );
+    const merged: typeof debits = [];
+    let d = 0;
+    let c = 0;
+    while (merged.length < take && (d < debits.length || c < credits.length)) {
+      const debit = debits[d];
+      const credit = credits[c];
+      const cmp = debit && credit ? debit.amount.abs().cmp(credit.amount) : 0;
+      if (!credit || (debit && (order === 'desc' ? cmp >= 0 : cmp <= 0))) merged.push(debits[d++]!);
+      else merged.push(credits[c++]!);
+    }
+    return merged;
   }
 
   /**
@@ -329,7 +406,7 @@ export class TransactionsService {
   private async cursor(userId: string, id: string): Promise<CursorRow> {
     const row = await this.prisma.transaction.findFirst({
       where: { id, account: { userId } },
-      select: { id: true, date: true, createdAt: true },
+      select: { id: true, date: true, createdAt: true, amount: true },
     });
     if (!row) throw new NotFoundException(msg('transaction.notFound'));
     return row;

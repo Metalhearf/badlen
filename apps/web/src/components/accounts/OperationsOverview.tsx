@@ -335,6 +335,11 @@ export function OperationsOverview() {
           loadingMore={list.isFetchingNextPage}
           loadMoreFailed={list.isError}
           onLoadMore={() => void list.fetchNextPage()}
+          sort={{ key: filters.sort, dir: filters.order }}
+          onSort={(next) => {
+            const { key, dir } = next({ key: filters.sort, dir: filters.order });
+            setFilters({ ...filters, sort: key, order: dir });
+          }}
         />
       ) : searching ? (
         /* A search that finds nothing and an account that holds nothing are two different
@@ -346,7 +351,12 @@ export function OperationsOverview() {
           <div className="flex flex-col items-center gap-3 py-12 text-center">
             <p className="text-ink">{t('transactions.noMatch.title')}</p>
             <p className="max-w-md text-sm text-ink-soft">{t('transactions.noMatch.body')}</p>
-            <Button variant="outline" onClick={() => setFilters(NO_FILTERS)}>
+            <Button
+              variant="outline"
+              onClick={() =>
+                setFilters({ ...NO_FILTERS, sort: filters.sort, order: filters.order })
+              }
+            >
               {t('transactions.noMatch.clear')}
             </Button>
           </div>

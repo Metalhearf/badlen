@@ -898,7 +898,7 @@ describe('a step between two stated balances', () => {
     const cells = [...rows()[0]!.querySelectorAll('td')].map((td) => plain(td.textContent));
     expect(cells[1]).toContain('Intérêts');
     expect(cells[1]).not.toContain('Variation du solde');
-    const pressed = [...document.querySelectorAll('button[aria-pressed="true"]')];
+    const pressed = [...rows()[0]!.querySelectorAll('button[aria-pressed="true"]')];
     expect(pressed.map((b) => b.textContent)).toEqual(['Intérêts']);
   });
 

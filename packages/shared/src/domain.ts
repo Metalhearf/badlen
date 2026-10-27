@@ -97,6 +97,15 @@ export const TRANSACTION_DIRECTIONS = ['in', 'out'] as const;
 export type TransactionDirection = (typeof TRANSACTION_DIRECTIONS)[number];
 
 /**
+ * What the list of operations can be ordered by. `amount` is the size of the movement,
+ * sign left aside, so the biggest expense and the biggest income lead the same list.
+ */
+export const TRANSACTION_SORTS = ['date', 'amount'] as const;
+export type TransactionSort = (typeof TRANSACTION_SORTS)[number];
+export const SORT_ORDERS = ['asc', 'desc'] as const;
+export type SortOrder = (typeof SORT_ORDERS)[number];
+
+/**
  * Buckets used for the allocation pie chart. `bonds` is money lent at interest:
  * crowdlending risks a borrower's default, which is a bond's risk.
  */

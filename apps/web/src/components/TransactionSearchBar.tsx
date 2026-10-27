@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Chip, DateField, Select, Switch } from './ui';
-import { IconArrowDown, IconArrowUp, IconClose, IconSearch } from './icons';
+import { IconClose, IconSearch } from './icons';
 import { groupCategories, type CategoryNode } from '../lib/categoryTree';
 import {
   hasFilters,
@@ -308,35 +308,27 @@ export function TransactionSearchBar({
             />
           </div>
           <Field label={t('transactions.filters.direction')}>
-            {/* Two buttons rather than a third dropdown: the question has two answers and
-              both fit on screen, and clicking the one already on takes it back off. A
-              glyph each, as `ViewToggle` is drawn: two words in two boxes was the widest
-              control of the row for a question of two answers. The name is on
-              `aria-label` and on `title`, and the pressed one is named by its box rather
-              than by a hue. The frame goes under a coarse pointer, where the chips take
-              the 36px floor and its border would put the group six over its neighbours. */}
+            {/* Words rather than arrows: an arrow pointing down read as "sort" or "less"
+              as often as "money in". `Tout` is a choice of its own, so the way back is on
+              screen rather than a second press on the pressed one. The frame goes under a
+              coarse pointer, where the chips take the 36px floor. */}
             <div
               role="group"
               aria-label={t('transactions.filters.direction')}
-              className="inline-flex gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
+              // The 34px of the boxes beside it, or its label sits lower than theirs.
+              className="inline-flex min-h-[2.125rem] gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
             >
-              {(['in', 'out'] as const).map((way) => {
-                const Glyph = way === 'in' ? IconArrowDown : IconArrowUp;
-                return (
-                  <Chip
-                    key={way}
-                    icon
-                    type="button"
-                    active={filters.direction === way}
-                    aria-pressed={filters.direction === way}
-                    aria-label={t(`transactions.filters.${way}`)}
-                    title={t(`transactions.filters.${way}`)}
-                    onClick={() => set({ direction: filters.direction === way ? '' : way })}
-                  >
-                    <Glyph aria-hidden width={16} height={16} />
-                  </Chip>
-                );
-              })}
+              {(['', 'in', 'out'] as const).map((way) => (
+                <Chip
+                  key={way}
+                  type="button"
+                  active={filters.direction === way}
+                  aria-pressed={filters.direction === way}
+                  onClick={() => set({ direction: way })}
+                >
+                  {t(`transactions.filters.${way || 'bothWays'}`)}
+                </Chip>
+              ))}
             </div>
           </Field>
         </div>
@@ -370,7 +362,7 @@ export function TransactionSearchBar({
             ))}
             <button
               type="button"
-              onClick={() => onChange(NO_FILTERS)}
+              onClick={() => onChange({ ...NO_FILTERS, sort: filters.sort, order: filters.order })}
               className="ml-auto inline-flex items-center rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-ink-soft underline-offset-2 transition-colors hover:text-ink hover:underline pointer-coarse:min-h-9"
             >
               {t('transactions.filters.clearAll')}

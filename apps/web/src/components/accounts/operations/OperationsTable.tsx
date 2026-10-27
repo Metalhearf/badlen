@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
+import type { TransactionSort } from '@badlen/shared';
 import { formatEur, signClass } from '../../../lib/format';
 import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
 import type { TxRow } from '../../../lib/movements';
 import { useRestoredScroll } from '../../../lib/useRestoredScroll';
+import { ColumnHead, type ColumnSort } from '../../recordList';
 import {
   CategorySelect,
   NoteEditor,
@@ -13,60 +15,72 @@ import {
 } from './operationControls';
 
 /** What the table needs to hold its five columns. Under it, it stops being a table. */
-export const TABLE_MIN_WIDTH = 40 * 16;
+export const TABLE_MIN_WIDTH = 44 * 16;
 
-/** The ledger as five columns: the date, what it was, its category, its amount, its gestures. */
+/**
+ * The ledger as five columns: the date, what it was, its category, its amount, its
+ * gestures. The category takes a share of the width and the label the rest, so on a wide
+ * screen the columns spread over the row instead of the right three hugging the edge.
+ */
 export function OperationsTable({
   rows,
   categories,
   actions,
+  sort,
+  onSort,
 }: {
   rows: TxRow[];
   categories: { value: string; label: string }[];
   actions: OperationActions;
+  sort: ColumnSort<TransactionSort>;
+  onSort: (next: (prev: ColumnSort<TransactionSort>) => ColumnSort<TransactionSort>) => void;
 }) {
   const { t } = useTranslation('pages');
   const scroll = useRestoredScroll();
   return (
     <div className="max-h-[32rem] overflow-auto" {...scroll}>
-      <table className="w-full min-w-[40rem] text-sm">
+      <table className="w-full min-w-[44rem] text-sm">
         <caption className="sr-only">{t('transactions.operations')}</caption>
-        {/* A header row nobody sees, and every reader hears. This ledger draws no
-            column titles on purpose: the filter bar above already says what the
-            five columns are, and a row is read at a glance by its shape. A screen
-            reader has no shape to read, and announced the five cells of a row as
-            five unrelated values, so the words the form uses for those same five
-            things are here, out of sight. `sr-only` takes the row out of the
-            flow, which is why the table keeps the exact geometry it had: measured
-            at 982 x 10599 with 53px rows before and after. */}
-        <thead className="sr-only">
-          <tr>
-            <th scope="col">{t('transactions.form.date')}</th>
-            <th scope="col">{t('transactions.form.label')}</th>
-            <th scope="col">{t('transactions.form.category')}</th>
-            <th scope="col">{t('transactions.form.amount')}</th>
-            <th scope="col">{t('transactions.colActions')}</th>
+        {/* Sticky, so the sort stays in reach down the list; the rule under it is a
+            shadow because a collapsed border scrolls away with the first row. */}
+        <thead className="sticky top-0 z-[1] bg-surface shadow-[inset_0_-1px_0_var(--line)]">
+          <tr className="text-xs uppercase tracking-wider text-ink-faint">
+            <ColumnHead
+              label={t('transactions.form.date')}
+              col="date"
+              sort={sort}
+              onSort={onSort}
+              className="w-36 pl-5 text-left"
+            />
+            <th scope="col" className="py-2.5 pl-3 text-left font-medium">
+              {t('transactions.form.label')}
+            </th>
+            <th scope="col" className="w-[24%] py-2.5 pl-6 text-left font-medium">
+              {t('transactions.form.category')}
+            </th>
+            <ColumnHead
+              label={t('transactions.form.amount')}
+              col="amount"
+              sort={sort}
+              onSort={onSort}
+              className="w-36 pl-3 text-right"
+            />
+            <th scope="col" className="w-32 py-2.5 pr-5 pl-3">
+              <span className="sr-only">{t('transactions.colActions')}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((tx) => (
             <tr key={tx.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-              {/* One line, whatever the reader's date format spells. This list draws
-                inside a panel rather than against the whole window, and the room
-                that leaves at 1280px is where a wrapped date puts `2026-08-26` on
-                two lines. `min-w-[40rem]` above is what the card scrolls to when
-                there is genuinely no room.
-
-                And `pl-3` on the cell beside it, the gutter every other column of
-                this table already has: without it the date ends exactly where the
-                label begins, 0 px between the two boxes at 1280, and two hundred
-                rows read `2026-09-26Cinéma`. */}
-              <td className="py-2.5 pl-5 tnum whitespace-nowrap text-ink-faint">
+              {/* One line whatever the date format spells, and `pl-3` on the label
+                beside it, or two hundred rows read `2026-09-26Cinéma`. */}
+              <td className="py-3 pl-5 tnum whitespace-nowrap text-ink-faint">
                 {formatDate(tx.date)}
               </td>
-              <td className="py-2.5 pl-3">
-                {tx.label}
-                <span className="ml-2 text-xs text-ink-faint">{tx.accountName}</span>
+              <td className="py-3 pl-3">
+                <span className="block text-ink">{tx.label}</span>
+                <span className="block text-xs text-ink-faint">{tx.accountName}</span>
                 <TransactionCharges tx={tx} />
                 {/* An occasional annotation, so it takes room only when there is one
                   to show: no empty box, no placeholder line, nothing added to the
@@ -80,8 +94,8 @@ export function OperationsTable({
                   )
                 )}
               </td>
-              <td className="py-2.5">
-                {/* Capped, and that cap is what makes `min-w-[40rem]` above true.
+              <td className="py-3 pl-6">
+                {/* Capped, and that cap is what makes `min-w-[44rem]` above true.
                   A `<select>` is as wide as its longest option, and the eighty-seven
                   entries of the category tree made this one 407px: the table's real
                   minimum was 825px, so at 1024 it scrolled sideways inside its card
@@ -95,10 +109,12 @@ export function OperationsTable({
                   className="max-w-[13rem] truncate"
                 />
               </td>
-              <td className={`py-2.5 text-right tnum ${signClass(Number(tx.amount))}`}>
+              <td
+                className={`py-3 pl-3 text-right tnum font-medium whitespace-nowrap ${signClass(Number(tx.amount))}`}
+              >
                 <Money>{formatEur(tx.amount)}</Money>
               </td>
-              <td className="py-2.5 pr-5 pl-3 text-right">
+              <td className="py-3 pr-5 pl-3 text-right">
                 <TransactionButtons
                   tx={tx}
                   onNote={() => actions.onNote(tx)}

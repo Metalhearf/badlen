@@ -107,7 +107,7 @@ export interface AssetFilter {
 }
 
 /** The columns of this table a reader can order it by. */
-export type AssetSortKey = 'name' | 'type' | 'value' | 'gain' | 'ytd';
+type AssetSortKey = 'name' | 'type' | 'value' | 'gain' | 'ytd';
 
 export interface AssetSort {
   key: AssetSortKey;

@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, type SelectOption } from './ui';
-import { IconArrowUp, IconArrowDown } from './icons';
+import { IconArrowUp, IconArrowDown, IconCaretUp } from './icons';
 
 /**
  * The shape the money tables of this app take when their box is too narrow to be a table.
@@ -152,4 +152,70 @@ export function SortMenu<K extends string>({
       </button>
     </div>
   );
+}
+
+/** Which column a table is ordered by, and which way. */
+export interface ColumnSort<K extends string> {
+  key: K;
+  dir: 'asc' | 'desc';
+}
+
+/** A sortable column header: pressed again, it turns the order round; a new column starts descending. */
+export function ColumnHead<K extends string>({
+  label,
+  col,
+  sort,
+  onSort,
+  className,
+}: {
+  label: string;
+  col: K;
+  sort: ColumnSort<K>;
+  onSort: (next: (prev: ColumnSort<K>) => ColumnSort<K>) => void;
+  className?: string;
+}) {
+  const active = sort.key === col;
+  return (
+    <th className={clsx('py-2.5 font-medium', className)} aria-sort={ariaSort(sort, col)}>
+      <button
+        type="button"
+        onClick={() =>
+          onSort((prev) =>
+            prev.key === col
+              ? { key: col, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+              : { key: col, dir: 'desc' },
+          )
+        }
+        // `uppercase` again on the button: a browser drops the row's text-transform on a
+        // form control, and five headers in sentence case beside one in capitals is a
+        // header row that reads as a mistake.
+        className={clsx(
+          'inline-flex items-center gap-1 uppercase hover:text-ink',
+          // A header is 16px of capitals: the whole sort control is the words, and a
+          // thumb has nothing else to aim at. The floor goes on the button rather than
+          // on the cell, since the cell is not what takes the tap.
+          'pointer-coarse:min-h-9 pointer-coarse:min-w-9',
+          active && 'text-ink',
+        )}
+      >
+        {label}
+        {active && (
+          <IconCaretUp
+            width={12}
+            height={12}
+            aria-hidden
+            className={clsx('transition-transform', sort.dir === 'desc' && 'rotate-180')}
+          />
+        )}
+      </button>
+    </th>
+  );
+}
+
+function ariaSort<K extends string>(
+  sort: ColumnSort<K>,
+  col: K,
+): 'ascending' | 'descending' | 'none' {
+  if (sort.key !== col) return 'none';
+  return sort.dir === 'asc' ? 'ascending' : 'descending';
 }

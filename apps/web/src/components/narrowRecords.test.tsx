@@ -379,6 +379,20 @@ describe('the operations on a screen too narrow for the table', () => {
     expect(screen.getByRole('button', { name: 'Supprimer Cinéma' })).toBeTruthy();
   });
 
+  it('keeps the sort of the headers it has no room for', async () => {
+    get.mockImplementation(route);
+    restore = layOut(PHONE);
+    mount(<OperationsOverview />);
+    await settle();
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Trier par ordre croissant' }).click();
+    });
+    await settle();
+
+    expect(get).toHaveBeenCalledWith('/transactions?order=asc');
+  });
+
   it('keeps the table as soon as it fits', async () => {
     get.mockImplementation(route);
     restore = layOut(DESKTOP);

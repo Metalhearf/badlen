@@ -26,6 +26,7 @@
   "transactions.filters.from": "From",
   "transactions.filters.to": "To",
   "transactions.filters.direction": "Direction",
+  "transactions.filters.bothWays": "All",
   "transactions.filters.in": "Money in",
   "transactions.filters.out": "Money out",
   "transactions.filters.active": "Active filters",

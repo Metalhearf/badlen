@@ -1375,6 +1375,14 @@ const PARAMETERIZED = {
     fr: (directions: string) => `Le sens se choisit parmi\u202f: ${directions}.`,
     en: (directions: string) => `The direction is one of: ${directions}.`,
   },
+  'transaction.sortUnknown': {
+    fr: (sorts: string) => `Le tri se choisit parmi\u202f: ${sorts}.`,
+    en: (sorts: string) => `The sort is one of: ${sorts}.`,
+  },
+  'transaction.orderUnknown': {
+    fr: (orders: string) => `L'ordre se choisit parmi\u202f: ${orders}.`,
+    en: (orders: string) => `The order is one of: ${orders}.`,
+  },
   'transaction.limitTooSmall': {
     fr: (n: string) => `Une page porte ${n} opération au minimum.`,
     en: (n: string) => `A page holds ${n} operation at the least.`,

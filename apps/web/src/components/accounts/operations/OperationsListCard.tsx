@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import type { TransactionSort } from '@badlen/shared';
 import { Button, Card } from '../../ui';
-import { RecordList } from '../../recordList';
+import { RecordList, SortMenu, type ColumnSort } from '../../recordList';
 import { useNarrowerThan } from '../../../lib/useNarrowerThan';
 import type { TxRow } from '../../../lib/movements';
 import { useRestoredScroll } from '../../../lib/useRestoredScroll';
@@ -48,6 +49,8 @@ export function OperationsListCard({
   loadingMore,
   loadMoreFailed,
   onLoadMore,
+  sort,
+  onSort,
 }: {
   rows: TxRow[];
   /** How many operations answer the question, counted in the database. */
@@ -60,6 +63,8 @@ export function OperationsListCard({
   loadingMore: boolean;
   loadMoreFailed: boolean;
   onLoadMore: () => void;
+  sort: ColumnSort<TransactionSort>;
+  onSort: (next: (prev: ColumnSort<TransactionSort>) => ColumnSort<TransactionSort>) => void;
 }) {
   const { t } = useTranslation('pages');
   // Which of the two shapes the list card has room for. Measured on the card and not
@@ -71,9 +76,10 @@ export function OperationsListCard({
   return (
     <Card className="animate-rise overflow-hidden !p-0" ref={listCardRef}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <h2 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h2>
-        <div className="flex items-center gap-3">
-          <AutoCategorizeButton onCategorized={onCategorized} />
+        {/* The count beside the title it counts, so a phone spends one line on both and the
+          button wraps alone under them. */}
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h2>
           {/* A bare number beside a title reads as the size of the thing the title names,
             where it is the size of the slice: a reader holding 5304 operations is shown
             "200" with nothing on screen telling them the two differ. Two numbers while
@@ -87,7 +93,25 @@ export function OperationsListCard({
             {countLabel(t, { loaded: rows.length, total, searching })}
           </span>
         </div>
+        <AutoCategorizeButton onCategorized={onCategorized} />
       </div>
+      {narrow && (
+        // The table's two sortable headers, for a list that has no header row; outside the
+        // scrolling window so it stays in reach.
+        <SortMenu
+          className="border-b border-line px-5 py-2.5"
+          options={[
+            { value: 'date' as const, label: t('transactions.form.date') },
+            { value: 'amount' as const, label: t('transactions.form.amount') },
+          ]}
+          value={sort.key}
+          dir={sort.dir}
+          onChange={(key) => onSort(() => ({ key, dir: 'desc' }))}
+          onToggleDir={() =>
+            onSort((prev) => ({ ...prev, dir: prev.dir === 'asc' ? 'desc' : 'asc' }))
+          }
+        />
+      )}
       {narrow ? (
         /* The same window as the table below, and only the axis changes: `overflow-y`
           rather than `overflow`, since a record has nothing to scroll sideways. No
@@ -102,7 +126,13 @@ export function OperationsListCard({
           </RecordList>
         </div>
       ) : (
-        <OperationsTable rows={rows} categories={categories} actions={actions} />
+        <OperationsTable
+          rows={rows}
+          categories={categories}
+          actions={actions}
+          sort={sort}
+          onSort={onSort}
+        />
       )}
       {/* Outside the scrolling area, so it stays in view: the reader who reached the
         last row is exactly the reader who needs to know the list did not end there and

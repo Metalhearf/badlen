@@ -26,6 +26,7 @@
   "transactions.filters.from": "Du",
   "transactions.filters.to": "Au",
   "transactions.filters.direction": "Sens",
+  "transactions.filters.bothWays": "Tout",
   "transactions.filters.in": "Entrées",
   "transactions.filters.out": "Sorties",
   "transactions.filters.active": "Filtres actifs",

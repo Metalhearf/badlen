@@ -9,7 +9,7 @@ import { Money } from '../../lib/privacy';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { Card, Switch } from '../ui';
-import { RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
+import { ColumnHead, RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
 import type { ListedThing } from '../../lib/wealthScreen';
 import { CategoryRing } from './CategoryRing';
 import { Sparkline } from './Sparkline';
@@ -23,7 +23,6 @@ import {
   totalsOf,
   type AssetRow,
   type AssetSort,
-  type AssetSortKey,
   type AssetTotals,
 } from './assets';
 
@@ -445,63 +444,6 @@ interface Columns {
  * exists to prevent.
  */
 const COLUMN_REM = { name: 11.5, type: 7.5, share: 6, value: 7, gain: 6.5, ytd: 6.5, trend: 7.5 };
-
-/** A sortable column header. The share has none: it is the value column in another unit. */
-function ColumnHead({
-  label,
-  col,
-  sort,
-  onSort,
-  className,
-}: {
-  label: string;
-  col: AssetSortKey;
-  sort: AssetSort;
-  onSort: (next: (prev: AssetSort) => AssetSort) => void;
-  className?: string;
-}) {
-  const active = sort.key === col;
-  return (
-    <th className={clsx('py-2.5 font-medium', className)} aria-sort={ariaSort(sort, col)}>
-      <button
-        type="button"
-        onClick={() =>
-          onSort((prev) =>
-            prev.key === col
-              ? { key: col, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
-              : { key: col, dir: 'desc' },
-          )
-        }
-        // `uppercase` again on the button: a browser drops the row's text-transform on a
-        // form control, and five headers in sentence case beside one in capitals is a
-        // header row that reads as a mistake.
-        className={clsx(
-          'inline-flex items-center gap-1 uppercase hover:text-ink',
-          // A header is 16px of capitals: the whole sort control is the words, and a
-          // thumb has nothing else to aim at. The floor goes on the button rather than
-          // on the cell, since the cell is not what takes the tap.
-          'pointer-coarse:min-h-9 pointer-coarse:min-w-9',
-          active && 'text-ink',
-        )}
-      >
-        {label}
-        {active && (
-          <IconCaretUp
-            width={12}
-            height={12}
-            aria-hidden
-            className={clsx('transition-transform', sort.dir === 'desc' && 'rotate-180')}
-          />
-        )}
-      </button>
-    </th>
-  );
-}
-
-function ariaSort(sort: AssetSort, col: AssetSortKey): 'ascending' | 'descending' | 'none' {
-  if (sort.key !== col) return 'none';
-  return sort.dir === 'asc' ? 'ascending' : 'descending';
-}
 
 /**
  * The Total, above the rows rather than under them.

@@ -1,4 +1,8 @@
-import { TRANSACTION_SEARCH_MAX_LENGTH } from '@badlen/shared';
+import {
+  TRANSACTION_SEARCH_MAX_LENGTH,
+  type SortOrder,
+  type TransactionSort,
+} from '@badlen/shared';
 
 /**
  * What the reader is asking the transaction list for: rendered by the bar, used as the
@@ -23,6 +27,9 @@ export interface TransactionFilters {
    * `none` for the uncategorized one: what the ring summed into them, and nothing else.
    */
   spending: string;
+  /** Not a filter: the order the answer comes in, newest first by default. */
+  sort: TransactionSort;
+  order: SortOrder;
 }
 
 export const NO_FILTERS: TransactionFilters = {
@@ -34,6 +41,8 @@ export const NO_FILTERS: TransactionFilters = {
   to: '',
   direction: '',
   spending: '',
+  sort: 'date',
+  order: 'desc',
 };
 
 /**
@@ -73,6 +82,8 @@ export function transactionsQuery(f: TransactionFilters, after?: string): string
   if (f.to) params.set('to', f.to);
   if (f.direction) params.set('direction', f.direction);
   if (f.spending) params.set('spending', f.spending);
+  if (f.sort !== 'date') params.set('sort', f.sort);
+  if (f.order !== 'desc') params.set('order', f.order);
   if (after) params.set('after', after);
   const query = params.toString();
   return query ? `/transactions?${query}` : '/transactions';
@@ -91,10 +102,14 @@ const PARAM = {
   to: 'au',
   direction: 'sens',
   spending: 'depenses',
+  sort: 'tri',
+  order: 'ordre',
 } as const;
 
 /** How the two directions are spelled in the address, and nowhere else. */
 const DIRECTION_SLUG = { in: 'entrees', out: 'sorties' } as const;
+const SORT_SLUG = { date: 'date', amount: 'montant' } as const;
+const ORDER_SLUG = { asc: 'croissant', desc: 'decroissant' } as const;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -126,11 +141,13 @@ export function filtersFromParams(params: URLSearchParams): TransactionFilters {
     to: day(PARAM.to),
     direction: raw === DIRECTION_SLUG.in ? 'in' : raw === DIRECTION_SLUG.out ? 'out' : '',
     spending: params.get(PARAM.spending) ?? '',
+    sort: params.get(PARAM.sort) === SORT_SLUG.amount ? 'amount' : 'date',
+    order: params.get(PARAM.order) === ORDER_SLUG.asc ? 'asc' : 'desc',
   };
 }
 
 /**
- * The same filters written back into an address: the eight names cleared first, so a
+ * The same filters written back into an address: the names cleared first, so a
  * removed filter leaves; everything else untouched.
  */
 export function filtersToParams(f: TransactionFilters, existing: URLSearchParams): URLSearchParams {
@@ -145,5 +162,7 @@ export function filtersToParams(f: TransactionFilters, existing: URLSearchParams
   if (f.to) params.set(PARAM.to, f.to);
   if (f.direction) params.set(PARAM.direction, DIRECTION_SLUG[f.direction]);
   if (f.spending) params.set(PARAM.spending, f.spending);
+  if (f.sort !== 'date') params.set(PARAM.sort, SORT_SLUG[f.sort]);
+  if (f.order !== 'desc') params.set(PARAM.order, ORDER_SLUG[f.order]);
   return params;
 }
