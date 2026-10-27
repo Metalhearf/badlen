@@ -1,6 +1,6 @@
 ---
 title: Performance
-description: "Le parcours du portefeuille investi : TRI, TWR, volatilité, comparaison à un indice et baisse depuis le sommet, plus le seul endroit où la page bascule sur tout le patrimoine."
+description: "Les résultats de votre portefeuille investi : TRI, TWR, volatilité, comparaison à un indice et baisse depuis le sommet, plus la seule vue de la page qui porte sur tout le patrimoine."
 sidebar:
   order: 6
 ---
@@ -8,67 +8,68 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-`/performance` mesure une seule chose : votre **portefeuille investi**, c'est-à-dire les
-lignes détenues dans un PEA, un contrat d'assurance-vie ou un compte-titres. La crypto est
-une catégorie à part et ne compte dans aucun de ces chiffres. Un livret, un bien ou un
-crédit non plus.
+`/performance` ne mesure qu'une chose : votre **portefeuille investi**, c'est-à-dire les
+lignes détenues dans un PEA, un contrat d'assurance-vie ou un compte-titres. La crypto,
+qui forme une catégorie à part, n'entre dans aucun de ces chiffres, pas plus qu'un livret,
+un bien immobilier ou un crédit.
 
-C'est ce qui la distingue d'[Évolution](/fr/docs/planning/evolution/) et du [tableau de
-bord](/fr/docs/your-wealth/dashboard/), qui lisent tout votre patrimoine. Ici, l'argent qui
-entre et qui sort est neutralisé, de sorte qu'il reste ce que le marché a fait.
+C'est la différence avec [Évolution](/fr/docs/planning/evolution/) et le [tableau de
+bord](/fr/docs/your-wealth/dashboard/), qui portent sur tout votre patrimoine. Ici, les
+versements et les retraits sont neutralisés : il ne reste que l'effet du marché.
 
-## Les six mesures
+## Les six indicateurs
 
-| Mesure                                | Ce qu'elle répond                                                                                                                                                                                    |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Investi**                           | Ce que vous avez placé, achats moins ventes, hors plus-values.                                                                                                                                       |
-| **Valeur investie**                   | Ce que ces lignes valent aujourd'hui.                                                                                                                                                                |
-| **Plus-value latente des enveloppes** | La seconde moins le premier, tant que vous n'avez pas vendu. Le liquide qui dort dans une enveloppe fait partie de sa valeur, donc de ce chiffre ; **Vos lignes** ne compte que les lignes détenues. |
-| **TRI**                               | Rendement pondéré par l'argent : ce que *votre* argent a rapporté, chaque apport compté depuis le mois où il a été versé.                                                                            |
-| **TWR**                               | Rendement pondéré dans le temps : la performance propre du portefeuille, insensible aux apports. C'est celui qu'on compare à un indice.                                                              |
-| **Volatilité** et **Sharpe**          | De combien ça bouge, et si le rendement a payé ce mouvement.                                                                                                                                         |
+| Indicateur                            | Ce qu'il mesure                                                                                                                                                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Investi**                           | Ce que vous avez placé : achats moins ventes, hors plus-values.                                                                                                                                                             |
+| **Valeur investie**                   | Ce que ces lignes valent aujourd'hui.                                                                                                                                                                                       |
+| **Plus-value latente des enveloppes** | La différence entre les deux, tant que vous n'avez pas vendu. Les liquidités qui dorment dans une enveloppe font partie de sa valeur, et donc de ce chiffre ; **Vos lignes** ne compte que les lignes, sans ces liquidités. |
+| **TRI**                               | Rendement pondéré par les capitaux : ce que *votre* argent a rapporté, chaque apport étant compté à partir du mois où vous l'avez versé.                                                                                    |
+| **TWR**                               | Rendement pondéré par le temps : la performance du portefeuille lui-même, indépendamment des apports. C'est lui qu'il faut comparer à un indice.                                                                            |
+| **Volatilité** et **Sharpe**          | L'amplitude des variations, et si le rendement obtenu compense ce risque.                                                                                                                                                   |
 
 <Aside type="caution" title="Ces chiffres demandent des lots datés">
-  Le TRI, le TWR, la volatilité et la comparaison à l'indice ont tous besoin de savoir ce
-  que vous avez payé et quand. Les lignes saisies avec un prix de revient mais sans lot daté
-  laissent ces cases vides, et la carte les dénombre à voix haute : « N lignes investies sur
-  M n'ont aucun lot daté. » Une ligne sans cours pèse zéro et reste entièrement hors des
-  montants. Les ordres se saisissent depuis l'onglet Mouvements d'un compte, comme le décrit
-  [Lignes](/fr/docs/your-wealth/holdings/).
+  Pour calculer le TRI, le TWR, la volatilité et la comparaison à l'indice, Badlen doit
+  savoir combien vous avez payé et quand. Les lignes saisies avec un prix de revient mais
+  sans lot daté laissent ces cases vides, et la carte les compte explicitement : « N lignes
+  investies sur M n'ont aucun lot daté. » Une ligne sans cours vaut zéro et n'entre dans
+  aucun montant. Les ordres se saisissent depuis l'onglet Mouvements d'un compte, comme
+  l'explique [Lignes](/fr/docs/your-wealth/holdings/).
 </Aside>
 
-## Face à un indice, et face à son sommet
+## Comparé à un indice, et à son propre sommet
 
-**Performance vs indice** ramène votre portefeuille et un indice de référence en base
-100, au premier mois où vous étiez investi. L'indice est à vous de choisir et il est
-conservé avec vos préférences. La note en dessous précise que la comparaison se fait par
-rapport au *cours d'un tracker* coté en euros, qui porte les frais de gestion de ce fonds,
-là où l'indice nu ne les porte pas.
+**Performance vs indice** ramène votre portefeuille et un indice de référence en base 100
+au premier mois où vous étiez investi. Vous choisissez l'indice, et votre choix est
+conservé dans vos préférences. La note en dessous précise que la comparaison se fait avec
+le *cours d'un tracker* coté en euros, qui supporte les frais de gestion de ce fonds,
+contrairement à l'indice brut.
 
 **Baisse depuis le sommet** donne deux chiffres : **Aujourd'hui**, l'écart actuel avec
-votre plus haut niveau, et **Pire baisse**, la plus forte chute traversée jusqu'ici. Les
-deux sont mesurés sur la performance, donc un retrait n'apparaît jamais comme une baisse.
+votre plus haut historique, et **Pire baisse**, la plus forte chute subie jusqu'ici. Tous
+deux se calculent sur la performance : un retrait n'apparaît donc jamais comme une baisse.
 
 ## Performances mensuelles, en euros et en pourcentage
 
-La grille **Performances mensuelles** est la seule carte de cette page qui puisse quitter
-le portefeuille investi, et elle s'ouvre sur la plus large des deux lectures :
+La grille **Performances mensuelles** est la seule carte de la page qui peut sortir du
+portefeuille investi, et elle s'ouvre sur la vue la plus large des deux :
 
 <Screenshot
   name="performance-mensuelle"
-  alt="La grille des performances mensuelles : une rangée par année et une case par mois, verte quand le mois a gagné et rouge quand il a perdu, avec au-dessus le sélecteur entre ses deux lectures."
+  alt="La grille des performances mensuelles : une rangée par année et une case par mois, verte pour un mois en hausse, rouge pour un mois en baisse, avec au-dessus le sélecteur entre les deux vues."
 />
 
-- **Tout le patrimoine (€)** : la variation d'un mois sur l'autre de tout ce que vous
-  détenez, épargne et apports compris. C'est « mon patrimoine a-t-il grossi en mars ».
+- **Tout le patrimoine (€)** : la variation d'un mois à l'autre de tout ce que vous
+  possédez, épargne et apports compris. Elle répond à « mon patrimoine a-t-il augmenté en
+  mars ? ».
 - **Portefeuille investi (%)** : le rendement chaîné des lignes investies, hors apports.
-  C'est « mes placements ont-ils bien travaillé en mars ».
+  Elle répond à « mes placements ont-ils bien marché en mars ? ».
 
-Un mois où vous avez versé 2 000 € et où le marché a baissé sera vert en euros et rouge en
-pourcentage. Les deux sont justes ; ils répondent à des questions différentes. La grille
-commence au premier mois investi dans les deux cas.
+Un mois où vous avez versé 2 000 € alors que le marché baissait sera vert en euros et
+rouge en pourcentage. Les deux sont justes, mais ne répondent pas à la même question.
+Dans les deux cas, la grille commence au premier mois où vous étiez investi.
 
-Le **Bilan annuel** au pied de la page pousse la lecture en euros d'un cran et sépare
-chaque année en **Gain marché** et **Épargne / apports**, dont la somme fait la variation
-du patrimoine. Seule la première colonne mesure vos placements. Les frais ne sont pas ici :
-ils sont sur [Frais](/fr/docs/planning/fees/).
+Le **Bilan annuel**, en bas de la page, va plus loin dans la vue en euros : il découpe
+chaque année entre **Gain marché** et **Épargne / apports**, dont la somme donne la
+variation du patrimoine. Seule la première colonne mesure vos placements. Les frais n'y
+figurent pas : ils ont leur propre page, [Frais](/fr/docs/planning/fees/).

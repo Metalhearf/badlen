@@ -12,8 +12,8 @@ import Screenshot from '../../../../components/docs/Screenshot.astro';
 else feeds it: a savings passbook, a share plan or a wallet never appears here, whatever
 it holds.
 
-With no current account on file the page says so and offers to add one. The controls are
-not drawn before then, because they would narrow a set that does not exist.
+With no current account on file the page says so and offers to add one. The controls
+appear only once there is an account for them to filter.
 
 ## Period, accounts and whole months
 
@@ -30,10 +30,10 @@ Turn it on to compare like with like.
 
 Four figures: **Inflows**, **Outflows**, **Available** (the difference) and **Savings
 rate** (available over inflows, rounded to the whole percent). Below them, one sentence
-restating all four, then the cashflow diagram: income sources on the left, your spending
-categories on the right, what is left over as its own branch. The categories are the ones
-you file operations under. [Categories and
-rules](/docs/your-wealth/categories-and-rules/) is where they are set.
+restates all four, then comes the cashflow diagram: income sources on the left, your
+spending categories on the right, and what is left over as its own branch. The categories
+are the ones you file operations under, set in [Categories and
+rules](/docs/your-wealth/categories-and-rules/).
 
 Over a period longer than a month, the first two figures also read per month, against the
 last month of the period. A month still running counts only for the days elapsed.
@@ -45,24 +45,24 @@ last month of the period. A month still running counts only for the days elapsed
 
 ## The two exclusions
 
-Moving your own money is not cashflow, and two rules take it back out before anything is
+Moving your own money is not cashflow, so two rules take it out before anything is
 totalled:
 
 - **A transfer between two of your own accounts.** The two legs are paired by the same
   amount on two different accounts within four days of each other, and neither one counts.
 - **Anything filed under a money-movement family** (*Mouvements internes* and *Épargne et
   placements*), which catches the transfers the pairing cannot see, where the other
-  account was never imported. The exclusion follows the family, not its name, so renaming
-  one changes nothing.
+  account was never imported. The exclusion is tied to the family itself, so renaming it
+  changes nothing.
 
 Without them, €500 moved to a passbook would read as €500 of spending on one side and
 €500 of income on the other.
 
 ## Detected recurring expenses
 
-This card does not read the period above it. It looks over the **last twelve months** and
-asks for a shape: the same counterparty charged at a monthly cadence, with amounts that
-agree, and a charge recent enough to still be running. Twenty rows at most, biggest first.
+This card ignores the period above it. It looks over the **last twelve months** for the
+same counterparty charged every month, for amounts that agree, with a charge recent enough
+to still be running. It lists twenty rows at most, biggest first.
 
 <Aside type="note" title="What it will not call recurring">
   A quarterly bill and an annual tax are regular without being monthly, a merchant charged
@@ -74,5 +74,5 @@ agree, and a charge recent enough to still be running. Twenty rows at most, bigg
 
 The last block draws income, expenses and savings rate month by month. It follows the
 period chips, with a floor of six months: below that, a trend has too few points to read,
-so *1M* and *3M* both draw six. A custom period says nothing about how many months to
-trend over, so it draws twenty-four. The block always names the span it is showing.
+so *1M* and *3M* both draw six. A custom period gives no hint of how many months to
+show, so it draws twenty-four. The block always states the span it covers.

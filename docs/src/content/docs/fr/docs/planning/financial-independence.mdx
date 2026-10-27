@@ -1,6 +1,6 @@
 ---
 title: Indépendance financière
-description: "La carte FIRE au pied de Projections : le capital qui couvrirait une année de vos dépenses, et à quelle distance il se trouve."
+description: "La carte FIRE en bas de Projections : le capital qui couvrirait une année de vos dépenses, et le chemin qu'il reste à parcourir."
 sidebar:
   order: 4
 ---
@@ -8,59 +8,60 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-La dernière carte de `/projections` demande quelle part de votre patrimoine suffirait pour
-vivre, là où le reste de la page demande où il va. Vivre de son
-patrimoine en complément d'un revenu ou à sa place, c'est le même calcul, celui que le
-FIRE a rendu courant, appliqué à vos propres chiffres.
+Le reste de `/projections` cherche où va votre patrimoine ; sa dernière carte se demande
+combien il vous en faudrait pour en vivre. Que ce patrimoine doive compléter un revenu
+ou le remplacer, le calcul est le même, celui que le mouvement FIRE a popularisé,
+appliqué à vos propres chiffres.
 
 ## Revenu passif, capital cible, progression et horizon
 
-| Tuile                 | Ce que c'est                                                                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Revenu passif**     | Ce que votre patrimoine net pourrait verser par an à un taux de retrait de 4 %, et le même chiffre par mois.                                        |
-| **Capital cible**     | Le capital à atteindre, celui que le FIRE appelle son nombre : vos dépenses annuelles divisées par ces mêmes 4 %, soit 25× une année de dépenses.   |
-| **Progression**       | Votre patrimoine net rapporté à ce nombre, plafonné à 100 %.                                                                                        |
-| **Indépendance dans** | Les années qu'il faut pour y arriver, en capitalisant votre patrimoine net au taux fixé en haut de la page et en y ajoutant votre épargne annuelle. |
+| Tuile                 | Ce qu'elle affiche                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Revenu passif**     | Ce que votre patrimoine net pourrait vous verser chaque année avec un taux de retrait de 4 %, et le même montant par mois.                               |
+| **Capital cible**     | Le capital à atteindre, le « nombre » du FIRE : vos dépenses annuelles divisées par ces mêmes 4 %, soit 25 fois une année de dépenses.                   |
+| **Progression**       | Votre patrimoine net divisé par ce capital cible, plafonné à 100 %.                                                                                      |
+| **Indépendance dans** | Le nombre d'années pour y arriver, en faisant fructifier votre patrimoine net au taux choisi en haut de la page et en y ajoutant votre épargne annuelle. |
 
-Une barre de progression en dessous reprend la troisième tuile.
+Une barre de progression, en dessous, reprend la troisième tuile.
 
 <Screenshot
   name="projections-independance"
-  alt="La carte indépendance financière au pied de Projections, avec ses quatre tuiles : revenu passif et le même chiffre par mois, capital cible, progression, indépendance dans. Une barre en dessous reprend la troisième."
+  alt="La carte d'indépendance financière en bas de Projections, avec ses quatre tuiles : revenu passif, avec son équivalent mensuel, capital cible, progression, indépendance dans. Une barre en dessous reprend la troisième."
 />
 
 ## Vos comptes courants, sur douze mois
 
-Les dépenses annuelles viennent de vos comptes courants, sur les **douze derniers mois**,
-lus comme l'écran [Budget](/fr/docs/planning/budget/) les lit. Rien n'est saisi à la main
-ici.
+Les dépenses annuelles sont tirées de vos comptes courants sur les **douze derniers
+mois**, calculées comme sur l'écran [Budget](/fr/docs/planning/budget/). Vous n'avez rien
+à saisir.
 
-<Aside type="caution" title="La carte est absente tant qu'elle n'a pas de dépense">
-  Sans aucune dépense enregistrée sur un compte courant au cours des douze derniers mois,
-  il n'y a pas de dépense annuelle à inverser : ni la carte ni son titre ne sont dessinés,
-  et aucun état vide ne prend leur place. Si `/projections` s'arrête à l'échelle chez vous,
-  c'est pour cela.
+<Aside type="caution" title="Pas de carte sans dépenses">
+  Si aucune dépense n'a été enregistrée sur un compte courant au cours des douze derniers
+  mois, il n'y a pas de dépense annuelle à partir de laquelle calculer : la carte et son
+  titre n'apparaissent pas, et rien ne les remplace. Si votre page `/projections` se
+  termine sur l'échelle des jalons, c'est la raison.
 </Aside>
 
-Un historique court se lit comme une année moins chère, et une année moins chère réduit
-le capital cible et flatte la progression. Trois mois de relevés importés vous donneront
-une cible qui vaut environ le quart de la bonne.
+Un historique trop court fait paraître l'année moins chère qu'elle ne l'est, ce qui
+réduit le capital cible et gonfle la progression. Avec trois mois de relevés importés,
+vous obtiendrez une cible égale à environ un quart de la bonne.
 
-## Le patrimoine entier, et l'horizon de soixante ans
+## Tout le patrimoine, sur soixante ans au plus
 
 Le revenu passif applique le taux de retrait à votre [patrimoine net
-entier](/fr/docs/your-wealth/dashboard/), résidence principale comprise. La part réellement
-mobilisable est plus petite : une maison ne verse aucun revenu, et la vendre pour en vivre
-est un autre plan que celui décrit par cette tuile. Lisez ce chiffre comme un plafond.
+entier](/fr/docs/your-wealth/dashboard/), résidence principale comprise. La part dont vous
+pourriez réellement disposer est plus petite : une maison ne verse aucun revenu, et la
+vendre pour en vivre relève d'un autre projet que celui de cette tuile. Prenez ce
+chiffre comme un plafond.
 
-**Indépendance dans** cherche soixante ans en avant et renonce au-delà : un horizon plus
-long qu'une vie de travail n'est pas une réponse, et un tiret à cet endroit signifie que
-le taux et l'épargne ne vous mènent pas au nombre depuis ici. Relevez le taux de
-croissance, ou regardez ce que l'épargne devrait être.
+**Indépendance dans** regarde jusqu'à soixante ans devant vous, pas au-delà : un délai
+plus long qu'une vie de travail ne veut plus rien dire. Un tiret à cet endroit signifie
+qu'avec ce taux et cette épargne, vous n'atteindrez pas le capital cible. Augmentez le
+taux de croissance, ou voyez quel montant d'épargne il vous faudrait.
 
 ## Aller plus loin
 
-**Aller plus loin**, au pied de la carte, ouvre le simulateur
-[Monte-Carlo](/fr/docs/planning/simulators/), qui est la réponse à la faiblesse de cette carte :
-tout ce qui précède capitalise un taux moyen, et les marchés ne donnent pas la moyenne
-chaque année.
+**Aller plus loin**, en bas de la carte, ouvre le simulateur
+[Monte-Carlo](/fr/docs/planning/simulators/), qui corrige le défaut de cette carte : tout
+ce qui précède suppose un rendement moyen constant, alors que les marchés ne rapportent
+pas la moyenne chaque année.

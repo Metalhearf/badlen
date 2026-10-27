@@ -1,6 +1,6 @@
 ---
 title: Apprendre
-description: "Le cours de finance que l'application embarque sur /apprendre : huit chapitres, les concepts et le vocabulaire à côté, la pyramide de l'épargne, et les chiffres français sur lesquels les trois sont écrits."
+description: "Le cours de finance intégré à l'application, sur /apprendre : huit chapitres, les concepts et le vocabulaire qui les accompagnent, la pyramide de l'épargne, et les chiffres français sur lesquels repose l'ensemble."
 sidebar:
   order: 9
 ---
@@ -8,46 +8,47 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-`/apprendre` est un cours de finance, et il fait partie de l'application plutôt que de ce
-site : il s'installe avec elle, se lit depuis votre propre instance sans que rien ne soit
-cherché ailleurs, et trois écrans y lisent leurs seuils. Il a trois onglets (**Cours**,
-**Concepts** et **Pyramide**), et c'est l'écran à ouvrir quand un chiffre vu ailleurs pose
-une question à laquelle ce chiffre ne répond pas.
+`/apprendre` est un cours de finance qui fait partie de l'application, pas de ce site :
+il s'installe avec elle, s'affiche depuis votre propre instance sans rien télécharger
+ailleurs, et trois écrans y prennent leurs seuils. Il se compose de trois onglets
+(**Cours**, **Concepts** et **Pyramide**). Ouvrez-le quand un chiffre, ailleurs dans
+l'application, soulève une question à laquelle il ne répond pas lui-même.
 
 <Aside type="caution" title="Ce que le cours dit de lui-même">
-  Cité de l'écran, au-dessus des chapitres : *« Contenu pédagogique, pas un conseil en
+  Ce que l'écran affiche au-dessus des chapitres : *« Contenu pédagogique, pas un conseil en
   investissement. Les montants, taux et plafonds cités valent pour 2026 en France et
   évoluent. »*
 
-  Rien ici, et rien nulle part dans Badlen, ne recommande un produit ni un intermédiaire.
-  L'écran [Conseils](/fr/docs/your-wealth/advice/) est la même chose : des règles appliquées
-  à ce que vous détenez, pas une incitation à acheter.
+  Rien ici, ni ailleurs dans Badlen, ne recommande un produit ou un intermédiaire. Il en
+  va de même pour l'écran [Conseils](/fr/docs/your-wealth/advice/) : il applique des règles
+  à ce que vous détenez, sans vous inciter à acheter quoi que ce soit.
 </Aside>
 
-## Il est écrit pour la France
+## Un cours écrit pour la France
 
-Le septième chapitre est le barème français de l'impôt sur le revenu : taux marginal
-contre taux moyen, ce que vaut une déduction contre une réduction et contre un crédit, et
-l'assiette de plus-value par nature d'actif. Le quatrième porte sur les contenants dans
-lesquels un foyer français loge un support : le plan d'épargne en actions et ses cinq ans,
-le compte-titres sans plafond ni horloge, et l'assurance vie, qui est ici un contrat
-d'épargne avec un fonds en euros dedans. Les régimes locatifs, les SCPI et les abattements
-de transmission sont là pour la même raison.
+Le septième chapitre traite du barème français de l'impôt sur le revenu : la différence
+entre taux marginal et taux moyen, ce que vaut une déduction comparée à une réduction ou
+à un crédit d'impôt, et l'assiette des plus-values selon la nature de l'actif. Le
+quatrième présente les contenants dans lesquels un foyer français loge ses supports : le
+plan d'épargne en actions et ses cinq ans, le compte-titres sans plafond ni durée
+minimale, et l'assurance vie, entendue ici comme un contrat d'épargne qui contient un
+fonds en euros. Les régimes locatifs, les SCPI et les abattements de transmission sont
+là pour la même raison.
 
-Ce qui franchit la frontière, c'est la mécanique : la capitalisation et ce qui l'érode, la
-différence entre une variation de prix et une perte définitive, la façon dont les frais
-courants d'un fonds se composent contre vous, le levier sur un actif réel, la conservation
-d'un actif numérique, le taux d'épargne. Les chiffres posés à côté restent français, et le
-cours ne prétend pas le contraire.
+Ce qui vaut hors de France, ce sont les mécanismes : les intérêts composés et ce qui les
+grignote, la différence entre une baisse de prix et une perte définitive, l'effet
+cumulé des frais courants d'un fonds, l'effet de levier sur un actif réel, la garde d'un
+actif numérique, le taux d'épargne. Les chiffres qui les illustrent, eux, restent
+français, et le cours ne prétend pas le contraire.
 
 ## Les huit chapitres
 
-Huit chapitres de six sections chacun, quarante-huit en tout, écrits pour être lus dans
-l'ordre ou ouverts à celui pour lequel on est venu. Chaque section se termine sur une
-question qui vérifie ce qui vient d'être lu, et chaque chapitre sur ce qu'il faut en
-retenir.
+Huit chapitres de six sections chacun, quarante-huit en tout. Vous pouvez les lire dans
+l'ordre ou aller directement à celui qui vous intéresse. Chaque section se termine par
+une question pour vérifier ce que vous venez de lire, et chaque chapitre par ce qu'il
+faut en retenir.
 
-| Chapitre                                                      | Ce qu'il tranche                                                                                                                          |
+| Chapitre                                                      | Ce qu'il traite                                                                                                                           |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **L'arithmétique du long terme**                              | Ce qui multiplie un capital, ce qui l'érode sans apparaître sur un relevé et comment lire un rendement sans se tromper.                   |
 | **Risque, horizon et répartition du capital**                 | Séparer la variation de prix de la perte définitive, puis dimensionner chaque poche selon son horizon et la perte acceptable.             |
@@ -60,53 +61,53 @@ retenir.
 
 <Screenshot
   name="apprendre-chapitres"
-  alt="Quatre chapitres du cours en cartes : chacune avec son numéro, son titre et la phrase qui dit ce qu'il tranche."
+  alt="Quatre chapitres du cours présentés en cartes, chacune avec son numéro, son titre et une phrase qui résume son sujet."
 />
 
-## Les concepts, et le vocabulaire dessous
+## Les concepts et le vocabulaire
 
-Le deuxième onglet porte seize fiches courtes (les intérêts composés, le poids des frais
-dans le temps, la diversification, l'inflation et les autres), et sous elles soixante
-termes de vocabulaire, chacun expliqué en une ligne et rangé sous l'idée dont il relève.
-Un seul champ de recherche lit les deux à la fois, si bien qu'un mot croisé dans un
-chapitre se retrouve par ce qu'il veut dire plutôt que par son orthographe exacte. Un
-terme souligné en pointillé dans un chapitre ouvre sa définition sur place, sans quitter la
-page.
+Le deuxième onglet réunit seize fiches courtes (les intérêts composés, le poids des frais
+dans le temps, la diversification, l'inflation, etc.) et, en dessous, soixante termes de
+vocabulaire, chacun expliqué en une ligne et classé sous la notion à laquelle il se
+rattache. Un seul champ de recherche interroge les deux à la fois : un mot rencontré dans
+un chapitre se retrouve par son sens, sans avoir à connaître son orthographe exacte. Dans
+les chapitres, un terme souligné en pointillé affiche sa définition sur place, sans
+quitter la page.
 
 ## La pyramide
 
-Le troisième onglet dessine l'ordre dans lequel un patrimoine se construit, en six
-étages : le toit au-dessus de votre tête à la base, puis la réserve de précaution, les
-fonds en euros, les actions et les fonds, l'immobilier de rapport, et les actifs exotiques
-au sommet. Un étage ne tient qu'une fois celui du dessous solide, et cliquer dessus ouvre
-son risque, sa liquidité, son horizon, ce à quoi il sert, ce qu'il faut avoir avant lui et
-ce à quoi veiller. C'est la seule des trois surfaces qui soit une image plutôt qu'un
-texte, et c'est d'elle que part
-[Votre matelas de sécurité](/fr/docs/first-steps/your-safety-net/).
+Le troisième onglet représente l'ordre dans lequel se construit un patrimoine, en six
+étages : à la base, le toit au-dessus de votre tête, puis l'épargne de précaution, les
+fonds en euros, les actions et les fonds, l'immobilier de rapport, et au sommet les
+placements exotiques. Un étage ne tient que si celui du dessous est solide. Un clic sur
+l'un d'eux affiche son risque, sa liquidité, son horizon, son rôle, ce qu'il faut avoir
+mis en place avant lui et les points de vigilance. Des trois onglets, c'est le seul qui
+soit un schéma plutôt qu'un texte, et c'est sur lui que s'appuie la page [Votre matelas
+de sécurité](/fr/docs/first-steps/your-safety-net/).
 
 ## Votre progression dans le cours
 
-Chaque section porte **Marquer comme lu**, et le chapitre entier aussi. La carte du haut
-compte ce que cela fait : *« N sections sur 48 marquées comme lues »*. Le bouton à côté
-dit **Commencer** ou **Reprendre** selon ce compte. Rien n'est jamais verrouillé : le
-compte ne fait que marquer où vous en êtes, et un chapitre s'ouvre que le précédent ait
-été lu ou non.
+Chaque section a son bouton **Marquer comme lu**, et chaque chapitre aussi. La carte du
+haut fait le total : *« N sections sur 48 marquées comme lues »*. Le bouton voisin affiche
+**Commencer** ou **Reprendre** selon où vous en êtes. Rien n'est jamais verrouillé : ce
+compteur ne sert qu'à garder votre place, et chaque chapitre s'ouvre, que vous ayez lu le
+précédent ou non.
 
-Six des vingt-quatre succès que compte l'anneau de la barre latérale se gagnent ici : la
-première section lue, le premier chapitre fini, quatre chapitres, le cours entier, une
-fiche de concept ouverte et la pyramide visitée. Ils sont listés sous
+Six des vingt-quatre succès comptés par l'anneau de la barre latérale se gagnent ici : la
+première section lue, le premier chapitre terminé, quatre chapitres, le cours entier, une
+fiche de concept ouverte et une visite de la pyramide. La liste complète se trouve dans
 [Progression et succès](/fr/docs/first-steps/progress/).
 
-## Synthèse, Objectifs et Conseils lisent ses seuils
+## Les seuils de Synthèse, Objectifs et Conseils
 
-Trois écrans prennent leurs seuils dans l'un des paragraphes du cours. Le matelas de
-sécurité se lit selon trois bandes : exposé sous trois mois de dépenses, couvert de trois
-à neuf, et au-delà de neuf une partie de cette épargne dort. Ces deux bornes sont les
-fourchettes du cours, portées dans le code partagé avec `course.json` nommé comme leur
-source. **Synthèse** en teinte la vignette du matelas, **Objectifs** en dessine la bande
-sur sa carte, et **Conseils** les écrit dans la phrase qu'il renvoie sur vos liquidités.
+Trois écrans reprennent leurs seuils d'un paragraphe du cours. Le matelas de sécurité
+s'évalue selon trois zones : exposé sous trois mois de dépenses, couvert de trois à neuf
+mois, et au-delà de neuf mois, une partie de cette épargne dort. Ces deux bornes sont les
+fourchettes du cours ; le code partagé les reprend en citant `course.json` comme source.
+**Synthèse** s'en sert pour colorer la vignette du matelas, **Objectifs** pour tracer la
+zone sur sa carte, et **Conseils** pour rédiger sa phrase sur vos liquidités.
 
-La circulation va dans l'autre sens aussi. Le simulateur de Monte-Carlo renvoie aux
-passages qui argumentent ce qu'il suppose, et les adresses françaises des onze
-calculatrices le restent parce que le cours y mène.
-[Simulateurs](/fr/docs/planning/simulators/) le dit là où il les liste.
+Les liens vont aussi dans l'autre sens. Le simulateur de Monte-Carlo renvoie aux passages
+du cours qui justifient ses hypothèses, et les onze calculatrices gardent leurs adresses
+françaises parce que le cours pointe vers elles, comme le rappelle
+[Simulateurs](/fr/docs/planning/simulators/) en les énumérant.

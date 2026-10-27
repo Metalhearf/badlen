@@ -9,11 +9,11 @@ import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 `/projections` answers one question: at a growth rate you choose, where does today's net
-worth end up, and when does it cross the amounts worth crossing. It compounds the latest
-figure and nothing else: no new contribution is assumed anywhere on this page.
+worth end up, and when does it cross the amounts that matter? It compounds the latest
+figure and nothing else: the page assumes no new contribution.
 
 With a net worth of zero or less there is nothing to compound, and the page says so
-rather than drawing a list of dashes.
+instead of drawing a list of dashes.
 
 ## The rate, and what it moves
 
@@ -30,7 +30,7 @@ latest reading, not 1 January of the year printed under it. Dashed horizontals m
 milestones.
 
 **Markers** adds what lies ahead on your [journey](/docs/planning/journey/): a goal falling
-due, a loan ending, a tax threshold, your retirement, each saying what the central curve
+due, a loan ending, a tax threshold, your retirement, each with the value the central curve
 projects on that date.
 
 ## The milestone ladder
@@ -38,24 +38,24 @@ projects on that date.
 The ladder has ten rungs. Nine of them are the deciles of French household net wealth from
 Insee's *Histoire de vie et Patrimoine* survey, early 2024, France excluding Mayotte:
 €4,600, €13,200, €34,100, €77,900, €148,100, €224,200, €317,400, €457,900, €750,400. The
-tenth is one million, which carries no share and is there because it is a number people
-hold in their head.
+tenth is one million, which matches no decile and is there because it is a number people
+have in mind.
 
-Each rung reads either the month you crossed it or the month this rate says you will. A
+Each rung shows either the month you crossed it or the month this rate says you will. A
 line above the ladder places you, *"Your net worth puts you ahead of 60 % of French
-households"*, and names how far along you are to the next rung.
+households"*, and says how far along you are to the next rung.
 
 <Aside type="caution" title="Two scales that do not compare term for term">
   The deciles are per **household**, where your net worth is per reader, and a French
   household's net wealth is mostly its main home. If you rent, or your home is not tracked
-  here, you are made up differently rather than behind. The **Gross household wealth by
+  here, your wealth is simply made up differently; you are not behind. The **Gross household wealth by
   age** block at the foot of the card is gross, main home included and debts not deducted,
   and carries its own warning for the same reason.
 </Aside>
 
 <Screenshot
   name="projections-jalons"
-  alt="The milestone ladder: a line placing this net worth ahead of 60 % of French households, then ten rungs with their amounts, each reading either the month it was crossed or the month the current growth rate dates it to."
+  alt="The milestone ladder: a line placing this net worth ahead of 60 % of French households, then ten rungs with their amounts, each showing either the month it was crossed or the month the current growth rate dates it to."
 />
 
 ## Your own milestone
@@ -63,8 +63,8 @@ households"*, and names how far along you are to the next rung.
 **Add your milestone** puts an eleventh rung on the ladder: any amount above zero and
 under a thousand billion. It is kept with your preferences, so it follows your account
 rather than this browser, and the ladder dates it like any other rung. Set one you have
-already passed and the form says so, since a milestone behind you is not a target.
+already passed and the form tells you, since a milestone behind you is not a target.
 
 Milestones you have not reached are projected at constant growth with no new
-contributions. The note under the ladder repeats it, because it is the assumption the
-whole page rests on.
+contributions. The note under the ladder repeats it, because the whole page rests on that
+assumption.

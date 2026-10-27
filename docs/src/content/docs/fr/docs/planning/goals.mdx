@@ -1,6 +1,6 @@
 ---
 title: Objectifs
-description: Un objectif est une enveloppe pour un projet, avec une cible, une échéance et les comptes qui le financent ; un compte ne finance qu'un objectif à la fois.
+description: Un objectif regroupe ce que vous mettez de côté pour un projet, avec une cible, une échéance et les comptes qui le financent ; chaque compte ne finance qu'un objectif à la fois.
 sidebar:
   order: 1
 ---
@@ -8,98 +8,101 @@ sidebar:
 import { Aside, Steps } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-Un objectif est une enveloppe pour un projet ponctuel : un apport, une voiture, des
-vacances. Il porte un montant cible, une échéance, et les comptes dont les soldes
-comptent pour lui.
+Un objectif sert à mettre de côté pour un projet ponctuel : un apport, une voiture, des
+vacances. Vous lui donnez un montant cible, une échéance, et les comptes dont le solde
+compte pour lui.
 
-Les objectifs vivent sur `/objectifs`, sous **Objectifs** dans la navigation. L'écran a
-deux moitiés : **Votre socle**, qui est le matelas de sécurité traité par [Votre matelas
-de sécurité](/fr/docs/first-steps/your-safety-net/), et **Vos projets** en dessous.
+Les objectifs se trouvent sur `/objectifs`, sous **Objectifs** dans la navigation. L'écran
+se divise en deux : **Votre socle**, c'est-à-dire le matelas de sécurité présenté dans
+[Votre matelas de sécurité](/fr/docs/first-steps/your-safety-net/), puis **Vos projets**
+en dessous.
 
 ## Créer un objectif
 
 <Steps>
-  1. **Nouvel objectif**, à côté du titre de la section. Sans aucun objectif, l'état vide
-     propose à la place trois noms tout prêts (*Sécuriser un apport*, *Acheter une voiture*,
-     *Préparer des vacances*), et en choisir un ouvre le même formulaire, nom déjà rempli.
+  1. **Nouvel objectif**, à côté du titre de la section. Si vous n'avez encore aucun
+     objectif, la page vous propose à la place trois noms tout prêts (*Sécuriser un
+     apport*, *Acheter une voiture*, *Préparer des vacances*) ; chacun ouvre le même
+     formulaire, avec le nom déjà rempli.
 
-  2. **Icône et nom.** Vingt icônes derrière le carré à gauche du champ du nom.
+  2. **Icône et nom.** Le carré à gauche du champ du nom ouvre un choix de vingt icônes.
 
   3. **Objectif cible.**
 
-  4. **Horizon**, sur un seul curseur : d'un mois à vingt-quatre mois, puis de trois à
-     trente ans. La date où il tombe est écrite sous la poignée au fur et à mesure.
+  4. **Horizon**, sur un seul curseur : d'un à vingt-quatre mois, puis de trois à trente
+     ans. La date correspondante s'affiche sous la poignée pendant que vous la déplacez.
 
   5. **Versement régulier** (facultatif) : un montant et une fréquence, par semaine, par
-     mois, par trimestre ou par an. Saisissez les deux ou aucun : un montant sans rythme ne
-     peut pas être projeté, et le formulaire refuse la moitié.
+     mois, par trimestre ou par an. Remplissez les deux ou aucun : sans fréquence, un
+     montant ne permet aucune projection, et le formulaire refuse une saisie incomplète.
 
-  6. **Comptes liés**, traités plus bas.
+  6. **Comptes liés**, détaillés plus bas.
 
-  7. **Enregistrer**. Le bouton reste désactivé tant que le nom et le montant cible ne sont
-     pas tous deux remplis.
+  7. **Enregistrer**. Le bouton reste désactivé tant que le nom et le montant cible ne
+     sont pas remplis.
 </Steps>
 
-## Comptes liés, et la seule règle
+## Comptes liés : une seule règle
 
-La liste **Comptes liés** de ce formulaire est le seul endroit où un compte est rattaché à
-un objectif. Rien sur la page d'un compte ne le lie à quoi que ce soit.
+Un compte ne se rattache à un objectif que depuis la liste **Comptes liés** de ce
+formulaire. La page d'un compte ne permet de le lier à rien.
 
-Elle propose à cocher tous les comptes que vous détenez sauf un crédit : un livret, un PEA, un
-portefeuille, le crowdlending et un contrat d'assurance-vie sont tous acceptés, parce
-qu'un objectif est financé par un solde, et que le solde d'une dette se retranche. Les
-comptes archivés sont écartés.
+Vous pouvez y cocher tous vos comptes, sauf les crédits : livret, PEA, portefeuille,
+crowdlending ou contrat d'assurance-vie. Un objectif se finance par un solde, et le solde
+d'une dette viendrait en déduction. Les comptes archivés n'y figurent pas.
 
 <Aside type="caution" title="Un compte ne finance qu'un objectif à la fois">
-  Un compte déjà lié ailleurs reste listé, nommé avec l'objectif qui le porte (*Déjà lié à
-  « Acheter une voiture »*, ou *Déjà lié à votre matelas de sécurité*), et il propose **Le
-  déplacer ici**. Le cocher le déplace : l'objectif qui le portait le perd, sans seconde
-  confirmation. C'est ce qui fait de ce qui est *réuni* sur chaque carte une simple somme de
-  ses comptes plutôt que le même euro compté deux fois.
+  Un compte déjà lié ailleurs reste dans la liste, accompagné du nom de l'objectif qu'il
+  finance (*Déjà lié à « Acheter une voiture »*, ou *Déjà lié à votre matelas de
+  sécurité*), et propose **Le déplacer ici**. Si vous le cochez, il change d'objectif :
+  l'ancien le perd, sans autre confirmation. Grâce à cette règle, le montant *réuni* sur
+  chaque carte est la simple somme de ses comptes, et aucun euro n'est compté deux fois.
 </Aside>
 
 ## L'ordre de la liste
 
-Les projets n'arrivent pas dans l'ordre où vous les avez créés. Ce qui a dérapé vient
-d'abord, puis ce qui échoit le plus tôt, puis ce qui n'a pas d'échéance, puis ce qui est
-déjà atteint : la ligne qui vous réclame est ainsi la première que vous lisez. C'est
-l'**Ordre conseillé**, et c'est celui que vous avez sans rien demander.
+Les projets ne s'affichent pas dans l'ordre où vous les avez créés. Viennent d'abord ceux
+qui ont pris du retard, puis ceux dont l'échéance est la plus proche, puis ceux qui n'ont
+pas d'échéance, et enfin ceux qui sont déjà atteints : le projet qui demande votre
+attention est ainsi le premier que vous lisez. C'est l'**Ordre conseillé**, appliqué par
+défaut.
 
-**Trier par**, à côté de **Nouvel objectif**, en propose trois autres : *Date
-d'atteinte*, *Avancement* et *État*. *Date d'atteinte* est le mois où les versements y
-arrivent, pas l'échéance que vous avez fixée, et un projet sans ce mois passe en dernier
-plutôt que de sortir de la liste. Le contrôle apparaît à partir de deux projets : une
-seule ligne n'a pas d'ordre.
+**Trier par**, à côté de **Nouvel objectif**, propose trois autres ordres : *Date
+d'atteinte*, *Avancement* et *État*. La *Date d'atteinte* est le mois où vos versements
+atteindront la cible, pas l'échéance que vous avez fixée ; un projet qui n'en a pas passe
+en dernier, sans disparaître de la liste. Ce menu n'apparaît qu'à partir de deux projets,
+puisqu'il n'y a rien à trier avec un seul.
 
 ## Lire une carte d'objectif
 
-Chaque objectif montre ce que ses comptes détiennent face à la cible, un pourcentage, et
-un état : *En cours*, *Objectif atteint*, *Échéance dépassée*, ou *Sans échéance*. Avec un
-versement saisi, il ajoute le mois où la cible serait atteinte : *« À ce rythme, la cible
-serait atteinte en… Ce calcul additionne vos versements et rien d'autre : aucun rendement
-n'est supposé. »*
+Chaque carte compare ce que ses comptes contiennent à la cible, avec un pourcentage et un
+état : *En cours*, *Objectif atteint*, *Échéance dépassée* ou *Sans échéance*. Si vous avez
+saisi un versement, elle indique aussi le mois où la cible serait atteinte : *« À ce
+rythme, la cible serait atteinte en… Ce calcul additionne vos versements et rien d'autre :
+aucun rendement n'est supposé. »*
 
 <Screenshot
   name="objectifs-cartes"
-  alt="Sept cartes d'objectif, une par état qu'une carte peut afficher : échéance dépassée, en cours, dans les temps, en retard sur la cible, marge faible, sans échéance et objectif atteint."
+  alt="Sept cartes d'objectif, une pour chaque état possible : échéance dépassée, en cours, dans les temps, en retard sur la cible, marge faible, sans échéance et objectif atteint."
 />
 
-Ce mois projeté et l'échéance que vous avez fixée sont alors comparés, et c'est cette
-comparaison que l'état affiche à la place d'*En cours* : *Dans les temps* quand les
-versements arrivent avec de la marge, *Marge faible* quand ils arrivent dans le dernier
-dixième de l'horizon, *En retard sur la cible* quand ils arrivent après. La marge est un
-dixième de l'horizon plutôt qu'un nombre de mois fixe, parce que trois mois ne sont rien
-sur un objectif à vingt ans et tout sur un objectif à un an. En retard, la carte ajoute
-les deux seuls leviers que le calcul connaisse : *« Un versement plus élevé ou une
-échéance plus lointaine refermerait l'écart. »*
+Badlen compare ensuite ce mois à l'échéance que vous avez fixée, et l'état affiché à la
+place d'*En cours* en découle : *Dans les temps* quand la cible est atteinte avec de la
+marge, *Marge faible* quand elle l'est dans le dernier dixième de l'horizon, *En retard
+sur la cible* quand elle l'est après l'échéance. La marge se mesure en dixième de
+l'horizon plutôt qu'en nombre de mois, car trois mois ne pèsent rien sur un objectif à
+vingt ans et beaucoup sur un objectif à un an. En cas de retard, la carte rappelle les
+deux seuls leviers possibles : *« Un versement plus élevé ou une échéance plus lointaine
+refermerait l'écart. »*
 
-Sans versement saisi, il n'y a rien à projeter et rien n'est inventé : la carte reste
+Sans versement saisi, il n'y a rien à projeter, et Badlen n'invente rien : la carte reste
 *En cours* et n'affiche aucun mois. Un objectif atteint ou dont l'échéance est passée
-garde son état : le premier n'a plus rien à couvrir, le second a déjà sa réponse.
+garde son état : le premier n'a plus rien à couvrir, et pour le second, la question est
+déjà tranchée.
 
-Ne liez aucun compte et la carte ne peut afficher que *Aucun compte lié* et 0 %. **Réuni
-sur l'ensemble de vos objectifs**, à côté du titre de la section, totalise chaque compte
-lié une fois.
+Si aucun compte n'est lié, la carte affiche seulement *Aucun compte lié* et 0 %. **Réuni
+sur vos projets**, à côté du titre de la section, additionne tous les comptes liés, chacun
+une seule fois.
 
 Supprimer un objectif n'efface que l'objectif : *« Vos comptes et leurs soldes ne bougent
 pas. »*
