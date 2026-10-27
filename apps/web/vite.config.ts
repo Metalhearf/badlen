@@ -81,6 +81,10 @@ function precompressAssets(): Plugin {
   };
 }
 
+/** The chunks of text the service worker caches on first use: each language, and the course. */
+const RUNTIME_CHUNKS = ['fr', 'en', 'course', 'learn'];
+const RUNTIME_CHUNK = new RegExp(`/assets/(${RUNTIME_CHUNKS.join('|')})-[\\w-]+\\.js$`);
+
 /** Shared by every file: see `isolate` below for what that now means. */
 const suite = {
   globals: true,
@@ -110,6 +114,23 @@ export default defineConfig({
     precompressAssets(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Both languages and both courses were 230 kB gz downloaded on the first visit, for
+        // text a reader mostly never opens. They are cached on first use instead, and
+        // main.tsx hands over what the first visit fetched before the worker was there.
+        globIgnores: [
+          '**/node_modules/**/*',
+          ...RUNTIME_CHUNKS.map((name) => `assets/${name}-*.js`),
+        ],
+        runtimeCaching: [
+          {
+            urlPattern: RUNTIME_CHUNK,
+            // Hashed names never change content, so the network is not asked twice.
+            handler: 'CacheFirst',
+            options: { cacheName: 'badlen-text', expiration: { maxEntries: 12 } },
+          },
+        ],
+      },
       manifest: {
         name: 'Badlen',
         short_name: 'Badlen',

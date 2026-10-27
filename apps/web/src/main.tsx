@@ -26,6 +26,15 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
     void caches.keys().then((keys) => keys.forEach((k) => void caches.delete(k)));
 }
 
+// The first visit fetched its language before its service worker existed, so the worker
+// never saw it pass: hand it what was loaded, and it keeps what it caches on first use.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWorker.controller) {
+  void navigator.serviceWorker.ready.then((registration) => {
+    const urlsToCache = performance.getEntriesByType('resource').map((entry) => entry.name);
+    registration.active?.postMessage({ type: 'CACHE_URLS', payload: { urlsToCache } });
+  });
+}
+
 // Neither waits for the locale: both travel beside it.
 startSessionCheck();
 preloadRoute(location.pathname);
