@@ -131,9 +131,11 @@ export function Parcours() {
         </Card>
       ) : (
         <>
-          <Upcoming items={items} today={today} />
-          <div className="max-sm:order-last">
-            <Frise items={items} birthDate={data.birthDate} today={today} />
+          <div className="flex flex-col gap-5">
+            <Upcoming items={items} today={today} />
+            <div className="max-sm:order-first">
+              <Frise items={items} birthDate={data.birthDate} today={today} />
+            </div>
           </div>
           {data.suggestions.length > 0 && <Suggestions suggestions={data.suggestions} />}
           <Chronology
