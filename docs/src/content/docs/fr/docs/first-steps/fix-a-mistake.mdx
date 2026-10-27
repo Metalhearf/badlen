@@ -1,6 +1,6 @@
 ---
 title: Corriger une erreur
-description: Tout ce que vous saisissez se change ensuite, mais la commande vit sur un onglet différent et porte un mot différent selon ce que vous avez raté.
+description: Tout ce que vous saisissez peut être corrigé, mais le bouton se trouve sur un onglet différent et change de nom selon ce qu'il faut corriger.
 sidebar:
   order: 5
 ---
@@ -8,66 +8,64 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-Rien de ce que vous déclarez n'est définitif. Ce qui est pénible, c'est de trouver la
-commande : c'est toujours le même petit crayon sur une rangée, il est toujours sur l'onglet
-qui porte la chose, et l'application nomme le geste d'un mot différent à chaque fois.
+Rien de ce que vous déclarez n'est définitif. Le plus difficile est de trouver le bouton : c'est
+toujours le même petit crayon au bout d'une rangée, toujours sur l'onglet où se trouve l'élément,
+mais l'application ne lui donne pas toujours le même nom.
 
-## Le trouver par l'erreur
+## Selon ce qui est faux
 
-| Ce qui est faux                                                            | Ouvrir                            | Le crayon survolé dit | Le panneau est intitulé |
-| -------------------------------------------------------------------------- | --------------------------------- | --------------------- | ----------------------- |
-| Une ligne détenue : quantité, montant investi, frais, TER ou date d'entrée | l'onglet **Lignes** du compte     | **Corriger**          | *Corriger cette ligne*  |
-| Un ordre d'achat ou de vente daté                                          | l'onglet **Mouvements** du compte | **Corriger**          | *Corriger ce lot*       |
-| Une opération : son libellé, son montant ou sa date                        | l'onglet **Mouvements** du compte | **Modifier**          | *Modifier l'opération*  |
-| Un solde que vous avez saisi                                               | l'onglet **Détails** du compte    | **Corriger**          | *Historique des soldes* |
+| Ce qui est faux                                                            | Ouvrir                            | Infobulle du crayon | Le panneau est intitulé |
+| -------------------------------------------------------------------------- | --------------------------------- | ------------------- | ----------------------- |
+| Une ligne détenue : quantité, montant investi, frais, TER ou date d'entrée | l'onglet **Lignes** du compte     | **Corriger**        | *Corriger cette ligne*  |
+| Un ordre d'achat ou de vente daté                                          | l'onglet **Mouvements** du compte | **Corriger**        | *Corriger ce lot*       |
+| Une opération : son libellé, son montant ou sa date                        | l'onglet **Mouvements** du compte | **Modifier**        | *Modifier l'opération*  |
+| Un solde que vous avez saisi                                               | l'onglet **Détails** du compte    | **Corriger**        | *Historique des soldes* |
 
-**Un lot**, c'est cet ordre daté lui-même : un achat ou une vente, avec sa quantité, son prix
-unitaire et ses frais. Ce que la ligne détient, ce qu'elle a coûté et les frais qu'elle a
-payés se déduisent de ses lots, si bien que corriger l'un déplace ces trois chiffres ensemble.
+**Un lot**, c'est l'ordre daté lui-même : un achat ou une vente, avec sa quantité, son prix unitaire
+et ses frais. La quantité détenue, le coût et les frais payés d'une ligne se déduisent de ses lots :
+corriger un lot modifie donc ces trois chiffres à la fois.
 
 <Screenshot
   name="ligne-crayon"
-  alt="Deux rangées de l'onglet Lignes d'un compte, un fonds et la poche d'espèces, chacune portant le même petit crayon à son extrémité droite."
+  alt="Deux rangées de l'onglet Lignes d'un compte, un fonds et la poche d'espèces, chacune avec le même petit crayon à son extrémité droite."
 />
 
-<Aside type="note" title="Deux mots, un seul geste">
-  Les quatre crayons disent Corriger ou Modifier, et ces deux mots veulent dire la même
-  chose : seul l'écran change. Le mot est l'infobulle du crayon, c'est donc aussi ce
-  qu'annonce un lecteur d'écran. Attendez-vous à l'irrégularité plutôt que d'y chercher un
-  sens.
+<Aside type="note" title="Deux mots, une seule action">
+  Selon l'écran, les quatre crayons affichent Corriger ou Modifier, mais les deux mots veulent
+  dire la même chose. Ce mot est l'infobulle du crayon, et donc aussi ce qu'annonce un lecteur
+  d'écran. Ne cherchez pas de sens à cette irrégularité.
 </Aside>
 
 ## Les onglets d'un compte
 
-Ouvrez un compte depuis l'écran du patrimoine, `/patrimoine`, et la barre au-dessus porte
-ses onglets. Lesquels sont dessinés dépend du compte :
+Quand vous ouvrez un compte depuis l'écran du patrimoine, `/patrimoine`, ses onglets s'affichent
+dans la barre du haut. Ils varient selon le compte :
 
 - un PEA, un compte-titres, une assurance-vie ou un portefeuille crypto s'ouvre sur
   **Lignes** ;
 - tout autre compte s'ouvre sur **Détails** ;
-- les deux portent ensuite **Mouvements** et **Réglages**, et **Fiscalité** seulement là où
-  il y a une plus-value latente à estimer.
+- dans les deux cas suivent **Mouvements** et **Réglages**, puis **Fiscalité**, seulement s'il y a
+  une plus-value latente à estimer.
 
-Toutes les lignes que vous détenez, toutes enveloppes confondues, sont aussi listées
-ensemble à `/lignes`, et le crayon y ouvre le même panneau.
+Toutes vos lignes, toutes enveloppes confondues, sont aussi réunies à `/lignes`, et le crayon y
+ouvre le même panneau.
 
 ## Les espèces d'une enveloppe
 
-Les espèces d'une enveloppe ne sont pas sur l'onglet Détails, puisque ces comptes n'en ont
-pas. C'est une rangée nommée **Espèces** au bas du tableau des **Lignes**, et son crayon
-ouvre l'historique des espèces : *« Chaque solde espèces saisi, avec sa date. Le crayon
-corrige, la corbeille retire. »*
+Les espèces d'une enveloppe ne se trouvent pas dans l'onglet Détails, que ces comptes n'ont pas.
+Elles occupent une rangée **Espèces** au bas du tableau des **Lignes**, dont le crayon ouvre
+l'historique des espèces : *« Chaque solde espèces saisi, avec sa date. Le crayon corrige, la
+corbeille retire. »*
 
 ## Historique de cours, soldes passés et quantités déduites
 
-- Supprimer une ligne conserve son historique de cours et ses lots datés. Ses ordres restent
-  sur l'onglet **Mouvements**, marqués *« Ligne supprimée, ordre conservé »*, et chacun porte
+- Supprimer une ligne ne supprime ni son historique de cours ni ses lots datés. Ses ordres restent
+  dans l'onglet **Mouvements**, marqués *« Ligne supprimée, ordre conservé »*, chacun avec
   sa propre corbeille.
-- Un solde est enregistré par jour. En saisir un pour un nouveau jour ajoute une rangée et laisse
-  les anciennes lisibles ; en saisir un pour un jour qui porte déjà un solde remplace celui
-  de ce jour-là.
-- Une quantité déduite d'ordres datés ne se réécrit pas à la main. Le panneau le dit et vous
-  envoie sur l'onglet Mouvements, où ce nombre se fait.
+- Les soldes sont enregistrés jour par jour. Un solde saisi pour un nouveau jour ajoute une rangée
+  et conserve les précédentes ; un solde saisi pour un jour qui en a déjà un le remplace.
+- Une quantité calculée à partir d'ordres datés ne se modifie pas à la main. Le panneau le signale
+  et vous renvoie vers l'onglet Mouvements, où ce nombre se construit.
 
-Archiver ou supprimer le compte entier est un autre geste, et il vit sur l'onglet
-**Réglages** du compte lui-même, pas dans les réglages de l'application.
+  Pour archiver ou supprimer le compte entier, c'est ailleurs : dans l'onglet **Réglages** du compte
+  lui-même, pas dans les réglages de l'application.

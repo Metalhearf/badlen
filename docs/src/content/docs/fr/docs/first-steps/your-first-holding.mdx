@@ -7,29 +7,29 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-Une ligne est ce que contient une enveloppe : un ISIN, une quantité. En ajouter une prend
-deux cases, et tout le reste du formulaire est facultatif.
+Une ligne, c'est ce que contient une enveloppe : un ISIN et une quantité. Pour en ajouter une, deux
+cases suffisent ; tout le reste du formulaire est facultatif.
 
-## Il faut une enveloppe d'abord
+## D'abord une enveloppe
 
-La tuile **Actions & fonds** est dans le deuxième groupe de l'écran d'ajout, *Garnir un
-compte*, et elle n'a nulle part où poser une ligne tant qu'aucun compte n'existe. Sans
-compte, elle le dit et propose les trois types qui peuvent en tenir une :
+La tuile **Actions & fonds** se trouve dans le deuxième groupe de l'écran d'ajout, *Garnir un
+compte*. Tant qu'aucun compte n'existe, elle n'a nulle part où ranger une ligne : elle le signale et
+propose les trois types de compte qui peuvent en accueillir une :
 
 > Une ligne de fonds se range dans une enveloppe : créez d'abord un PEA, un CTO ou une AV.
 
-Ce sont les trois seules destinations que propose le sélecteur. Un livret, un compte courant
-ou un portefeuille crypto n'y apparaîtront pas.
+Le sélecteur ne propose que ces trois destinations. Un livret, un compte courant ou un portefeuille
+crypto n'y apparaissent pas.
 
 ## Ajouter la ligne
 
 <Steps>
   1. Ouvrez `/ajouter/titres`, depuis la tuile **Actions & fonds**.
 
-  2. **Compte de destination** : l'enveloppe où va la ligne.
+  2. **Compte de destination** : l'enveloppe qui recevra la ligne.
 
-  3. **ISIN** : le code à douze caractères du fonds ou de l'action. Les minuscules sont
-     acceptées ; elles sont passées en majuscules pour vous.
+  3. **ISIN** : le code à douze caractères du fonds ou de l'action. Vous pouvez le saisir en
+     minuscules : il est mis en majuscules automatiquement.
 
   4. **Quantité** : le nombre de parts que vous détenez. Ces deux cases sont les seules
      obligatoires.
@@ -37,32 +37,30 @@ ou un portefeuille crypto n'y apparaîtront pas.
   5. **Ajouter la ligne**.
 </Steps>
 
-Prix de revient, frais, frais courants et date d'entrée sont tous facultatifs. Laissez la
-date d'entrée vide et l'historique reconstruit de la ligne commence simplement le jour de sa
-création.
+Prix de revient, frais, frais courants et date d'entrée sont tous facultatifs. Si vous laissez la
+date d'entrée vide, l'historique reconstruit de la ligne commence simplement le jour de sa création.
 
 ## Les données qu'apporte l'ISIN
 
-L'ISIN suffit à Badlen pour trouver l'instrument, son nom et son ticker, puis pour récupérer
-un premier cours et, quand la source en donne, ses frais courants (TER). Vous n'en saisissez
-rien.
+À partir de l'ISIN seul, Badlen trouve l'instrument, son nom et son ticker, puis récupère un premier
+cours et, si la source les fournit, ses frais courants (TER). Vous n'avez rien de tout cela à
+saisir.
 
 <Aside type="note" title="Un cours manquant ne perd pas la ligne">
-  Si la source de cours ne peut pas répondre à cet instant, la ligne est quand même créée.
-  Elle ne vaut simplement rien jusqu'à l'arrivée d'un cours. L'onglet du compte compte les
-  lignes sans cours à part, plutôt que de glisser un zéro silencieux dans un total qui se
-  lirait comme complet.
+  Si la source de cours ne répond pas sur le moment, la ligne est quand même créée.
+  Elle vaut simplement zéro jusqu'à l'arrivée d'un cours. L'onglet du compte compte à part les
+  lignes sans cours, au lieu de glisser discrètement un zéro dans un total qui aurait l'air complet.
 </Aside>
 
 ## Le formulaire reste ouvert
 
-Rien ne vous emmène ailleurs après validation. Le formulaire se vide et attend la ligne
-suivante, avec une phrase au-dessus du bouton :
+Après validation, vous restez sur place. Le formulaire se vide pour la ligne suivante, et une phrase
+s'affiche au-dessus du bouton :
 
 > *FR0000000000* ajouté. Le formulaire reste ouvert pour la ligne suivante.
 
-Lisez bien cette phrase : **elle nomme l'ISIN, pas le fonds.** Vous ne verrez pas
-« MSCI World » vous être confirmé en retour ; vérifiez donc le code que vous avez saisi.
+Lisez-la bien : **elle cite l'ISIN, pas le nom du fonds.** Vous ne verrez pas « MSCI World »
+s'afficher en confirmation ; vérifiez donc le code que vous avez saisi.
 
-Une fois ajoutée, la ligne apparaît sur l'onglet **Lignes** du compte, et dans la liste de
-toutes les lignes que vous détenez, **Vos lignes**, à `/lignes`.
+Une fois ajoutée, la ligne apparaît dans l'onglet **Lignes** du compte, ainsi que dans **Vos
+lignes**, la liste de toutes vos lignes, à `/lignes`.
