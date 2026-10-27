@@ -282,7 +282,6 @@ export function Frise({
           </div>
         </div>
       )}
-      <p className="text-xs text-ink-faint">{t('frise.legend')}</p>
     </Card>
   );
 }

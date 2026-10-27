@@ -122,7 +122,6 @@
     "today": "Today",
     "todayAge": "Today · age {{age}}",
     "cluster": "{{date}}: {{count}} events",
-    "legend": "Filled dot: past. Hollow dot: ahead. Dotted outline: approximate or estimated date. Bar: a period, dotted where it lies ahead. A label that does not fit shows on hover or tap.",
     "none": "No category ticked.",
     "age_one": "{{count}}",
     "age_other": "{{count}}"

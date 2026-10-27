@@ -122,7 +122,6 @@
     "today": "Aujourd'hui",
     "todayAge": "Aujourd'hui · {{age}} ans",
     "cluster": "{{date}} : {{count}} événements",
-    "legend": "Point plein : passé. Point creux : à venir. Contour pointillé : date approximative ou estimée. Barre : période, en pointillé pour la part à venir. Un libellé qui ne tient pas se lit au survol ou au toucher.",
     "none": "Aucune catégorie cochée.",
     "age_one": "{{count}} an",
     "age_other": "{{count}} ans"
