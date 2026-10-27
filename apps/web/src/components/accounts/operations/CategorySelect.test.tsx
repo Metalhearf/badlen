@@ -66,6 +66,13 @@ describe('the category picker of an operation', () => {
     ]);
   });
 
+  it('paints a family hue on the wash only, the icon in ink', () => {
+    open();
+    const mark = screen.getByRole('option', { name: /^Logement/ }).querySelector('[aria-hidden]')!;
+    expect((mark as HTMLElement).style.color).toBe('var(--ink-soft)');
+    expect((mark as HTMLElement).style.backgroundColor).toContain('var(--c-real-estate)');
+  });
+
   it('reveals the sub-categories of a family, and goes back to the families', () => {
     open();
     fireEvent.click(screen.getByRole('option', { name: /^Logement/ }));

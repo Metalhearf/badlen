@@ -213,7 +213,7 @@ export function InvestmentPyramid() {
         </div>
 
         {/* Detail panel for the selected tier */}
-        <div className="flex h-full flex-col gap-3 rounded-card border border-line bg-surface-2/40 p-4">
+        <div className="@container flex h-full flex-col gap-3 rounded-card border border-line bg-surface-2/40 p-4">
           <div className="flex items-center gap-2">
             <span
               className="inline-block h-2.5 w-2.5 rounded-full"
@@ -263,7 +263,7 @@ export function InvestmentPyramid() {
 
           {/* What the tier is for, what has to come first, and the usual mistake:
             the panel is the reading matter, the pyramid is only the index. */}
-          <dl className="mt-2 grid gap-4 border-t border-line pt-4 lg:grid-cols-3">
+          <dl className="mt-2 grid gap-4 border-t border-line pt-4 @xl:grid-cols-3">
             {(
               [
                 ['roleLabel', 'role'],

@@ -20,10 +20,12 @@ import {
 type Range = 'life' | 'recent' | 'ahead';
 const RANGES: Range[] = ['life', 'recent', 'ahead'];
 const YEAR = 365.25 * 86_400_000;
-/** Two points closer than this share of the track (24px at the frise's 860px floor) merge. */
-const CLUSTER = 2.8;
-/** The same under a finger: 40px at the floor, past the 38px a point's hit area spans. */
-const CLUSTER_COARSE = 4.7;
+/** The track at the frise's 860px floor: less the 9rem of lane names, its mr-2 and its ml-5. */
+const TRACK_FLOOR = 688;
+/** Two points closer than this share of the track (a point's 24px) merge. */
+const CLUSTER = (24 / TRACK_FLOOR) * 100;
+/** The same under a finger: the 40px a point's hit area spans. */
+const CLUSTER_COARSE = (40 / TRACK_FLOOR) * 100;
 const ROW = 28;
 
 const yearStart = (t: number, offset = 0) => Date.UTC(new Date(t).getUTCFullYear() + offset, 0, 1);
@@ -76,7 +78,7 @@ export function Frise({
   const [filterOpen, setFilterOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const todayT = dayTime(today);
-  // Under a finger, points and rows of bars are spaced past their 38px hit areas.
+  // Under a finger, points and rows of bars are spaced past their 40px hit areas.
   const coarse = coarsePointer();
   const rowHeight = coarse ? 40 : ROW;
 
@@ -177,7 +179,7 @@ export function Frise({
             {/* Ticks, what lies ahead, and today: one layer under every lane. */}
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-2 left-36 @max-md:left-8"
+              className="pointer-events-none absolute inset-y-0 right-2 left-41 @max-md:left-13"
             >
               {ticks.map((y) => (
                 <span
@@ -201,7 +203,7 @@ export function Frise({
               />
             </div>
 
-            <p className="relative mr-2 mb-1 ml-36 h-5 text-xs font-medium text-brand @max-md:ml-8">
+            <p className="relative mr-2 mb-1 ml-41 h-5 text-xs font-medium text-brand @max-md:ml-13">
               <span
                 className="absolute -translate-x-1/2 whitespace-nowrap"
                 style={{ left: `${todayPct}%` }}
@@ -225,7 +227,10 @@ export function Frise({
                       <Icon width={14} height={14} aria-hidden className="shrink-0" />
                       <span className="@max-md:sr-only">{t(`category.${lane.category}`)}</span>
                     </span>
-                    <div className="relative mr-2" style={{ height: lane.rows * rowHeight + 8 }}>
+                    <div
+                      className="relative mr-2 ml-5"
+                      style={{ height: lane.rows * rowHeight + 8 }}
+                    >
                       {lane.groups.map((group) => (
                         <Point
                           key={group[0]!.key}
@@ -250,7 +255,7 @@ export function Frise({
               })}
             </ul>
 
-            <div aria-hidden className="mt-1 mr-2 ml-36 border-t border-line @max-md:ml-8">
+            <div aria-hidden className="mt-1 mr-2 ml-41 border-t border-line @max-md:ml-13">
               <div className="relative h-5 text-xs text-ink-soft tnum">
                 {ticks.map((y) => (
                   <span

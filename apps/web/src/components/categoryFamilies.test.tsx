@@ -6,6 +6,7 @@ import { FAMILY_ICON } from './icons';
 import { SECTIONS } from './navigation';
 import { FAMILY_COLOR } from '../lib/categoryTree';
 import { WEB_SRC } from '../test/sources';
+import { contrast, PALETTES, resolveColour, tintOver } from '../test/paletteContrast';
 
 afterEach(cleanup);
 
@@ -36,5 +37,19 @@ describe('the drawing and hue of a category family', () => {
       expect(sidebar.has(svg), `${key} draws a sidebar entry`).toBe(false);
       seen.add(svg);
     }
+  });
+
+  it('draws the icon in ink, which clears 3:1 over the wash of every hue on every palette', () => {
+    // The hue itself as the icon fell to 1.6:1 on solarized dark (`CategorySelect`'s FamilyMark).
+    const failures = PALETTES.flatMap((p) =>
+      [...new Set(Object.values(FAMILY_COLOR))].flatMap((hue) =>
+        ['--surface', '--surface-2'].flatMap((ground) => {
+          const wash = tintOver(resolveColour(p.tokens, hue)!, 0.14, p.tokens[ground]!);
+          const ratio = contrast(p.tokens['--ink-soft']!, wash);
+          return ratio < 3 ? [`${p.name} ${hue} on ${ground}: ${ratio.toFixed(2)}`] : [];
+        }),
+      ),
+    );
+    expect(failures).toEqual([]);
   });
 });

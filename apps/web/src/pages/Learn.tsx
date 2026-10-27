@@ -312,7 +312,7 @@ function ConceptCard({
                   className={clsx(
                     'scroll-mt-4',
                     named &&
-                      'rounded-[var(--radius-sm)] bg-brand/[0.06] px-3 py-2 outline-2 outline-brand/40',
+                      'rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2 outline-2 outline-brand/40',
                   )}
                 >
                   <dt className="text-sm font-medium text-ink">{it.term}</dt>

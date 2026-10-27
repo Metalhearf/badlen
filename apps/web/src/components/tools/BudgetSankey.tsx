@@ -258,7 +258,7 @@ function Row({
         value={item.name}
         aria-label={t('budget.aria.itemName')}
         onChange={(e) => onChange({ ...item, name: e.target.value })}
-        className="flex-1 bg-transparent text-sm text-ink pointer-coarse:min-h-9"
+        className="min-w-0 flex-1 bg-transparent text-sm text-ink pointer-coarse:min-h-9"
       />
       <DecimalInput
         value={item.amount}

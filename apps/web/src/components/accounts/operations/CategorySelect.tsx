@@ -37,7 +37,9 @@ const SHEET = '(max-width: 39.99rem)';
 function FamilyMark({ family, large = false }: { family?: CategoryNode; large?: boolean }) {
   const key = family?.seedKey ?? '';
   const Icon = family ? (FAMILY_ICON[key] ?? IconFamily) : IconUncategorized;
-  const color = family ? (FAMILY_COLOR[key] ?? 'var(--ink-soft)') : 'var(--ink-faint)';
+  const hue = family ? (FAMILY_COLOR[key] ?? 'var(--ink-soft)') : 'var(--ink-faint)';
+  // A chart hue drawn as the icon falls under 3:1 on most palettes: it only paints the wash.
+  const color = family ? 'var(--ink-soft)' : hue;
   const size = large ? 16 : 13;
   return (
     <span
@@ -46,7 +48,7 @@ function FamilyMark({ family, large = false }: { family?: CategoryNode; large?: 
         'inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)]',
         large ? 'size-7' : 'size-5',
       )}
-      style={{ color, backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}
+      style={{ color, backgroundColor: `color-mix(in oklab, ${hue} 14%, transparent)` }}
     >
       <Icon width={size} height={size} />
     </span>
