@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Card } from '../ui';
+import { ConfirmDialog } from '../goals/ConfirmDialog';
 import { IconArrowLeft, IconArrowRight, IconCheck, IconChevronLeft } from '../icons';
 import {
   chaptersDone,
@@ -254,6 +255,9 @@ function Question({
   );
 }
 
+const quizSolved = (quiz: QuizQuestion[], picks: (number | null)[]) =>
+  quiz.every((q, i) => picks[i] === q.answer);
+
 /** Right-hand rail of a section: check your understanding, then tick it off. */
 function SectionAside({
   quiz,
@@ -272,7 +276,7 @@ function SectionAside({
   onSolved: () => void;
 }) {
   const { t } = useTranslation('course');
-  const solved = quiz?.length ? quiz.every((q, i) => picks[i] === q.answer) : false;
+  const solved = quiz?.length ? quizSolved(quiz, picks) : false;
   // Getting the whole quiz right ticks the section off: answering is the proof
   // of reading. Only ever adds the tick, so a later wrong pick does not undo it.
   const solvedRef = useRef(false);
@@ -336,6 +340,8 @@ export function CourseChapterView() {
   useDemoSeed(chapters);
   useCourseSignals(chapters, readState);
   const glossary = useGlossaryMatcher();
+  // Ticking off a section whose quiz was not got right skips the check, so it is asked first.
+  const [skip, setSkip] = useState<{ chapter: boolean; run: () => void } | null>(null);
   const index = chapters.findIndex((c) => c.slug === slug);
   const chapterAt = index < 0 ? undefined : chapters[index];
   // Each section decides its own glossary links: lead and body of every point,
@@ -379,6 +385,10 @@ export function CourseChapterView() {
   const done = readCount(readState, chapter.slug, total);
   const pct = Math.round((done / total) * 100);
   let n = 0;
+  const unproven = (si: number) => {
+    const quiz = chapter.sections[si]?.quiz;
+    return Boolean(quiz?.length) && !quizSolved(quiz!, sectionPicks(quizState, chapter.slug, si));
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -486,7 +496,11 @@ export function CourseChapterView() {
                   read={sectionRead}
                   picks={sectionPicks(quizState, chapter.slug, si)}
                   onPick={(qi, value) => setQuizPick(chapter.slug, si, qi, value)}
-                  onToggle={() => toggleSectionRead(chapter.slug, si)}
+                  onToggle={() => {
+                    const run = () => toggleSectionRead(chapter.slug, si);
+                    if (!sectionRead && unproven(si)) setSkip({ chapter: false, run });
+                    else run();
+                  }}
                   onSolved={() => markSectionRead(chapter.slug, si)}
                 />
               </div>
@@ -505,13 +519,38 @@ export function CourseChapterView() {
       <div className="flex justify-center">
         <button
           type="button"
-          onClick={() => setChapterRead(chapter.slug, total, done < total)}
+          onClick={() => {
+            const run = () => setChapterRead(chapter.slug, total, done < total);
+            const asks =
+              done < total &&
+              chapter.sections.some(
+                (_, si) => !isSectionRead(readState, chapter.slug, si) && unproven(si),
+              );
+            if (asks) setSkip({ chapter: true, run });
+            else run();
+          }}
           className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-2"
         >
           <IconCheck className="h-4 w-4" />
           {done < total ? t('markChapterRead') : t('markChapterUnread')}
         </button>
       </div>
+
+      {skip && (
+        <ConfirmDialog
+          title={t('skipTitle')}
+          body={t(skip.chapter ? 'skipChapterBody' : 'skipSectionBody')}
+          confirmLabel={t(skip.chapter ? 'markChapterRead' : 'markRead')}
+          cancelLabel={t('skipCancel')}
+          busy={false}
+          danger={false}
+          onCancel={() => setSkip(null)}
+          onConfirm={() => {
+            setSkip(null);
+            skip.run();
+          }}
+        />
+      )}
 
       <nav className="flex items-stretch justify-between gap-3 max-sm:flex-col">
         {prev ? (
