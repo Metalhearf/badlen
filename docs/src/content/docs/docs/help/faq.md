@@ -12,7 +12,7 @@ behind the link, and that page is the one to read.
 
 **Does anything leave my machine, and to whom?** What you record, never. To value a security, a
 coin or a wallet, the server sends its ISIN, ticker or public address to a few public services.
-[Where the data comes from](/docs/start-here/data-sources/) names each one.
+[Where the data comes from](/docs/how-it-works/data-sources/) names each one.
 
 **Is it free, and under what licence?** Free, under the AGPL-3.0: run it, read it, change it,
 and publish your changes if you serve a modified copy to others.
@@ -20,7 +20,7 @@ and publish your changes if you serve a modified copy to others.
 
 **Does it work outside France?** It runs anywhere, but every total is in euros, and the course
 and several simulators follow French tax rules and French figures.
-[How it stays current](/docs/start-here/limits/#not-yet) says what one currency
+[How it stays current](/docs/how-it-works/limits/#not-yet) says what one currency
 leaves out.
 
 **Can I install it on my phone?** Yes, as a web app: the phone's browser adds it to the home
@@ -39,16 +39,16 @@ shows how.
 
 **Does Badlen sync with my bank?** No: it uses no aggregator, screen-scraper or open banking.
 The one thing it reads alone is a crypto wallet, from its public address.
-[Why no bank sync](/docs/start-here/why-no-bank-sync/) explains what the law asks and what
+[Why no bank sync](/docs/how-it-works/why-no-bank-sync/) explains what the law asks and what
 every comparable project does about it.
 
 **Can I hold an account in dollars?** No. Nothing here converts money, so such an account is
-refused at creation and a foreign quote enters no total. [How it stays current](/docs/start-here/limits/#not-yet)
+refused at creation and a foreign quote enters no total. [How it stays current](/docs/how-it-works/limits/#not-yet)
 spells out what that leaves out.
 
 **What is the Moralis key in Settings → Access?** The one that finds the ERC-20 tokens of a
 watched Ethereum address; without it the address reports its ether alone. A free Moralis account
-issues one. [Where the data comes from](/docs/start-here/data-sources/#the-keys) says more.
+issues one. [Where the data comes from](/docs/how-it-works/data-sources/#the-keys) says more.
 
 **There is no Add entry in the menu.** Three controls lead to the add screen instead, and two of
 them are temporary. [Your first account](/docs/first-steps/your-first-account/) walks you through the
@@ -90,7 +90,7 @@ your account holds as one JSON file, readable or sealed by a passphrase. There i
 
 **What happens if I touch nothing for six months?** Nothing breaks: quotes keep refreshing every
 night, and each balance you type stays at its last figure, labelled with its date.
-[How it stays current](/docs/start-here/limits/#your-part) explains why.
+[How it stays current](/docs/how-it-works/limits/#your-part) explains why.
 
 **Is my data encrypted?** Two columns are, your two-factor secret and your provider API keys. The
 rest is in the clear. [What is encrypted](/docs/settings-and-security/encryption/) names every one of

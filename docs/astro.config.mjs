@@ -71,8 +71,8 @@ export default defineConfig({
     '/fr/docs': '/fr/docs/introduction/',
     '/docs/start-here/what-it-does': '/docs/introduction/',
     '/fr/docs/start-here/what-it-does': '/fr/docs/introduction/',
-    '/docs/start-here/limitations': '/docs/start-here/limits/',
-    '/fr/docs/start-here/limitations': '/fr/docs/start-here/limits/',
+    '/docs/start-here/limitations': '/docs/how-it-works/limits/',
+    '/fr/docs/start-here/limitations': '/fr/docs/how-it-works/limits/',
     '/docs/start-here/accessibility': '/docs/help/accessibility/',
     '/fr/docs/start-here/accessibility': '/fr/docs/help/accessibility/',
     '/docs/start-here/try-the-demo': '/docs/administration/try-the-demo/',
@@ -81,6 +81,12 @@ export default defineConfig({
     '/fr/docs/automation/mcp-server': '/fr/docs/getting-data-in/with-your-assistant/',
     '/docs/install/docker-compose': '/docs/install/configuration/',
     '/fr/docs/install/docker-compose': '/fr/docs/install/configuration/',
+    '/docs/start-here/data-sources': '/docs/how-it-works/data-sources/',
+    '/fr/docs/start-here/data-sources': '/fr/docs/how-it-works/data-sources/',
+    '/docs/start-here/limits': '/docs/how-it-works/limits/',
+    '/fr/docs/start-here/limits': '/fr/docs/how-it-works/limits/',
+    '/docs/start-here/why-no-bank-sync': '/docs/how-it-works/why-no-bank-sync/',
+    '/fr/docs/start-here/why-no-bank-sync': '/fr/docs/how-it-works/why-no-bank-sync/',
     '/docs/automation/import-statements':
       '/docs/getting-data-in/with-your-assistant/#the-import-route',
     '/fr/docs/automation/import-statements':
@@ -215,7 +221,7 @@ export default defineConfig({
         },
       ],
       // The sections in the reader's order: discover, install, first steps, bring data in,
-      // daily use, plan, settings, automate, administer, help, contribute. The visitor's
+      // daily use, plan, settings, automate, administer, how it works, help, contribute. The visitor's
       // pages are in Start here, or linked from the introduction (Simulators, Learn).
       // This array is the order; `autogenerate` only orders pages inside a section, so a
       // batch adding files to a directory edits nothing here.
@@ -223,9 +229,8 @@ export default defineConfig({
         {
           // Written out so the section keeps its shape. The introduction first, where
           // `/docs/` and `/fr/docs/` land; then the screens, so a visitor sees the product
-          // before its limits; then where its figures come from, how they stay current, why no
-          // bank is among the sources, and `Roadmap`, which sorts what will never be built
-          // from what is only missing. No `Changelog` until a version is cut. The
+          // before anything else; then `Roadmap`, which sorts what will never be built from
+          // what is only missing. No `Changelog` until a version is cut. The
           // order below is the order: pages carry no `sidebar.order`. `Screens` is labelled,
           // since its title is a sentence in a column of nouns.
           label: 'Start here',
@@ -233,9 +238,6 @@ export default defineConfig({
           items: [
             'docs/introduction',
             { slug: 'docs/screens', label: 'Screens', translations: { fr: 'Écrans' } },
-            'docs/start-here/data-sources',
-            'docs/start-here/limits',
-            'docs/start-here/why-no-bank-sync',
             'docs/start-here/roadmap',
           ],
         },
@@ -302,6 +304,16 @@ export default defineConfig({
                 'docs/administration/backup-drill',
               ],
             },
+          ],
+        },
+        {
+          // How the product works inside: few readers come for it, so it sits low.
+          label: 'How it works',
+          translations: { fr: 'Comment ça marche' },
+          items: [
+            'docs/how-it-works/data-sources',
+            'docs/how-it-works/limits',
+            'docs/how-it-works/why-no-bank-sync',
           ],
         },
         {

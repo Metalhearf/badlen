@@ -77,7 +77,7 @@ amount on screen.
 
 The outside sources it reads answer a self-hosted instance with no account and no key; the two free
 keys [Configuration](https://badlen.fr/docs/install/configuration/) lists are optional and only
-raise the rate limits. [Limitations](https://badlen.fr/docs/start-here/limits/) names each source
+raise the rate limits. [Limitations](https://badlen.fr/docs/how-it-works/limits/) names each source
 and what it answers; some are unofficial endpoints, fine for personal self-hosting, worth a look at
 their terms before any other use. Badlen computes and displays, it does not advise, and the tax
 figures it estimates follow French rules and are indicative.

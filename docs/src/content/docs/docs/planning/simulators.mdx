@@ -131,7 +131,7 @@ have reported cumulative inflation as much as 3.4 points apart.
 
 That series **ships inside the application**. Nothing is fetched when you open the tool, so
 a self-hosted instance with no outbound access keeps it whole, and the list of services
-this server contacts stays the one [Where the data comes from](/docs/start-here/data-sources/)
+this server contacts stays the one [Where the data comes from](/docs/how-it-works/data-sources/)
 gives. The price of that is a file somebody has to refresh: `pnpm price-index` refetches it from Insee and
 rewrites `apps/web/src/components/tools/priceIndex.ts`, `pnpm price-index:check` fails if
 the two have parted company, and a scheduled job runs that check on the 20th of each month.

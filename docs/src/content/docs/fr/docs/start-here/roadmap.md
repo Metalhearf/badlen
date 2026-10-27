@@ -18,7 +18,7 @@ fil.
 
 - Une présentation du produit en images, pour qui préfère voir avant de lire.
 - Lire le relevé que votre banque remet, depuis l'interface, pour qui ne passe pas par le
-  serveur MCP. [Comment tout reste à jour](/fr/docs/start-here/limits/#pas-encore)
+  serveur MCP. [Comment tout reste à jour](/fr/docs/how-it-works/limits/#pas-encore)
   décrit le manque.
 - Une première version étiquetée.
 - Une démonstration publique qui se reconstruit d'elle-même à intervalle régulier, pour que ce
@@ -47,7 +47,7 @@ une autre raison : elle poserait une copie de vos comptes sur les serveurs d'un
 soit exactement ce que l'installation de ce logiciel sur votre propre machine servait à
 éviter.
 
-[Sans synchronisation bancaire](/fr/docs/start-here/why-no-bank-sync/) porte l'argument entier,
+[Sans synchronisation bancaire](/fr/docs/how-it-works/why-no-bank-sync/) porte l'argument entier,
 avec les textes et les sources derrière lui.
 
 </details>

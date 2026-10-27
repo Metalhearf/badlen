@@ -5,7 +5,7 @@ description: The screen that shows, security by security, where each price comes
 
 **Settings → Administration → Prices and sources.** One row per security held on the instance,
 whoever holds it: two people holding the same ISIN share a row, and what is corrected there holds
-for both. The columns follow [Where the data comes from](/docs/start-here/data-sources/):
+for both. The columns follow [Where the data comes from](/docs/how-it-works/data-sources/):
 
 - **Source**: Yahoo Finance for a listed share, ETF or fund, CoinGecko for a cryptocurrency (with
   Binance for the older history of BTC, ETH, LTC and SOL), and _Typed by hand_ when no service is

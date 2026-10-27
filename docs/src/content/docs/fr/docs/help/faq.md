@@ -13,7 +13,7 @@ se trouve sur la page derrière le lien, et c'est cette page qu'il faut lire.
 **Est-ce que quelque chose sort de ma machine, et vers qui ?** Ce que vous enregistrez, jamais.
 Pour valoriser un titre, une cryptomonnaie ou un portefeuille, le serveur envoie son ISIN, son
 ticker ou son adresse publique à quelques services publics.
-[D'où viennent les données](/fr/docs/start-here/data-sources/) les nomme un par un.
+[D'où viennent les données](/fr/docs/how-it-works/data-sources/) les nomme un par un.
 
 **C'est gratuit ? Sous quelle licence ?** Gratuit, sous AGPL-3.0 : vous pouvez le faire tourner,
 le lire, le modifier, et publier vos modifications si vous servez une copie modifiée à d'autres.
@@ -21,7 +21,7 @@ le lire, le modifier, et publier vos modifications si vous servez une copie modi
 
 **Est-ce que ça marche hors de France ?** Il tourne partout, mais tout total est en euros, et le
 cours comme plusieurs simulateurs suivent les règles fiscales et les chiffres français.
-[Comment tout reste à jour](/fr/docs/start-here/limits/#pas-encore) dit ce qu'une seule devise
+[Comment tout reste à jour](/fr/docs/how-it-works/limits/#pas-encore) dit ce qu'une seule devise
 laisse de côté.
 
 **Est-ce que je peux l'installer sur mon téléphone ?** Oui, comme application web : le
@@ -42,16 +42,16 @@ d'installation lance les deux conteneurs de Docker Compose, et aucune autre faç
 **Est-ce que Badlen se synchronise avec ma banque ?** Non : il n'utilise ni agrégateur,
 ni robot de collecte d'écran, ni open banking. La seule chose qu'il lit tout seul est un
 portefeuille crypto, depuis son adresse publique.
-[Sans synchronisation bancaire](/fr/docs/start-here/why-no-bank-sync/) explique ce que le
+[Sans synchronisation bancaire](/fr/docs/how-it-works/why-no-bank-sync/) explique ce que le
 droit exige et ce que fait chaque logiciel comparable.
 
 **Puis-je tenir un compte en dollars ?** Non. Rien ici ne convertit d'argent, donc un tel
 compte est refusé à la création et un cours étranger n'entre dans aucun total.
-[Comment tout reste à jour](/fr/docs/start-here/limits/#pas-encore) détaille ce que cela laisse de côté.
+[Comment tout reste à jour](/fr/docs/how-it-works/limits/#pas-encore) détaille ce que cela laisse de côté.
 
 **À quoi sert la clé Moralis de Réglages → Accès ?** À trouver les jetons ERC-20 d'une adresse
 Ethereum suivie ; sans elle, l'adresse ne rapporte que son ether. Un compte Moralis gratuit en
-délivre une. [D'où viennent les données](/fr/docs/start-here/data-sources/#les-clés) en dit plus.
+délivre une. [D'où viennent les données](/fr/docs/how-it-works/data-sources/#les-clés) en dit plus.
 
 **Il n'y a pas d'entrée Ajouter dans le menu.** À la place, trois commandes mènent à l'écran
 d'ajout, et deux d'entre elles sont temporaires.
@@ -98,7 +98,7 @@ de passe. Il n'existe aucun export CSV.
 
 **Qu'est-ce qui se passe si je ne touche à rien pendant six mois ?** Rien ne casse : les cours
 continuent de se rafraîchir chaque nuit, et chaque solde que vous saisissez reste à son dernier
-chiffre, étiqueté de sa date. [Comment tout reste à jour](/fr/docs/start-here/limits/#votre-part)
+chiffre, étiqueté de sa date. [Comment tout reste à jour](/fr/docs/how-it-works/limits/#votre-part)
 explique pourquoi.
 
 **Mes données sont-elles chiffrées ?** Deux colonnes le sont, votre secret de double

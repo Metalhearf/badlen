@@ -189,8 +189,8 @@ export interface Copy {
    *
    * It listed five for a while, in two kinds, with a lead over each kind: a page that
    * sells a product was spending its last section cataloguing what the product is not.
-   * The five are still written, in `start-here/limits.mdx`, and the bank argument carries its
-   * citations in `start-here/why-no-bank-sync.md`. Here there is the one a
+   * The five are still written, in `how-it-works/limits.mdx`, and the bank argument carries its
+   * citations in `how-it-works/why-no-bank-sync.md`. Here there is the one a
    * reader arrives with, and the one that follows from it -- balances are stated, which
    * the limits page argues as a property of the product rather than as a shortfall.
    *
@@ -459,7 +459,7 @@ const en: Copy = {
         'Badlen connects to no bank, and ',
         {
           link: 'that is the law',
-          href: '/docs/start-here/why-no-bank-sync/',
+          href: '/docs/how-it-works/why-no-bank-sync/',
           name: 'That is the law, on the page that says why there is no bank sync',
         },
         ': reading a payment account in the European Union is reserved to registered ' +
@@ -476,7 +476,7 @@ const en: Copy = {
           'one with its reason.',
       ],
     ],
-    jump: { label: 'Read the limits in full', href: '/docs/start-here/limits/' },
+    jump: { label: 'Read the limits in full', href: '/docs/how-it-works/limits/' },
   },
   close: {
     title: 'Ready to install it?',
@@ -759,7 +759,7 @@ const fr: Copy = {
         'Badlen ne se connecte à aucune banque, et ',
         {
           link: 'c’est le droit qui le dit',
-          href: '/fr/docs/start-here/why-no-bank-sync/',
+          href: '/fr/docs/how-it-works/why-no-bank-sync/',
           name:
             'C’est le droit qui le dit, sur la page qui explique l’absence de ' +
             'synchronisation bancaire',
@@ -781,7 +781,7 @@ const fr: Copy = {
     ],
     jump: {
       label: 'Lire les limites en entier',
-      href: '/fr/docs/start-here/limits/',
+      href: '/fr/docs/how-it-works/limits/',
     },
   },
   close: {

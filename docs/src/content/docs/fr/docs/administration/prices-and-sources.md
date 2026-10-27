@@ -6,7 +6,7 @@ description: L'écran qui montre, titre par titre, d'où vient chaque cours, de 
 **Réglages → Administration → Cours et sources.** Une ligne par titre détenu sur l'instance, quel
 que soit le lecteur qui le détient : deux personnes qui ont le même ISIN partagent une ligne, et
 ce qu'on y corrige vaut pour les deux. Les colonnes reprennent
-[D'où viennent les données](/fr/docs/start-here/data-sources/) :
+[D'où viennent les données](/fr/docs/how-it-works/data-sources/) :
 
 - **Provenance** : Yahoo Finance pour une action, un ETF ou un fonds coté, CoinGecko pour une
   cryptomonnaie (avec Binance pour l'historique ancien de BTC, ETH, LTC et SOL), et _Saisi à la

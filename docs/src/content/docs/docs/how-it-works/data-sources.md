@@ -43,4 +43,4 @@ Three keys are optional, and each one only raises what a service already gives f
   shows what it adds.
 
 What these services can name is what Badlen can quote, and
-[How it stays current](/docs/start-here/limits/#your-part) says what that leaves to you.
+[How it stays current](/docs/how-it-works/limits/#your-part) says what that leaves to you.
