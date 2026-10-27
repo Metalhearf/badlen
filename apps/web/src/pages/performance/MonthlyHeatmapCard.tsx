@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from 'react';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { Card, Chip, SectionTitle } from '../../components/ui';
-import { RecordCard, RecordFact, RecordList } from '../../components/recordList';
+import { IconChevronRight } from '../../components/icons';
 import { SeriesAssumptionNote } from '../../components/SeriesAssumptionNote';
 import { monthTint, oneDecimal, tintCell } from '../../components/analytics/chartKit';
 import { formatEur } from '../../lib/format';
@@ -79,6 +80,14 @@ export function MonthlyHeatmapCard({
   // it does, and comparing the outer figure left the table 18px over its scroller at
   // 1280px — a hidden column, arrived at by measuring the wrong box.
   const { ref: gridRef, narrow } = useNarrowerThan(MONTHLY_MIN_WIDTH);
+  // The phone's bands: the newest year starts open, so the shape of a month is shown once.
+  const [open, setOpen] = useState(() => new Set(rows.slice(-1).map((r) => r.year)));
+  const toggle = (year: number) =>
+    setOpen((was) => {
+      const next = new Set(was);
+      if (!next.delete(year)) next.add(year);
+      return next;
+    });
   return (
     <Card className="animate-rise overflow-hidden">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -105,55 +114,64 @@ export function MonthlyHeatmapCard({
       </div>
       <div ref={gridRef}>
         {narrow ? (
-          /* Twelve columns of euros do not fit a phone, and the card they sat in scrolled
-           sideways with nothing saying so: at 390px 638px of this grid were off screen
-           and thirteen figures were severed mid-character. So the grid turns: one record
-           per year, its total on the first line beside the year, and the twelve months
-           underneath in three columns, each still carrying the tint that is what makes
-           this a calendar rather than a list of numbers. No month is dropped and no
-           figure is abbreviated further; only the reading direction changes. */
-          <RecordList label={t('evolution.monthly.title')}>
-            {rows.map((row) => (
-              <RecordCard
-                key={row.year}
-                title={<span className="text-sm font-medium">{row.year}</span>}
-                amount={
-                  <span
-                    className="inline-block rounded-[var(--radius-sm)] px-2 py-0.5"
-                    style={tint(row.annual)}
+          /* Twelve columns of euros do not fit a phone. Each year folds to a band of its
+             twelve tints and its total, newest first, and a tap opens its months in three
+             columns: seventeen open years were 7 000px of page. */
+          <ul aria-label={t('evolution.monthly.title')} className="flex flex-col">
+            {[...rows].reverse().map((row) => {
+              const isOpen = open.has(row.year);
+              return (
+                <li key={row.year} className="border-b border-line last:border-0">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => toggle(row.year)}
+                    className="flex w-full items-center gap-3 py-2 text-left pointer-coarse:min-h-11"
                   >
-                    <RecordFact
-                      label={t('evolution.monthly.annualTotal')}
-                      className="text-sm font-medium tnum text-ink"
+                    <span className="w-10 shrink-0 text-sm font-medium">{row.year}</span>
+                    <span className="grid flex-1 grid-cols-12 gap-0.5" aria-hidden>
+                      {row.values.map((v, i) => (
+                        <span key={i} className="h-4 rounded-[2px]" style={tint(v)} />
+                      ))}
+                    </span>
+                    <span
+                      className="min-w-[4.75rem] shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-0.5 text-right text-sm font-medium tnum text-ink"
+                      style={tint(row.annual)}
                     >
+                      <span className="sr-only">{t('evolution.monthly.annualTotal')} </span>
                       {fmt(row.annual)}
-                    </RecordFact>
-                  </span>
-                }
-              >
-                <div className="mt-2 grid grid-cols-3 gap-1 text-xs">
-                  {row.values.map((v, i) => (
-                    <div
-                      key={`${row.year}-${i}`}
-                      className="rounded-[var(--radius-sm)] px-2 py-1.5"
-                      style={tint(v)}
-                    >
-                      {/* The month is drawn, not hidden behind a label: it is the axis of
-                        the grid, and a column of figures whose months are only audible
-                        is a column nobody can read. It is `--ink` and not `--ink-faint`
-                        because this is the one label in the app sitting on a tinted
-                        ground: `--ink-faint` is already at exactly 4.5:1 on `--surface-2`,
-                        so it has no room left for a tint of any strength, and it read
-                        1.31:1 here on the twenty-four palettes. The month stays the
-                        quieter of the two lines by weight instead of by ink. */}
-                      <span className="block font-normal text-ink">{months[i]}</span>
-                      <span className="block tnum font-medium text-ink">{fmt(v)}</span>
+                    </span>
+                    <IconChevronRight
+                      width={16}
+                      height={16}
+                      className={clsx(
+                        'shrink-0 text-ink-faint transition-transform',
+                        isOpen && 'rotate-90',
+                      )}
+                      aria-hidden
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="grid grid-cols-3 gap-1 pb-3 text-xs">
+                      {row.values.map((v, i) => (
+                        <div
+                          key={`${row.year}-${i}`}
+                          className="rounded-[var(--radius-sm)] px-2 py-1.5"
+                          style={tint(v)}
+                        >
+                          {/* `--ink` and not `--ink-faint` for the month: this is the one
+                            label in the app on a tinted ground, and `--ink-faint` has no
+                            contrast left for a tint. It stays quieter by weight instead. */}
+                          <span className="block font-normal text-ink">{months[i]}</span>
+                          <span className="block tnum font-medium text-ink">{fmt(v)}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </RecordCard>
-            ))}
-          </RecordList>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[60rem] border-separate border-spacing-1 text-center text-xs tnum">

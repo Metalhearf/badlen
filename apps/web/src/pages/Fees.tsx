@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
+import { apportionPercents } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { AXIS, BAR_CURSOR, eurAxis, eurTooltip } from '../lib/chart';
@@ -20,7 +21,7 @@ import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
 import { activeLocale, formatEur, formatNumber } from '../lib/format';
-import { Money, usePrivacyFormat } from '../lib/privacy';
+import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
@@ -226,35 +227,13 @@ export function Fees() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+          <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1">
             <Card className="animate-rise">
-              <h2 className="mb-4 font-display text-lg tracking-tight">{t('byAccount.title')}</h2>
+              <h2 className="font-display text-lg tracking-tight">{t('byAccount.title')}</h2>
               {data.byAccount.length === 0 ? (
                 <p className="py-4 text-sm text-ink-faint">{t('byAccount.empty')}</p>
               ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                      <th className="py-2 text-left font-medium">{t('byAccount.account')}</th>
-                      <th className="py-2 text-right font-medium">{t('byAccount.fees')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.byAccount.map((a) => (
-                      <tr key={a.accountId} className="border-b border-line last:border-0">
-                        <td className="py-2.5">
-                          <span className="font-medium">{a.name}</span>
-                          <span className="ml-2 text-xs text-ink-faint">
-                            {categoryLabel(a.category)}
-                          </span>
-                        </td>
-                        <td className="py-2.5 text-right tnum text-negative">
-                          <Money>{formatEur(a.fees)}</Money>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ByAccountList rows={data.byAccount} />
               )}
             </Card>
 
@@ -333,6 +312,49 @@ export function Fees() {
  * since a row is a name, a short field and a figure, and a single column left most of a
  * wide card empty between the name and its field.
  */
+/** Each account's fees with its share of the total, said over the span it is a share of. */
+function ByAccountList({ rows }: { rows: FeesData['byAccount'] }) {
+  const { t } = useTranslation('fees');
+  const total = rows.reduce((sum, a) => sum + a.fees, 0);
+  const shares = apportionPercents(
+    rows.map((a) => (total > 0 ? (a.fees / total) * 100 : 0)),
+    0,
+  );
+  return (
+    <>
+      <p className="mb-4 mt-1 text-xs text-ink-faint">
+        <MoneyText>{t('byAccount.span', { total: formatEur(total) })}</MoneyText>
+      </p>
+      <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-3">
+        {rows.map((a, i) => (
+          <li
+            key={a.accountId}
+            className="col-span-full grid grid-cols-subgrid items-baseline gap-y-1.5 text-sm"
+          >
+            <span className="min-w-0">
+              <span className="font-medium">{a.name}</span>
+              <span className="ml-2 text-xs text-ink-faint">{categoryLabel(a.category)}</span>
+            </span>
+            <span className="text-right text-xs text-ink-faint">
+              {shares[i]}
+              {'\u202f%'}
+            </span>
+            <span className="whitespace-nowrap text-right tnum text-negative">
+              <Money>{formatEur(a.fees)}</Money>
+            </span>
+            <div className="col-span-full h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${Math.max(shares[i]!, 1)}%`, background: 'var(--negative)' }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
   const { t } = useTranslation('fees');
   const open = platform.accounts.filter((a) => !a.archived);

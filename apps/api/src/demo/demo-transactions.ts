@@ -95,7 +95,7 @@ const ORDINARY_REACH = 0.15;
 const MONTH_PRESSURE = 0.05;
 /**
  * How far a day slides inside its month, at most: two days each way across a February
- * still leaves 24 days between charges, above `CYCLE_MIN_DAYS` (23).
+ * still leaves 24 days between charges, inside the detector's `SLIP_DAYS` of a month.
  */
 const DAY_SLIDE = 2;
 /**

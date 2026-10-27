@@ -16,23 +16,22 @@ import type { RecurringRow } from './dto';
  * - the merchant's charges are looked for over the last `LOOKBACK_MONTHS` months,
  *   whatever period the reader is looking at, because a cadence needs more months than a
  *   chart window is obliged to hold;
- * - the gap between one charge and the next has to be a month every time, within
- *   `[CYCLE_MIN_DAYS, CYCLE_MAX_DAYS]`. Measuring in days rather than bucketing into
+ * - the gap between one charge and the next has to be the same cycle every time, one of
+ *   `CYCLES` months give or take `SLIP_DAYS`. Measuring in days rather than bucketing into
  *   calendar months lets a debit slip from the 1st to the previous 31st without losing
- *   its month, and it is one test instead of three: a quarterly bill, a skipped month and
- *   a second charge in the same month all fall outside the band;
+ *   its month. A second charge in the same month falls outside every band, and a skipped
+ *   month changes the cycle, which ends the run;
  * - the amounts have to agree, each within `AMOUNT_TOLERANCE_RATIO` of the run's median
  *   or `AMOUNT_TOLERANCE_FLOOR`, whichever is larger. The floor is what lets a
  *   subscription go from 9,99 to 10,99 and stay one subscription;
- * - the last charge has to be recent, within `STALE_AFTER_DAYS` of the end.
+ * - the last charge has to be recent, within its cycle and `STALE_GRACE_DAYS` of the end.
  *
  * What it refuses to call recurring, because a card that invents a subscription makes the
- * reader doubt every other figure on the page: anything that does not come back every
- * month, since a quarterly bill and an annual tax are regular without being monthly
- * commitments; a merchant charged more than once in a month, since keeping one charge per
- * month is how a supermarket comes to look like a subscription; a merchant whose amounts
- * move by more than the tolerance, which knowingly costs the metered bills that really do
- * swing; and fewer than `MIN_OCCURRENCES` charges, since one interval is a coincidence.
+ * reader doubt every other figure on the page: a merchant charged more than once in a
+ * month, since keeping one charge per month is how a supermarket comes to look like a
+ * subscription; a merchant whose amounts move by more than the tolerance, which knowingly
+ * costs the metered bills that really do swing; and fewer than `MIN_OCCURRENCES` charges,
+ * since one interval is a coincidence.
  *
  * `normalizeRecurringKey` drops the dates, card numbers and transaction-type words that
  * make a bank label vary from month to month, and the key is left at that. Merging
@@ -40,17 +39,22 @@ import type { RecurringRow } from './dto';
  * amounts would then break the agreement of a real monthly one.
  */
 
-/** How far back a cadence is looked for, whatever period the page is showing. */
-export const LOOKBACK_MONTHS = 12;
-
+/** The cadences a charge may keep, in months from one charge to the next. */
+const CYCLES = [1, 2, 3, 4, 6, 12];
+const MONTH_DAYS = 365.25 / 12;
+const SLIP_DAYS = 7.5;
+const STALE_GRACE_DAYS = 15;
 const MIN_OCCURRENCES = 3;
-const CYCLE_MIN_DAYS = 23;
-const CYCLE_MAX_DAYS = 38;
-const STALE_AFTER_DAYS = 45;
+
+/**
+ * How far back a cadence is looked for, whatever period the page is showing: room for
+ * three charges of the longest cycle, the last of them as old as `STALE_GRACE_DAYS` allows.
+ */
+export const LOOKBACK_MONTHS = 38;
 const AMOUNT_TOLERANCE_RATIO = new Decimal('0.25');
 const AMOUNT_TOLERANCE_FLOOR = new Decimal('2');
 
-/** How many rows the card shows at most, biggest monthly amount first. */
+/** How many rows the card shows at most, biggest monthly cost first. */
 const TOP = 20;
 
 const DAY_MS = 86_400_000;
@@ -147,26 +151,30 @@ function median(sorted: Decimal[]): Decimal {
   return sorted[mid - 1]!.plus(sorted[mid]!).div(2);
 }
 
+/** The cycle a gap of `days` belongs to, or undefined when it is none of them. */
+function cycleOf(days: number): number | undefined {
+  return CYCLES.find((months) => Math.abs(days - months * MONTH_DAYS) <= SLIP_DAYS);
+}
+
 /**
- * The longest tail of `dates` whose every step is a month, dates being ascending.
+ * The longest tail of `dates` whose every step is the same cycle, dates being ascending.
  *
  * A tail rather than the longest run anywhere: what the card claims is a commitment the
  * reader still has, so the run has to reach the last charge. A merchant with a one-off
  * purchase last year and a subscription since the spring keeps the subscription and
  * drops the purchase, because the step between them is five months wide.
  */
-function monthlyTailLength(dates: Date[]): number {
+function cycleTail(dates: Date[]): { cycle: number; length: number } | undefined {
+  const gap = (i: number) => (dates[i]!.getTime() - dates[i - 1]!.getTime()) / DAY_MS;
+  const cycle = dates.length > 1 ? cycleOf(gap(dates.length - 1)) : undefined;
+  if (cycle === undefined) return undefined;
   let length = 1;
-  for (let i = dates.length - 1; i > 0; i--) {
-    const gap = (dates[i]!.getTime() - dates[i - 1]!.getTime()) / DAY_MS;
-    if (gap < CYCLE_MIN_DAYS || gap > CYCLE_MAX_DAYS) break;
-    length += 1;
-  }
-  return length;
+  for (let i = dates.length - 1; i > 0 && cycleOf(gap(i)) === cycle; i--) length += 1;
+  return { cycle, length };
 }
 
 /**
- * The monthly commitments among `charges`, biggest first.
+ * The commitments among `charges`, the dearest over a month first.
  *
  * `charges` are the expense lines of the lookback window, already stripped of internal
  * transfers and of the categories that are not spending. `end` is the last day the
@@ -187,12 +195,12 @@ export function detectRecurring(charges: RecurringCharge[], end: Date): Recurrin
     if (list.length < MIN_OCCURRENCES) continue;
     const sorted = [...list].sort((a, b) => a.date.getTime() - b.date.getTime());
 
+    const tail = cycleTail(sorted.map((c) => c.date));
+    if (!tail || tail.length < MIN_OCCURRENCES) continue;
     const last = sorted[sorted.length - 1]!;
-    if ((end.getTime() - last.date.getTime()) / DAY_MS > STALE_AFTER_DAYS) continue;
-
-    const length = monthlyTailLength(sorted.map((c) => c.date));
-    if (length < MIN_OCCURRENCES) continue;
-    const run = sorted.slice(sorted.length - length);
+    const age = (end.getTime() - last.date.getTime()) / DAY_MS;
+    if (age > tail.cycle * MONTH_DAYS + STALE_GRACE_DAYS) continue;
+    const run = sorted.slice(sorted.length - tail.length);
 
     const amounts = run.map((c) => c.amount).sort((a, b) => a.comparedTo(b));
     const middle = median(amounts);
@@ -202,10 +210,11 @@ export function detectRecurring(charges: RecurringCharge[], end: Date): Recurrin
     rows.push({
       label: cleanRecurringLabel(key),
       amount: middle.toFixed(2),
-      months: run.length,
+      cycle: tail.cycle,
       kind: 'expense',
     });
   }
 
-  return rows.sort((a, b) => new Decimal(b.amount).comparedTo(new Decimal(a.amount))).slice(0, TOP);
+  const monthly = (r: RecurringRow) => new Decimal(r.amount).div(r.cycle);
+  return rows.sort((a, b) => monthly(b).comparedTo(monthly(a))).slice(0, TOP);
 }

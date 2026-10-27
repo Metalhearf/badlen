@@ -396,7 +396,7 @@ describe('the share of the way between two milestones', () => {
     expect(fillOf(halves[3]!.above)).toEqual([0, 0]);
     // The legs already behind keep the house green, and the ones ahead the plain line.
     expect(halves[1]!.below.className).toContain('bg-positive/50');
-    expect(halves[4]!.above.className).toContain('bg-line');
+    expect(halves[4]!.above.className).toContain('bg-line-strong');
     third.unmount();
 
     answer(payload([...standing, at(1_000_000, null), at(2_000_000, null)], 100_000));

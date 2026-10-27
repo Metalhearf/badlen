@@ -210,6 +210,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // cell as "column header, value".
     'pages:transactions.colActions',
     'pages:budget.title',
+    'pages:budget.recurring.total',
     'progress:tiers.4.name',
     'realEstate:sheet.sections.options',
     'realEstate:sheet.description',

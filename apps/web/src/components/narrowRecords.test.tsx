@@ -508,6 +508,58 @@ describe('the monthly calendar on a screen too narrow for the grid', () => {
   });
 });
 
+/** Five years: a phone opens the newest, folds the rest, and lists three summaries. */
+const FIVE_YEARS = {
+  ...PERFORMANCE,
+  monthlyNet: [2019, 2020, 2021, 2022, 2023].map((year) => ({
+    year,
+    values: Array<number | null>(12).fill(100),
+    annual: 1200,
+  })),
+  annual: [2019, 2020, 2021, 2022, 2023].map((year) => ({
+    ...PERFORMANCE.annual[0]!,
+    year,
+  })),
+};
+
+describe('the years on a phone', () => {
+  beforeEach(() => {
+    get.mockImplementation((path: string) =>
+      path.startsWith('/analytics/performance')
+        ? Promise.resolve(FIVE_YEARS)
+        : Promise.resolve(null),
+    );
+  });
+
+  it('opens the newest year of the calendar, and the others on a tap', async () => {
+    restore = layOut(PHONE);
+    mount(<Performance />);
+    await settle();
+
+    const year = (y: number) => screen.getByRole('button', { name: new RegExp(`^${y}`) });
+    expect(year(2023).getAttribute('aria-expanded')).toBe('true');
+    expect(year(2019).getAttribute('aria-expanded')).toBe('false');
+    act(() => {
+      fireEvent.click(year(2019));
+    });
+    expect(year(2019).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('lists the last three summaries and offers the older ones', async () => {
+    restore = layOut(PHONE);
+    mount(<Performance />);
+    await settle();
+
+    const summaries = () =>
+      screen.getByRole('list', { name: 'Bilan annuel' }).querySelectorAll(':scope > li');
+    expect(summaries()).toHaveLength(3);
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Voir de 2019 à 2020' }));
+    });
+    expect(summaries()).toHaveLength(5);
+  });
+});
+
 describe('the annual summary on a screen too narrow for the table', () => {
   beforeEach(() => {
     get.mockImplementation((path: string) =>

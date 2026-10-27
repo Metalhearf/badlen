@@ -65,10 +65,10 @@ const settled = () =>
     await new Promise((r) => setTimeout(r, 0));
   });
 
-/** The marker drawn on a podium line, by the label beside it. */
+/** The lucide drawing on a podium line, by the label beside it. */
 function markerOf(label: string): string {
   const line = screen.getByText(label).closest('li');
-  return line?.firstElementChild?.textContent ?? '';
+  return line?.querySelector('svg')?.getAttribute('class') ?? '';
 }
 
 beforeEach(async () => {
@@ -80,11 +80,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('the emoji of a podium line', () => {
+describe('the drawing of a podium line', () => {
   it('follows the category through a rename', async () => {
     // The whole point of the key. Under the old table, which was indexed on the displayed
     // name, every one of these three lines drew the fallback: the reader had renamed them,
-    // and a rename was enough to lose the emoji until somebody added the new name beside
+    // and a rename was enough to lose the drawing until somebody added the new name beside
     // the old one.
     serve([
       { value: '900,00 €', label: 'Maison de famille', seedKey: 'logement' },
@@ -95,10 +95,10 @@ describe('the emoji of a podium line', () => {
     mount();
     await settled();
 
-    expect(markerOf('Maison de famille')).toBe('🏠');
-    expect(markerOf('Courses et compagnie')).toBe('🛒');
+    expect(markerOf('Maison de famille')).toContain('lucide-house');
+    expect(markerOf('Courses et compagnie')).toContain('lucide-shopping-cart');
     // Both spellings of the one category answer, because neither is what is read.
-    expect(markerOf('Impôts & taxes')).toBe('🧾');
+    expect(markerOf('Impôts & taxes')).toContain('lucide-receipt');
   });
 
   it('falls back for a category of the reader and keeps the uncategorised bucket', async () => {
@@ -110,13 +110,13 @@ describe('the emoji of a podium line', () => {
     mount();
     await settled();
 
-    // A category the reader made has no key and no emoji of its own; it is not a failure.
-    expect(markerOf('Cave à vin')).toBe('💸');
-    expect(markerOf('Non catégorisé')).toBe('📦');
+    // A category the reader made has no key and no drawing of its own; it is not a failure.
+    expect(markerOf('Cave à vin')).toContain('lucide-tag');
+    expect(markerOf('Non catégorisé')).toContain('lucide-circle-dashed');
   });
 
   it('draws one for every family the tree hands out', async () => {
-    // The inventory: a family added to the taxonomy has to be given an emoji here, and
+    // The inventory: a family added to the taxonomy has to be given a drawing, and
     // until it is, this line names it. Read from the taxonomy rather than listed again,
     // since a second list of the families is a second thing to keep in step.
     const taxonomy = readFileSync(
@@ -131,6 +131,6 @@ describe('the emoji of a podium line', () => {
     mount();
     await settled();
 
-    expect(families.filter((f) => markerOf(f) === '💸')).toEqual([]);
+    expect(families.filter((f) => markerOf(f).includes('lucide-tag'))).toEqual([]);
   });
 });

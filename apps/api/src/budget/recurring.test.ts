@@ -12,8 +12,7 @@ import {
  * matters: a card that invents a subscription costs more than a card that misses one,
  * so every shape the merchant data really takes and must NOT be reported has a test of
  * its own. The refusals are deliberate, not accidents of the thresholds, and a change
- * that starts reporting quarterly bills or supermarkets has to come and delete one of
- * them on purpose.
+ * that starts reporting supermarkets has to come and delete one of them on purpose.
  */
 
 /** The last day the lookback covers, in every case below. */
@@ -64,7 +63,7 @@ describe('the merchant key', () => {
 describe('what the detector must see', () => {
   it('reports a direct debit charged the same day for a year', () => {
     const rows = detectRecurring(monthly('PRLV SEPA EDF CLIENTS', 8, 118, 12), END);
-    expect(rows).toEqual([{ label: 'Edf Clients', amount: '118.00', months: 12, kind: 'expense' }]);
+    expect(rows).toEqual([{ label: 'Edf Clients', amount: '118.00', cycle: 1, kind: 'expense' }]);
   });
 
   it('reports one whose day slides: the 3rd, then the 5th, then the 2nd', () => {
@@ -74,7 +73,7 @@ describe('what the detector must see', () => {
       label: 'PRLV SEPA FREE MOBILE',
     }));
     expect(detectRecurring(drifted, END)).toEqual([
-      { label: 'Free Mobile', amount: '19.99', months: 6, kind: 'expense' },
+      { label: 'Free Mobile', amount: '19.99', cycle: 1, kind: 'expense' },
     ]);
   });
 
@@ -82,13 +81,13 @@ describe('what the detector must see', () => {
     // Date.UTC(2026, 3, 31) is 1 May: the calendar month the charge lands in changes,
     // the month between one charge and the next does not.
     const rows = detectRecurring(monthly('PRLV SEPA VEOLIA', 31, 31.5, 6), END);
-    expect(rows).toEqual([{ label: 'Veolia', amount: '31.50', months: 5, kind: 'expense' }]);
+    expect(rows).toEqual([{ label: 'Veolia', amount: '31.50', cycle: 1, kind: 'expense' }]);
   });
 
   it('keeps a subscription through a price rise, and reports the median', () => {
     const priced = [10.99, 10.99, 10.99, 9.99, 9.99, 9.99];
     const rows = detectRecurring(monthly('PRLV SEPA SPOTIFY', 12, priced, 6), END);
-    expect(rows).toEqual([{ label: 'Spotify', amount: '10.49', months: 6, kind: 'expense' }]);
+    expect(rows).toEqual([{ label: 'Spotify', amount: '10.49', cycle: 1, kind: 'expense' }]);
   });
 
   it('reports a run of exactly three months, the floor', () => {
@@ -99,7 +98,7 @@ describe('what the detector must see', () => {
     // Day 20 has not come round in August, so the newest charge is July's. That is a
     // subscription in good standing, not a stale one.
     const rows = detectRecurring(monthly('PRLV SEPA SFR FIBRE', 20, 44.99, 12), END);
-    expect(rows[0]).toEqual({ label: 'Sfr Fibre', amount: '44.99', months: 11, kind: 'expense' });
+    expect(rows[0]).toEqual({ label: 'Sfr Fibre', amount: '44.99', cycle: 1, kind: 'expense' });
   });
 
   it('keeps only the tail, so an old one-off does not move the amount', () => {
@@ -108,17 +107,17 @@ describe('what the detector must see', () => {
       ...monthly('CARTE DECATHLON', 10, 200, 1, { skip: 12 }),
     ];
     expect(detectRecurring(charges, END)).toEqual([
-      { label: 'Decathlon', amount: '30.00', months: 5, kind: 'expense' },
+      { label: 'Decathlon', amount: '30.00', cycle: 1, kind: 'expense' },
     ]);
   });
 
-  it('counts only the months since the cycle resumed, not the ones before the gap', () => {
+  it('keeps a subscription that resumed after a gap', () => {
     const charges = [
       ...monthly('PRLV SEPA ORANGE', 12, 39.99, 3),
       ...monthly('PRLV SEPA ORANGE', 12, 39.99, 3, { skip: 4 }),
     ];
     expect(detectRecurring(charges, END)).toEqual([
-      { label: 'Orange', amount: '39.99', months: 3, kind: 'expense' },
+      { label: 'Orange', amount: '39.99', cycle: 1, kind: 'expense' },
     ]);
   });
 
@@ -127,10 +126,13 @@ describe('what the detector must see', () => {
       ...monthly('PRLV BOX INTERNET', 9, 40, 6),
       ...monthly('PRLV PRET IMMOBILIER', 5, 865, 6),
       ...monthly('PRLV MUTUELLE', 11, 68, 6),
+      // 150 a quarter is 50 a month: below the 68 of a monthly charge.
+      ...monthly('PRLV SEPA SUEZ EAU', 14, 150, 4, { everyMonths: 3 }),
     ];
     expect(labels(detectRecurring(charges, END))).toEqual([
       'Pret Immobilier',
       'Mutuelle',
+      'Suez Eau',
       'Box Internet',
     ]);
   });
@@ -146,23 +148,43 @@ describe('what the detector must see', () => {
   });
 });
 
+describe('the cycles longer than a month', () => {
+  it.each([
+    [2, 'CARTE UGC CINEMA', 'Ugc Cinema'],
+    [3, 'PRLV SEPA SUEZ EAU', 'Suez Eau'],
+    [4, 'PRLV ASSURANCE SCOLAIRE', 'Assurance Scolaire'],
+    [6, 'PRLV CONTROLE CHAUDIERE', 'Controle Chaudiere'],
+    [12, 'PRLV DGFIP TAXE FONCIERE', 'Dgfip Taxe Fonciere'],
+  ])('reports a charge every %i months, and says which', (everyMonths, raw, label) => {
+    const charges = monthly(raw, 15, 120, 3, { everyMonths });
+    expect(detectRecurring(charges, END)).toEqual([
+      { label, amount: '120.00', cycle: everyMonths, kind: 'expense' },
+    ]);
+  });
+
+  it('keeps an annual charge paid eleven months ago', () => {
+    const charges = monthly('PRLV DGFIP TAXE FONCIERE', 15, 1210, 3, { everyMonths: 12, skip: 11 });
+    expect(detectRecurring(charges, END)).toHaveLength(1);
+  });
+});
+
 describe('what the detector must refuse', () => {
   it('refuses two charges: one interval is a coincidence', () => {
     expect(detectRecurring(monthly('PRLV SEPA NETFLIX', 7, 13.49, 2), END)).toEqual([]);
   });
 
-  it('refuses a quarterly water bill', () => {
-    const charges = monthly('PRLV SEPA SUEZ EAU', 14, 142, 4, { everyMonths: 3 });
+  it('refuses an annual tax seen twice: one interval is a coincidence', () => {
+    const charges = monthly('PRLV DGFIP TAXE FONCIERE', 15, 1210, 2, { everyMonths: 12 });
     expect(detectRecurring(charges, END)).toEqual([]);
   });
 
-  it('refuses a charge that comes every other month', () => {
-    const charges = monthly('CARTE UGC CINEMA', 9, 49.9, 6, { everyMonths: 2 });
+  it('refuses a charge every 5 months, which is no cycle a bill keeps', () => {
+    const charges = monthly('PRLV SEPA ENTRETIEN', 9, 80, 4, { everyMonths: 5 });
     expect(detectRecurring(charges, END)).toEqual([]);
   });
 
-  it('refuses an annual property tax', () => {
-    const charges = monthly('PRLV DGFIP TAXE FONCIERE', 15, 1210, 3, { everyMonths: 12 });
+  it('refuses a quarterly bill whose last quarter never came', () => {
+    const charges = monthly('PRLV SEPA SUEZ EAU', 14, 142, 4, { everyMonths: 3, skip: 4 });
     expect(detectRecurring(charges, END)).toEqual([]);
   });
 
@@ -228,7 +250,7 @@ describe('how far the amount may move', () => {
   it('accepts a metered bill wobbling by a few euros around its instalment', () => {
     const charges = monthly('PRLV SEPA ENGIE GAZ', 10, [88, 84, 86, 89, 83, 86], 6);
     expect(detectRecurring(charges, END)).toEqual([
-      { label: 'Engie Gaz', amount: '86.00', months: 6, kind: 'expense' },
+      { label: 'Engie Gaz', amount: '86.00', cycle: 1, kind: 'expense' },
     ]);
   });
 

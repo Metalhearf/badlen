@@ -87,18 +87,16 @@ export interface IncomeSourceRow {
 }
 
 /**
- * One monthly commitment, as `recurring.ts` decided it was one.
+ * One commitment, as `recurring.ts` decided it was one.
  *
- * `months` is how many months in a row the charge came back, not how many operations
- * the displayed period holds: the cadence is read over its own window, so a reader on
- * the one-month chip still sees "twelve months running". `amount` is the median of that
- * run rather than its mean, so the month a subscription's price changed does not drag
- * the figure to a price that was never charged.
+ * `amount` is what one charge costs, the median of the run rather than its mean, so the
+ * month a subscription's price changed does not drag the figure to a price that was never
+ * charged. `cycle` is how many months pass between two charges: 1, 2, 3, 4, 6 or 12.
  */
 export interface RecurringRow {
   label: string;
   amount: string;
-  months: number;
+  cycle: number;
   kind: 'expense';
 }
 

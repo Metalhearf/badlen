@@ -185,57 +185,61 @@ describe('Budget: the monthly reading beside the total', () => {
     // nothing of its own: the stat row is the four figures it has always been.
     expect(screen.getAllByText('3 000,00 €').length).toBeGreaterThan(0);
     expect(screen.queryByText(/par mois/)).toBeNull();
-    expect(screen.queryByText(/dernier mois/)).toBeNull();
+    expect(screen.queryByText(/(dessus|dessous) du dernier mois/)).toBeNull();
   });
 });
 
 /**
  * The recurring card is the one block on this page that does not follow the window
- * chips: the API reads a cadence over its own twelve months, because a one-month
- * period cannot hold one. So the card says so, and the figure beside a row is what
- * the month costs and how many months in a row it cost it.
+ * chips: the API reads a cadence over its own years of history, because a one-month
+ * period cannot hold one. A charge may come every month or every few, so a row says
+ * what one charge costs when its cycle is not the usual one, and the two columns bring
+ * every row to what it costs a month and a year.
  */
 describe('Budget: the recurring expenses', () => {
   const WITH_RECURRING = {
     ...BUDGET,
     recurring: [
-      { label: 'Prêt Immobilier', amount: '865.00', months: 12, kind: 'expense' as const },
-      { label: 'Forfait Mobile', amount: '32.00', months: 5, kind: 'expense' as const },
+      { label: 'Prêt Immobilier', amount: '865.00', cycle: 1, kind: 'expense' as const },
+      { label: 'Forfait Mobile', amount: '32.00', cycle: 1, kind: 'expense' as const },
+      { label: 'Eau', amount: '150.00', cycle: 3, kind: 'expense' as const },
     ],
   };
-
-  it('names every recurring payment, its monthly amount and the number of months', async () => {
+  const serving = (answer: unknown) =>
     get.mockImplementation((path: string) => {
       const m = /\/budget\/series\?months=(\d+)/.exec(path);
-      return Promise.resolve(m ? seriesOf(Number(m[1])) : WITH_RECURRING);
+      return Promise.resolve(m ? seriesOf(Number(m[1])) : answer);
     });
+
+  it('brings every charge to a month and a year, and names the cycle that differs', async () => {
+    serving(WITH_RECURRING);
     renderPage();
     await screen.findByText('Prêt Immobilier');
 
-    // A month and its year, the year read as twelve of that month.
     expect(screen.getByText('865,00 €')).toBeTruthy();
     expect(screen.getByText('10 380,00 €')).toBeTruthy();
-    // The run most rows share is said once above them; only the row that differs repeats it.
-    expect(screen.getByText(/Chacune revient depuis 12 mois, sauf mention/)).toBeTruthy();
-    expect(screen.getAllByText(/mois de suite/)).toHaveLength(1);
-    expect(screen.getByText('5 mois de suite')).toBeTruthy();
-    // The window the card really read, stated rather than left to be guessed.
-    expect(screen.getByText(/Lu sur 12 mois/)).toBeTruthy();
+    // 150 a quarter: 50 a month, 600 a year, and the charge itself on its own line.
+    expect(screen.getByText('50,00 €')).toBeTruthy();
+    expect(screen.getByText('600,00 €')).toBeTruthy();
+    expect(screen.getByText(/tous les 3 mois/).textContent).toMatch(/^150,00\s€ tous les 3 mois$/);
+    // The cycle most rows share is said once above them.
+    expect(screen.getByText(/Toutes reviennent chaque mois, sauf mention/)).toBeTruthy();
+    expect(screen.getByText(/Lu sur les trois dernières années/)).toBeTruthy();
+    // The bar is named, and each row carries its share of the monthly total (947).
+    expect(screen.getAllByText('Part du total').length).toBeGreaterThan(0);
+    expect(screen.getByText('91 %')).toBeTruthy();
+    expect(screen.getByText('947,00 €')).toBeTruthy();
   });
 
-  it('names no run on a row when every row shares it', async () => {
-    const same = {
+  it('names no cycle on a row when every row shares it', async () => {
+    serving({
       ...WITH_RECURRING,
-      recurring: WITH_RECURRING.recurring.map((r) => ({ ...r, months: 12 })),
-    };
-    get.mockImplementation((path: string) => {
-      const m = /\/budget\/series\?months=(\d+)/.exec(path);
-      return Promise.resolve(m ? seriesOf(Number(m[1])) : same);
+      recurring: WITH_RECURRING.recurring.map((r) => ({ ...r, cycle: 1 })),
     });
     renderPage();
     await screen.findByText('Prêt Immobilier');
-    expect(screen.getByText(/Chacune revient depuis 12 mois\./)).toBeTruthy();
-    expect(screen.queryByText(/mois de suite/)).toBeNull();
+    expect(screen.getByText(/Toutes reviennent chaque mois\./)).toBeTruthy();
+    expect(screen.queryByText(/tous les \d+ mois/)).toBeNull();
   });
 
   it('says so when it found nothing', async () => {

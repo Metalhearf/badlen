@@ -23,7 +23,7 @@ import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
 import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
-import { monthsBefore } from '@badlen/shared';
+import { apportionPercents, monthsBefore } from '@badlen/shared';
 import { colourNodes, type NodeKind } from '../lib/assetClasses';
 import { useUiLocale } from '../lib/useUiLocale';
 import { ChartFrame } from '../components/ChartFrame';
@@ -92,8 +92,8 @@ interface BudgetData {
   averaging: { months: string; income: AverageRow | null; expenses: AverageRow | null } | null;
   expensesByCategory: { category: string; amount: string }[];
   incomeBySource: { label: string; amount: string }[];
-  /** Read over the twelve months ending with the period, never over the window it spans. */
-  recurring: { label: string; amount: string; months: number; kind: 'expense' }[];
+  /** Read over the history ending with the period, never over the window it spans. `amount` is one charge. */
+  recurring: { label: string; amount: string; cycle: number; kind: 'expense' }[];
   sankey: {
     nodes: { name: string; kind: NodeKind }[];
     links: { source: number; target: number; value: number }[];
@@ -298,14 +298,14 @@ export function Budget() {
             />
           </p>
 
-          {/* Sankey: too dense for phones (node labels collide), so desktop only.
-              The distribution bars below carry the same breakdown on mobile. */}
-          <div className="hidden md:block">
-            <SankeyCard sankey={data.sankey} />
-          </div>
+          <SankeyCard sankey={data.sankey} />
 
-          <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
-            <DistributionCard items={data.expensesByCategory} total={expenses} />
+          <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1">
+            <DistributionCard
+              items={data.expensesByCategory}
+              total={expenses}
+              months={period.kind === 'window' ? BUDGET_WINDOW_MONTHS[period.window] : null}
+            />
             <RecurringCard items={data.recurring} />
           </div>
 
@@ -494,69 +494,88 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
   const { t } = useTranslation('pages');
   const data = useMemo(() => ({ nodes: colourNodes(sankey.nodes), links: sankey.links }), [sankey]);
   return (
-    <Card className="animate-rise">
+    <Card className="animate-rise @container">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('budget.cashflow')}</h2>
-      <div className="h-96 bg-surface">
-        {sankey.links.length > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <Sankey
-              aria-label={t('budget.cashflow')}
-              data={data}
-              nodePadding={24}
-              nodeWidth={12}
-              sort={false}
-              linkCurvature={0.5}
-              margin={{ top: 10, right: 10, bottom: 10, left: sankeyLeftMargin(sankey) }}
-              node={<SankeyNode />}
-              link={<SankeyLink />}
-            >
-              <Tooltip isAnimationActive={false} content={<SankeyTooltip />} />
-            </Sankey>
-          </ResponsiveContainer>
-        ) : (
-          <p className="grid h-full place-items-center text-sm text-ink-faint">
-            {t('budget.notEnoughData')}
-          </p>
-        )}
+      {/* Under 40rem one column's labels run into the next, so a phone scrolls it sideways. */}
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('budget.cashflow')}>
+        <div className="h-96 min-w-[40rem] bg-surface">
+          {sankey.links.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <Sankey
+                aria-label={t('budget.cashflow')}
+                data={data}
+                nodePadding={24}
+                nodeWidth={12}
+                sort={false}
+                linkCurvature={0.5}
+                margin={{ top: 10, right: 10, bottom: 10, left: sankeyLeftMargin(sankey) }}
+                node={<SankeyNode />}
+                link={<SankeyLink />}
+              >
+                <Tooltip isAnimationActive={false} content={<SankeyTooltip />} />
+              </Sankey>
+            </ResponsiveContainer>
+          ) : (
+            <p className="grid h-full place-items-center text-sm text-ink-faint">
+              {t('budget.notEnoughData')}
+            </p>
+          )}
+        </div>
       </div>
+      {sankey.links.length > 0 && (
+        <p className="mt-2 text-xs text-ink-faint @[40rem]:hidden">{t('budget.cashflowScroll')}</p>
+      )}
     </Card>
   );
 }
 
+/** A whole percentage; a row too small to round to 1 is still not nothing. */
+const shareLabel = (pct: number) => (pct === 0 ? '<\u202f1\u202f%' : `${pct}\u202f%`);
+
 function DistributionCard({
   items,
   total,
+  months,
 }: {
   items: BudgetData['expensesByCategory'];
   total: number;
+  /** The window's length, or null on a custom range. */
+  months: number | null;
 }) {
   const { t } = useTranslation('pages');
+  const shares = apportionPercents(
+    items.map((it) => (total > 0 ? (Number(it.amount) / total) * 100 : 0)),
+    0,
+  );
   return (
     <Card className="animate-rise">
-      <h2 className="mb-4 font-display text-lg tracking-tight">
-        {t('budget.expensesDistribution')}
-      </h2>
+      <h2 className="font-display text-lg tracking-tight">{t('budget.expensesDistribution')}</h2>
+      <p className="mb-4 mt-1 text-xs text-ink-faint">
+        {months === null
+          ? t('budget.distribution.custom')
+          : t('budget.distribution.window', { count: months })}
+      </p>
       {items.length === 0 ? (
         <p className="py-4 text-sm text-ink-faint">{t('budget.noExpenses')}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((it) => {
-            const amount = Number(it.amount);
-            const share = total > 0 ? amount / total : 0;
+        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-3">
+          {items.map((it, i) => {
             // Magnitude, not identity: one hue, ranked by bar length. The category
             // name in the label carries the identity, so no per-category colour.
             return (
-              <li key={it.category}>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-ink">{it.category}</span>
-                  <span className="tnum text-ink-soft">
-                    <Money>{formatEur(amount)}</Money>
-                  </span>
-                </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <li
+                key={it.category}
+                className="col-span-full grid grid-cols-subgrid items-baseline gap-y-1.5 text-sm"
+              >
+                <span className="min-w-0 text-ink">{it.category}</span>
+                <span className="text-right text-xs text-ink-faint">{shareLabel(shares[i]!)}</span>
+                <span className="whitespace-nowrap text-right tnum text-ink-soft">
+                  <Money>{formatEur(Number(it.amount))}</Money>
+                </span>
+                <div className="col-span-full h-1.5 overflow-hidden rounded-full bg-surface-2">
                   <div
                     className="h-full rounded-full"
-                    style={{ width: `${Math.max(share * 100, 1)}%`, background: 'var(--brand)' }}
+                    style={{ width: `${Math.max(shares[i]!, 1)}%`, background: 'var(--brand)' }}
                   />
                 </div>
               </li>
@@ -570,29 +589,46 @@ function DistributionCard({
 
 function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
   const { t } = useTranslation('pages');
-  const total = items.reduce((sum, it) => sum + Number(it.amount), 0);
-  // The run most charges share is said once above the list; a row repeats it only when it differs.
-  const runs = new Map<number, number>();
-  for (const it of items) runs.set(it.months, (runs.get(it.months) ?? 0) + 1);
-  const usual = [...runs].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const allUsual = items.every((it) => it.months === usual);
+  const monthly = items.map((it) => Number(it.amount) / it.cycle);
+  const total = monthly.reduce((sum, m) => sum + m, 0);
+  const shares = apportionPercents(
+    monthly.map((m) => (total > 0 ? (m / total) * 100 : 0)),
+    0,
+  );
+  // The cycle most charges share is said once above the list; a row repeats it only when it differs.
+  const cycles = new Map<number, number>();
+  for (const it of items) cycles.set(it.cycle, (cycles.get(it.cycle) ?? 0) + 1);
+  const usual = [...cycles].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const allUsual = items.every((it) => it.cycle === usual);
+  const every = (n: number) =>
+    t(
+      n === 1
+        ? 'budget.recurring.monthly'
+        : n === 12
+          ? 'budget.recurring.yearly'
+          : 'budget.recurring.every',
+      { n },
+    );
   const head = 'text-xs font-medium uppercase tracking-wider text-ink-faint';
   return (
     <Card className="animate-rise @container">
       <h2 className="font-display text-lg tracking-tight">{t('budget.recurring.title')}</h2>
       {/* The one thing the reader cannot guess: this card does not follow the window
-          chips above it, because a month of history cannot show a monthly cadence. */}
+          chips above it, because a month of history cannot show a cadence. */}
       <p className="mb-4 mt-1 text-xs text-ink-faint">
         {t('budget.recurring.span')}
         {usual !== undefined &&
-          ` ${t(allUsual ? 'budget.recurring.usualAll' : 'budget.recurring.usual', { n: usual })}`}
+          ` ${t(allUsual ? 'budget.recurring.usualAll' : 'budget.recurring.usual', { every: every(usual) })}`}
       </p>
       {items.length === 0 ? (
         <p className="py-4 text-sm text-ink-faint">{t('budget.recurring.empty')}</p>
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 @md:grid-cols-[minmax(0,auto)_minmax(3rem,1fr)_auto_auto]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 @md:grid-cols-[minmax(0,auto)_minmax(4rem,1fr)_auto_auto]">
           {/* Narrow, the year sits under the month in the same column, and so do their headings. */}
           <div className="col-span-full grid grid-cols-subgrid pb-1 text-right" aria-hidden>
+            <span className={`hidden text-left @md:col-start-2 @md:row-start-1 @md:block ${head}`}>
+              {t('budget.recurring.share')}
+            </span>
             <span className={`col-start-2 row-start-1 @md:col-start-3 ${head}`}>
               {t('budget.recurring.perMonth')}
             </span>
@@ -601,41 +637,54 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
             </span>
           </div>
           <ul className="col-span-full grid grid-cols-subgrid divide-y divide-line">
-            {items.map((it) => {
-              const amount = Number(it.amount);
-              return (
-                <li
-                  key={it.label}
-                  className="col-span-full grid grid-cols-subgrid items-center gap-y-1 py-2.5 text-sm"
-                >
-                  <span className="col-start-1 row-start-1 min-w-0 text-ink">
-                    {it.label}
-                    {it.months !== usual && (
-                      <span className="block text-xs text-ink-faint">
-                        {t('budget.recurring.months', { n: it.months })}
-                      </span>
-                    )}
-                  </span>
-                  <div className="col-start-1 row-start-2 h-1.5 overflow-hidden rounded-full bg-surface-2 @md:col-start-2 @md:row-start-1">
+            {items.map((it, i) => (
+              <li
+                key={it.label}
+                className="col-span-full grid grid-cols-subgrid items-center gap-y-1 py-2.5 text-sm"
+              >
+                <span className="col-start-1 row-start-1 min-w-0 text-ink">
+                  {it.label}
+                  {it.cycle !== usual && (
+                    <span className="block text-xs text-ink-faint">
+                      <Money>{formatEur(Number(it.amount))}</Money> {every(it.cycle)}
+                    </span>
+                  )}
+                </span>
+                <div className="col-start-1 row-start-2 flex items-center gap-2 @md:col-start-2 @md:row-start-1">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
                     <div
                       className="h-full rounded-full"
-                      style={{
-                        width: `${Math.max((total > 0 ? amount / total : 0) * 100, 1)}%`,
-                        background: 'var(--brand)',
-                      }}
+                      style={{ width: `${Math.max(shares[i]!, 1)}%`, background: 'var(--brand)' }}
                     />
                   </div>
-                  <span className="col-start-2 row-start-1 text-right tnum text-ink @md:col-start-3">
-                    <Money>{formatEur(amount)}</Money>
-                    <span className="sr-only"> {t('budget.recurring.perMonth')}</span>
+                  <span className="w-10 shrink-0 text-right text-xs text-ink-faint">
+                    {shareLabel(shares[i]!)}
+                    <span className="sr-only"> {t('budget.recurring.share')}</span>
                   </span>
-                  <span className="col-start-2 row-start-2 text-right text-xs tnum text-ink-soft @md:col-start-4 @md:row-start-1 @md:text-sm">
-                    <Money>{formatEur(amount * 12)}</Money>
-                    <span className="sr-only"> {t('budget.recurring.perYear')}</span>
-                  </span>
-                </li>
-              );
-            })}
+                </div>
+                <span className="col-start-2 row-start-1 whitespace-nowrap text-right tnum text-ink @md:col-start-3">
+                  <Money>{formatEur(monthly[i]!)}</Money>
+                  <span className="sr-only"> {t('budget.recurring.perMonth')}</span>
+                </span>
+                <span className="col-start-2 row-start-2 whitespace-nowrap text-right text-xs tnum text-ink-soft @md:col-start-4 @md:row-start-1 @md:text-sm">
+                  <Money>{formatEur(monthly[i]! * 12)}</Money>
+                  <span className="sr-only"> {t('budget.recurring.perYear')}</span>
+                </span>
+              </li>
+            ))}
+            <li className="col-span-full grid grid-cols-subgrid items-center gap-y-1 py-2.5 text-sm font-medium">
+              <span className="col-start-1 row-start-1 text-ink">
+                {t('budget.recurring.total')}
+              </span>
+              <span className="col-start-2 row-start-1 whitespace-nowrap text-right tnum text-ink @md:col-start-3">
+                <Money>{formatEur(total)}</Money>
+                <span className="sr-only"> {t('budget.recurring.perMonth')}</span>
+              </span>
+              <span className="col-start-2 row-start-2 whitespace-nowrap text-right text-xs tnum text-ink-soft @md:col-start-4 @md:row-start-1 @md:text-sm">
+                <Money>{formatEur(total * 12)}</Money>
+                <span className="sr-only"> {t('budget.recurring.perYear')}</span>
+              </span>
+            </li>
           </ul>
         </div>
       )}

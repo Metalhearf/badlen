@@ -82,6 +82,7 @@
       },
       "note": "For each year: End = Start + Market gain + Savings / added, and the net worth change is the sum of those two amounts. Every % is a share of the starting value.",
       "info": "Fees are in the Cost of ownership card.",
+      "showOlder": "Show {{from}} to {{to}}",
       "noteCurrent": "* the year under way, still incomplete."
     },
     "summaryNow": "Current net worth",

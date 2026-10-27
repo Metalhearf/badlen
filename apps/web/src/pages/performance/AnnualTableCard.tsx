@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { Card, SectionTitle } from '../../components/ui';
+import { Button, Card, SectionTitle } from '../../components/ui';
 import { InfoDot } from '../../components/HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../../components/recordList';
 import { formatEur, signClass } from '../../lib/format';
@@ -18,6 +19,9 @@ import { useNarrowerThan } from '../../lib/useNarrowerThan';
  * over one step below.
  */
 const ANNUAL_MIN_WIDTH = 54 * 16;
+
+/** How many years the narrow list shows before it offers the older ones. */
+const RECENT_YEARS = 3;
 
 /**
  * The share of the opening value the year's whole move is.
@@ -39,6 +43,10 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
   const { t } = useTranslation('analytics');
   const currentYear = new Date().getFullYear();
   const { ref: cardRef, narrow } = useNarrowerThan(ANNUAL_MIN_WIDTH);
+  // A phone shows the last few years and offers the rest: seventeen records were a page each.
+  const [allYears, setAllYears] = useState(false);
+  const newestFirst = [...annual].reverse();
+  const older = newestFirst.slice(RECENT_YEARS);
   return (
     <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="border-b border-line px-5 py-4">
@@ -59,62 +67,74 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
            marché" are not read off the figure the way a price or a quantity is, and two
            signed euro amounts side by side with no name on them say nothing at all. The
            marks that explain what the columns mean come along for the same reason. */
-        <RecordList label={t('evolution.annual.title')}>
-          {annual.map((a) => (
-            <RecordCard
-              key={a.year}
-              title={
-                <span className="text-sm font-medium">
-                  {a.year}
-                  {a.year === currentYear && <span className="text-ink-faint">&nbsp;*</span>}
-                </span>
-              }
-              amount={
-                <RecordFact
-                  label={t('evolution.annual.col.end')}
-                  className="tnum text-sm font-medium"
-                >
-                  <Money>{formatEur(a.end)}</Money>
-                </RecordFact>
-              }
-              meta={
-                <span className="tnum">
-                  {t('evolution.annual.col.start')} <Money>{formatEur(a.start)}</Money>
-                </span>
-              }
-            >
-              {/* The rhythm the record's own meta line already sets, `mt-1` over a
+        <>
+          <RecordList label={t('evolution.annual.title')}>
+            {(allYears ? newestFirst : newestFirst.slice(0, RECENT_YEARS)).map((a) => (
+              <RecordCard
+                key={a.year}
+                title={
+                  <span className="text-sm font-medium">
+                    {a.year}
+                    {a.year === currentYear && <span className="text-ink-faint">&nbsp;*</span>}
+                  </span>
+                }
+                amount={
+                  <RecordFact
+                    label={t('evolution.annual.col.end')}
+                    className="tnum text-sm font-medium"
+                  >
+                    <Money>{formatEur(a.end)}</Money>
+                  </RecordFact>
+                }
+                meta={
+                  <span className="tnum">
+                    {t('evolution.annual.col.start')} <Money>{formatEur(a.start)}</Money>
+                  </span>
+                }
+              >
+                {/* The rhythm the record's own meta line already sets, `mt-1` over a
                   `0.5` gap, rather than a wider one of this card's own: lines of the
                   same size read as one block when the steps between them are equal,
                   and the wider step made the record 111px where 107 says the same. */}
-              <div className="mt-1 space-y-0.5 text-xs">
-                <AnnualRecordLine
-                  label={t('evolution.annual.col.gain')}
-                  info={t('evolution.annual.col.gainInfo')}
-                  amount={a.gainEur}
-                  pct={a.perfPct}
-                />
-                <AnnualRecordLine
-                  label={t('evolution.annual.col.netContributions')}
-                  info={t('evolution.annual.col.netContributionsInfo')}
-                  amount={a.apports}
-                  pct={a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null}
-                />
-                {/* Under a rule, the way a table draws a total: three signed lines of the
-                    same weight would read as three drivers of the year. */}
-                <div className="border-t border-line pt-0.5">
+                <div className="mt-1 space-y-0.5 text-xs">
                   <AnnualRecordLine
-                    label={t('evolution.annual.col.total')}
-                    info={t('evolution.annual.col.totalInfo')}
-                    amount={a.end - a.start}
-                    pct={annualTotalShare(a)}
-                    strong
+                    label={t('evolution.annual.col.gain')}
+                    info={t('evolution.annual.col.gainInfo')}
+                    amount={a.gainEur}
+                    pct={a.perfPct}
                   />
+                  <AnnualRecordLine
+                    label={t('evolution.annual.col.netContributions')}
+                    info={t('evolution.annual.col.netContributionsInfo')}
+                    amount={a.apports}
+                    pct={a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null}
+                  />
+                  {/* Under a rule, the way a table draws a total: three signed lines of the
+                    same weight would read as three drivers of the year. */}
+                  <div className="border-t border-line pt-0.5">
+                    <AnnualRecordLine
+                      label={t('evolution.annual.col.total')}
+                      info={t('evolution.annual.col.totalInfo')}
+                      amount={a.end - a.start}
+                      pct={annualTotalShare(a)}
+                      strong
+                    />
+                  </div>
                 </div>
-              </div>
-            </RecordCard>
-          ))}
-        </RecordList>
+              </RecordCard>
+            ))}
+          </RecordList>
+          {!allYears && older.length > 0 && (
+            <div className="border-t border-line px-5 py-3">
+              <Button variant="ghost" size="sm" onClick={() => setAllYears(true)}>
+                {t('evolution.annual.showOlder', {
+                  from: older[older.length - 1]!.year,
+                  to: older[0]!.year,
+                })}
+              </Button>
+            </div>
+          )}
+        </>
       ) : (
         /* `overflow-x-auto` clips on both axes, and the two marks in the head sit close
            enough to the top of it that their tap squares were cut to 43px tall: four

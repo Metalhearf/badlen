@@ -67,11 +67,11 @@ export class BudgetService {
   }
 
   /**
-   * The monthly commitments on the scoped accounts, read over their own window.
+   * The recurring commitments on the scoped accounts, read over their own window.
    *
    * That window is `LOOKBACK_MONTHS` back from the end of the displayed period rather
    * than the displayed period itself, and it is the whole point of this method existing:
-   * the web app opens `/budget` on the one-month chip, a month cannot show a monthly
+   * the web app opens `/budget` on the one-month chip, a month cannot show a
    * cadence, and reading recurrence off the chart's window is what made the card say
    * "no recurring expense detected" to an account holding eighteen months of them. What
    * the reader is looking at decides what the totals cover; it does not decide what a

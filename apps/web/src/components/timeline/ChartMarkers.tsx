@@ -62,8 +62,8 @@ export function useChartMarkers(accountId?: string | null) {
 export type Markers = ReturnType<typeof useChartMarkers>;
 
 /** "Repères 6/8": opens the shared filter under the card's heading. */
-/** `compact`: below `sm` the word gives way to Parcours' signpost, so the header holds one row. */
-export function MarkersToggle({ m, id, compact }: { m: Markers; id: string; compact?: boolean }) {
+/** Below `sm` the word gives way to Parcours' signpost, so a chart's header holds one row. */
+export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
   const { t } = useTranslation('timeline');
   if (m.counts.size === 0) return null;
   const on = [...m.counts.keys()].filter((c) => m.shown.includes(c)).length;
@@ -75,8 +75,8 @@ export function MarkersToggle({ m, id, compact }: { m: Markers; id: string; comp
       aria-controls={id}
       onClick={() => m.setOpen(!m.open)}
     >
-      {compact && <IconMilestone aria-hidden size={16} className="sm:hidden" />}
-      <span className={compact ? 'max-sm:sr-only' : undefined}>{t('markers.button')}</span>
+      <IconMilestone aria-hidden size={16} className="sm:hidden" />
+      <span className="max-sm:sr-only">{t('markers.button')}</span>
       <span className="tnum text-ink-faint">
         {on}/{m.counts.size}
       </span>

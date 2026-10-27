@@ -101,7 +101,7 @@ function InvestmentsFigures({ perf }: { perf: PerformanceData }) {
 
   return (
     <>
-      <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
+      <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2">
         <StatTile
           label={t('perf.invested.label')}
           money={s.contributionsNet != null}

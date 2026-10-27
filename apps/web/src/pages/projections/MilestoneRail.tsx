@@ -69,7 +69,7 @@ export function legShare(from: number, to: number, net: number): number {
 function legFill(share: number, vertical: boolean): CSSProperties {
   const at = `${(share * 100).toFixed(2)}%`;
   return {
-    background: `linear-gradient(${vertical ? 'to bottom' : 'to right'}, var(--brand) ${at}, var(--line) ${at})`,
+    background: `linear-gradient(${vertical ? 'to bottom' : 'to right'}, var(--brand) ${at}, var(--line-strong) ${at})`,
   };
 }
 
@@ -174,14 +174,14 @@ export function MilestoneLadder({
                 dot itself, in one column so the dots line up whatever the row holds. */}
             <div className="flex w-4 shrink-0 flex-col items-center">
               <div
-                className={`w-0.5 flex-1 ${i === 0 || above !== null ? '' : aboveDone ? 'bg-positive/50' : 'bg-line'}`}
+                className={`w-0.5 flex-1 ${i === 0 || above !== null ? '' : aboveDone ? 'bg-positive/50' : 'bg-line-strong'}`}
                 style={i === 0 || above === null ? undefined : legFill(above, true)}
               />
               <span
                 className={`shrink-0 rounded-full border-2 ${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} ${dotFill(reached, isNext)}`}
               />
               <div
-                className={`w-0.5 flex-1 ${i === milestones.length - 1 || below !== null ? '' : belowDone ? 'bg-positive/50' : 'bg-line'}`}
+                className={`w-0.5 flex-1 ${i === milestones.length - 1 || below !== null ? '' : belowDone ? 'bg-positive/50' : 'bg-line-strong'}`}
                 style={
                   i === milestones.length - 1 || below === null ? undefined : legFill(below, true)
                 }
@@ -248,7 +248,7 @@ export function MilestoneStrip({ milestones, nextIdx, railShare, caption }: Rail
                   <div className="h-0.5 w-28 shrink-0 grow" style={legFill(railShare, false)} />
                 ) : (
                   <div
-                    className={`h-0.5 w-28 shrink-0 grow ${reached ? 'bg-positive/50' : 'bg-line'}`}
+                    className={`h-0.5 w-28 shrink-0 grow ${reached ? 'bg-positive/50' : 'bg-line-strong'}`}
                   />
                 ))}
               <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">

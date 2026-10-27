@@ -82,6 +82,7 @@
       },
       "note": "Pour chaque année : Fin = Début + Gain marché + Épargne / apports, et la variation du patrimoine est la somme de ces deux montants. Les % sont tous une part de la valeur de début.",
       "info": "Les frais sont dans la carte Coût de détention.",
+      "showOlder": "Voir de {{from}} à {{to}}",
       "noteCurrent": "* année en cours, encore incomplète."
     },
     "summaryNow": "Patrimoine actuel",

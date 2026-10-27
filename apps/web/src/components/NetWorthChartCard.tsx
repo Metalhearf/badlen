@@ -374,7 +374,7 @@ export function NetWorthChartCard({
               />
             )}
             {controls}
-            {markers && <MarkersToggle m={markers} id="nw-markers" compact />}
+            {markers && <MarkersToggle m={markers} id="nw-markers" />}
           </div>
         </div>
         {markers && <MarkersFilter m={markers} id="nw-markers" />}
