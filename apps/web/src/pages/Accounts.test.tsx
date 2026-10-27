@@ -995,7 +995,7 @@ describe('an account of the wealth screen', () => {
     await settle();
 
     // A control and not a link: the panel opens here, so nothing leads away.
-    const open = screen.getByRole('button', { name: /^Ouvrir la ligne Mappemonde/ });
+    const open = screen.getByRole('button', { name: /^Mappemonde.*, ouvrir la ligne$/ });
     expect(open.getAttribute('href')).toBeNull();
 
     fireEvent.click(open);
@@ -1231,7 +1231,7 @@ describe('the Performance tab of the wealth screen', () => {
     // at the top of the screen, so a reader whose stored default is Tout finds it chosen.
     // Spelt-out names, because a list has the room a chip never had.
     const open = async () => {
-      await click(screen.getByRole('button', { name: 'Période mesurée' }));
+      await click(screen.getByRole('button', { name: /, Période mesurée$/ }));
       return screen.getByRole('listbox', { name: 'Période mesurée' });
     };
     const list = await open();
@@ -1272,7 +1272,7 @@ describe('the Performance tab of the wealth screen', () => {
     renderAt(`${PEA}/performance`);
     await settle();
 
-    await click(screen.getByRole('button', { name: 'Période mesurée' }));
+    await click(screen.getByRole('button', { name: /, Période mesurée$/ }));
     await click(screen.getByRole('button', { name: 'Choisir les dates…' }));
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Du'), { target: { value: '12/03/2026' } });
@@ -1284,7 +1284,7 @@ describe('the Performance tab of the wealth screen', () => {
       '/accounts/acc-1/performance?from=2026-03-12&to=2026-08-04',
     );
     // And the trigger reads the period rather than the shortcut it replaced.
-    expect(screen.getByRole('button', { name: 'Période mesurée' }).textContent).toContain(
+    expect(screen.getByRole('button', { name: /, Période mesurée$/ }).textContent).toContain(
       '12 mars 2026 – 04 août 2026',
     );
   });

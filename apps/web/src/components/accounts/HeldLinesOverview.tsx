@@ -66,7 +66,7 @@ export function HeldLinesOverview() {
         (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
         {
           heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),
-          openLine: (name) => t('accounts.openLineOf', { name }),
+          openLine: t('accounts.openLine'),
           withAccount: true,
         },
         archived,

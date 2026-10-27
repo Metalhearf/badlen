@@ -1321,7 +1321,8 @@ export function Select<T extends string>({
         type="button"
         ref={trigger}
         id={triggerId}
-        aria-label={ariaLabel}
+        // The words on screen first: a voice-control user says what they see (WCAG 2.5.3).
+        aria-label={ariaLabel && `${current?.label ?? (placeholder || value)}, ${ariaLabel}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-invalid={error ? true : undefined}

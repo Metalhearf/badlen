@@ -219,7 +219,7 @@
       "linesOnly": "Shares of the lines alone: this account also carries a balance stated by hand."
     },
     "quantityHeld": "{{qty}} held",
-    "openLineOf": "Open the {{name}} line",
+    "openLine": "open the line",
     "noLines": "This account holds no line yet.",
     "operations": {
       "title": "Your operations",

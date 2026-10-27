@@ -78,7 +78,7 @@ function requestedSpans(): number[] {
 
 /** The shared period selector, and the four periods this screen puts in it. */
 function openPeriods() {
-  fireEvent.click(screen.getByRole('button', { name: 'Période affichée' }));
+  fireEvent.click(screen.getByRole('button', { name: /, Période affichée$/ }));
 }
 
 function pickPeriod(label: string) {

@@ -126,7 +126,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
       (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
       {
         heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),
-        openLine: (name) => t('accounts.openLineOf', { name }),
+        openLine: t('accounts.openLine'),
       },
     );
     /* The cash is a row of this table, so the total under it answers "what is in this

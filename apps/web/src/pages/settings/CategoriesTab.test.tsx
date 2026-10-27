@@ -117,7 +117,7 @@ describe('the banner of the Categories tab', () => {
 });
 
 async function pickCategory(label: string) {
-  await click(/^catégorie de la règle$/i);
+  await click(/, catégorie de la règle$/i);
   await act(async () => {
     screen.getByRole('option', { name: label }).click();
   });
@@ -169,7 +169,7 @@ describe('adding a rule', () => {
     await act(async () => form.requestSubmit());
 
     expect(post).not.toHaveBeenCalledWith('/categories/rules', expect.anything());
-    const picker = screen.getByRole('button', { name: /^catégorie de la règle$/i });
+    const picker = screen.getByRole('button', { name: /, catégorie de la règle$/i });
     expect(picker.textContent).toContain('Choisir');
     expect(picker.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(picker.getAttribute('aria-describedby')!)!.textContent).toBe(

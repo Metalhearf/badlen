@@ -156,7 +156,7 @@ async function mount(at = '/', screenUnder = <AccountContents account={ACCOUNT a
 async function openPanel() {
   await mount();
   await act(async () => {
-    screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ }).click();
+    screen.getByRole('button', { name: /^Mappemonde Actions.*, ouvrir la ligne$/ }).click();
   });
   await settle();
   return screen.getByRole('dialog');
@@ -204,7 +204,9 @@ describe('the name of the line opens a reading of the line', () => {
     });
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /^Mappemonde Actions.*, ouvrir la ligne$/ }),
+    ).toBeTruthy();
   });
 
   /** The 36px floor on the one gesture of the panel's own frame. */
@@ -256,7 +258,9 @@ describe('the open line is in the address', () => {
       screen.getByText('Précédent').click();
     });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /^Mappemonde Actions.*, ouvrir la ligne$/ }),
+    ).toBeTruthy();
     expect(address()).toBe('');
   });
 
@@ -277,7 +281,9 @@ describe('the open line is in the address', () => {
     serve();
     await mount('/?ligne=nope');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /^Mappemonde Actions.*, ouvrir la ligne$/ }),
+    ).toBeTruthy();
   });
 
   it('opens the same way on the page of every line', async () => {

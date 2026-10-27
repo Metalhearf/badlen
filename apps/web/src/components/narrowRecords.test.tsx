@@ -216,7 +216,7 @@ describe('the accounts on a screen too narrow for the table', () => {
     mount(table());
     await settle();
 
-    expect(screen.getByRole('button', { name: 'Trier par' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /, Trier par$/ })).toBeTruthy();
     const names = () =>
       [...screen.getByRole('list', { name: 'Vos comptes' }).querySelectorAll('li')].map(
         (li) => li.textContent?.match(/Résidence principale|Studio locatif/)?.[0],
@@ -299,7 +299,9 @@ describe('the held lines on a screen too narrow for the table', () => {
     mount(<HeldLinesOverview />);
     await settle();
 
-    expect(screen.getByRole('button', { name: 'Ouvrir la ligne Mappemonde Actions' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /^Mappemonde Actions.*, ouvrir la ligne$/ }),
+    ).toBeTruthy();
   });
 
   it('keeps the table as soon as it fits', async () => {

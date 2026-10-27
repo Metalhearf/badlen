@@ -553,7 +553,7 @@ describe('Performance', () => {
       renderPage();
       await screen.findByText('Performance vs indice');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Indice de référence' }));
+      fireEvent.click(screen.getByRole('button', { name: /, Indice de référence$/ }));
       const list = screen.getByRole('listbox');
       fireEvent.click(within(list).getByRole('option', { name: 'S&P 500' }));
 

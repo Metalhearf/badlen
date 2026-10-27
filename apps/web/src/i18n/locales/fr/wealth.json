@@ -219,7 +219,7 @@
       "linesOnly": "Parts des lignes seules : ce compte porte aussi un solde saisi à la main."
     },
     "quantityHeld": "{{qty}} détenus",
-    "openLineOf": "Ouvrir la ligne {{name}}",
+    "openLine": "ouvrir la ligne",
     "noLines": "Ce compte ne contient aucune ligne pour l'instant.",
     "operations": {
       "title": "Vos opérations",

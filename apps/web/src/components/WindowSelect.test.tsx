@@ -42,7 +42,7 @@ describe('WindowSelect', () => {
     );
   }
 
-  const trigger = () => screen.getByRole('button', { name: 'Période affichée' });
+  const trigger = () => screen.getByRole('button', { name: /, Période affichée$/ });
 
   const openedOn = (initial: Period) => {
     const seen: Period[] = [];
@@ -64,6 +64,15 @@ describe('WindowSelect', () => {
   it('says the period on screen without opening anything', () => {
     render(<Harness initial={overWindow('3m')} seen={[]} />);
     expect(trigger().textContent).toContain('3 mois');
+  });
+
+  it('is named by the words it shows first, then by what it chooses', () => {
+    render(<Harness initial={overWindow('3m')} seen={[]} />);
+    expect(trigger().getAttribute('aria-label')).toBe('3 mois, Période affichée');
+    cleanup();
+    render(<Harness initial={{ kind: 'range', from: '2026-03-12', to: '2026-08-04' }} seen={[]} />);
+    const { textContent } = trigger();
+    expect(trigger().getAttribute('aria-label')).toBe(`${textContent}, Période affichée`);
   });
 
   it('names the ten and writes under each the date it reaches back to', () => {

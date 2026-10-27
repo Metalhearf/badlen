@@ -254,7 +254,9 @@ describe('recording an order from that tab', () => {
     const dialog = await openDialog();
 
     await act(async () => {
-      within(dialog).getByRole('button', { name: 'Ligne' }).click();
+      within(dialog)
+        .getByRole('button', { name: /, Ligne$/ })
+        .click();
     });
     await act(async () => {
       screen.getByRole('option', { name: 'Mappemonde Tech' }).click();
@@ -284,7 +286,9 @@ describe('recording an order from that tab', () => {
     ]);
 
     await act(async () => {
-      within(dialog).getByRole('button', { name: 'Ligne' }).click();
+      within(dialog)
+        .getByRole('button', { name: /, Ligne$/ })
+        .click();
     });
     expect(within(dialog).getAllByRole('option')[0]!.textContent).toContain('PEA Parquet Direct');
   });
@@ -300,7 +304,7 @@ describe('recording an order from that tab', () => {
     await click("Enregistrer l'ordre");
 
     expect(post).not.toHaveBeenCalled();
-    const picker = within(dialog).getByRole('button', { name: 'Ligne' });
+    const picker = within(dialog).getByRole('button', { name: /, Ligne$/ });
     expect(picker.textContent).toContain('Choisir');
     expect(picker.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(picker.getAttribute('aria-describedby')!)!.textContent).toBe(

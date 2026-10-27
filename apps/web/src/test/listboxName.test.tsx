@@ -23,7 +23,13 @@ describe('the list a Select opens', () => {
 
   it('keeps the caller"s own label when there is one', () => {
     render(<Select value="all" onChange={() => {}} options={OPTIONS} ariaLabel="Catégorie" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Catégorie' }));
+    fireEvent.click(screen.getByRole('button', { name: /, Catégorie$/ }));
     expect(screen.getByRole('listbox', { name: 'Catégorie' })).toBeTruthy();
+  });
+
+  it("starts its trigger's name with the words the trigger shows", () => {
+    render(<Select value="all" onChange={() => {}} options={OPTIONS} ariaLabel="Catégorie" />);
+    const trigger = screen.getByRole('button', { name: /, Catégorie$/ });
+    expect(trigger.getAttribute('aria-label')).toBe(`${trigger.textContent}, Catégorie`);
   });
 });

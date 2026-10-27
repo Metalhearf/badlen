@@ -881,13 +881,10 @@ function AssetName({
       {body}
     </Link>
   ) : onOpen ? (
-    <button
-      type="button"
-      onClick={() => onOpen(row)}
-      aria-label={row.toLabel ?? undefined}
-      className={reach}
-    >
+    <button type="button" onClick={() => onOpen(row)} className={reach}>
       {body}
+      {/* After the words on screen, never in their place: a voice-control user says what they see (WCAG 2.5.3). */}
+      {row.toLabel && <span className="sr-only">, {row.toLabel}</span>}
     </button>
   ) : (
     <span className="block min-w-0 text-sm">{body}</span>

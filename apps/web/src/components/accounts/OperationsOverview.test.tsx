@@ -696,7 +696,7 @@ describe('the filters', () => {
    */
   async function pick(control: string, option: string) {
     await act(async () => {
-      screen.getByRole('button', { name: control }).click();
+      screen.getByRole('button', { name: new RegExp(`, ${control}$`) }).click();
     });
     await act(async () => {
       within(screen.getByRole('listbox')).getByRole('option', { name: option }).click();
@@ -1315,11 +1315,13 @@ describe('what the next entry opens on', () => {
   const field = (label: string) => within(dialog()).getByLabelText(label) as HTMLInputElement;
   /** A `Select` shows its value on its trigger and its options once that is clicked. */
   const chosen = (label: string) =>
-    within(dialog()).getByRole('button', { name: label }).textContent;
+    within(dialog()).getByRole('button', { name: new RegExp(`, ${label}$`) }).textContent;
 
   async function choose(label: string, option: string) {
     await act(async () => {
-      within(dialog()).getByRole('button', { name: label }).click();
+      within(dialog())
+        .getByRole('button', { name: new RegExp(`, ${label}$`) })
+        .click();
     });
     await act(async () => {
       within(dialog()).getByRole('option', { name: option }).click();
@@ -1383,7 +1385,7 @@ describe('what the next entry opens on', () => {
     });
 
     expect(post).not.toHaveBeenCalled();
-    const picker = within(dialog()).getByRole('button', { name: 'Compte' });
+    const picker = within(dialog()).getByRole('button', { name: /, Compte$/ });
     expect(picker.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(picker.getAttribute('aria-describedby')!)!.textContent).toBe(
       'Compte : faites un choix dans la liste.',

@@ -250,7 +250,7 @@ describe('Goals: the safety cushion', () => {
    * They are the same buttons either way; the role is what they announce.
    */
   const cushionAccounts = () => {
-    fireEvent.click(screen.getByLabelText('Compte qui le finance'));
+    fireEvent.click(screen.getByLabelText(/, Compte qui le finance$/));
     return within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .map((el) => el.textContent ?? '');
@@ -283,9 +283,9 @@ describe('Goals: the safety cushion', () => {
     // Nothing is ticked here: a list of boxes is exactly the height this replaces.
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
 
-    fireEvent.click(screen.getByLabelText('Compte qui le finance'));
+    fireEvent.click(screen.getByLabelText(/, Compte qui le finance$/));
     fireEvent.click(within(screen.getByRole('listbox')).getByText(/Compte Courant/));
-    fireEvent.click(screen.getByLabelText('Compte qui le finance'));
+    fireEvent.click(screen.getByLabelText(/, Compte qui le finance$/));
     fireEvent.click(within(screen.getByRole('listbox')).getByText(/Livret A/));
 
     fireEvent.change(screen.getByLabelText('Dépenses mensuelles'), { target: { value: '1500' } });
@@ -893,7 +893,7 @@ describe('Goals: the order the reader picks', () => {
     mount({ cushion: null, goals: three });
     await settled();
 
-    fireEvent.click(screen.getByLabelText('Trier par'));
+    fireEvent.click(screen.getByLabelText(/, Trier par$/));
     fireEvent.click(within(screen.getByRole('listbox')).getByText('Avancement'));
 
     // Voiture is the only one with money behind it; the other two are at zero and keep
@@ -912,18 +912,18 @@ describe('Goals: the order the reader picks', () => {
     await settled();
 
     expect(screen.getByText('Trier par')).toBeTruthy();
-    expect(screen.getByLabelText('Trier par')).toBeTruthy();
-    expect(screen.getByLabelText('Trier par').textContent).toContain('Ordre conseillé');
+    expect(screen.getByLabelText(/, Trier par$/)).toBeTruthy();
+    expect(screen.getByLabelText(/, Trier par$/).textContent).toContain('Ordre conseillé');
 
     await act(() => i18n.changeLanguage('en'));
     expect(screen.getByText('Sort by')).toBeTruthy();
-    expect(screen.getByLabelText('Sort by').textContent).toContain('Suggested order');
+    expect(screen.getByLabelText(/, Sort by$/).textContent).toContain('Suggested order');
   });
 
   it('offers nothing to order while there is one project', async () => {
     mount({ cushion: null, goals: [project()] });
     await settled();
 
-    expect(screen.queryByLabelText('Trier par')).toBeNull();
+    expect(screen.queryByLabelText(/, Trier par$/)).toBeNull();
   });
 });

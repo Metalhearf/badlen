@@ -59,8 +59,8 @@ export interface AssetRow {
   /** Where the row leads, when it leads anywhere. Null on a row that opens something. */
   to: string | null;
   /**
-   * What the control on the name is called for a reader who hears it. Null leaves the name
-   * itself as the name, which is right when it leads to the thing it names.
+   * What pressing the name does, said after it for a reader who hears it. Null when the
+   * name leads to the thing it names and so says it already.
    */
   toLabel: string | null;
   /** Still listed and no longer current: drawn faded, and counted in every total. */
@@ -297,7 +297,7 @@ export function linesAsAssets(
   labelOfKind: (kind: string) => string,
   say: {
     heldQuantity: (qty: string) => string;
-    openLine: (name: string) => string;
+    openLine: string;
     /**
      * True on the overview, where the name of the account holding a line is what tells two
      * rows of the same security apart. False on an account's own tab, where it would be
@@ -338,7 +338,7 @@ export function linesAsAssets(
     to: null,
     // Rows named after their own securities announce nothing to a reader who hears them;
     // this says what pressing one does.
-    toLabel: say.openLine(line.name),
+    toLabel: say.openLine,
     archived: archivedAccounts?.has(line.accountId) ?? false,
   }));
 }

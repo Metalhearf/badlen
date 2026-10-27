@@ -102,7 +102,7 @@ describe('the house dropdown', () => {
         ariaLabel="Période"
       />,
     );
-    expectFloor(screen.getByRole('button', { name: 'Période' }));
+    expectFloor(screen.getByRole('button', { name: /, Période$/ }));
     cleanup();
   });
 
@@ -118,7 +118,7 @@ describe('the house dropdown', () => {
         ariaLabel="Période"
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Période' }));
+    fireEvent.click(screen.getByRole('button', { name: /, Période$/ }));
     const list = screen.getByRole('listbox');
     for (const option of within(list).getAllByRole('option')) expectFloor(option);
     cleanup();

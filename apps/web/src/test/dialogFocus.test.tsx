@@ -171,7 +171,7 @@ describe('a modal dialog and the keyboard', () => {
    */
   describe('Escape, when something is open inside the dialog', () => {
     const openTheList = () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Catégorie' }));
+      fireEvent.click(screen.getByRole('button', { name: /, Catégorie$/ }));
       expect(screen.getByRole('listbox')).toBeTruthy();
     };
 
@@ -186,7 +186,7 @@ describe('a modal dialog and the keyboard', () => {
       expect(screen.getByRole('dialog')).toBeTruthy();
       expect(screen.getByLabelText('Un champ')).toHaveProperty('value', '-99,99');
       // And the focus is back on what opened the list, not on the body.
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Catégorie' }));
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /, Catégorie$/ }));
     });
 
     it('closes the dialog on the next Escape, the list being gone', () => {

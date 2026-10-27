@@ -269,7 +269,7 @@ describe('platform fees: the three states', () => {
     expect((screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement).value).toBe(
       '0.6',
     );
-    expect(screen.getByRole('button', { name: 'Unité des frais par an' }).textContent).toContain(
+    expect(screen.getByRole('button', { name: /, Unité des frais par an$/ }).textContent).toContain(
       '%',
     );
     expect(screen.getByText('150,00 € par an')).toBeTruthy();
@@ -326,7 +326,7 @@ describe('platform fees: the three states', () => {
     expect(patch).toHaveBeenLastCalledWith('/accounts/a1', { platformFeeAnnual: '0.85' });
 
     await act(async () => {
-      screen.getByRole('button', { name: 'Unité des frais par an' }).click();
+      screen.getByRole('button', { name: /, Unité des frais par an$/ }).click();
     });
     await act(async () => {
       within(screen.getByRole('listbox')).getByRole('option', { name: '%' }).click();
