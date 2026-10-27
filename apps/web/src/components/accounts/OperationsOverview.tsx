@@ -18,7 +18,7 @@ import ghostFixture from '../ghost/fixtures/transactions.json';
 import { IconPlus } from '../icons';
 import { TransactionDialog } from '../TransactionDialog';
 import type { TxRow } from '../../lib/movements';
-import { categoryOptions } from '../../lib/categoryTree';
+import type { CategoryNode } from '../../lib/categoryTree';
 import { TransactionSearchBar } from '../TransactionSearchBar';
 import {
   filtersFromParams,
@@ -33,11 +33,6 @@ import { OperationsListCard } from './operations/OperationsListCard';
 import { useOperationDeletion } from './useOperationDeletion';
 import type { OperationActions } from './operations/operationControls';
 
-interface Category {
-  id: string;
-  name: string;
-  parentId: string | null;
-}
 interface AccountChoice {
   id: string;
   name: string;
@@ -99,9 +94,8 @@ export function OperationsOverview() {
 
   const { data: categories } = useQuery({
     queryKey: qk.categories(),
-    queryFn: () => api.get<Category[]>('/categories'),
+    queryFn: () => api.get<CategoryNode[]>('/categories'),
   });
-  const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
 
   /**
    * What the reader is asking the list for, kept in the address and nowhere else, so there
@@ -328,7 +322,7 @@ export function OperationsOverview() {
           rows={rows}
           total={total}
           searching={searching}
-          categories={catOptions}
+          categories={categories ?? []}
           actions={actions}
           onCategorized={invalidate}
           hasNextPage={list.hasNextPage}

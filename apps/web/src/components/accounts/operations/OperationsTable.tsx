@@ -4,15 +4,16 @@ import { formatEur, signClass } from '../../../lib/format';
 import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
 import type { TxRow } from '../../../lib/movements';
+import type { CategoryNode } from '../../../lib/categoryTree';
 import { useRestoredScroll } from '../../../lib/useRestoredScroll';
 import { ColumnHead, type ColumnSort } from '../../recordList';
 import {
-  CategorySelect,
   NoteEditor,
   TransactionButtons,
   TransactionCharges,
   type OperationActions,
 } from './operationControls';
+import { CategorySelect } from './CategorySelect';
 
 /** What the table needs to hold its five columns. Under it, it stops being a table. */
 export const TABLE_MIN_WIDTH = 44 * 16;
@@ -30,7 +31,7 @@ export function OperationsTable({
   onSort,
 }: {
   rows: TxRow[];
-  categories: { value: string; label: string }[];
+  categories: CategoryNode[];
   actions: OperationActions;
   sort: ColumnSort<TransactionSort>;
   onSort: (next: (prev: ColumnSort<TransactionSort>) => ColumnSort<TransactionSort>) => void;
@@ -95,18 +96,14 @@ export function OperationsTable({
                 )}
               </td>
               <td className="py-3 pl-6">
-                {/* Capped, and that cap is what makes `min-w-[44rem]` above true.
-                  A `<select>` is as wide as its longest option, and the eighty-seven
-                  entries of the category tree made this one 407px: the table's real
-                  minimum was 825px, so at 1024 it scrolled sideways inside its card
-                  exactly the way a phone does, with the amount 119px out of sight.
-                  The box shows the current category and `title` carries the rest. */}
+                {/* Capped, and that cap is what makes `min-w-[44rem]` above true: the box is as
+                  wide as its category, and `title` carries what the cap cuts. */}
                 <CategorySelect
                   tx={tx}
-                  options={categories}
+                  categories={categories}
                   onChange={(categoryId) => actions.onCategory(tx, categoryId)}
                   saving={actions.savingCategory.has(tx.id)}
-                  className="max-w-[13rem] truncate"
+                  className="max-w-[13rem]"
                 />
               </td>
               <td

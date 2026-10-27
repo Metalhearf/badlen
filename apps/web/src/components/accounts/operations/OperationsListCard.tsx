@@ -5,6 +5,7 @@ import { Card, LoadMore } from '../../ui';
 import { RecordList, SortMenu, type ColumnSort } from '../../recordList';
 import { useNarrowerThan } from '../../../lib/useNarrowerThan';
 import type { TxRow } from '../../../lib/movements';
+import type { CategoryNode } from '../../../lib/categoryTree';
 import { useRestoredScroll } from '../../../lib/useRestoredScroll';
 import { AutoCategorizeButton } from './AutoCategorizeButton';
 import { OperationsTable, TABLE_MIN_WIDTH } from './OperationsTable';
@@ -56,7 +57,7 @@ export function OperationsListCard({
   /** How many operations answer the question, counted in the database. */
   total: number;
   searching: boolean;
-  categories: { value: string; label: string }[];
+  categories: CategoryNode[];
   actions: OperationActions;
   onCategorized: () => void;
   hasNextPage: boolean;

@@ -4,13 +4,14 @@ import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
 import { RecordCard, RecordFact } from '../../recordList';
 import type { TxRow } from '../../../lib/movements';
+import type { CategoryNode } from '../../../lib/categoryTree';
 import {
-  CategorySelect,
   NoteEditor,
   TransactionButtons,
   TransactionCharges,
   type OperationActions,
 } from './operationControls';
+import { CategorySelect } from './CategorySelect';
 
 /**
  * One operation, as a record rather than a table row.
@@ -28,7 +29,7 @@ export function TransactionCard({
   actions,
 }: {
   tx: TxRow;
-  categories: { value: string; label: string }[];
+  categories: CategoryNode[];
   actions: OperationActions;
 }) {
   const { t } = useTranslation('pages');
@@ -65,7 +66,7 @@ export function TransactionCard({
           `Loisirs et sorties > Sorties culturelles` without cutting it in half. */}
         <CategorySelect
           tx={tx}
-          options={categories}
+          categories={categories}
           onChange={(categoryId) => actions.onCategory(tx, categoryId)}
           saving={actions.savingCategory.has(tx.id)}
           className="min-h-9 min-w-0 flex-1 py-2"

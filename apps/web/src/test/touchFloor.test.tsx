@@ -5,10 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Button, Chip, Select, TabsBar, TextField } from '../components/ui';
 import { RowIconButton } from '../components/RowIconButton';
-import {
-  CategorySelect,
-  TransactionButtons,
-} from '../components/accounts/operations/operationControls';
+import { TransactionButtons } from '../components/accounts/operations/operationControls';
+import { CategorySelect } from '../components/accounts/operations/CategorySelect';
 import { IconPicker } from '../components/goals/IconPicker';
 import { LineRepairDialog } from '../components/accounts/LineRepairDialog';
 import { AddLotDialog } from '../components/accounts/AddLotDialog';
@@ -168,7 +166,11 @@ describe("the operations table's own copy of it", () => {
 
   it('is on the category box of a row, 27px of box under a finger', () => {
     render(
-      <CategorySelect tx={TX} options={[{ value: 'c-1', label: 'Courses' }]} onChange={() => {}} />,
+      <CategorySelect
+        tx={TX}
+        categories={[{ id: 'c-1', name: 'Courses', parentId: null }]}
+        onChange={() => {}}
+      />,
     );
     expectFloor(screen.getByRole('combobox'));
     cleanup();

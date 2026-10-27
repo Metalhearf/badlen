@@ -1411,6 +1411,24 @@ body {
   }
 }
 
+/* A panel arriving from where it was asked for: its trigger, or the side a list opens on. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate(var(--arrive-x, 0), var(--arrive-y, 0));
+  }
+}
+
+.animate-arrive {
+  animation: arrive 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-arrive {
+    animation: fade 0.12s linear both;
+  }
+}
+
 /* A search box draws its own clear cross, in the browser's colours and outside the theme.
    The transaction search already carries one, themed and named for a screen reader, so the
    native one is a second cross beside the first that does the same thing. */

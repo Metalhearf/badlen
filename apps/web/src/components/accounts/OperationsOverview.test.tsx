@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { installLocalStorage } from '../../test/localStorage';
+import { installMatchMedia } from '../../test/matchMedia';
 
 installLocalStorage();
 
@@ -256,6 +257,7 @@ function renderAt(at: string) {
 }
 
 beforeAll(async () => {
+  installMatchMedia(false);
   await i18n.changeLanguage('fr');
 });
 
@@ -514,49 +516,17 @@ describe('the free-text note', () => {
 });
 
 /**
- * The category picker of a row, which the two-level taxonomy changed under this page: a
- * child listed by its own name reaches the box as a word rather than a category. Held here
- * because this table is one of the three places `categoryOptions` feeds and the only one
- * that repeats the control once per operation.
- */
-describe("the row's category picker", () => {
-  it('names every child by its parent, and leaves the parents alone', async () => {
-    answer(1);
-    await renderPage();
-
-    const picker = screen.getByRole('combobox', { name: /^Catégorie de / });
-    // The taxonomy is mounted when the reader reaches for the box and not before, so the
-    // reach is part of the assertion rather than a step around it: read without it, the
-    // box holds the placeholder and the row's own category, which is all a closed
-    // `<select>` ever shows.
-    const { fireEvent } = await import('@testing-library/react');
-    act(() => {
-      fireEvent.focus(picker);
-    });
-    expect([...picker.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
-      'Non catégorisé',
-      'Alimentation',
-      'Logement',
-      'Logement > Eau',
-      'Logement > Assurance',
-    ]);
-  });
-});
-
-/**
  * Changing a row's category, the most repeated gesture of the app.
  *
  * The box followed the server's answer, so it snapped back to the old category for as
  * long as the request ran, and a refusal left it there without a word.
  */
 describe("changing a row's category", () => {
-  async function choose(categoryId: string) {
-    const picker = screen.getByRole('combobox', { name: /^Catégorie de / }) as HTMLSelectElement;
-    act(() => {
-      fireEvent.focus(picker);
-    });
+  async function choose(name: string) {
+    const picker = screen.getByRole('combobox', { name: /^Catégorie de / });
+    fireEvent.click(picker);
     await act(async () => {
-      fireEvent.change(picker, { target: { value: categoryId } });
+      fireEvent.click(screen.getByRole('option', { name }));
     });
     return picker;
   }
@@ -566,8 +536,8 @@ describe("changing a row's category", () => {
     patch.mockReturnValue(new Promise(() => {}));
     await renderPage();
 
-    const picker = await choose('c-food');
-    expect(picker.value).toBe('c-food');
+    const picker = await choose('Alimentation');
+    expect(picker.textContent).toBe('Alimentation');
     expect(picker.getAttribute('aria-busy')).toBe('true');
   });
 
@@ -576,10 +546,10 @@ describe("changing a row's category", () => {
     patch.mockRejectedValue(new ApiError(500, 'Le serveur ne répond pas.'));
     await renderPage();
 
-    const picker = await choose('c-food');
+    const picker = await choose('Alimentation');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Opération 0'));
     expect(screen.getByRole('alert').textContent).toContain('Le serveur ne répond pas.');
-    expect(picker.value).toBe('');
+    expect(picker.textContent).toBe('Non catégorisé');
     expect(picker.hasAttribute('aria-busy')).toBe(false);
   });
 });
@@ -1247,12 +1217,9 @@ describe('editing an operation', () => {
     await screen.findByRole('table');
     await waitFor(() => expect(screen.getByTestId('insights').textContent).toBe('1'));
 
-    const picker = screen.getByRole('combobox', { name: /^Catégorie de / });
-    act(() => {
-      fireEvent.focus(picker);
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: /^Catégorie de / }));
     await act(async () => {
-      fireEvent.change(picker, { target: { value: 'c-food' } });
+      fireEvent.click(screen.getByRole('option', { name: 'Alimentation' }));
     });
     await waitFor(() => expect(patch).toHaveBeenCalled());
 

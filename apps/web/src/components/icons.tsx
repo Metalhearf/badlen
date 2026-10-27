@@ -97,6 +97,22 @@ import {
   CircleDot,
   Users,
   PartyPopper,
+  Smartphone,
+  Receipt,
+  Ticket,
+  Laptop,
+  HeartPulse,
+  ShoppingCart,
+  Plane,
+  Banknote,
+  Sprout,
+  Undo2,
+  ArrowLeftRight,
+  Tag,
+  CircleDashed,
+  ChevronRight,
+  Check,
+  Vault,
   type LucideProps,
 } from 'lucide-react';
 
@@ -268,6 +284,37 @@ export const CATEGORY_ICON: Record<string, AppIcon> = {
   passif: IconLandmark,
   autre: IconShapes,
 };
+
+/**
+ * One drawing per family of the default category tree, keyed by `seedKey` like
+ * `FAMILY_COLOR` in `lib/categoryTree.ts`; `categoryFamilies.test.tsx` holds the two together.
+ */
+export const FAMILY_ICON: Record<string, AppIcon> = {
+  'abonnements-et-telephonie': make(Smartphone),
+  'auto-et-moto': make(Car),
+  'cadeaux-et-solidarite': make(Gift),
+  'education-et-famille': make(GraduationCap),
+  'emprunts-hors-immobilier': IconHandCoins,
+  'frais-professionnels': make(Briefcase),
+  'impots-et-taxes': make(Receipt),
+  logement: make(House),
+  'loisirs-et-sorties': make(Ticket),
+  numerique: make(Laptop),
+  sante: make(HeartPulse),
+  'services-financiers-et-professionnels': IconLandmark,
+  'vie-quotidienne': make(ShoppingCart),
+  'voyages-et-transports': make(Plane),
+  revenus: make(Banknote),
+  'revenus-du-patrimoine': make(Sprout),
+  remboursements: make(Undo2),
+  'epargne-et-placements': make(Vault),
+  'mouvements-internes': make(ArrowLeftRight),
+};
+/** A family the reader created, which the default tree has no drawing for. */
+export const IconFamily = make(Tag);
+export const IconUncategorized = make(CircleDashed);
+export const IconChevronRight = make(ChevronRight);
+export const IconTick = make(Check);
 
 /** Parcours, in the sidebar: a signpost, which no other entry draws. */
 export const IconMilestone = make(Milestone);
