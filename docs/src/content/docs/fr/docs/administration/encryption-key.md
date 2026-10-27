@@ -1,59 +1,61 @@
 ---
 title: Restaurer sous une autre clé
-description: La moitié d'un dump qui survit à une restauration dans une instance portant une autre SECRET_ENCRYPTION_KEY, celle qui n'y survit pas, et comment se connecter quand même.
+description: Ce qui survit, et ce qui ne survit pas, quand un dump est restauré dans une instance qui a une autre SECRET_ENCRYPTION_KEY, et comment vous connecter malgré tout.
 ---
 
-Un `pg_dump` porte le chiffré des deux colonnes chiffrées et rien de la clé : la clé est dans votre
-`.env`, et seulement là. Restaurer dans une instance dont le `.env` en porte une autre est donc une
-restauration qui marche à moitié, et il vaut mieux savoir exactement quelle moitié avant de le
-découvrir.
+Un `pg_dump` contient la version chiffrée des deux colonnes protégées, mais pas la clé :
+celle-ci se trouve dans votre `.env`, et nulle part ailleurs. Si vous restaurez le dump
+dans une instance dont le `.env` contient une autre clé, la restauration ne fonctionne
+donc qu'à moitié, et mieux vaut savoir à l'avance laquelle.
 
-Tout ce qui porte vos chiffres revient intact, parce que rien de cela n'a jamais été
-chiffré : comptes, soldes, opérations, lignes, cours, points d'historique, catégories, succès.
-Votre mot de passe revient aussi, vous vous connectez donc normalement. Ce qui ne revient pas, ce
-sont les deux choses qui étaient scellées avec la clé disparue.
+Tous vos chiffres reviennent intacts, puisqu'aucun n'a jamais été chiffré : comptes,
+soldes, opérations, lignes, cours, points d'historique, catégories, succès. Votre mot de
+passe aussi : vous vous connectez normalement. Ce qui ne revient pas, ce sont les deux
+informations chiffrées avec la clé disparue.
 
 ## Vos clés API de fournisseur
 
-La ligne est là, les quatre derniers caractères à côté sont en clair, et la valeur ne peut pas être
-lue. Réglages → Accès marque une telle clé **illisible** plutôt que configurée, et dit de la coller
-à nouveau ; une synchronisation de portefeuille refuse avec la même phrase plutôt que d'accuser le
-fournisseur. Supprimez la ligne, collez la clé, et cette moitié-là est réglée.
+La ligne est bien là, avec ses quatre derniers caractères en clair, mais la valeur est
+illisible. Réglages → Accès signale une telle clé comme **illisible** au lieu de
+configurée, et vous invite à la coller de nouveau ; une synchronisation de portefeuille
+échoue avec la même phrase, sans mettre en cause le fournisseur. Supprimez la ligne,
+collez la clé, et le problème est réglé.
 
 ## Votre second facteur
 
-Un compte dont la 2FA est active n'est plus accessible avec son authentificateur : le code est
-juste et le secret auquel on le compare ne peut pas être ouvert, si bien que la réponse est
-`Code requis`, la même qu'obtient un champ vide.
+Sur un compte où la 2FA est active, l'application d'authentification ne permet plus de se
+connecter : le code est juste, mais le secret auquel il faut le comparer ne peut pas être
+déchiffré. La réponse est donc `Code requis`, la même que pour un champ vide.
 
-Connectez-vous avec un des **codes de récupération** affichés quand la 2FA a été activée, seul
-moyen d'entrer qui reste.
+Il ne reste qu'un moyen d'entrer : l'un des **codes de récupération** affichés à
+l'activation de la 2FA.
 
-Chaque connexion dépense un code de récupération, on s'en sort donc en désactivant la 2FA une fois
-entré. Réglages → Sécurité dit que le secret stocké est illisible et demande votre **mot de passe**
-au lieu d'un code, parce qu'un code est précisément ce que plus rien ici ne sait vérifier.
-Confirmez-le et le second facteur est désactivé, le secret illisible et les codes de récupération
-restants partis avec lui ; connectez-vous avec votre seul mot de passe à partir de là, et
-réactivez la 2FA quand bon vous semble, ce qui génère un secret sous la clé avec laquelle cette
-instance tourne réellement.
+Chaque connexion consomme un code de récupération : une fois connecté, désactivez donc la
+2FA. Réglages → Sécurité indique que le secret enregistré est illisible et vous demande
+votre **mot de passe** au lieu d'un code, puisque plus aucun code ne peut être vérifié.
+Confirmez, et le second facteur est désactivé ; le secret illisible et les codes de
+récupération restants sont supprimés avec lui. Vous vous connectez ensuite avec votre seul
+mot de passe, et vous pouvez réactiver la 2FA quand vous voulez : un nouveau secret est
+alors créé, chiffré avec la clé qu'utilise réellement cette instance.
 
-Seul ce compte-là est concerné, et seulement tant que son secret ne peut pas être ouvert : partout
-ailleurs, désactiver la 2FA demande toujours un code.
+Seul ce compte est concerné, et seulement tant que son secret reste illisible : dans tous
+les autres cas, il faut toujours un code pour désactiver la 2FA.
 
-Si vous préférez garder le second facteur tel quel, générez un jeu neuf de codes de récupération
-depuis le même écran avant d'être à court. Cela ne demande aucun code non plus, seulement la session
-dans laquelle vous êtes déjà.
+Si vous préférez garder le second facteur tel quel, générez une nouvelle série de codes
+de récupération depuis le même écran avant d'épuiser la vôtre. Là non plus, aucun code
+n'est demandé : la session ouverte suffit.
 
-## Le coût d'une clé perdue
+## Ce que coûte une clé perdue
 
-Une clé que vous n'avez plus vous coûte vos clés de fournisseur et un aller-retour par la 2FA pour
-les comptes qui l'avaient. Ni l'un ni l'autre ne perd un chiffre.
+Perdre la clé vous coûte vos clés de fournisseur, et un passage par la 2FA pour les
+comptes qui l'avaient activée. Aucun chiffre n'est perdu.
 
 :::danger
-`SECRET_ENCRYPTION_KEY` reste la ligne à garder à côté du dump. Sans elle, la restauration ci-dessus
-est le meilleur des cas ; avec elle, il n'y a rien à faire du tout.
+`SECRET_ENCRYPTION_KEY` reste la ligne à conserver avec le dump. Sans elle, la
+restauration décrite ci-dessus est le meilleur scénario ; avec elle, vous n'avez rien à
+faire.
 :::
 
-Un export JSON scellé par une phrase de passe n'a rien de ce problème. Ses secrets sont rechiffrés
-sous la clé de l'instance qui restaure, et c'est pourquoi une sauvegarde scellée s'ouvre sur une
-machine qui n'a jamais vu l'ancienne.
+Un export JSON protégé par une phrase de passe n'a pas ce problème. Ses secrets sont
+rechiffrés avec la clé de l'instance qui le restaure : c'est pourquoi une sauvegarde
+chiffrée s'ouvre sur une machine qui n'a jamais connu l'ancienne.

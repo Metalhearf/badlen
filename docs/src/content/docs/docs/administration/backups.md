@@ -15,9 +15,9 @@ There are two ways to get your data out of a Badlen instance, and they do differ
 Take both. The JSON export is the one that survives a schema change; the dump is the one that
 restores an instance without you signing up again.
 
-The JSON export is a reader's own button, under Settings → Data. This page covers the operator's
-copy. [Restoring an export](/docs/administration/restore/) and [Reloading a dump](/docs/administration/reload-dump/)
-cover putting each one back.
+Each reader takes the JSON export with their own button, under Settings → Data. This page covers
+the operator's copy. [Restoring an export](/docs/administration/restore/) and [Reloading a
+dump](/docs/administration/reload-dump/) cover putting each one back.
 
 ## The `pg_dump` copy
 
@@ -32,15 +32,14 @@ grep -c 'PostgreSQL database dump complete' badlen-$(date +%F).sql   # must prin
 docker compose start app
 ```
 
-`badlen` is the `POSTGRES_USER` from your `.env`, and `db` is the service name the stack answers to
-on its own network. The last line is the check worth keeping: a dump that was cut short still leaves
-a large plausible file behind, and the completion marker is the only thing that tells you it is
-whole.
+`badlen` is the `POSTGRES_USER` from your `.env`, and `db` is the database service's name on the
+stack's own network. The last line is the check worth keeping: a dump that was cut short still
+leaves a large, normal-looking file behind, and only the completion marker tells you it is whole.
 
 ## How often
 
 The JSON export is one click, so take one before anything that changes the shape of your data: an
-update, the import of a new bank, a bulk edit. The `pg_dump` copy is worth a cron entry.
+update, the import of a new bank, a bulk edit. The `pg_dump` copy deserves a cron entry.
 
 :::danger
 Neither is a backup while it sits on the same disk as the database.
@@ -54,8 +53,8 @@ transactions, categories, snapshots, provider keys and the investor questionnair
 email, your password, your second factor, your API keys and your achievements, so you stay signed in
 and can restore a file straight afterwards.
 
-Its confirmation offers the same full export, and you should take it, because one thing the erasure
-removes cannot be typed back in: the price history goes with the securities, so a portfolio held for
+Its confirmation offers the same full export. Take it, because one thing the erasure removes cannot
+be typed back in: the price history goes with the securities, so a portfolio held for
 years loses years of daily quotes, one provider call per day to get back. An export taken a minute
 earlier hands them back at once.
 

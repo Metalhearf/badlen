@@ -1,9 +1,9 @@
 ---
 title: Reloading a dump
-description: Putting a pg_dump back into an empty volume, and the two flags that stand between a restore and one that only looks like it worked.
+description: Putting a pg_dump back into an empty volume, and the two flags that tell a real restore from one that only looks like it worked.
 ---
 
-This is the copy that puts a machine back: the whole database, every reader, into an empty volume.
+This is the copy that rebuilds a machine: the whole database, every reader, into an empty volume.
 A single reader's file goes back through the interface instead, under
 [Restoring an export](/docs/administration/restore/).
 
@@ -24,31 +24,31 @@ docker compose up -d app
 
 ## Why each line is there
 
-The first is the one the dump began with, and it is repeated here because a restore happens in a
-terminal opened long after the backup was taken, and `-e PGPASSWORD` passes a variable that is not
-there. What you get then is `password authentication failed for user "badlen"`, which reads as a
+The first line is also the one the dump began with. It is repeated here because a restore usually
+happens in a terminal opened long after the backup was taken, where the variable `-e PGPASSWORD`
+passes does not exist. What you get then is `password authentication failed for user "badlen"`, which reads as a
 wrong password in `.env` rather than as an export missing from this shell.
 
-`--wait` matters because the volume you just deleted was the database's whole data home: this is the
-start where it creates its cluster from nothing, and that takes some ten seconds during which the
+`--wait` matters because the volume you just deleted held all of the database's data: on this start
+it creates its cluster from nothing, and that takes some ten seconds during which the
 container is up and the server is not listening. Without it, `up -d` hands back the moment the
-container exists and `psql` lands on `Connection refused`.
+container exists and `psql` hits `Connection refused`.
 
 `ON_ERROR_STOP=1` matters too: without it `psql` reports every error and exits 0 anyway, and a
 restore that failed halfway looks like one that worked.
 
-The count is to the restore what the completion marker is to the dump, and it comes before the app
-rather than after it: readers, accounts, operations. Three zeroes, or an error naming a relation
+The count does for the restore what the completion marker does for the dump, and it runs before the
+app starts, not after: readers, accounts, operations. Three zeroes, or an error naming a relation
 that does not exist, mean nothing was restored. Bring the app up on an empty database and it applies
 the migrations and serves a sign-up page, which looks exactly like a first install.
 
 :::caution
-Once the volume is gone the dump file is the only copy. Keep it until you have signed in and seen
+Once the volume is gone the dump file is the only copy. Keep it until you have signed in and checked
 your figures.
 :::
 
-## If the instance carries another key
+## If the instance has another key
 
-If the instance you are restoring into carries a different `SECRET_ENCRYPTION_KEY`, read
+If the instance you are restoring into has a different `SECRET_ENCRYPTION_KEY`, read
 [Restoring under another key](/docs/administration/encryption-key/) before you sign in: two things come
 back unreadable, and one of them is how you get in.

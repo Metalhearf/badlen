@@ -10,14 +10,14 @@ sign up first, with any email and password you like, and restore into that.
 For the operator's copy of the whole database, read [Reloading a dump](/docs/administration/reload-dump/)
 instead.
 
-Both shapes go in through the same button. An encrypted file is recognised on sight and asks for its
+Both kinds of file go in through the same button. An encrypted file is recognised on sight and asks for its
 passphrase before anything is written; a wrong one is refused outright, with nothing restored,
-because the file authenticates itself before a single byte of it is read back. It never produces a
-half-plausible restore to clean up after.
+because the file authenticates itself before a single byte of it is read back. You never have a
+half-finished restore to clean up after.
 
-Once it is done, the page prints **which of the two shapes it received**, one count per table, and
-under it every line the restore declined to write with the reason it declined. Read that list. A
-restore that came back short says so there.
+Once it is done, the page shows **which of the two kinds of file it received**, one count per
+table, and under it every line the restore declined to write with the reason. Read that list: it is
+where an incomplete restore shows up.
 
 Restoring the same file twice changes nothing. Every table is matched on a natural key before it is
 written, so a second restore reports zeroes. [From a file](/docs/getting-data-in/from-a-file/) gives
@@ -33,11 +33,10 @@ you which.
 To recover, **import the same file again.** That is enough, for the same reason a second restore of
 a complete file reports zeroes. Every row is matched on a natural key before it is written, never on
 a database id, so rows that landed the first time are recognised and skipped, and rows that never
-landed are written. It is the same
-code path either way, so there is no special recovery mode to get wrong.
+landed are written. It is the same code path either way, so there is no special recovery mode to
+get wrong.
 
-Read the counts the second run prints. Anything it reports is what the interrupted run had not yet
-written.
+Read the counts the second run shows: they are what the interrupted run had not yet written.
 
 :::danger
 Do not restore a **different** file in the hope of filling the gap. The two would merge rather than
@@ -46,9 +45,8 @@ replace, and you would be reading a mix of two backups.
 
 ## API keys and the second factor
 
-An export carries no API key and no second factor, so neither comes back. Issue new keys, and enrol
-afresh in your authenticator app; your old enrolment still shows codes, but nothing reads them any
-more.
+An export holds no API key and no second factor, so neither comes back. Issue new keys, and enrol
+your authenticator app again; the old entry still shows codes, but nothing checks them any more.
 
 Secrets from an encrypted file are re-encrypted under the `SECRET_ENCRYPTION_KEY` of the instance
 doing the restoring, which is why a sealed backup opens on a machine that never saw the old key.

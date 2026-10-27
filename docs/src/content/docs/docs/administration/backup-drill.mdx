@@ -7,13 +7,12 @@ import { Steps } from '@astrojs/starlight/components';
 
 You do not know a backup works until someone has restored it. Testing it does not touch your
 instance, but it cannot be a second `docker compose up` either: the compose file pins its project
-name, so a second one from it recreates the stack you are running rather than standing a copy beside
-it. Build the image under a name of your own and run the pair by hand.
+name, so a second run recreates the stack you are running instead of starting a copy beside it. Build the image under a name of your own and run the pair by hand.
 
-## Standing a copy beside your instance
+## Running a copy beside your instance
 
 <Steps>
-  1. A network and a database that are nobody else's.
+  1. A network and a database of their own.
 
      ```bash
      docker network create badlen-restore-test
@@ -23,7 +22,7 @@ it. Build the image under a name of your own and run the pair by hand.
      ```
 
   2. The application, on a port nothing else uses. It applies the migrations itself before it serves,
-     so there is no separate schema step. Run by hand, it reads the address as `WEB_ORIGIN`, the
+     so there is no separate schema step. Run by hand, it expects the address in `WEB_ORIGIN`, the
      name the compose file gives [`PUBLIC_URL`](/docs/install/configuration/#the-rest-of-the-file).
 
      ```bash
@@ -38,9 +37,9 @@ it. Build the image under a name of your own and run the pair by hand.
 
   3. Open `http://localhost:8099`, sign up with anything, import your file.
 
-  4. Take it all down. Nothing here outlives the drill, the image included: it is a copy of your
-     instance close to 800 MB, and it is the one piece that stays behind unnoticed because nothing
-     lists it next to the containers.
+  4. Take it all down. Nothing here should outlive the drill, the image included: it is a copy of
+     your instance close to 800 MB, and it is the piece most easily forgotten, because it is not
+     listed with the containers.
 
      ```bash
      docker rm -f badlen-restore-app badlen-restore-db
@@ -54,9 +53,9 @@ it. Build the image under a name of your own and run the pair by hand.
 
 Both secrets on that `docker run` are generated rather than typed, and the access one especially:
 the boot check refuses a `JWT_ACCESS_SECRET` shorter than 16 characters, and a container it refuses
-exits at once, after applying the migrations. Nothing then listens on 8099, so the browser you were
-told to open answers nothing at all, and the refusal is only in `docker logs badlen-restore-app`,
-where it names the variable.
+exits at once, after applying the migrations. Nothing then listens on 8099, so the page you open
+gets no answer, and the refusal shows only in `docker logs badlen-restore-app`, where it names the
+variable.
 
 The encryption key on the line under it is a new one every time, because that is what the drill
 tests: a sealed file opens here, on an instance that has never seen the key of the one that wrote
@@ -65,4 +64,4 @@ it.
 ## Net worth, operations and cost basis
 
 Compare against the real instance: the net worth, the number of operations on your busiest account,
-and one line's cost basis. Those three catch a restore that came back short.
+and one line's cost basis. Those three are enough to catch an incomplete restore.

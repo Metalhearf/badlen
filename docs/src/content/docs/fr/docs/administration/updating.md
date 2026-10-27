@@ -1,78 +1,81 @@
 ---
 title: Mettre à jour une instance
-description: Les deux commandes d'une mise à jour ordinaire, ce que la reconstruction coûte vraiment, et pourquoi un onglet ouvert a ensuite une visite de retard.
+description: Les deux commandes d'une mise à jour ordinaire, la durée réelle de la reconstruction, et pourquoi un onglet déjà ouvert a ensuite une visite de retard.
 ---
 
-Une mise à jour ordinaire, ce sont deux commandes :
+Une mise à jour ordinaire tient en deux commandes :
 
 ```bash
 git pull
 docker compose up -d --build
 ```
 
-L'application applique ses nouvelles migrations elle-même avant de servir.
+L'application applique d'elle-même ses nouvelles migrations avant de redémarrer.
 
 :::danger
-Prenez une sauvegarde avant, celle des deux de [Sauvegarder](/fr/docs/administration/backups/) que vous
-tenez. Une mise à jour apporte les migrations dont elle a besoin, une migration réécrit vos tables,
-et on ne défait pas une migration.
+Faites une sauvegarde avant, avec celle des deux méthodes de
+[Sauvegarder](/fr/docs/administration/backups/) que vous utilisez. Une mise à jour apporte
+les migrations dont elle a besoin, une migration réécrit vos tables, et une migration ne
+s'annule pas.
 :::
 
-L'installation se fait une fois, à [Premier démarrage](/fr/docs/install/first-start/). Ceci est la partie
-qui se répète.
+L'installation ne se fait qu'une fois, comme l'explique [Premier
+démarrage](/fr/docs/install/first-start/). Cette page décrit ce qui se répète.
 
-## Le coût de la seconde commande
+## La durée de la seconde commande
 
-Le `pull` a changé les sources, donc l'image est de nouveau bâtie à partir d'elles, ce qui sur une
-petite machine de maison se compte en minutes plutôt qu'en secondes, la compilation de l'interface
-pour l'essentiel, et Docker affiche la construction au fur et à mesure.
+Le `pull` a modifié les sources, l'image est donc reconstruite à partir d'elles. Sur une
+petite machine domestique, cela prend quelques minutes, surtout pour compiler
+l'interface, et Docker affiche la construction au fur et à mesure.
 
-L'instance continue de répondre pendant tout ce temps, depuis le conteneur qui fait encore tourner
-l'image précédente. L'interruption, c'est l'échange de la fin : pendant quelques secondes l'adresse
-ne répond plus rien, et c'est le nouveau conteneur qui démarre et applique les nouvelles migrations
-avant de servir.
+Pendant tout ce temps, l'instance continue de répondre, depuis le conteneur qui fait
+encore tourner l'ancienne image. L'interruption n'a lieu qu'à la toute fin, au moment du
+remplacement : pendant quelques secondes, l'adresse ne répond plus, le temps que le
+nouveau conteneur démarre et applique les nouvelles migrations.
 
 ## L'onglet qui a une visite de retard
 
-Un navigateur qui avait déjà l'instance ouverte a une visite de retard sur elle, et le dit
-désormais. Badlen déclare un service worker, si bien qu'un chargement de page après une mise à jour
-vient du cache de ce navigateur et reste la construction précédente, parlant à une API mise à jour.
-L'onglet ouvert demande à l'instance quelle version elle sert, environ toutes les demi-heures et
-chaque fois que l'onglet revient au premier plan ; quand la réponse n'est pas la version depuis
-laquelle la page a elle-même été bâtie, une ligne apparaît en bas de l'écran et propose de
-recharger.
+Un navigateur où l'instance était déjà ouverte a une visite de retard, et il vous le
+signale désormais. Badlen installe un service worker : après une mise à jour, un
+chargement de page vient du cache de ce navigateur et affiche encore l'ancienne version,
+qui dialogue avec une API à jour. L'onglet ouvert demande à l'instance quelle version elle
+sert, environ toutes les demi-heures et chaque fois qu'il repasse au premier plan ; si la
+réponse diffère de la version de la page elle-même, une ligne apparaît en bas de l'écran
+et propose de recharger.
 
-La ligne ne prend pas le focus, elle se place sous les fenêtres de dialogue pour ne pas pouvoir
-tomber par-dessus un formulaire en cours de saisie, et son bouton **Plus tard** la renvoie pour de
-bon pour cette version, dans cet onglet et dans le suivant. Le rechargement qu'elle propose est
-celui qui vaut d'être pris : il rafraîchit d'abord le service worker, si bien que la page qui
-revient est la nouvelle construction plutôt que celle du cache, et la session comme les chiffres y
-survivent. L'ignorer entièrement ne coûte rien de plus que de rester sur l'ancienne interface
-jusqu'au rechargement suivant.
+Cette ligne ne prend pas le focus, et elle passe sous les fenêtres de dialogue pour ne
+jamais recouvrir un formulaire en cours de saisie. Son bouton **Plus tard** la masque
+définitivement pour cette version, dans cet onglet comme dans les suivants. Le
+rechargement qu'elle propose vaut la peine : il met d'abord à jour le service worker, si
+bien que la page qui revient est bien la nouvelle version et non celle du cache, et vous
+ne perdez ni votre session ni vos chiffres. L'ignorer ne coûte rien d'autre que de rester
+sur l'ancienne interface jusqu'au prochain rechargement.
 
-## La version en cours
+## La version en service
 
-Réglages → À propos le dit, sur toute installation. Il lit le fichier `VERSION` commité dans le
-dépôt, que l'image emporte, si bien que cela fonctionne sur une construction faite depuis une
-archive de sources téléchargée, sans le moindre historique git. C'est le numéro à citer dans un
-rapport de bug. Entre deux versions publiées il porte un suffixe `-dev`, qui veut dire une
-construction faite depuis `main` plutôt que depuis une étiquette ; `docker compose logs app` nomme
-toujours chaque migration appliquée en montant.
+Réglages → À propos l'indique, sur toute installation. La version vient du fichier
+`VERSION` enregistré dans le dépôt et copié dans l'image : elle s'affiche donc même pour
+une construction faite à partir d'une archive de sources téléchargée, sans historique git.
+C'est ce numéro qu'il faut citer dans un rapport de bug. Entre deux versions publiées, il
+porte le suffixe `-dev`, qui signale une construction faite depuis `main` plutôt que
+depuis une étiquette ; `docker compose logs app` cite toujours chaque migration appliquée
+au démarrage.
 
-Ce suffixe est aussi la limite de la proposition ci-dessus. Le numéro bouge quand une version est
-publiée, si bien que deux reconstructions depuis `main` entre deux publications portent la même
-version et qu'un onglet ouvert n'a rien à comparer : il ne proposera pas le rechargement, et un
-chargement de page sera encore servi depuis le cache du navigateur lors de cette première visite.
+Ce suffixe fixe aussi la limite du mécanisme décrit plus haut. Le numéro ne change qu'à la
+publication d'une version : deux reconstructions depuis `main` entre deux publications
+portent le même numéro, et un onglet ouvert n'a rien à comparer. Il ne proposera pas de
+recharger, et le premier chargement de page sera encore servi depuis le cache du
+navigateur.
 
-Aujourd'hui c'est le cas de chaque mise à jour. Le dépôt ne porte aucune étiquette et rien n'a
-encore été publié, si bien que construire depuis `main` est la seule façon de se mettre à jour qui
-existe, et que recharger l'onglet vous-même ensuite va avec. La proposition ci-dessus se mettra à
-marcher à la première version publiée, qui est aussi le jour où suivre les étiquettes deviendra un
-choix.
+C'est aujourd'hui le cas de toutes les mises à jour. Le dépôt n'a encore aucune étiquette
+et aucune version n'a été publiée : construire depuis `main` est la seule façon de mettre
+à jour, et il faut alors recharger l'onglet vous-même. Le mécanisme fonctionnera à partir
+de la première version publiée, et c'est aussi à partir de là que vous pourrez choisir de
+suivre les étiquettes.
 
-## L'image qu'elle a remplacée
+## L'ancienne image
 
-Chaque mise à jour laisse sur la machine l'image qu'elle a remplacée, sans étiquette, puisque seule
-l'étiquette est passée à la nouvelle, et aussi grosse qu'elle est : près de 800 Mo pièce.
-`docker image prune` emporte celles qui n'ont pas d'étiquette et rien d'autre ; aucune image
-qu'utilise un conteneur n'est sans étiquette.
+Chaque mise à jour laisse sur la machine l'image remplacée, sans étiquette, puisque seule
+l'étiquette est passée à la nouvelle, et elle garde toute sa taille : près de 800 Mo
+chacune. `docker image prune` supprime les images sans étiquette et rien d'autre ; aucune
+image utilisée par un conteneur n'en est dépourvue.

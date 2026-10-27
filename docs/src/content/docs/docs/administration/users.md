@@ -3,7 +3,7 @@ title: Managing users
 description: The administration tab lists every account on the instance, what each one holds, who administers it, and the two deletions it refuses.
 ---
 
-**Settings → Administration.** The tab is drawn only for an account whose role is `admin`;
+**Settings → Administration.** The tab is shown only to an account whose role is `admin`;
 [Open registration](/docs/administration/registration/) says where that role comes from and why the
 tab may not be there at all.
 
@@ -27,39 +27,38 @@ sessions rather than sign-ins ever made. An account that has never signed in rea
 
 ## Naming an administrator
 
-Under the role of every other real account sits one gesture: **Make admin** on an ordinary user,
-**Remove admin** on an administrator. Each asks to confirm and names the username. An
+Under the role of every other real account there is one action: **Make admin** on an ordinary user,
+**Remove admin** on an administrator. Each asks you to confirm and names the username. An
 administrator can do everything you can on this tab, including remove the role from you.
 
 Three changes are refused:
 
 - **Your own role.** `You cannot change your own role.` Have another administrator do it.
-- **The last administrator.** `The last administrator cannot be made an ordinary user.` Counted
-  as for deletion below, without the demonstration account.
+- **The last administrator.** `The last administrator cannot be made an ordinary user.` The count
+  is the same as for deletion below: the demonstration account is left out.
 - **The demonstration account.** `The demonstration account keeps its role.`
 
-This is the way out for an administrator who wants to leave: name somebody else, then delete your
+This is also how an administrator who wants to leave does so: name somebody else, then delete your
 own account from Settings → Data.
 
 ## Deleting an account
 
-The bin at the end of a row asks to confirm, names the username, and deletes that account with
+The bin at the end of a row asks you to confirm, names the username, and deletes that account with
 everything it owns. There is no undo, and nothing is exported on the way out: if the data matters,
 take an export from that reader's own session first.
 
 Two deletions are refused outright:
 
-- **Your own.** `You cannot delete your own account here.` Settings → Data holds the one that
-  deletes your own, and it asks for your password.
+- **Your own.** `You cannot delete your own account here.` Delete your own from Settings → Data,
+  which asks for your password.
 - **The last administrator.** `The last administrator cannot be deleted.` The count ignores the
   demonstration account, which is read-only and administers nothing, so an admin badge on it never
-  stands in for a real one.
+  counts as a real administrator.
 
 ## The automatic promotion at start
 
-On every start the application counts the real,
-non-demonstration administrators, and when there are none it promotes the oldest account on the
-instance and says so in `docker compose logs app`:
+On every start the application counts the real, non-demonstration administrators, and when there
+are none it promotes the oldest account on the instance and says so in `docker compose logs app`:
 
 ```
 Promoted "<username>" to admin (no admin existed)
@@ -68,7 +67,7 @@ Promoted "<username>" to admin (no admin existed)
 That is how a single-reader install older than this screen ends up with one. The check is skipped
 rather than fatal when the database is not up yet, and runs again at the next start.
 
-## The routes behind it
+## The routes behind the tab
 
 | Route                           | What it does                                           |
 | ------------------------------- | ------------------------------------------------------ |

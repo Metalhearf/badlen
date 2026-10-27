@@ -1,28 +1,29 @@
 ---
 title: Sauvegarder
-description: Les deux copies qu'une instance Badlen sait produire, comment prendre celle de pg_dump, et à quelle fréquence chacune vaut d'être prise.
+description: Les deux copies qu'une instance Badlen peut produire, comment faire celle de pg_dump, et à quel rythme les faire.
 ---
 
-Il y a deux façons de sortir ses données d'une instance Badlen, et elles ne font pas le même
-travail.
+Badlen offre deux façons de récupérer les données d'une instance, et elles ne servent pas
+à la même chose.
 
-|                         | Export JSON                                                             | `pg_dump`                                                  |
-| ----------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Ce qu'elle porte        | les données d'un seul lecteur, dans un fichier lisible et modifiable    | toute la base, tous les lecteurs, octet pour octet         |
-| Où elle revient         | n'importe quel Badlen, même plus récent, dans un compte qui existe déjà | la même version majeure de PostgreSQL, dans un volume vide |
-| Ce qu'elle ne porte pas | les clés API, votre second facteur                                      | rien                                                       |
-| À qui elle sert         | déplacer vos données, garder une copie que vous pouvez lire             | restaurer la machine                                       |
+|                    | Export JSON                                                                 | `pg_dump`                                                      |
+| ------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Contenu            | les données d'un seul lecteur, dans un fichier lisible et modifiable        | toute la base, tous les lecteurs, à l'octet près               |
+| Où le restaurer    | dans n'importe quel Badlen, même plus récent, sur un compte qui existe déjà | dans la même version majeure de PostgreSQL, sur un volume vide |
+| Ce qui n'y est pas | les clés API, votre second facteur                                          | rien                                                           |
+| À quoi il sert     | déplacer vos données, garder une copie que vous pouvez lire                 | reconstruire la machine                                        |
 
-Prenez les deux. L'export JSON est celui qui survit à un changement de schéma ; le dump est celui
-qui restaure une instance sans que vous ayez à vous réinscrire.
+Faites les deux. L'export JSON résiste à un changement de schéma ; le dump restaure une
+instance sans que vous ayez à recréer votre compte.
 
-L'export JSON est un bouton du lecteur lui-même, sous Réglages → Données. Cette page couvre la copie
-de l'exploitant. [Restaurer un export](/fr/docs/administration/restore/) et
-[Recharger un dump](/fr/docs/administration/reload-dump/) couvrent la remise en place de chacune.
+L'export JSON se fait par chaque lecteur, depuis Réglages → Données. Cette page traite de
+la copie que fait l'administrateur. [Restaurer un export](/fr/docs/administration/restore/)
+et [Recharger un dump](/fr/docs/administration/reload-dump/) expliquent comment remettre
+chacune en place.
 
 ## La copie `pg_dump`
 
-Lancez-la avec l'application arrêtée, pour que rien n'écrive pendant le dump :
+Lancez-la avec l'application arrêtée, pour que rien ne soit écrit pendant le dump :
 
 ```bash
 export PGPASSWORD=$(grep -m1 '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
@@ -33,34 +34,36 @@ grep -c 'PostgreSQL database dump complete' badlen-$(date +%F).sql   # doit affi
 docker compose start app
 ```
 
-`badlen` est le `POSTGRES_USER` de votre `.env`, et `db` est le nom de service auquel la pile répond
-sur son propre réseau. La dernière ligne est le contrôle qui vaut d'être gardé : un dump interrompu
-laisse quand même derrière lui un gros fichier plausible, et la marque de complétion est la seule
-chose qui vous dise qu'il est entier.
+`badlen` est le `POSTGRES_USER` de votre `.env`, et `db` le nom du service de base de
+données sur le réseau de la pile. La dernière ligne est la vérification à garder : un dump
+interrompu laisse quand même un gros fichier d'apparence normale, et seule la marque de
+fin vous garantit qu'il est complet.
 
-## À quelle fréquence
+## À quel rythme
 
-L'export JSON est un clic, alors prenez-en un avant tout ce qui change la forme de vos données :
-une mise à jour, l'import d'une nouvelle banque, une modification en masse. La copie `pg_dump` vaut
-une entrée de cron.
+L'export JSON ne demande qu'un clic : faites-en un avant toute opération qui modifie la
+structure de vos données, comme une mise à jour, l'import d'une nouvelle banque ou une
+modification en masse. La copie `pg_dump` mérite une tâche cron.
 
 :::danger
-Ni l'une ni l'autre n'est une sauvegarde tant qu'elle repose sur le même disque que la base.
+Aucune des deux n'est une vraie sauvegarde tant qu'elle reste sur le même disque que la
+base.
 :::
 
 ## Avant d'effacer vos chiffres
 
-Réglages → Données propose une troisième chose, entre la remise à zéro de la progression et la
-suppression du compte : effacer tous les chiffres et garder le compte. Elle prend les comptes, les
-positions, les soldes, les transactions, les catégories, les points d'historique, les clés de
-fournisseur et le questionnaire investisseur, et laisse votre email, votre mot de passe, votre
-second facteur, vos clés API et vos succès, si bien que vous restez connecté et pouvez restaurer un
-fichier dans la foulée.
+Réglages → Données propose une troisième action, entre la remise à zéro de la
+progression et la suppression du compte : effacer tous les chiffres en gardant le compte.
+Elle supprime les comptes, les positions, les soldes, les transactions, les catégories,
+les points d'historique, les clés de fournisseur et le questionnaire investisseur, mais
+conserve votre adresse e-mail, votre mot de passe, votre second facteur, vos clés API et
+vos succès : vous restez connecté et pouvez restaurer un fichier aussitôt après.
 
-Sa confirmation propose le même export complet, et il faut le prendre, parce qu'une des choses que
-l'effacement enlève ne peut pas se retaper : l'historique des cours part avec les titres, si bien
-qu'un portefeuille détenu des années perd des années de cours quotidiens, à raison d'un appel au
-fournisseur par jour pour les ravoir. Un export pris une minute plus tôt les rend d'un coup.
+La fenêtre de confirmation propose le même export complet. Faites-le, car l'effacement
+supprime une chose qu'on ne peut pas ressaisir : l'historique des cours disparaît avec
+les titres. Un portefeuille détenu depuis des années perd ainsi des années de cours
+quotidiens, qu'il faudrait récupérer à raison d'un appel au fournisseur par jour. Un
+export fait une minute plus tôt les restitue d'un coup.
 
-Tant qu'une copie n'a pas été restaurée une fois, vous ne savez pas si elle marche ;
-[Tester une sauvegarde](/fr/docs/administration/backup-drill/) montre comment en vérifier une.
+Tant qu'une copie n'a jamais été restaurée, rien ne prouve qu'elle fonctionne ; [Tester une
+sauvegarde](/fr/docs/administration/backup-drill/) explique comment la vérifier.

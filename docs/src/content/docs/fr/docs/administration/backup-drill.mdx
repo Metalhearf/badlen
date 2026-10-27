@@ -1,20 +1,20 @@
 ---
 title: Tester une sauvegarde
-description: Restaurer une sauvegarde dans une instance jetable qui ne touche à rien, et les trois chiffres à comparer ensuite.
+description: Restaurer une sauvegarde dans une instance jetable, sans toucher à rien d'autre, puis comparer trois chiffres.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-On ne sait pas qu'une sauvegarde marche tant que personne ne l'a restaurée. La tester ne touche pas
-à votre instance, mais cela ne peut pas non plus être un second `docker compose up` : le fichier
-compose épingle son nom de projet, si bien qu'un second lancement depuis lui recrée la pile que
-vous faites tourner au lieu d'en dresser une copie à côté. Construisez l'image sous un nom à vous
-et lancez la paire à la main.
+Tant qu'une sauvegarde n'a pas été restaurée, rien ne prouve qu'elle fonctionne. La tester
+ne touche pas à votre instance, mais vous ne pouvez pas pour autant relancer
+`docker compose up` : le fichier compose fixe son nom de projet, et un second lancement
+recréerait la pile en service au lieu d'en monter une copie à côté. Construisez l'image
+sous un nom de votre choix et lancez les deux conteneurs à la main.
 
-## Dresser une copie à côté de votre instance
+## Monter une copie à côté de votre instance
 
 <Steps>
-  1. Un réseau et une base qui ne sont à personne d'autre.
+  1. Un réseau et une base de données rien que pour ce test.
 
      ```bash
      docker network create badlen-restore-test
@@ -23,9 +23,9 @@ et lancez la paire à la main.
        -v badlen-restore-test-pgdata:/var/lib/postgresql postgres:18-alpine
      ```
 
-  2. L'application, sur un port que rien d'autre n'occupe. Elle applique les migrations elle-même
-     avant de servir, il n'y a donc pas d'étape de schéma séparée. Lancée à la main, elle lit
-     l'adresse sous le nom `WEB_ORIGIN`, celui que le fichier compose donne à
+  2. L'application, sur un port libre. Elle applique elle-même les migrations avant de
+     démarrer : il n'y a pas d'étape séparée pour le schéma. Lancée à la main, elle attend
+     l'adresse dans `WEB_ORIGIN`, le nom que le fichier compose donne à
      [`PUBLIC_URL`](/fr/docs/install/configuration/#le-reste-du-fichier).
 
      ```bash
@@ -38,11 +38,12 @@ et lancez la paire à la main.
        badlen-restore-test
      ```
 
-  3. Ouvrez `http://localhost:8099`, créez un compte avec n'importe quoi, importez votre fichier.
+  3. Ouvrez `http://localhost:8099`, créez un compte avec des identifiants quelconques et
+     importez votre fichier.
 
-  4. Démontez tout. Rien ici ne survit à l'exercice, l'image comprise : c'est une copie de votre
-     instance de près de 800 Mo, et c'est la pièce qui reste derrière sans qu'on la remarque, parce
-     que rien ne la liste à côté des conteneurs.
+  4. Supprimez tout. Rien ne doit rester après le test, pas même l'image : c'est une copie
+     de votre instance de près de 800 Mo, et c'est elle qu'on oublie le plus facilement,
+     parce qu'elle n'apparaît pas dans la liste des conteneurs.
 
      ```bash
      docker rm -f badlen-restore-app badlen-restore-db
@@ -52,19 +53,20 @@ et lancez la paire à la main.
      ```
 </Steps>
 
-## Les deux secrets de ce lancement
+## Les deux secrets de la commande
 
-Les deux secrets de ce `docker run` sont générés plutôt que tapés, et celui d'accès tout
-particulièrement : le contrôle de démarrage refuse un `JWT_ACCESS_SECRET` de moins de 16
-caractères, et un conteneur qu'il refuse sort aussitôt, après avoir appliqué les migrations. Plus
-rien n'écoute alors sur 8099, si bien que le navigateur qu'on vous a dit d'ouvrir ne répond rien du
-tout, et que le refus n'est que dans `docker logs badlen-restore-app`, où il nomme la variable.
+Les deux secrets de ce `docker run` sont générés plutôt que saisis à la main, surtout celui
+d'accès : au démarrage, l'application refuse un `JWT_ACCESS_SECRET` de moins de 16
+caractères, et le conteneur s'arrête aussitôt, après avoir appliqué les migrations. Plus
+rien n'écoute alors sur le port 8099 : la page que vous ouvrez ne répond pas, et seul
+`docker logs badlen-restore-app` montre le refus, avec le nom de la variable en cause.
 
-La clé de chiffrement de la ligne du dessous est une clé neuve à chaque fois, parce que c'est ce
-que l'exercice vérifie : un fichier scellé s'ouvre ici, sur une instance qui n'a jamais vu la clé
-de celle qui l'a écrit.
+La clé de chiffrement, à la ligne suivante, est nouvelle à chaque fois, car c'est
+justement ce que le test vérifie : un fichier chiffré doit s'ouvrir ici, sur une instance
+qui n'a jamais connu la clé de celle qui l'a produit.
 
 ## Patrimoine net, opérations et prix de revient
 
-Comparez avec l'instance réelle : le patrimoine net, le nombre d'opérations de votre compte le plus
-chargé, et le PRU d'une ligne. Ces trois-là attrapent une restauration revenue incomplète.
+Comparez avec l'instance réelle trois chiffres : le patrimoine net, le nombre d'opérations
+de votre compte le plus actif, et le PRU d'une ligne. Ils suffisent à repérer une
+restauration incomplète.

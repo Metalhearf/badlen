@@ -13,8 +13,8 @@ docker compose up -d --build
 The application applies its own new migrations before it serves.
 
 :::danger
-Take a backup before it, whichever of the two in [Taking backups](/docs/administration/backups/) you
-keep. An update brings the migrations it needs, a migration rewrites your tables, and there is no
+Take a backup first, with whichever of the two in [Taking backups](/docs/administration/backups/) you
+use. An update brings the migrations it needs, a migration rewrites your tables, and there is no
 undoing one.
 :::
 
@@ -22,13 +22,13 @@ Installing happens once, at [First start](/docs/install/first-start/). This is t
 
 ## The cost of the second command
 
-The pull changed the sources, so the image is built from them again, which on a small home machine
-takes minutes rather than seconds, most of it the interface being compiled, and Docker prints the
-build as it goes.
+The pull changed the sources, so the image is built from them again. On a small home machine that
+takes minutes rather than seconds, mostly to compile the interface, and Docker prints the build as
+it goes.
 
 The instance keeps answering throughout, from the container still running the previous image. The
-interruption is the swap at the end: for a few seconds the address answers nothing, which is the new
-container starting and applying the new migrations before it serves.
+only interruption is the swap at the end: for a few seconds the address answers nothing, while the
+new container starts and applies the new migrations.
 
 ## The tab that is one visit behind
 
@@ -39,15 +39,15 @@ it is serving, roughly every half hour and whenever the tab comes back to the fo
 answer is not the version the page itself was built from, one line appears at the bottom of the
 screen offering to reload.
 
-The line takes no focus, it sits under the dialogs so it cannot land over a form being filled in,
-and its Later button sends it away for good for that version, in this tab and in the next one. The
-reload it offers is the one worth taking: it refreshes the service worker first, so the page that
+The line takes no focus, and it sits under the dialogs so it cannot cover a form being filled in.
+Its Later button dismisses it for good for that version, in this tab and in the next one. The reload
+it offers is worth taking: it refreshes the service worker first, so the page that
 comes back is the new build rather than the cached one, and the session and the figures survive it.
 Ignoring it entirely costs nothing beyond staying on the old interface until the next reload.
 
 ## The running version
 
-Settings → About says so, on every installation. It reads the `VERSION` file committed in the
+Settings → About shows it, on every installation. It reads the `VERSION` file committed in the
 repository, which the image carries, so it works on a build made from a downloaded source archive
 with no git history at all. That is the number to quote in a bug report. Between two releases it
 carries a `-dev` suffix, meaning a build made from `main` rather than from a tag;
@@ -59,12 +59,12 @@ compare: it will not offer the reload, and a page load will still be answered ou
 cache for that first visit.
 
 Today that is every update. The repository carries no tag and nothing has been released yet, so
-building from `main` is the only way to update there is, and reloading the tab yourself after one
-comes with it. The offer above starts working at the first released version, which is also the day
-following the tags becomes a choice.
+building from `main` is the only way to update, and you have to reload the tab yourself afterwards.
+The offer above starts working at the first released version, which is also when following the tags
+becomes an option.
 
 ## The image it replaced
 
 Every update leaves the image it replaced on the machine, untagged, since only the tag moved to the
-new one, and as big as it is: close to 800 MB apiece. `docker image prune` takes the untagged ones
-away and nothing else; no image any container is using is untagged.
+new one, and just as big: close to 800 MB apiece. `docker image prune` removes the untagged ones and
+nothing else; no image a container is using is untagged.

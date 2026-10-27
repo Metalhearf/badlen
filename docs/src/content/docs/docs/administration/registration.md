@@ -12,7 +12,7 @@ and the login screen stops offering the link; sessions already open are untouche
 
 ## Default in `.env`, override in the database
 
-The setting is read from two places, and the order between them surprises people.
+The setting is read from two places, and which one wins surprises people.
 
 `REGISTRATION_ENABLED` in `.env` is the **default**, read only while the switch has never been
 moved. The moment it is moved, the choice is stored in the database under the key
@@ -30,12 +30,12 @@ Close them from the screen, or check the screen after editing the file.
 
 **Demonstration mode** sits under it, and is stored the same way: the key `demo_enabled` in the
 database, with `DEMO_SEED_ENABLED` as its default. Turning it on seeds a read-only account filled
-with sample data, which takes a moment and says so while it works. Turning it off leaves the
-account row behind on purpose, so turning it back on is instant.
+with sample data, which takes a moment, and the screen says so while it works. Turning it off
+leaves the account in place on purpose, so turning it back on is instant.
 
 ## Why the tab may not be there
 
-The Administration tab is drawn only for an account whose role is `admin`. A reader without that
+The Administration tab is shown only to an account whose role is `admin`. A reader without that
 role sees seven tabs instead of eight and no switch anywhere, which is intended.
 
 The address exists for everyone: `/reglages/administration` on an account that is not an
@@ -43,5 +43,5 @@ administrator redirects to the landing tab rather than showing an empty page wit
 two together are why "I cannot find the setting" and "I am not an administrator on this instance"
 look identical from the browser.
 
-The role itself comes from whoever created the instance's first account, which
-[First start](/docs/install/first-start/) covers.
+The role goes to whoever created the instance's first account, as
+[First start](/docs/install/first-start/) explains.

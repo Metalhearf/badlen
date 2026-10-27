@@ -3,8 +3,8 @@ title: Startup failures
 description: A misconfigured stack that still reports the app as Up, the log to read instead, and the five lines that account for most first starts.
 ---
 
-The application container applies its migrations and then serves, and it takes itself down rather
-than answer against a schema or a configuration it does not match. Docker restarts it, so a stack
+The application container applies its migrations and then serves, and it stops itself rather than
+run against a schema or a configuration it does not match. Docker restarts it, so a stack
 that is misconfigured still looks alive: `docker compose ps` goes on reporting the app as `Up`, with
 its health check `starting`, because the container never lives long enough to fail one.
 
@@ -16,7 +16,7 @@ docker compose logs app | tail -30
 
 ## Two failures that never reach that log
 
-A stack whose `.env` still has an empty secret does not even get there: `docker compose up` refuses
+A stack whose `.env` still has an empty secret does not even get that far: `docker compose up` refuses
 to interpolate the file and prints `required variable SECRET_ENCRYPTION_KEY is missing a value:
 empty in .env; fill it with openssl rand -base64 32`. It names every empty variable in one pass
 rather than one per run, so a `.env` copied and not edited prints all three at once, and
@@ -40,13 +40,13 @@ docker compose ps      # what survived the failure: the database, without the ap
 ```
 
 The application container survives too, attached to no network: it was created and never started,
-and what failed was Docker attaching it to the network. Compose starts a container it has already
+because Docker failed to attach it to the network. Compose starts a container it has already
 created rather than building it again, so freeing the port by hand and repeating the same `up`
 starts that one: it comes up with no route to the database and loops on
 `P1001: Can't reach database server at db:5432` while the database is running beside it.
 
 Changing `WEB_PORT` and `PUBLIC_URL` avoids that, because an edit to `.env` is what makes compose
-replace the container. Freeing the port instead means clearing the half-started stack first:
+replace the container. If you free the port instead, clear the half-started stack first:
 
 ```bash
 docker compose down    # containers and network gone; the volume and its data are not touched
@@ -64,7 +64,7 @@ Only `down -v` deletes what the database holds.
 | `P1001: Can't reach database server`                     | the database was not up yet, usually after a reboot; the restart clears it within seconds    |
 | `P1000: Authentication failed against database server`   | `POSTGRES_PASSWORD` was changed after the first start; the database still holds the old one  |
 
-Putting the old password back is the way out of that last one.
+For that last one, put the old password back.
 
 :::danger
 Starting from an empty database instead is `docker compose down -v`, which deletes everything it

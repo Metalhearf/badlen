@@ -4,8 +4,8 @@ description: The screen that shows, security by security, where each price comes
 ---
 
 **Settings → Administration → Prices and sources.** One row per security held on the instance,
-whoever holds it: two people holding the same ISIN share a row, and what is corrected there holds
-for both. The columns follow [Where the data comes from](/docs/how-it-works/data-sources/):
+whoever holds it: two people holding the same ISIN share a row, and a correction made there applies
+to both. The columns follow [Where the data comes from](/docs/how-it-works/data-sources/):
 
 - **Source**: Yahoo Finance for a listed share, ETF or fund, CoinGecko for a cryptocurrency (with
   Binance for the older history of BTC, ETH, LTC and SOL), and _Typed by hand_ when no service is
@@ -15,7 +15,7 @@ for both. The columns follow [Where the data comes from](/docs/how-it-works/data
   here.
 - **Last price**: the date and value of the last price in euros. When several readers hold the
   security, the copy furthest behind is the one that counts.
-- **Last failure**: what the source answered the last time it gave nothing, as long as no price
+- **Last failure**: what the source answered the last time it returned nothing, as long as no price
   has arrived since.
 
 Lines with no price come first, then the oldest. **Late only** keeps the ones whose last price is
@@ -25,10 +25,10 @@ a weekend and a bank holiday go by without a false alarm.
 
 ## Fetch again
 
-**Fetch again** asks the source for today's price and files it on every copy of the security. A
-source that does not answer says so by name, and the failure stays written on the line. The
+**Fetch again** asks the source for today's price and records it on every copy of the security. If
+the source does not answer, the message names it, and the failure stays on the line. The
 automatic update carries on by itself: every night the history of each security is filled in,
-and its outcome, success or failure, is written on the line the same way.
+and its outcome, success or failure, shows on the line the same way.
 
 ## Correcting a wrong match
 
@@ -42,13 +42,13 @@ The choice is kept for the ISIN: a reader who adds it later gets this symbol rat
 OpenFIGI's answer. Prices already stored stay as they are; those of the missing days arrive with
 the next fetch.
 
-Leaving the symbol empty takes every source away from the security. It is no longer asked for,
-and its price is then given by hand.
+Leaving the symbol empty removes every source from the security. It is no longer fetched, and its
+price is then entered by hand.
 
 ## Giving a price by hand
 
 For a security with no source, **Correct** offers a date and a price in euros, for instance the
-last net asset value the fund manager published. The price is filed at that date on every copy,
+last net asset value the fund manager published. The price is recorded at that date on every copy,
 and each holder's history is computed again from that day. A security that has a source takes
 none: the next fetch would replace it.
 
@@ -56,4 +56,4 @@ none: the next fetch would replace it.
 
 The demonstration account shows both cases: _Air Solide_ carries the ticker `ASOL` without its
 place, Yahoo refuses it and its last price is three weeks old; the _Fonds Multisupport Prudent_
-has no source and its price is given by hand.
+has no source and its price is entered by hand.

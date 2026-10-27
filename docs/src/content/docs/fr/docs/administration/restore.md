@@ -1,58 +1,62 @@
 ---
 title: Restaurer un export
-description: Remettre un export JSON dans un compte, et reprendre une restauration interrompue en chemin.
+description: Réintégrer un export JSON dans un compte, et reprendre une restauration interrompue.
 ---
 
-**Réglages → Données → Vos données → Importer un fichier.** La restauration fusionne dans le compte
-sous lequel vous êtes connecté. Elle ne crée jamais de compte et ne change jamais qui vous êtes, si
-bien que, sur une instance neuve, vous créez d'abord un compte, avec l'email et le mot de passe que
-vous voulez, et vous restaurez dedans.
+**Réglages → Données → Vos données → Importer un fichier.** La restauration fusionne le
+fichier avec le compte sous lequel vous êtes connecté. Elle ne crée jamais de compte et ne
+change jamais votre identité : sur une instance neuve, créez donc d'abord un compte, avec
+l'adresse e-mail et le mot de passe de votre choix, puis restaurez dedans.
 
-Pour la copie de l'exploitant, celle de toute la base, lisez plutôt
-[Recharger un dump](/fr/docs/administration/reload-dump/).
+Pour la copie complète de la base, faite par l'administrateur, voyez plutôt [Recharger un
+dump](/fr/docs/administration/reload-dump/).
 
-Les deux formes entrent par le même bouton. Un fichier chiffré est reconnu à vue et demande sa
-phrase de passe avant que rien ne soit écrit ; une phrase fausse est refusée net, sans rien
-restaurer, parce que le fichier s'authentifie lui-même avant qu'un seul de ses octets ne soit relu.
-Il ne produit jamais une restauration à moitié plausible qu'il faille ensuite nettoyer.
+Les deux types de fichier passent par le même bouton. Un fichier chiffré est reconnu
+immédiatement, et sa phrase de passe vous est demandée avant toute écriture ; une phrase
+fausse est refusée d'emblée, sans rien restaurer, car le fichier vérifie son authenticité
+avant qu'un seul octet n'en soit relu. Vous n'avez donc jamais à nettoyer une restauration
+à moitié réussie.
 
-Une fois la restauration finie, la page affiche **laquelle des deux formes elle a reçue**, un
-décompte par table, et en dessous chaque ligne que la restauration a refusé d'écrire avec la raison
-du refus. Lisez cette liste. Une restauration revenue incomplète le dit là.
+À la fin, la page indique **lequel des deux types de fichier elle a reçu**, avec un
+décompte par table, puis chaque ligne que la restauration a refusé d'écrire, avec la
+raison du refus. Lisez cette liste : c'est là qu'apparaît une restauration incomplète.
 
-Restaurer deux fois le même fichier ne change rien. Chaque table est appariée sur une clé naturelle
-avant d'être écrite, si bien qu'une seconde restauration rapporte des zéros.
-[Depuis un fichier](/fr/docs/getting-data-in/from-a-file/) donne la clé de chaque table et ce que
-fusionner veut dire, y compris pour un fichier que vous avez écrit vous-même.
+Restaurer deux fois le même fichier ne change rien. Chaque table est comparée sur une clé
+naturelle avant d'être écrite, et une seconde restauration affiche donc des zéros. [Depuis
+un fichier](/fr/docs/getting-data-in/from-a-file/) donne la clé de chaque table et ce que
+signifie la fusion, y compris pour un fichier que vous avez écrit vous-même.
 
 ## Si une restauration est interrompue
 
-Une restauration n'est **pas atomique**. Elle écrit table après table, en une longue séquence plutôt
-qu'à l'intérieur d'une seule transaction de base de données, si bien qu'un navigateur fermé en
-chemin, un conteneur redémarré ou une connexion coupée laissent le compte dans un état
-intermédiaire : certaines tables revenues, d'autres non, et aucune page d'erreur pour vous dire
-lesquelles.
+Une restauration n'est **pas atomique**. Elle écrit les tables l'une après l'autre, en une
+longue séquence, et non dans une seule transaction de base de données. Si vous fermez le
+navigateur en cours de route, si le conteneur redémarre ou si la connexion se coupe, le
+compte reste dans un état intermédiaire : certaines tables sont restaurées, d'autres non,
+et aucune page d'erreur ne vous dit lesquelles.
 
-Pour reprendre, **importez de nouveau le même fichier.** Cela suffit, pour la même raison qu'une
-seconde restauration d'un fichier complet rapporte des zéros. Chaque ligne est appariée sur une clé
-naturelle avant d'être écrite, jamais sur un identifiant de base, si bien que les lignes arrivées la
-première fois sont reconnues et écartées, et que celles qui ne sont jamais arrivées sont écrites. C'est le même chemin de code dans les
-deux cas, il n'y a donc aucun mode de reprise particulier à rater.
+Pour reprendre, **importez de nouveau le même fichier.** Cela suffit, pour la même raison
+qu'une seconde restauration d'un fichier complet affiche des zéros. Chaque ligne est
+comparée sur une clé naturelle avant d'être écrite, jamais sur un identifiant de la base :
+les lignes déjà écrites la première fois sont reconnues et ignorées, et les autres sont
+écrites. Le code est le même dans les deux cas, il n'y a donc pas de mode de reprise
+particulier où se tromper.
 
-Lisez les décomptes qu'affiche la seconde passe. Tout ce qu'elle rapporte est ce que la passe
-interrompue n'avait pas encore écrit.
+Lisez les décomptes de la seconde passe : ils correspondent à ce que la passe interrompue
+n'avait pas encore écrit.
 
 :::danger
-Ne restaurez pas un **autre** fichier dans l'espoir de combler le trou. Les deux fusionneraient au
-lieu de se remplacer, et vous liriez un mélange de deux sauvegardes.
+Ne restaurez pas un **autre** fichier en espérant combler le manque. Les deux fichiers se
+fusionneraient au lieu de se remplacer, et vous vous retrouveriez avec un mélange de deux
+sauvegardes.
 :::
 
 ## Les clés d'API et le second facteur
 
-Un export ne porte aucune clé API et aucun second facteur, donc ni l'un ni l'autre ne revient.
-Émettez de nouvelles clés, et réenrôlez-vous dans votre application d'authentification ; votre
-ancien enrôlement affiche toujours des codes, mais plus rien ne les lit.
+Un export ne contient aucune clé API ni aucun second facteur : ni l'un ni l'autre ne
+revient. Créez de nouvelles clés, et associez de nouveau votre application
+d'authentification ; l'ancienne association affiche toujours des codes, mais plus rien ne
+les vérifie.
 
-Les secrets d'un fichier chiffré sont rechiffrés sous la `SECRET_ENCRYPTION_KEY` de l'instance qui
-restaure, et c'est pourquoi une sauvegarde scellée s'ouvre sur une machine qui n'a jamais vu
-l'ancienne clé.
+Les secrets d'un fichier chiffré sont rechiffrés avec la `SECRET_ENCRYPTION_KEY` de
+l'instance qui restaure : c'est pourquoi une sauvegarde chiffrée s'ouvre sur une machine
+qui n'a jamais connu l'ancienne clé.

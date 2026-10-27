@@ -1,13 +1,13 @@
 ---
 title: Recharger un dump
-description: Remettre un pg_dump dans un volume vide, et les deux options qui séparent une restauration de celle qui a seulement l'air d'avoir marché.
+description: Recharger un pg_dump dans un volume vide, et les deux options qui distinguent une vraie restauration d'une restauration qui n'en a que l'apparence.
 ---
 
-C'est la copie qui remet une machine debout : toute la base, tous les lecteurs, dans un volume vide.
-Le fichier d'un seul lecteur repasse par l'interface, sous
-[Restaurer un export](/fr/docs/administration/restore/).
+Cette copie sert à remettre une machine sur pied : toute la base, tous les lecteurs, dans
+un volume vide. Le fichier d'un seul lecteur se restaure, lui, depuis l'interface, comme
+l'explique [Restaurer un export](/fr/docs/administration/restore/).
 
-## La séquence
+## Les commandes
 
 ```bash
 export PGPASSWORD=$(grep -m1 '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
@@ -22,35 +22,38 @@ docker run --rm --network badlen_default -e PGPASSWORD postgres:18-alpine \
 docker compose up -d app
 ```
 
-## Pourquoi chaque ligne est là
+## À quoi sert chaque ligne
 
-La première est celle par laquelle le dump avait commencé, et elle est répétée ici parce qu'une
-restauration se fait dans un terminal ouvert longtemps après la prise de la sauvegarde, et
-`-e PGPASSWORD` transmet une variable qui n'y est pas. Ce que vous obtenez alors est
-`password authentication failed for user "badlen"`, qui se lit comme un mauvais mot de passe dans
-`.env` plutôt que comme un export absent de ce shell.
+La première ligne est aussi celle par laquelle commençait le dump. Elle est répétée ici
+parce qu'on restaure généralement dans un terminal ouvert longtemps après la sauvegarde, où
+la variable que transmet `-e PGPASSWORD` n'existe pas. Vous obtenez alors
+`password authentication failed for user "badlen"`, qui fait penser à un mauvais mot de
+passe dans `.env`, alors qu'il manque simplement l'export dans ce shell.
 
-`--wait` compte parce que le volume que vous venez de supprimer était tout l'espace de données de la
-base : c'est le démarrage où elle crée son cluster à partir de rien, et cela prend une dizaine de
-secondes pendant lesquelles le conteneur tourne et le serveur n'écoute pas. Sans elle, `up -d` vous
-rend la main dès que le conteneur existe et `psql` tombe sur `Connection refused`.
+`--wait` est nécessaire parce que le volume que vous venez de supprimer contenait toutes
+les données de la base : à ce démarrage, PostgreSQL recrée son cluster de zéro, ce qui
+prend une dizaine de secondes pendant lesquelles le conteneur tourne mais le serveur
+n'écoute pas encore. Sans cette option, `up -d` vous rend la main dès que le conteneur
+existe, et `psql` se heurte à `Connection refused`.
 
-`ON_ERROR_STOP=1` compte tout autant : sans lui, `psql` rapporte chaque erreur et sort quand même
-avec le code 0, et une restauration qui a échoué en chemin ressemble à une qui a marché.
+`ON_ERROR_STOP=1` est tout aussi nécessaire : sans lui, `psql` affiche chaque erreur mais
+se termine quand même avec le code 0, et une restauration qui a échoué en cours de route a
+l'air réussie.
 
-Le décompte est à la restauration ce que la marque de complétion est au dump, et il vient avant
-l'application plutôt qu'après elle : lecteurs, comptes, opérations. Trois zéros, ou une erreur
-nommant une relation qui n'existe pas, veulent dire que rien n'a été restauré. Démarrez
-l'application sur une base vide et elle applique les migrations et sert une page d'inscription, ce
-qui ressemble exactement à une première installation.
+Le décompte joue pour la restauration le rôle de la marque de fin pour le dump, et il se
+fait avant de démarrer l'application, pas après : lecteurs, comptes, opérations. Trois
+zéros, ou une erreur signalant une relation inexistante, signifient que rien n'a été
+restauré. Si vous démarrez l'application sur une base vide, elle applique les migrations
+et affiche une page d'inscription, exactement comme lors d'une première installation.
 
 :::caution
-Une fois le volume parti, le fichier de dump est la seule copie. Gardez-le jusqu'à ce que vous vous
-soyez connecté et que vous ayez vu vos chiffres.
+Une fois le volume supprimé, le fichier de dump est la seule copie. Gardez-le tant que
+vous ne vous êtes pas connecté pour vérifier vos chiffres.
 :::
 
-## Si l'instance porte une autre clé
+## Si l'instance a une autre clé
 
-Si l'instance dans laquelle vous restaurez porte une `SECRET_ENCRYPTION_KEY` différente, lisez
-[Restaurer sous une autre clé](/fr/docs/administration/encryption-key/) avant de vous connecter : deux
-choses reviennent illisibles, et l'une des deux est votre moyen d'entrer.
+Si l'instance dans laquelle vous restaurez utilise une autre `SECRET_ENCRYPTION_KEY`,
+lisez [Restaurer sous une autre clé](/fr/docs/administration/encryption-key/) avant de vous
+connecter : deux informations reviennent illisibles, dont l'une vous sert justement à
+vous connecter.
