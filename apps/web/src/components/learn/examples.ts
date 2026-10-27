@@ -957,6 +957,433 @@ export const EXAMPLES: Record<string, ExampleDef> = {
       { key: 'received', unit: 'pct', decimals: 2, of: (v) => (v.yield! * v.share!) / 100 },
     ],
   },
+  confirmations: {
+    inputs: [num('blocks', 6, 1, 12), num('minutes', 10, 1, 20)],
+    outputs: [{ key: 'wait', unit: 'number', of: (v) => v.blocks! * v.minutes! }],
+  },
+  doubleSpend: {
+    inputs: [pct('attacker', 30, 5, 49, 1), num('blocks', 6, 1, 12)],
+    // The catch-up odds of the original paper, (q / p) to the power of the blocks behind.
+    outputs: [
+      {
+        key: 'odds',
+        unit: 'pct',
+        decimals: 2,
+        of: (v) => (v.attacker! / (100 - v.attacker!)) ** v.blocks! * 100,
+      },
+    ],
+  },
+  stakingReturn: {
+    inputs: [pct('yield', 3, 0, 10, 0.5), spct('price', -40, -80, 100, 5)],
+    outputs: [{ key: 'euro', unit: 'signedPct', of: (v) => swing(v.yield!, v.price!) }],
+  },
+  issuance: {
+    inputs: [num('stock', 19.8, 1, 21, 0.1, 1), num('flow', 0.16, 0, 1, 0.01, 2)],
+    outputs: [{ key: 'rate', unit: 'pct', of: (v) => (v.flow! / v.stock!) * 100 }],
+  },
+  tokenCap: {
+    inputs: [eur('price', 0.05, 0.01, 2, 0.01, 2), num('supply', 50, 1, 100)],
+    outputs: [{ key: 'value', unit: 'number', decimals: 1, of: (v) => v.price! * v.supply! }],
+  },
+  seedEntropy: {
+    inputs: [num('words', 12, 12, 24, 12)],
+    // 11 bits a word, of which one in 33 is a checksum.
+    outputs: [{ key: 'bits', unit: 'number', of: (v) => (v.words! * 32) / 3 }],
+  },
+  onPlatform: {
+    inputs: [eur('holdings', 10000, 1000, 100000, 1000), pct('left', 100, 0, 100, 5)],
+    outputs: [
+      { key: 'exposed', unit: 'eur', of: (v) => (v.holdings! * v.left!) / 100 },
+      { key: 'held', unit: 'eur', of: (v) => v.holdings! * (1 - v.left! / 100) },
+    ],
+  },
+  transferFee: {
+    inputs: [
+      eur('amount', 50, 10, 500, 10),
+      num('purchases', 1, 1, 12),
+      eur('fee', 2, 0, 10, 0.5, 2),
+    ],
+    outputs: [
+      {
+        key: 'cost',
+        unit: 'pct',
+        of: (v) => (v.fee! / (v.amount! * v.purchases!)) * 100,
+      },
+    ],
+  },
+  uncalled: {
+    inputs: [pct('called', 40, 0, 100, 5), pct('fund', 12, 0, 25, 0.5), pct('cash', 2, 0, 5, 0.5)],
+    outputs: [
+      {
+        key: 'blended',
+        unit: 'pct',
+        of: (v) => (v.called! * v.fund! + (100 - v.called!) * v.cash!) / 100,
+      },
+    ],
+  },
+  secondary: {
+    inputs: [eur('value', 100000, 10000, 1000000, 10000), pct('discount', 30, 0, 60, 5)],
+    outputs: [{ key: 'proceeds', unit: 'eur', of: (v) => v.value! * (1 - v.discount! / 100) }],
+  },
+  carry: {
+    inputs: [pct('gross', 15, 0, 30, 0.5), pct('fee', 2, 0, 3, 0.25), pct('hurdle', 8, 0, 12, 0.5)],
+    // Full catch-up: above the hurdle the manager takes 20 % of the whole gain.
+    outputs: [{ key: 'net', unit: 'pct', of: (v) => afterCarry(v) }],
+  },
+  powerLaw: {
+    inputs: [num('lines', 20, 2, 50), num('winners', 1, 0, 10), num('multiple', 20, 2, 100)],
+    outputs: [
+      { key: 'portfolio', unit: 'times', of: (v) => (v.winners! * v.multiple!) / v.lines! },
+    ],
+  },
+  dispersion: {
+    inputs: [pct('top', 20, 0, 30, 1), pct('bottom', 2, -10, 15, 1), years(10, 15)],
+    outputs: [
+      { key: 'topMultiple', unit: 'times', of: (v) => grow(v.top!, v.years!) },
+      { key: 'bottomMultiple', unit: 'times', of: (v) => grow(v.bottom!, v.years!) },
+    ],
+  },
+  requiredWealth: {
+    inputs: [
+      eur('ticket', 100000, 10000, 500000, 10000),
+      num('funds', 4, 1, 10),
+      pct('cap', 20, 5, 30, 1),
+    ],
+    outputs: [{ key: 'wealth', unit: 'eur', of: (v) => (v.ticket! * v.funds! * 100) / v.cap! }],
+  },
+  feeLayers: {
+    inputs: [
+      pct('fund', 2, 0, 3, 0.25),
+      pct('fundOfFunds', 1, 0, 2, 0.25),
+      pct('wrapper', 1, 0, 2, 0.25),
+    ],
+    outputs: [{ key: 'total', unit: 'pct', of: (v) => v.fund! + v.fundOfFunds! + v.wrapper! }],
+  },
+  dilution: {
+    inputs: [num('rounds', 3, 0, 8), pct('each', 20, 5, 40, 5)],
+    outputs: [{ key: 'left', unit: 'pct', of: (v) => (1 - v.each! / 100) ** v.rounds! * 100 }],
+  },
+  carrying: {
+    inputs: [
+      eur('value', 20000, 1000, 200000, 1000),
+      pct('growth', 3, -5, 10, 0.5),
+      pct('costs', 1.5, 0, 5, 0.25),
+      years(10, 30),
+    ],
+    outputs: [
+      { key: 'gross', unit: 'eur', of: (v) => v.value! * grow(v.growth!, v.years!) },
+      { key: 'net', unit: 'eur', of: (v) => v.value! * grow(v.growth! - v.costs!, v.years!) },
+    ],
+  },
+  auctionFees: {
+    inputs: [
+      eur('hammer', 10000, 1000, 1000000, 1000),
+      pct('buyer', 25, 0, 30, 1),
+      pct('seller', 10, 0, 20, 1),
+    ],
+    outputs: [
+      { key: 'paid', unit: 'eur', of: (v) => v.hammer! * (1 + v.buyer! / 100) },
+      { key: 'received', unit: 'eur', of: (v) => v.hammer! * (1 - v.seller! / 100) },
+      {
+        key: 'lost',
+        unit: 'pct',
+        of: (v) => (1 - (1 - v.seller! / 100) / (1 + v.buyer! / 100)) * 100,
+      },
+    ],
+  },
+  pocketDrop: {
+    inputs: [
+      eur('wealth', 100000, 10000, 2000000, 10000),
+      pct('pocket', 5, 0, 20, 1),
+      pct('drop', 80, 10, 100, 5),
+    ],
+    outputs: [
+      { key: 'loss', unit: 'eur', of: (v) => (v.wealth! * v.pocket! * v.drop!) / 1e4 },
+      { key: 'share', unit: 'pct', of: (v) => (v.pocket! * v.drop!) / 100 },
+    ],
+  },
+  commitment: {
+    inputs: [
+      eur('wealth', 1000000, 100000, 5000000, 100000),
+      pct('cap', 5, 1, 20, 1),
+      pct('called', 40, 0, 100, 5),
+    ],
+    outputs: [
+      { key: 'commitment', unit: 'eur', of: (v) => (v.wealth! * v.cap!) / 100 },
+      { key: 'paid', unit: 'eur', of: (v) => (v.wealth! * v.cap! * v.called!) / 1e4 },
+    ],
+  },
+  incomeTax: {
+    inputs: [eur('income', 40000, 0, 300000, 1000), num('parts', 1, 1, 5, 0.5, 1)],
+    outputs: [
+      { key: 'tax', unit: 'eur', of: (v) => taxFor(v.income!, v.parts!) },
+      {
+        key: 'average',
+        unit: 'pct',
+        of: (v) => (v.income! ? (taxFor(v.income!, v.parts!) / v.income!) * 100 : 0),
+      },
+      { key: 'marginal', unit: 'pct', decimals: 0, of: (v) => marginalRate(v.income! / v.parts!) },
+    ],
+  },
+  familyQuotient: {
+    inputs: [
+      eur('income', 80000, 0, 300000, 1000),
+      num('adults', 2, 1, 2),
+      num('children', 1, 0, 4),
+    ],
+    outputs: [
+      { key: 'parts', unit: 'number', decimals: 1, of: (v) => v.adults! + childParts(v.children!) },
+      { key: 'tax', unit: 'eur', of: (v) => familyTax(v) },
+    ],
+  },
+  quotientSystem: {
+    inputs: [
+      eur('usual', 75000, 0, 200000, 1000),
+      eur('bonus', 40000, 0, 200000, 1000),
+      num('divisor', 4, 1, 10),
+    ],
+    outputs: [
+      {
+        key: 'plain',
+        unit: 'eur',
+        of: (v) => taxFor(v.usual! + v.bonus!, 1) - taxFor(v.usual!, 1),
+      },
+      { key: 'quotient', unit: 'eur', of: (v) => quotientTax(v) },
+      {
+        key: 'saved',
+        unit: 'eur',
+        of: (v) => taxFor(v.usual! + v.bonus!, 1) - taxFor(v.usual!, 1) - quotientTax(v),
+      },
+    ],
+  },
+  wageWedge: {
+    inputs: [
+      eur('gross', 1000, 100, 10000, 100),
+      pct('employer', 40, 20, 50, 1),
+      pct('employee', 22, 10, 30, 1),
+      pct('incomeTax', 11, 0, 45, 1),
+      pct('vat', 20, 0, 20, 0.5),
+    ],
+    outputs: [
+      { key: 'cost', unit: 'eur', of: (v) => v.gross! * (1 + v.employer! / 100) },
+      {
+        key: 'net',
+        unit: 'eur',
+        of: (v) => v.gross! * (1 - v.employee! / 100) * (1 - v.incomeTax! / 100),
+      },
+      {
+        key: 'goods',
+        unit: 'eur',
+        of: (v) =>
+          (v.gross! * (1 - v.employee! / 100) * (1 - v.incomeTax! / 100)) / (1 + v.vat! / 100),
+      },
+    ],
+  },
+  taxBreaks: {
+    inputs: [
+      eur('amount', 1000, 100, 10000, 100),
+      pct('marginal', 30, 0, 45, 1),
+      eur('due', 500, 0, 10000, 100),
+    ],
+    outputs: [
+      { key: 'deduction', unit: 'eur', of: (v) => (v.amount! * v.marginal!) / 100 },
+      { key: 'reduction', unit: 'eur', of: (v) => Math.min(v.amount!, v.due!) },
+      { key: 'credit', unit: 'eur', of: (v) => v.amount! },
+    ],
+  },
+  realExpenses: {
+    inputs: [
+      eur('salary', 40000, 10000, 150000, 1000),
+      eur('expenses', 5000, 0, 20000, 100),
+      pct('marginal', 30, 0, 45, 1),
+    ],
+    // The 10 % allowance without its floor and ceiling.
+    outputs: [
+      { key: 'extra', unit: 'eur', of: (v) => Math.max(0, v.expenses! - v.salary! / 10) },
+      {
+        key: 'saved',
+        unit: 'eur',
+        of: (v) => (Math.max(0, v.expenses! - v.salary! / 10) * v.marginal!) / 100,
+      },
+    ],
+  },
+  donation: {
+    inputs: [eur('gift', 300, 10, 5000, 10), pct('rate', 66, 66, 75, 9)],
+    outputs: [
+      { key: 'reduction', unit: 'eur', of: (v) => (v.gift! * v.rate!) / 100 },
+      { key: 'cost', unit: 'eur', of: (v) => v.gift! * (1 - v.rate! / 100) },
+    ],
+  },
+  overprice: {
+    inputs: [
+      eur('price', 250000, 50000, 800000, 10000),
+      pct('premium', 20, 0, 40, 1),
+      eur('reduction', 30000, 0, 100000, 1000),
+    ],
+    outputs: [
+      { key: 'overpaid', unit: 'eur', of: (v) => overpaid(v) },
+      { key: 'balance', unit: 'eur', of: (v) => v.reduction! - overpaid(v) },
+    ],
+  },
+  baremeOption: {
+    inputs: [eur('dividends', 2000, 100, 50000, 100), pct('marginal', 11, 0, 45, 1)],
+    // The deductible share of social levies is left out.
+    outputs: [
+      { key: 'flat', unit: 'eur', of: (v) => v.dividends! * (1 - net) },
+      {
+        key: 'scale',
+        unit: 'eur',
+        of: (v) => (v.dividends! * (0.6 * v.marginal! + DEFAULT_TAX_RATES.socialPct)) / 100,
+      },
+    ],
+  },
+  harvest: {
+    inputs: [eur('gains', 5000, 0, 50000, 500), eur('losses', 3000, 0, 50000, 500)],
+    outputs: [
+      { key: 'taxable', unit: 'eur', of: (v) => Math.max(0, v.gains! - v.losses!) },
+      { key: 'saved', unit: 'eur', of: (v) => Math.min(v.gains!, v.losses!) * (1 - net) },
+    ],
+  },
+  gainProrata: {
+    inputs: [
+      eur('value', 100000, 10000, 500000, 5000),
+      eur('paid', 80000, 0, 500000, 5000),
+      eur('withdrawal', 10000, 1000, 100000, 1000),
+    ],
+    outputs: [
+      {
+        key: 'gain',
+        unit: 'eur',
+        of: (v) => (v.withdrawal! * Math.max(0, v.value! - v.paid!)) / v.value!,
+      },
+    ],
+  },
+  withholding: {
+    inputs: [eur('amount', 1000, 100, 10000, 100), pct('withheld', 15, 0, 30, 1)],
+    outputs: [
+      { key: 'rate', unit: 'pct', of: (v) => foreignTake(v.withheld!) },
+      { key: 'total', unit: 'eur', of: (v) => (v.amount! * foreignTake(v.withheld!)) / 100 },
+    ],
+  },
+  cryptoGain: {
+    inputs: [
+      eur('value', 20000, 1000, 200000, 1000),
+      eur('cost', 10000, 0, 200000, 1000),
+      eur('sale', 5000, 100, 100000, 100),
+    ],
+    outputs: [
+      { key: 'gain', unit: 'eur', of: (v) => cryptoGainOf(v) },
+      { key: 'tax', unit: 'eur', of: (v) => cryptoGainOf(v) * (1 - net) },
+    ],
+  },
+  collectibles: {
+    inputs: [
+      eur('bought', 10000, 0, 200000, 1000),
+      eur('sold', 20000, 5000, 500000, 1000),
+      years(10, 30),
+    ],
+    outputs: [
+      { key: 'flatTax', unit: 'eur', of: (v) => (v.sold! * 6.5) / 100 },
+      {
+        key: 'actual',
+        unit: 'eur',
+        of: (v) =>
+          (Math.max(0, v.sold! - v.bought!) *
+            Math.max(0, 1 - 0.05 * Math.max(0, v.years! - 2)) *
+            36.2) /
+          100,
+      },
+    ],
+  },
+  propertyGain: {
+    inputs: [eur('gain', 100000, 1000, 1000000, 1000), years(15, 35)],
+    // Before the surcharge on gains above 50 000 €.
+    outputs: [
+      {
+        key: 'income',
+        unit: 'eur',
+        of: (v) => (v.gain! * (1 - incomeAllowance(v.years!)) * 19) / 100,
+      },
+      {
+        key: 'social',
+        unit: 'eur',
+        of: (v) => (v.gain! * (1 - socialAllowance(v.years!)) * LAND_SOCIAL_PCT) / 100,
+      },
+    ],
+  },
+  ifi: {
+    inputs: [eur('net', 1400000, 1000000, 6000000, 10000)],
+    outputs: [{ key: 'tax', unit: 'eur', of: (v) => ifiFor(v.net!) }],
+  },
+  ifiDonation: {
+    inputs: [eur('gift', 66700, 0, 100000, 100)],
+    outputs: [{ key: 'reduction', unit: 'eur', of: (v) => Math.min(v.gift! * 0.75, 50000) }],
+  },
+  reserve: {
+    inputs: [num('children', 2, 1, 4)],
+    outputs: [
+      { key: 'reserved', unit: 'pct', of: (v) => (1 - 1 / (Math.min(v.children!, 3) + 1)) * 100 },
+      { key: 'free', unit: 'pct', of: (v) => 100 / (Math.min(v.children!, 3) + 1) },
+    ],
+  },
+  inheritance: {
+    inputs: [eur('share', 300000, 0, 3000000, 10000)],
+    outputs: [
+      { key: 'tax', unit: 'eur', of: (v) => directLineDuty(v.share!) },
+      {
+        key: 'average',
+        unit: 'pct',
+        of: (v) => (v.share! ? (directLineDuty(v.share!) / v.share!) * 100 : 0),
+      },
+    ],
+  },
+  giftCycles: {
+    inputs: [num('parents', 2, 1, 2), num('children', 2, 1, 6)],
+    outputs: [{ key: 'total', unit: 'eur', of: (v) => v.parents! * v.children! * 100000 }],
+  },
+  usufructScale: {
+    inputs: [num('age', 65, 18, 95), eur('value', 300000, 10000, 2000000, 10000)],
+    outputs: [
+      { key: 'bare', unit: 'pct', of: (v) => bareShare(v.age!) },
+      { key: 'taxed', unit: 'eur', of: (v) => (v.value! * bareShare(v.age!)) / 100 },
+    ],
+  },
+  lifeTransfer: {
+    inputs: [eur('capital', 300000, 0, 3000000, 10000)],
+    outputs: [{ key: 'tax', unit: 'eur', of: (v) => lifeDuty(v.capital!) }],
+  },
+  cyclesLeft: {
+    inputs: [num('age', 45, 20, 80)],
+    outputs: [
+      { key: 'renewals', unit: 'number', of: (v) => Math.max(0, Math.floor((79 - v.age!) / 15)) },
+    ],
+  },
+  dutyCash: {
+    inputs: [
+      eur('estate', 800000, 100000, 5000000, 10000),
+      pct('liquid', 5, 0, 100, 1),
+      eur('duties', 60000, 0, 1000000, 1000),
+    ],
+    outputs: [
+      { key: 'cash', unit: 'eur', of: (v) => (v.estate! * v.liquid!) / 100 },
+      {
+        key: 'shortfall',
+        unit: 'eur',
+        of: (v) => Math.max(0, v.duties! - (v.estate! * v.liquid!) / 100),
+      },
+    ],
+  },
+  unindexed: {
+    inputs: [
+      eur('allowance', 100000, 1000, 200000, 1000),
+      pct('inflation', 2, 0, 6, 0.25),
+      years(14, 30),
+    ],
+    outputs: [
+      { key: 'real', unit: 'eur', of: (v) => v.allowance! / grow(v.inflation!, v.years!) },
+      { key: 'lost', unit: 'signedPct', of: (v) => (1 / grow(v.inflation!, v.years!) - 1) * 100 },
+    ],
+  },
 };
 
 /** Monthly savings at the equivalent monthly rate, the convention the simulators use. */
@@ -1013,3 +1440,89 @@ const pledged = (v: Values) => v.portfolio! * (1 - v.fall! / 100);
 /** 15 % up to 42 500 €, 25 % beyond, the reduced rate's conditions assumed met. */
 const corporateTax = (profit: number) =>
   0.15 * Math.min(profit, 42500) + 0.25 * Math.max(0, profit - 42500);
+
+const afterCarry = (v: Values) => {
+  const beforeCarry = v.gross! - v.fee!;
+  return beforeCarry > v.hurdle! ? beforeCarry * 0.8 : beforeCarry;
+};
+
+type Brackets = [from: number, ratePct: number][];
+/** What a progressive scale takes from an amount, slice by slice. */
+const bracketTax = (scale: Brackets, amount: number) =>
+  scale.reduce((tax, [from, rate], i) => {
+    const to = scale[i + 1]?.[0] ?? Infinity;
+    return tax + (Math.max(0, Math.min(amount, to) - from) * rate) / 100;
+  }, 0);
+
+/** The income tax scale applied to 2024 incomes; it is re-indexed every year. */
+const SCALE: Brackets = [
+  [0, 0],
+  [11497, 11],
+  [29315, 30],
+  [83823, 41],
+  [180294, 45],
+];
+const taxFor = (income: number, parts: number) => parts * bracketTax(SCALE, income / parts);
+const marginalRate = (perPart: number) => SCALE.filter(([from]) => perPart > from).at(-1)?.[1] ?? 0;
+/** The cap on each child's half-share, on 2024 incomes. */
+const HALF_PART_CAP = 1791;
+const childParts = (children: number) => (children <= 2 ? children / 2 : 1 + (children - 2));
+const familyTax = (v: Values) => {
+  const extra = childParts(v.children!);
+  return Math.max(
+    taxFor(v.income!, v.adults! + extra),
+    taxFor(v.income!, v.adults!) - HALF_PART_CAP * extra * 2,
+  );
+};
+const quotientTax = (v: Values) =>
+  v.divisor! * (taxFor(v.usual! + v.bonus! / v.divisor!, 1) - taxFor(v.usual!, 1));
+
+const overpaid = (v: Values) => v.price! - v.price! / (1 + v.premium! / 100);
+/** The treaty credit is capped at 15 % and only offsets the 12.8 % of income tax. */
+const foreignTake = (withheldPct: number) =>
+  withheldPct + Math.max(0, 12.8 - Math.min(withheldPct, 15)) + DEFAULT_TAX_RATES.socialPct;
+const cryptoGainOf = (v: Values) => Math.max(0, v.sale! - (v.cost! * v.sale!) / v.value!);
+
+/** Holding-period allowances on a property gain: income tax, then social levies. */
+const incomeAllowance = (years: number) =>
+  Math.min(1, Math.max(0, Math.min(years, 21) - 5) * 0.06 + (years >= 22 ? 0.04 : 0));
+const socialAllowance = (years: number) =>
+  Math.min(
+    1,
+    Math.max(0, Math.min(years, 21) - 5) * 0.0165 +
+      (years >= 22 ? 0.016 : 0) +
+      Math.max(0, Math.min(years, 30) - 22) * 0.09,
+  );
+
+/** The property wealth tax scale, with its relief between 1.3 and 1.4 million euros. */
+const IFI: Brackets = [
+  [800000, 0.5],
+  [1300000, 0.7],
+  [2570000, 1],
+  [5000000, 1.25],
+  [10000000, 1.5],
+];
+const ifiFor = (net: number) => {
+  if (net < 1300000) return 0;
+  const tax = bracketTax(IFI, net);
+  return net < 1400000 ? Math.max(0, tax - (17500 - 0.0125 * net)) : tax;
+};
+
+/** Inheritance duties for a child, after the 100 000 € allowance. */
+const DIRECT_LINE: Brackets = [
+  [0, 5],
+  [8072, 10],
+  [12109, 15],
+  [15932, 20],
+  [552324, 30],
+  [902838, 40],
+  [1805677, 45],
+];
+const directLineDuty = (share: number) => bracketTax(DIRECT_LINE, Math.max(0, share - 100000));
+/** Bare ownership as a share of full value, by the giver's age. */
+const bareShare = (age: number) => Math.min(90, Math.max(10, Math.floor((age - 1) / 10) * 10));
+/** Life insurance on premiums paid before 70: 152 500 € off, 20 % up to 700 000 €, then 31.25 %. */
+const lifeDuty = (capital: number) => {
+  const taxable = Math.max(0, capital - 152500);
+  return Math.min(taxable, 700000) * 0.2 + Math.max(0, taxable - 700000) * 0.3125;
+};

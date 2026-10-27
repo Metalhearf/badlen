@@ -4,8 +4,8 @@
  * progress is stored under, so it never changes once published; a lesson rewritten away
  * goes to `RETIRED` in `courseLegacy.ts`. A copy, inventoried by `courseOutline.test.ts`.
  *
- * Chapters 6 to 8 still carry one lesson per former section, named after its title, until
- * they are rewritten into short lessons like the first five.
+ * Chapter 8 still carries one lesson per former section, named after its title, until it is
+ * rewritten into short lessons like the first seven.
  */
 export const COURSE_OUTLINE: { slug: string; lessons: string[] }[] = [
   {
@@ -135,23 +135,57 @@ export const COURSE_OUTLINE: { slug: string; lessons: string[] }[] = [
   {
     slug: 'actifs-numeriques-non-cote-tangibles',
     lessons: [
-      'ce-que-detient-un-registre-distribue',
-      'conservation-contrepartie-cout-d-execution',
-      'le-cycle-de-vie-d-un-fonds-non-cote',
-      'l-acces-plutot-que-la-classe-d-actifs',
-      'participations-directes-et-biens-tangibles',
-      'dimensionner-une-poche-a-perte-totale-plausible',
+      'registre-distribue',
+      'preuve-de-travail',
+      'preuve-d-enjeu',
+      'emission-plafonnee',
+      'familles-de-jetons',
+      'phrase-de-recuperation',
+      'plateforme-et-creance',
+      'cout-d-execution',
+      'engagement-et-appels',
+      'courbe-en-j',
+      'frais-du-non-cote',
+      'lbo-et-capital-risque',
+      'dispersion-des-gerants',
+      'acces-rationne',
+      'tri-et-multiple',
+      'petits-tickets',
+      'dilution',
+      'objets-de-collection',
+      'indices-de-l-art',
+      'perte-acceptable',
+      'delais-de-sortie',
     ],
   },
   {
     slug: 'impot-du-foyer-et-transmission',
     lessons: [
-      'bareme-taux-marginal-taux-moyen',
-      'deduction-reduction-credit-trois-valeurs-differentes',
-      'plus-values-une-assiette-par-nature-d-actif',
-      'patrimoine-immobilier-taxe-et-effets-de-seuil',
-      'transmission-reserve-abattements-demembrement',
-      'le-calendrier-comme-variable-determinante',
+      'bareme',
+      'quotient-familial',
+      'revenu-de-reference',
+      'cout-d-un-euro-de-salaire',
+      'deduction-reduction-credit',
+      'frais-reels-et-pensions',
+      'services-et-dons',
+      'niches-et-plafond',
+      'pfu-et-bareme',
+      'moins-values',
+      'rachat-assurance-vie',
+      'dividendes-etrangers',
+      'crypto-fiscalite',
+      'objets-et-collection',
+      'plus-value-immobiliere',
+      'ifi',
+      'reduire-l-ifi',
+      'testament-et-reserve',
+      'droits-de-succession',
+      'donations-quinze-ans',
+      'demembrement-et-titres',
+      'assurance-vie-transmission',
+      'superposer-les-outils',
+      'liquidite-de-la-succession',
+      'regles-qui-changent',
     ],
   },
   {

@@ -320,6 +320,115 @@ export const RETIRED: Record<
       { answer: 0, to: 'scpi-liquidite#0', right: 0 },
     ],
   },
+  'ce-que-detient-un-registre-distribue': {
+    lessons: [
+      'registre-distribue',
+      'preuve-de-travail',
+      'preuve-d-enjeu',
+      'emission-plafonnee',
+      'familles-de-jetons',
+    ],
+    questions: [
+      { answer: 1, to: 'registre-distribue#0', right: 1 },
+      { answer: 2, to: 'familles-de-jetons#0', right: 2 },
+    ],
+  },
+  'conservation-contrepartie-cout-d-execution': {
+    lessons: ['phrase-de-recuperation', 'plateforme-et-creance', 'cout-d-execution'],
+    questions: [
+      { answer: 0, to: 'phrase-de-recuperation#0', right: 0 },
+      { answer: 2, to: 'plateforme-et-creance#0', right: 2 },
+    ],
+  },
+  'le-cycle-de-vie-d-un-fonds-non-cote': {
+    lessons: ['engagement-et-appels', 'courbe-en-j', 'frais-du-non-cote', 'lbo-et-capital-risque'],
+    questions: [
+      { answer: 1, to: 'courbe-en-j#0', right: 1 },
+      { answer: 0, to: 'engagement-et-appels#0', right: 0 },
+    ],
+  },
+  'l-acces-plutot-que-la-classe-d-actifs': {
+    lessons: ['dispersion-des-gerants', 'acces-rationne', 'tri-et-multiple', 'petits-tickets'],
+    questions: [
+      { answer: 2, to: 'dispersion-des-gerants#0', right: 2 },
+      { answer: 1, to: 'tri-et-multiple#0', right: 1 },
+    ],
+  },
+  'participations-directes-et-biens-tangibles': {
+    lessons: ['dilution', 'objets-de-collection', 'indices-de-l-art'],
+    questions: [
+      { answer: 0, to: 'dilution#0', right: 0 },
+      { answer: 2, to: 'indices-de-l-art#0', right: 2 },
+    ],
+  },
+  'dimensionner-une-poche-a-perte-totale-plausible': {
+    lessons: ['perte-acceptable', 'delais-de-sortie'],
+    questions: [
+      { answer: 1, to: 'delais-de-sortie#0', right: 1 },
+      { answer: 0, to: 'perte-acceptable#0', right: 0 },
+    ],
+  },
+  'bareme-taux-marginal-taux-moyen': {
+    lessons: ['bareme', 'quotient-familial', 'revenu-de-reference', 'cout-d-un-euro-de-salaire'],
+    questions: [
+      { answer: 0, to: 'bareme#0', right: 0 },
+      { answer: 2, to: 'revenu-de-reference#0', right: 2 },
+    ],
+  },
+  'deduction-reduction-credit-trois-valeurs-differentes': {
+    lessons: [
+      'deduction-reduction-credit',
+      'frais-reels-et-pensions',
+      'services-et-dons',
+      'niches-et-plafond',
+    ],
+    questions: [
+      { answer: 2, to: 'deduction-reduction-credit#0', right: 2 },
+      { answer: 1, to: 'niches-et-plafond#0', right: 1 },
+    ],
+  },
+  'plus-values-une-assiette-par-nature-d-actif': {
+    lessons: [
+      'pfu-et-bareme',
+      'moins-values',
+      'rachat-assurance-vie',
+      'dividendes-etrangers',
+      'crypto-fiscalite',
+      'objets-et-collection',
+      'plus-value-immobiliere',
+    ],
+    questions: [
+      { answer: 1, to: 'rachat-assurance-vie#0', right: 1 },
+      { answer: 2, to: 'dividendes-etrangers#0', right: 2 },
+    ],
+  },
+  'patrimoine-immobilier-taxe-et-effets-de-seuil': {
+    lessons: ['ifi', 'reduire-l-ifi'],
+    questions: [
+      { answer: 1, to: 'ifi#0', right: 1 },
+      { answer: 0, to: 'reduire-l-ifi#0', right: 0 },
+    ],
+  },
+  'transmission-reserve-abattements-demembrement': {
+    lessons: [
+      'testament-et-reserve',
+      'droits-de-succession',
+      'donations-quinze-ans',
+      'demembrement-et-titres',
+      'assurance-vie-transmission',
+    ],
+    questions: [
+      { answer: 2, to: 'droits-de-succession#0', right: 2 },
+      { answer: 1, to: 'demembrement-et-titres#0', right: 1 },
+    ],
+  },
+  'le-calendrier-comme-variable-determinante': {
+    lessons: ['superposer-les-outils', 'liquidite-de-la-succession', 'regles-qui-changent'],
+    questions: [
+      { answer: 1, to: 'superposer-les-outils#0', right: 1 },
+      { answer: 0, to: 'liquidite-de-la-succession#0', right: 0 },
+    ],
+  },
 };
 
 /** A question's id: its lesson's, then its position in that lesson. */

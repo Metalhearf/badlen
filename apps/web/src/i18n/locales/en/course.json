@@ -649,6 +649,295 @@
       "yield": "Rate paid out by the SCPI",
       "share": "Share passed on by the insurer",
       "received": "Rate received"
+    },
+    "confirmations": {
+      "blocks": "Confirmations awaited",
+      "minutes": "Minutes a block",
+      "wait": "Wait in minutes"
+    },
+    "doubleSpend": {
+      "attacker": "Attacker's share of power",
+      "blocks": "Blocks to catch up",
+      "odds": "Odds of rewriting the payment"
+    },
+    "stakingReturn": {
+      "yield": "Staking yield",
+      "price": "Price change",
+      "euro": "Result in euros"
+    },
+    "issuance": {
+      "stock": "Units outstanding (millions)",
+      "flow": "Units issued a year (millions)",
+      "rate": "Supply inflation"
+    },
+    "tokenCap": {
+      "price": "Token price",
+      "supply": "Tokens issued (billions)",
+      "value": "Total value (billions of euros)"
+    },
+    "seedEntropy": {
+      "words": "Words in the phrase",
+      "bits": "Bits of randomness"
+    },
+    "onPlatform": {
+      "holdings": "Holdings",
+      "left": "Share left on the platform",
+      "exposed": "Claim on the platform",
+      "held": "Held at your own address",
+      "note": "No deposit guarantee covers the claim."
+    },
+    "transferFee": {
+      "amount": "Amount of one purchase",
+      "purchases": "Purchases per withdrawal",
+      "fee": "Withdrawal fee",
+      "cost": "Fee as a share of the amount"
+    },
+    "uncalled": {
+      "called": "Share called",
+      "fund": "Fund return",
+      "cash": "Return while waiting",
+      "blended": "Return on the commitment"
+    },
+    "secondary": {
+      "value": "Value of the units",
+      "discount": "Secondary discount",
+      "proceeds": "Sale proceeds"
+    },
+    "carry": {
+      "gross": "Gross return",
+      "fee": "Management fee",
+      "hurdle": "Hurdle before carry",
+      "net": "Net return",
+      "note": "Carry of 20%, with full catch-up."
+    },
+    "powerLaw": {
+      "lines": "Holdings",
+      "winners": "Winners",
+      "multiple": "Multiple of a winner",
+      "portfolio": "Portfolio multiplied by",
+      "note": "The other holdings are lost."
+    },
+    "dispersion": {
+      "top": "Return of the top quartile",
+      "bottom": "Return of the bottom quartile",
+      "years": "Duration",
+      "topMultiple": "Capital multiplied by, top quartile",
+      "bottomMultiple": "Capital multiplied by, bottom quartile"
+    },
+    "requiredWealth": {
+      "ticket": "Minimum ticket",
+      "funds": "Funds to diversify",
+      "cap": "Highest share of wealth",
+      "wealth": "Wealth needed"
+    },
+    "feeLayers": {
+      "fund": "Fund fees",
+      "fundOfFunds": "Fund-of-funds fees",
+      "wrapper": "Wrapper fees",
+      "total": "Fees a year"
+    },
+    "dilution": {
+      "rounds": "Funding rounds",
+      "each": "Dilution per round",
+      "left": "Stake kept"
+    },
+    "carrying": {
+      "value": "Value of the object",
+      "growth": "Price rise a year",
+      "costs": "Insurance, storage and upkeep",
+      "years": "Duration",
+      "gross": "Value at the end",
+      "net": "After holding costs"
+    },
+    "auctionFees": {
+      "hammer": "Hammer price",
+      "buyer": "Buyer's premium",
+      "seller": "Seller's commission",
+      "paid": "Paid by the buyer",
+      "received": "Received by the seller",
+      "lost": "Lost in between"
+    },
+    "pocketDrop": {
+      "wealth": "Wealth",
+      "pocket": "Share of the holding",
+      "drop": "Fall of the holding",
+      "loss": "Loss",
+      "share": "As a share of wealth"
+    },
+    "commitment": {
+      "wealth": "Wealth",
+      "cap": "Highest share committed",
+      "called": "Share called to date",
+      "commitment": "Commitment",
+      "paid": "Already paid"
+    },
+    "incomeTax": {
+      "income": "Taxable income",
+      "parts": "Shares",
+      "tax": "Tax",
+      "average": "Average rate",
+      "marginal": "Marginal rate",
+      "note": "Scale applied to 2024 income, re-indexed every year."
+    },
+    "familyQuotient": {
+      "income": "Taxable income",
+      "adults": "Adults",
+      "children": "Children",
+      "parts": "Shares",
+      "tax": "Tax",
+      "note": "2024 income scale; a child's half-share is capped at €1,791."
+    },
+    "quotientSystem": {
+      "usual": "Usual income",
+      "bonus": "One-off income",
+      "divisor": "Divisor",
+      "plain": "Tax on the one-off, without the mechanism",
+      "quotient": "Tax on the one-off, with the mechanism",
+      "saved": "Tax saved",
+      "note": "One share, 2024 income scale."
+    },
+    "wageWedge": {
+      "gross": "Gross salary",
+      "employer": "Employer contributions",
+      "employee": "Employee contributions",
+      "incomeTax": "Income tax rate",
+      "vat": "VAT",
+      "cost": "Spent by the employer",
+      "net": "Net after tax",
+      "goods": "Goods bought before VAT"
+    },
+    "taxBreaks": {
+      "amount": "Amount of the relief",
+      "marginal": "Marginal rate",
+      "due": "Tax due",
+      "deduction": "Saving from a deduction",
+      "reduction": "Saving from a reduction",
+      "credit": "Saving from a credit"
+    },
+    "realExpenses": {
+      "salary": "Taxable salary",
+      "expenses": "Actual expenses",
+      "marginal": "Marginal rate",
+      "extra": "Deducted beyond the 10%",
+      "saved": "Tax saved",
+      "note": "The 10% allowance without its floor or ceiling."
+    },
+    "donation": {
+      "gift": "Gift",
+      "rate": "Reduction rate",
+      "reduction": "Tax reduction",
+      "cost": "Real cost of the gift"
+    },
+    "overprice": {
+      "price": "Price paid",
+      "premium": "Premium over the market",
+      "reduction": "Tax reduction",
+      "overpaid": "Overpaid",
+      "balance": "Balance"
+    },
+    "baremeOption": {
+      "dividends": "Dividends",
+      "marginal": "Marginal rate",
+      "flat": "At the flat tax",
+      "scale": "On the scale, after the 40% allowance",
+      "note": "Social levies included."
+    },
+    "harvest": {
+      "gains": "The year's gains",
+      "losses": "Losses realised",
+      "taxable": "Taxable gain",
+      "saved": "Tax saved",
+      "note": "At the {{rate}} flat tax."
+    },
+    "gainProrata": {
+      "value": "Value of the contract",
+      "paid": "Premiums paid",
+      "withdrawal": "Withdrawal",
+      "gain": "Taxable gain in the withdrawal"
+    },
+    "withholding": {
+      "amount": "Gross dividend",
+      "withheld": "Withholding tax",
+      "rate": "Total take",
+      "total": "Taken",
+      "note": "Tax credit capped at 15%, set against the 12.8% of income tax."
+    },
+    "cryptoGain": {
+      "value": "Value of the portfolio",
+      "cost": "Total purchase price",
+      "sale": "Sale",
+      "gain": "Gain on the sale",
+      "tax": "Tax",
+      "note": "At the {{rate}} flat tax."
+    },
+    "collectibles": {
+      "bought": "Purchase price",
+      "sold": "Sale price",
+      "years": "Holding period",
+      "flatTax": "Flat tax",
+      "actual": "On the gain",
+      "note": "6.5% of the price or 36.2% of the gain, less 5% a year beyond two years."
+    },
+    "propertyGain": {
+      "gain": "Gain",
+      "years": "Holding period",
+      "income": "Income tax, at 19%",
+      "social": "Social levies, at 17.2%",
+      "note": "Before the surcharge on gains above €50,000."
+    },
+    "ifi": {
+      "net": "Net property wealth",
+      "tax": "Tax"
+    },
+    "ifiDonation": {
+      "gift": "Gift",
+      "reduction": "Tax reduction",
+      "note": "75% of the gift, up to €50,000."
+    },
+    "reserve": {
+      "children": "Children",
+      "reserved": "Reserved share",
+      "free": "Free share"
+    },
+    "inheritance": {
+      "share": "A child's share",
+      "tax": "Duties",
+      "average": "Average rate",
+      "note": "After the €100,000 allowance."
+    },
+    "giftCycles": {
+      "parents": "Giving parents",
+      "children": "Children",
+      "total": "Passed on duty-free every fifteen years"
+    },
+    "usufructScale": {
+      "age": "Giver's age",
+      "value": "Value of the asset",
+      "bare": "Bare ownership taxed",
+      "taxed": "Base for duties"
+    },
+    "lifeTransfer": {
+      "capital": "Capital received",
+      "tax": "Levy",
+      "note": "Premiums paid before 70: €152,500 exempt, then 20% and 31.25%."
+    },
+    "cyclesLeft": {
+      "age": "Giver's age",
+      "renewals": "Allowances renewed before 80"
+    },
+    "dutyCash": {
+      "estate": "Estate passed on",
+      "liquid": "Liquid share",
+      "duties": "Duties to pay",
+      "cash": "Cash available",
+      "shortfall": "Shortfall"
+    },
+    "unindexed": {
+      "allowance": "Allowance",
+      "inflation": "Inflation a year",
+      "years": "Years without indexation",
+      "real": "Value in today's euros",
+      "lost": "Purchasing power lost"
     }
   },
   "note": "Educational content, not investment advice. Amounts, rates and caps are the 2026 French figures and will change.",
@@ -3652,271 +3941,618 @@
       "takeaway": "These pockets are judged first on access and custody, then on expected return. Their size follows from the loss the portfolio can absorb without changing plan.",
       "lessons": [
         {
-          "id": "ce-que-detient-un-registre-distribue",
-          "title": "What a distributed ledger actually holds",
+          "id": "registre-distribue",
+          "title": "What a public ledger holds",
           "items": [
             {
-              "lead": "A public distributed ledger holds four properties together",
-              "body": "whose combination defines what is being bought: validation open to anyone, cryptographic verification of every successive state, identification by address rather than by civil identity, an issuance policy written into the protocol. The third produces pseudonymity, not anonymity. Balances and histories are public, flow analysis links an address to a person as soon as a regulated contact point exists, and the firms specialised in that analysis put the share of volume tied to illicit activity well below 1 %. The other three imply the absence of any remedy, since no transaction can be reversed."
+              "body": "A public distributed ledger combines four properties: anyone can validate, every state can be checked cryptographically, accounts are addresses rather than identities, and issuance is written into the protocol. No transaction can be reversed: there is no recourse."
             },
             {
-              "body": "Proof of work buys security with energy: validators spend computation for the right to write a block, and the protocol adjusts difficulty to the total power committed so as to hold a target cadence of ten minutes. The cost of rewriting history stays proportional to the value protected. Decentralisation of the protocol does not prevent concentration of the layer that operates it. Economies of scale gather validation into a few coalitions located in few countries, exposed to local regulation and local electricity prices."
-            },
-            {
-              "body": "Proof of stake replaces energy spending with locked capital. An individual validator posts 32 units as collateral, earns a share of network fees and has part of that deposit confiscated for misbehaviour, with a block cadence of roughly twelve seconds. This native yield is not a risk free rate: it carries an unbonding delay, a technical penalty risk, full exposure to a fall in the underlying and, when validation is delegated, counterparty risk."
-            },
-            {
-              "body": "Supply on the original network is capped at 21 million units and issuance halves roughly every four years until it ends, expected next century. Security funding must then shift from money creation to transaction fees alone, a question still open. A halving does not mechanically produce a price rise: it applies only to new issuance, which is marginal next to the stock already circulating."
-            },
-            {
-              "lead": "The universe sorts by function and by risk",
-              "body": "into five families: monetary store of value, first layer programmable platform, scaling network that inherits security from a main layer, token pegged to a currency, token with no identifiable use. The probability of total loss rises as one moves down that scale, and holding ten tokens from the same speculative segment multiplies a single exposure. A low unit price says nothing since only total supply matters. A currency pegged token, for its part, carries issuer risk, reserve risk and depeg risk."
+              "lead": "An address is a pseudonym, not anonymity:",
+              "body": "balances and histories are public, and flow analysis links an address to a person as soon as it touches a regulated intermediary. Specialist firms put the share of illicit volumes well below 1%."
             }
           ],
+          "figure": {
+            "value": "1 hour",
+            "label": "for six confirmations at one block every ten minutes"
+          },
+          "example": "confirmations",
           "quiz": [
             {
-              "question": "Why do addresses on a public ledger fail to provide anonymity?",
+              "question": "Why do a public ledger's addresses not give anonymity?",
               "options": [
-                "Civil identities are written into every validated block.",
-                "Balances are public and a regulated contact point links an address to its holder.",
-                "A regulator can reverse a transaction to identify its author."
+                "Every block publishes the civil identity of accounts",
+                "Balances are public and an intermediary links the address",
+                "The regulator can reverse a transaction to investigate"
               ],
               "answer": 1,
-              "why": "The ledger shows only addresses but the whole history stays readable by anyone, so one pass through an intermediary that checks identity is enough to tie those flows to a person."
-            },
-            {
-              "question": "What can be inferred from a token with a very low unit price?",
-              "options": [
-                "That it has more room to rise than an expensive token.",
-                "That the network is recent and therefore lightly valued.",
-                "Nothing, as long as the total number of units is unknown."
-              ],
-              "answer": 2,
-              "why": "The size of a network is price times total supply, so a unit price taken alone tells you nothing until the number of circulating units is known."
+              "why": "The whole history can be read; once an address passes through a regulated platform that knows its customer, the pseudonym falls."
             }
           ]
         },
         {
-          "id": "conservation-contrepartie-cout-d-execution",
-          "title": "Custody, counterparty and execution cost",
+          "id": "preuve-de-travail",
+          "title": "Proof of work pays for security with energy",
           "items": [
             {
-              "lead": "A wallet holds no assets,",
-              "body": "only the power to sign movements recorded on the ledger. A private key generates a public key from which a shareable address is derived, and the backup of that key takes the form of a recovery phrase of 12 or 24 words whose possession amounts to ownership. Losing it removes access with no remedy. Storing it in a photo, a mailbox or an online service amounts to publishing it."
+              "body": "Validators spend computation to win the right to write a block, and the protocol adjusts the difficulty to keep one block every ten minutes. Rewriting history then costs as much as the computing power committed, which protects transactions already confirmed."
             },
             {
-              "body": "A hardware device isolates the key inside a component that signs without ever disclosing it, for a few tens of euros, and is bought new from the manufacturer since a second hand unit may have been pre-initialised. Common practice separates an offline long term stock from a small connected pocket for day to day operations, and the backup restore is tested before any significant amount is placed on it. The arrangement has to be documented for heirs: without transmission instructions the funds stay on the ledger and nobody can move them again."
-            },
-            {
-              "lead": "Depositing assets with an intermediary turns bearer ownership into a claim on a company",
-              "body": "exposed to two known failure modes, computer intrusion and use of client assets to fund the operator's own business. Bank deposit guarantees do not cover these holdings. Regulatory registration lowers operational risk without guaranteeing restitution. Only the fraction that current operations require is worth leaving on deposit."
-            },
-            {
-              "body": "Selecting an intermediary follows ranked criteria: a status verifiable in the regulator's public register, a working ability to withdraw assets to an external address, the level of order and withdrawal fees, an annual statement of disposals usable for tax filing. External withdrawal is a knockout criterion. Without it the holder owns an exposure for which the platform remains the debtor, not the asset itself."
-            },
-            {
-              "body": "Execution cost is mostly fixed in absolute terms, which governs the rhythm of movements more than their size. Order fees sit at most around 1 to 1.5 % with a decent venue, the gap between quoted buy and sell prices adds to that, and withdrawal to a personal wallet is usually a flat charge per operation: grouping several scheduled purchases into a single transfer divides that line. On a programmable chain the price of computation is set by auction. A small transfer sent during congestion can therefore cost several percent of the amount, and a flaw in an unaudited contract means a permanent loss."
+              "lead": "A decentralised protocol does not prevent concentration among those who run it:",
+              "body": "economies of scale gather validation into a few pools, based in few countries and sensitive to the local price of electricity."
             }
           ],
+          "figure": {
+            "value": "0.6%",
+            "label": "chance that an attacker with 30% of the power catches up six blocks"
+          },
+          "example": "doubleSpend",
           "quiz": [
             {
-              "question": "What does holding a wallet recovery phrase amount to?",
+              "question": "Why wait for several confirmations before treating a payment as final?",
               "options": [
-                "It amounts to ownership since it allows any movement to be signed.",
-                "It works as a password that the device maker can reset.",
-                "It holds a copy of the tokens kept away from the ledger."
-              ],
-              "answer": 0,
-              "why": "A wallet stores no assets, only the ability to sign, so anyone who rebuilds the key from those words has exactly the same power as the original holder."
-            },
-            {
-              "question": "Why does the inability to withdraw assets to an external address disqualify a platform?",
-              "options": [
-                "Because withdrawal fees there end up higher than elsewhere.",
-                "Because the regulator forbids that kind of service.",
-                "Because the client holds a claim on the company rather than the asset."
+                "The protocol only records it at the sixth",
+                "Fees fall as each further block goes by",
+                "Each extra block makes rewriting more costly"
               ],
               "answer": 2,
-              "why": "With no exit to a personal wallet the position exists only in the operator's books, so if the operator fails there is nothing to recover on the ledger."
+              "why": "To cancel a payment, an attacker must redo every block after it; their chances shrink with each block added."
             }
           ]
         },
         {
-          "id": "le-cycle-de-vie-d-un-fonds-non-cote",
-          "title": "The life cycle of a private fund",
+          "id": "preuve-d-enjeu",
+          "title": "Proof of stake locks up capital",
           "items": [
             {
-              "body": "Subscribing to a private fund means signing a commitment rather than paying a sum. The manager calls capital as acquisitions are made, pro rata to each share, over an investment period concentrated in the first five years. Contractual life runs to ten years, extendable in one year increments up to about thirteen, and distributions arrive at the pace of disposals. In the meantime the reported value is the manager's estimate, not a price at which one could exit."
+              "body": "Proof of stake replaces energy with collateral: a validator locks 32 units, earns a share of network fees and has the deposit cut if it misbehaves, for a block about every twelve seconds."
             },
             {
-              "lead": "Uncalled capital creates a permanent cash constraint",
-              "body": "because a capital call is settled within a customary notice of ten to fifteen days, and default exposes the holder to penalties up to forfeiture of the units. That reserve has to stay available and therefore poorly remunerated. The effective return is computed on the whole amount tied up and not on called capital alone."
-            },
-            {
-              "body": "The J-curve describes the normal shape of the early years: fees are taken from the start, capital is deployed at cost and nothing is distributed. Cumulative net flows reach their low point between the third and fifth year, at 50 to 80 % of the committed amount, and return to break even around the sixth or seventh. A paper loss at that stage does not separate a good manager from a bad one, and selling on the secondary market at the trough locks in the discount."
-            },
-            {
-              "body": "Fees combine an annual charge of about 2 %, often based on committed rather than invested capital, with a share of about 20 % of the gain above a contractual hurdle of 7 to 8 % per year. The hurdle partly aligns interests, the annual charge is collected without performance. Stacked wrappers add their own fees: an assurance vie (French life insurance wrapper) holding a fund of funds that itself subscribes to underlying funds can absorb four to five points of annual return."
-            },
-            {
-              "lead": "Two opposite engines share the same label,",
-              "body": "the leveraged buyout and venture capital. The first has a debt funded holding company acquire a business with recurring cash flow, then repays that debt from dividends flowing up, so profitability depends on the cost of credit and on the exit multiple. The second follows a power law: the result comes from one or two holdings, and the rest return nothing. Copying that second logic with two or three lines makes no statistical sense."
+              "lead": "That yield is not a risk-free rate:",
+              "body": "it comes with a delay to get the units back, a risk of technical penalty, the whole fall of the token, and, if delegated, counterparty risk."
             }
           ],
+          "figure": {
+            "value": "−38%",
+            "label": "for a 3% staking yield when the token loses 40%"
+          },
+          "example": "stakingReturn",
           "quiz": [
             {
-              "question": "Why does a private fund often show a loss during its first years?",
+              "question": "What is left of a 3% staking yield if the token loses 40%?",
               "options": [
-                "Because the manager overpaid for the holdings.",
-                "Because fees are taken at once while no disposal has happened yet.",
-                "Because entry valuations are deliberately understated."
+                "A 3% gain, paid out in tokens",
+                "A loss of nearly 38% in euros",
+                "A loss capped at 37%, never more"
               ],
               "answer": 1,
-              "why": "Early on fees are charged immediately, holdings stay booked at cost and nothing has been distributed yet, so the dip in cumulative flows is how the vehicle is expected to behave."
-            },
-            {
-              "question": "Why does uncalled capital weigh on the return of a subscription?",
-              "options": [
-                "It must stay available and poorly paid, and it counts in the calculation.",
-                "It is drawn upfront by the manager and paid at the fund rate.",
-                "It is forfeited if the manager never calls it before wind-up."
-              ],
-              "answer": 0,
-              "why": "The commitment ties up cash that must answer a call within a fortnight, and that waiting amount is part of the money actually put to work, not just the capital already paid in."
+              "why": "1.03 times 0.60 is 0.618: the native yield is paid in a token that lost 40%, and the loss dominates."
             }
           ]
         },
         {
-          "id": "l-acces-plutot-que-la-classe-d-actifs",
-          "title": "Access matters more than the asset class",
+          "id": "emission-plafonnee",
+          "title": "A capped issuance",
           "items": [
             {
-              "body": "The gap between the top and bottom quartile of private managers commonly reaches 10 to 20 points of internal rate of return depending on the vintage, far beyond the dispersion seen among listed funds. The average premium credited to the asset class comes from the top of that distribution, and without access to that top what remains is high fees, a long lock-up and an ordinary return."
+              "body": "The original network's supply is capped at 21 million units, and the flow of new units halves about every four years until it ends next century. Security will then have to be paid by transaction fees alone, a question still open."
             },
             {
-              "lead": "Access is rationed twice,",
-              "body": "first by regulation, which reserves professional vehicles for subscribers classified as informed, with a financial wealth threshold often set at 500,000 € in France and a customary minimum ticket of 100,000 €; then by the managers, whose most sought after raises go to subscribers already present in the previous vintage. Clearing the regulatory threshold therefore opens access to what the busiest funds did not place."
-            },
-            {
-              "body": "Proper diversification is a calculation: unit ticket times number of funds, divided by the maximum acceptable share of wealth. Four lines of 100,000 € under a 20 % cap imply 2 million euros of financial wealth. The requirement runs along two independent axes, the manager and the deployment year: a vintage invested at a cycle peak pays valuations it later struggles to sell."
-            },
-            {
-              "lead": "Internal rate of return can be steered without creating value",
-              "body": "since delaying a call, funding acquisitions with a bridge facility or distributing early improves the reported rate without returning an extra euro to the subscriber. The multiple, capital returned over capital called, is therefore read alongside it: a multiple of 2 corresponds to about 19 % a year if reached in four years and about 9 % a year in eight. The rate of a young fund, dominated by fees, has no predictive value."
-            },
-            {
-              "body": "Small ticket entry routes each carry a trade-off. Buying the listed shares of an asset management firm provides liquidity but exposes the buyer to its fee revenue and its own stock market valuation, not to the performance of its funds. A fund of funds provides diversification against an extra fee layer. A private equity unit inside an assurance vie brings the ticket down to about a thousand euros at the cost of a restricted universe and stacked wrapper fees, and a tax advantaged vehicle imposes an investment mandate that weighs on expected return."
+              "lead": "Halving issuance does not push the price up mechanically:",
+              "body": "only the new flow changes, small against the stock already in circulation."
             }
           ],
+          "figure": {
+            "value": "0.8%",
+            "label": "yearly issuance for 0.16 million new units on 19.8 million"
+          },
+          "example": "issuance",
           "quiz": [
             {
-              "question": "What is left of a private fund when the manager sits at the bottom of the distribution?",
+              "question": "Why does a halving of issuance not raise the price for sure?",
               "options": [
-                "The average return of the asset class, fees included.",
-                "A weak return offset by the liquidity of the vehicle.",
-                "High fees, a long lock-up and an ordinary return."
+                "It is announced too late to matter",
+                "It only touches the flow, not the stock",
+                "It doubles the fees on transactions"
+              ],
+              "answer": 1,
+              "why": "The price forms on the whole tradable stock; new issuance is only a small fraction of it each year."
+            }
+          ]
+        },
+        {
+          "id": "familles-de-jetons",
+          "title": "Five families, five levels of risk",
+          "items": [
+            {
+              "body": "The universe ranks by function and by risk: store of value, programmable platform, extension network inheriting the security of a main chain, token pegged to a currency, token with no identifiable use. The probability of total loss rises down that ladder, and ten tokens from the same speculative segment make one exposure."
+            },
+            {
+              "body": "A low unit price says nothing: only total supply counts. A token pegged to a currency carries issuer, reserve and de-pegging risk."
+            }
+          ],
+          "figure": {
+            "value": "€2.5bn",
+            "label": "of total value for a €0.05 token with 50 billion units"
+          },
+          "example": "tokenCap",
+          "quiz": [
+            {
+              "question": "What does a token's very low unit price tell you?",
+              "options": [
+                "That it has more room to rise than a dear one",
+                "That it is a young network, so lowly valued",
+                "Nothing, until you know how many units exist"
               ],
               "answer": 2,
-              "why": "The premium credited to private markets is pulled up by the top of the manager distribution, so outside that top the constraints remain without the extra return that would justify them."
+              "why": "A network's value is the price times the number of units: a low price can hide a huge total value."
+            }
+          ]
+        },
+        {
+          "id": "phrase-de-recuperation",
+          "title": "Whoever holds the phrase holds the asset",
+          "items": [
+            {
+              "body": "A wallet holds no asset, only the power to sign movements recorded on the ledger. Its backup is a 12- or 24-word phrase whose possession equals ownership: losing it removes access, storing it in a photo, a chat or online amounts to publishing it."
             },
+            {
+              "body": "A new hardware device, bought from the maker, signs without ever revealing the key. Keep a long-term stock offline and a small connected pocket, test the restore before depositing a sum, and document it all for your heirs."
+            }
+          ],
+          "figure": {
+            "value": "128 or 256 bits",
+            "label": "of security for a 12- or 24-word phrase"
+          },
+          "example": "seedEntropy",
+          "quiz": [
+            {
+              "question": "What is holding a wallet's recovery phrase worth?",
+              "options": [
+                "Ownership: it lets you sign everything",
+                "A password the maker can reset for you",
+                "A copy of the tokens, kept off the ledger"
+              ],
+              "answer": 0,
+              "why": "The phrase recreates the private key, so the power to move the funds: whoever reads it owns the asset."
+            }
+          ]
+        },
+        {
+          "id": "plateforme-et-creance",
+          "title": "On a platform, you hold a claim",
+          "items": [
+            {
+              "body": "Leaving assets with an intermediary turns direct ownership into a claim on a company, exposed to two known failures: hacking and using client assets to fund the business. Bank deposit guarantees do not cover them, and registration with the regulator does not guarantee their return."
+            },
+            {
+              "lead": "Withdrawal to an external address is a must:",
+              "body": "without it, you hold an exposure the platform owes you, not the asset. Then check the status in the regulator's register, the fees and the yearly summary of sales."
+            }
+          ],
+          "figure": {
+            "value": "€0",
+            "label": "covered by bank deposit guarantees on digital assets"
+          },
+          "example": "onPlatform",
+          "quiz": [
+            {
+              "question": "Why rule out a platform with no withdrawal to an external address?",
+              "options": [
+                "Its withdrawal fees are then much higher",
+                "The regulator bans this kind of service",
+                "The customer only has a claim, not the asset"
+              ],
+              "answer": 2,
+              "why": "Without a way to take the tokens out, the customer depends entirely on the solvency and honesty of the company."
+            }
+          ]
+        },
+        {
+          "id": "cout-d-execution",
+          "title": "Fixed fees set the pace",
+          "items": [
+            {
+              "body": "Order fees reach 1 to 1.5% with a decent provider, and the gap between buying and selling prices comes on top. Withdrawal to a personal wallet is often a flat fee: grouping several purchases into one transfer divides that cost."
+            },
+            {
+              "body": "On a programmable chain, the price of computation is set by auction: a small transfer during congestion can cost several percent, and a flaw in an unaudited contract is a permanent loss."
+            }
+          ],
+          "figure": {
+            "value": "4% or 1%",
+            "label": "in fees for a €2 withdrawal after one €50 purchase, or after four"
+          },
+          "example": "transferFee",
+          "quiz": [
+            {
+              "question": "How do you cut the cost of flat-fee withdrawals to your wallet?",
+              "options": [
+                "Transfer after every purchase, however small",
+                "Transfer when the network is congested",
+                "Group several purchases before transferring"
+              ],
+              "answer": 2,
+              "why": "A fixed fee weighs less on a larger amount: grouping four purchases divides its weight by four."
+            }
+          ]
+        },
+        {
+          "id": "engagement-et-appels",
+          "title": "Subscribing means committing",
+          "items": [
+            {
+              "body": "Subscribing to an unlisted fund means signing a commitment: the manager calls the money as acquisitions are made, mostly in the first five years, for a life of ten years, extendable to about thirteen. Distributions come as companies are sold; meanwhile, the value shown is an estimate."
+            },
+            {
+              "lead": "Uncalled capital remains a constraint:",
+              "body": "a call is paid within ten to fifteen days, and defaulting can cost the units. That reserve, available and so poorly paid, counts in the return of the deal."
+            }
+          ],
+          "figure": {
+            "value": "6%",
+            "label": "a year on the commitment, when 40% called earns 12% and the rest 2%"
+          },
+          "example": "uncalled",
+          "quiz": [
+            {
+              "question": "Why does capital not yet called weigh on the return?",
+              "options": [
+                "It stays available, poorly paid, and counts in the total",
+                "The manager takes it upfront and pays the fund rate",
+                "It is lost if the manager does not call it in time"
+              ],
+              "answer": 0,
+              "why": "Committed money must be ready at any time: it earns a cash rate, which dilutes the return on the sums invested."
+            }
+          ]
+        },
+        {
+          "id": "courbe-en-j",
+          "title": "The J-curve",
+          "items": [
+            {
+              "body": "In the first years, fees go out, capital is invested at cost and nothing is sold: cumulative flows hit their low point around the third to fifth year, at 50 to 80% of the commitment, and get back to breakeven around the sixth or seventh."
+            },
+            {
+              "body": "A loss at this stage does not tell a good manager from a bad one, and selling the units at the trough, on the secondary market, locks in the discount."
+            }
+          ],
+          "figure": {
+            "value": "€70,000",
+            "label": "for units valued at €100,000 sold at a 30% discount"
+          },
+          "example": "secondary",
+          "quiz": [
+            {
+              "question": "Why does an unlisted fund often show a loss in its first years?",
+              "options": [
+                "The manager overpaid for its stakes",
+                "Fees go out before any stake is sold",
+                "Entry values are deliberately marked down"
+              ],
+              "answer": 1,
+              "why": "Fees run from the start while gains only appear on sales, years later: it is the normal dip of the J."
+            }
+          ]
+        },
+        {
+          "id": "frais-du-non-cote",
+          "title": "The fees of private funds",
+          "items": [
+            {
+              "body": "Fees combine a yearly charge of about 2%, often on capital committed rather than invested, and about 20% of the gain above a hurdle of 7 to 8% a year. The hurdle partly aligns interests; the yearly charge is earned with no performance."
+            },
+            {
+              "body": "Stacking costs: life insurance holding a fund of funds that itself invests in funds can absorb four to five points of return a year."
+            }
+          ],
+          "figure": {
+            "value": "10.4%",
+            "label": "net for 15% gross, after 2% fees and 20% of the gain"
+          },
+          "example": "carry",
+          "quiz": [
+            {
+              "question": "What is an unlisted fund's yearly charge often calculated on?",
+              "options": [
+                "Only on the gains actually realised",
+                "On capital committed, even uninvested",
+                "On the distributions paid to holders"
+              ],
+              "answer": 1,
+              "why": "Calculated on the commitment, it runs from subscription, before the money is even called and invested."
+            }
+          ]
+        },
+        {
+          "id": "lbo-et-capital-risque",
+          "title": "Two engines under one label",
+          "items": [
+            {
+              "body": "A leveraged buyout has an indebted holding company buy a profitable business, repaid by its dividends: its return depends on the cost of credit and the resale price."
+            },
+            {
+              "body": "Venture capital follows a power law: a fund's result comes from one or two stakes, and most of the others return nothing. Applying that logic to two or three lines makes no statistical sense."
+            }
+          ],
+          "figure": {
+            "value": "1×",
+            "label": "for twenty stakes of which only one is multiplied by twenty"
+          },
+          "example": "powerLaw",
+          "quiz": [
+            {
+              "question": "Why don't two or three start-ups reproduce a venture fund?",
+              "options": [
+                "A fund's result rests on one or two winners",
+                "Start-ups are reserved for licensed managers",
+                "Their shares can never be sold on later"
+              ],
+              "answer": 0,
+              "why": "Across three lines, the odds of holding the rare winner that pays for all the rest are low: you take the risk without the law of large numbers."
+            }
+          ]
+        },
+        {
+          "id": "dispersion-des-gerants",
+          "title": "It all comes down to the manager",
+          "items": [
+            {
+              "body": "Between the top and bottom quarters of private managers, the gap often reaches 10 to 20 points of annual return depending on the vintage, far more than for listed funds. The average premium of the class comes from the top of the distribution."
+            },
+            {
+              "body": "Without access to that top, what remains is high fees, a long lock-up and an ordinary return."
+            }
+          ],
+          "figure": {
+            "value": "6.2× against 1.2×",
+            "label": "over ten years for a manager at 20% a year and another at 2%"
+          },
+          "example": "dispersion",
+          "quiz": [
+            {
+              "question": "What is left of an unlisted fund whose manager is at the bottom of the range?",
+              "options": [
+                "The class's average performance, fees included",
+                "A low return, made up for by liquidity",
+                "Fees, a lock-up and an ordinary return"
+              ],
+              "answer": 2,
+              "why": "The premium of the class comes from the best managers; below them, you pay dearly for what a listed fund gave without a lock-up."
+            }
+          ]
+        },
+        {
+          "id": "acces-rationne",
+          "title": "Rationed access, costly diversification",
+          "items": [
+            {
+              "body": "Access is rationed twice: regulation reserves professional vehicles for qualified investors, often from €500,000 of financial wealth with a €100,000 ticket; then the most sought-after managers serve their previous subscribers first."
+            },
+            {
+              "lead": "Diversification can be calculated:",
+              "body": "ticket times number of funds, divided by the maximum share of wealth. Four funds of €100,000 under a 20% cap require €2 million of financial wealth, spread across managers and investment years."
+            }
+          ],
+          "figure": {
+            "value": "€2m",
+            "label": "of financial wealth for four €100,000 funds under a 20% cap"
+          },
+          "example": "requiredWealth",
+          "quiz": [
+            {
+              "question": "What does proper diversification in direct private funds require?",
+              "options": [
+                "One well-chosen fund is quite enough",
+                "Several funds, managers and years, capped",
+                "The same manager every year to keep access"
+              ],
+              "answer": 1,
+              "why": "Risk spreads along two axes, the manager and the investment year: that is what makes the total ticket so high."
+            }
+          ]
+        },
+        {
+          "id": "tri-et-multiple",
+          "title": "The rate can be steered, the multiple cannot",
+          "items": [
+            {
+              "body": "Delaying a call, funding purchases with a bridge loan or paying out early improves the stated internal rate of return without one more euro reaching the subscriber. The multiple, capital returned over capital called, is read alongside: doubling your money in four years is about 19% a year, in eight years about 9%."
+            },
+            {
+              "body": "A young fund's rate, dominated by fees, predicts nothing."
+            }
+          ],
+          "figure": {
+            "value": "19% or 9%",
+            "label": "a year, for money doubled in four or in eight years"
+          },
+          "example": "multiple",
+          "quiz": [
             {
               "question": "Why read the multiple alongside the internal rate of return?",
               "options": [
-                "Because the multiple accounts for inflation while the rate does not.",
-                "Because the rate can be lifted by timing the cash flows.",
-                "Because the rate ignores the fees charged by the manager."
+                "The multiple includes inflation, not the rate",
+                "The rate can be lifted by shifting the timing",
+                "The rate ignores the fees the manager takes"
               ],
               "answer": 1,
-              "why": "Delaying a call, using a bridge facility or distributing early lifts the reported rate without returning one extra euro, whereas capital returned over capital called stays put."
+              "why": "The rate depends on the dates of flows, which the manager can move; the multiple says how many euros came back, whatever the timing."
             }
           ]
         },
         {
-          "id": "participations-directes-et-biens-tangibles",
-          "title": "Direct stakes and tangible goods",
+          "id": "petits-tickets",
+          "title": "Small-ticket entries",
           "items": [
             {
-              "lead": "Taking a stake in a young company exposes the holder to mechanical dilution",
-              "body": "since every round issues new shares and shrinks the position of anyone who does not reinvest; a raise typically covers eighteen to twenty-four months of operations. The entry valuation weighs on the final result as much as the quality of the business, because raising high creates the obligation to raise higher next time or accept a down round. Professional investors hold preferred shares repaid ahead of ordinary shares, which can absorb the entire proceeds of a mid-sized sale."
-            },
-            {
-              "body": "An exit is a rare event. Fewer than one seed stage holding in ten ends in a sale, the proportion approaches a third at later rounds, and the median delay often runs beyond eight to ten years. A last round valuation is not a market price. The principle extends beyond venture capital: concentrated illiquid wealth does not fund daily life, as an employee whose savings sit in the shares of their own employer also finds: income and capital then depend on the same risk."
-            },
-            {
-              "lead": "The collectibles market splits in two",
-              "body": "a primary market, where the maker sets the price and rations access, and a secondary market, where price forms on perceived scarcity. When demand exceeds new supply for long enough, a place in the waiting list becomes a value in itself and the maker has an interest in maintaining the shortage. The phenomenon covers a handful of references only: nearly all luxury goods lose value from the moment they are bought."
-            },
-            {
-              "body": "A tangible asset carries holding costs that no financial asset has: insurance, storage, maintenance, restoration. They are paid every year in euros regardless of price moves, they are deducted before any return comparison, and the entry ticket, meaning the purchase of unwanted items to earn later access to an allocated reference, belongs to the same calculation."
-            },
-            {
-              "body": "Four cumulative filters replace intuition. An established name with international demand conditions the resale. Scarcity has to be verifiable through discontinued or limited production rather than through a marketing claim. A complete set, with papers, accessories and original packaging, is worth 10 to 30 % of the price on collectible references. The transaction finally goes through an identifiable professional or an independent appraisal costing a few hundred euros, settled before payment."
-            },
-            {
-              "body": "Art indices show gains above equity indices, but they are built after the fact on signatures that became expensive, ignore unsold works and exclude insurance, conservation and sale commissions, which commonly total 20 to 30 % of the price once the seller and buyer sides are added together at auction. Such a curve reads as a price index of winners. Fractional ownership lowers the ticket and adds divisibility without liquidity, and resale depends on the manager selling the whole work."
+              "body": "Each small-ticket entry has its trade-off. Shares in a listed private-equity manager bring liquidity, but expose you to its fees and its stock price, not to its funds. A fund of funds diversifies for an extra layer of fees. An unlisted fund inside life insurance drops the ticket to around a thousand euros, for a narrow choice and stacked fees. A tax-advantaged vehicle imposes investment rules that weigh on the return."
             }
           ],
+          "figure": {
+            "value": "4 points",
+            "label": "of fees a year for a fund at 2%, a fund of funds at 1% and a wrapper at 1%"
+          },
+          "example": "feeLayers",
           "quiz": [
             {
-              "question": "Why can the sale of a young company return nothing to ordinary shareholders?",
+              "question": "What does buying shares in a listed private-equity manager expose you to?",
               "options": [
-                "Preferred shares are repaid first and can absorb everything.",
-                "Ordinary shares can only be sold after ten years of holding.",
-                "The last round valuation is only the manager's estimate."
-              ],
-              "answer": 0,
-              "why": "Professional investors sit ahead in the repayment order, so on a mid-sized sale the proceeds can be used up entirely before reaching the other shareholders."
-            },
-            {
-              "question": "Why does an art market index overstate what a real buyer earns?",
-              "options": [
-                "It is expressed in a currency other than the transaction one.",
-                "It covers periods too short to be compared with equities.",
-                "It keeps the names that grew expensive and skips unsold works and fees."
+                "The performance of the funds it manages",
+                "A return guaranteed by its funds",
+                "Its fee income and its own share price"
               ],
               "answer": 2,
-              "why": "The index is rebuilt after the fact on signatures that succeeded, leaves aside works that never sold and omits holding costs as well as sale commissions, which makes it a curve of winners."
+              "why": "The manager's shareholder gets part of its fee income, not its funds' gains, and bears stock-market volatility."
             }
           ]
         },
         {
-          "id": "dimensionner-une-poche-a-perte-totale-plausible",
-          "title": "Sizing a pocket where total loss is plausible",
+          "id": "dilution",
+          "title": "Investing in a young company",
           "items": [
             {
-              "body": "Sizing starts from acceptable loss: what fraction of wealth can vanish without changing any plan. The orders of magnitude usually quoted run from about 1 % for low tolerance to 5 or 10 % for high tolerance, on a class that has seen falls of 70 to 80 % in past cycles. The precautionary reserve and borrowed money stay out of that calculation."
+              "body": "Each funding round issues shares and dilutes those who do not put in more; a round usually covers eighteen to twenty-four months of activity. The entry valuation matters as much as the project: raising high forces raising higher next. Professional investors get shares repaid before ordinary ones, which can absorb all the proceeds of an average sale."
             },
             {
-              "lead": "Scheduled buying acts as a behavioural guardrail",
-              "body": "on an asset that divides by three or four at each turn: a fixed amount at a fixed interval removes the discretionary decision, hence the fear of missing a rise as well as the paralysis of buying into a fall. The counterpart is cost, since multiplying micro purchases on a venue with flat fees destroys the advantage, which favours a monthly cadence over a weekly one when the charge is fixed."
-            },
-            {
-              "body": "Time to exit separates these three families more reliably than their volatility does. A digital asset sells within minutes, possibly at a collapsed price; a closed-end fund unit only goes to a negotiated buyer at a discount, or waits for the vehicle to be wound up ten years after subscription; a tangible good takes months to find a buyer and leaves a large share of the price in commissions. The cap retained is therefore measured on capital committed, future calls included, and not on the sums already paid in."
-            },
-            {
-              "body": "Wealth size governs access: below roughly 2 million euros of financial wealth, direct and properly diversified private market exposure is arithmetically out of reach and the alternative pocket caps out around 5 %; above it, the pocket can approach the customary prudence ceiling of 20 %. That pocket is locked up and is excluded from the calculation of capacity to absorb an unforeseen expense. As regulation, audit and listed vehicles reduce access risks, expected return contracts. None of these assets is necessary to a well performing allocation."
+              "body": "Exits are rare: fewer than one seed stake in ten ends in a sale, about a third for later rounds, often after eight to ten years. Concentrated, illiquid wealth does not fund everyday life."
             }
           ],
+          "figure": {
+            "value": "51%",
+            "label": "of the starting stake after three rounds diluting 20% each"
+          },
+          "example": "dilution",
           "quiz": [
             {
-              "question": "What is the cap on a private markets pocket measured against?",
+              "question": "Why can a young company's sale return nothing to ordinary shareholders?",
               "options": [
-                "The sums already paid to the manager of the fund.",
-                "Capital committed, including future calls.",
-                "The estimated value of the units on the calculation date."
-              ],
-              "answer": 1,
-              "why": "Signing creates an obligation to fund the calls still to come, so counting only the amounts already paid understates both the real exposure and the cash it locks up."
-            },
-            {
-              "question": "Why prefer a monthly cadence over a weekly one for scheduled buying?",
-              "options": [
-                "Because a flat fee per order eats into small amounts.",
-                "Because buying less often improves the average price obtained.",
-                "Because spacing orders out reduces portfolio volatility."
+                "Preferred shares are paid out first",
+                "Ordinary shares are locked for years",
+                "The last round is only an estimate"
               ],
               "answer": 0,
-              "why": "The point of scheduled buying is behavioural rather than about pricing, so when the cost per operation is fixed, splitting into micro purchases sends a growing share of each payment to fees."
+              "why": "Professional investors are repaid first: if the sale is at an average price, nothing may be left after them."
+            }
+          ]
+        },
+        {
+          "id": "objets-de-collection",
+          "title": "Collectibles: scarcity and holding costs",
+          "items": [
+            {
+              "body": "The market splits in two: the maker sets a price and rations, then the secondary market pays for perceived scarcity, which the maker has every interest in keeping. It affects a handful of models; almost all luxury goods lose value as soon as they are bought."
+            },
+            {
+              "lead": "A tangible asset costs every year:",
+              "body": "insurance, storage, upkeep, to take off before any comparison. Four filters replace intuition: international demand, verifiable scarcity, the complete original set, worth 10 to 30% of the price, and a sale through a professional or an appraisal paid beforehand."
+            }
+          ],
+          "figure": {
+            "value": "1.5 points",
+            "label": "of return lost every year to 1.5% insurance and storage"
+          },
+          "example": "carrying",
+          "quiz": [
+            {
+              "question": "What must be taken off an object's gain before comparing it with an investment?",
+              "options": [
+                "The VAT paid when the object was bought",
+                "Nothing, an object has no holding cost",
+                "Its yearly insurance and storage costs"
+              ],
+              "answer": 2,
+              "why": "Those costs are paid every year in euros, whatever the price of the object: they cut the real return by as much."
+            }
+          ]
+        },
+        {
+          "id": "indices-de-l-art",
+          "title": "An art index only counts the winners",
+          "items": [
+            {
+              "body": "Art indices show gains above shares, but they are built after the fact on names that became expensive, ignore unsold works and include neither insurance, conservation nor commissions, which reach 20 to 30% of the price at auction, buyer and seller sides combined."
+            },
+            {
+              "body": "Splitting a work into shares lowers the ticket and brings divisibility, not liquidity: resale depends on the sale of the whole work."
+            }
+          ],
+          "figure": {
+            "value": "28%",
+            "label": "lost between what the buyer pays and what the seller gets, at 25% and 10% fees"
+          },
+          "example": "auctionFees",
+          "quiz": [
+            {
+              "question": "Why does an art index overstate a real buyer's result?",
+              "options": [
+                "It is expressed in another currency",
+                "It covers periods that are too short",
+                "It keeps winners, no unsold works or fees"
+              ],
+              "answer": 2,
+              "why": "The index follows works that sold high, without unsold ones and without the 20 to 30% of commissions a real buyer pays."
+            }
+          ]
+        },
+        {
+          "id": "perte-acceptable",
+          "title": "Sizing on the acceptable loss",
+          "items": [
+            {
+              "body": "Start from the acceptable loss: what share of wealth can disappear without changing a plan. The usual range runs from about 1% for low tolerance to 5 or 10% for high, on a class that lost 70 to 80% in past cycles. The emergency reserve and borrowed money never enter this calculation."
+            },
+            {
+              "lead": "Scheduled buying protects against your own behaviour:",
+              "body": "a fixed amount on a fixed date removes the decision. With a fixed fee per order, a monthly pace beats a weekly one."
+            }
+          ],
+          "figure": {
+            "value": "4%",
+            "label": "of wealth lost if a 5% holding falls 80%"
+          },
+          "example": "pocketDrop",
+          "quiz": [
+            {
+              "question": "Why prefer monthly purchases to weekly ones?",
+              "options": [
+                "A fixed fee per order eats small amounts",
+                "Buying less often improves the average price",
+                "Spacing orders lowers the volatility"
+              ],
+              "answer": 0,
+              "why": "Four orders pay the fixed fee four times for the same total: a monthly pace divides it by as much."
+            }
+          ]
+        },
+        {
+          "id": "delais-de-sortie",
+          "title": "Time to exit before volatility",
+          "items": [
+            {
+              "body": "Time to exit tells these families apart better than volatility: a digital asset sells in minutes, at a price that may have collapsed; a closed-fund unit sells over the counter at a discount, or waits for the fund to end; a tangible asset takes months and leaves part of the price in commissions."
+            },
+            {
+              "lead": "The cap is measured on capital committed, future calls included.",
+              "body": "Below about €2 million of financial wealth, well-diversified direct private investing is out of reach and the alternative holding stays around 5%; above, it can approach 20%. None of these assets is needed for a sound allocation."
+            }
+          ],
+          "figure": {
+            "value": "€50,000",
+            "label": "of commitment at most for a 5% cap on €1 million"
+          },
+          "example": "commitment",
+          "quiz": [
+            {
+              "question": "What is the cap on an unlisted holding measured on?",
+              "options": [
+                "The sums already paid to the manager",
+                "Capital committed, future calls included",
+                "The estimated value of the units that day"
+              ],
+              "answer": 1,
+              "why": "The whole commitment will be called: measuring the cap on payments alone would let the limit be exceeded as calls come in."
             }
           ]
         }
@@ -3929,269 +4565,726 @@
       "takeaway": "Household tax is steered on the marginal rate, the tax treatment of a gain changes with the nature of the asset sold, and transfer of wealth depends mostly on how many fifteen year cycles are still available. The amounts themselves are rechecked on the date the decision is made.",
       "lessons": [
         {
-          "id": "bareme-taux-marginal-taux-moyen",
-          "title": "Bracket, marginal rate, average rate",
+          "id": "bareme",
+          "title": "Marginal rate, average rate",
           "items": [
             {
-              "lead": "The French income tax scale has five brackets, at 0, 11, 30, 41 and 45 %",
-              "body": "and each one hits only the slice of income that passes through it. Salaries enter the calculation after a standard 10 % allowance. The marginal rate, the one of the highest bracket reached, is what prices any arbitrage. The average rate, tax divided by income, measures the actual burden and always sits far lower. Thresholds are reindexed every year, so a memorised scale goes stale."
+              "body": "The French income tax scale has five bands, at 0, 11, 30, 41 and 45%, and each only applies to the slice of income that falls within it. Salaries enter after a 10% allowance. The thresholds are re-indexed every year: a scale learnt by heart goes out of date."
             },
             {
-              "body": "The quotient familial (family quotient) divides taxable income by a number of shares before the scale applies, then multiplies the resulting tax by that same number. A married or pacsed couple (a French civil partnership) counts two shares, each child adds half a share, the third adds a full one. The effect runs through a lower marginal rate, and the benefit drawn from children's half shares is itself capped in euros, with the cap revised annually. Two households with the same total income can therefore sit at different marginal rates, which changes the value of every deduction."
-            },
-            {
-              "body": "Taxable income is not the only base that follows a household. A broader aggregate, the revenu fiscal de référence (reference taxable income), adds back investment income taxed at the flat rate and capital gains. That aggregate governs eligibility for study grants, some benefits and certain local exemptions. A large disposal inflates it for the year of the sale, with effects on entitlements for the following two years."
-            },
-            {
-              "body": "Income tax is withheld at source using a rate computed by the administration, then trued up the next year, and that rate can be adjusted by reporting a change of situation. Overpaying amounts to an interest free cash advance until the true up. A one off exceptional income, a bonus or an indemnity, follows the same declarative logic. The quotient mechanism adds only a fraction of it to ordinary income to compute the extra tax, then multiplies that extra tax by the same divisor. The option has to be claimed on the return, it is never applied automatically."
-            },
-            {
-              "lead": "The income tax rate says nothing about what a euro of salary costs",
-              "body": "since between the employer's outlay and final consumption sit employer contributions, roughly 25 to 40 % of gross pay, employee contributions of around 20 % for a manager, income tax, then 20 % VAT on what gets spent. Those contributions buy pension, unemployment and health entitlements, they are not pure taxes. On the capital side there is a lesser known symmetry: a resident living off investment income with no earned income and no replacement income owes a 6.5 % health insurance contribution on that income above an allowance indexed to the social security ceiling, a contribution that decreases and then vanishes as soon as even modest earned income appears."
+              "lead": "The marginal rate, that of the highest band reached, prices a decision;",
+              "body": "the average rate, tax over income, measures the real burden and is always much lower."
             }
           ],
+          "figure": {
+            "value": "12.9% against 30%",
+            "label": "average and marginal rates for €40,000 of taxable income, one share"
+          },
+          "example": "incomeTax",
           "quiz": [
             {
-              "question": "Why does a household average rate stay below its marginal rate?",
+              "question": "Why does a household's average rate stay below its marginal rate?",
               "options": [
-                "The marginal rate hits only the last slice of income",
-                "The average rate is computed after the 10 % allowance",
+                "The marginal rate only hits the top slice",
+                "The average rate is taken after the 10% allowance",
                 "The marginal rate also includes social levies"
               ],
               "answer": 0,
-              "why": "Each bracket taxes only the portion of income that passes through it, so the highest rate touches just the top slice and the burden measured on total income lands lower."
-            },
-            {
-              "question": "Beyond the tax due in the year of the sale, what does a large capital gain change?",
-              "options": [
-                "Nothing, since that gain is taxed at the flat rate and sits apart",
-                "It lowers the household average rate for that year",
-                "It inflates the reference income and can close entitlements"
-              ],
-              "answer": 2,
-              "why": "The reference taxable income adds back gains taxed at the flat rate and it governs access to benefits and exemptions for the two following years."
+              "why": "The first bands are taxed at 0 and then 11%: only the last slice of income bears the highest rate, hence a much lower average."
             }
           ]
         },
         {
-          "id": "deduction-reduction-credit-trois-valeurs-differentes",
-          "title": "Deduction, reduction, credit: three different values",
+          "id": "quotient-familial",
+          "title": "The family quotient",
           "items": [
             {
-              "lead": "A deduction removes an amount from the taxable base",
-              "body": "and its real value equals that amount multiplied by the marginal rate, so 110, 300, 410 or 450 € saved per 1 000 € deducted depending on the bracket. A reduction is set against the tax due and is worth its face amount, but it is lost when the tax due is too small, carried forward under some schemes and not under others. A credit works the same way and the excess is refunded, so it also benefits a household that owes nothing. Comparing a deduction percentage with a reduction percentage without running that conversion is meaningless."
+              "body": "Taxable income is divided by a number of shares before the scale applies, then the tax is multiplied by those shares. A married or civil-partnered couple counts two shares, each child half a share, the third a whole one. The effect comes through a lower marginal rate."
             },
             {
-              "body": "The sum of tax advantages obtained in a given year is capped at 10 000 € per household, raised by 8 000 € for productive investment in the overseas territories. The cap applies at household level rather than per person, and some schemes count towards it only for a fraction of their amount. Outside the cap sit gifts to public interest bodies, school fees, help for elderly or disabled persons and deductible contributions to a retirement savings plan. Filling the cap with a mediocre scheme blocks a better lever for the same year."
-            },
-            {
-              "lead": "The most profitable deductions require no capital at all",
-              "body": "since an employee automatically gets the 10 % allowance and may waive it for actual expenses when the total exceeds it, the two being mutually exclusive. The official mileage scale caps most commuting costs, only tolls, parking and interest on the vehicle loan being added on top, and supporting documents must be kept for three years. Support paid to an adult child outside the tax household or to a parent in need is deductible up to flat caps of a few thousand euros, revalued each year. The amount becomes taxable for the recipient, and the deduction cannot be combined with keeping the child in the tax household."
-            },
-            {
-              "body": "Services performed at home give a 50 % tax credit, on spending capped at around 12 000 € and up to roughly 15 000 € with dependants, with sub caps per activity for small repairs and gardening. Immediate advance payment means only the net share is paid to the provider, which removes the months of cash tied up. A gift to a public interest body gives the highest reduction rate in the system: 66 % as a rule, 75 % for bodies helping people in hardship but only on a first slice of contributions of about 1 000 €. All of it sits within 20 % of taxable income and outside the global cap. The two thirds refunded through tax still leave a third of the gift borne by the donor."
-            },
-            {
-              "lead": "A tax advantage exists because the market return of the product is judged insufficient without it",
-              "body": "and capped new build rental schemes, which succeed one another and expire with each budget act, are the most visible version of it. They trade a spread out reduction for a new build premium often between 15 and 30 % over an equivalent existing property, controlled rents, a letting commitment of several years and a resale that coincides with every other unit in the programme. The intermediation commission, frequently close to 5 % of the price, is collected at signature. The order of decision holds for any product: validate the economics of the deal without tax, then pick the wrapper or the regime."
+              "body": "The gain from children's half-shares is capped in euros, an amount revised every year. Two households on the same income can therefore have different marginal rates, which changes the value of any deduction."
             }
           ],
+          "figure": {
+            "value": "€1,791",
+            "label": "of gain at most per child's half-share, on 2024 incomes"
+          },
+          "example": "familyQuotient",
           "quiz": [
             {
-              "question": "Which advantage still benefits a household that owes no tax?",
-              "options": ["A deduction from taxable income", "A tax reduction", "A tax credit"],
-              "answer": 2,
-              "why": "A credit is set against the tax and the excess is refunded, while a reduction is lost when no tax is due and a deduction is worth nothing at a zero marginal rate."
-            },
-            {
-              "question": "In which order should a property scheme carrying a tax break be judged?",
+              "question": "How does the family quotient lower the tax?",
               "options": [
-                "Compare the promised reduction with rival schemes first",
-                "Validate the deal on its own economics first",
-                "Pick the one with the shortest letting commitment"
+                "A fixed allowance per dependent child",
+                "Income divided by shares, so a lower rate",
+                "A tax credit paid out for each share"
               ],
               "answer": 1,
-              "why": "The break exists because the market return of the product is judged too weak without it, so a deal that fails on its own economics stays a bad deal with the tax."
+              "why": "Dividing income before the scale drops each share into lower bands; the children's gain remains capped."
             }
           ]
         },
         {
-          "id": "plus-values-une-assiette-par-nature-d-actif",
-          "title": "Capital gains: one tax base per asset type",
+          "id": "revenu-de-reference",
+          "title": "Reference income and exceptional income",
           "items": [
             {
-              "lead": "Tax hits the gain, never the gross proceeds of a sale",
-              "body": "so selling 50 000 € of securities bought for 45 000 € puts 5 000 € in the base. Outside a privileged wrapper, that gain and investment income bear the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, raised to 31.4 % by the 2026 social security financing act: 12.8 % income tax and 18.6 % prélèvements sociaux (social levies). Those 18.6 % add up the contribution sociale généralisée, up from 9.2 to 10.6 % on capital income, the CRDS at 0.5 and the solidarity levy at 7.5. The rise does not reach everything. At 18.6 %: dividends, interest, gains on disposals of securities, the PEA (French equity savings plan), a retirement plan drawn as capital, non-professional furnished letting, digital assets, income from taxable bank passbooks. Still at 17.2 %: assurance vie and capitalisation contracts, property income from unfurnished letting, real estate capital gains, the PEL and CEL (regulated home savings accounts), the PEP. Regulated passbooks remain exempt from both income tax and social levies. Opting for the progressive scale is a global choice covering all relevant income of the year: it only pays at a marginal rate of zero or 11 %, and it alone opens the 40 % allowance on dividends."
+              "body": "The reference taxable income (revenu fiscal de référence) adds back, among other things, capital income taxed at the flat rate and capital gains. It opens or closes grants, some benefits and local exemptions: a large sale inflates it for the year it happens."
             },
             {
-              "body": "Capital losses on securities offset gains of the same nature realised in the same year, and the balance carries forward for ten years. Before year end, deliberately selling losing lines neutralises gains already booked, and the position can be rebuilt straight away to keep the target allocation. Two conditions make the move worthwhile: declaring the loss in the year it arises, without which no carry forward stock exists, and checking that fees and the spread between buy and sell prices do not eat the saving. The carry forward belongs to the taxable account, it does not travel between wrappers."
-            },
-            {
-              "lead": "A withdrawal from an assurance vie (French life insurance wrapper) is taxed only on its share of gain",
-              "body": "because the withdrawal is deemed to contain capital and interest in the same proportion as the contract, which makes the charge very gradual over time. A young contract therefore releases little gain per euro withdrawn, an old contract sitting on a large gain releases much: the base depends on the history of the contract, not on the line sold, which the holder does not choose. On top comes a seniority clock that opens, past eight years, an annual allowance on the gains withdrawn, across all household contracts. Those two mechanisms make the calendar the only genuinely steerable variable: spreading an exit over several tax years uses the allowance each year, concentrating it in one wastes it."
-            },
-            {
-              "body": "A dividend paid by a non resident company first bears a withholding in its home country, then French tax on the gross amount. The bilateral treaty grants a tax credit usually capped at 15 %, but that credit is only set against the income tax part of the prélèvement forfaitaire unique, 12.8 %: on a US line the combined bite comes out around 33.6 % instead of the 31.4 % applied to a French line. The residual can in theory be reclaimed from the foreign authority, a procedure rarely worth it for an individual. The same friction exists inside a fund, without appearing on any statement."
-            },
-            {
-              "body": "For digital assets, the taxable event is conversion into legal tender or the purchase of a good, never mere appreciation. An exchange between two digital assets triggers nothing: tax is deferred, not erased, and the gain is computed across the whole portfolio pro rata to total acquisition cost rather than line by line. The rate is the prélèvement forfaitaire unique at 31.4 %, with the same global option for the progressive scale. Separate from any gain, the duty to declare each account held with a provider established outside France carries a flat fine per account, due even when no gain exists."
-            },
-            {
-              "body": "Movable property and collectibles fall under two competing regimes, and the arithmetic has to be run twice. The actual gain regime taxes the real gain at 19 % income tax plus 17.2 % social levies, a combined 36.2 %, with a 5 % allowance for each year of holding beyond the second, hence full exemption after twenty two years. The flat-rate levy takes 6.5 % of the sale price for art, collectibles and antiques, including when the item is sold at a loss. Below a 5 000 € sale price the question does not arise. Above it, the absence of a dated invoice showing the price closes access to the actual gain regime and its holding period allowance."
-            },
-            {
-              "lead": "Selling a main home is exempt from capital gains tax, selling a rental property is not",
-              "body": "and the latter bears income tax and social levies, with holding period allowances leading to exemption from income tax after twenty two years and from social levies after thirty. Under the actual expense regime for furnished lettings, the depreciation booked during operation is now added back into the resale gain calculation, which shifts the benefit from the holding period to the exit. A rotation strategy timed on the exhaustion of short lived depreciation has to be recomputed under that rule, transfer costs included."
+              "lead": "Exceptional income can use the quotient system:",
+              "body": "only a fraction of the sum is added to usual income to work out the extra tax, which is then multiplied back. The option is claimed on the return, never applied automatically. Tax is withheld at source and settled the next year; an overpayment is an interest-free loan."
             }
           ],
+          "figure": {
+            "value": "€2,912",
+            "label": "of tax saved with the quotient on a €40,000 bonus, on €75,000 of usual income"
+          },
+          "example": "quotientSystem",
           "quiz": [
             {
-              "question": "Why is a withdrawal from a recent assurance vie contract lightly taxed?",
+              "question": "Beyond the year's tax, what does a large capital gain change?",
               "options": [
-                "Gains are exempt before eight years of holding",
-                "The withdrawal holds only a small share of gain",
-                "The insurer sells the lines with no gain first"
-              ],
-              "answer": 1,
-              "why": "A withdrawal is deemed to contain capital and gain in the same proportion as the contract, so a contract with little gain returns almost only capital."
-            },
-            {
-              "question": "Why is a US dividend hit harder than a French one?",
-              "options": [
-                "The flat rate is raised on foreign securities",
-                "The foreign withholding adds to the social levies",
-                "The tax credit only covers the income tax part"
+                "Nothing: it is taxed at the flat rate, apart",
+                "It lowers the household's average rate that year",
+                "It inflates reference income and can close rights"
               ],
               "answer": 2,
-              "why": "The foreign withholding is offset only up to the income tax share of the flat levy, so the remainder stacks on top of the French tax."
+              "why": "Reference income adds back gains taxed at the flat rate: it governs benefits and exemptions, which can close for that year."
             }
           ]
         },
         {
-          "id": "patrimoine-immobilier-taxe-et-effets-de-seuil",
-          "title": "Taxed real estate wealth and threshold effects",
+          "id": "cout-d-un-euro-de-salaire",
+          "title": "What a euro of salary costs",
           "items": [
             {
-              "lead": "Only net real estate wealth is taxed, above 1 300 000 €",
-              "body": "and the base takes market value on 1 January less the debts attached to those assets, with a 30 % allowance on a main home held directly. The structure of the scale creates a step: the first taxable bracket starts at 800 000 €, so crossing the liability threshold triggers tax on a slice already built up, softened only by a relief covering the first few tens of thousands of euros above the threshold. Rates run from 0.5 % to 1.5 % at the top."
+              "body": "Between the employer's outlay and what you buy come employer contributions, 25 to 40% of gross pay, employee contributions, about 20% for a manager, income tax, then 20% VAT on what you spend. Those contributions buy rights to pensions, unemployment cover and health care: they are not pure levies."
             },
             {
-              "body": "Income tax and this wealth tax combined are capped at 75 % of the year's income, which protects the holder of low yielding assets. The base includes units in unlisted property funds up to their real estate share, and holding a main home through a civil property company forfeits the 30 % allowance. Assets used in a business activity are exempt. Since valuation is self declared, it should be documented: a gap with local market references can be argued either way."
-            },
-            {
-              "body": "Cutting that base always means parting with something: gifting full ownership, gifting the usufruit (right to use and to income) for a set period, giving to an eligible body, or selling. A temporary gift of usufruit takes the asset out of the donor's base for the chosen period, with gift duties computed on about 23 % of the full ownership value per ten year period, provided the arrangement has real substance: the usufruit holder must occupy the property or collect its income, otherwise it is an abuse of law. A gift to certain bodies offsets 75 % of its amount against the tax due, capped at 50 000 €, which means a gift of about 66 700 € to use the benefit fully. Each lever is judged by comparing the tax avoided over time with the income given up or the ownership surrendered."
+              "body": "On the capital side, a resident living on investment income with no earned or replacement income pays a 6.5% health contribution above an allowance, cancelled as soon as some earned income, however small, appears."
             }
           ],
+          "figure": {
+            "value": "€579",
+            "label": "of goods before VAT for €1,400 spent by the employer"
+          },
+          "example": "wageWedge",
           "quiz": [
             {
-              "question": "What does crossing the liability threshold trigger?",
+              "question": "What do the contributions taken from a salary pay for?",
               "options": [
-                "Tax limited to the slice above the threshold",
+                "The state's general budget, nothing else",
+                "A personal investment in the employee's name",
+                "Pension, unemployment and health rights"
+              ],
+              "answer": 2,
+              "why": "Contributions open individual and collective rights; counting them as pure tax overstates the cost of work for the one who earns it."
+            }
+          ]
+        },
+        {
+          "id": "deduction-reduction-credit",
+          "title": "Deduction, reduction, credit: three values",
+          "items": [
+            {
+              "body": "A deduction takes a sum off taxable income: it is worth the amount times the marginal rate, so 0, 110, 300, 410 or 450 euros for €1,000 deducted, depending on the band. A tax reduction comes off the tax and is worth its amount, but is lost if the tax is too small. A tax credit comes off the same way, and any excess is refunded."
+            },
+            {
+              "body": "Comparing a deduction percentage with a reduction percentage without that conversion makes no sense."
+            }
+          ],
+          "figure": {
+            "value": "€300",
+            "label": "saved for €1,000 deducted at a 30% marginal rate"
+          },
+          "example": "taxBreaks",
+          "quiz": [
+            {
+              "question": "Which advantage still benefits a household that pays no tax?",
+              "options": ["A tax deduction", "A tax reduction", "A tax credit"],
+              "answer": 2,
+              "why": "Only a credit is refunded beyond the tax due; a deduction or a reduction does nothing without tax to lower."
+            }
+          ]
+        },
+        {
+          "id": "frais-reels-et-pensions",
+          "title": "Deductions that need no capital",
+          "items": [
+            {
+              "body": "An employee gets a 10% allowance automatically and can give it up for actual expenses, if their total exceeds it. The official mileage scale covers most commuting; tolls, parking and car loan interest come on top. Receipts are kept for three years."
+            },
+            {
+              "body": "Maintenance paid to an adult child outside the household or to a parent in need is deductible within caps of a few thousand euros; it becomes taxable for whoever receives it, and rules out counting the child in the household."
+            }
+          ],
+          "figure": {
+            "value": "€300",
+            "label": "less tax for €5,000 of actual expenses on a €40,000 salary, at 30%"
+          },
+          "example": "realExpenses",
+          "quiz": [
+            {
+              "question": "When should actual expenses be claimed instead of the 10% allowance?",
+              "options": [
+                "Always, as they are more precise",
+                "When their total exceeds the allowance",
+                "Only beyond a 50 km daily commute"
+              ],
+              "answer": 1,
+              "why": "The option is exclusive: you only gain by as much as actual expenses exceed the flat allowance."
+            }
+          ]
+        },
+        {
+          "id": "services-et-dons",
+          "title": "Home services and donations",
+          "items": [
+            {
+              "body": "Home services give a tax credit of 50% of spending, counted up to about €12,000 (€15,000 with dependants), with sub-caps for small repairs and gardening. Immediate advance means you no longer carry the cost for months."
+            },
+            {
+              "body": "A donation to a public-interest body gives a 66% tax reduction, 75% for help to people in difficulty on a first tranche of about €1,000, within 20% of taxable income. A third of the gift is still borne by the donor."
+            }
+          ],
+          "figure": {
+            "value": "€102",
+            "label": "real cost of a €300 donation at a 66% reduction"
+          },
+          "example": "donation",
+          "quiz": [
+            {
+              "question": "What does a €300 donation to a public-interest charity really cost?",
+              "options": [
+                "€102, after the 66% reduction",
+                "Nothing, tax refunds it all",
+                "€300, with no reduction at all"
+              ],
+              "answer": 0,
+              "why": "The reduction returns €198 of €300: the donor always bears a third of the gift, and only if they pay enough tax to absorb it."
+            }
+          ]
+        },
+        {
+          "id": "niches-et-plafond",
+          "title": "A tax break has a price",
+          "items": [
+            {
+              "body": "A tax break exists because the product would not sell without it. French schemes for new homes at capped rents, which succeed one another through the budget laws, trade a spread-out tax reduction for a 15 to 30% premium over existing housing, controlled rents, a letting commitment and a resale alongside the other units; the commission, often near 5% of the price, is taken at signing."
+            },
+            {
+              "lead": "All of a year's tax breaks are capped at €10,000 per household,",
+              "body": "€18,000 with overseas investment; donations, schooling and contributions to a PER stay outside the cap. Validate the deal without the tax first."
+            }
+          ],
+          "figure": {
+            "value": "−€11,667",
+            "label": "for a €30,000 tax reduction on a €250,000 home bought 20% too dear"
+          },
+          "example": "overprice",
+          "quiz": [
+            {
+              "question": "In what order should a property scheme with a tax break be judged?",
+              "options": [
+                "First compare its reduction with others",
+                "First validate the deal without the tax",
+                "First pick the shortest letting commitment"
+              ],
+              "answer": 1,
+              "why": "The reduction often makes up for a premium: if the deal does not stand without it, the tax break merely refunds part of what was overpaid."
+            }
+          ]
+        },
+        {
+          "id": "pfu-et-bareme",
+          "title": "The flat tax and the option for the scale",
+          "items": [
+            {
+              "body": "Tax falls on the gain, never on the sale price. Outside a wrapper, gains and investment income pay 31.4% since 2026: 12.8% income tax and 18.6% social levies. Life insurance, unfurnished rents, property gains and home-savings plans stay at 17.2%; regulated savings accounts are exempt."
+            },
+            {
+              "lead": "The option for the progressive scale covers all such income of the year:",
+              "body": "it only pays at a marginal rate of 0 or 11%, and it alone opens the 40% allowance on dividends."
+            }
+          ],
+          "figure": {
+            "value": "€504 against €628",
+            "label": "on €2,000 of dividends at an 11% marginal rate, scale or flat tax"
+          },
+          "example": "baremeOption",
+          "quiz": [
+            {
+              "question": "When can the option for the scale beat the flat tax?",
+              "options": [
+                "At a marginal rate of 0 or 11%",
+                "Once gains exceed €5,000",
+                "When holding foreign shares"
+              ],
+              "answer": 0,
+              "why": "On the scale, dividends get a 40% allowance then the marginal rate: at 11% the total falls below the flat tax, above it, it exceeds it."
+            }
+          ]
+        },
+        {
+          "id": "moins-values",
+          "title": "Losses carry forward ten years",
+          "items": [
+            {
+              "body": "Losses on securities offset gains of the same kind in the year, the rest carrying forward ten years. Selling losing lines before year end neutralises gains already banked, and the position can be bought back straight away."
+            },
+            {
+              "body": "Two conditions: declare the loss in the year it occurs, or the carry-forward does not exist, and check that fees and the bid-ask gap do not eat the saving. The carry-forward stays with the taxable account."
+            }
+          ],
+          "figure": {
+            "value": "€942",
+            "label": "of tax saved by selling €3,000 of losses against €5,000 of gains"
+          },
+          "example": "harvest",
+          "quiz": [
+            {
+              "question": "What must be done to carry a capital loss into later years?",
+              "options": [
+                "Offset it inside an open PEA",
+                "Wait ten years before selling",
+                "Declare it in the year it occurs"
+              ],
+              "answer": 2,
+              "why": "A loss not declared in the year of sale creates no carry-forward: the right comes from the declaration."
+            }
+          ]
+        },
+        {
+          "id": "rachat-assurance-vie",
+          "title": "A life insurance withdrawal is taxed on its gain",
+          "items": [
+            {
+              "body": "A withdrawal is deemed to contain capital and gain in the contract's proportions. A young contract releases little gain per euro withdrawn, an old one a lot: the base depends on the contract's history, and you cannot choose which line is sold."
+            },
+            {
+              "body": "After eight years, a yearly allowance on gains withdrawn applies, across the household's contracts: spreading an exit over several years uses it each time, bunching it wastes it."
+            }
+          ],
+          "figure": {
+            "value": "€2,000",
+            "label": "of gain in a €10,000 withdrawal from a €100,000 contract with €80,000 paid in"
+          },
+          "example": "gainProrata",
+          "quiz": [
+            {
+              "question": "Why is a withdrawal from a recent life insurance contract lightly taxed?",
+              "options": [
+                "Gains are exempt before eight years",
+                "The withdrawal is mostly capital paid in",
+                "The insurer sells lines with no gain first"
+              ],
+              "answer": 1,
+              "why": "Each euro withdrawn holds the same share of gain as the contract; a young contract has little gain yet, so little tax."
+            }
+          ]
+        },
+        {
+          "id": "dividendes-etrangers",
+          "title": "A foreign dividend is taxed twice",
+          "items": [
+            {
+              "body": "A foreign company's dividend has tax withheld in its own country, then French tax on the gross amount. The treaty gives a credit usually capped at 15%, but it only offsets the income-tax part of the flat tax, 12.8%: on a US share, the total take is about 33.6% instead of 31.4%."
+            },
+            {
+              "body": "The rest can in theory be reclaimed from the foreign tax office, rarely worth it for an individual. The same friction exists inside a fund, showing on no statement."
+            }
+          ],
+          "figure": {
+            "value": "33.6%",
+            "label": "total take on a US dividend, 15% withholding included"
+          },
+          "example": "withholding",
+          "quiz": [
+            {
+              "question": "Why is a US dividend taxed more than a French one?",
+              "options": [
+                "The flat tax is raised on foreign shares",
+                "Foreign withholding adds to social levies",
+                "The credit only covers the income-tax part"
+              ],
+              "answer": 2,
+              "why": "The 15% withheld can only cancel the 12.8% of income tax; the remaining 2.2 points add to the social levies, paid in full."
+            }
+          ]
+        },
+        {
+          "id": "crypto-fiscalite",
+          "title": "Digital assets and tax",
+          "items": [
+            {
+              "body": "Tax arises when you convert into euros or buy goods, never on a mere rise. A swap between two digital assets triggers nothing: tax is deferred. The gain is calculated on the whole portfolio, pro rata to the total purchase price, not line by line, at the 31.4% flat tax."
+            },
+            {
+              "body": "Every account opened with a provider outside France must be declared, on pain of a fine per account, even with no gain at all."
+            }
+          ],
+          "figure": {
+            "value": "€2,500",
+            "label": "of taxable gain selling €5,000 of a €20,000 portfolio bought for €10,000"
+          },
+          "example": "cryptoGain",
+          "quiz": [
+            {
+              "question": "Is a swap of one digital asset for another taxed?",
+              "options": [
+                "Yes, at the price on the day of the swap",
+                "No, tax waits for conversion to euros",
+                "Yes, but only once sales pass €305"
+              ],
+              "answer": 1,
+              "why": "The taxable event is the exit into money or goods; between digital assets, tax is simply deferred."
+            }
+          ]
+        },
+        {
+          "id": "objets-et-collection",
+          "title": "Collectibles: two regimes to compare",
+          "items": [
+            {
+              "body": "The actual regime taxes the gain at 36.2% (19% tax and 17.2% social levies), with a 5% allowance per year beyond the second, hence full exemption after twenty-two years. The flat tax takes 6.5% of the sale price of art and collectibles, even at a loss."
+            },
+            {
+              "body": "Below a €5,000 sale price, nothing is due. Above it, without a dated, priced invoice, the actual regime and its allowance are closed."
+            }
+          ],
+          "figure": {
+            "value": "€1,300 against €2,172",
+            "label": "of tax on an object bought at €10,000 and sold at €20,000 after ten years, flat or actual"
+          },
+          "example": "collectibles",
+          "quiz": [
+            {
+              "question": "Which regime applies to an object sold without a purchase invoice?",
+              "options": [
+                "The flat tax on the sale price",
+                "The actual regime, with its allowance",
+                "None, for lack of proof of price"
+              ],
+              "answer": 0,
+              "why": "The actual regime requires proving the purchase price and date; without an invoice, only the 6.5% flat tax remains."
+            }
+          ]
+        },
+        {
+          "id": "plus-value-immobiliere",
+          "title": "Gains on property",
+          "items": [
+            {
+              "body": "The sale of a main home is exempt; that of a rental property pays income tax and social levies, with holding-period allowances that exempt it from income tax after twenty-two years and from social levies after thirty."
+            },
+            {
+              "body": "For a furnished let under the actual regime, depreciation taken is now added back into the gain on sale: a rotation strategy has to be recalculated with that rule, costs included."
+            }
+          ],
+          "figure": {
+            "value": "22 and 30 years",
+            "label": "for exemption from income tax then from social levies on a rental"
+          },
+          "example": "propertyGain",
+          "quiz": [
+            {
+              "question": "After how many years does a rental escape all tax on its gain?",
+              "options": ["After fifteen years", "After twenty-two years", "After thirty years"],
+              "answer": 2,
+              "why": "Income tax fades out at twenty-two years, but social levies run until thirty years of ownership."
+            }
+          ]
+        },
+        {
+          "id": "ifi",
+          "title": "The property wealth tax",
+          "items": [
+            {
+              "body": "France's property wealth tax (IFI) only taxes net real estate above €1,300,000: value on 1 January less related debts, with 30% off a main home held directly. The scale starts at €800,000: crossing the threshold taxes a slice already built up, with a relief just above it. Rates run from 0.5 to 1.5%."
+            },
+            {
+              "body": "Income tax and this tax together are capped at 75% of income. SCPI units count for their property share, a main home held through a company loses its allowance, and the declared value has to be documented."
+            }
+          ],
+          "figure": {
+            "value": "€3,200",
+            "label": "of tax for €1,400,000 of net real estate"
+          },
+          "example": "ifi",
+          "quiz": [
+            {
+              "question": "What does crossing the property wealth tax threshold trigger?",
+              "options": [
+                "A tax on the part above the threshold only",
                 "Tax on a slice built up below the threshold",
-                "Tax computed on gross rather than net wealth"
+                "A tax on gross wealth, debts included"
               ],
               "answer": 1,
-              "why": "The first taxable bracket starts lower than the entry threshold, so becoming liable pulls an already accumulated slice into tax, with only a relief softening the step."
-            },
-            {
-              "question": "What condition makes a temporary gift of usufruit remove the asset from the base?",
-              "options": [
-                "The usufruit holder occupies it or collects its income",
-                "The asset is held through a civil property company",
-                "The gift covers full ownership instead"
-              ],
-              "answer": 0,
-              "why": "The arrangement must have real substance, so a recipient who draws neither use nor income from the asset leaves it open to an abuse of law challenge."
+              "why": "The scale starts at €800,000: above €1,300,000, the slice from €800,000 to €1,300,000 becomes taxable, barely softened by the relief."
             }
           ]
         },
         {
-          "id": "transmission-reserve-abattements-demembrement",
-          "title": "Transfer of wealth: forced heirship, allowances, split ownership",
+          "id": "reduire-l-ifi",
+          "title": "Reducing it means letting go",
           "items": [
             {
-              "lead": "Without a written act, the law designates heirs by order and degree of kinship",
-              "body": "and a civil partnership partner then receives nothing. A will overrides that devolution in three valid forms: entirely handwritten, dated and signed, drawn up by a notary in the presence of witnesses, or sealed and deposited. A will drafted jointly by a couple is void, a typed file or a video recording carries no weight, and a new document revokes the previous one with no limit on the number of versions. A will that cannot be found at death has no effect, hence the value of depositing it with a notary who registers it in the central register of last wills, at a cost counted in tens of euros."
+              "body": "Shrinking the base always means parting with something: giving, giving the income right for a time, giving to a body, or selling. A temporary gift of the usufruct takes the property out of the base for the chosen period, if the recipient lives in it or receives its income; otherwise it is an abuse of law."
             },
             {
-              "body": "Testamentary freedom is bounded by the réserve héréditaire (forced heirship share): half the estate with one child, two thirds with two, three quarters with three or more. The remainder, the quotité disponible, is the only part freely allocated, to a spouse, a third party or one child rather than another. With no descendants, the surviving spouse holds a reserved quarter. Earlier gifts are brought back into the estate at death to check the reserve was respected, which closes the route of circumventing it through lifetime gifts."
-            },
-            {
-              "lead": "Inheritance tax is computed heir by heir, never on the estate as a whole",
-              "body": "and an allowance tied to the family link is deducted first, 100 000 € for a child or a parent, around 15 900 € between siblings, 8 000 € for a nephew, 1 600 € with no qualifying link, before a progressive scale applies whose severity depends on that same link. In direct line, rates rise from 5 % up to 45 % above roughly 1 800 000 €. Between siblings, they start at 35 % and reach 45 % beyond about 24 400 €. A surviving married spouse is exempt, a pacsed partner too but inherits nothing without a will. These allowances have not been revalued since the early 2010s while asset values have risen."
-            },
-            {
-              "body": "The gift allowance rebuilds every fifteen years and counts per donor and per recipient: 100 000 € from each parent to each child, around 31 900 € to a grandchild, about 80 700 € between spouses or pacsed partners. Two parents and two children therefore move 400 000 € per cycle free of duty. A family cash gift of around 31 900 € per beneficiary is added on top every fifteen years as long as the donor is under eighty. Every gift must be declared, even when nothing is due: the declaration is what dates the start of the period and what provides the proof."
-            },
-            {
-              "body": "Splitting ownership means passing on the bare ownership while keeping use and income. Duties then apply only to the value of the nue-propriété (bare ownership), set by an age scale for the donor: between 51 and 60, usufruit and bare ownership are worth half the asset each; between 61 and 70, the usufruit drops to 40 % and bare ownership rises to 60 %; between 71 and 80, to 30 % and 70 %. On the death of the usufruit holder, full ownership rebuilds in the bare owner's hands with no further tax, and the appreciation in between escapes tax altogether. A gifted securities account produces a similar erasure: the recipient's cost basis becomes the value on the day of the gift, the donor's unrealised gain disappears and the recipient can sell immediately with no taxable gain, whereas selling first and gifting the proceeds triggers the tax. A PEA (French equity savings plan), by contrast, cannot be gifted."
-            },
-            {
-              "body": "Assurance vie proceeds do not follow succession rules: who receives what is set by the beneficiary clause of the contract, outside the estate and outside the reserve as long as premiums are not manifestly excessive relative to the estate. For premiums paid before age seventy, each beneficiary has a 152 500 € allowance, then the levy is 20 % up to 700 000 € and 31.25 % above. For premiums paid after that age, the allowance drops to 30 500 € shared among all beneficiaries and covers only the capital paid in, gains staying exempt. A clause should be reread periodically: a former spouse still named or a child born after subscription produces a split nobody intended."
+              "body": "A gift to certain bodies comes 75% off the tax, up to €50,000, so a gift of about €66,700 to max out the advantage."
             }
           ],
+          "figure": {
+            "value": "€66,700",
+            "label": "of gift to reach the maximum €50,000 reduction"
+          },
+          "example": "ifiDonation",
           "quiz": [
             {
-              "question": "How is inheritance tax computed?",
+              "question": "On what condition does a temporary gift of usufruct take the property out of the base?",
               "options": [
-                "On the whole estate, then split between the heirs",
-                "On each share, after one identical allowance",
-                "On each share, with allowance and scale set by kinship"
+                "The recipient uses it or gets its income",
+                "The property is held through a company",
+                "The gift is made in full ownership"
+              ],
+              "answer": 0,
+              "why": "The arrangement must have real substance: with no use or income for the recipient, the tax office reclassifies it."
+            }
+          ]
+        },
+        {
+          "id": "testament-et-reserve",
+          "title": "Wills and the reserved share",
+          "items": [
+            {
+              "body": "Without a will, French law names the heirs by degree of kinship: a civil partner then receives nothing. A valid will is handwritten, dated and signed, or drawn up by a notary. A will written jointly by two people is void, a video or a file has no value, and a will that cannot be found does nothing: hence lodging it with a notary and registering it centrally."
+            },
+            {
+              "lead": "The reserved share limits the freedom to bequeath:",
+              "body": "half the estate with one child, two thirds with two, three quarters with three or more. Only the rest, the disposable share, is free. Past gifts are brought back in at death to check the reserve."
+            }
+          ],
+          "figure": {
+            "value": "1/3",
+            "label": "of the estate freely bequeathable with two children"
+          },
+          "example": "reserve",
+          "quiz": [
+            {
+              "question": "Without a will, what does a civil partner receive at death?",
+              "options": [
+                "One half of the estate",
+                "Nothing from the estate",
+                "The use of all the assets"
+              ],
+              "answer": 1,
+              "why": "A civil partner is not a legal heir: without a will, the estate goes to blood relatives, even though the partner would be exempt from duties."
+            }
+          ]
+        },
+        {
+          "id": "droits-de-succession",
+          "title": "Duties are calculated heir by heir",
+          "items": [
+            {
+              "body": "Each heir first takes off an allowance set by their relationship, €100,000 for a child, about €15,900 between siblings, €8,000 for a nephew, €1,600 with no relation, then applies a scale whose severity depends on the same relationship: from 5 to 45% in the direct line, from 35% between siblings."
+            },
+            {
+              "body": "A surviving spouse or civil partner is exempt. These allowances have not been raised since the early 2010s."
+            }
+          ],
+          "figure": {
+            "value": "€38,194",
+            "label": "of duties for a child receiving €300,000"
+          },
+          "example": "inheritance",
+          "quiz": [
+            {
+              "question": "How are inheritance duties calculated?",
+              "options": [
+                "On the whole estate, then shared out",
+                "On each share, same allowance for all",
+                "On each share, by the degree of kinship"
               ],
               "answer": 2,
-              "why": "Every heir is taxed separately with an allowance and rates tied to the family link, which spreads the outcome widely between beneficiaries."
-            },
-            {
-              "question": "What changes when a securities account is gifted rather than sold before gifting the cash?",
-              "options": [
-                "The unrealised gain is carried over to the recipient",
-                "The cost basis becomes the value of the day and the gain vanishes",
-                "Gift duties no longer apply to that amount"
-              ],
-              "answer": 1,
-              "why": "The gift resets the recipient cost basis, whereas selling first makes the donor gain taxable before anything is passed on."
+              "why": "Each heir has an allowance and a scale set by their relationship to the deceased: a nephew pays far more than a child for the same sum."
             }
           ]
         },
         {
-          "id": "le-calendrier-comme-variable-determinante",
-          "title": "Timing as the deciding variable",
+          "id": "donations-quinze-ans",
+          "title": "Giving every fifteen years",
           "items": [
             {
-              "lead": "A gift tied to an identifiable occasion is not a donation",
-              "body": "and it escapes duties without consuming any allowance, provided it stays proportionate to the wealth and the resources of whoever offers it. No statute sets a figure. The assessment is left to the courts, case by case, and published decisions mostly land at a few percent of the donor's annual income. Repeated at every birthday, graduation or wedding, for every descendant, this channel carries meaningful amounts at the price of genuine legal uncertainty: an amount held to be disproportionate is reclassified as a taxable gift, with duties clawed back."
+              "body": "The gift allowance renews every fifteen years, per giver and recipient: €100,000 from each parent to each child, about €31,900 to a grandchild, about €80,700 between spouses. Two parents and two children pass on €400,000 per cycle free of duties."
             },
             {
-              "body": "Wealth is passed on by stacking these tools over time. Renewable gift allowances, the family cash gift, yearly customary gifts, split ownership, the assurance vie allowance per beneficiary and the final inheritance allowance are independent and cumulative. The variable that drives the outcome is how many cycles remain: starting at forty five leaves two fifteen year renewals before eighty, starting at seventy five leaves none. The age keys for split ownership deteriorate in parallel, and the seventy year mark closes the favourable assurance vie regime."
-            },
-            {
-              "lead": "Heirs pay duties in cash, within six months of the death",
-              "body": "while the assets transferred may be a building or unlisted shares. That mismatch produces forced sales, at the wrong moment and often below market. Arranging liquidity is therefore part of the plan, through an available financial pocket or through life insurance capital paid out quickly. The opposite risk exists too: giving away too early means funding dependency and longevity with wealth that is gone."
-            },
-            {
-              "body": "Every parameter quoted here is a political variable. The renewal period for gift allowances was six years, then ten, before being set at fifteen; inheritance allowances are no longer indexed; the scope of the real estate wealth tax and the rate of the prélèvement forfaitaire unique return in almost every budget act. A plan built over thirty years has to stay revisable, and any figure learned in a course must be rechecked on the date it is applied."
+              "body": "A family cash gift of about €31,900 per recipient comes on top every fifteen years while the giver is under 80. Every gift is declared, even with no duty: the declaration dates the cycle and proves the gift."
             }
           ],
+          "figure": {
+            "value": "€400,000",
+            "label": "passed on free of duties per fifteen-year cycle, from two parents to two children"
+          },
+          "example": "giftCycles",
           "quiz": [
             {
-              "question": "What weighs most on the amount passed on free of duty?",
+              "question": "Why declare a gift on which no duty is due?",
               "options": [
-                "Picking the single best transfer tool",
-                "The number of fifteen year cycles left",
-                "The value of the estate on the day of death"
-              ],
-              "answer": 1,
-              "why": "Allowances rebuild every fifteen years and stack with the other tools, so starting early multiplies the number of passes available."
-            },
-            {
-              "question": "Why should liquidity be planned in a transfer of wealth?",
-              "options": [
-                "Duties are paid in cash within a short deadline",
-                "Property cannot be sold before the estate is divided",
-                "Heirs have to buy out the other heirs shares"
+                "To date the cycle and prove the gift",
+                "To claim an income tax credit for it",
+                "Or the duties would double later on"
               ],
               "answer": 0,
-              "why": "Payment is due in cash shortly after the death while the assets received are often illiquid, which pushes heirs into rushed sales."
+              "why": "Without a declaration, neither the start of the fifteen years nor the gift itself is established; the next allowance could be disputed."
+            }
+          ]
+        },
+        {
+          "id": "demembrement-et-titres",
+          "title": "Splitting ownership, and giving securities rather than cash",
+          "items": [
+            {
+              "body": "Giving bare ownership while keeping use and income means duties only on the bare ownership, valued by the giver's age: 50% between 51 and 60, 60% between 61 and 70, 70% between 71 and 80. At death, full ownership comes back together with no new tax."
+            },
+            {
+              "lead": "Giving a securities account erases the unrealised gain:",
+              "body": "the recipient's cost becomes the value of the day, so they can sell at once with no taxable gain; selling then giving the cash triggers tax. A PEA cannot be given."
+            }
+          ],
+          "figure": {
+            "value": "60%",
+            "label": "of the value taxed when giving bare ownership at 65"
+          },
+          "example": "usufructScale",
+          "quiz": [
+            {
+              "question": "What changes when you give a securities account rather than its sale proceeds?",
+              "options": [
+                "The gain passes on to the recipient",
+                "The cost becomes the day's value",
+                "Gift duties no longer apply at all"
+              ],
+              "answer": 1,
+              "why": "The recipient takes the securities at the day's value: the giver's built-up gain disappears, whereas selling first would have taxed it."
+            }
+          ]
+        },
+        {
+          "id": "assurance-vie-transmission",
+          "title": "Life insurance outside the estate",
+          "items": [
+            {
+              "body": "Life insurance proceeds follow the beneficiary clause, outside the estate and outside the reserved share as long as premiums are not excessive. For premiums paid before 70, each beneficiary has a €152,500 allowance, then 20% up to €700,000 and 31.25% beyond. After 70, the allowance drops to €30,500 in total, on premiums only, gains being exempt."
+            },
+            {
+              "body": "The clause needs rereading: an ex-spouse still named or a child born after the contract was opened produces a split nobody wanted."
+            }
+          ],
+          "figure": {
+            "value": "€152,500",
+            "label": "received free of duties by each beneficiary, on premiums paid before 70"
+          },
+          "example": "lifeTransfer",
+          "quiz": [
+            {
+              "question": "How does the €152,500 life insurance allowance apply?",
+              "options": [
+                "It is shared among all beneficiaries",
+                "It only applies to the spouse",
+                "It applies to each beneficiary"
+              ],
+              "answer": 2,
+              "why": "For premiums paid before 70, the allowance is per beneficiary: several beneficiaries multiply the sum passed on free of duties."
+            }
+          ]
+        },
+        {
+          "id": "superposer-les-outils",
+          "title": "Stacking the tools over time",
+          "items": [
+            {
+              "body": "Gift allowances, family cash gifts, customary presents, split ownership, the life insurance allowance and the inheritance allowance are independent and add up. What decides the result is how many fifteen-year cycles remain: starting at 45 leaves two renewals before 80, starting at 75 leaves none."
+            },
+            {
+              "lead": "A customary present is not a gift",
+              "body": "if it marks an occasion and stays in proportion to the giver's income; published rulings often sit at a few percent of yearly income, with no written threshold, and an excessive amount is reclassified."
+            }
+          ],
+          "figure": {
+            "value": "2",
+            "label": "fifteen-year renewals before 80, starting at 45"
+          },
+          "example": "cyclesLeft",
+          "quiz": [
+            {
+              "question": "What weighs most on the amount passed on free of duties?",
+              "options": [
+                "Choosing the best transfer tool",
+                "The number of fifteen-year cycles left",
+                "The value of the estate at death"
+              ],
+              "answer": 1,
+              "why": "Each cycle reopens every allowance: starting early multiplies the cycles, while the best tool only acts once."
+            }
+          ]
+        },
+        {
+          "id": "liquidite-de-la-succession",
+          "title": "Duties are paid in cash, and fast",
+          "items": [
+            {
+              "body": "Heirs pay duties in cash within six months of the death, while the estate may be a building or unlisted shares. Hence forced sales, at the wrong time and below value. Planning liquidity is part of the arrangement: an available financial holding, or life insurance capital paid out quickly."
+            },
+            {
+              "body": "The opposite risk exists: giving away too early means funding care and a long life with wealth you no longer have."
+            }
+          ],
+          "figure": {
+            "value": "€20,000",
+            "label": "to find if €60,000 of duties fall on an €800,000 estate 5% liquid"
+          },
+          "example": "dutyCash",
+          "quiz": [
+            {
+              "question": "Why plan liquidity in an estate plan?",
+              "options": [
+                "Duties are paid in cash within a short time",
+                "Buildings cannot be sold before division",
+                "Heirs must buy out each other's share"
+              ],
+              "answer": 0,
+              "why": "Six months to pay in cash is often too short to sell a building or shares well: without cash, assets are sold off cheaply."
+            }
+          ]
+        },
+        {
+          "id": "regles-qui-changent",
+          "title": "Rules that change",
+          "items": [
+            {
+              "body": "Every parameter in this chapter is a political variable. The renewal period of gift allowances went from six to ten years, then to fifteen; inheritance allowances are no longer indexed; the scope of the property wealth tax and the flat tax rate come back in almost every budget law."
+            },
+            {
+              "body": "A thirty-year plan must stay revisable, and any amount learnt in a course has to be checked again on the date it applies."
+            }
+          ],
+          "figure": {
+            "value": "−24%",
+            "label": "of real value for a €100,000 allowance frozen fourteen years at 2% inflation"
+          },
+          "example": "unindexed",
+          "quiz": [
+            {
+              "question": "Why check an amount learnt in a course again before deciding?",
+              "options": [
+                "Courses always round their amounts",
+                "Only a notary can quote an exact amount",
+                "Thresholds change with each budget law"
+              ],
+              "answer": 2,
+              "why": "Periods, rates and allowances move often: a figure right when written can be wrong on the day of the decision."
             }
           ]
         }

@@ -83,6 +83,22 @@ describe('converting progress stored by section', () => {
       [2, 1],
       [2, 0],
     ],
+    'actifs-numeriques-non-cote-tangibles': [
+      [1, 2],
+      [0, 2],
+      [1, 0],
+      [2, 1],
+      [0, 2],
+      [1, 0],
+    ],
+    'impot-du-foyer-et-transmission': [
+      [0, 2],
+      [2, 1],
+      [1, 2],
+      [1, 0],
+      [2, 1],
+      [1, 0],
+    ],
   };
   const everything = () => {
     const read: Record<string, number[]> = {};
@@ -142,8 +158,8 @@ describe('converting progress stored by section', () => {
   });
 
   it('keeps a pick, wrong or right, on a section that is still a lesson', () => {
-    const p = fromLegacy({}, { 'impot-du-foyer-et-transmission': { '1': [2, null] } });
-    expect(p.answers).toEqual({ 'deduction-reduction-credit-trois-valeurs-differentes#0': 2 });
+    const p = fromLegacy({}, { 'flux-reserve-et-discipline': { '1': [2, null] } });
+    expect(p.answers).toEqual({ 'diagnostic-des-flux-et-methodes-de-budget#0': 2 });
   });
 
   it('drops what never existed', () => {

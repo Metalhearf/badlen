@@ -649,6 +649,295 @@
       "yield": "Taux distribué par la SCPI",
       "share": "Part reversée par l'assureur",
       "received": "Taux reçu"
+    },
+    "confirmations": {
+      "blocks": "Confirmations attendues",
+      "minutes": "Minutes par bloc",
+      "wait": "Attente en minutes"
+    },
+    "doubleSpend": {
+      "attacker": "Puissance de l'attaquant",
+      "blocks": "Blocs à rattraper",
+      "odds": "Chances de réécrire le paiement"
+    },
+    "stakingReturn": {
+      "yield": "Rendement de la mise en jeu",
+      "price": "Variation du cours",
+      "euro": "Résultat en euros"
+    },
+    "issuance": {
+      "stock": "Unités en circulation (millions)",
+      "flow": "Unités émises par an (millions)",
+      "rate": "Inflation monétaire"
+    },
+    "tokenCap": {
+      "price": "Prix du jeton",
+      "supply": "Jetons émis (milliards)",
+      "value": "Valeur totale (milliards d'euros)"
+    },
+    "seedEntropy": {
+      "words": "Mots de la phrase",
+      "bits": "Bits de hasard"
+    },
+    "onPlatform": {
+      "holdings": "Avoirs",
+      "left": "Part laissée sur la plateforme",
+      "exposed": "Créance sur la plateforme",
+      "held": "Détenu à votre adresse",
+      "note": "Aucune garantie des dépôts ne couvre la créance."
+    },
+    "transferFee": {
+      "amount": "Montant d'un achat",
+      "purchases": "Achats par retrait",
+      "fee": "Frais de retrait",
+      "cost": "Frais en part du montant"
+    },
+    "uncalled": {
+      "called": "Part appelée",
+      "fund": "Rendement du fonds",
+      "cash": "Rendement de l'attente",
+      "blended": "Rendement de l'engagement"
+    },
+    "secondary": {
+      "value": "Valeur des parts",
+      "discount": "Décote du secondaire",
+      "proceeds": "Produit de la vente"
+    },
+    "carry": {
+      "gross": "Rendement brut",
+      "fee": "Frais de gestion",
+      "hurdle": "Rendement minimal avant intéressement",
+      "net": "Rendement net",
+      "note": "Intéressement de 20 %, avec rattrapage complet."
+    },
+    "powerLaw": {
+      "lines": "Participations",
+      "winners": "Succès",
+      "multiple": "Multiple d'un succès",
+      "portfolio": "Portefeuille multiplié par",
+      "note": "Les autres participations sont perdues."
+    },
+    "dispersion": {
+      "top": "Rendement du meilleur quart",
+      "bottom": "Rendement du dernier quart",
+      "years": "Durée",
+      "topMultiple": "Capital multiplié par, meilleur quart",
+      "bottomMultiple": "Capital multiplié par, dernier quart"
+    },
+    "requiredWealth": {
+      "ticket": "Ticket minimal",
+      "funds": "Fonds pour diversifier",
+      "cap": "Part maximale du patrimoine",
+      "wealth": "Patrimoine nécessaire"
+    },
+    "feeLayers": {
+      "fund": "Frais du fonds",
+      "fundOfFunds": "Frais du fonds de fonds",
+      "wrapper": "Frais de l'enveloppe",
+      "total": "Frais par an"
+    },
+    "dilution": {
+      "rounds": "Levées de fonds",
+      "each": "Dilution par levée",
+      "left": "Part conservée"
+    },
+    "carrying": {
+      "value": "Valeur de l'objet",
+      "growth": "Hausse des prix par an",
+      "costs": "Assurance, stockage et entretien",
+      "years": "Durée",
+      "gross": "Valeur à terme",
+      "net": "Après frais de détention"
+    },
+    "auctionFees": {
+      "hammer": "Prix d'adjudication",
+      "buyer": "Frais acheteur",
+      "seller": "Frais vendeur",
+      "paid": "Payé par l'acheteur",
+      "received": "Reçu par le vendeur",
+      "lost": "Perdu entre les deux"
+    },
+    "pocketDrop": {
+      "wealth": "Patrimoine",
+      "pocket": "Part de la poche",
+      "drop": "Baisse de la poche",
+      "loss": "Perte",
+      "share": "En part du patrimoine"
+    },
+    "commitment": {
+      "wealth": "Patrimoine",
+      "cap": "Part maximale engagée",
+      "called": "Part appelée à ce jour",
+      "commitment": "Engagement",
+      "paid": "Déjà versé"
+    },
+    "incomeTax": {
+      "income": "Revenu imposable",
+      "parts": "Parts",
+      "tax": "Impôt",
+      "average": "Taux moyen",
+      "marginal": "Taux marginal",
+      "note": "Barème appliqué aux revenus de 2024, réindexé chaque année."
+    },
+    "familyQuotient": {
+      "income": "Revenu imposable",
+      "adults": "Adultes",
+      "children": "Enfants",
+      "parts": "Parts",
+      "tax": "Impôt",
+      "note": "Barème des revenus de 2024 ; demi-part d'enfant plafonnée à 1 791 €."
+    },
+    "quotientSystem": {
+      "usual": "Revenu habituel",
+      "bonus": "Revenu exceptionnel",
+      "divisor": "Coefficient",
+      "plain": "Impôt sur l'exceptionnel, sans système",
+      "quotient": "Impôt sur l'exceptionnel, avec système",
+      "saved": "Impôt évité",
+      "note": "Une part, barème des revenus de 2024."
+    },
+    "wageWedge": {
+      "gross": "Salaire brut",
+      "employer": "Cotisations patronales",
+      "employee": "Cotisations salariales",
+      "incomeTax": "Taux d'impôt",
+      "vat": "TVA",
+      "cost": "Dépensé par l'employeur",
+      "net": "Net après impôt",
+      "goods": "Biens achetés hors taxes"
+    },
+    "taxBreaks": {
+      "amount": "Montant de l'avantage",
+      "marginal": "Taux marginal",
+      "due": "Impôt dû",
+      "deduction": "Gain d'une déduction",
+      "reduction": "Gain d'une réduction",
+      "credit": "Gain d'un crédit"
+    },
+    "realExpenses": {
+      "salary": "Salaire imposable",
+      "expenses": "Frais réels",
+      "marginal": "Taux marginal",
+      "extra": "Déduit en plus des 10 %",
+      "saved": "Impôt évité",
+      "note": "Abattement de 10 % sans son plancher ni son plafond."
+    },
+    "donation": {
+      "gift": "Don",
+      "rate": "Taux de réduction",
+      "reduction": "Réduction d'impôt",
+      "cost": "Coût réel du don"
+    },
+    "overprice": {
+      "price": "Prix payé",
+      "premium": "Surcote sur le marché",
+      "reduction": "Réduction d'impôt",
+      "overpaid": "Payé en trop",
+      "balance": "Bilan"
+    },
+    "baremeOption": {
+      "dividends": "Dividendes",
+      "marginal": "Taux marginal",
+      "flat": "Au prélèvement forfaitaire",
+      "scale": "Au barème, après l'abattement de 40 %",
+      "note": "Prélèvements sociaux compris."
+    },
+    "harvest": {
+      "gains": "Plus-values de l'année",
+      "losses": "Moins-values réalisées",
+      "taxable": "Plus-value imposable",
+      "saved": "Impôt évité",
+      "note": "Au prélèvement forfaitaire de {{rate}}."
+    },
+    "gainProrata": {
+      "value": "Valeur du contrat",
+      "paid": "Versements",
+      "withdrawal": "Rachat",
+      "gain": "Gain imposable dans le rachat"
+    },
+    "withholding": {
+      "amount": "Dividende brut",
+      "withheld": "Retenue à la source",
+      "rate": "Prélèvement total",
+      "total": "Prélevé",
+      "note": "Crédit d'impôt plafonné à 15 %, imputé sur les 12,8 % d'impôt."
+    },
+    "cryptoGain": {
+      "value": "Valeur du portefeuille",
+      "cost": "Prix total d'acquisition",
+      "sale": "Cession",
+      "gain": "Plus-value de la cession",
+      "tax": "Impôt",
+      "note": "Au prélèvement forfaitaire de {{rate}}."
+    },
+    "collectibles": {
+      "bought": "Prix d'achat",
+      "sold": "Prix de vente",
+      "years": "Durée de détention",
+      "flatTax": "Taxe forfaitaire",
+      "actual": "Sur la plus-value",
+      "note": "6,5 % du prix ou 36,2 % du gain, moins 5 % par an au-delà de deux ans."
+    },
+    "propertyGain": {
+      "gain": "Plus-value",
+      "years": "Durée de détention",
+      "income": "Impôt sur le revenu, à 19 %",
+      "social": "Prélèvements sociaux, à 17,2 %",
+      "note": "Hors surtaxe des plus-values au-delà de 50 000 €."
+    },
+    "ifi": {
+      "net": "Patrimoine immobilier net",
+      "tax": "Impôt"
+    },
+    "ifiDonation": {
+      "gift": "Don",
+      "reduction": "Réduction d'impôt",
+      "note": "75 % du don, dans la limite de 50 000 €."
+    },
+    "reserve": {
+      "children": "Enfants",
+      "reserved": "Réserve",
+      "free": "Quotité disponible"
+    },
+    "inheritance": {
+      "share": "Part reçue par un enfant",
+      "tax": "Droits",
+      "average": "Taux moyen",
+      "note": "Après l'abattement de 100 000 €."
+    },
+    "giftCycles": {
+      "parents": "Parents donateurs",
+      "children": "Enfants",
+      "total": "Transmis sans droits tous les quinze ans"
+    },
+    "usufructScale": {
+      "age": "Âge du donateur",
+      "value": "Valeur du bien",
+      "bare": "Nue-propriété taxée",
+      "taxed": "Base des droits"
+    },
+    "lifeTransfer": {
+      "capital": "Capital reçu",
+      "tax": "Prélèvement",
+      "note": "Primes versées avant 70 ans : 152 500 € exonérés, puis 20 % et 31,25 %."
+    },
+    "cyclesLeft": {
+      "age": "Âge du donateur",
+      "renewals": "Abattements renouvelés avant 80 ans"
+    },
+    "dutyCash": {
+      "estate": "Patrimoine transmis",
+      "liquid": "Part liquide",
+      "duties": "Droits à payer",
+      "cash": "Liquidités disponibles",
+      "shortfall": "Manque à trouver"
+    },
+    "unindexed": {
+      "allowance": "Abattement",
+      "inflation": "Inflation par an",
+      "years": "Années sans revalorisation",
+      "real": "Valeur en euros d'aujourd'hui",
+      "lost": "Pouvoir d'achat perdu"
     }
   },
   "note": "Contenu pédagogique, pas un conseil en investissement. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
@@ -3652,271 +3941,618 @@
       "takeaway": "Ces poches se jugent d'abord sur l'accès et la conservation, ensuite seulement sur le rendement espéré. Leur taille se déduit de la perte que le patrimoine peut absorber sans changer de plan.",
       "lessons": [
         {
-          "id": "ce-que-detient-un-registre-distribue",
-          "title": "Ce que détient un registre distribué",
+          "id": "registre-distribue",
+          "title": "Ce que contient un registre public",
           "items": [
             {
-              "lead": "Un registre distribué public tient ensemble quatre propriétés",
-              "body": "dont la conjonction définit ce que l'on achète : validation ouverte à quiconque, vérification cryptographique de chaque état successif, identification par adresses plutôt que par identité civile, politique d'émission inscrite dans le protocole. La troisième produit un pseudonymat, pas un anonymat. Soldes et historiques sont publics, l'analyse des flux relie une adresse à une personne dès qu'existe un point de contact réglementé, et les sociétés spécialisées dans cette analyse situent la part des volumes liés à des activités illicites bien en dessous de 1 %. Les trois autres impliquent l'absence de recours, puisqu'aucune transaction ne s'annule."
+              "body": "Un registre distribué public réunit quatre propriétés : n'importe qui peut valider, chaque état est vérifiable par la cryptographie, les comptes sont des adresses plutôt que des identités, et l'émission est inscrite dans le protocole. Aucune transaction ne s'annule : il n'y a pas de recours."
             },
             {
-              "body": "La preuve de travail achète la sécurité avec de l'énergie : les validateurs dépensent du calcul pour obtenir le droit d'inscrire un bloc, et le protocole ajuste la difficulté à la puissance totale engagée pour tenir une cadence cible de dix minutes. Le coût d'une réécriture reste ainsi proportionnel à la valeur protégée. La décentralisation du protocole n'empêche pourtant pas la concentration de la couche qui l'exploite. Les économies d'échelle regroupent la validation dans quelques coalitions installées dans peu de pays, sensibles à une réglementation locale et au prix local de l'électricité."
-            },
-            {
-              "body": "La preuve d'enjeu remplace la dépense d'énergie par du capital immobilisé. Un validateur individuel bloque 32 unités en garantie, perçoit une part des frais du réseau et voit son dépôt entamé en cas de comportement fautif, pour une cadence de bloc de l'ordre de douze secondes. Ce rendement natif n'est pas un taux sans risque : il s'accompagne d'un délai de déblocage, d'un risque de pénalité technique, d'une exposition intégrale à la baisse du sous-jacent et, si la validation est déléguée, d'un risque de contrepartie."
-            },
-            {
-              "body": "L'offre du réseau historique est plafonnée à 21 millions d'unités et le flux d'émission est divisé par deux environ tous les quatre ans, jusqu'à une extinction attendue au siècle prochain. Le financement de la sécurité doit alors basculer de la création monétaire vers les seuls frais de transaction, question encore ouverte. Une division de l'émission ne produit pas mécaniquement une hausse de prix : elle ne porte que sur le flux nouveau, marginal au regard du stock déjà en circulation."
-            },
-            {
-              "lead": "L'univers se classe par fonction et par risque",
-              "body": "en cinq familles : réserve de valeur monétaire, plateforme programmable de premier niveau, réseau d'extension qui hérite de la sécurité d'une couche principale, jeton indexé sur une devise, jeton sans utilité identifiable. La probabilité de perte totale croît à mesure que l'on descend cette échelle, et détenir dix jetons du même segment spéculatif multiplie une exposition unique. Un prix unitaire bas n'indique rien puisque seule l'offre totale compte. Un jeton indexé sur une devise porte pour sa part un risque d'émetteur, de réserve et de décrochage."
+              "lead": "Une adresse donne un pseudonyme, pas l'anonymat :",
+              "body": "soldes et historiques sont publics, et l'analyse des flux relie une adresse à une personne dès qu'elle touche un intermédiaire régulé. Les sociétés spécialisées situent la part des volumes illicites bien en dessous de 1 %."
             }
           ],
+          "figure": {
+            "value": "1 heure",
+            "label": "pour six confirmations à un bloc toutes les dix minutes"
+          },
+          "example": "confirmations",
           "quiz": [
             {
-              "question": "Pourquoi les adresses d'un registre public ne procurent-elles pas l'anonymat?",
+              "question": "Pourquoi les adresses d'un registre public ne donnent-elles pas l'anonymat ?",
               "options": [
-                "Les identités civiles figurent dans chaque bloc validé.",
-                "Les soldes sont publics et un point de contact régulé relie l'adresse à son détenteur.",
-                "Le régulateur peut annuler une transaction pour identifier son auteur."
+                "Chaque bloc publie l'identité civile des comptes",
+                "Les soldes sont publics et un intermédiaire relie l'adresse",
+                "Le régulateur peut annuler une transaction pour enquêter"
               ],
               "answer": 1,
-              "why": "Le registre n'expose que des adresses, mais l'historique complet reste lisible par tous : un seul passage par un intermédiaire qui vérifie l'identité suffit à rattacher ces flux à une personne."
-            },
-            {
-              "question": "Que peut-on déduire d'un jeton dont le prix unitaire est très faible?",
-              "options": [
-                "Qu'il lui reste plus de marge de hausse qu'à un jeton cher.",
-                "Qu'il s'agit d'un réseau récent, donc peu valorisé.",
-                "Rien, tant que l'on ignore le nombre total d'unités."
-              ],
-              "answer": 2,
-              "why": "La taille d'un réseau est le prix multiplié par l'offre totale : un prix unitaire pris isolément ne renseigne sur rien tant que le nombre d'unités en circulation reste inconnu."
+              "why": "Tout l'historique est lisible ; dès qu'une adresse passe par une plateforme régulée qui connaît son client, le pseudonyme tombe."
             }
           ]
         },
         {
-          "id": "conservation-contrepartie-cout-d-execution",
-          "title": "Conservation, contrepartie, coût d'exécution",
+          "id": "preuve-de-travail",
+          "title": "La preuve de travail paie la sécurité en énergie",
           "items": [
             {
-              "lead": "Un portefeuille ne contient aucun actif,",
-              "body": "seulement le pouvoir de signer des mouvements inscrits sur le registre. Une clé privée engendre une clé publique dont dérive une adresse partageable, et la sauvegarde de cette clé prend la forme d'une phrase de récupération de 12 ou 24 mots dont la détention vaut propriété. La perdre supprime l'accès sans recours. La stocker dans une photo, une messagerie ou un service en ligne revient à la publier."
+              "body": "Les validateurs dépensent du calcul pour gagner le droit d'inscrire un bloc, et le protocole ajuste la difficulté pour tenir un bloc toutes les dix minutes. Réécrire l'historique coûte alors autant que la puissance engagée, ce qui protège les transactions déjà confirmées."
             },
             {
-              "body": "Un support matériel isole la clé dans un composant qui signe sans jamais la divulguer, pour quelques dizaines d'euros, et s'achète neuf auprès du fabricant puisqu'un exemplaire d'occasion peut avoir été pré-initialisé. L'usage courant sépare un stock de long terme hors ligne d'une petite poche connectée pour les opérations, et la restauration de la sauvegarde se teste avant d'y déposer une somme significative. Le dispositif doit être documenté pour les héritiers : sans instruction de transmission, les fonds restent inscrits sur le registre et personne ne peut plus les déplacer."
-            },
-            {
-              "lead": "Déposer des actifs chez un intermédiaire transforme une détention au porteur en créance sur une entreprise",
-              "body": "exposée à deux modes de défaillance connus, l'intrusion informatique et l'emploi des avoirs clients pour financer l'activité de l'opérateur. La garantie des dépôts bancaires ne couvre pas ces avoirs. Un enregistrement réglementaire réduit le risque opérationnel sans garantir la restitution. Mieux vaut donc ne laisser en dépôt que la fraction utile aux opérations en cours."
-            },
-            {
-              "body": "La sélection d'un intermédiaire suit des critères hiérarchisés : statut vérifiable dans le registre public du régulateur, possibilité effective de retirer les actifs vers une adresse externe, niveau des frais par ordre et au retrait, existence d'un récapitulatif annuel des cessions exploitable pour la déclaration. Le retrait externe est éliminatoire. Sans lui, le détenteur possède une exposition dont la plateforme reste le débiteur, et non l'actif lui-même."
-            },
-            {
-              "body": "Le coût d'exécution est majoritairement fixe en valeur absolue, ce qui commande le rythme des mouvements plus que leur montant. Les frais d'ordre se situent au maximum autour de 1 à 1,5 % chez un acteur correct, l'écart entre prix affiché à l'achat et à la vente s'y ajoute, et le retrait vers un portefeuille personnel est le plus souvent forfaitaire par opération : regrouper plusieurs achats programmés en un seul transfert divise ce poste. Sur une chaîne programmable, le prix du calcul se fixe par enchère. Un petit transfert passé en période de congestion peut donc coûter plusieurs pourcents du montant, et une faille dans un contrat non audité se traduit par une perte définitive."
+              "lead": "La décentralisation du protocole n'empêche pas la concentration de ceux qui l'exploitent :",
+              "body": "les économies d'échelle regroupent la validation dans quelques coalitions, installées dans peu de pays et sensibles au prix local de l'électricité."
             }
           ],
+          "figure": {
+            "value": "0,6 %",
+            "label": "de chances qu'un attaquant à 30 % de la puissance rattrape six blocs"
+          },
+          "example": "doubleSpend",
           "quiz": [
             {
-              "question": "Que vaut la détention de la phrase de récupération d'un portefeuille?",
+              "question": "Pourquoi attendre plusieurs confirmations avant de considérer un paiement acquis ?",
               "options": [
-                "Elle vaut propriété, puisqu'elle permet de signer tous les mouvements.",
-                "Elle sert de mot de passe, réinitialisable par le fabricant du support.",
-                "Elle contient une copie des jetons, conservée hors du registre."
-              ],
-              "answer": 0,
-              "why": "Le portefeuille ne stocke aucun actif, seulement la capacité de signer; quiconque reconstitue la clé à partir de ces mots dispose exactement du même pouvoir que le détenteur d'origine."
-            },
-            {
-              "question": "Pourquoi l'impossibilité de retirer ses actifs vers une adresse externe disqualifie-t-elle une plateforme?",
-              "options": [
-                "Parce que les frais de retrait y sont alors plus élevés qu'ailleurs.",
-                "Parce que le régulateur interdit ce type de service.",
-                "Parce que le client détient une créance sur l'entreprise, pas l'actif."
+                "Le protocole n'enregistre le paiement qu'au sixième",
+                "Les frais baissent à mesure que les blocs passent",
+                "Chaque bloc de plus rend la réécriture plus coûteuse"
               ],
               "answer": 2,
-              "why": "Sans sortie possible vers un portefeuille personnel, la position ne vit que dans les livres de l'opérateur : si celui-ci défaille, il n'y a rien à récupérer sur le registre."
+              "why": "Pour annuler un paiement, un attaquant doit refaire tous les blocs qui le suivent ; ses chances fondent à chaque bloc ajouté."
             }
           ]
         },
         {
-          "id": "le-cycle-de-vie-d-un-fonds-non-cote",
-          "title": "Le cycle de vie d'un fonds non coté",
+          "id": "preuve-d-enjeu",
+          "title": "La preuve d'enjeu immobilise du capital",
           "items": [
             {
-              "body": "Souscrire à un fonds non coté consiste à signer un engagement plutôt qu'à verser une somme. Le gérant appelle les capitaux au fil des acquisitions, au prorata de chaque part, sur une période d'investissement concentrée sur les cinq premières années. La durée de vie contractuelle atteint dix ans, prolongeable par tranches annuelles jusqu'à treize environ, et les distributions arrivent au rythme des cessions. Entre-temps, la valeur affichée est une estimation du gérant, pas un prix auquel on pourrait sortir."
+              "body": "La preuve d'enjeu remplace l'énergie par une garantie : un validateur bloque 32 unités, perçoit une part des frais du réseau et voit son dépôt entamé s'il se comporte mal, pour un bloc toutes les douze secondes environ."
             },
             {
-              "lead": "Le capital non appelé impose une contrainte de trésorerie permanente",
-              "body": "car un appel de fonds se règle sous un préavis courant de dix à quinze jours, et le défaut expose à des pénalités pouvant aller jusqu'à la perte des parts. Cette réserve doit rester disponible, donc faiblement rémunérée. Le rendement effectif de l'opération se calcule sur l'ensemble immobilisé et pas sur le seul capital appelé."
-            },
-            {
-              "body": "La courbe en J décrit le profil normal des premières années : les frais sont prélevés dès le départ, le capital est déployé à son prix d'achat et rien n'est distribué. Les flux nets cumulés atteignent leur point bas entre la troisième et la cinquième année, à hauteur de 50 à 80 % du montant engagé, avec un retour à l'équilibre vers la sixième ou la septième. Une moins-value à ce stade ne sépare pas un bon gérant d'un mauvais, et revendre sur le marché secondaire au creux cristallise la décote."
-            },
-            {
-              "body": "Les frais combinent une commission annuelle de l'ordre de 2 %, souvent assise sur le capital engagé plutôt que sur le capital investi, et une part d'environ 20 % de la plus-value au-delà d'un seuil contractuel de 7 à 8 % par an. Le seuil aligne partiellement les intérêts, la commission se perçoit sans performance. L'empilement des enveloppes ajoute ses propres frais : un contrat d'assurance vie logeant un fonds de fonds qui souscrit lui-même des fonds sous-jacents peut absorber quatre à cinq points de rendement annuel."
-            },
-            {
-              "lead": "Deux moteurs opposés cohabitent sous la même étiquette,",
-              "body": "le rachat avec effet de levier et le capital-risque. Le premier fait acquérir une entreprise à trésorerie récurrente par une holding endettée, remboursée ensuite par les remontées de dividendes, montage dont la rentabilité dépend du coût du crédit et du multiple obtenu à la revente. Le second obéit à une loi de puissance : le résultat vient d'une ou deux participations, et la plupart des autres ne rendent rien. Transposer cette seconde logique sur deux ou trois lignes n'a pas de sens statistique."
+              "lead": "Ce rendement n'est pas un taux sans risque :",
+              "body": "il s'accompagne d'un délai pour récupérer ses unités, d'un risque de pénalité technique, de toute la baisse du jeton, et, si l'on délègue, d'un risque de contrepartie."
             }
           ],
+          "figure": {
+            "value": "−38 %",
+            "label": "pour 3 % de rendement de validation quand le jeton perd 40 %"
+          },
+          "example": "stakingReturn",
           "quiz": [
             {
-              "question": "Pourquoi un fonds non coté affiche-t-il souvent une moins-value pendant ses premières années?",
+              "question": "Que reste-t-il de 3 % de rendement de validation si le jeton perd 40 % ?",
               "options": [
-                "Parce que le gérant a payé ses participations trop cher.",
-                "Parce que les frais sortent d'emblée alors qu'aucune cession n'a eu lieu.",
-                "Parce que les valorisations d'entrée sont volontairement minorées."
+                "Un gain de 3 %, versé en jetons",
+                "Une perte de près de 38 % en euros",
+                "Une perte limitée à 37 %, jamais plus"
               ],
               "answer": 1,
-              "why": "Au démarrage, les frais sont prélevés tout de suite, les participations restent inscrites à leur prix d'achat et rien n'est encore distribué : le creux des flux cumulés est le déroulement attendu du véhicule."
-            },
-            {
-              "question": "Pourquoi le capital non encore appelé pèse-t-il sur le rendement d'une souscription?",
-              "options": [
-                "Il doit rester disponible, donc peu rémunéré, et entre dans le calcul.",
-                "Il est prélevé d'avance par le gérant et rémunéré au taux du fonds.",
-                "Il est perdu si le gérant ne l'appelle pas avant la liquidation."
-              ],
-              "answer": 0,
-              "why": "L'engagement immobilise une trésorerie capable de répondre à un appel sous quinze jours; ce montant en attente fait partie de la somme réellement investie, pas seulement le capital déjà versé."
+              "why": "1,03 fois 0,60 donne 0,618 : le rendement natif est versé dans un jeton qui a perdu 40 %, et la perte domine."
             }
           ]
         },
         {
-          "id": "l-acces-plutot-que-la-classe-d-actifs",
-          "title": "L'accès plutôt que la classe d'actifs",
+          "id": "emission-plafonnee",
+          "title": "Une émission plafonnée",
           "items": [
             {
-              "body": "L'écart entre le premier et le dernier quartile des gérants non cotés atteint couramment 10 à 20 points de taux de rentabilité interne selon les millésimes, très au-delà de la dispersion observée sur les fonds cotés. La prime moyenne attribuée à la classe d'actifs provient du haut de cette distribution, et sans accès à ce haut de distribution il reste des frais élevés, une immobilisation longue et une performance ordinaire."
+              "body": "L'offre du réseau historique est plafonnée à 21 millions d'unités, et le flux d'émission est divisé par deux environ tous les quatre ans, jusqu'à s'éteindre au siècle prochain. La sécurité devra alors être payée par les seuls frais de transaction, question encore ouverte."
             },
             {
-              "lead": "L'accès est rationné en deux temps,",
-              "body": "d'abord par la réglementation, qui réserve les véhicules professionnels aux souscripteurs reconnus avertis, avec en France un seuil de patrimoine financier souvent fixé à 500 000 € et un ticket usuel de 100 000 €; ensuite par les gérants, dont les levées les plus recherchées se réservent aux souscripteurs déjà présents au tour précédent. Le seuil réglementaire ouvre donc l'accès à ce que les fonds les plus demandés n'ont pas placé."
-            },
-            {
-              "body": "La diversification correcte se calcule : ticket unitaire multiplié par le nombre de fonds, divisé par la part maximale acceptable du patrimoine. Quatre lignes de 100 000 € sous un plafond de 20 % supposent 2 millions d'euros de patrimoine financier. L'exigence porte sur deux axes indépendants, le gérant et l'année de déploiement : un millésime investi au sommet d'un cycle paie des valorisations qu'il peine ensuite à revendre."
-            },
-            {
-              "lead": "Le taux de rentabilité interne se pilote sans créer de valeur",
-              "body": "puisque retarder un appel, financer les acquisitions par une ligne de crédit relais ou distribuer tôt améliore le taux affiché sans qu'un euro supplémentaire revienne au souscripteur. Le multiple, capital rendu rapporté au capital appelé, se lit donc en parallèle : un multiple de 2 correspond à environ 19 % par an s'il est atteint en quatre ans et à environ 9 % par an en huit. Le taux d'un fonds jeune, dominé par les frais, n'a aucune valeur prédictive."
-            },
-            {
-              "body": "Les portes d'entrée à petit ticket ont chacune leur contrepartie. Acheter en Bourse l'action d'une société de gestion cotée procure la liquidité mais expose à ses revenus de commissions et à sa propre valorisation boursière, pas à la performance de ses fonds. Un fonds de fonds apporte la diversification contre une couche de frais supplémentaire. Une unité de compte non cotée en assurance vie descend le ticket vers le millier d'euros au prix d'un univers restreint et de frais d'enveloppe cumulés, et un véhicule à avantage fiscal impose un cahier des charges d'investissement qui pèse sur l'espérance de rendement."
+              "lead": "Diviser l'émission ne fait pas monter le prix mécaniquement :",
+              "body": "seul le flux nouveau change, marginal face au stock déjà en circulation."
             }
           ],
+          "figure": {
+            "value": "0,8 %",
+            "label": "d'émission par an pour 0,16 million d'unités nouvelles sur 19,8 millions"
+          },
+          "example": "issuance",
           "quiz": [
             {
-              "question": "Que reste-t-il d'un fonds non coté quand le gérant se situe en bas de la distribution?",
+              "question": "Pourquoi une division de l'émission ne fait-elle pas monter le prix à coup sûr ?",
               "options": [
-                "La performance moyenne de la classe d'actifs, frais compris.",
-                "Un rendement faible mais compensé par la liquidité du véhicule.",
-                "Des frais élevés, une immobilisation longue, un rendement ordinaire."
-              ],
-              "answer": 2,
-              "why": "La prime attribuée au non coté est tirée par le haut de la distribution des gérants; en dehors de ce haut, les contraintes du véhicule demeurent sans le supplément de rendement qui les justifierait."
-            },
-            {
-              "question": "Pourquoi lire le multiple à côté du taux de rentabilité interne?",
-              "options": [
-                "Parce que le multiple intègre l'inflation, contrairement au taux.",
-                "Parce que le taux se relève en jouant sur le calendrier des flux.",
-                "Parce que le taux ignore les frais prélevés par le gérant."
+                "Elle est annoncée trop tard pour peser",
+                "Elle ne touche que le flux, pas le stock",
+                "Elle double les frais des transactions"
               ],
               "answer": 1,
-              "why": "Retarder un appel, passer par un crédit relais ou distribuer tôt améliore le taux affiché sans qu'un euro de plus revienne au souscripteur, alors que le rapport entre capital rendu et capital appelé ne bouge pas."
+              "why": "Le prix se forme sur tout le stock échangeable ; l'émission nouvelle n'en représente qu'une petite fraction chaque année."
             }
           ]
         },
         {
-          "id": "participations-directes-et-biens-tangibles",
-          "title": "Participations directes et biens tangibles",
+          "id": "familles-de-jetons",
+          "title": "Cinq familles, cinq niveaux de risque",
           "items": [
             {
-              "lead": "Entrer au capital d'une jeune entreprise expose à une dilution mécanique",
-              "body": "car chaque tour émet de nouvelles actions et réduit la part de qui ne resouscrit pas; une levée couvre en général dix-huit à vingt-quatre mois d'exploitation. La valorisation d'entrée pèse sur le résultat final autant que la qualité du projet, puisque lever haut crée l'obligation de lever plus haut ensuite, sous peine d'un tour à la baisse. Les investisseurs professionnels obtiennent des actions préférentielles remboursées avant les actions ordinaires, ce qui peut absorber la totalité du produit d'une cession moyenne."
+              "body": "L'univers se classe par fonction et par risque : réserve de valeur, plateforme programmable, réseau d'extension qui hérite de la sécurité d'une couche principale, jeton indexé sur une devise, jeton sans usage identifiable. La probabilité de perte totale croît en descendant cette échelle, et dix jetons du même segment spéculatif font une seule exposition."
             },
             {
-              "body": "La sortie est un événement rare. Moins d'une participation d'amorçage sur dix débouche sur une cession, et la proportion approche du tiers pour les tours avancés, avec un délai médian dépassant souvent huit à dix ans. Une valorisation de dernier tour n'est pas un prix de marché. Le principe dépasse le capital-risque : un patrimoine concentré et non liquide ne finance pas la vie courante, ce que vérifie aussi le salarié dont l'épargne est investie en titres de son employeur : son revenu et son capital dépendent alors du même risque."
-            },
-            {
-              "lead": "Le marché des objets de collection se dédouble",
-              "body": "en un marché primaire, où le fabricant fixe le prix et rationne l'accès, et un marché secondaire, où le prix se forme sur la rareté perçue. Quand la demande dépasse durablement l'offre neuve, la place dans la file d'attente devient elle-même une valeur, et le producteur a intérêt à entretenir la pénurie. Le phénomène ne concerne qu'une poignée de références : la quasi-totalité des objets de luxe perdent de la valeur dès l'achat."
-            },
-            {
-              "body": "Un bien tangible porte des coûts de portage qu'aucun actif financier ne connaît : assurance, stockage, entretien, restauration. Ils se paient chaque année en euros, indépendamment de l'évolution du prix, se retranchent avant toute comparaison de rendement, et le billet d'entrée éventuel, c'est-à-dire l'achat de pièces peu recherchées pour accéder plus tard à une référence contingentée, appartient au même calcul."
-            },
-            {
-              "body": "Quatre filtres cumulatifs remplacent l'intuition. Une notoriété établie et une demande internationale conditionnent la revente. La rareté doit être vérifiable par une production arrêtée ou limitée, et non par un argument commercial. L'ensemble complet, avec documents, accessoires et emballage d'origine, représente 10 à 30 % du prix sur les références de collection. La transaction passe enfin par un professionnel identifiable ou par une expertise indépendante de quelques centaines d'euros, réglée avant paiement."
-            },
-            {
-              "body": "Les indices d'art affichent des progressions supérieures aux indices actions, mais ils sont construits a posteriori sur les signatures devenues chères, ignorent les œuvres invendues et n'intègrent ni l'assurance, ni la conservation, ni les commissions de vente, qui atteignent couramment 20 à 30 % du prix en cumulant part vendeur et part acheteur dans une vente aux enchères. Une telle courbe se lit comme un indice de prix des gagnants. Le fractionnement d'une œuvre en parts abaisse le ticket et apporte la divisibilité sans la liquidité, et la revente dépend de la cession de l'œuvre entière par le gestionnaire."
+              "body": "Un prix unitaire bas n'indique rien : seule l'offre totale compte. Un jeton indexé sur une devise porte un risque d'émetteur, de réserve et de décrochage."
             }
           ],
+          "figure": {
+            "value": "2,5 Md€",
+            "label": "de valeur totale pour un jeton à 0,05 € émis à 50 milliards d'unités"
+          },
+          "example": "tokenCap",
           "quiz": [
             {
-              "question": "Pourquoi la vente d'une jeune entreprise peut-elle ne rien rapporter aux actionnaires ordinaires?",
+              "question": "Que dit le prix unitaire très faible d'un jeton ?",
               "options": [
-                "Les actions préférentielles passent d'abord et peuvent tout absorber.",
-                "Les actions ordinaires ne sont cessibles qu'après dix ans de détention.",
-                "La valorisation du dernier tour n'est qu'une estimation du gérant."
-              ],
-              "answer": 0,
-              "why": "Les investisseurs professionnels bénéficient d'un rang de remboursement prioritaire : sur une cession d'ampleur moyenne, le produit peut être entièrement consommé avant d'atteindre les autres actionnaires."
-            },
-            {
-              "question": "Pourquoi un indice du marché de l'art surestime-t-il le résultat d'un acheteur réel?",
-              "options": [
-                "Il est exprimé dans une autre devise que celle des transactions.",
-                "Il couvre des périodes trop courtes pour être comparé aux actions.",
-                "Il retient les cotes devenues chères et ignore invendus et commissions."
+                "Qu'il a plus de marge de hausse qu'un jeton cher",
+                "Qu'il s'agit d'un réseau jeune, donc peu valorisé",
+                "Rien, tant qu'on ignore le nombre d'unités émises"
               ],
               "answer": 2,
-              "why": "L'indice est reconstitué après coup sur les signatures qui ont réussi, laisse de côté les œuvres restées invendues et omet les coûts de détention comme les frais de vente : c'est une courbe des gagnants."
+              "why": "La valeur d'un réseau est le prix multiplié par le nombre d'unités : un prix bas peut cacher une valeur totale énorme."
             }
           ]
         },
         {
-          "id": "dimensionner-une-poche-a-perte-totale-plausible",
-          "title": "Dimensionner une poche à perte totale plausible",
+          "id": "phrase-de-recuperation",
+          "title": "Qui détient la phrase détient l'actif",
           "items": [
             {
-              "body": "Le dimensionnement part de la perte acceptable : quelle fraction du patrimoine peut disparaître sans modifier un projet. Les ordres de grandeur couramment cités vont d'environ 1 % pour une tolérance faible à 5 ou 10 % pour une tolérance forte, sur une classe qui a connu des reculs de 70 à 80 % lors des cycles passés. La réserve de précaution et l'argent emprunté sont exclus de ce calcul."
+              "body": "Un portefeuille ne contient aucun actif, seulement le pouvoir de signer des mouvements inscrits sur le registre. Sa sauvegarde est une phrase de 12 ou 24 mots dont la détention vaut propriété : la perdre supprime l'accès, la stocker en photo, en messagerie ou en ligne revient à la publier."
             },
             {
-              "lead": "L'achat programmé sert de garde-fou comportemental",
-              "body": "sur un actif qui divise par trois ou quatre à chaque retournement : un montant fixe à intervalle fixe supprime la décision discrétionnaire, donc la peur de manquer la hausse comme la paralysie à l'achat en pleine baisse. La contrepartie est le coût, puisque multiplier les micro-achats sur une plateforme à frais forfaitaires détruit l'avantage, ce qui favorise une cadence mensuelle plutôt qu'hebdomadaire quand le frais est fixe."
-            },
-            {
-              "body": "Le délai de sortie sépare ces trois familles plus sûrement que leur volatilité. Un actif numérique se vend en quelques minutes, à un prix éventuellement effondré; une part de fonds fermé ne se cède qu'à un acheteur de gré à gré, avec une décote, ou attend la liquidation du véhicule dix ans après la souscription; un bien tangible demande des mois de recherche d'acquéreur et laisse une part importante du prix en commissions. Le plafond retenu se mesure donc sur le capital engagé, appels futurs compris, et non sur les sommes déjà versées."
-            },
-            {
-              "body": "La taille du patrimoine commande l'accès : en dessous de l'ordre de 2 millions d'euros de patrimoine financier, une exposition directe et correctement diversifiée au non coté est arithmétiquement hors d'atteinte, et la poche alternative se plafonne autour de 5 %; au-delà, elle peut approcher le plafond de prudence usuel de 20 %. Cette poche est immobilisée et s'exclut du calcul de la capacité à absorber un imprévu. À mesure que la réglementation, l'audit et les véhicules cotés réduisent les risques d'accès, l'espérance de rendement se contracte. Aucun de ces actifs n'est nécessaire à une allocation performante."
+              "body": "Un support matériel neuf, acheté au fabricant, signe sans jamais révéler la clé. On sépare un stock hors ligne d'une petite poche connectée, on teste la restauration avant d'y déposer une somme, et on documente le tout pour ses héritiers."
             }
           ],
+          "figure": {
+            "value": "128 ou 256 bits",
+            "label": "de sécurité pour une phrase de 12 ou de 24 mots"
+          },
+          "example": "seedEntropy",
           "quiz": [
             {
-              "question": "Sur quelle base se mesure le plafond fixé à une poche non cotée?",
+              "question": "Que vaut la détention de la phrase de récupération d'un portefeuille ?",
               "options": [
-                "Sur les sommes déjà versées au gérant du fonds.",
-                "Sur le capital engagé, appels futurs compris.",
-                "Sur la valeur estimée des parts à la date du calcul."
-              ],
-              "answer": 1,
-              "why": "La signature crée une obligation de payer les appels à venir : ne compter que les versements déjà effectués sous-estime l'exposition réelle et la trésorerie qu'elle bloque."
-            },
-            {
-              "question": "Pourquoi préférer une cadence mensuelle à une cadence hebdomadaire pour des achats programmés?",
-              "options": [
-                "Parce qu'un frais forfaitaire par ordre ronge les petits montants.",
-                "Parce qu'acheter moins souvent améliore le prix moyen obtenu.",
-                "Parce qu'espacer les ordres réduit la volatilité du portefeuille."
+                "La propriété : elle permet de tout signer",
+                "Un mot de passe que le fabricant remplace",
+                "Une copie des jetons, gardée hors du registre"
               ],
               "answer": 0,
-              "why": "L'intérêt de l'achat programmé est comportemental et non tarifaire : quand le coût par opération est fixe, multiplier les micro-achats transfère une part croissante du versement vers les frais."
+              "why": "La phrase recrée la clé privée, donc le pouvoir de déplacer les fonds : qui la lit possède l'actif."
+            }
+          ]
+        },
+        {
+          "id": "plateforme-et-creance",
+          "title": "Sur une plateforme, on détient une créance",
+          "items": [
+            {
+              "body": "Laisser ses actifs chez un intermédiaire transforme une détention directe en créance sur une entreprise, exposée à deux défaillances connues : le piratage et l'usage des avoirs des clients pour financer l'activité. La garantie des dépôts bancaires ne les couvre pas, et un enregistrement auprès du régulateur ne garantit pas la restitution."
+            },
+            {
+              "lead": "Le retrait vers une adresse externe est éliminatoire :",
+              "body": "sans lui, on possède une exposition dont la plateforme reste débitrice, pas l'actif. On vérifie ensuite le statut au registre du régulateur, les frais et le récapitulatif annuel des ventes."
+            }
+          ],
+          "figure": {
+            "value": "0 €",
+            "label": "couverts par la garantie des dépôts bancaires sur des actifs numériques"
+          },
+          "example": "onPlatform",
+          "quiz": [
+            {
+              "question": "Pourquoi une plateforme sans retrait vers une adresse externe est-elle à écarter ?",
+              "options": [
+                "Ses frais de retrait sont alors bien plus élevés",
+                "Le régulateur interdit ce type de service",
+                "Le client n'a qu'une créance, pas l'actif"
+              ],
+              "answer": 2,
+              "why": "Sans possibilité de sortir les jetons, le client dépend entièrement de la solvabilité et de l'honnêteté de l'entreprise."
+            }
+          ]
+        },
+        {
+          "id": "cout-d-execution",
+          "title": "Des frais fixes qui commandent le rythme",
+          "items": [
+            {
+              "body": "Les frais d'ordre montent à 1 à 1,5 % chez un acteur correct, et l'écart entre prix d'achat et de vente s'y ajoute. Le retrait vers un portefeuille personnel est souvent forfaitaire : regrouper plusieurs achats en un seul transfert divise ce coût."
+            },
+            {
+              "body": "Sur une chaîne programmable, le prix du calcul se fixe aux enchères : un petit transfert en période d'encombrement peut coûter plusieurs pour cent, et une faille dans un contrat non audité est une perte définitive."
+            }
+          ],
+          "figure": {
+            "value": "4 % ou 1 %",
+            "label": "de frais pour un retrait à 2 € après un achat de 50 €, ou après quatre"
+          },
+          "example": "transferFee",
+          "quiz": [
+            {
+              "question": "Comment réduire le coût de retraits forfaitaires vers son portefeuille ?",
+              "options": [
+                "Transférer après chaque achat, même petit",
+                "Transférer aux heures où le réseau est saturé",
+                "Regrouper plusieurs achats avant de transférer"
+              ],
+              "answer": 2,
+              "why": "Un frais fixe pèse moins sur un montant plus gros : grouper quatre achats divise par quatre son poids."
+            }
+          ]
+        },
+        {
+          "id": "engagement-et-appels",
+          "title": "Souscrire, c'est s'engager",
+          "items": [
+            {
+              "body": "Souscrire à un fonds non coté, c'est signer un engagement : le gérant appelle l'argent au fil des acquisitions, surtout les cinq premières années, pour une durée de vie de dix ans, prolongeable jusqu'à treize environ. Les distributions arrivent au rythme des ventes ; entre-temps, la valeur affichée est une estimation."
+            },
+            {
+              "lead": "Le capital non appelé reste une contrainte :",
+              "body": "un appel se règle sous dix à quinze jours, et un défaut peut coûter les parts. Cette réserve, disponible donc peu rémunérée, compte dans le rendement de l'opération."
+            }
+          ],
+          "figure": {
+            "value": "6 %",
+            "label": "par an sur l'engagement, quand 40 % appelés rapportent 12 % et le reste 2 %"
+          },
+          "example": "uncalled",
+          "quiz": [
+            {
+              "question": "Pourquoi le capital pas encore appelé pèse-t-il sur le rendement ?",
+              "options": [
+                "Il reste disponible, peu payé, et compte dans le total",
+                "Le gérant le prélève d'avance et le paie au taux du fonds",
+                "Il est perdu si le gérant ne l'appelle pas avant la fin"
+              ],
+              "answer": 0,
+              "why": "L'argent engagé doit rester mobilisable à tout moment : il rapporte un taux de trésorerie, qui dilue celui des sommes investies."
+            }
+          ]
+        },
+        {
+          "id": "courbe-en-j",
+          "title": "La courbe en J",
+          "items": [
+            {
+              "body": "Les premières années, les frais sortent, le capital est investi à son prix d'achat et rien n'est vendu : les flux cumulés touchent leur point bas vers la troisième à la cinquième année, à 50 à 80 % de l'engagement, et reviennent à l'équilibre vers la sixième ou la septième."
+            },
+            {
+              "body": "Une moins-value à ce stade ne sépare pas un bon gérant d'un mauvais, et revendre ses parts au creux, sur le marché secondaire, fixe la décote."
+            }
+          ],
+          "figure": {
+            "value": "70 000 €",
+            "label": "pour des parts estimées 100 000 € revendues avec 30 % de décote"
+          },
+          "example": "secondary",
+          "quiz": [
+            {
+              "question": "Pourquoi un fonds non coté affiche-t-il souvent une perte ses premières années ?",
+              "options": [
+                "Le gérant a payé ses participations trop cher",
+                "Les frais sortent avant toute vente de participation",
+                "Les valeurs d'entrée sont volontairement minorées"
+              ],
+              "answer": 1,
+              "why": "Les frais courent dès le départ alors que les gains n'apparaissent qu'aux ventes, des années plus tard : c'est le creux normal du J."
+            }
+          ]
+        },
+        {
+          "id": "frais-du-non-cote",
+          "title": "Les frais du non coté",
+          "items": [
+            {
+              "body": "Les frais combinent une commission annuelle d'environ 2 %, souvent calculée sur le capital engagé plutôt qu'investi, et environ 20 % de la plus-value au-delà d'un seuil de 7 à 8 % par an. Le seuil aligne en partie les intérêts ; la commission, elle, se perçoit sans performance."
+            },
+            {
+              "body": "L'empilement coûte : une assurance vie qui loge un fonds de fonds, qui souscrit lui-même des fonds, peut absorber quatre à cinq points de rendement par an."
+            }
+          ],
+          "figure": {
+            "value": "10,4 %",
+            "label": "net pour 15 % brut, après 2 % de frais et 20 % de la plus-value"
+          },
+          "example": "carry",
+          "quiz": [
+            {
+              "question": "Sur quoi la commission annuelle d'un fonds non coté est-elle souvent calculée ?",
+              "options": [
+                "Sur les seules plus-values réalisées",
+                "Sur le capital engagé, même non investi",
+                "Sur les distributions versées aux porteurs"
+              ],
+              "answer": 1,
+              "why": "Calculée sur l'engagement, elle court dès la souscription, avant même que l'argent soit appelé et investi."
+            }
+          ]
+        },
+        {
+          "id": "lbo-et-capital-risque",
+          "title": "Deux moteurs sous la même étiquette",
+          "items": [
+            {
+              "body": "Le rachat avec effet de levier fait acheter une entreprise rentable par une holding endettée, remboursée par les dividendes : sa rentabilité dépend du coût du crédit et du prix de revente."
+            },
+            {
+              "body": "Le capital-risque suit une loi de puissance : le résultat d'un fonds vient d'une ou deux participations, la plupart des autres ne rendent rien. Transposer cette logique sur deux ou trois lignes n'a pas de sens statistique."
+            }
+          ],
+          "figure": {
+            "value": "× 1",
+            "label": "pour vingt participations dont une seule est multipliée par vingt"
+          },
+          "example": "powerLaw",
+          "quiz": [
+            {
+              "question": "Pourquoi deux ou trois jeunes sociétés ne reproduisent-elles pas un fonds de capital-risque ?",
+              "options": [
+                "Le résultat d'un fonds tient à une ou deux réussites",
+                "Les jeunes sociétés sont réservées aux gérants agréés",
+                "Leurs actions ne peuvent jamais être revendues"
+              ],
+              "answer": 0,
+              "why": "Sur trois lignes, la probabilité de tenir la rare réussite qui paie pour toutes les autres est faible : on hérite du risque sans la loi des grands nombres."
+            }
+          ]
+        },
+        {
+          "id": "dispersion-des-gerants",
+          "title": "Tout se joue sur le choix du gérant",
+          "items": [
+            {
+              "body": "Entre le premier et le dernier quart des gérants non cotés, l'écart atteint souvent 10 à 20 points de rendement annuel selon les millésimes, bien plus que pour les fonds cotés. La prime moyenne de la classe vient du haut de la distribution."
+            },
+            {
+              "body": "Sans accès à ce haut, il reste des frais élevés, une immobilisation longue et un rendement ordinaire."
+            }
+          ],
+          "figure": {
+            "value": "× 6,2 contre × 1,2",
+            "label": "en dix ans pour un gérant à 20 % par an et un autre à 2 %"
+          },
+          "example": "dispersion",
+          "quiz": [
+            {
+              "question": "Que reste-t-il d'un fonds non coté dont le gérant est en bas de la distribution ?",
+              "options": [
+                "La performance moyenne de la classe, frais compris",
+                "Un rendement faible, compensé par la liquidité",
+                "Des frais, une immobilisation, un rendement banal"
+              ],
+              "answer": 2,
+              "why": "La prime de la classe vient des meilleurs gérants ; en dessous, on paie cher pour un résultat qu'un fonds coté donnait sans blocage."
+            }
+          ]
+        },
+        {
+          "id": "acces-rationne",
+          "title": "Un accès rationné, une diversification chère",
+          "items": [
+            {
+              "body": "L'accès est rationné deux fois : la réglementation réserve les véhicules professionnels aux investisseurs avertis, souvent à partir de 500 000 € de patrimoine financier et 100 000 € de ticket ; puis les gérants les plus demandés servent d'abord leurs souscripteurs précédents."
+            },
+            {
+              "lead": "La diversification se calcule :",
+              "body": "ticket multiplié par le nombre de fonds, divisé par la part maximale du patrimoine. Quatre fonds de 100 000 € sous un plafond de 20 % demandent 2 millions d'euros de patrimoine financier, en variant gérants et années d'investissement."
+            }
+          ],
+          "figure": {
+            "value": "2 M€",
+            "label": "de patrimoine financier pour quatre fonds de 100 000 € sous un plafond de 20 %"
+          },
+          "example": "requiredWealth",
+          "quiz": [
+            {
+              "question": "Que demande une diversification correcte en non coté direct ?",
+              "options": [
+                "Un seul fonds bien choisi suffit à diversifier",
+                "Plusieurs fonds, gérants et années, sous un plafond",
+                "Le même gérant chaque année pour garder l'accès"
+              ],
+              "answer": 1,
+              "why": "Le risque se répartit sur deux axes, le gérant et l'année d'investissement : c'est ce qui rend le ticket total si élevé."
+            }
+          ]
+        },
+        {
+          "id": "tri-et-multiple",
+          "title": "Le taux se pilote, le multiple non",
+          "items": [
+            {
+              "body": "Retarder un appel, financer les achats par un crédit relais ou distribuer tôt améliore le taux de rentabilité affiché sans qu'un euro de plus revienne au souscripteur. Le multiple, capital rendu sur capital appelé, se lit donc à côté : doubler sa mise en quatre ans fait environ 19 % par an, en huit ans environ 9 %."
+            },
+            {
+              "body": "Le taux d'un fonds jeune, dominé par les frais, ne prédit rien."
+            }
+          ],
+          "figure": {
+            "value": "19 % ou 9 %",
+            "label": "par an, pour une mise doublée en quatre ou en huit ans"
+          },
+          "example": "multiple",
+          "quiz": [
+            {
+              "question": "Pourquoi lire le multiple à côté du taux de rentabilité interne ?",
+              "options": [
+                "Le multiple intègre l'inflation, pas le taux",
+                "Le taux se relève en jouant sur le calendrier",
+                "Le taux ignore les frais prélevés par le gérant"
+              ],
+              "answer": 1,
+              "why": "Le taux dépend des dates des flux, que le gérant peut déplacer ; le multiple dit combien d'euros sont revenus, quoi qu'il arrive au calendrier."
+            }
+          ]
+        },
+        {
+          "id": "petits-tickets",
+          "title": "Les entrées à petit ticket",
+          "items": [
+            {
+              "body": "Chaque porte d'entrée à petit ticket a sa contrepartie. L'action d'une société de gestion cotée apporte la liquidité, mais expose à ses commissions et à sa valeur en Bourse, pas à ses fonds. Un fonds de fonds diversifie contre une couche de frais. Une unité de compte non cotée en assurance vie descend vers le millier d'euros, au prix d'un choix restreint et de frais cumulés. Un véhicule à avantage fiscal impose des règles d'investissement qui pèsent sur le rendement."
+            }
+          ],
+          "figure": {
+            "value": "4 points",
+            "label": "de frais par an pour un fonds à 2 %, un fonds de fonds à 1 % et une enveloppe à 1 %"
+          },
+          "example": "feeLayers",
+          "quiz": [
+            {
+              "question": "Qu'expose l'achat en Bourse d'une société de gestion de fonds non cotés ?",
+              "options": [
+                "À la performance des fonds qu'elle gère",
+                "À un rendement garanti par ses fonds",
+                "À ses commissions et à son propre cours"
+              ],
+              "answer": 2,
+              "why": "L'actionnaire de la société de gestion touche une part de ses revenus de commissions, pas les plus-values de ses fonds, et subit la volatilité de la Bourse."
+            }
+          ]
+        },
+        {
+          "id": "dilution",
+          "title": "Entrer dans une jeune entreprise",
+          "items": [
+            {
+              "body": "Chaque levée émet des actions et dilue qui ne remet pas d'argent ; une levée couvre en général dix-huit à vingt-quatre mois d'activité. La valorisation d'entrée pèse autant que le projet : lever haut oblige à lever plus haut ensuite. Les investisseurs professionnels obtiennent des actions remboursées avant les ordinaires, ce qui peut absorber tout le produit d'une vente moyenne."
+            },
+            {
+              "body": "La sortie est rare : moins d'une participation d'amorçage sur dix aboutit à une vente, environ un tiers pour les tours avancés, souvent après huit à dix ans. Un patrimoine concentré et illiquide ne finance pas la vie courante."
+            }
+          ],
+          "figure": {
+            "value": "51 %",
+            "label": "de la part de départ après trois levées diluant chacune de 20 %"
+          },
+          "example": "dilution",
+          "quiz": [
+            {
+              "question": "Pourquoi la vente d'une jeune entreprise peut-elle ne rien rapporter aux actionnaires ordinaires ?",
+              "options": [
+                "Les actions préférentielles passent d'abord",
+                "Les actions ordinaires sont bloquées dix ans",
+                "Le dernier tour n'est qu'une estimation"
+              ],
+              "answer": 0,
+              "why": "Les investisseurs professionnels sont remboursés en priorité : si la vente se fait à un prix moyen, il peut ne rien rester derrière eux."
+            }
+          ]
+        },
+        {
+          "id": "objets-de-collection",
+          "title": "Objets de collection : rareté et coûts de garde",
+          "items": [
+            {
+              "body": "Le marché se dédouble : le fabricant fixe un prix et rationne, puis le marché secondaire paie la rareté perçue, que le producteur a intérêt à entretenir. Le phénomène touche une poignée de références ; la quasi-totalité des objets de luxe perdent de la valeur dès l'achat."
+            },
+            {
+              "lead": "Un bien tangible coûte chaque année :",
+              "body": "assurance, stockage, entretien, à retrancher avant toute comparaison. Quatre filtres remplacent l'intuition : une demande internationale, une rareté vérifiable, l'ensemble complet d'origine, qui fait 10 à 30 % du prix, et une transaction par un professionnel ou une expertise payée avant."
+            }
+          ],
+          "figure": {
+            "value": "1,5 point",
+            "label": "de rendement en moins chaque année pour 1,5 % d'assurance et de garde"
+          },
+          "example": "carrying",
+          "quiz": [
+            {
+              "question": "Que faut-il retirer du gain d'un objet avant de le comparer à un placement ?",
+              "options": [
+                "La TVA payée lors de l'achat de l'objet",
+                "Rien, un objet n'a aucun coût de détention",
+                "Ses coûts annuels d'assurance et de garde"
+              ],
+              "answer": 2,
+              "why": "Ces coûts se paient chaque année en euros, quel que soit le prix de l'objet : ils réduisent d'autant le rendement réel."
+            }
+          ]
+        },
+        {
+          "id": "indices-de-l-art",
+          "title": "Un indice de l'art ne compte que les gagnants",
+          "items": [
+            {
+              "body": "Les indices d'art affichent des progressions supérieures aux actions, mais ils sont construits après coup sur les signatures devenues chères, ignorent les invendus et n'intègrent ni assurance, ni conservation, ni commissions, qui atteignent 20 à 30 % du prix aux enchères, part acheteur et part vendeur cumulées."
+            },
+            {
+              "body": "Fractionner une œuvre en parts abaisse le ticket et apporte la divisibilité, pas la liquidité : la revente dépend de la vente de l'œuvre entière."
+            }
+          ],
+          "figure": {
+            "value": "28 %",
+            "label": "perdus entre ce que paie l'acheteur et ce que touche le vendeur, à 25 % et 10 % de frais"
+          },
+          "example": "auctionFees",
+          "quiz": [
+            {
+              "question": "Pourquoi un indice de l'art surestime-t-il le résultat d'un acheteur réel ?",
+              "options": [
+                "Il est exprimé dans une autre devise",
+                "Il couvre des périodes trop courtes",
+                "Il ignore les invendus et les frais"
+              ],
+              "answer": 2,
+              "why": "L'indice suit les œuvres qui se sont vendues cher, sans les invendus et sans les 20 à 30 % de commissions qu'un vrai acheteur paie."
+            }
+          ]
+        },
+        {
+          "id": "perte-acceptable",
+          "title": "Dimensionner sur la perte acceptable",
+          "items": [
+            {
+              "body": "On part de la perte acceptable : quelle part du patrimoine peut disparaître sans changer un projet. Les ordres de grandeur vont d'environ 1 % pour une faible tolérance à 5 ou 10 % pour une forte, sur une classe qui a perdu 70 à 80 % lors des cycles passés. La réserve de précaution et l'argent emprunté n'entrent jamais dans ce calcul."
+            },
+            {
+              "lead": "L'achat programmé protège du comportement :",
+              "body": "un montant fixe à date fixe supprime la décision. Avec un frais fixe par ordre, une cadence mensuelle vaut mieux qu'hebdomadaire."
+            }
+          ],
+          "figure": {
+            "value": "4 %",
+            "label": "du patrimoine perdus si une poche de 5 % baisse de 80 %"
+          },
+          "example": "pocketDrop",
+          "quiz": [
+            {
+              "question": "Pourquoi préférer des achats mensuels à des achats hebdomadaires ?",
+              "options": [
+                "Un frais fixe pèse sur les petits ordres",
+                "Acheter moins souvent améliore le prix moyen",
+                "Espacer les ordres réduit la volatilité"
+              ],
+              "answer": 0,
+              "why": "Quatre ordres paient quatre fois le frais fixe pour le même montant total : la cadence mensuelle le divise d'autant."
+            }
+          ]
+        },
+        {
+          "id": "delais-de-sortie",
+          "title": "Le délai de sortie avant la volatilité",
+          "items": [
+            {
+              "body": "Le délai de sortie distingue ces familles mieux que leur volatilité : un actif numérique se vend en minutes, à un prix peut-être effondré ; une part de fonds fermé se cède de gré à gré avec une décote, ou attend la fin du fonds ; un bien tangible demande des mois et laisse une part du prix en commissions."
+            },
+            {
+              "lead": "Le plafond se mesure sur le capital engagé, appels futurs compris.",
+              "body": "Sous environ 2 millions d'euros de patrimoine financier, le non coté direct bien diversifié est hors d'atteinte et la poche alternative se limite autour de 5 % ; au-delà, elle peut approcher 20 %. Aucun de ces actifs n'est nécessaire à une bonne allocation."
+            }
+          ],
+          "figure": {
+            "value": "50 000 €",
+            "label": "d'engagement au plus pour un plafond de 5 % sur 1 million d'euros"
+          },
+          "example": "commitment",
+          "quiz": [
+            {
+              "question": "Sur quoi se mesure le plafond d'une poche non cotée ?",
+              "options": [
+                "Sur les sommes déjà versées au gérant",
+                "Sur le capital engagé, appels futurs compris",
+                "Sur la valeur estimée des parts ce jour-là"
+              ],
+              "answer": 1,
+              "why": "L'engagement entier sera appelé : mesurer le plafond sur les seuls versements laisserait dépasser la limite au fil des appels."
             }
           ]
         }
@@ -3929,273 +4565,730 @@
       "takeaway": "L'impôt du foyer se pilote sur le taux marginal, la fiscalité d'un gain change de règle avec la nature de l'actif cédé, et la transmission dépend surtout du nombre de cycles de quinze ans encore disponibles. Les montants, eux, se revérifient à la date où la décision est prise.",
       "lessons": [
         {
-          "id": "bareme-taux-marginal-taux-moyen",
-          "title": "Barème, taux marginal, taux moyen",
+          "id": "bareme",
+          "title": "Taux marginal, taux moyen",
           "items": [
             {
-              "lead": "Le barème de l'impôt sur le revenu compte cinq tranches, à 0, 11, 30, 41 et 45 %",
-              "body": "et chacune ne frappe que la fraction de revenu qui la traverse. Les salaires y entrent après un abattement forfaitaire de 10 %. Le taux marginal, celui de la dernière tranche atteinte, sert à chiffrer un arbitrage. Le taux moyen, l'impôt rapporté au revenu, mesure la charge réelle et reste toujours bien plus bas. Les seuils sont réindexés chaque année : un barème mémorisé devient faux."
+              "body": "Le barème de l'impôt sur le revenu compte cinq tranches, à 0, 11, 30, 41 et 45 %, et chacune ne frappe que la part du revenu qui la traverse. Les salaires y entrent après un abattement de 10 %. Les seuils sont réindexés chaque année : un barème appris par cœur devient faux."
             },
             {
-              "body": "Le quotient familial divise le revenu imposable par un nombre de parts avant l'application du barème, puis multiplie l'impôt obtenu par ce même nombre. Un couple marié ou pacsé compte deux parts, chaque enfant ajoute une demi-part, le troisième une part entière. L'effet passe par l'abaissement du taux marginal, et l'avantage tiré des demi-parts d'enfants est lui-même plafonné en euros, montant révisé chaque année. Deux foyers au même revenu global peuvent donc afficher des taux marginaux différents, ce qui change la valeur de toute déduction."
-            },
-            {
-              "body": "Le revenu net imposable n'est pas la seule assiette qui suit un foyer. Un agrégat plus large, le revenu fiscal de référence, réintègre notamment les revenus du capital taxés au forfait et les plus-values. C'est lui qui commande l'éligibilité aux bourses, à certaines aides et à des exonérations locales. Une cession importante le gonfle pour l'année de réalisation, avec des effets sur les droits ouverts les deux années suivantes."
-            },
-            {
-              "body": "L'impôt est prélevé à la source sur un taux calculé par l'administration, puis régularisé l'année suivante, et ce taux se module en déclarant un changement de situation. Un trop-versé revient à consentir une avance de trésorerie sans intérêt jusqu'à la régularisation. Un revenu exceptionnel non reproductible, prime ou indemnité, relève de la même logique déclarative. Le système du quotient n'ajoute qu'une fraction de ce revenu au revenu habituel pour calculer le supplément d'impôt, puis multiplie ce supplément par le même diviseur. L'option se demande dans la déclaration, elle n'est jamais appliquée d'office."
-            },
-            {
-              "lead": "Le taux d'impôt sur le revenu ne dit pas ce que coûte un euro de salaire",
-              "body": "puisque entre la dépense de l'employeur et la consommation finale s'empilent les cotisations patronales, de l'ordre de 25 à 40 % du brut, les cotisations salariales, environ 20 % pour un cadre, l'impôt, puis la TVA à 20 % sur ce qui est dépensé. Ces cotisations achètent des droits à la retraite, au chômage et à la santé, elles ne sont pas de purs prélèvements. Côté capital existe une symétrie moins connue : un résident qui vit de ses revenus de patrimoine sans revenu d'activité ni revenu de remplacement acquitte une cotisation d'assurance maladie de 6,5 % sur ces revenus au-delà d'une franchise indexée sur le plafond de la Sécurité sociale, cotisation dégressive puis annulée dès qu'apparaît un revenu d'activité même modeste."
+              "lead": "Le taux marginal, celui de la dernière tranche atteinte, chiffre un arbitrage ;",
+              "body": "le taux moyen, l'impôt rapporté au revenu, mesure la charge réelle et reste toujours bien plus bas."
             }
           ],
+          "figure": {
+            "value": "12,9 % contre 30 %",
+            "label": "de taux moyen et de taux marginal pour 40 000 € imposables, une part"
+          },
+          "example": "incomeTax",
           "quiz": [
             {
-              "question": "Pourquoi le taux moyen d'un foyer reste-t-il inférieur à son taux marginal?",
+              "question": "Pourquoi le taux moyen d'un foyer reste-t-il sous son taux marginal ?",
               "options": [
-                "Le taux marginal ne frappe que la dernière fraction du revenu",
+                "Le taux marginal ne frappe que la dernière tranche",
                 "Le taux moyen se calcule après l'abattement de 10 %",
                 "Le taux marginal comprend aussi les prélèvements sociaux"
               ],
               "answer": 0,
-              "why": "Chaque tranche ne taxe que la part de revenu qui la traverse, donc le taux le plus élevé ne porte que sur le haut du revenu et la charge rapportée au revenu total reste plus basse."
+              "why": "Les premières tranches sont taxées à 0 puis 11 % : seule la dernière part du revenu subit le taux le plus haut, d'où une moyenne bien plus basse."
+            }
+          ]
+        },
+        {
+          "id": "quotient-familial",
+          "title": "Le quotient familial",
+          "items": [
+            {
+              "body": "Le revenu imposable est divisé par un nombre de parts avant le barème, puis l'impôt obtenu est multiplié par ces mêmes parts. Un couple marié ou pacsé compte deux parts, chaque enfant une demi-part, le troisième une part entière. L'effet passe par un taux marginal plus bas."
             },
             {
-              "question": "Au-delà de l'impôt dû l'année de la vente, que change une grosse plus-value?",
+              "body": "L'avantage tiré des demi-parts d'enfants est plafonné en euros, montant révisé chaque année. Deux foyers au même revenu peuvent donc avoir des taux marginaux différents, ce qui change la valeur de toute déduction."
+            }
+          ],
+          "figure": {
+            "value": "1 791 €",
+            "label": "d'avantage au plus par demi-part d'enfant, sur les revenus de 2024"
+          },
+          "example": "familyQuotient",
+          "quiz": [
+            {
+              "question": "Par quel mécanisme le quotient familial réduit-il l'impôt ?",
               "options": [
-                "Rien, car ce gain est taxé au forfait et reste à part",
+                "Un abattement fixe pour chaque enfant à charge",
+                "Un revenu divisé par les parts, donc moins taxé",
+                "Un crédit d'impôt versé pour chaque part"
+              ],
+              "answer": 1,
+              "why": "Diviser le revenu avant le barème fait tomber chaque part dans des tranches plus basses ; l'avantage des enfants reste plafonné."
+            }
+          ]
+        },
+        {
+          "id": "revenu-de-reference",
+          "title": "Le revenu de référence et les revenus exceptionnels",
+          "items": [
+            {
+              "body": "Le revenu fiscal de référence réintègre notamment les revenus du capital taxés au forfait et les plus-values. C'est lui qui ouvre ou ferme les bourses, certaines aides et des exonérations locales : une grosse vente le gonfle l'année où elle a lieu."
+            },
+            {
+              "lead": "Un revenu exceptionnel peut passer au système du quotient :",
+              "body": "on n'ajoute qu'une fraction de la somme au revenu habituel pour calculer le supplément d'impôt, puis on multiplie ce supplément. L'option se demande dans la déclaration, jamais d'office. L'impôt est prélevé à la source puis régularisé l'année suivante ; un trop-versé est une avance sans intérêt."
+            }
+          ],
+          "figure": {
+            "value": "2 912 €",
+            "label": "d'impôt évité au quotient sur une prime de 40 000 €, pour 75 000 € de revenu habituel"
+          },
+          "example": "quotientSystem",
+          "quiz": [
+            {
+              "question": "Au-delà de l'impôt de l'année, que change une grosse plus-value ?",
+              "options": [
+                "Rien : elle est taxée à part, au taux forfaitaire",
                 "Elle abaisse le taux moyen du foyer cette année-là",
-                "Elle gonfle le revenu de référence et peut fermer des droits"
+                "Elle gonfle le revenu de référence et ferme des droits"
               ],
               "answer": 2,
-              "why": "Le revenu fiscal de référence réintègre les gains taxés au forfait, et c'est lui qui commande l'accès à des aides et exonérations pour les deux années suivantes."
+              "why": "Le revenu fiscal de référence réintègre les gains taxés au forfait : il conditionne des aides et des exonérations, qui peuvent se fermer pour cette année."
             }
           ]
         },
         {
-          "id": "deduction-reduction-credit-trois-valeurs-differentes",
-          "title": "Déduction, réduction, crédit : trois valeurs différentes",
+          "id": "cout-d-un-euro-de-salaire",
+          "title": "Ce que coûte un euro de salaire",
           "items": [
             {
-              "lead": "Une déduction retire une somme de l'assiette imposable",
-              "body": "et sa valeur réelle égale le montant multiplié par le taux marginal, soit 110, 300, 410 ou 450 € économisés pour 1 000 € déduits selon la tranche. Une réduction s'impute sur l'impôt dû et vaut son montant nominal, mais elle est perdue si l'impôt est insuffisant, reportable dans certains dispositifs et pas dans d'autres. Un crédit s'impute de la même façon et l'excédent est remboursé, il profite donc aussi à un foyer non imposable. Comparer un pourcentage de déduction et un pourcentage de réduction sans passer par cette conversion n'a aucun sens."
+              "body": "Entre la dépense de l'employeur et ce qu'on achète, s'empilent les cotisations patronales, 25 à 40 % du brut, les cotisations salariales, environ 20 % pour un cadre, l'impôt, puis la TVA à 20 % sur ce qu'on dépense. Ces cotisations achètent des droits à la retraite, au chômage et à la santé : ce ne sont pas de purs prélèvements."
             },
             {
-              "body": "La somme des avantages fiscaux obtenus au titre d'une année est plafonnée à 10 000 € par foyer, majorée de 8 000 € pour l'investissement productif outre-mer. Le plafond s'apprécie au niveau du foyer et non par personne, et certains dispositifs n'y sont retenus que pour une fraction de leur montant. Restent hors plafond les dons aux organismes d'intérêt général, les frais de scolarité, l'aide aux personnes âgées ou handicapées et les versements déductibles sur un plan d'épargne retraite. Saturer ce plafond avec un dispositif médiocre interdit d'y loger un levier plus efficace la même année."
-            },
-            {
-              "lead": "Les déductions les plus rentables ne demandent aucun capital",
-              "body": "puisqu'un salarié bénéficie d'office de l'abattement de 10 % et peut y renoncer pour ses frais réels si le total les dépasse, l'option étant exclusive. Le barème kilométrique officiel plafonne la plupart des frais de trajet, seuls les péages, le stationnement et les intérêts d'emprunt du véhicule s'y ajoutent, et les justificatifs se conservent trois ans. La pension versée à un enfant majeur hors du foyer fiscal ou à un ascendant dans le besoin se déduit dans la limite de plafonds forfaitaires de quelques milliers d'euros, revalorisés chaque année. La somme devient imposable chez celui qui la reçoit, et la déduction est incompatible avec le rattachement de l'enfant au foyer."
-            },
-            {
-              "body": "Les services rendus au domicile ouvrent un crédit d'impôt de 50 % des dépenses, retenues dans une limite de l'ordre de 12 000 € et jusqu'à environ 15 000 € avec des personnes à charge, avec des sous-plafonds par activité pour le petit bricolage et le jardinage. L'avance immédiate permet de ne régler au prestataire que la part nette, ce qui supprime les mois de trésorerie avancée. Un don à un organisme d'intérêt général ouvre la réduction au taux le plus élevé du système : 66 % dans le cas général, 75 % pour les organismes d'aide aux personnes en difficulté mais seulement sur une première tranche de versements de l'ordre de 1 000 €. Le tout se loge dans la limite de 20 % du revenu imposable et échappe au plafond global. Les deux tiers remboursés par l'impôt laissent tout de même un tiers du don à la charge du donateur."
-            },
-            {
-              "lead": "Un avantage fiscal existe parce que le rendement de marché du produit est jugé insuffisant sans lui",
-              "body": "et les dispositifs de logement neuf à loyer plafonné, qui se succèdent et s'éteignent au fil des lois de finances, en donnent la version la plus visible. Ils échangent une réduction étalée contre un surprix du neuf souvent compris entre 15 et 30 % par rapport à l'ancien équivalent, des loyers encadrés, un engagement de location de plusieurs années et une revente qui coïncide avec celle des autres lots du programme. La commission d'intermédiation, fréquemment proche de 5 % du prix, est encaissée dès la signature. L'ordre de décision ne change pas d'un produit à l'autre : valider la qualité économique de l'opération hors fiscalité, puis choisir l'enveloppe ou le régime."
+              "body": "Côté capital, un résident qui vit de ses revenus de patrimoine sans revenu d'activité ni de remplacement paie une cotisation maladie de 6,5 % au-delà d'une franchise, annulée dès qu'apparaît un revenu d'activité, même modeste."
             }
           ],
+          "figure": {
+            "value": "579 €",
+            "label": "de biens hors taxes pour 1 400 € dépensés par l'employeur"
+          },
+          "example": "wageWedge",
           "quiz": [
             {
-              "question": "Quel avantage profite encore à un foyer qui ne paie pas d'impôt?",
+              "question": "Que financent les cotisations prélevées sur un salaire ?",
               "options": [
-                "La déduction du revenu imposable",
-                "La réduction d'impôt",
-                "Le crédit d'impôt"
+                "Le budget général de l'État, sans contrepartie",
+                "Un placement personnel au nom du salarié",
+                "Des droits à retraite, chômage et santé"
               ],
               "answer": 2,
-              "why": "Le crédit s'impute sur l'impôt et l'excédent est remboursé, alors qu'une réduction se perd faute d'impôt dû et qu'une déduction ne vaut rien quand le taux marginal est nul."
-            },
-            {
-              "question": "Dans quel ordre juger un dispositif immobilier assorti d'un avantage fiscal?",
-              "options": [
-                "Comparer d'abord la réduction promise aux autres dispositifs",
-                "Valider d'abord l'opération sans tenir compte de la fiscalité",
-                "Retenir celui dont l'engagement de location est le plus court"
-              ],
-              "answer": 1,
-              "why": "L'avantage existe précisément parce que le rendement de marché du produit est jugé insuffisant, donc une opération qui ne tient pas hors fiscalité reste mauvaise avec elle."
+              "why": "Les cotisations ouvrent des droits individuels et collectifs ; les compter comme un impôt pur exagère le coût du travail pour celui qui le perçoit."
             }
           ]
         },
         {
-          "id": "plus-values-une-assiette-par-nature-d-actif",
-          "title": "Plus-values : une assiette par nature d'actif",
+          "id": "deduction-reduction-credit",
+          "title": "Déduction, réduction, crédit : trois valeurs",
           "items": [
             {
-              "lead": "L'impôt frappe le gain, jamais le produit brut d'une cession",
-              "body": "et vendre 50 000 € de titres achetés 45 000 € met donc 5 000 € dans l'assiette. Hors enveloppe privilégiée, ce gain et les revenus de capitaux mobiliers subissent le prélèvement forfaitaire unique, porté à 31,4 % par la loi de financement de la sécurité sociale pour 2026 : 12,8 % d'impôt sur le revenu et 18,6 % de prélèvements sociaux. Ces 18,6 % additionnent la contribution sociale généralisée, passée de 9,2 à 10,6 % sur les revenus du capital, la CRDS à 0,5 et le prélèvement de solidarité à 7,5. La hausse ne frappe pas tout. Sont à 18,6 % : dividendes, intérêts, plus-values de cession de valeurs mobilières, plan d'épargne en actions, plan d'épargne retraite en sortie en capital, location meublée non professionnelle, actifs numériques, produits des livrets bancaires fiscalisés. Restent à 17,2 % : assurance vie et contrats de capitalisation, revenus fonciers de location nue, plus-values immobilières, plan et compte d'épargne logement, plan d'épargne populaire. Les livrets réglementés, eux, demeurent exonérés d'impôt sur le revenu comme de prélèvements sociaux. L'option pour le barème progressif se prend globalement pour tous les revenus concernés de l'année : elle n'est avantageuse qu'à taux marginal nul ou à 11 %, et elle seule ouvre l'abattement de 40 % sur les dividendes."
+              "body": "Une déduction retire une somme du revenu imposable : elle vaut le montant fois le taux marginal, soit 0, 110, 300, 410 ou 450 € pour 1 000 € déduits selon la tranche. Une réduction s'impute sur l'impôt et vaut son montant, mais se perd si l'impôt ne suffit pas. Un crédit s'impute de même, et l'excédent est remboursé."
             },
             {
-              "body": "Les moins-values de cession de valeurs mobilières s'imputent sur les plus-values de même nature réalisées la même année, le solde restant reportable dix ans. Avant la clôture de l'exercice, céder volontairement des lignes en perte neutralise des gains déjà encaissés, la position pouvant être reconstituée dans la foulée pour conserver l'allocation. Deux conditions rendent l'opération utile : déclarer la perte l'année où elle naît, faute de quoi le stock reportable n'existe pas, et vérifier que les frais et l'écart entre cours d'achat et de vente ne mangent pas l'économie. Le report est propre au compte imposable, il ne circule pas d'une enveloppe à l'autre."
-            },
-            {
-              "lead": "Un rachat sur un contrat d'assurance vie n'est taxé que sur sa quote-part de gain",
-              "body": "car le retrait est réputé contenir capital et intérêts dans la proportion où le contrat les contient, ce qui rend la charge très progressive dans le temps. Un contrat jeune sort donc peu de gain de chaque euro racheté, un contrat ancien à forte plus-value en sort beaucoup : l'assiette dépend de l'histoire du contrat et non de la ligne vendue, que le souscripteur ne choisit pas. S'y ajoute une horloge d'ancienneté qui ouvre, au-delà de huit ans, un abattement annuel sur les gains rachetés, tous contrats du foyer confondus. Ces deux mécanismes font du calendrier la seule variable vraiment pilotable : étaler une sortie sur plusieurs exercices consomme l'abattement chaque année, la concentrer sur un seul le gaspille."
-            },
-            {
-              "body": "Un dividende versé par une société non résidente subit d'abord une retenue dans son pays d'origine, puis l'imposition française sur le montant brut. La convention bilatérale accorde un crédit d'impôt le plus souvent plafonné à 15 %, mais ce crédit ne s'impute que sur la part impôt sur le revenu du prélèvement forfaitaire unique, soit 12,8 % : sur une ligne américaine, la ponction cumulée ressort autour de 33,6 % au lieu des 31,4 % appliqués à une ligne française. Le résiduel se réclame en théorie à l'administration étrangère, démarche rarement rentable pour un particulier. Le même frottement existe à l'intérieur d'un fonds, sans apparaître sur aucun relevé."
-            },
-            {
-              "body": "Sur les actifs numériques, le fait générateur est la conversion en monnaie ayant cours légal ou l'achat d'un bien, jamais la simple valorisation. Un échange entre deux actifs numériques ne déclenche rien : l'impôt est reporté et non effacé, et la plus-value se calcule sur l'ensemble du portefeuille au prorata du prix total d'acquisition, pas ligne par ligne. Le taux est le prélèvement forfaitaire unique de 31,4 %, avec la même option globale pour le barème. Distincte de tout gain, l'obligation de déclarer chaque compte ouvert chez un prestataire établi hors de France est sanctionnée par une amende forfaitaire par compte, due même en l'absence de plus-value."
-            },
-            {
-              "body": "Les biens meubles et objets de collection relèvent de deux régimes concurrents, et le calcul doit être fait deux fois. Le régime réel taxe la plus-value effective à 19 % d'impôt plus 17,2 % de prélèvements sociaux, soit 36,2 %, avec un abattement de 5 % par année de détention au-delà de la deuxième, donc une exonération complète après vingt-deux ans. La taxe forfaitaire prend 6,5 % du prix de vente pour les objets d'art, de collection et d'antiquité, y compris quand l'objet part à perte. En dessous de 5 000 € de prix de cession la question ne se pose pas. Au-dessus, l'absence de facture datée et chiffrée ferme l'accès au régime réel et à son abattement de durée."
-            },
-            {
-              "lead": "La cession de la résidence principale est exonérée de plus-value, celle d'un bien locatif ne l'est pas",
-              "body": "et cette dernière supporte l'impôt sur le revenu et les prélèvements sociaux, avec des abattements de durée qui conduisent à une exonération d'impôt après vingt-deux ans de détention et de prélèvements sociaux après trente ans. En location meublée au réel, les amortissements pratiqués pendant l'exploitation se réintègrent désormais dans le calcul de la plus-value de revente, ce qui déplace l'avantage du temps d'exploitation vers le moment de la sortie. Une stratégie de rotation calée sur l'extinction des amortissements courts se recalcule avec cette règle, frais de mutation compris."
+              "body": "Comparer un pourcentage de déduction et un pourcentage de réduction sans cette conversion n'a pas de sens."
             }
           ],
+          "figure": {
+            "value": "300 €",
+            "label": "économisés pour 1 000 € déduits à 30 % de taux marginal"
+          },
+          "example": "taxBreaks",
           "quiz": [
             {
-              "question": "Pourquoi un rachat sur un contrat d'assurance vie récent est-il peu taxé?",
-              "options": [
-                "Les gains sont exonérés avant huit ans de détention",
-                "Le retrait ne contient qu'une faible part de gain",
-                "L'assureur cède en priorité les lignes sans plus-value"
-              ],
-              "answer": 1,
-              "why": "Le rachat est réputé contenir capital et gain dans la proportion du contrat, donc un contrat encore peu valorisé restitue presque uniquement du capital."
+              "question": "Quel avantage profite encore à un foyer qui ne paie pas d'impôt ?",
+              "options": ["La déduction fiscale", "La réduction d'impôt", "Le crédit d'impôt"],
+              "answer": 2,
+              "why": "Seul le crédit est remboursé au-delà de l'impôt dû ; une déduction ou une réduction ne servent à rien sans impôt à diminuer."
+            }
+          ]
+        },
+        {
+          "id": "frais-reels-et-pensions",
+          "title": "Des déductions sans capital",
+          "items": [
+            {
+              "body": "Un salarié bénéficie d'office de l'abattement de 10 % et peut y renoncer pour ses frais réels, si leur total le dépasse. Le barème kilométrique couvre la plupart des trajets ; péages, stationnement et intérêts d'emprunt du véhicule s'y ajoutent. Les justificatifs se gardent trois ans."
             },
             {
-              "question": "Pourquoi un dividende américain est-il plus ponctionné qu'un dividende français?",
+              "body": "Une pension versée à un enfant majeur hors du foyer ou à un parent dans le besoin se déduit dans des plafonds de quelques milliers d'euros ; elle devient imposable chez qui la reçoit, et exclut le rattachement de l'enfant."
+            }
+          ],
+          "figure": {
+            "value": "300 €",
+            "label": "d'impôt en moins pour 5 000 € de frais réels sur 40 000 € de salaire, à 30 %"
+          },
+          "example": "realExpenses",
+          "quiz": [
+            {
+              "question": "Quand déclarer ses frais réels plutôt que l'abattement de 10 % ?",
+              "options": [
+                "Toujours, ils sont plus précis",
+                "Quand leur total dépasse l'abattement",
+                "Seulement au-delà de 50 km de trajet"
+              ],
+              "answer": 1,
+              "why": "L'option est exclusive : on ne gagne qu'à hauteur de ce que les frais réels dépassent l'abattement forfaitaire."
+            }
+          ]
+        },
+        {
+          "id": "services-et-dons",
+          "title": "Services à domicile et dons",
+          "items": [
+            {
+              "body": "Les services à domicile ouvrent un crédit d'impôt de 50 % des dépenses, retenues jusqu'à environ 12 000 € (15 000 € avec des personnes à charge), avec des sous-plafonds pour le bricolage et le jardinage. L'avance immédiate évite de faire l'avance des mois durant."
+            },
+            {
+              "body": "Un don à un organisme d'intérêt général donne une réduction de 66 %, 75 % pour l'aide aux personnes en difficulté sur une première tranche d'environ 1 000 €, dans la limite de 20 % du revenu imposable. Il reste un tiers du don à la charge du donateur."
+            }
+          ],
+          "figure": {
+            "value": "102 €",
+            "label": "de coût réel pour un don de 300 € à 66 % de réduction"
+          },
+          "example": "donation",
+          "quiz": [
+            {
+              "question": "Que coûte vraiment un don de 300 € à une association d'intérêt général ?",
+              "options": [
+                "102 €, après 66 % de réduction",
+                "Rien, l'impôt rembourse tout",
+                "300 €, sans aucune réduction"
+              ],
+              "answer": 0,
+              "why": "La réduction rend 198 € sur 300 € : le donateur porte toujours un tiers du don, et seulement s'il paie assez d'impôt pour l'absorber."
+            }
+          ]
+        },
+        {
+          "id": "niches-et-plafond",
+          "title": "Un avantage fiscal a un prix",
+          "items": [
+            {
+              "body": "Un avantage fiscal existe parce que le produit ne se vendrait pas sans lui. Les dispositifs de logement neuf à loyer plafonné, qui se succèdent au fil des lois de finances, échangent une réduction étalée contre un surprix de 15 à 30 % sur l'ancien, des loyers encadrés, un engagement de location et une revente en même temps que les autres lots ; la commission, souvent près de 5 % du prix, est encaissée à la signature."
+            },
+            {
+              "lead": "L'ensemble des avantages d'une année est plafonné à 10 000 € par foyer,",
+              "body": "18 000 € avec l'investissement outre-mer ; dons, scolarité et versements sur un PER restent hors plafond. On valide d'abord l'opération sans la fiscalité."
+            }
+          ],
+          "figure": {
+            "value": "−11 667 €",
+            "label": "pour 30 000 € de réduction sur un bien de 250 000 € payé 20 % trop cher"
+          },
+          "example": "overprice",
+          "quiz": [
+            {
+              "question": "Dans quel ordre juger un dispositif immobilier à avantage fiscal ?",
+              "options": [
+                "Comparer d'abord la réduction aux autres dispositifs",
+                "Valider d'abord l'opération sans la fiscalité",
+                "Choisir l'engagement de location le plus court"
+              ],
+              "answer": 1,
+              "why": "La réduction compense souvent un surprix : si l'opération ne tient pas sans elle, l'avantage fiscal ne fait que rembourser une partie de ce qu'on a payé en trop."
+            }
+          ]
+        },
+        {
+          "id": "pfu-et-bareme",
+          "title": "Le prélèvement forfaitaire et l'option pour le barème",
+          "items": [
+            {
+              "body": "L'impôt frappe le gain, jamais le prix de vente. Hors enveloppe, gains et revenus du capital paient 31,4 % depuis 2026 : 12,8 % d'impôt et 18,6 % de prélèvements sociaux. Restent à 17,2 % l'assurance vie, les loyers nus, les plus-values immobilières et l'épargne logement ; les livrets réglementés sont exonérés."
+            },
+            {
+              "lead": "L'option pour le barème se prend pour tous les revenus concernés de l'année :",
+              "body": "elle n'est intéressante qu'à taux marginal nul ou de 11 %, et elle seule ouvre l'abattement de 40 % sur les dividendes."
+            }
+          ],
+          "figure": {
+            "value": "504 € contre 628 €",
+            "label": "sur 2 000 € de dividendes à 11 % de taux marginal, au barème ou au forfait"
+          },
+          "example": "baremeOption",
+          "quiz": [
+            {
+              "question": "Quand l'option pour le barème peut-elle battre le prélèvement forfaitaire ?",
+              "options": [
+                "À taux marginal nul ou de 11 %",
+                "Dès que les gains dépassent 5 000 €",
+                "Quand on détient des titres étrangers"
+              ],
+              "answer": 0,
+              "why": "Au barème, les dividendes profitent d'un abattement de 40 % puis du taux marginal : à 11 % l'impôt total passe sous le forfait, au-delà il le dépasse."
+            }
+          ]
+        },
+        {
+          "id": "moins-values",
+          "title": "Les moins-values se reportent dix ans",
+          "items": [
+            {
+              "body": "Les moins-values sur valeurs mobilières s'imputent sur les plus-values de même nature de l'année, le reste se reportant dix ans. Vendre avant la fin de l'année des lignes en perte neutralise des gains déjà encaissés, la position pouvant être rachetée aussitôt."
+            },
+            {
+              "body": "Deux conditions : déclarer la perte l'année où elle naît, sinon le report n'existe pas, et vérifier que frais et écart achat-vente ne mangent pas l'économie. Le report reste attaché au compte imposable."
+            }
+          ],
+          "figure": {
+            "value": "942 €",
+            "label": "d'impôt évité en vendant 3 000 € de pertes face à 5 000 € de gains"
+          },
+          "example": "harvest",
+          "quiz": [
+            {
+              "question": "Que faut-il faire pour reporter une moins-value sur les années suivantes ?",
+              "options": [
+                "La compenser dans un PEA ouvert",
+                "Attendre dix ans avant de vendre",
+                "La déclarer l'année où elle naît"
+              ],
+              "answer": 2,
+              "why": "Une perte non déclarée l'année de la vente ne crée aucun stock reportable : le droit naît de la déclaration."
+            }
+          ]
+        },
+        {
+          "id": "rachat-assurance-vie",
+          "title": "Un rachat d'assurance vie est taxé sur sa part de gain",
+          "items": [
+            {
+              "body": "Un rachat est réputé contenir capital et gain dans la proportion du contrat. Un contrat jeune sort peu de gain par euro retiré, un contrat ancien beaucoup : l'assiette dépend de l'histoire du contrat, et l'on ne choisit pas la ligne vendue."
+            },
+            {
+              "body": "Après huit ans s'ajoute un abattement annuel sur les gains rachetés, tous contrats du foyer confondus : étaler une sortie sur plusieurs années le consomme chaque fois, la concentrer le gaspille."
+            }
+          ],
+          "figure": {
+            "value": "2 000 €",
+            "label": "de gain dans un rachat de 10 000 € sur un contrat de 100 000 € dont 80 000 € versés"
+          },
+          "example": "gainProrata",
+          "quiz": [
+            {
+              "question": "Pourquoi un rachat sur un contrat d'assurance vie récent est-il peu taxé ?",
+              "options": [
+                "Les gains y sont exonérés avant huit ans",
+                "Le retrait contient surtout du capital versé",
+                "L'assureur vend d'abord les lignes sans gain"
+              ],
+              "answer": 1,
+              "why": "Chaque euro retiré contient la même proportion de gain que le contrat ; un contrat jeune a encore peu de gain, donc peu d'impôt."
+            }
+          ]
+        },
+        {
+          "id": "dividendes-etrangers",
+          "title": "Un dividende étranger est ponctionné deux fois",
+          "items": [
+            {
+              "body": "Un dividende de société étrangère subit une retenue dans son pays, puis l'impôt français sur le montant brut. La convention donne un crédit le plus souvent plafonné à 15 %, mais il ne s'impute que sur la part impôt du prélèvement forfaitaire, 12,8 % : sur une action américaine, la ponction totale atteint environ 33,6 % au lieu de 31,4 %."
+            },
+            {
+              "body": "Le reste se réclame en théorie à l'administration étrangère, démarche rarement rentable. Le même frottement existe dans un fonds, sans apparaître sur aucun relevé."
+            }
+          ],
+          "figure": {
+            "value": "33,6 %",
+            "label": "de ponction totale sur un dividende américain, retenue de 15 % comprise"
+          },
+          "example": "withholding",
+          "quiz": [
+            {
+              "question": "Pourquoi un dividende américain est-il plus ponctionné qu'un dividende français ?",
               "options": [
                 "Le taux forfaitaire est majoré sur les titres étrangers",
                 "La retenue étrangère s'ajoute aux prélèvements sociaux",
-                "Le crédit d'impôt ne couvre que la part impôt sur le revenu"
+                "Le crédit ne couvre que la part impôt sur le revenu"
               ],
               "answer": 2,
-              "why": "La retenue prélevée à l'étranger n'est compensée qu'à hauteur de la fraction impôt sur le revenu du prélèvement forfaitaire, et le reliquat vient s'ajouter à la taxation française."
+              "why": "La retenue de 15 % ne peut effacer que les 12,8 % d'impôt ; les 2,2 points restants s'ajoutent aux prélèvements sociaux, payés en entier."
             }
           ]
         },
         {
-          "id": "patrimoine-immobilier-taxe-et-effets-de-seuil",
-          "title": "Patrimoine immobilier taxé et effets de seuil",
+          "id": "crypto-fiscalite",
+          "title": "Les actifs numériques au fisc",
           "items": [
             {
-              "lead": "Seul le patrimoine immobilier net est taxé, au-delà de 1 300 000 €",
-              "body": "et l'assiette retient la valeur vénale au 1er janvier diminuée des dettes affectées, avec un abattement de 30 % sur la résidence principale détenue en direct. La structure du barème produit une marche : la première tranche taxable commence à 800 000 €, si bien que franchir le seuil d'assujettissement déclenche l'imposition d'une fraction déjà constituée, atténuée seulement par une décote sur les premières dizaines de milliers d'euros au-dessus du seuil. Les taux vont de 0,5 % à 1,5 % au sommet."
+              "body": "L'impôt naît quand on convertit en euros ou qu'on achète un bien, jamais à la simple hausse. Un échange entre deux actifs numériques ne déclenche rien : l'impôt est reporté. La plus-value se calcule sur tout le portefeuille, au prorata du prix total d'acquisition, pas ligne par ligne, au prélèvement forfaitaire de 31,4 %."
             },
             {
-              "body": "L'addition de l'impôt sur le revenu et de cet impôt est plafonnée à 75 % des revenus de l'année, ce qui protège le détenteur d'actifs peu productifs. L'assiette inclut les parts de fonds immobiliers non cotés à hauteur de leur quote-part immobilière, et loger la résidence principale dans une société civile fait perdre l'abattement de 30 %. Les biens affectés à une activité professionnelle en sont exonérés. La valorisation étant déclarative, elle se documente : un écart avec les références de marché du secteur se discute dans un sens comme dans l'autre."
-            },
-            {
-              "body": "Réduire cette assiette suppose toujours de se dessaisir de quelque chose : donner la pleine propriété, donner temporairement l'usufruit, donner à un organisme éligible, ou vendre. La donation temporaire d'usufruit sort le bien de l'assiette du donateur pendant la durée choisie, les droits étant calculés sur environ 23 % de la valeur en pleine propriété par période de dix ans, à condition que l'opération ait une substance réelle : l'usufruitier doit occuper le bien ou en percevoir les revenus, sans quoi l'abus de droit est caractérisé. Le don à certains organismes s'impute pour 75 % de son montant sur l'impôt dû, dans la limite de 50 000 €, ce qui suppose un don d'environ 66 700 € pour saturer l'avantage. Chaque levier se juge en comparant l'impôt évité sur la durée à la perte de revenus ou au dessaisissement consenti."
+              "body": "Chaque compte ouvert chez un prestataire hors de France se déclare, sous peine d'amende par compte, même sans aucun gain."
             }
           ],
+          "figure": {
+            "value": "2 500 €",
+            "label": "de gain imposable en vendant 5 000 € d'un portefeuille de 20 000 € acheté 10 000 €"
+          },
+          "example": "cryptoGain",
           "quiz": [
             {
-              "question": "Que déclenche le franchissement du seuil d'assujettissement?",
+              "question": "Un échange d'un actif numérique contre un autre est-il imposé ?",
               "options": [
-                "Une taxation limitée à la fraction dépassant le seuil",
-                "L'imposition d'une fraction constituée sous le seuil",
-                "Une taxation portant sur le patrimoine brut"
+                "Oui, au cours du jour où l'échange a lieu",
+                "Non, l'impôt attend la conversion en euros",
+                "Oui, mais seulement au-delà de 305 €"
               ],
               "answer": 1,
-              "why": "La première tranche du barème commence plus bas que le seuil d'entrée, donc devenir imposable fait entrer d'un coup une part de patrimoine déjà acquise, une décote amortissant seulement la marche."
+              "why": "Le fait générateur est la sortie vers la monnaie ou un bien ; entre actifs numériques, l'impôt est simplement reporté."
+            }
+          ]
+        },
+        {
+          "id": "objets-et-collection",
+          "title": "Objets de collection : deux régimes à comparer",
+          "items": [
+            {
+              "body": "Le régime réel taxe la plus-value à 36,2 % (19 % d'impôt et 17,2 % de prélèvements sociaux), avec un abattement de 5 % par an au-delà de la deuxième année, donc une exonération après vingt-deux ans. La taxe forfaitaire prend 6,5 % du prix de vente des objets d'art et de collection, même à perte."
             },
             {
-              "question": "À quelle condition une donation temporaire d'usufruit sort-elle le bien de l'assiette?",
+              "body": "Sous 5 000 € de prix de vente, rien n'est dû. Au-dessus, sans facture datée et chiffrée, le régime réel et son abattement sont fermés."
+            }
+          ],
+          "figure": {
+            "value": "1 300 € contre 2 172 €",
+            "label": "d'impôt pour un objet acheté 10 000 € et vendu 20 000 € après dix ans, au forfait ou au réel"
+          },
+          "example": "collectibles",
+          "quiz": [
+            {
+              "question": "Quel régime s'applique à un objet vendu sans facture d'achat ?",
               "options": [
-                "L'usufruitier occupe le bien ou en perçoit les revenus",
+                "La taxe forfaitaire sur le prix de vente",
+                "Le régime réel, avec l'abattement de durée",
+                "Aucun, faute de preuve du prix d'achat"
+              ],
+              "answer": 0,
+              "why": "Le régime réel suppose de prouver le prix et la date d'achat ; sans facture, seule la taxe forfaitaire de 6,5 % reste possible."
+            }
+          ]
+        },
+        {
+          "id": "plus-value-immobiliere",
+          "title": "La plus-value immobilière",
+          "items": [
+            {
+              "body": "La vente de la résidence principale est exonérée ; celle d'un bien locatif paie l'impôt et les prélèvements sociaux, avec des abattements de durée qui exonèrent de l'impôt après vingt-deux ans et des prélèvements sociaux après trente."
+            },
+            {
+              "body": "En meublé au réel, les amortissements pratiqués sont désormais réintégrés dans la plus-value de revente : une stratégie de rotation se recalcule avec cette règle, frais compris."
+            }
+          ],
+          "figure": {
+            "value": "22 et 30 ans",
+            "label": "pour une exonération d'impôt puis de prélèvements sociaux sur un bien locatif"
+          },
+          "example": "propertyGain",
+          "quiz": [
+            {
+              "question": "Après combien d'années un bien locatif échappe-t-il à tout impôt sur sa plus-value ?",
+              "options": [
+                "Au bout de quinze ans",
+                "Au bout de vingt-deux ans",
+                "Au bout de trente ans"
+              ],
+              "answer": 2,
+              "why": "L'impôt sur le revenu s'efface à vingt-deux ans, mais les prélèvements sociaux courent jusqu'à trente ans de détention."
+            }
+          ]
+        },
+        {
+          "id": "ifi",
+          "title": "L'impôt sur la fortune immobilière",
+          "items": [
+            {
+              "body": "Seul le patrimoine immobilier net est taxé, au-delà de 1 300 000 € : valeur au 1er janvier moins les dettes affectées, avec 30 % d'abattement sur la résidence principale détenue en direct. Le barème commence à 800 000 € : franchir le seuil fait taxer une part déjà constituée, avec une décote juste au-dessus. Les taux vont de 0,5 à 1,5 %."
+            },
+            {
+              "body": "L'impôt sur le revenu et cet impôt ensemble sont plafonnés à 75 % des revenus. Les parts de SCPI comptent pour leur part immobilière, une résidence principale logée en société perd son abattement, et la valeur déclarée se documente."
+            }
+          ],
+          "figure": {
+            "value": "3 200 €",
+            "label": "d'impôt pour 1 400 000 € de patrimoine immobilier net"
+          },
+          "example": "ifi",
+          "quiz": [
+            {
+              "question": "Que déclenche le franchissement du seuil de l'impôt sur la fortune immobilière ?",
+              "options": [
+                "Une taxe sur la seule part au-dessus du seuil",
+                "L'imposition d'une part constituée sous le seuil",
+                "Une taxe sur le patrimoine brut, dettes comprises"
+              ],
+              "answer": 1,
+              "why": "Le barème démarre à 800 000 € : au-dessus de 1 300 000 €, la tranche de 800 000 à 1 300 000 € devient taxable, à peine adoucie par la décote."
+            }
+          ]
+        },
+        {
+          "id": "reduire-l-ifi",
+          "title": "Réduire cet impôt, c'est se dessaisir",
+          "items": [
+            {
+              "body": "Réduire l'assiette suppose toujours de se défaire de quelque chose : donner, donner temporairement l'usufruit, donner à un organisme, ou vendre. La donation temporaire d'usufruit sort le bien de l'assiette pendant la durée choisie, si l'usufruitier occupe le bien ou en perçoit les revenus ; sinon c'est un abus de droit."
+            },
+            {
+              "body": "Un don à certains organismes s'impute pour 75 % sur l'impôt, dans la limite de 50 000 €, soit un don d'environ 66 700 € pour saturer l'avantage."
+            }
+          ],
+          "figure": {
+            "value": "66 700 €",
+            "label": "de don pour atteindre la réduction maximale de 50 000 €"
+          },
+          "example": "ifiDonation",
+          "quiz": [
+            {
+              "question": "À quelle condition une donation temporaire d'usufruit sort-elle le bien de l'assiette ?",
+              "options": [
+                "L'usufruitier en a l'usage ou les revenus",
                 "Le bien est logé dans une société civile",
                 "La donation porte sur la pleine propriété"
               ],
               "answer": 0,
-              "why": "L'opération doit avoir une substance réelle : si le bénéficiaire ne tire du bien ni usage ni revenu, le montage est requalifié en abus de droit."
+              "why": "L'opération doit avoir une substance réelle : sans usage ni revenus pour l'usufruitier, le fisc la requalifie."
             }
           ]
         },
         {
-          "id": "transmission-reserve-abattements-demembrement",
-          "title": "Transmission : réserve, abattements, démembrement",
+          "id": "testament-et-reserve",
+          "title": "Testament et réserve héréditaire",
           "items": [
             {
-              "lead": "Sans écrit, la loi désigne les héritiers par ordre et degré de parenté",
-              "body": "et un partenaire de pacte civil de solidarité ne reçoit alors rien. Le testament corrige cette dévolution sous trois formes valables : entièrement manuscrit, daté et signé, authentique dressé par un notaire en présence de témoins, ou mystique remis cacheté. Un testament rédigé à deux mains par un couple est nul, une saisie informatique ou un enregistrement vidéo n'ont aucune valeur, et un nouvel écrit révoque le précédent sans limite de nombre de versions. Un testament introuvable au décès ne produit aucun effet, d'où l'intérêt d'un dépôt chez un notaire et d'une inscription au fichier central des dispositions de dernières volontés, dont le coût se compte en dizaines d'euros."
+              "body": "Sans écrit, la loi désigne les héritiers par ordre de parenté : un partenaire de pacs ne reçoit alors rien. Un testament valable est manuscrit, daté et signé, ou authentique, chez un notaire. Un testament écrit à deux est nul, une vidéo ou un fichier n'ont aucune valeur, et un testament introuvable ne produit rien : d'où le dépôt chez un notaire et l'inscription au fichier central."
             },
             {
-              "body": "La liberté de tester est bornée par la réserve héréditaire : la moitié du patrimoine avec un enfant, deux tiers avec deux, trois quarts avec trois ou plus. Le solde, la quotité disponible, est seul librement attribuable, à un conjoint, à un tiers ou à un enfant plutôt qu'à un autre. Sans descendant, le conjoint survivant dispose d'une réserve du quart. Les donations antérieures sont rapportées à la masse au décès pour vérifier que la réserve a été respectée, ce qui ferme la voie du contournement par des donations du vivant."
-            },
-            {
-              "lead": "Les droits de succession se calculent héritier par héritier, jamais sur la masse globale",
-              "body": "et l'on retire d'abord un abattement propre au lien de parenté, 100 000 € pour un enfant ou un parent, de l'ordre de 15 900 € entre frère et sœur, 8 000 € pour un neveu, 1 600 € à défaut de lien, avant d'appliquer un barème progressif dont la sévérité dépend du même lien. En ligne directe, les taux montent de 5 % jusqu'à 45 % au-delà d'environ 1 800 000 €. Entre frères et sœurs, on démarre à 35 % et on passe à 45 % après environ 24 400 €. Le conjoint marié survivant est exonéré, le partenaire pacsé l'est aussi mais n'hérite de rien sans testament. Ces abattements ne sont plus revalorisés depuis le début des années 2010 alors que les patrimoines se sont appréciés."
-            },
-            {
-              "body": "L'abattement de donation se reconstitue tous les quinze ans et se compte par couple donateur-donataire : 100 000 € de chaque parent vers chaque enfant, de l'ordre de 31 900 € vers un petit-enfant, environ 80 700 € entre époux ou partenaires pacsés. Deux parents et deux enfants font ainsi circuler 400 000 € par cycle sans droits. Un don familial de sommes d'argent, de l'ordre de 31 900 € par bénéficiaire, s'y ajoute tous les quinze ans tant que le donateur a moins de quatre-vingts ans. Toute donation se déclare, même quand rien n'est dû : c'est la déclaration qui date le point de départ du délai et qui constitue la preuve."
-            },
-            {
-              "body": "Démembrer, c'est transmettre la nue-propriété en conservant l'usage et les revenus. Les droits ne portent alors que sur la valeur de la nue-propriété, fixée par un barème d'âge du donateur : entre 51 et 60 ans, usufruit et nue-propriété valent chacun la moitié du bien; entre 61 et 70 ans, l'usufruit tombe à 40 % et la nue-propriété monte à 60 %; entre 71 et 80 ans, à 30 % et 70 %. Au décès de l'usufruitier, la pleine propriété se reconstitue chez le nu-propriétaire sans nouvelle taxation, et l'appréciation intervenue entre-temps échappe à l'impôt. Un compte-titres donné produit un effacement voisin : le prix de revient du donataire devient la valeur du jour, la plus-value latente du donateur disparaît et le bénéficiaire peut céder aussitôt sans gain taxable, alors que céder puis donner le produit déclenche l'impôt. Un plan d'épargne en actions, lui, ne se donne pas."
-            },
-            {
-              "body": "Les capitaux d'une assurance vie ne suivent pas la dévolution successorale : leur attribution est fixée par la clause bénéficiaire du contrat, hors succession et hors réserve tant que les primes ne sont pas manifestement exagérées au regard du patrimoine. Pour les primes versées avant soixante-dix ans, chaque bénéficiaire dispose d'un abattement de 152 500 €, puis le prélèvement est de 20 % jusqu'à 700 000 € et de 31,25 % au-delà. Pour les primes versées après, l'abattement tombe à 30 500 € tous bénéficiaires confondus et ne porte que sur le capital versé, les gains restant exonérés. Une clause se relit périodiquement : un ex-conjoint encore désigné ou un enfant né après la souscription produit un partage que personne n'avait voulu."
+              "lead": "La réserve héréditaire borne la liberté de tester :",
+              "body": "la moitié du patrimoine avec un enfant, deux tiers avec deux, trois quarts avec trois ou plus. Le reste, la quotité disponible, est seul libre. Les donations passées sont rapportées au décès pour vérifier la réserve."
             }
           ],
+          "figure": {
+            "value": "1/3",
+            "label": "du patrimoine librement attribuable avec deux enfants"
+          },
+          "example": "reserve",
           "quiz": [
             {
-              "question": "Comment se calculent les droits de succession?",
+              "question": "Sans testament, que reçoit un partenaire de pacs au décès ?",
               "options": [
-                "Sur la masse totale, puis répartis entre les héritiers",
-                "Sur la part de chacun, après un abattement identique",
-                "Sur la part de chacun, abattement et barème selon le lien"
-              ],
-              "answer": 2,
-              "why": "Chaque héritier est taxé séparément, avec un abattement et des taux qui dépendent de son lien de parenté, ce qui donne des résultats très écartés d'un bénéficiaire à l'autre."
-            },
-            {
-              "question": "Que change le fait de donner un compte-titres plutôt que de vendre puis donner l'argent?",
-              "options": [
-                "La plus-value latente est reportée sur le donataire",
-                "Le prix de revient devient la valeur du jour et le gain disparaît",
-                "Les droits de donation ne s'appliquent plus à ce montant"
+                "La moitié de la succession",
+                "Rien de la succession",
+                "L'usufruit de ses biens"
               ],
               "answer": 1,
-              "why": "La donation réinitialise le prix de revient chez le bénéficiaire, alors qu'une vente préalable rend la plus-value du donateur imposable avant même la transmission."
+              "why": "Le partenaire pacsé n'est pas héritier légal : sans testament, la succession va aux héritiers par le sang, même s'il serait exonéré de droits."
             }
           ]
         },
         {
-          "id": "le-calendrier-comme-variable-determinante",
-          "title": "Le calendrier comme variable déterminante",
+          "id": "droits-de-succession",
+          "title": "Les droits se calculent héritier par héritier",
           "items": [
             {
-              "lead": "Un cadeau rattaché à une occasion identifiable n'est pas une donation",
-              "body": "et il échappe aux droits sans consommer aucun abattement, à condition de rester proportionné à la fortune et aux ressources de celui qui l'offre. Aucun texte ne fixe de seuil chiffré. L'appréciation revient au juge, au cas par cas, et les décisions publiées se situent le plus souvent à quelques pour cent du revenu annuel du donateur. Répété à chaque anniversaire, diplôme ou mariage, pour chaque descendant, ce canal transporte des montants significatifs, au prix d'une insécurité juridique réelle : un montant jugé disproportionné se requalifie en donation taxable, avec rappel des droits."
+              "body": "Chaque héritier retire d'abord un abattement propre à son lien de parenté, 100 000 € pour un enfant, environ 15 900 € entre frère et sœur, 8 000 € pour un neveu, 1 600 € sans lien, puis applique un barème dont la sévérité dépend du même lien : de 5 à 45 % en ligne directe, dès 35 % entre frères et sœurs."
             },
             {
-              "body": "La transmission se fait en superposant ces outils dans le temps. Abattements de donation renouvelables, don familial d'argent, présents d'usage annuels, démembrement, abattement d'assurance vie par bénéficiaire et abattement successoral final sont indépendants et se cumulent. La variable qui commande le résultat est le nombre de cycles encore disponibles : commencer à quarante-cinq ans laisse deux renouvellements de quinze ans avant quatre-vingts ans, commencer à soixante-quinze n'en laisse aucun. Les clés d'âge du démembrement se dégradent en parallèle, et le seuil de soixante-dix ans referme le régime favorable de l'assurance vie."
-            },
-            {
-              "lead": "Les héritiers paient les droits en numéraire, dans les six mois du décès",
-              "body": "alors que l'actif transmis peut être un immeuble ou des parts non cotées. Le décalage produit des ventes forcées, au mauvais moment et souvent sous le prix de marché. Organiser la liquidité fait donc partie du montage, par une poche financière disponible ou par un capital d'assurance vie versé rapidement. Le risque inverse existe : se dessaisir trop tôt revient à financer la dépendance et la longévité avec un patrimoine qu'on n'a plus."
-            },
-            {
-              "body": "Chaque paramètre cité ici est une variable politique. Le délai de renouvellement des abattements de donation a été de six ans, puis de dix, avant d'être porté à quinze; les abattements de succession ne sont plus indexés; le périmètre de l'impôt sur la fortune immobilière et le taux du prélèvement forfaitaire unique reviennent dans presque chaque loi de finances. Un plan construit sur trente ans doit rester révisable, et tout montant appris dans un cours se revérifie à sa date d'application."
+              "body": "Le conjoint marié et le partenaire pacsé sont exonérés. Ces abattements ne sont plus revalorisés depuis le début des années 2010."
             }
           ],
+          "figure": {
+            "value": "38 194 €",
+            "label": "de droits pour un enfant qui reçoit 300 000 €"
+          },
+          "example": "inheritance",
           "quiz": [
             {
-              "question": "Qu'est-ce qui pèse le plus sur le volume transmis sans droits?",
+              "question": "Comment se calculent les droits de succession ?",
+              "options": [
+                "Sur la masse entière, puis répartis",
+                "Sur chaque part, même abattement pour tous",
+                "Sur chaque part, selon le lien de parenté"
+              ],
+              "answer": 2,
+              "why": "Chaque héritier a son abattement et son barème, fixés par son lien avec le défunt : un neveu paie bien plus qu'un enfant pour la même somme."
+            }
+          ]
+        },
+        {
+          "id": "donations-quinze-ans",
+          "title": "Donner tous les quinze ans",
+          "items": [
+            {
+              "body": "L'abattement de donation se reconstitue tous les quinze ans, par couple donateur-donataire : 100 000 € de chaque parent vers chaque enfant, environ 31 900 € vers un petit-enfant, environ 80 700 € entre époux. Deux parents et deux enfants font circuler 400 000 € par cycle sans droits."
+            },
+            {
+              "body": "Un don familial d'argent d'environ 31 900 € par bénéficiaire s'y ajoute tous les quinze ans tant que le donateur a moins de 80 ans. Toute donation se déclare, même sans droits : la déclaration date le cycle et prouve le don."
+            }
+          ],
+          "figure": {
+            "value": "400 000 €",
+            "label": "transmis sans droits par cycle de quinze ans, de deux parents à deux enfants"
+          },
+          "example": "giftCycles",
+          "quiz": [
+            {
+              "question": "Pourquoi déclarer une donation qui ne doit aucun droit ?",
+              "options": [
+                "Pour dater le cycle de quinze ans et prouver le don",
+                "Pour obtenir un crédit d'impôt sur le revenu",
+                "Parce que les droits seraient sinon doublés"
+              ],
+              "answer": 0,
+              "why": "Sans déclaration, ni le point de départ des quinze ans ni le don lui-même ne sont établis ; l'abattement suivant serait contestable."
+            }
+          ]
+        },
+        {
+          "id": "demembrement-et-titres",
+          "title": "Démembrer, et donner des titres plutôt que leur prix",
+          "items": [
+            {
+              "body": "Donner la nue-propriété en gardant l'usage et les revenus fait payer des droits sur la seule nue-propriété, valorisée selon l'âge du donateur : 50 % entre 51 et 60 ans, 60 % entre 61 et 70, 70 % entre 71 et 80. Au décès, la pleine propriété se reconstitue sans nouvelle taxe."
+            },
+            {
+              "lead": "Donner un compte-titres efface la plus-value latente :",
+              "body": "le prix de revient du bénéficiaire devient la valeur du jour, qui peut vendre aussitôt sans gain imposable ; vendre puis donner l'argent déclenche l'impôt. Un PEA, lui, ne se donne pas."
+            }
+          ],
+          "figure": {
+            "value": "60 %",
+            "label": "de la valeur taxée en donnant la nue-propriété à 65 ans"
+          },
+          "example": "usufructScale",
+          "quiz": [
+            {
+              "question": "Que change le fait de donner un compte-titres plutôt que son produit de vente ?",
+              "options": [
+                "La plus-value latente passe au bénéficiaire",
+                "Le prix de revient devient la valeur du jour",
+                "Les droits de donation ne s'appliquent plus"
+              ],
+              "answer": 1,
+              "why": "Le bénéficiaire reçoit les titres à leur valeur du jour : la plus-value accumulée par le donateur disparaît, alors que vendre avant l'aurait imposée."
+            }
+          ]
+        },
+        {
+          "id": "assurance-vie-transmission",
+          "title": "L'assurance vie hors succession",
+          "items": [
+            {
+              "body": "Les capitaux d'une assurance vie suivent la clause bénéficiaire, hors succession et hors réserve tant que les primes ne sont pas exagérées. Pour les primes versées avant 70 ans, chaque bénéficiaire a un abattement de 152 500 €, puis 20 % jusqu'à 700 000 € et 31,25 % au-delà. Après 70 ans, l'abattement tombe à 30 500 € en tout, sur les seules primes, les gains étant exonérés."
+            },
+            {
+              "body": "La clause se relit : un ex-conjoint encore désigné ou un enfant né après la souscription produit un partage que personne n'avait voulu."
+            }
+          ],
+          "figure": {
+            "value": "152 500 €",
+            "label": "reçus sans droits par chaque bénéficiaire, sur des primes versées avant 70 ans"
+          },
+          "example": "lifeTransfer",
+          "quiz": [
+            {
+              "question": "Que vaut l'abattement de 152 500 € de l'assurance vie ?",
+              "options": [
+                "Il se partage entre les bénéficiaires",
+                "Il ne vaut que pour le conjoint",
+                "Il s'applique à chaque bénéficiaire"
+              ],
+              "answer": 2,
+              "why": "Pour les primes versées avant 70 ans, l'abattement est par bénéficiaire : plusieurs bénéficiaires multiplient la somme transmise sans droits."
+            }
+          ]
+        },
+        {
+          "id": "superposer-les-outils",
+          "title": "Superposer les outils dans le temps",
+          "items": [
+            {
+              "body": "Abattements de donation, don familial d'argent, présents d'usage, démembrement, abattement d'assurance vie et abattement de succession sont indépendants et se cumulent. Ce qui décide du résultat est le nombre de cycles de quinze ans encore disponibles : commencer à 45 ans laisse deux renouvellements avant 80 ans, commencer à 75 n'en laisse aucun."
+            },
+            {
+              "lead": "Un présent d'usage n'est pas une donation",
+              "body": "s'il marque une occasion et reste proportionné aux revenus du donateur ; les décisions publiées se situent souvent à quelques pour cent du revenu annuel, sans seuil écrit, et un montant excessif est requalifié."
+            }
+          ],
+          "figure": {
+            "value": "2",
+            "label": "renouvellements de quinze ans avant 80 ans, en commençant à 45 ans"
+          },
+          "example": "cyclesLeft",
+          "quiz": [
+            {
+              "question": "Qu'est-ce qui pèse le plus sur le volume transmis sans droits ?",
               "options": [
                 "Le choix du meilleur outil de transmission",
                 "Le nombre de cycles de quinze ans restants",
                 "La valeur du patrimoine au jour du décès"
               ],
               "answer": 1,
-              "why": "Les abattements se reconstituent tous les quinze ans et se cumulent avec les autres dispositifs, donc commencer tôt multiplie le nombre de passages possibles."
+              "why": "Chaque cycle rouvre tous les abattements : commencer tôt multiplie les cycles, quand le meilleur outil n'agit qu'une fois."
+            }
+          ]
+        },
+        {
+          "id": "liquidite-de-la-succession",
+          "title": "Les droits se paient en argent, vite",
+          "items": [
+            {
+              "body": "Les héritiers paient les droits en argent, dans les six mois du décès, alors que l'actif transmis peut être un immeuble ou des parts non cotées. D'où des ventes forcées, au mauvais moment et sous le prix. Prévoir la liquidité fait partie du montage : une poche financière disponible, ou un capital d'assurance vie versé rapidement."
             },
             {
-              "question": "Pourquoi prévoir de la liquidité dans un plan de transmission?",
+              "body": "Le risque inverse existe : se dessaisir trop tôt, c'est financer la dépendance et la longévité avec un patrimoine qu'on n'a plus."
+            }
+          ],
+          "figure": {
+            "value": "20 000 €",
+            "label": "à trouver si 60 000 € de droits tombent sur 800 000 € liquides à 5 %"
+          },
+          "example": "dutyCash",
+          "quiz": [
+            {
+              "question": "Pourquoi prévoir de la liquidité dans un plan de transmission ?",
               "options": [
                 "Les droits se paient en argent dans un délai court",
-                "Les biens immobiliers ne peuvent pas être vendus avant partage",
+                "Les immeubles ne se vendent pas avant le partage",
                 "Les héritiers doivent racheter la part des autres"
               ],
               "answer": 0,
-              "why": "Le paiement est exigé en numéraire peu après le décès alors que l'actif reçu est souvent peu liquide, ce qui pousse à vendre vite et mal."
+              "why": "Six mois pour payer en argent, c'est souvent trop court pour vendre bien un immeuble ou des parts : sans liquidités, on brade."
+            }
+          ]
+        },
+        {
+          "id": "regles-qui-changent",
+          "title": "Des règles qui changent",
+          "items": [
+            {
+              "body": "Chaque paramètre de ce chapitre est une variable politique. Le délai de renouvellement des abattements de donation est passé de six à dix, puis à quinze ans ; les abattements de succession ne sont plus indexés ; le périmètre de l'impôt sur la fortune immobilière et le taux du prélèvement forfaitaire reviennent dans presque chaque loi de finances."
+            },
+            {
+              "body": "Un plan sur trente ans doit rester révisable, et tout montant appris dans un cours se revérifie à sa date d'application."
+            }
+          ],
+          "figure": {
+            "value": "−24 %",
+            "label": "de valeur réelle pour un abattement de 100 000 € figé quatorze ans à 2 % d'inflation"
+          },
+          "example": "unindexed",
+          "quiz": [
+            {
+              "question": "Pourquoi revérifier un montant appris dans un cours avant de décider ?",
+              "options": [
+                "Les cours arrondissent toujours les montants",
+                "Seul le notaire peut citer un montant exact",
+                "Les seuils changent au gré des lois de finances"
+              ],
+              "answer": 2,
+              "why": "Délais, taux et abattements bougent souvent : un chiffre juste à la rédaction peut être faux le jour de la décision."
             }
           ]
         }

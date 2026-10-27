@@ -13,11 +13,7 @@ import { LEGACY_SECTIONS } from '../lib/courseLegacy';
  * `PENDING` names the chapters not yet rewritten into lessons, which still carry their old
  * questions. A chapter leaves it when it is rewritten, and cannot stay in it afterwards.
  */
-const PENDING = new Set([
-  'actifs-numeriques-non-cote-tangibles',
-  'impot-du-foyer-et-transmission',
-  'flux-reserve-et-discipline',
-]);
+const PENDING = new Set(['flux-reserve-et-discipline']);
 /** Longest over shortest option, in characters. */
 const SPREAD = 1.25;
 /** Share of questions whose right option is strictly the longest; chance is a third. */
