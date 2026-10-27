@@ -1,103 +1,101 @@
 ---
 title: Introduction
-description: "Badlen en une page : onze types de comptes, les écrans qui les lisent, et le cours et les simulateurs livrés à côté des chiffres."
+description: 'Badlen en une page : onze types de comptes, les écrans qui les exploitent, et le cours et les simulateurs livrés à côté des chiffres.'
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-Badlen enregistre ce que possède un foyer, valorise ce qu'il peut, et garde l'historique.
-Tout tourne sur une seule machine à vous, et rien de ce que vous enregistrez n'en sort :
-[D'où viennent les données](/fr/docs/how-it-works/data-sources/) nomme les services qu'il
-interroge pour les cours. Onze types de comptes couvrent les formes ordinaires : comptes
-courants et comptes d'épargne, comptes-titres, PEA, assurance-vie, portefeuilles crypto,
-crowdlending (prêter son argent par une plateforme), immobilier, emprunts, objets
-physiques, et un fourre-tout. Ils sont rangés sous dix catégories, chacune avec son écran.
-Un foyer veut dire ici un compte : une deuxième personne sur la même instance tient un
-patrimoine à elle que ni l'une ni l'autre ne voit depuis celui de l'autre, comme le décrit
-[Gérer les utilisateurs](/fr/docs/administration/users/).
+Badlen recense ce que possède un foyer, estime ce qui peut l'être et conserve l'historique. Tout
+tourne sur une machine à vous, et rien de ce que vous saisissez n'en sort : la page [D'où viennent
+les données](/fr/docs/how-it-works/data-sources/) liste les services qu'il interroge pour obtenir
+les cours. Onze types de comptes couvrent les cas courants : comptes courants et comptes d'épargne,
+comptes-titres, PEA, assurance-vie, portefeuilles crypto, crowdlending (prêter son argent par une
+plateforme), immobilier, emprunts, objets physiques, et un type fourre-tout. Ils se répartissent en
+dix catégories, chacune avec son écran. Ici, un foyer correspond à un compte : une deuxième personne
+sur la même instance tient son propre patrimoine, et aucune des deux ne voit celui de l'autre (voir
+[Gérer les utilisateurs](/fr/docs/administration/users/)).
 
-L'interface elle-même se lit en français ou en anglais, au choix dans les Réglages et
-changeable quand vous voulez. Les adresses restent françaises dans les deux cas :
-`/patrimoine` est l'écran du patrimoine quelle que soit la langue dans laquelle vous le
-lisez, et ce site les écrit comme le navigateur les montre.
+L'interface existe en français et en anglais ; la langue se choisit dans les Réglages et se change à
+tout moment. Les adresses, elles, restent françaises dans les deux langues : `/patrimoine` mène à
+l'écran du patrimoine quelle que soit la langue choisie, et ce site les écrit telles que le
+navigateur les affiche.
 
 ## Synthèse, Conseils et Patrimoine
 
-**Synthèse** est l'écran d'accueil, à `/` : le patrimoine net dans le temps, la
-répartition entre catégories, et le mouvement récent. La courbe se lit sur dix fenêtres,
-des dernières 24 heures à tout ce dont vous tenez l'historique. Un bouton ici, **Masquer
-les montants**, vide tous les chiffres de l'application entière. C'est l'interrupteur de
-confidentialité du produit, et le seul qu'il ait.
+**Synthèse** est l'écran d'accueil, à l'adresse `/` : l'évolution du patrimoine net, sa répartition
+entre catégories et les derniers mouvements. La courbe peut s'afficher sur dix périodes, des
+dernières 24 heures à tout l'historique dont vous disposez. C'est aussi là que se trouve le bouton
+**Masquer les montants**, qui cache tous les chiffres de l'application. C'est le seul réglage de
+confidentialité du produit.
 
-**Conseils** applique des règles à votre portefeuille et renvoie des cartes, filtrables
-selon que chacune est un avertissement, une remarque ou une confirmation. **Patrimoine**
-est l'écran qui mène à tout ce que vous possédez : une catégorie par famille, chacune
-ouvrant un onglet de comptes et un onglet de mouvements, et chaque compte ouvrant une
-fiche à lui, de deux à quatre onglets selon ce qu'il contient.
+**Conseils** applique des règles à votre portefeuille et en tire des cartes, que l'on peut filtrer
+selon qu'il s'agit d'un avertissement, d'une remarque ou d'une confirmation. **Patrimoine** donne
+accès à tout ce que vous possédez : une catégorie par famille, avec pour chacune un onglet de
+comptes et un onglet de mouvements. Chaque compte ouvre sa propre fiche, qui compte de deux à quatre
+onglets selon ce qu'il contient.
 
 ## Évolution, Performance, Frais et Projections
 
-**[Évolution](/fr/docs/planning/evolution/)** dessine la dérive d'allocation et l'évolution du
-portefeuille. **Performance** offre deux lectures qui répondent à des questions
-différentes : le patrimoine entier en euros, et le portefeuille investi en pourcentage.
-**Frais** rassemble ce que chaque plateforme et chaque produit vous coûtent, dans des
-tableaux modifiables. **Projections** capitalise ce que vous détenez face à des jalons que
-vous fixez, et énonce un chiffre d'indépendance financière.
+**[Évolution](/fr/docs/planning/evolution/)** trace la dérive de l'allocation et l'évolution du
+portefeuille. **Performance** propose deux mesures qui répondent à des questions différentes : le
+patrimoine entier en euros, et le portefeuille investi en pourcentage. **Frais** rassemble, dans des
+tableaux modifiables, ce que vous coûte chaque plateforme et chaque produit. **Projections** fait
+fructifier ce que vous détenez jusqu'aux jalons que vous fixez, et donne une estimation de votre
+indépendance financière.
 
 ## Objectifs et Budget
 
-**Objectifs** s'ouvre sur le matelas de sécurité, le coût d'un mois et un nombre de mois,
-et le reste du produit y renvoie. En dessous, les objectifs que vous créez et alimentez en
-y rattachant des comptes. **Budget** lit le mois sur des fenêtres de 1, 3, 6 ou 12 mois,
-sur un périmètre de comptes que vous choisissez.
+**Objectifs** s'ouvre sur le matelas de sécurité (le coût d'un mois multiplié par un nombre de
+mois), auquel le reste du produit se réfère. En dessous viennent vos objectifs, que vous créez puis
+alimentez en y rattachant des comptes. **Budget** compare le mois en cours à des périodes de 1, 3, 6
+ou 12 mois, sur les comptes que vous choisissez.
 
 ## Opérations, catégories et règles
 
-Chaque compte porte un registre d'opérations, avec recherche, filtres par compte,
-catégorie, sens et période, et une passe en un clic qui catégorise tout ce que les règles
-savent placer. L'arbre des catégories est livré rempli : dix-neuf catégories de premier
-niveau avec des sous-catégories sous chacune, les revenus et les mouvements internes
-compris, et des règles écrites une fois rangent les opérations qui suivent.
+Chaque compte tient un registre de ses opérations. On peut y chercher, filtrer par compte,
+catégorie, sens et période, et catégoriser en un clic tout ce que les règles savent classer. L'arbre
+des catégories est fourni rempli : dix-neuf catégories principales, chacune avec ses
+sous-catégories, revenus et mouvements internes compris. Une règle écrite une fois classe ensuite
+les opérations à venir.
 
 ## À côté des chiffres
 
-**[Simulateurs](/fr/docs/planning/simulators/)**, ce sont onze calculettes, rangées sous les trois questions auxquelles
-elles répondent : projection du patrimoine net, intérêts composés, objectif d'épargne,
-tirage de Monte-Carlo et règle de 72 font grandir un capital ; budget mensuel dessiné en
-Sankey modifiable, salaire brut en net, salaire lu face aux prix publiés et érosion
-monétaire pèsent un revenu ; mensualité de prêt et capacité d'emprunt disent ce qu'on
-peut acheter à crédit.
-**[Apprendre](/fr/docs/planning/learn/)**, à `/apprendre`, est un cours de finance en huit
-chapitres avec des quiz, un glossaire de concepts et une pyramide du patrimoine. Il fait
-partie du produit et non de ce site, il est écrit sur la fiscalité et les enveloppes
-françaises, et trois écrans y lisent leurs seuils.
+**[Simulateurs](/fr/docs/planning/simulators/)** regroupe onze calculettes, classées selon la
+question qu'elles traitent. Pour faire grandir un capital : projection du patrimoine net, intérêts
+composés, objectif d'épargne, tirage de Monte-Carlo et règle de 72. Pour juger un revenu : budget
+mensuel en diagramme de Sankey modifiable, salaire brut en net, salaire rapporté aux prix publiés,
+et érosion monétaire. Pour savoir ce qu'on peut acheter à crédit : mensualité de prêt et capacité
+d'emprunt. **[Apprendre](/fr/docs/planning/learn/)**, à `/apprendre`, est un cours de finance en
+huit chapitres, avec des quiz, un glossaire et une pyramide du patrimoine. Il fait partie du produit
+et non de ce site, il s'appuie sur la fiscalité et les enveloppes françaises, et trois écrans y
+prennent leurs seuils.
 
-Un anneau en haut de la barre latérale compte vingt-quatre petites choses à faire, en
-quatre paliers, chacune nommant ce que l'application saura vous dire une fois faite. Elles
-sont listées sous [Progression et succès](/fr/docs/first-steps/progress/).
+En haut de la barre latérale, un anneau compte vingt-quatre petites choses à faire, réparties en
+quatre paliers. Chacune indique ce que l'application pourra vous apprendre une fois qu'elle sera
+faite. La liste complète est dans [Progression et succès](/fr/docs/first-steps/progress/).
 
-Les Réglages tiennent le profil et le questionnaire investisseur, l'apparence, les
-catégories et les règles, la sécurité et la double authentification, les clés API par
-lesquelles le serveur MCP s'atteint, l'export et l'import des données, plus les utilisateurs et les inscriptions
-pour un administrateur seulement.
+Les Réglages rassemblent le profil et le questionnaire investisseur, l'apparence, les catégories et
+les règles, la sécurité et la double authentification, les clés API qui donnent accès au serveur
+MCP, l'export et l'import des données, ainsi que, pour l'administrateur seulement, les utilisateurs
+et les inscriptions.
 
-Rien n'arrive dans Badlen depuis une banque. Ce que vous détenez y entre par l'une de cinq voies,
+Aucune donnée n'arrive dans Badlen depuis une banque. Ce que vous détenez y entre de cinq façons :
 les formulaires, votre propre assistant, un fichier, l'API REST et, pour un portefeuille crypto, la
-chaîne elle-même, et [Les cinq voies d'entrée](/fr/docs/getting-data-in/ways-in/) dit laquelle convient
-à ce que vous avez.
+blockchain elle-même. [Les cinq voies d'entrée](/fr/docs/getting-data-in/ways-in/) vous aident à
+choisir selon ce que vous avez.
 
 ## Où aller ensuite
 
 <CardGrid>
   <Card title="Comment tout reste à jour" icon="information">
-    Ce qui tourne seul chaque nuit, ce que vous saisissez vous-même, et pourquoi aucune
-    banque ne voit jamais vos comptes. La page à lire avant de décider.
+    Ce qui se met à jour seul chaque nuit, ce que vous saisissez vous-même, et pourquoi aucune
+    banque ne voit jamais vos comptes. La page à lire avant de vous décider.
     [Lire comment ça marche](/fr/docs/how-it-works/limits/)
   </Card>
 
   <Card title="Le compte de démonstration" icon="laptop">
-    Seize ans de données d'exemple dans un compte qui refuse toute écriture, pour
-    parcourir les écrans ci-dessus sans rien détenir.
+    Seize ans de données d'exemple dans un compte en lecture seule, pour
+    parcourir les écrans ci-dessus sans rien saisir.
     [Lire son fonctionnement](/fr/docs/administration/try-the-demo/)
   </Card>
 
@@ -107,7 +105,7 @@ chaîne elle-même, et [Les cinq voies d'entrée](/fr/docs/getting-data-in/ways-
   </Card>
 
   <Card title="Votre premier compte" icon="add-document">
-    Ce qu'il faut ouvrir en premier une fois l'instance debout, et quelle case attend quel
-    chiffre. [Faire les premiers pas](/fr/docs/first-steps/your-first-account/)
+    Ce qu'il faut créer en premier une fois l'instance lancée, et ce que chaque case attend. [Faire
+    les premiers pas](/fr/docs/first-steps/your-first-account/)
   </Card>
 </CardGrid>

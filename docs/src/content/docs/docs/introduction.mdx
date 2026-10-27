@@ -5,15 +5,14 @@ description: 'Badlen in one page: eleven account types, the screens that read th
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-Badlen records what a household owns, values what it can, and keeps the history. All of it
-runs on one machine of your own, and nothing you record leaves it: [Where the data comes
-from](/docs/how-it-works/data-sources/) names the services it asks for prices. Eleven account
-types cover the ordinary shapes: current and savings accounts, securities accounts (CTO), equity savings
-plans (PEA), life insurance, crypto wallets, crowdlending, property, loans, physical
-objects, and a catch-all. They are filed under ten categories, each with its own screen. A
-household here is one account: a second person on the same instance keeps an estate of
-their own that neither of you sees from the other, as [Managing
-users](/docs/administration/users/) describes.
+Badlen records what a household owns, values what it can, and keeps the history. All of it runs on
+one machine of your own, and nothing you record leaves it: [Where the data comes
+from](/docs/how-it-works/data-sources/) names the services it asks for prices. Eleven account types
+cover the ordinary shapes: current and savings accounts, securities accounts (CTO), equity savings
+plans (PEA), life insurance, crypto wallets, crowdlending, property, loans, physical objects, and a
+catch-all. They are filed under ten categories, each with its own screen. A household here is one
+account: a second person on the same instance keeps an estate of their own, and neither of you can
+see the other's (see [Managing users](/docs/administration/users/)).
 
 <Aside type="note" title="Three French names, kept as they are">
   Badlen is a French product, and the rest of this site uses the short French names: an
@@ -29,69 +28,65 @@ users](/docs/administration/users/) describes.
     a **euro fund**, and it has a tax break of its own after eight years.
 </Aside>
 
-The interface itself reads in French or English, picked in Settings and switched whenever
-you like. The addresses stay French in both: `/patrimoine` is the wealth screen whichever
-language you read it in, and this site writes them the way the browser shows them.
+The interface is available in French and English: pick the language in Settings and change it
+whenever you like. The addresses stay French in both: `/patrimoine` is the wealth screen whichever
+language you use, and this site writes them the way the browser shows them.
 
 ## Overview, Advice and Wealth
 
-**Overview** is the landing screen, at `/`: net worth over time, the split across
-categories, and the recent movement. The curve is read over ten windows, from the last 24 hours to
-everything you hold history for. One button here, **Hide amounts**, blanks every figure
-in the whole application. It is the product's privacy switch, and the only one it has.
+**Overview** is the landing screen, at `/`: net worth over time, the split across categories, and
+the recent movement. The curve covers ten periods, from the last 24 hours to all the history you
+have. This screen also holds **Hide amounts**, which blanks every figure in the application. It is
+the product's only privacy switch.
 
-**Advice** reads rules over your portfolio and returns cards, filtered by whether each one
-is a warning, a remark or a confirmation. **Wealth** is the way into what you own: a
-category per family, each opening a tab of accounts and a tab of movements, and each
-account opening a sheet of its own with between two and four tabs depending on what it
-holds.
+**Advice** applies rules to your portfolio and returns cards, which you can filter by whether each
+one is a warning, a remark or a confirmation. **Wealth** is the way into what you own: a category
+per family, each opening a tab of accounts and a tab of movements, and each account opening a sheet
+of its own with between two and four tabs depending on what it holds.
 
 ## Evolution, Performance, Fees and Projections
 
 **[Evolution](/docs/planning/evolution/)** draws allocation drift and portfolio change.
-**Performance** offers two readings that answer different questions: the whole estate in
-euros, and the invested portfolio as a percentage. **Fees** collects what each platform
-and each product costs you, in editable tables. **Projections** compounds what you hold
-against milestones you set, and states a financial-independence figure.
+**Performance** offers two measures that answer different questions: the whole estate in euros, and
+the invested portfolio as a percentage. **Fees** collects what each platform and each product costs
+you, in editable tables. **Projections** grows what you hold towards milestones you set, and gives
+an estimate of financial independence.
 
 ## Goals and Budget
 
-**Goals** opens with the safety cushion, a month's cost and a number of months, and the
-rest of the product refers back to it. Below it, goals you create and fund by linking
-accounts to them. **Budget** reads the month against 1, 3, 6 or 12-month windows, over a
-perimeter of accounts you choose.
+**Goals** opens with the safety cushion (a month's cost times a number of months), which the rest of
+the product refers back to. Below it come the goals you create and fund by linking accounts to them.
+**Budget** compares the month with 1, 3, 6 or 12-month periods, across the accounts you choose.
 
 ## Operations, categories and rules
 
-Every account carries a register of operations, with search, filters by account,
-category, direction and period, and a one-click pass that categorises everything the
-rules can place. The category tree ships filled: nineteen top-level categories with
-sub-categories under each, income and internal transfers included, and rules you write
-once file the operations that follow.
+Every account keeps a register of operations. You can search it, filter it by account, category,
+direction and period, and categorise in one click everything the rules can place. The category tree
+ships filled: nineteen top-level categories, each with its sub-categories, income and internal
+transfers included. A rule you write once files the operations that follow.
 
 ## Beside the figures
 
-**[Simulators](/docs/planning/simulators/)** is eleven calculators, filed under the three questions they answer:
-net-worth projection, compound interest, a savings goal, a Monte-Carlo run and the rule of
-72 grow a capital; a monthly budget drawn as an editable Sankey, a gross to net salary, a
-salary read against published prices and monetary erosion weigh an income; a loan's
-payment and a borrowing capacity answer what you can buy on credit.
-**[Learn](/docs/planning/learn/)**, at `/apprendre`, is a finance course in eight chapters
-with quizzes, a glossary of concepts and a wealth pyramid. It is part of the product
-rather than of this site, it is written against French tax rules and French wrappers, and
-three screens read their thresholds from it.
+**[Simulators](/docs/planning/simulators/)** holds eleven calculators, sorted by the question they
+answer. To grow a capital: net-worth projection, compound interest, a savings goal, a Monte-Carlo
+run and the rule of 72. To weigh an income: a monthly budget drawn as an editable Sankey, gross to
+net salary, a salary set against published prices, and monetary erosion. To see what you can buy on
+credit: a loan's payment and a borrowing capacity. **[Learn](/docs/planning/learn/)**, at
+`/apprendre`, is a finance course in eight chapters with quizzes, a glossary of concepts and a
+wealth pyramid. It is part of the product rather than of this site, it is written against French tax
+rules and French wrappers, and three screens take their thresholds from it.
 
-A ring at the top of the sidebar counts twenty-four small things to do, in four tiers,
-each naming what the application can tell you once it is done. They are listed under
-[Progress and achievements](/docs/first-steps/progress/).
+A ring at the top of the sidebar counts twenty-four small things to do, in four tiers. Each one says
+what the application can tell you once it is done. The full list is in [Progress and
+achievements](/docs/first-steps/progress/).
 
-Settings hold the profile and the investor questionnaire, the appearance, the categories
-and rules, security and two-factor authentication, the API keys the MCP server is reached
-with, the data export and import, plus users and sign-up for an administrator only.
+Settings hold the profile and the investor questionnaire, the appearance, the categories and rules,
+security and two-factor authentication, the API keys that give access to the MCP server, the data
+export and import, plus users and sign-up for an administrator only.
 
-Nothing reaches Badlen from a bank. What you hold comes in one of five ways, the forms, your
-own assistant, a file, the REST API and, for a crypto wallet, the chain itself, and
-[The five ways in](/docs/getting-data-in/ways-in/) says which one suits what you have.
+Nothing reaches Badlen from a bank. What you hold comes in one of five ways: the forms, your own
+assistant, a file, the REST API and, for a crypto wallet, the chain itself. [The five ways
+in](/docs/getting-data-in/ways-in/) helps you pick the one that suits what you have.
 
 ## Where to go from here
 
@@ -103,8 +98,8 @@ own assistant, a file, the REST API and, for a crypto wallet, the chain itself, 
   </Card>
 
   <Card title="The demo account" icon="laptop">
-    Sixteen years of sample data in an account that refuses every write, for walking the
-    screens above without holding anything.
+    Sixteen years of sample data in an account that refuses every write, for exploring the
+    screens above before you enter anything.
     [Read how it works](/docs/administration/try-the-demo/)
   </Card>
 
