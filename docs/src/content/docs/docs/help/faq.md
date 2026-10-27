@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-Each answer here is short and ends on a link; an answer that needs a paragraph is on the page
-behind the link, and that page is the one to read.
+Each answer is short and ends with a link: when a question needs more than a few lines, the
+linked page answers it in full.
 
 ## Before you install
 
@@ -38,7 +38,7 @@ are typed one at a time, or pushed in batches. [The five ways in](/docs/getting-
 shows how.
 
 **Does Badlen sync with my bank?** No: it uses no aggregator, screen-scraper or open banking.
-The one thing it reads alone is a crypto wallet, from its public address.
+The only thing that updates on its own is a crypto wallet, from its public address.
 [Why no bank sync](/docs/how-it-works/why-no-bank-sync/) explains what the law asks and what
 every comparable project does about it.
 
@@ -61,8 +61,8 @@ value is that amount plus its lines. [The amount field](/docs/first-steps/the-am
 box expects what.
 
 **A line is worth nothing.** The price source could not answer, or the quote came back in a
-currency nothing converts. Unpriced lines count apart. [Holdings](/docs/your-wealth/holdings/) says
-where they go.
+currency nothing converts. Unpriced lines are counted separately. [Holdings](/docs/your-wealth/holdings/)
+says where they show up.
 
 **I wrote a rule and nothing moved.** Recategorize reads only what is filed nowhere; an operation
 already filed is never rewritten. [Categories and rules](/docs/your-wealth/categories-and-rules/)
@@ -75,8 +75,8 @@ reads the invested lines alone. [Performance](/docs/planning/performance/) expla
 entry are one switch stored on your account. [Dashboard](/docs/your-wealth/dashboard/) shows where it
 lives.
 
-**The FIRE card is missing from Projections.** It inverts a year of current-account spending, so
-with none on file it is not drawn. [Financial independence](/docs/planning/financial-independence/)
+**The FIRE card is missing from Projections.** It is computed from a year of current-account
+spending, so with none on file it does not appear. [Financial independence](/docs/planning/financial-independence/)
 says what it needs.
 
 ## Keeping your data
@@ -102,9 +102,9 @@ which.
 
 ## The instance itself
 
-**Where is the Administration tab?** Drawn only for an account whose role is `admin`, which on a
+**Where is the Administration tab?** It appears only for an account whose role is `admin`, which on a
 fresh instance is whoever registered first. [Open registration](/docs/administration/registration/)
-holds the rule.
+explains the rule.
 
 **I forgot my password.** With a mail server configured the reset link is emailed to the account;
 with none, which is how an instance starts, it goes to the application log, where somebody with

@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-The repository takes reports in two places, and what you hold decides which one you use. A defect
+The repository takes reports in two places, depending on what you have to say. A defect
 you can reproduce and a feature you want go to the
 [issue tracker](https://github.com/Metalhearf/badlen/issues), under one of two templates. A
 question, a problem you cannot name yet and help getting an installation up go to
@@ -17,8 +17,8 @@ Report it privately, through
 [Security → Advisories → Report a vulnerability](https://github.com/Metalhearf/badlen/security/advisories/new).
 If private reporting is unavailable to you, open a public issue saying only that you have a
 security report and asking for a channel, with no details.
-[SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/.github/SECURITY.md) has the
-scope and what a useful report carries.
+[SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/.github/SECURITY.md) covers the
+scope and what a useful report contains.
 :::
 
 ## Before you write
@@ -29,8 +29,8 @@ Most first reports are one of those, and both name the log line to look at.
 
 ## A bug report
 
-The template asks for five things, and the last three are what decide whether anybody can
-act on it:
+The template asks for five things, and the last three decide whether anybody can act on
+it:
 
 - **What happened**, and what you expected instead.
 - **Steps to reproduce**, numbered from a screen you can name.
@@ -40,7 +40,7 @@ act on it:
   `main` rather than from a release, which is worth saying as it stands.
 - **Environment**: how you run it, and the browser if the problem is in the interface.
 
-A logs box takes `docker compose logs app` or the browser console where either is relevant.
+A logs box takes the output of `docker compose logs app` or the browser console, where either is relevant.
 
 :::caution[Scrub the figures first]
 Badlen holds your financial data, and an issue is public and permanent. Take the amounts,
@@ -60,10 +60,10 @@ cannot be taken whatever its merits.
 
 ## A question that is not a report
 
-[Discussions](https://github.com/Metalhearf/badlen/discussions) takes it, and so does
+Ask it in [Discussions](https://github.com/Metalhearf/badlen/discussions), along with
 anything you cannot yet state as steps: an installation that will not come up, a figure that
 does not read the way you expected, a choice you are weighing. Say which page of this site
 you read and what it left open. That is also how a page here gets fixed. What comes out of a
 discussion as a reproducible defect becomes an issue afterwards.
 
-Changing something yourself is [Contributing](/docs/contributing/).
+To change something yourself, see [Contributing](/docs/contributing/).

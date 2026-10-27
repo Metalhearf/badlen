@@ -22,9 +22,9 @@ One run of them, on 16 August 2026, with `pnpm touch` replayed on 19 October 202
 
 The twenty-four palettes are the twelve themes of
 [Appearance](/docs/settings-and-security/appearance/), each in its light and its dark
-drawing.
+version.
 
-One thing the contrast run states apart rather than counts: text that clears its own
+The contrast run reports one case separately instead of counting it: text that clears its own
 surface and would not clear a colour its background image paints under it, which here is
 mostly the half-pixel dots of the paper texture.
 
@@ -32,15 +32,15 @@ Those four read a page at rest. Run again with `OVERLAYS=1`, they press the cont
 each page and ask the same four questions inside the 21 distinct panels a click opens,
 dialogs and dropdowns included; that run reported nothing either. `pnpm dialogs` opens
 those panels to ask whether focus goes in, stays in, leaves by a key and comes back.
-[tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md) has what
-each one measures, what it leaves out, and the measurement errors each has already paid
+[tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md) describes
+what each one measures, what it leaves out, and the measurement errors each has already paid
 for.
 
-## The gaps these four leave
+## Not covered by these four
 
 Magnification to 400 % and reflow, cognitive load, error prevention, plain language, and
 most of the criteria an audit reads. The application plays no audio and no video, so
-captions and transcripts have no subject here.
+captions and transcripts do not apply here.
 
 ## If something does not work
 

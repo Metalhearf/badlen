@@ -6,9 +6,9 @@ sidebar:
 ---
 
 This page is about an instance that is **up and answering**. A stack that will not come up
-at all is a different subject, and [Startup failures](/docs/administration/startup-failures/)
-has it: the two failures that never reach the application log, and the five lines that
-account for most first starts.
+at all is a different subject, covered in [Startup failures](/docs/administration/startup-failures/):
+the two failures that never reach the application log, and the five lines behind most
+failed first starts.
 
 | What you see                                                  | What it is                                                                            |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -31,17 +31,17 @@ is no HTTPS in front, as [Behind a proxy](/docs/install/behind-a-proxy/) explain
 ## One person's mistyping locks out the house
 
 The limit above is counted per address, and behind a reverse proxy every request arrives from
-the proxy, so the whole household shares one budget of ten. The same reading makes every session
-under **Settings → Security** show the same address. `TRUSTED_PROXY_HOPS` gives both the reader
-back, and [Behind a proxy](/docs/install/behind-a-proxy/) says what number to put there and what
+the proxy, so the whole household shares one budget of ten. For the same reason every session
+under **Settings → Security** shows the same address. `TRUSTED_PROXY_HOPS` restores the real
+address in both cases, and [Behind a proxy](/docs/install/behind-a-proxy/) says what number to put there and what
 a positive value assumes about your network.
 
 ## A price will not move
 
 Three different things look alike on a line. A **refresh asked for twice** waits out a
 two-minute cooldown and says how long is left. A **source that is down** is named, and no
-figure is invented in its place. A **quote in another currency** is stored and converted by
-nothing, so no total reads it and the currency is printed beside the line.
+figure is invented in its place. A **quote in another currency** is stored but never
+converted, so no total uses it and the currency is printed beside the line.
 
 A line with no price at all is still a line: it is worth nothing until a price arrives, and
 the account counts it apart rather than folding a silent zero into a total.
@@ -50,13 +50,14 @@ the account counts it apart rather than folding a silent zero into a total.
 ## Two things a restored instance cannot open
 
 An instance restored under a different `SECRET_ENCRYPTION_KEY` holds a provider key and a
-two-factor secret it cannot read, and every figure beside them comes back.
-[Restoring under another key](/docs/administration/encryption-key/) walks out of both.
+two-factor secret it cannot read, while every figure around them comes back.
+[Restoring under another key](/docs/administration/encryption-key/) explains how to recover
+from both.
 
 ## A restore that stopped halfway
 
 A restore is not atomic: it writes table after table, so an interrupted one leaves some
-tables back and some not, with no error page. **Import the same file again**: every row is
+tables restored and some not, with no error page. **Import the same file again**: every row is
 matched on a natural key, so what landed is skipped and what did not is written.
 [Restoring an export](/docs/administration/restore/).
 
