@@ -272,6 +272,14 @@ export class UpdatePreferencesDto {
   @MaxLength(80, saysLimit('preferences.hiddenTimelineKeyTooLong', { each: true }))
   hiddenTimeline?: string[];
 
+  // The transaction ids the reader turned down as timeline suggestions.
+  @IsOptional()
+  @IsArray(says('preferences.dismissedSuggestionsNotArray'))
+  @ArrayMaxSize(500, saysLimit('preferences.dismissedSuggestionsTooMany'))
+  @IsString(says('preferences.dismissedSuggestionNotText', { each: true }))
+  @MaxLength(80, saysLimit('preferences.dismissedSuggestionTooLong', { each: true }))
+  dismissedSuggestions?: string[];
+
   @IsOptional()
   @IsBoolean(says('preferences.sidebarCollapsedNotBoolean'))
   sidebarCollapsed?: boolean;

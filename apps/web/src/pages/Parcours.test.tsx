@@ -32,6 +32,7 @@ const item = (over: Partial<TimelineItem> & Pick<TimelineItem, 'key' | 'type' | 
 const TIMELINE = {
   birthDate: '1988-06-15',
   suggestions: [],
+  dismissedSuggestions: [],
   items: [
     item({ key: 'profile:birth', type: 'family.birth', date: '1988-06-15', source: 'profile' }),
     item({ key: 'event:pacs', type: 'family.pacs', date: '2013-06-22', note: 'avec Camille' }),
@@ -70,8 +71,12 @@ async function settle(ticks = 4) {
   }
 }
 
-async function mount() {
-  get.mockImplementation((path: string) => Promise.resolve(path === '/timeline' ? TIMELINE : []));
+// What GET /timeline answers; a test reassigns it before the refetch it causes.
+let answer: object = TIMELINE;
+
+async function mount(first: object = TIMELINE) {
+  answer = first;
+  get.mockImplementation((path: string) => Promise.resolve(path === '/timeline' ? answer : []));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <MemoryRouter>
@@ -146,6 +151,43 @@ describe('Parcours', () => {
     await settle();
     expect(screen.getByRole('alert').closest('li')).toBe(hide.closest('li'));
     expect(hide.closest('li')?.textContent).toContain('lecture seule');
+  });
+
+  it('sets a suggestion aside for good, keeps it in place to undo, and shows the next', async () => {
+    const tx = (id: string, amount: string, label: string) => ({
+      transactionId: id,
+      date: '2024-03-10',
+      label,
+      amount,
+      accountId: 'cc',
+    });
+    const [car, roof, piano] = [
+      tx('car', '-9500.00', 'Garage Martin'),
+      tx('roof', '-6000.00', 'Toiture'),
+      tx('piano', '-4000.00', 'Piano'),
+    ];
+    await mount({ ...TIMELINE, suggestions: [car, roof] });
+
+    answer = { ...TIMELINE, suggestions: [roof, piano], dismissedSuggestions: ['car'] };
+    const out = screen.getByRole('button', { name: /^Pas notable.: Garage Martin$/ });
+    out.focus();
+    fireEvent.click(out);
+    await settle(8);
+    expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { dismissedSuggestions: ['car'] });
+    const undo = screen.getByRole('button', { name: /^Annuler, reproposer Garage Martin$/ });
+    expect(document.activeElement).toBe(undo);
+    expect(undo.closest('li')?.textContent).toContain('Écartée');
+    const rows = [...document.querySelectorAll('li')].map((li) => li.textContent ?? '');
+    expect(rows.filter((r) => /Garage Martin|Toiture|Piano/.test(r))).toHaveLength(3);
+    expect(document.body.textContent).toContain('1 suggestion écartée.');
+
+    answer = { ...TIMELINE, suggestions: [car, roof, piano] };
+    fireEvent.click(undo);
+    await settle(8);
+    expect(patch).toHaveBeenLastCalledWith('/auth/me/preferences', { dismissedSuggestions: [] });
+    expect(document.activeElement?.getAttribute('aria-label')).toMatch(
+      /^Pas notable.: Garage Martin$/,
+    );
   });
 
   it('dates the retirement tile from the profile, and says how far it is', async () => {

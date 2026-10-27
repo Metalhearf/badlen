@@ -84,6 +84,8 @@ const FR = {
   'preferences.hiddenTileNotText': 'Chaque tuile masquée se nomme en texte.',
   'preferences.hiddenTimelineNotArray': 'Les repères masqués se transmettent en liste.',
   'preferences.hiddenTimelineKeyNotText': 'Chaque repère masqué se nomme en texte.',
+  'preferences.dismissedSuggestionsNotArray': 'Les suggestions écartées se transmettent en liste.',
+  'preferences.dismissedSuggestionNotText': 'Chaque suggestion écartée se nomme en texte.',
   'preferences.sidebarCollapsedNotBoolean': "L'état du menu se transmet en booléen.",
   'preferences.amountsHiddenNotBoolean': 'Le masquage des montants se transmet en booléen.',
   'preferences.overviewSplitNotWhole':
@@ -555,6 +557,8 @@ const EN: Record<keyof typeof FR, string> = {
   'preferences.hiddenTileNotText': 'Each hidden tile is named as text.',
   'preferences.hiddenTimelineNotArray': 'The hidden markers travel as a list.',
   'preferences.hiddenTimelineKeyNotText': 'Each hidden marker is named as text.',
+  'preferences.dismissedSuggestionsNotArray': 'The dismissed suggestions travel as a list.',
+  'preferences.dismissedSuggestionNotText': 'Each dismissed suggestion is named as text.',
   'preferences.sidebarCollapsedNotBoolean': 'The sidebar state travels as a boolean.',
   'preferences.amountsHiddenNotBoolean': 'Hiding the amounts travels as a boolean.',
   'preferences.overviewSplitNotWhole':
@@ -1225,6 +1229,14 @@ const PARAMETERIZED = {
   'preferences.hiddenTimelineKeyTooLong': {
     fr: (n: string) => `Le nom d'un repère masqué fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The name of a hidden marker is ${enChars(n)} at the longest.`,
+  },
+  'preferences.dismissedSuggestionsTooMany': {
+    fr: (n: string) => `La liste des suggestions écartées porte ${frEntries(n)} au maximum.`,
+    en: (n: string) => `The dismissed-suggestion list holds ${enEntries(n)} at the most.`,
+  },
+  'preferences.dismissedSuggestionTooLong': {
+    fr: (n: string) => `Le nom d'une suggestion écartée fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The name of a dismissed suggestion is ${enChars(n)} at the longest.`,
   },
   'preferences.hiddenTileTooLong': {
     fr: (n: string) => `Le nom d'une tuile masquée fait ${frChars(n)} au maximum.`,

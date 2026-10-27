@@ -47,6 +47,8 @@ export interface UserPreferences {
   hiddenTiles?: string[];
   // Derived timeline items the reader hid; TimelineService reads it.
   hiddenTimeline?: string[];
+  // Transactions the reader said were not notable, so never offered on the timeline again.
+  dismissedSuggestions?: string[];
   sidebarCollapsed?: boolean;
   amountsHidden?: boolean;
   // A milestone of their own on /projections, as a decimal string; the empty string is a

@@ -201,6 +201,17 @@
   "suggestions": {
     "title": "Suggestions",
     "help": "The largest one-off expenses in your accounts: a purchase worth its date?",
-    "add": "Add to my journey"
+    "add": "Add to my journey",
+    "dismiss": "Not notable",
+    "dismissTitle": "Not a notable expense: stop suggesting it",
+    "dismissLabel": "Not notable: {{label}}",
+    "restore": "Undo",
+    "restoreLabel": "Undo, suggest {{label}} again",
+    "dismissedNote": "Set aside: it will not be suggested again.",
+    "dismissedSay": "{{label}} set aside: it will not be suggested again.",
+    "restoredSay": "{{label}} suggested again.",
+    "dismissed_one": "{{count}} suggestion set aside.",
+    "dismissed_other": "{{count}} suggestions set aside.",
+    "restoreAll": "Suggest them all again"
   }
 }

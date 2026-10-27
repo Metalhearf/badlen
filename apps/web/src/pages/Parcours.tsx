@@ -173,7 +173,9 @@ export function Parcours() {
               <Frise items={items} birthDate={data.birthDate} today={today} />
             </div>
           </div>
-          {data.suggestions.length > 0 && <Suggestions suggestions={data.suggestions} />}
+          {(data.suggestions.length > 0 || data.dismissedSuggestions.length > 0) && (
+            <Suggestions suggestions={data.suggestions} dismissed={data.dismissedSuggestions} />
+          )}
           <Chronology
             items={listed}
             today={today}
@@ -227,36 +229,135 @@ export function Parcours() {
   );
 }
 
-/** Large one-off expenses, each one click from the form with its date and label filled in. */
-function Suggestions({ suggestions }: { suggestions: TimelineSuggestion[] }) {
+/**
+ * Large one-off expenses, each one click from the form with its date and label filled in, or
+ * from being set aside for good, which the API answers with the next one.
+ */
+function Suggestions({
+  suggestions,
+  dismissed,
+}: {
+  suggestions: TimelineSuggestion[];
+  dismissed: string[];
+}) {
   const { t } = useTranslation('timeline');
+  const qc = useQueryClient();
+  // Set aside during this visit: kept on screen, muted, for the miss-click to be undone.
+  const [setAside, setSetAside] = useState<TimelineSuggestion[]>([]);
+  const [said, setSaid] = useState('');
+  const dismiss = useMutation({
+    mutationFn: ({ ids }: { ids: string[]; row?: TimelineSuggestion }) =>
+      api.patch('/auth/me/preferences', { dismissedSuggestions: ids }),
+    onSuccess: (_, { ids, row }) => {
+      qc.setQueryData<TimelineResponse>(
+        qk.timeline(),
+        (d) => d && { ...d, dismissedSuggestions: ids },
+      );
+      void qc.invalidateQueries({ queryKey: qk.timeline() });
+      if (!row) return;
+      const out = ids.includes(row.transactionId);
+      if (out) setSetAside((a) => [...a, row]);
+      setSaid(
+        t(out ? 'suggestions.dismissedSay' : 'suggestions.restoredSay', { label: row.label }),
+      );
+    },
+  });
+  const failure = (id?: string) =>
+    dismiss.isError && dismiss.variables.row?.transactionId === id
+      ? dismiss.error instanceof ApiError
+        ? dismiss.error.message
+        : t('common:actionError')
+      : null;
+  const toggle = (s: TimelineSuggestion) => {
+    if (dismiss.isPending) return;
+    const out = dismissed.includes(s.transactionId);
+    dismiss.mutate({
+      ids: out ? dismissed.filter((id) => id !== s.transactionId) : [...dismissed, s.transactionId],
+      row: s,
+    });
+  };
+  // The API orders by amount, largest first; a row set aside keeps its place among them.
+  const rows = [
+    ...suggestions,
+    ...setAside.filter((a) => !suggestions.some((s) => s.transactionId === a.transactionId)),
+  ].sort((a, b) => Number(a.amount) - Number(b.amount));
+
   return (
     <Card>
       <SectionTitle title={t('suggestions.title')} />
       <p className="mt-1 text-sm text-ink-soft">{t('suggestions.help')}</p>
       <ul className="mt-3 divide-y divide-line">
-        {suggestions.map((s) => (
-          <li key={s.transactionId} className="flex items-center gap-3 py-2">
-            <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
-              <span className="text-xs text-ink-soft tnum sm:w-28 sm:shrink-0">
-                {formatPrecise(s.date, 'day')}
+        {rows.map((s) => {
+          const out = dismissed.includes(s.transactionId);
+          const error = failure(s.transactionId);
+          return (
+            <li key={s.transactionId} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+              <span className="flex min-w-0 flex-1 flex-col max-sm:basis-full sm:flex-row sm:items-center sm:gap-3">
+                <span className="text-xs text-ink-soft tnum sm:w-28 sm:shrink-0">
+                  {formatPrecise(s.date, 'day')}
+                </span>
+                <span className="flex flex-col">
+                  <span className={`text-sm ${out ? 'text-ink-faint' : 'text-ink'}`}>
+                    <MoneyText>{`${s.label} · ${formatEur(s.amount)}`}</MoneyText>
+                  </span>
+                  {error ? (
+                    <span role="alert" className="text-xs text-negative">
+                      {error}
+                    </span>
+                  ) : (
+                    out && (
+                      <span className="text-xs text-ink-soft">
+                        {t('suggestions.dismissedNote')}
+                      </span>
+                    )
+                  )}
+                </span>
               </span>
-              <span className="text-sm text-ink">
-                <MoneyText>{`${s.label} · ${formatEur(s.amount)}`}</MoneyText>
+              {/* Under the text on a phone, the first word aligned with it. */}
+              <span className="flex shrink-0 gap-1 max-sm:-ml-3">
+                {/* One button that turns over, so the focus stays on it. */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t(out ? 'suggestions.restoreLabel' : 'suggestions.dismissLabel', {
+                    label: s.label,
+                  })}
+                  title={out ? undefined : t('suggestions.dismissTitle')}
+                  busy={dismiss.isPending && dismiss.variables.row === s}
+                  onClick={() => toggle(s)}
+                >
+                  {t(out ? 'suggestions.restore' : 'suggestions.dismiss')}
+                </Button>
+                <AddMarkerHere
+                  label={t('suggestions.add')}
+                  draft={draftEvent({
+                    type: 'purchase.other',
+                    date: s.date,
+                    note: s.label.slice(0, LIFE_EVENT_NOTE_MAX),
+                    accountId: s.accountId,
+                  })}
+                />
               </span>
-            </span>
-            <AddMarkerHere
-              label={t('suggestions.add')}
-              draft={draftEvent({
-                type: 'purchase.other',
-                date: s.date,
-                note: s.label.slice(0, LIFE_EVENT_NOTE_MAX),
-                accountId: s.accountId,
-              })}
-            />
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
+      {dismissed.length > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+          {t('suggestions.dismissed', { count: dismissed.length })}
+          <Button variant="ghost" size="sm" onClick={() => dismiss.mutate({ ids: [] })}>
+            {t('suggestions.restoreAll')}
+          </Button>
+          {failure() && (
+            <span role="alert" className="text-negative">
+              {failure()}
+            </span>
+          )}
+        </p>
+      )}
+      <p role="status" className="sr-only">
+        {said}
+      </p>
     </Card>
   );
 }

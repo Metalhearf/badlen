@@ -119,4 +119,6 @@ export interface TimelineResponse {
   birthDate: string | null;
   items: TimelineItem[];
   suggestions: TimelineSuggestion[];
+  /** The transactions the reader said were not notable, among those still offered. */
+  dismissedSuggestions: string[];
 }

@@ -239,4 +239,25 @@ describe('the large one-off expenses offered as events', () => {
     } as never);
     expect(after.suggestions).toEqual([]);
   });
+
+  it('offers three, and one called not notable gives its place to the next', async () => {
+    const big = ['car', 'roof', 'piano', 'boat', 'kitchen'];
+    const { db, timeline } = world(null, { dismissedSuggestions: ['roof', 'gone'] });
+    db.seed('account', [account('cc', 'checking')]);
+    db.seed(
+      'transaction',
+      big.map((id, i) => ({
+        id,
+        accountId: 'cc',
+        date: day(`202${i}-03-10`),
+        amount: `-${9000 - i * 1000}.00`,
+        label: id,
+        categoryId: null,
+      })),
+    );
+    const { suggestions, dismissedSuggestions } = await timeline.build(USER);
+    expect(suggestions.map((s) => s.transactionId)).toEqual(['car', 'piano', 'boat']);
+    // An id that names no candidate any more is not counted as one set aside.
+    expect(dismissedSuggestions).toEqual(['roof']);
+  });
 });

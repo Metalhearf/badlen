@@ -201,6 +201,17 @@
   "suggestions": {
     "title": "Suggestions",
     "help": "Les plus grosses dépenses ponctuelles de vos comptes : un achat qui mérite sa date ?",
-    "add": "Ajouter à mon parcours"
+    "add": "Ajouter à mon parcours",
+    "dismiss": "Pas notable",
+    "dismissTitle": "Pas une dépense notable : ne plus la proposer",
+    "dismissLabel": "Pas notable : {{label}}",
+    "restore": "Annuler",
+    "restoreLabel": "Annuler, reproposer {{label}}",
+    "dismissedNote": "Écartée : elle ne vous sera plus proposée.",
+    "dismissedSay": "{{label}} écartée : elle ne vous sera plus proposée.",
+    "restoredSay": "{{label}} de nouveau proposée.",
+    "dismissed_one": "{{count}} suggestion écartée.",
+    "dismissed_other": "{{count}} suggestions écartées.",
+    "restoreAll": "Tout reproposer"
   }
 }
