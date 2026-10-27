@@ -7,14 +7,13 @@ import { Aside } from '@astrojs/starlight/components';
 
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-Badlen does the arithmetic every night, on your own machine. You state what it works on: a
-balance when one moves, and the operations, typed, handed over by your assistant or merged
-from a file. Nothing in it signs in to a bank, so nothing you record leaves that machine.
+Badlen redoes its arithmetic every night, on your own machine. You supply what it works on: a
+balance when one changes, and the operations, typed, handed over by your assistant or merged from a
+file. Nothing in it signs in to a bank, so nothing you record leaves that machine.
 
-There is no public site to try Badlen on before you install it: the read-only
-demonstration account is one your own instance carries, and [The demo
-account](/docs/administration/try-the-demo/) is the administrator's page for switching it
-on.
+There is no public site to try Badlen on before you install it: the read-only demonstration account
+runs on your own instance, and [The demo account](/docs/administration/try-the-demo/) tells the
+administrator how to switch it on.
 
 ## Every night, on its own
 
@@ -28,14 +27,13 @@ without you typing it.
   alt="An account's holdings table: a fund line with its ticker, the quantity held, its value, its gain and a small curve of its trend, and under it a Cash row."
 />
 
-Those quotes come from a handful of public services, none of which needs an account of
-yours, and [Where the data comes from](/docs/how-it-works/data-sources/) lists each one with
-what it is sent. They name ETFs, shares and funds that have an ISIN and a listing, and the
-coins CoinGecko carries.
+Those quotes come from a handful of public services, none of which needs an account of yours, and
+[Where the data comes from](/docs/how-it-works/data-sources/) lists each one with what it is sent.
+They cover ETFs, shares and funds that have an ISIN and a listing, and the coins CoinGecko lists.
 
-A crypto wallet goes one step further. It is declared by its chain and its public address,
-and the **Sync** button on that account's **Settings** tab reads the chain for what the
-address holds. It needs no credential of yours, because a public address is not one.
+A crypto wallet goes one step further. It is declared by its chain and its public address, and the
+**Sync** button on that account's **Settings** tab asks the chain what the address holds. It needs
+no credential of yours, because a public address is not one.
 
 ## Your part
 
@@ -51,20 +49,19 @@ guesses one.
   alt="The form for a declarative account: a name, an institution, and a cash balance in euros, with an Add button under them."
 />
 
-One balance per account, entered when it moves, is all a savings book asks. An account
-left untouched for six months reports its six-month-old balance, honestly labelled as
-such.
+A savings book needs only one balance, entered when it changes. An account left untouched for six
+months shows its six-month-old balance, clearly labelled as such.
 
 The operations are the other half, for the accounts whose every payment you want to see.
 They get in one of three ways, and each asks something different of you.
 
 ### By hand
 
-**Asks for:** nothing beyond the browser.
+**Needs:** nothing beyond the browser.
 
-**New operation**, on **Your operations**, records one at a time. Each lands in the
-register, which searches the bank label and the note and filters by account, category and
-date. [By hand](/docs/getting-data-in/by-hand/) says which form takes what.
+**New operation**, on **Your operations**, records one at a time. Each lands in the register, where
+you can search the bank label and the note and filter by account, category and date. [By
+hand](/docs/getting-data-in/by-hand/) says which form takes what.
 
 <Screenshot
   name="operations-filtres"
@@ -73,7 +70,7 @@ date. [By hand](/docs/getting-data-in/by-hand/) says which form takes what.
 
 ### With your assistant
 
-**Asks for:** an MCP client, Node on the machine it runs on, and an API key carrying the
+**Needs:** an MCP client, Node on the machine it runs on, and an API key carrying the
 `transactions:write` scope.
 
 The client you already use reads your statements on your machine, under your own model,
@@ -89,12 +86,12 @@ Your statements ──▶ your MCP client ──▶ MCP tools ──▶ Badlen /
 
 ### From a file
 
-**Asks for:** a JSON file in Badlen's own format.
+**Needs:** a JSON file in Badlen's own format.
 
-**Settings → Data → Your data → Import a file** merges it into your account. A Badlen
-export is such a file, and so is one you wrote or converted yourself: every row is matched
-before it is written, so the same file sent twice adds nothing.
-[From a file](/docs/getting-data-in/from-a-file/) gives the shape.
+**Settings → Data → Your data → Import a file** merges it into your account. A Badlen export is such
+a file, and so is one you wrote or converted yourself: every row is matched before it is written, so
+the same file sent twice adds nothing. [From a file](/docs/getting-data-in/from-a-file/) describes
+the format.
 
 <Screenshot
   name="donnees-export"
@@ -108,11 +105,11 @@ open-banking connector, so no bank credential of yours is ever asked for and no 
 you have never heard of keeps a copy of your accounts on its servers. What you record
 exists once, on the machine you installed Badlen on.
 
-It is also what the law leaves a self-hosted program: in the European Union a bank's
-interface answers only a registered entity, identified by a certificate carrying its
-registration number, and no program a thousand people install on a thousand machines
-holds one. [Why no bank sync](/docs/how-it-works/why-no-bank-sync/) carries the whole
-argument, with the texts and the sources behind it.
+It is also all the law allows a self-hosted program: in the European Union a bank's interface
+answers only a registered entity, identified by a certificate carrying its registration number, and
+no program a thousand people install on a thousand machines holds one. [Why no bank
+sync](/docs/how-it-works/why-no-bank-sync/) makes the whole argument, with the legal texts and
+sources behind it.
 
 ## Not yet
 
@@ -125,22 +122,21 @@ argument, with the texts and the sources behind it.
   to be undone first, but every converted figure in the history would have to say which
   rate it rests on, and that work is not started.
 
-  **Bank statement files.** There is no CSV upload, no bank-statement parser and no import
-  screen in the web application: nothing reads the CSV, OFX or QIF file your bank hands
-  you. The route that writes a batch already exists, and
-  [With your assistant](/docs/getting-data-in/with-your-assistant/#the-import-route)
-  documents it; the half in front of it is missing.
+  **Bank statement files.** There is no CSV upload, no bank-statement parser and no import screen in
+  the web application: nothing reads the CSV, OFX or QIF file your bank hands you. The route that
+  writes a batch already exists, and [With your
+  assistant](/docs/getting-data-in/with-your-assistant/#the-import-route) documents it; what is
+  missing is the part that would read the file in front of it.
 
   No version or date has been announced for either.
 </Aside>
 
 ## Each month
 
-The part that moves on its own needs nothing. The rest is yours: one balance per account
-whose value you state, and the operations, by whichever of the three ways suits you.
+What updates on its own needs nothing from you. The rest is yours: one balance per account whose
+value you state, and the operations, by whichever of the three ways suits you.
 
-How long that takes is not a figure this project has measured, and it follows what you
-hold: an instance of three savings books and an ETF is a few balances a quarter, one that
-tracks every operation on a current account is the register, every week. Nothing is due on
-a schedule and nothing breaks if you skip a month. The history holds the last figure you
-stated, labelled with the day you stated it.
+The project has not measured how long that takes, and it depends on what you hold: an instance of
+three savings books and an ETF is a few balances a quarter, one that tracks every operation on a
+current account is the register, every week. Nothing is due on a schedule and nothing breaks if you
+skip a month. The history holds the last figure you stated, labelled with the day you stated it.

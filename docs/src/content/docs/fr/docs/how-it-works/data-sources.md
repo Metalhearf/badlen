@@ -3,12 +3,12 @@ title: D'où viennent les données
 description: "Chaque service extérieur qu'une instance en marche interroge pour un cours ou un solde, ce qui lui est envoyé, et les clés qui relèvent ses limites."
 ---
 
-Ce que vous enregistrez reste sur votre serveur. Pour valoriser ce que vous détenez, ce serveur
-interroge quelques services publics qui répondent à tout le monde, et aucun ne demande de compte
-à votre nom. Un appel nomme une seule chose : un titre, une cryptomonnaie ou une adresse
-publique. Rien en lui ne vous identifie.
+Ce que vous enregistrez reste sur votre serveur. Pour valoriser ce que vous détenez, ce
+serveur interroge quelques services publics ouverts à tous, dont aucun ne demande de compte
+à votre nom. Chaque appel ne porte que sur un seul élément : un titre, une cryptomonnaie ou
+une adresse publique. Rien dans cet appel ne permet de vous identifier.
 
-| Ce que Badlen affiche                                             | Service                                                                                            | Ce qui lui est envoyé                         |
+| Donnée affichée                                                   | Service                                                                                            | Ce qui est envoyé                             |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | La cotation sous laquelle un titre s'échange, d'après son ISIN    | OpenFIGI, `api.openfigi.com`                                                                       | l'ISIN                                        |
 | Le cours d'une action, d'un ETF ou d'un fonds, et son historique  | Yahoo Finance, `query1.finance.yahoo.com`                                                          | le ticker et la place de cotation de cet ISIN |
@@ -19,31 +19,32 @@ publique. Rien en lui ne vous identifie.
 | L'ether que détient une adresse Ethereum                          | `ethereum-rpc.publicnode.com`, puis `eth.llamarpc.com`, puis `cloudflare-eth.com`                  | l'adresse publique                            |
 | Les jetons ERC-20 que détient une adresse Ethereum                | Moralis, `deep-index.moralis.io`, et seulement avec une clé que vous fournissez                    | l'adresse publique, et votre clé              |
 
-Rien d'autre n'est appelé. Les trois dernières lignes ne sont jamais sollicitées que pour un
-portefeuille que vous avez déclaré par son adresse publique : une instance qui n'en a aucun ne
-les contacte jamais.
+Aucun autre service n'est appelé. Les trois dernières lignes du tableau ne servent que pour
+un portefeuille déclaré par son adresse publique : une instance qui n'en a aucun ne contacte
+jamais ces services.
 
-Les cours viennent du service de cotations gratuit de Yahoo Finance, qui ne demande ni compte ni
-clé. Yahoo ne publie pas d'engagement de service pour lui, donc un changement de son côté peut
-suspendre la mise à jour des cours jusqu'à ce que Badlen s'adapte.
+Les cours viennent du service de cotations gratuit de Yahoo Finance, qui ne demande ni compte
+ni clé. Yahoo ne prend aucun engagement de service à son sujet : un changement de son côté
+peut donc interrompre la mise à jour des cours jusqu'à ce que Badlen s'adapte.
 
-Pour voir où en est chaque titre, l'écran
-[Cours et sources](/fr/docs/administration/prices-and-sources/) de l'administration dit, ligne par ligne, laquelle de ces sources donne son cours, de quand date
-le dernier et ce qu'elle a répondu quand elle n'a rien donné.
+Pour savoir où en est chaque titre, l'écran [Cours et
+sources](/fr/docs/administration/prices-and-sources/) de l'administration indique, ligne par
+ligne, quelle source fournit son cours, la date du dernier cours obtenu, et la réponse de la
+source quand elle n'a rien fourni.
 
 ## Les clés
 
-Trois clés sont facultatives, et chacune ne fait que relever ce qu'un service donne déjà
+Trois clés sont facultatives, et chacune se contente d'élargir ce qu'un service offre déjà
 gratuitement.
 
-- **`COINGECKO_DEMO_KEY`** et **`OPENFIGI_API_KEY`** appartiennent à celui qui fait tourner
-  l'instance. Une clé CoinGecko Demo gratuite et une clé OpenFIGI relèvent les limites de débit,
-  et [Configuration](/fr/docs/install/configuration/) dit où les mettre.
-- **La clé Moralis** est celle de chaque lecteur, collée dans **Réglages → Accès** sous _Ce que
-  Badlen atteint_. Sans elle, une adresse Ethereum rapporte son ether et aucun jeton ; avec elle,
-  ses jetons ERC-20 arrivent avec leur symbole et leur quantité. Un compte Moralis gratuit sur
-  [moralis.com](https://moralis.com) en délivre une, et
-  [Portefeuilles crypto](/fr/docs/your-wealth/crypto-wallet/) montre ce qu'elle ajoute.
+- **`COINGECKO_DEMO_KEY`** et **`OPENFIGI_API_KEY`** relèvent de la personne qui fait
+  tourner l'instance. Une clé CoinGecko Demo gratuite et une clé OpenFIGI relèvent les limites
+  de débit ; [Configuration](/fr/docs/install/configuration/) indique où les renseigner.
+- **La clé Moralis** est propre à chaque utilisateur, qui la colle dans **Réglages → Accès**,
+  sous _Ce que Badlen atteint_. Sans elle, seul l'ether d'une adresse Ethereum est récupéré ;
+  avec elle, ses jetons ERC-20 arrivent aussi, avec leur symbole et leur quantité. Un compte
+  Moralis gratuit sur [moralis.com](https://moralis.com) suffit pour en obtenir une, et
+  [Portefeuilles crypto](/fr/docs/your-wealth/crypto-wallet/) montre ce qu'elle apporte.
 
-Ce que ces services savent nommer est ce que Badlen sait coter, et
-[Comment tout reste à jour](/fr/docs/how-it-works/limits/#votre-part) dit ce que cela vous laisse.
+Badlen ne sait coter que ce que ces services connaissent ; [Comment tout reste à
+jour](/fr/docs/how-it-works/limits/#votre-part) explique ce qu'il vous reste à faire.

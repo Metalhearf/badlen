@@ -20,7 +20,7 @@ one. Four facts explain it:
   providers, and in every case a copy of your accounts on their servers.
 
 The one exception is a crypto wallet. It is declared by its chain and its public address,
-and the **Sync** button on that account's **Settings** tab reads the chain for what the
+and the **Sync** button on that account's **Settings** tab asks the chain what the
 address holds. It needs no credential of yours, because a public address is not one.
 
 ## A regulated activity in the Union
@@ -86,10 +86,10 @@ behind those thousand instances, so there is no registration number, so there is
 certificate, so there is no bank on the other end of the line. The way the software is
 distributed rules it out, whatever the quality of the code. Shipping a connector that
 works out of the box would mean shipping a secret belonging to one registered entity to
-every reader, which is exactly the thing a certificate exists to prevent.
+every user, which is exactly what a certificate exists to prevent.
 
 Putting a real entity in the middle is possible. It would mean one operator standing
-between every reader and their bank, holding the registration, seeing the accesses,
+between every user and their bank, holding the registration, seeing the accesses,
 carrying the liability. That is a centralised service with a self-hosted front end, and it
 is the opposite of what installing the software on your own machine was for.
 
@@ -108,14 +108,14 @@ routes its data importer through third-party providers rather than through a ban
 [Actual Budget](https://actualbudget.org/docs/advanced/bank-sync/) states the rule
 plainly: "This integration relies on you providing your own API credentials that you will
 need to get by signing up with the service provider". The project ships the plumbing; the
-reader goes and becomes the aggregator's customer. The registration, the contract and the
-liability are the reader's.
+user goes and becomes the aggregator's customer. The registration, the contract and the
+liability are the user's.
 
 **They speak a client protocol, where one exists.** [GnuCash](https://lists.gnucash.org/docs/C/gnucash-manual/tools-on-line-banking.html),
 through AqBanking, supports FinTS/HBCI in Germany, EBICS in Austria, Switzerland, Germany
 and France ("usually available for business customers"), and OFX Direct Connect in the
 United States. [Firefly III](https://docs.firefly-iii.org/references/data-importer/third-party-tools/)
-reaches FinTS the same way. These protocols predate PSD2 and authenticate the reader with
+reaches FinTS the same way. These protocols predate PSD2 and authenticate the user with
 their own bank credentials rather than a provider with a certificate, which is why they
 work at all. Germany is the real exception: since 1 August 2019 FinTS access requires a
 registered _product_, that registration is granted free of charge by the Deutsche
@@ -142,7 +142,7 @@ a monthly minimum ([enablebanking.com](https://enablebanking.com/docs/faq)). A r
 mode exists for linking your own accounts only, and it is built for a personal tool or a
 prototype rather than for a product thousands of people install.
 
-For the reader Badlen is written for, a household rather than a business, that route is
+For the people Badlen is written for, households rather than businesses, that route is
 now closed.
 
 ## Why Badlen chose differently

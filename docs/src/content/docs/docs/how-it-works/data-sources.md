@@ -36,11 +36,11 @@ Three keys are optional, and each one only raises what a service already gives f
 - **`COINGECKO_DEMO_KEY`** and **`OPENFIGI_API_KEY`** belong to whoever runs the instance. A
   free CoinGecko Demo key and an OpenFIGI key raise the rate limits, and
   [Configuration](/docs/install/configuration/) says where they go.
-- **The Moralis key** is each reader's own, pasted in **Settings → Access** under _What Badlen
+- **The Moralis key** belongs to each user, pasted in **Settings → Access** under _What Badlen
   reaches_. Without it an Ethereum address reports its ether and no tokens; with it, its ERC-20
   tokens arrive with their symbol and quantity. A free Moralis account at
   [moralis.com](https://moralis.com) issues one, and [Crypto wallets](/docs/your-wealth/crypto-wallet/)
   shows what it adds.
 
-What these services can name is what Badlen can quote, and
+Badlen can only quote what these services know, and
 [How it stays current](/docs/how-it-works/limits/#your-part) says what that leaves to you.

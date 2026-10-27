@@ -1,72 +1,70 @@
 ---
 title: Comment tout reste à jour
-description: "Ce que Badlen tient à jour tout seul chaque nuit, la part que vous apportez et les trois façons d'y faire entrer les opérations, pourquoi aucune banque ne voit jamais vos comptes, et les deux choses qui ne sont pas encore construites."
+description: "Ce que Badlen met à jour tout seul chaque nuit, ce qui reste à votre charge et les trois façons d'y faire entrer les opérations, pourquoi aucune banque ne voit jamais vos comptes, et les deux fonctions qui n'existent pas encore."
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-Badlen fait le calcul chaque nuit, sur votre propre machine. C'est vous qui énoncez ce sur
-quoi il porte : un solde quand il bouge, et les opérations, saisies, remises par votre
-assistant ou fusionnées depuis un fichier. Rien en lui ne se connecte à une banque, si bien
-que rien de ce que vous enregistrez ne quitte cette machine.
+Badlen refait ses calculs chaque nuit, sur votre propre machine. C'est à vous de lui fournir les
+données : un solde quand il change, et les opérations, saisies à la main, transmises par votre
+assistant ou importées depuis un fichier. Badlen ne se connecte à aucune banque, et rien de ce que
+vous enregistrez ne quitte donc cette machine.
 
 Il n'existe pas de site public pour essayer Badlen avant de l'installer : le compte de
-démonstration en lecture seule est porté par votre propre instance, et [Le compte de
-démonstration](/fr/docs/administration/try-the-demo/) est la page de l'administrateur pour
-l'allumer.
+démonstration, en lecture seule, tourne sur votre propre instance. [Le compte de
+démonstration](/fr/docs/administration/try-the-demo/) explique à l'administrateur comment l'activer.
 
-## Chaque nuit, tout seul
+## Chaque nuit, sans intervention
 
-Une passe nocturne rafraîchit le cours de chaque ligne que vous détenez et enregistre le
-patrimoine net du jour. Un titre détenu dans un compte est ce que Badlen appelle **une
-ligne** : elle se déclare une fois, par son ISIN et une quantité, et son cours vient ensuite
-d'une source extérieure sans que vous le saisissiez.
+Chaque nuit, Badlen met à jour le cours de chacune de vos lignes et enregistre le patrimoine net du
+jour. Badlen appelle **ligne** un titre détenu dans un compte : vous la déclarez une seule fois,
+avec son ISIN et une quantité, et son cours arrive ensuite d'une source extérieure sans que vous
+ayez à le saisir.
 
 <Screenshot
   name="compte-lignes"
   alt="Le tableau des lignes d'un compte : une ligne de fonds avec son code, la quantité détenue, sa valeur, sa plus-value et une petite courbe de sa tendance, et sous elle une rangée Espèces."
 />
 
-Ces cours viennent de quelques services publics, dont aucun ne demande de compte à votre
-nom, et [D'où viennent les données](/fr/docs/how-it-works/data-sources/) les énumère un par un
-avec ce qui leur est envoyé. Ils nomment les ETF, les actions et les fonds qui ont un ISIN et
-une cotation, et les cryptomonnaies que CoinGecko porte.
+Ces cours viennent de quelques services publics, dont aucun ne demande de compte à votre nom ; [D'où
+viennent les données](/fr/docs/how-it-works/data-sources/) les liste un par un, avec ce qui leur est
+envoyé. Ils couvrent les ETF, les actions et les fonds qui ont un ISIN et une cotation, ainsi que
+les cryptomonnaies que référence CoinGecko.
 
-Un portefeuille crypto va un pas plus loin. Il se déclare par sa chaîne et son adresse
-publique, et le bouton **Synchroniser** de l'onglet **Réglages** de ce compte lit la chaîne
-pour savoir ce que l'adresse détient. Il ne demande aucun de vos identifiants, parce
-qu'une adresse publique n'en est pas un.
+Un portefeuille crypto va un peu plus loin. Il se déclare avec sa chaîne et son adresse publique, et
+le bouton **Synchroniser**, dans l'onglet **Réglages** du compte, interroge la blockchain pour
+savoir ce que détient l'adresse. Aucun identifiant ne vous est demandé, car une adresse publique
+n'en est pas un.
 
 ## Votre part
 
-La valeur d'un compte courant, d'un livret, d'un contrat d'assurance-vie, d'un bien ou d'un
-prêt est un chiffre que vous énoncez, à une date, et que vous corrigez plus tard s'il était
-faux. Un fonds euro, une SCPI, un bien, un livret ou un prêt n'est coté nulle part, donc sa
-valeur est le chiffre que vous énoncez. Badlen garde chaque solde énoncé et en construit
-l'historique ; il n'en devine jamais un.
+La valeur d'un compte courant, d'un livret, d'un contrat d'assurance-vie, d'un bien ou d'un prêt est
+un chiffre que vous déclarez, à une date donnée, et que vous corrigez plus tard s'il était faux. Un
+fonds euro, une SCPI, un bien, un livret ou un prêt n'est coté nulle part : sa valeur est donc celle
+que vous déclarez. Badlen conserve chaque solde déclaré et en tire un historique ; il n'en invente
+jamais.
 
 <Screenshot
   name="ajouter-montant"
   alt="Le formulaire d'un compte déclaratif : un nom, un établissement et un solde espèces en euros, avec un bouton Ajouter dessous."
 />
 
-Un solde par compte, saisi quand il bouge, est tout ce qu'un livret demande. Un compte
-laissé intact pendant six mois rapporte son solde vieux de six mois, honnêtement étiqueté
-comme tel.
+Pour un livret, il suffit d'un solde par compte, saisi quand il change. Un compte laissé de côté
+pendant six mois affiche un solde vieux de six mois, clairement signalé comme tel.
 
-Les opérations sont l'autre moitié, pour les comptes dont vous voulez voir chaque paiement.
-Elles entrent de trois façons, et chacune vous demande autre chose.
+Les opérations sont l'autre moitié du travail, pour les comptes dont vous voulez suivre chaque
+paiement. Elles entrent de trois façons, qui demandent chacune autre chose.
 
 ### À la main
 
-**Demande :** rien d'autre que le navigateur.
+**Il faut :** rien d'autre que le navigateur.
 
-**Nouvelle opération**, sur **Vos opérations**, en enregistre une à la fois. Chacune
-rejoint le registre, qui cherche dans le libellé bancaire et la note et filtre par compte,
-par catégorie et par date. [À la main](/fr/docs/getting-data-in/by-hand/) dit quel
-formulaire prend quoi.
+**Nouvelle opération**, dans **Vos opérations**, enregistre une opération à la fois. Chacune rejoint
+le registre, où l'on peut chercher dans le libellé bancaire et la note, et filtrer par compte, par
+catégorie et par date. [À la main](/fr/docs/getting-data-in/by-hand/) précise quel formulaire sert à
+quoi.
 
 <Screenshot
   name="operations-filtres"
@@ -75,14 +73,14 @@ formulaire prend quoi.
 
 ### Avec votre assistant
 
-**Demande :** un client MCP, Node sur la machine où il tourne, et une clé API portant la
-portée `transactions:write`.
+**Il faut :** un client MCP, Node sur la machine où il tourne, et une clé API avec la portée
+`transactions:write`.
 
-Le client que vous utilisez déjà lit vos relevés sur votre machine, avec votre propre
-modèle, et écrit par envois les opérations qu'il en a extraites, à travers la surface
-`/api/v1`. Chaque envoi est dédoublonné, après un essai à blanc qui montre ce qui serait
-écrit. C'est la voie pour tout un historique d'un coup, et
-[Avec votre assistant](/fr/docs/getting-data-in/with-your-assistant/) la met en place.
+Le client que vous utilisez déjà lit vos relevés sur votre machine, avec votre propre modèle, et
+envoie par lots les opérations qu'il en a extraites, via l'API `/api/v1`. Les doublons de chaque
+envoi sont écartés, après une simulation qui montre ce qui serait écrit. C'est la solution pour
+importer tout un historique d'un coup ; [Avec votre
+assistant](/fr/docs/getting-data-in/with-your-assistant/) explique l'installation.
 
 ```
 Vos relevés ──▶ votre client MCP ──▶ outils MCP ──▶ Badlen /api/v1
@@ -91,13 +89,13 @@ Vos relevés ──▶ votre client MCP ──▶ outils MCP ──▶ Badlen /a
 
 ### Depuis un fichier
 
-**Demande :** un fichier JSON au format propre à Badlen.
+**Il faut :** un fichier JSON au format de Badlen.
 
-**Réglages → Données → Vos données → Importer un fichier** le fusionne dans votre compte. Un
-export de Badlen est un tel fichier, et un fichier que vous avez écrit ou converti vous-même
-aussi : chaque rangée est rapprochée avant d'être écrite, si bien que le même fichier envoyé
-deux fois n'ajoute rien. [Depuis un fichier](/fr/docs/getting-data-in/from-a-file/) en donne
-la forme.
+**Réglages → Données → Vos données → Importer un fichier** fusionne ce fichier dans votre compte. Un
+export de Badlen convient, tout comme un fichier que vous avez écrit ou converti vous-même : chaque
+rangée est rapprochée de l'existant avant d'être écrite, et envoyer deux fois le même fichier
+n'ajoute donc rien. [Depuis un fichier](/fr/docs/getting-data-in/from-a-file/) décrit le format
+attendu.
 
 <Screenshot
   name="donnees-export"
@@ -106,46 +104,43 @@ la forme.
 
 ## Vos comptes restent chez vous
 
-Rien dans Badlen ne se connecte à une banque. Il n'y a ni agrégateur, ni robot de collecte
-d'écran, ni connecteur open banking, si bien qu'aucun de vos identifiants bancaires ne vous
-est jamais demandé et qu'aucune société dont vous n'avez jamais entendu parler ne garde une
-copie de vos comptes sur ses serveurs. Ce que vous enregistrez existe une fois, sur la
-machine où vous avez installé Badlen.
+Rien dans Badlen ne se connecte à une banque. Il n'y a ni agrégateur, ni robot qui aspire vos pages
+bancaires, ni connecteur open banking : on ne vous demande donc jamais vos identifiants bancaires,
+et aucune société inconnue ne garde de copie de vos comptes sur ses serveurs. Ce que vous
+enregistrez n'existe qu'en un exemplaire, sur la machine où vous avez installé Badlen.
 
-C'est aussi ce que le droit laisse à un logiciel auto-hébergé : dans l'Union européenne,
+C'est d'ailleurs tout ce que le droit permet à un logiciel auto-hébergé : dans l'Union européenne,
 l'interface d'une banque ne répond qu'à une entité enregistrée, identifiée par un certificat
-qui porte son numéro d'enregistrement, et aucun programme que mille personnes installent sur
-mille machines n'en détient un.
-[Sans synchronisation bancaire](/fr/docs/how-it-works/why-no-bank-sync/) porte l'argument
-entier, avec les textes et les sources derrière lui.
+contenant son numéro d'enregistrement, et aucun programme installé par mille personnes sur mille
+machines n'en possède un. [Sans synchronisation bancaire](/fr/docs/how-it-works/why-no-bank-sync/)
+développe l'argument complet, textes et sources à l'appui.
 
 ## Pas encore
 
-<Aside type="note" title="Deux choses pas encore construites">
-  **Une autre devise.** Chaque total est en euros et rien ne convertit d'argent : il n'y a
-  aucune source de taux de change. Un cours qui arrive dans une autre devise est enregistré
-  avec cette devise et tenu hors de chaque chiffre, si bien que la ligne est comptée parmi
-  celles sans cours, sa devise nommée à côté, et qu'un compte déclaré dans une autre devise
-  est refusé à la création. Chaque table qui porte de l'argent porte déjà sa devise, si bien
-  que rien n'est à défaire d'abord, mais chaque chiffre converti de l'historique devrait dire
-  sur quel taux il repose, et ce chantier n'est pas commencé.
+<Aside type="note" title="Deux fonctions qui n'existent pas encore">
+  **Une autre devise.** Tous les totaux sont en euros et aucun montant n'est converti : il n'y a
+  aucune source de taux de change. Un cours reçu dans une autre devise est enregistré avec sa devise
+  mais exclu de tous les chiffres : la ligne est comptée parmi celles sans cours, avec sa devise
+  indiquée à côté, et un compte déclaré dans une autre devise est refusé à la création. Chaque table
+  qui contient des montants enregistre déjà leur devise, il n'y aurait donc rien à défaire ; mais
+  chaque chiffre converti de l'historique devrait indiquer le taux utilisé, et ce chantier n'a pas
+  commencé.
 
-  **Les relevés bancaires en fichier.** Il n'y a ni dépôt de CSV, ni lecteur de relevé
-  bancaire, ni écran d'import dans l'application web : rien ne lit le fichier CSV, OFX ou
-  QIF que votre banque vous remet. La route qui écrit un envoi existe déjà, et
-  [Avec votre assistant](/fr/docs/getting-data-in/with-your-assistant/#la-route-dimport) la
-  documente ; c'est la moitié qui se tient devant qui manque.
+  **Les relevés bancaires en fichier.** Il n'y a ni dépôt de CSV, ni lecteur de relevé bancaire, ni
+  écran d'import dans l'application web : rien ne lit le fichier CSV, OFX ou QIF fourni par votre
+  banque. La route qui enregistre un envoi existe déjà, et [Avec votre
+  assistant](/fr/docs/getting-data-in/with-your-assistant/#la-route-dimport) la documente ; c'est la
+  partie qui lirait le fichier en amont qui manque.
 
   Aucune version ni aucune date n'a été annoncée pour l'une ou l'autre.
 </Aside>
 
 ## Chaque mois
 
-La part qui bouge toute seule ne demande rien. Le reste est à vous : un solde par compte dont
-vous énoncez la valeur, et les opérations, par celle des trois voies qui vous convient.
+Ce qui se met à jour tout seul ne vous demande rien. Le reste vous revient : un solde pour chaque
+compte dont vous déclarez la valeur, et les opérations, par la voie qui vous convient le mieux.
 
-Le temps que cela prend n'est pas un chiffre que ce projet a mesuré, et il suit ce que vous
-détenez : une instance de trois livrets et d'un ETF, c'est quelques soldes par trimestre ;
-une instance qui suit chaque opération d'un compte courant, c'est le registre, chaque
-semaine. Rien n'est dû à une échéance et rien ne casse si vous sautez un mois. L'historique
-garde le dernier chiffre que vous avez énoncé, étiqueté du jour où vous l'avez énoncé.
+Le projet n'a pas mesuré le temps que cela prend, et il dépend de ce que vous détenez : pour trois
+livrets et un ETF, quelques soldes par trimestre ; si vous suivez chaque opération d'un compte
+courant, le registre chaque semaine. Rien n'est à rendre à une échéance, et rien ne casse si vous
+sautez un mois. L'historique garde le dernier chiffre déclaré, daté du jour où vous l'avez saisi.
