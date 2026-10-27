@@ -6,7 +6,7 @@
     "portfolio": {
       "title": "Évolution du portefeuille",
       "total": "Patrimoine net",
-      "securities": "Titres",
+      "otherAssets": "Autres actifs",
       "cash": "Liquidités",
       "debts": "Prêts et passifs"
     },

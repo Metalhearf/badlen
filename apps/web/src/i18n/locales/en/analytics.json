@@ -6,7 +6,7 @@
     "portfolio": {
       "title": "Portfolio evolution",
       "total": "Net worth",
-      "securities": "Securities",
+      "otherAssets": "Other assets",
       "cash": "Cash",
       "debts": "Loans and debts"
     },

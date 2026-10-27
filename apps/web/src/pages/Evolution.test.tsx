@@ -151,6 +151,17 @@ describe('Evolution', () => {
     expect(note.textContent).toContain('28 févr. 2026');
   });
 
+  /* The band stacked over the cash is every category but the current accounts and the
+     books, real estate included: on the demo it stood at 400 k€ under the name "Titres",
+     beside 86 k€ of shares and funds everywhere else. */
+  it('names the band over the cash for all it holds, not for the securities', async () => {
+    serve(payload(null));
+    renderPage();
+    await screen.findByText('Évolution du portefeuille');
+    expect(screen.getByText('Autres actifs')).toBeTruthy();
+    expect(screen.queryByText('Titres')).toBeNull();
+  });
+
   it('says nothing when every point taken was complete', async () => {
     serve(payload(null));
     renderPage();

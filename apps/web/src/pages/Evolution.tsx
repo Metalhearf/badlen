@@ -62,7 +62,7 @@ import { formatPrecise, jumpAt } from '../lib/timeline';
 import { AddMarkerHere, draftEvent } from '../components/timeline/AddMarkerHere';
 import { ChartFrame } from '../components/ChartFrame';
 
-// Field names mirror the /analytics DTO (titres = invested, liquidites = cash,
+// Field names mirror the /analytics DTO (titres = every non-cash category, liquidites = cash,
 // dettes = debts), so the front speaks the same words as the API.
 interface SeriesPoint {
   date: string;
@@ -298,7 +298,7 @@ function ActivePick({
   return null;
 }
 
-/* Portfolio evolution: stacked assets, securities + cash, with the net-worth
+/* Portfolio evolution: stacked assets, cash + everything else, with the net-worth
    line over them. ComposedChart because that is what this is, a mix of areas and
    a line, and a chart declared as one graphical type is free to treat a child of
    another as no layer at all: a Line inside an AreaChart then leaves the legend
@@ -457,7 +457,7 @@ function PortfolioCard({
       <SeriesAssumptionNote assumption={assumption} />
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--ink-faint)" label={t('evolution.portfolio.total')} />
-        <LegendItem color="var(--c-equities)" label={t('evolution.portfolio.securities')} />
+        <LegendItem color="var(--c-equities)" label={t('evolution.portfolio.otherAssets')} />
         <LegendItem color="var(--c-cash)" label={t('evolution.portfolio.cash')} />
         {/* Only when the curve carries one. A legend for a mark nobody can see is the
             permanent caveat this codebase keeps refusing to write. */}
@@ -487,7 +487,7 @@ function PortfolioTooltip({
     >
       <Row
         color="var(--c-equities)"
-        label={t('evolution.portfolio.securities')}
+        label={t('evolution.portfolio.otherAssets')}
         value={formatEur(p.titres)}
       />
       <Row
