@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Line, LineChart, ResponsiveContainer } from 'recharts';
+import { useInGhost } from '../ghost/GhostPage';
 
 /**
  * Mini trend line, no axes.
@@ -17,7 +18,15 @@ import { Line, LineChart, ResponsiveContainer } from 'recharts';
  */
 export function Sparkline({ data, up, name }: { data: number[]; up: boolean; name: string }) {
   const { t } = useTranslation('wealth');
+  const inGhost = useInGhost();
   if (data.length < 2) return <span className="block text-right text-xs text-ink-faint">—</span>;
+  // A flat line in a skeleton, without recharts: see ChartFrame.
+  if (inGhost)
+    return (
+      <svg className="size-full" aria-hidden>
+        <line x1="0" y1="50%" x2="100%" y2="50%" stroke="var(--ink)" strokeWidth={1.5} />
+      </svg>
+    );
   const color = up ? 'var(--positive)' : 'var(--negative)';
   const chartData = data.map((value, i) => ({ i, value }));
   return (

@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AllocationCard, cellLabel } from './AllocationCard';
+import { GhostBlock, GhostFixtureProvider } from './ghost/GhostPage';
 
 // Intl uses narrow no-break spaces; compare on plain ones.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -66,6 +68,20 @@ describe('AllocationCard', () => {
     // same 240 000 the API serves, and not 240 000 by the luck of a filter.
     const centre = screen.getByText('Actifs');
     expect(plain(centre.nextElementSibling?.textContent ?? '')).toBe('240 k€');
+  });
+
+  it('draws its ring as a plain circle in a skeleton, without recharts', () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <GhostFixtureProvider fixture={{}}>
+          <GhostBlock label="Chargement">
+            <AllocationCard accounts={overdrawn} netWorth={netWorth} />
+          </GhostBlock>
+        </GhostFixtureProvider>
+      </QueryClientProvider>,
+    );
+    expect(container.querySelector('.recharts-responsive-container')).toBeNull();
+    expect(container.querySelector('circle')).not.toBeNull();
   });
 
   /**

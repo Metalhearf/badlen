@@ -14,6 +14,7 @@ import { InfoDot } from './HoverCard';
 import { IconPie, IconGrid } from './icons';
 import { formatEur, formatPercent } from '../lib/format';
 import { useLabelInk, type LabelInk } from '../lib/labelInk';
+import { useInGhost } from './ghost/GhostPage';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import {
@@ -128,6 +129,7 @@ export function AllocationCard({
   const pf = usePrivacyFormat();
   const [group, setGroup] = useState<Grouping>('classe');
   const [view, setView] = useState<'pie' | 'treemap'>('pie');
+  const inGhost = useInGhost();
   const { active, dim, highlight } = useActiveSegment();
   const labelInk = useLabelInk();
 
@@ -237,57 +239,69 @@ export function AllocationCard({
             </span>
           </div>
         )}
-        <ResponsiveContainer width="100%" height="100%">
-          {view === 'pie' ? (
-            <PieChart aria-label={t('allocation.title')}>
-              <Pie
-                data={segments}
-                dataKey="value"
-                nameKey="label"
-                innerRadius={52}
-                outerRadius={74}
-                paddingAngle={2}
-                stroke="none"
-                isAnimationActive={false}
-                /* recharts hands the group holding the slices a `tabindex="0"` of its
+        {inGhost ? (
+          // The ring where recharts draws it, without recharts: see ChartFrame.
+          <svg className="size-full" aria-hidden>
+            <circle cx="50%" cy="50%" r={63} fill="none" stroke="var(--ink)" strokeWidth={22} />
+          </svg>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            {view === 'pie' ? (
+              <PieChart aria-label={t('allocation.title')}>
+                <Pie
+                  data={segments}
+                  dataKey="value"
+                  nameKey="label"
+                  innerRadius={52}
+                  outerRadius={74}
+                  paddingAngle={2}
+                  stroke="none"
+                  isAnimationActive={false}
+                  /* recharts hands the group holding the slices a `tabindex="0"` of its
                    own, on top of the one it puts on the `<svg>`: a second stop on the
                    same drawing, announced "group" with no name, since the reader has
                    no way into the slices from it (they carry `tabindex="-1"`). The
                    ring is named on the `<svg>` above, so this one is only a stop to
                    press `Tab` out of. */
-                rootTabIndex={-1}
-              >
-                {segments.map((s) => (
-                  <Cell key={s.key} fill={s.color} fillOpacity={dim(s.key)} {...highlight(s.key)} />
-                ))}
-              </Pie>
-              <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
-            </PieChart>
-          ) : (
-            /* `segKey`, not `key`: React eats a prop of that name before any content
+                  rootTabIndex={-1}
+                >
+                  {segments.map((s) => (
+                    <Cell
+                      key={s.key}
+                      fill={s.color}
+                      fillOpacity={dim(s.key)}
+                      {...highlight(s.key)}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
+              </PieChart>
+            ) : (
+              /* `segKey`, not `key`: React eats a prop of that name before any content
                element can read it, so every block compared its own name to
                `undefined`, decided it was not the hovered one, and the whole treemap
                greyed out together instead of lighting one block. */
-            <Treemap
-              data={segments.map((s) => ({ ...s, segKey: s.key, size: s.value }))}
-              dataKey="size"
-              isAnimationActive={false}
-              /* No `stroke`: recharts hands it to the content element, which draws the
+              <Treemap
+                data={segments.map((s) => ({ ...s, segKey: s.key, size: s.value }))}
+                dataKey="size"
+                isAnimationActive={false}
+                /* No `stroke`: recharts hands it to the content element, which draws the
                  rectangles itself and never read it, so what separated two blocks was
                  nothing at all. `CELL_GAP` is the separation now, and it is a gap
                  rather than a line, so it holds on any ground. */
-              content={
-                <TreeCell
-                  dim={dim}
-                  money={(v) => pf.amount(formatEur(v, { compact: true }))}
-                  ink={(key) => labelInk(hueOf.get(key) ?? '')}
-                />
-              }
-            >
-              <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
-            </Treemap>
-          )}
-        </ResponsiveContainer>
+                content={
+                  <TreeCell
+                    dim={dim}
+                    money={(v) => pf.amount(formatEur(v, { compact: true }))}
+                    ink={(key) => labelInk(hueOf.get(key) ?? '')}
+                  />
+                }
+              >
+                <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
+              </Treemap>
+            )}
+          </ResponsiveContainer>
+        )}
       </div>
 
       {/* Repeated legend, always readable even when blocks are tiny */}
