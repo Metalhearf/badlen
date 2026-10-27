@@ -1,25 +1,24 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { ValuationService } from './valuation.service';
-import { fakePriceHistory } from '../common/fake-prices';
+import { fakePriceReads } from '../common/fake-prices';
 
 /**
  * Minimal fake PrismaService: we only implement the reads the service touches
- * (account.findMany, the dated lots that decide what each line is held in, and the two
- * price statements answered by fakePriceHistory, which aggregates and filters for real).
+ * (account.findMany, the dated lots that decide what each line is held in, and the
+ * newest-price statement answered by fakePriceReads, which picks and filters for real).
  * Amounts are Decimal like what Prisma returns, so .toString() works.
  *
  * `lots` defaults to none, which is the state of every fixture below: no lot means the
  * stated quantity of each line stands, which is what these cases are about.
  */
 function makeService(fixtures: { accounts: unknown[]; prices: unknown[]; lots?: unknown[] }) {
-  const prices = fakePriceHistory(fixtures.prices);
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(fixtures.accounts) },
     trade: { findMany: vi.fn().mockResolvedValue(fixtures.lots ?? []) },
-    priceHistory: { groupBy: vi.fn(prices.groupBy), findMany: vi.fn(prices.findMany) },
+    $queryRaw: vi.fn(fakePriceReads(fixtures.prices)),
   };
-  return { svc: new ValuationService(prisma as never), prisma };
+  return { svc: new ValuationService(prisma as never) };
 }
 
 describe('ValuationService.computeForUser', () => {
@@ -116,16 +115,11 @@ describe('ValuationService.computeForUser', () => {
   });
 
   it('keeps the newest price per asset', async () => {
-    const { svc, prisma } = makeService(fixtures());
+    const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // If the older line (140) won, we would get 1400.
     const pea = res.accounts.find((a) => a.id === 'acc-pea')!;
     expect(pea.valueEur).toBe('1500.00');
-    // The newest date per asset is asked of the database, not filtered out of the
-    // whole series after reading it.
-    expect(prisma.priceHistory.groupBy).toHaveBeenCalledWith(
-      expect.objectContaining({ by: ['assetId'], _max: { date: true } }),
-    );
   });
 
   it('aggregates the net worth over every account', async () => {
@@ -258,14 +252,18 @@ describe('ValuationService: edge cases and currencies', () => {
   // and OpenFIGI. Until that is worth paying for, a zero the reader can see beats a
   // figure silently off by an exchange rate.
   it('reads euro prices only', async () => {
-    const { svc, prisma } = makeService({
+    const { svc } = makeService({
       accounts: [account({ holdings: [holding()] })],
-      prices: [],
+      prices: [
+        {
+          assetId: 'asset-etf',
+          price: new Decimal('150'),
+          date: new Date('2026-07-20'),
+          currency: 'USD',
+        },
+      ],
     });
     const res = await svc.computeForUser('u1');
-    expect(prisma.priceHistory.groupBy).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ currency: 'EUR' }) }),
-    );
     // A holding without a EUR price weighs nothing, it does not throw.
     expect(res.accounts[0]!.valueEur).toBe('0.00');
     expect(res.netWorth.net).toBe('0.00');

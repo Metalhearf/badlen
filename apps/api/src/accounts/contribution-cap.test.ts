@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { AccountsService } from './accounts.service';
 import { ValuationService } from './valuation.service';
-import { fakePriceHistory } from '../common/fake-prices';
+import { fakePriceReads } from '../common/fake-prices';
 
 /**
  * The ceiling on what may be paid into a PEA, and the line this file exists to hold:
@@ -141,7 +141,7 @@ describe('the estimate built from the buy orders', () => {
 function valuationService(accounts: unknown[]) {
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    priceHistory: fakePriceHistory([]),
+    $queryRaw: fakePriceReads([]),
     trade: { findMany: vi.fn().mockResolvedValue([]) },
   };
   return new ValuationService(prisma as never);

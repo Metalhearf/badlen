@@ -8,7 +8,7 @@ import { EtfPriceService } from '../integrations/etf-price.service';
 import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
 import { FakePrisma } from '../common/fake-prisma';
-import { fakePriceHistory } from '../common/fake-prices';
+import { fakePriceReads } from '../common/fake-prices';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { readSource, sources } from '../common/sources';
 
@@ -212,7 +212,7 @@ describe('the valuation says why the line is missing, and not only that it is', 
   function valuation(accounts: unknown[], prices: unknown[]) {
     return new ValuationService({
       account: { findMany: vi.fn().mockResolvedValue(accounts) },
-      priceHistory: fakePriceHistory(prices),
+      $queryRaw: fakePriceReads(prices),
       // No lot on any of these lines: the stated quantity stands, and what is under
       // test is the currency of the price rather than the quantity.
       trade: { findMany: vi.fn().mockResolvedValue([]) },
@@ -276,7 +276,7 @@ describe('the positions page carries the reason row by row', () => {
     const service = new PositionsService(
       {
         holding: { findMany: vi.fn().mockResolvedValue(holdings) },
-        priceHistory: { findMany: vi.fn().mockResolvedValue(prices) },
+        $queryRaw: fakePriceReads(prices),
         trade: { groupBy: vi.fn().mockResolvedValue([]), findMany: vi.fn().mockResolvedValue([]) },
       } as never,
       {} as never,
@@ -436,7 +436,7 @@ const PRICE_FILES: FileDecision[] = [
 /** Source files (tests excluded) that touch stored price rows. */
 function filesTouchingPrices(): string[] {
   return sources()
-    .filter(({ text }) => /\bpriceHistory\s*\./.test(text))
+    .filter(({ text }) => /\bpriceHistory\s*\.|"PriceHistory"/.test(text))
     .map(({ file }) => file);
 }
 

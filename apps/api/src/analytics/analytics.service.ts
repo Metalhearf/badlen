@@ -9,7 +9,7 @@ import {
   type Locale,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
-import { EtfPriceService } from '../integrations/etf-price.service';
+import { EtfPriceService, type EtfHistory } from '../integrations/etf-price.service';
 import { monthKey, ymd } from '../common/date-utc';
 import { isValuationCurrency } from '../common/valuation-currency';
 import {
@@ -56,6 +56,9 @@ import {
   type SeriesPoint,
 } from './dto';
 
+/** How long a failed reference-index fetch is not retried. */
+const INDEX_RETRY_MS = 15 * 60 * 1000;
+
 // Exact for the invested portfolio: every account filed under 'investissement', whole.
 // Crypto has dated lots too but its value lives in its own category, so its flows would
 // sit without matching value in `invested`.
@@ -89,6 +92,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 @Injectable()
 export class AnalyticsService {
+  /** Reference index closes by ticker, shared by every reader: they are public prices. */
+  private readonly indexCache = new Map<
+    string,
+    { day: string; retryAt: number; history: Promise<EtfHistory | null> }
+  >();
+
   // etfPrice is optional so unit tests can construct the service with only a
   // fake Prisma; when absent the benchmark is simply skipped (returns null).
   constructor(
@@ -408,6 +417,35 @@ export class AnalyticsService {
   }
 
   /**
+   * A tracker's daily closes, fetched at most once per UTC day and ticker: twenty years of
+   * them move only by the last close. When Yahoo fails, the last series it gave stands
+   * and the next try waits INDEX_RETRY_MS, rather than every visit waiting out the timeout.
+   */
+  private async indexHistory(userId: string, ticker: string): Promise<EtfHistory | null> {
+    const today = ymd(new Date());
+    const cached = this.indexCache.get(ticker);
+    if (cached && (cached.day === today || Date.now() < cached.retryAt)) return cached.history;
+    // The demo account never reaches out: it draws what a real reader's visit fetched.
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isDemo: true },
+    });
+    if (user?.isDemo) return cached?.history ?? null;
+
+    const stale = cached?.history ?? Promise.resolve(null);
+    const history = this.etfPrice!.getHistory(ticker, 'max').catch(() => {
+      this.indexCache.set(ticker, {
+        day: cached?.day ?? '',
+        retryAt: Date.now() + INDEX_RETRY_MS,
+        history: stale,
+      });
+      return stale;
+    });
+    this.indexCache.set(ticker, { day: today, retryAt: 0, history });
+    return history;
+  }
+
+  /**
    * Compare the portfolio TWR index to a reference index over the SAME month-end dates,
    * both rebased to 100 on the first month they share; `baseMonth` says which.
    *
@@ -431,12 +469,7 @@ export class AnalyticsService {
     // user row which index it would have drawn.
     const index = await this.readBenchmark(userId, requested);
 
-    let history;
-    try {
-      history = await this.etfPrice.getHistory(index.ticker, 'max');
-    } catch {
-      return null;
-    }
+    const history = await this.indexHistory(userId, index.ticker);
     if (!history || history.points.length === 0) return null;
     // A dollar series against a euro portfolio is a rate of exchange dressed as a
     // performance gap, and it is the one failure that would look like an answer.

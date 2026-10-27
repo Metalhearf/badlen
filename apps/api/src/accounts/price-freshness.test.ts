@@ -4,7 +4,7 @@ import { ValuationService } from './valuation.service';
 import { DashboardService } from './dashboard.service';
 import { PositionsService } from '../positions/positions.service';
 import { FeesService } from '../fees/fees.service';
-import { fakePriceHistory } from '../common/fake-prices';
+import { fakePriceReads } from '../common/fake-prices';
 import { overWindow } from './period-param';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
@@ -28,7 +28,7 @@ const unusedPerformance = null as never;
 function valuationService(accounts: unknown[], prices: unknown[]) {
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    priceHistory: fakePriceHistory(prices),
+    $queryRaw: fakePriceReads(prices),
     // No dated lot anywhere in this file: every line below is held in the quantity that
     // was stated, which is the state the cases here are about.
     trade: { findMany: vi.fn().mockResolvedValue([]) },
@@ -396,7 +396,7 @@ describe('PositionsService: a line we cannot value says so', () => {
   function positions(holdings: unknown[], prices: unknown[]) {
     const prisma = {
       holding: { findMany: vi.fn().mockResolvedValue(holdings) },
-      priceHistory: { findMany: vi.fn().mockResolvedValue(prices) },
+      $queryRaw: fakePriceReads(prices),
       trade: {
         findMany: vi.fn().mockResolvedValue([]),
         groupBy: vi.fn().mockResolvedValue([]),

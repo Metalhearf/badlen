@@ -24,6 +24,8 @@
  * double must not claim it.
  */
 
+import { fakePriceReads } from './fake-prices';
+
 type Row = Record<string, any>;
 
 /** Which scalar column carries the foreign key for each relation a `where` may traverse. */
@@ -439,6 +441,12 @@ export class FakePrisma {
     const client: Row = {
       $transaction: async (ops: unknown) =>
         Array.isArray(ops) ? Promise.all(ops) : (ops as (tx: unknown) => unknown)(client),
+      // The price statements, with the ownership join both carry (fake-prices.ts).
+      $queryRaw: (strings: TemplateStringsArray, ...values: unknown[]) =>
+        fakePriceReads(
+          this.table('priceHistory'),
+          (assetId) => this.table('asset').find((a) => a.id === assetId)?.userId,
+        )(strings, ...values),
     };
     for (const model of MODELS) client[model] = this.delegate(model);
     return client;

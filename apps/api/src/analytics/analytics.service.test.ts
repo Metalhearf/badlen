@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Decimal } from 'decimal.js';
 import {
   accountCategoryOf,
@@ -8,7 +8,7 @@ import {
   accountTypeLabel,
 } from '@badlen/shared';
 import { AnalyticsService } from './analytics.service';
-import { fakePriceHistory } from '../common/fake-prices';
+import { fakePriceReads } from '../common/fake-prices';
 
 /**
  * Faux PrismaService: netWorthSnapshot.findMany for the history, and user.findUnique for
@@ -333,7 +333,7 @@ function makePerfService(
     transaction: { findMany: vi.fn().mockResolvedValue(txFees) },
     holding: { findMany: vi.fn().mockResolvedValue(held) },
     user: { findUnique: vi.fn().mockResolvedValue({ preferences }) },
-    priceHistory: fakePriceHistory(prices ?? pricedLike(held)),
+    $queryRaw: fakePriceReads(prices ?? pricedLike(held)),
   };
   return new AnalyticsService(prisma as never, etfPrice as never);
 }
@@ -925,6 +925,82 @@ describe('AnalyticsService.performance', () => {
     });
   });
 
+  /** Yahoo is asked once a day per index, not on every visit. */
+  describe('the reference series is kept for the day', () => {
+    afterEach(() => vi.useRealTimers());
+    const at = (iso: string) => vi.useFakeTimers({ now: new Date(iso), toFake: ['Date'] });
+    const userRow = (svc: AnalyticsService) =>
+      (svc as unknown as { prisma: { user: { findUnique: ReturnType<typeof vi.fn> } } }).prisma.user
+        .findUnique;
+
+    it('fetches once a day, and again the next day', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = closesOf({ '2025-01': 100, '2025-02': 110, '2025-03': 121 });
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+
+      at('2026-10-27T08:00:00Z');
+      const first = await svc.performance('user-1');
+      at('2026-10-27T23:00:00Z');
+      const second = await svc.performance('user-1');
+      expect(etfPrice.getHistory).toHaveBeenCalledTimes(1);
+      expect(second.benchmark).toEqual(first.benchmark);
+
+      at('2026-10-28T00:01:00Z');
+      await svc.performance('user-1');
+      expect(etfPrice.getHistory).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the last series while Yahoo fails, and waits before asking again', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = closesOf({ '2025-01': 100, '2025-02': 110, '2025-03': 121 });
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+      at('2026-10-27T08:00:00Z');
+      const fresh = await svc.performance('user-1');
+
+      etfPrice.getHistory.mockRejectedValue(new Error('Yahoo Finance unreachable'));
+      at('2026-10-28T08:00:00Z');
+      expect((await svc.performance('user-1')).benchmark).toEqual(fresh.benchmark);
+      at('2026-10-28T08:10:00Z');
+      expect((await svc.performance('user-1')).benchmark).toEqual(fresh.benchmark);
+      expect(etfPrice.getHistory).toHaveBeenCalledTimes(2);
+
+      at('2026-10-28T08:16:00Z');
+      await svc.performance('user-1');
+      expect(etfPrice.getHistory).toHaveBeenCalledTimes(3);
+    });
+
+    it('draws no comparison when Yahoo fails on a cold cache', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = { getHistory: vi.fn().mockRejectedValue(new Error('timeout')) };
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+
+      const res = await svc.performance('user-1');
+
+      expect(res.benchmark).toBeNull();
+      expect(res.summary.investedValue).toBe(2300);
+    });
+
+    it('never reaches out for the demo account, which draws what a reader fetched', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = closesOf({ '2025-01': 100, '2025-02': 110, '2025-03': 121 });
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+      userRow(svc).mockImplementation(async ({ where }: { where: { id: string } }) => ({
+        preferences: null,
+        isDemo: where.id === 'demo',
+      }));
+
+      at('2026-10-27T08:00:00Z');
+      expect((await svc.performance('demo')).benchmark).toBeNull();
+      expect(etfPrice.getHistory).not.toHaveBeenCalled();
+
+      const reader = await svc.performance('user-1');
+      // Even a day later: the demo keeps yesterday's series rather than asking for today's.
+      at('2026-10-28T08:00:00Z');
+      expect((await svc.performance('demo')).benchmark).toEqual(reader.benchmark);
+      expect(etfPrice.getHistory).toHaveBeenCalledTimes(1);
+    });
+  });
+
   /**
    * A comparison that cannot be made honestly is absent, the way a missing price already
    * makes every other figure of this page absent rather than approximate.
@@ -1028,7 +1104,7 @@ describe('AnalyticsService.performance', () => {
         trade: { findMany: vi.fn().mockResolvedValue(trades) },
         transaction: { findMany: vi.fn().mockResolvedValue([]) },
         holding: { findMany: vi.fn().mockResolvedValue(heldWithTer) },
-        priceHistory: fakePriceHistory(pricedLike(heldWithTer)),
+        $queryRaw: fakePriceReads(pricedLike(heldWithTer)),
       };
       await new AnalyticsService(prisma as never).performance('user-1');
 

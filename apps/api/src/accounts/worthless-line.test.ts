@@ -3,7 +3,7 @@ import { Decimal } from 'decimal.js';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { FakePrisma } from '../common/fake-prisma';
-import { fakePriceHistory } from '../common/fake-prices';
+import { fakePriceReads } from '../common/fake-prices';
 import { AccountsService } from './accounts.service';
 import { PatchHoldingDto } from './dto';
 import { ValuationService } from './valuation.service';
@@ -72,7 +72,7 @@ const holding = (
 function valuationService(accounts: unknown[], prices: unknown[]) {
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    priceHistory: fakePriceHistory(prices),
+    $queryRaw: fakePriceReads(prices),
     // No dated lot anywhere in this file: every line below is held in the quantity that
     // was stated, which is the state the cases here are about.
     trade: { findMany: vi.fn().mockResolvedValue([]) },
@@ -180,7 +180,7 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
   function positions(holdings: unknown[], prices: unknown[]) {
     const prisma = {
       holding: { findMany: vi.fn().mockResolvedValue(holdings) },
-      priceHistory: { findMany: vi.fn().mockResolvedValue(prices) },
+      $queryRaw: fakePriceReads(prices),
       trade: {
         findMany: vi.fn().mockResolvedValue([]),
         groupBy: vi.fn().mockResolvedValue([]),

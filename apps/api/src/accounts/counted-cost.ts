@@ -12,35 +12,27 @@ export interface KnownPrice {
  * The newest price of each of the reader's securities, in the valuation currency, and the
  * one place the API asks whether a line has a price at all.
  *
- * Two statements, newest date per asset then those rows, so the whole series never
- * crosses the wire. Nothing converts (`valuation-currency.ts`), so a line quoted elsewhere
- * is unpriced here. Read live because a stored point counts its unpriced lines without
- * naming them (`snapshot-pricing.ts`).
+ * One backward probe of `PriceHistory_assetId_date_currency_key` per security, so the
+ * series never leaves the database. Nothing converts (`valuation-currency.ts`), so a line
+ * quoted elsewhere is unpriced here. Read live because a stored point counts its unpriced
+ * lines without naming them (`snapshot-pricing.ts`).
  */
 export async function latestPriceMap(
   prisma: PrismaService,
   userId: string,
 ): Promise<Map<string, KnownPrice>> {
-  const newest = await prisma.priceHistory.groupBy({
-    by: ['assetId'],
-    where: { asset: { userId }, currency: VALUATION_CURRENCY },
-    _max: { date: true },
-  });
-  const pairs = newest.flatMap((n) =>
-    n._max.date ? [{ assetId: n.assetId, date: n._max.date, currency: VALUATION_CURRENCY }] : [],
+  const rows = await prisma.$queryRaw<{ assetId: string; price: unknown; date: Date }[]>`
+    SELECT a.id AS "assetId", p.price, p.date
+    FROM "Asset" a
+    CROSS JOIN LATERAL (
+      SELECT price, date FROM "PriceHistory"
+      WHERE "assetId" = a.id AND currency = ${VALUATION_CURRENCY}
+      ORDER BY date DESC LIMIT 1
+    ) p
+    WHERE a."userId" = ${userId}`;
+  return new Map(
+    rows.map((r) => [r.assetId, { price: new Decimal(String(r.price)), date: r.date }]),
   );
-  if (pairs.length === 0) return new Map();
-  const rows = await prisma.priceHistory.findMany({
-    // The ownership filter stays here too, not only implied by the query above.
-    where: { asset: { userId }, OR: pairs },
-    select: { assetId: true, price: true, date: true },
-  });
-  const map = new Map<string, KnownPrice>();
-  for (const r of rows) {
-    if (!map.has(r.assetId))
-      map.set(r.assetId, { price: new Decimal(r.price.toString()), date: r.date });
-  }
-  return map;
 }
 
 /** The two facts about a held line the rule below reads, and nothing else. */

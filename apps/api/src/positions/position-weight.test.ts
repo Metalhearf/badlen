@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fakePriceReads } from '../common/fake-prices';
 import { Decimal } from 'decimal.js';
 import { PositionsService } from './positions.service';
 
@@ -20,7 +21,7 @@ const unusedComposition = null as never;
 function makeService(holdings: unknown[], prices: unknown[]) {
   const prisma = {
     holding: { findMany: vi.fn().mockResolvedValue(holdings) },
-    priceHistory: { findMany: vi.fn().mockResolvedValue(prices) },
+    $queryRaw: fakePriceReads(prices),
     trade: { findMany: vi.fn().mockResolvedValue([]), groupBy: vi.fn().mockResolvedValue([]) },
   };
   return new PositionsService(prisma as never, unusedComposition);

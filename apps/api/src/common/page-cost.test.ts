@@ -4,7 +4,7 @@ import { ValuationService } from '../accounts/valuation.service';
 import { DashboardService } from '../accounts/dashboard.service';
 import { SnapshotsService } from '../accounts/snapshots.service';
 import { PositionsService } from '../positions/positions.service';
-import { fakePriceHistory } from './fake-prices';
+import { fakePriceReads } from './fake-prices';
 import { overWindow } from '../accounts/period-param';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
@@ -31,16 +31,16 @@ const unusedPerformance = null as never;
 
 /** How many statements each page is allowed to send, whatever the portfolio holds. */
 const STATEMENTS = {
-  // accounts + holdings, newest price date per asset, those price rows, the dated lots
-  // that say what each line is held in, snapshot series.
-  dashboard: 5,
+  // accounts + holdings, the newest price of each asset, the dated lots that say what
+  // each line is held in, snapshot series.
+  dashboard: 4,
   // holdings + assets, price rows, the dated lots (one read answers the quantity per line,
   // its cost, the realized gain and the quantity at each drawn day), then the ten most
   // recent orders listed under the table. The realized gain is not a second walk of the
   // same table: one read answers all of it.
   positions: 4,
-  // the valuation's four reads, then the point written.
-  snapshot: 5,
+  // the valuation's three reads, then the point written.
+  snapshot: 4,
   // holdings, balances, prices, lots, the stale days, the two deletes, the days already
   // recorded, then the rebuilt rows in one write.
   rewrite: 9,
@@ -104,7 +104,7 @@ function portfolio(size: Size) {
   const holdings: (ReturnType<typeof holdingRow> & {
     account: ReturnType<typeof accountRow>;
   })[] = [];
-  const prices = [];
+  const prices: { assetId: string; price: Decimal; date: Date }[] = [];
   for (let i = 0; i < size.accounts; i++) {
     const assetId = `asset-${i}`;
     const holding = holdingRow(i);
@@ -159,15 +159,14 @@ function portfolio(size: Size) {
     date: day('2025-01-01'),
   }));
 
-  const priceReads = fakePriceHistory(prices);
   const prisma = {
     account: { findMany: counted(async () => accounts) },
     holding: { findMany: counted(async () => holdings) },
     manualBalance: { findMany: counted(async () => balances) },
-    priceHistory: {
-      groupBy: counted(priceReads.groupBy),
-      findMany: counted(priceReads.findMany),
-    },
+    // The rebuilt history reads the series itself; the valuation and the positions ask
+    // the two bounded statements of fake-prices.ts.
+    priceHistory: { findMany: counted(async () => prices) },
+    $queryRaw: counted(fakePriceReads(prices)),
     // No `groupBy`: the positions page reads the lots themselves rather than aggregating
     // the earliest buy per asset, because it needs the quantity at each drawn day.
     trade: { findMany: counted(async () => trades) },
@@ -270,10 +269,9 @@ describe('the heavy pages send a fixed number of statements', () => {
   it('the dashboard reads only the last quote of each security', async () => {
     // The other half of the same cost: not how many statements, but how much each one
     // brings back. Reading every price ever stored to keep the first row per asset is
-    // the shape to avoid: what the valuation asks for is the newest date per asset and
-    // then those rows alone.
+    // the shape to avoid: what the valuation asks for is the newest row per asset alone.
     const { prisma } = portfolio({ accounts: 3, pricesPerAsset: 500, snapshots: 1 });
-    const rows = vi.spyOn(prisma.priceHistory, 'findMany');
+    const rows = vi.spyOn(prisma, '$queryRaw');
     await new ValuationService(prisma as never).computeForUser('u1');
     const returned = await rows.mock.results[0]!.value;
     expect((returned as unknown[]).length).toBe(3);

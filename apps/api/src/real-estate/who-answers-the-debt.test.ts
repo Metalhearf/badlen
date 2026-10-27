@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
 import { FakePrisma } from '../common/fake-prisma';
-import { fakePriceHistory } from '../common/fake-prices';
+import { fakePriceReads } from '../common/fake-prices';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
 import { PatchAccountDto } from '../accounts/dto';
@@ -185,7 +185,7 @@ async function debtOnBothScreens(db: FakePrisma) {
   }));
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(rows) },
-    priceHistory: fakePriceHistory([]),
+    $queryRaw: fakePriceReads([]),
     trade: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const v = await new ValuationService(prisma as never).computeForUser(USER);

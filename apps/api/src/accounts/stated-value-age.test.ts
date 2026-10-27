@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { ValuationService } from './valuation.service';
 import { RealEstateService } from '../real-estate/real-estate.service';
-import { fakePriceHistory } from '../common/fake-prices';
+import { fakePriceReads } from '../common/fake-prices';
 
 /**
  * A value nobody quotes still ages, and the payload has to say so.
@@ -23,7 +23,7 @@ import { fakePriceHistory } from '../common/fake-prices';
 function valuationService(accounts: unknown[], prices: unknown[]) {
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    priceHistory: fakePriceHistory(prices),
+    $queryRaw: fakePriceReads(prices),
     // No dated lot anywhere in this file: every line below is held in the quantity that
     // was stated, which is the state the cases here are about.
     trade: { findMany: vi.fn().mockResolvedValue([]) },

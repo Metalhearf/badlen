@@ -245,12 +245,12 @@ export class PositionsService {
       where: { account: { userId } },
       include: { asset: true, account: true },
     });
-    const byAsset = await this.pricesByAsset(userId);
     const lots = await readHeldLots(this.prisma, userId);
     const series = lotSeries(lots);
     const books = lotBooks(lots);
+    const byLine = await this.pricesByLine(userId, holdings, series);
 
-    const computed = holdings.map((h) => valueLine(h, byAsset.get(h.assetId) ?? [], books, series));
+    const computed = holdings.map((h) => valueLine(h, byLine.get(h.id) ?? [], books, series));
     const totalValue = computed.reduce((sum, c) => sum.plus(c.valueDec), new Decimal(0));
     weighLines(computed, totalValue);
     const unrealized = unrealizedOf(computed);
@@ -275,23 +275,52 @@ export class PositionsService {
   }
 
   /**
-   * The reader's euro price rows, newest first, grouped by security, for the latest price
-   * and the sparkline. Not converted to Decimal here: one row per line is valued and forty
-   * drawn, out of years of daily prices.
+   * Per holding, newest first, the euro rows `sparklineOf` keeps out of years of daily
+   * prices: its window and its forty picks, done here so the rest never leaves the
+   * database. The newest row is always among them, and it is the line's price.
    */
-  private async pricesByAsset(userId: string): Promise<Map<string, PriceRow[]>> {
-    const priceRows = await this.prisma.priceHistory.findMany({
-      where: { asset: { userId }, currency: VALUATION_CURRENCY },
-      orderBy: { date: 'desc' },
-      select: { assetId: true, price: true, date: true },
+  private async pricesByLine(
+    userId: string,
+    holdings: { id: string; accountId: string; assetId: string }[],
+    series: Map<string, Array<[number, Decimal]>>,
+  ): Promise<Map<string, PriceRow[]>> {
+    const byLine = new Map<string, PriceRow[]>();
+    if (holdings.length === 0) return byLine;
+    const since = holdings.map((h) => {
+      const acq = series.get(lotKey(h.accountId, h.assetId))?.[0]?.[0];
+      return acq === undefined ? null : new Date(acq).toISOString();
     });
-    const byAsset = new Map<string, PriceRow[]>();
-    for (const r of priceRows) {
-      const arr = byAsset.get(r.assetId) ?? [];
+    // Same window as sparklineOf: from the first lot, or every row when none is that recent.
+    // Then `downsample`'s pick, inverted in integers: past SPARK_POINTS rows, row i has one
+    // candidate pick k = round(i·(P−1)/(n−1)), and is kept when round(k·(n−1)/(P−1)) = i.
+    const rows = await this.prisma.$queryRaw<(PriceRow & { holdingId: string })[]>`
+      SELECT l.id AS "holdingId", w.date, w.price
+      FROM unnest(
+        ${holdings.map((h) => h.id)}::text[],
+        ${holdings.map((h) => h.assetId)}::text[],
+        ${since}::timestamp(3)[]
+      ) AS l(id, "assetId", since)
+      JOIN "Asset" a ON a.id = l."assetId" AND a."userId" = ${userId}
+      CROSS JOIN LATERAL (
+        SELECT max(date) AS last FROM "PriceHistory"
+        WHERE "assetId" = a.id AND currency = ${VALUATION_CURRENCY}
+      ) m
+      CROSS JOIN LATERAL (
+        SELECT date, price, row_number() OVER (ORDER BY date) - 1 AS i, count(*) OVER () AS n
+        FROM "PriceHistory"
+        WHERE "assetId" = a.id AND currency = ${VALUATION_CURRENCY}
+          AND date >= CASE WHEN l.since <= m.last THEN l.since ELSE '-infinity' END
+      ) w
+      WHERE w.n <= ${SPARK_POINTS}::int
+        OR w.i = (2 * ((2 * w.i * (${SPARK_POINTS}::int - 1) + w.n - 1) / (2 * (w.n - 1))) * (w.n - 1)
+          + ${SPARK_POINTS}::int - 1) / (2 * (${SPARK_POINTS}::int - 1))
+      ORDER BY w.date DESC`;
+    for (const { holdingId, ...r } of rows) {
+      const arr = byLine.get(holdingId) ?? [];
       arr.push(r);
-      byAsset.set(r.assetId, arr);
+      byLine.set(holdingId, arr);
     }
-    return byAsset;
+    return byLine;
   }
 
   /**

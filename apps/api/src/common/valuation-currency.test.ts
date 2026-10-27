@@ -48,10 +48,9 @@ interface Read {
 /**
  * Every read of `prisma.priceHistory` in the product sources, in walk order.
  *
- * A read is "filtered" when the constant is named inside the call's own argument, which
- * is why `latestPriceMap`'s second statement counts as unfiltered here even though the
- * triples it narrows on were built from a groupBy that named it. Recording the raw fact
- * and giving the reason next to it is what keeps the list checkable.
+ * A read is "filtered" when the constant is named inside the call's own argument, or
+ * inside the SQL of a `$queryRaw` over the table. Recording the raw fact and giving the
+ * reason next to it is what keeps the list checkable.
  */
 function priceHistoryReads(): Read[] {
   const found: Read[] = [];
@@ -60,6 +59,8 @@ function priceHistoryReads(): Read[] {
     const visit = (node: ts.Node) => {
       const verb = readVerbOf(node);
       if (verb) found.push({ file, verb, filters: namesTheConstant(node as ts.CallExpression) });
+      if (isRawPriceRead(node))
+        found.push({ file, verb: '$queryRaw', filters: namesTheConstant(node.template) });
       ts.forEachChild(node, visit);
     };
     visit(source);
@@ -77,14 +78,25 @@ function readVerbOf(node: ts.Node): string | undefined {
   return READ_VERBS.has(access.name.text) ? access.name.text : undefined;
 }
 
-/** Whether the constant is named anywhere inside the call's own arguments. */
-function namesTheConstant(call: ts.CallExpression): boolean {
+/** `<anything>.$queryRaw<…>\`…\`` whose SQL names the price table. */
+function isRawPriceRead(node: ts.Node): node is ts.TaggedTemplateExpression {
+  return (
+    ts.isTaggedTemplateExpression(node) &&
+    ts.isPropertyAccessExpression(node.tag) &&
+    node.tag.name.text === '$queryRaw' &&
+    node.template.getText().includes('"PriceHistory"')
+  );
+}
+
+/** Whether the constant is named anywhere inside the call's arguments or SQL template. */
+function namesTheConstant(call: ts.CallExpression | ts.TemplateLiteral): boolean {
   let found = false;
   const visit = (node: ts.Node) => {
     if (ts.isIdentifier(node) && node.text === 'VALUATION_CURRENCY') found = true;
     else ts.forEachChild(node, visit);
   };
-  for (const argument of call.arguments) visit(argument);
+  if (ts.isCallExpression(call)) for (const argument of call.arguments) visit(argument);
+  else visit(call);
   return found;
 }
 
@@ -96,10 +108,6 @@ const UNFILTERED_REASON: Record<string, string> = {
     'is precisely what must not narrow it: an American share delisted in March last ' +
     'quoted in March, in dollars, and that day is the answer. Filtering on EUR would ' +
     'date the death of every foreign line to today instead.',
-  'accounts/counted-cost.ts':
-    'latestPriceMap narrows on an OR list of {assetId, date, currency} triples, and the ' +
-    'groupBy three lines above builds them with VALUATION_CURRENCY, so a foreign-currency ' +
-    'row is out before this statement runs.',
   'data-io/data-io.service.ts':
     'exportPrices carries every row of the assets a reader reaches, whatever its currency, ' +
     'and writes the currency onto each point. A backup that dropped them would lose data ' +
@@ -118,8 +126,7 @@ describe('who reads a price filed in another currency', () => {
     expect(reads).toEqual([
       { file: 'accounts/account-performance.service.ts', verb: 'findMany', filters: true },
       { file: 'accounts/accounts.service.ts', verb: 'findFirst', filters: false },
-      { file: 'accounts/counted-cost.ts', verb: 'groupBy', filters: true },
-      { file: 'accounts/counted-cost.ts', verb: 'findMany', filters: false },
+      { file: 'accounts/counted-cost.ts', verb: '$queryRaw', filters: true },
       { file: 'accounts/snapshots.service.ts', verb: 'findMany', filters: true },
       { file: 'admin/quotes.service.ts', verb: 'findFirst', filters: true },
       { file: 'api-keys/public-api.controller.ts', verb: 'findMany', filters: true },
@@ -127,12 +134,12 @@ describe('who reads a price filed in another currency', () => {
       { file: 'data-io/wipe.service.ts', verb: 'count', filters: false },
       { file: 'movements/movements.service.ts', verb: 'groupBy', filters: true },
       { file: 'movements/movements.service.ts', verb: 'findMany', filters: true },
-      { file: 'positions/positions.service.ts', verb: 'findMany', filters: true },
+      { file: 'positions/positions.service.ts', verb: '$queryRaw', filters: true },
       { file: 'positions/positions.service.ts', verb: 'findMany', filters: true },
       { file: 'positions/quote-refresh.service.ts', verb: 'findFirst', filters: true },
     ]);
 
-    // Ten of the fourteen statements narrow on the constant. The other four are the ones
+    // Ten of the thirteen statements narrow on the constant. The other three are the ones
     // the reasons below explain, and none of them can put a foreign row into a total.
     expect(reads.filter((r) => r.filters)).toHaveLength(10);
     for (const read of reads.filter((r) => !r.filters)) {

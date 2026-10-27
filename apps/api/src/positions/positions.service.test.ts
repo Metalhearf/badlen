@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fakePriceReads } from '../common/fake-prices';
 import { Decimal } from 'decimal.js';
 import { PositionsService } from './positions.service';
 
@@ -12,7 +13,7 @@ const unusedComposition = null as never;
 function makeService(fixtures: { holdings: unknown[]; prices: unknown[]; trades?: unknown[] }) {
   const prisma = {
     holding: { findMany: vi.fn().mockResolvedValue(fixtures.holdings) },
-    priceHistory: { findMany: vi.fn().mockResolvedValue(fixtures.prices) },
+    $queryRaw: fakePriceReads(fixtures.prices),
     trade: {
       // Two readers share this table: the realized-gain walk, which asks for every
       // lot in date order, and the recent-movements list, which asks for the last
