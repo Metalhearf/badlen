@@ -3,26 +3,26 @@
     "window": "1y",
     "category": "all",
     "categories": null,
-    "netWorth": { "gross": "396850.35", "liabilities": "154699.66", "net": "242150.69" },
+    "netWorth": { "gross": "397729.33", "liabilities": "154699.66", "net": "243029.67" },
     "pricing": {
       "pricedHoldings": 5,
       "unpricedHoldings": 0,
       "worthlessHoldings": 0,
-      "asOf": "2026-09-15",
+      "asOf": "2026-08-25",
       "asOfByKind": {
         "etf": "2026-09-15",
         "fund": "2026-09-15",
-        "stock": "2026-09-15",
+        "stock": "2026-08-25",
         "crypto": "2026-09-15"
       },
       "foreignCurrency": []
     },
     "allocation": [
-      { "assetClass": "real_estate", "valueEur": "285000.00", "pct": 71.81548609282524 },
-      { "assetClass": "equities", "valueEur": "85050.34", "pct": 21.43133833352239 },
-      { "assetClass": "cash", "valueEur": "20500.00", "pct": 5.1656753154488335 },
-      { "assetClass": "bonds", "valueEur": "5300.00", "pct": 1.3355160571648204 },
-      { "assetClass": "crypto", "valueEur": "1000.00", "pct": 0.25198420103871455 }
+      { "assetClass": "real_estate", "valueEur": "285000.00", "pct": 71.65677133525188 },
+      { "assetClass": "equities", "valueEur": "85929.33", "pct": 21.60497784733339 },
+      { "assetClass": "cash", "valueEur": "20500.00", "pct": 5.154258990781275 },
+      { "assetClass": "bonds", "valueEur": "5300.00", "pct": 1.332564519567842 },
+      { "assetClass": "crypto", "valueEur": "1000.00", "pct": 0.25142730706561683 }
     ],
     "accounts": [
       {
@@ -39,8 +39,10 @@
         "gainPct": null,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2010-10-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -72,8 +74,10 @@
         "gainPct": null,
         "costBasis": null,
         "archived": false,
-        "openedAt": null,
+        "archivedAt": null,
+        "openedAt": "2010-10-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -105,8 +109,10 @@
         "gainPct": null,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2022-03-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -133,13 +139,15 @@
         "iban": null,
         "bic": null,
         "assetClass": "equities",
-        "valueEur": "56010.71",
-        "gainAbs": "14310.71",
-        "gainPct": 34.31824319472422,
+        "valueEur": "58801.21",
+        "gainAbs": "17101.21",
+        "gainPct": 41.01010147733813,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2016-09-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -166,13 +174,15 @@
         "iban": null,
         "bic": null,
         "assetClass": "equities",
-        "valueEur": "17403.51",
-        "gainAbs": "1903.51",
-        "gainPct": 12.280680183741936,
+        "valueEur": "17202.28",
+        "gainAbs": "1702.28",
+        "gainPct": 10.982466531612904,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2019-09-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -199,18 +209,20 @@
         "iban": null,
         "bic": null,
         "assetClass": "equities",
-        "valueEur": "11636.13",
-        "gainAbs": "2836.13",
-        "gainPct": 32.22870436363636,
+        "valueEur": "9925.84",
+        "gainAbs": "1125.84",
+        "gainPct": 12.793637002546044,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2018-09-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
-        "priceAsOf": "2026-09-15",
-        "priceAsOfByKind": { "stock": "2026-09-15" },
+        "priceAsOf": "2026-08-25",
+        "priceAsOfByKind": { "stock": "2026-08-25" },
         "balanceAsOf": null,
         "cashEur": "0.00",
         "contributionsEur": null,
@@ -233,12 +245,14 @@
         "bic": null,
         "assetClass": "crypto",
         "valueEur": "1000.00",
-        "gainAbs": "199.22",
-        "gainPct": 24.87826319337353,
+        "gainAbs": "212.81",
+        "gainPct": 27.034153889136874,
         "costBasis": null,
         "archived": false,
-        "openedAt": null,
+        "archivedAt": null,
+        "openedAt": "2017-09-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -270,8 +284,10 @@
         "gainPct": 6,
         "costBasis": "5000.00",
         "archived": false,
-        "openedAt": null,
+        "archivedAt": null,
+        "openedAt": "2022-09-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -303,8 +319,10 @@
         "gainPct": 5.2631578947368425,
         "costBasis": "950.00",
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2022-09-01",
         "realEstateKind": "scpi",
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -336,8 +354,10 @@
         "gainPct": null,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2015-09-01",
         "realEstateKind": "residence_principale",
+        "savingsProduct": null,
         "areaSqm": 95,
         "address": "12 rue des Lilas, Lyon",
         "builtYear": 2008,
@@ -369,8 +389,10 @@
         "gainPct": null,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2015-09-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -402,8 +424,10 @@
         "gainPct": null,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2021-09-01",
         "realEstateKind": "locatif",
+        "savingsProduct": null,
         "areaSqm": 24,
         "address": "8 rue Garibaldi, Saint-Étienne",
         "builtYear": 1978,
@@ -435,8 +459,10 @@
         "gainPct": null,
         "costBasis": null,
         "archived": false,
+        "archivedAt": null,
         "openedAt": "2021-09-01",
         "realEstateKind": null,
+        "savingsProduct": null,
         "areaSqm": null,
         "address": null,
         "builtYear": null,
@@ -457,340 +483,34 @@
     ],
     "series": [
       {
-        "date": "2025-10-01",
-        "net": "220907.77",
-        "gross": "383971.54",
+        "date": "2025-09-15",
+        "net": "218984.42",
+        "gross": "382799.85",
         "incomplete": false,
         "byCat": {
-          "courant": "2255.64",
-          "livret": "16198.51",
-          "investissement": "79416.29",
-          "immobilier": "281070.83",
-          "crypto": "944.85",
-          "crowdlending": "4085.42"
-        }
-      },
-      {
-        "date": "2026-04-01",
-        "net": "232761.49",
-        "gross": "391284.88",
-        "incomplete": false,
-        "byCat": {
-          "courant": "1837.44",
-          "livret": "17224.26",
-          "investissement": "83286.31",
-          "immobilier": "283214.02",
-          "crypto": "974.93",
-          "crowdlending": "4747.92"
-        }
-      },
-      {
-        "date": "2026-05-21",
-        "net": "234746.76",
-        "gross": "392508.34",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2468.77",
-          "livret": "17388.01",
-          "investissement": "83168.31",
-          "immobilier": "283626.96",
-          "crypto": "980.73",
-          "crowdlending": "4875.56"
-        }
-      },
-      {
-        "date": "2026-05-27",
-        "net": "234663.98",
-        "gross": "392425.56",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2617.24",
-          "livret": "17398.88",
-          "investissement": "82833.02",
-          "immobilier": "283697.37",
-          "crypto": "981.72",
-          "crowdlending": "4897.33"
-        }
-      },
-      {
-        "date": "2026-06-01",
-        "net": "234671.01",
-        "gross": "392432.58",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2710.98",
-          "livret": "17507.94",
-          "investissement": "82559.60",
-          "immobilier": "283756.05",
-          "crypto": "982.54",
-          "crowdlending": "4915.47"
-        }
-      },
-      {
-        "date": "2026-06-07",
-        "net": "234558.05",
-        "gross": "392319.62",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2779.07",
-          "livret": "17518.81",
-          "investissement": "82274.51",
-          "immobilier": "283826.46",
-          "crypto": "983.53",
-          "crowdlending": "4937.23"
-        }
-      },
-      {
-        "date": "2026-06-12",
-        "net": "234487.17",
-        "gross": "392248.74",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2798.29",
-          "livret": "17527.87",
-          "investissement": "82097.72",
-          "immobilier": "283885.13",
-          "crypto": "984.35",
-          "crowdlending": "4955.37"
-        }
-      },
-      {
-        "date": "2026-06-18",
-        "net": "235474.81",
-        "gross": "392473.11",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2783.20",
-          "livret": "17538.74",
-          "investissement": "82233.13",
-          "immobilier": "283955.55",
-          "crypto": "985.34",
-          "crowdlending": "4977.14"
-        }
-      },
-      {
-        "date": "2026-06-24",
-        "net": "235544.89",
-        "gross": "392543.18",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2740.94",
-          "livret": "17549.62",
-          "investissement": "82241.43",
-          "immobilier": "284025.96",
-          "crypto": "986.33",
-          "crowdlending": "4998.90"
-        }
-      },
-      {
-        "date": "2026-06-29",
-        "net": "235693.91",
-        "gross": "392692.2",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2698.89",
-          "livret": "17558.68",
-          "investissement": "82345.81",
-          "immobilier": "284084.64",
-          "crypto": "987.15",
-          "crowdlending": "5017.04"
-        }
-      },
-      {
-        "date": "2026-07-05",
-        "net": "236090.83",
-        "gross": "393089.12",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2657.32",
-          "livret": "17669.55",
-          "investissement": "82580.25",
-          "immobilier": "284155.05",
-          "crypto": "988.14",
-          "crowdlending": "5038.81"
-        }
-      },
-      {
-        "date": "2026-07-10",
-        "net": "236433.48",
-        "gross": "393431.78",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2641.29",
-          "livret": "17678.61",
-          "investissement": "82852.25",
-          "immobilier": "284213.73",
-          "crypto": "988.96",
-          "crowdlending": "5056.95"
-        }
-      },
-      {
-        "date": "2026-07-16",
-        "net": "236940.55",
-        "gross": "393938.85",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2653.14",
-          "livret": "17689.48",
-          "investissement": "83243.42",
-          "immobilier": "284284.14",
-          "crypto": "989.95",
-          "crowdlending": "5078.71"
-        }
-      },
-      {
-        "date": "2026-07-21",
-        "net": "238433.95",
-        "gross": "394667.5",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2690.28",
-          "livret": "17698.54",
-          "investissement": "83848.24",
-          "immobilier": "284342.82",
-          "crypto": "990.78",
-          "crowdlending": "5096.85"
-        }
-      },
-      {
-        "date": "2026-07-27",
-        "net": "239031.85",
-        "gross": "395265.4",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2761.77",
-          "livret": "17709.41",
-          "investissement": "84270.62",
-          "immobilier": "284413.23",
-          "crypto": "991.76",
-          "crowdlending": "5118.62"
-        }
-      },
-      {
-        "date": "2026-08-01",
-        "net": "239611.33",
-        "gross": "395844.88",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2834.13",
-          "livret": "17818.47",
-          "investissement": "84591.03",
-          "immobilier": "284471.91",
-          "crypto": "992.59",
-          "crowdlending": "5136.76"
-        }
-      },
-      {
-        "date": "2026-08-07",
-        "net": "240114.55",
-        "gross": "396348.1",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2919.57",
-          "livret": "17829.34",
-          "investissement": "84904.77",
-          "immobilier": "284542.32",
-          "crypto": "993.58",
-          "crowdlending": "5158.52"
-        }
-      },
-      {
-        "date": "2026-08-13",
-        "net": "240491.05",
-        "gross": "396724.6",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2983.59",
-          "livret": "17840.21",
-          "investissement": "85113.22",
-          "immobilier": "284612.73",
-          "crypto": "994.56",
-          "crowdlending": "5180.29"
-        }
-      },
-      {
-        "date": "2026-08-18",
-        "net": "241696.9",
-        "gross": "397164.23",
-        "incomplete": false,
-        "byCat": {
-          "courant": "3006.87",
-          "livret": "17849.27",
-          "investissement": "85442.88",
-          "immobilier": "284671.41",
-          "crypto": "995.39",
-          "crowdlending": "5198.43"
-        }
-      },
-      {
-        "date": "2026-08-24",
-        "net": "241758.71",
-        "gross": "397226.05",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2987.29",
-          "livret": "17860.14",
-          "investissement": "85420.23",
-          "immobilier": "284741.82",
-          "crypto": "996.38",
-          "crowdlending": "5220.19"
-        }
-      },
-      {
-        "date": "2026-08-29",
-        "net": "241673.39",
-        "gross": "397140.73",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2927.90",
-          "livret": "17869.20",
-          "investissement": "85307.60",
-          "immobilier": "284800.50",
-          "crypto": "997.20",
-          "crowdlending": "5238.33"
-        }
-      },
-      {
-        "date": "2026-09-04",
-        "net": "241839.9",
-        "gross": "397307.24",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2808.48",
-          "livret": "17980.07",
-          "investissement": "85389.49",
-          "immobilier": "284870.91",
-          "crypto": "998.19",
-          "crowdlending": "5260.10"
-        }
-      },
-      {
-        "date": "2026-09-09",
-        "net": "241544.87",
-        "gross": "397012.21",
-        "incomplete": false,
-        "byCat": {
-          "courant": "2677.60",
-          "livret": "17989.13",
-          "investissement": "85138.65",
-          "immobilier": "284929.59",
-          "crypto": "999.01",
-          "crowdlending": "5278.23"
-        }
+          "courant": "2084.83",
+          "livret": "16043.81",
+          "investissement": "79151.18",
+          "immobilier": "280716.57",
+          "crypto": "827.55",
+          "crowdlending": "3975.91"
+        },
+        "secured": "163815.43"
       },
       {
         "date": "2026-09-15",
-        "net": "242150.68",
-        "gross": "396850.34",
+        "net": "243029.68",
+        "gross": "397729.33",
         "incomplete": false,
         "byCat": {
           "courant": "2500.00",
           "livret": "18000.00",
-          "investissement": "85050.34",
+          "investissement": "85929.33",
           "immobilier": "285000.00",
           "crypto": "1000.00",
           "crowdlending": "5300.00"
-        }
+        },
+        "secured": "154699.65"
       }
     ],
     "stackCategories": [
@@ -806,42 +526,109 @@
     "seriesGap": null,
     "seriesAssumption": null,
     "change": {
-      "startValue": "220191.53",
-      "endValue": "242150.68",
+      "startValue": "218984.42",
+      "endValue": "243029.68",
       "from": null,
       "contributions": "0",
-      "abs": "21959.15",
-      "invested": "220191.53",
-      "pct": 9.972749633012677
+      "abs": "24045.26",
+      "invested": "218984.42",
+      "pct": 10.980351935539524
     },
     "changeGross": {
-      "startValue": "384006.97",
-      "endValue": "396850.34",
+      "startValue": "382799.85",
+      "endValue": "397729.33",
       "from": null,
       "contributions": "0",
-      "abs": "12843.37",
-      "invested": "384006.97",
-      "pct": 3.344566896793566
+      "abs": "14929.48",
+      "invested": "382799.85",
+      "pct": 3.900074673487986
     },
     "flowsKnown": false
   },
   "categories/summary": [
-    { "categoryId": "id-14", "name": "Logement", "total": "22546.00", "count": 79 },
-    { "categoryId": "id-15", "name": "Vie quotidienne", "total": "9571.00", "count": 41 },
-    { "categoryId": "id-16", "name": "Loisirs et sorties", "total": "2538.00", "count": 45 },
-    { "categoryId": "id-17", "name": "Auto et moto", "total": "2370.00", "count": 21 },
-    { "categoryId": "id-18", "name": "Impôts et taxes", "total": "2330.00", "count": 2 },
-    { "categoryId": "id-19", "name": "Éducation et famille", "total": "2160.00", "count": 18 },
-    { "categoryId": "id-20", "name": "Voyages et transports", "total": "2016.00", "count": 19 },
-    { "categoryId": "id-21", "name": "Santé", "total": "1584.00", "count": 24 },
-    { "categoryId": "id-22", "name": "Abonnements et téléphonie", "total": "1296.00", "count": 36 },
-    { "categoryId": "id-23", "name": "Numérique", "total": "765.00", "count": 21 },
-    { "categoryId": "id-24", "name": "Cadeaux et solidarité", "total": "240.00", "count": 2 },
-    { "categoryId": "id-25", "name": "Frais professionnels", "total": "120.00", "count": 1 },
+    {
+      "categoryId": "id-14",
+      "seedKey": "logement",
+      "name": "Logement",
+      "total": "22387.41",
+      "count": 79
+    },
+    {
+      "categoryId": "id-15",
+      "seedKey": "vie-quotidienne",
+      "name": "Vie quotidienne",
+      "total": "9502.86",
+      "count": 41
+    },
+    { "categoryId": "id-16", "seedKey": "sante", "name": "Santé", "total": "2740.42", "count": 24 },
+    {
+      "categoryId": "id-17",
+      "seedKey": "impots-et-taxes",
+      "name": "Impôts et taxes",
+      "total": "2330.00",
+      "count": 2
+    },
+    {
+      "categoryId": "id-18",
+      "seedKey": "loisirs-et-sorties",
+      "name": "Loisirs et sorties",
+      "total": "2305.27",
+      "count": 42
+    },
+    {
+      "categoryId": "id-19",
+      "seedKey": "auto-et-moto",
+      "name": "Auto et moto",
+      "total": "2213.97",
+      "count": 20
+    },
+    {
+      "categoryId": "id-20",
+      "seedKey": "voyages-et-transports",
+      "name": "Voyages et transports",
+      "total": "2019.40",
+      "count": 19
+    },
+    {
+      "categoryId": "id-21",
+      "seedKey": "education-et-famille",
+      "name": "Éducation et famille",
+      "total": "1953.45",
+      "count": 17
+    },
+    {
+      "categoryId": "id-22",
+      "seedKey": "abonnements-et-telephonie",
+      "name": "Abonnements et téléphonie",
+      "total": "1295.64",
+      "count": 36
+    },
+    {
+      "categoryId": "id-23",
+      "seedKey": "numerique",
+      "name": "Numérique",
+      "total": "729.03",
+      "count": 20
+    },
+    {
+      "categoryId": "id-24",
+      "seedKey": "frais-professionnels",
+      "name": "Frais professionnels",
+      "total": "412.20",
+      "count": 1
+    },
+    {
+      "categoryId": "id-25",
+      "seedKey": "cadeaux-et-solidarite",
+      "name": "Cadeaux et solidarité",
+      "total": "236.40",
+      "count": 2
+    },
     {
       "categoryId": "id-26",
+      "seedKey": "services-financiers-et-professionnels",
       "name": "Services financiers et professionnels",
-      "total": "18.00",
+      "total": "17.90",
       "count": 1
     }
   ],
@@ -851,52 +638,52 @@
       {
         "id": "net-worth",
         "title": "Patrimoine net",
-        "value": "242 150,69 €",
+        "value": "243 029,67 €",
         "detail": "Réparti sur 13 comptes.",
         "tone": "brand"
       },
       {
         "id": "year-change",
         "title": "Évolution sur 1 an",
-        "value": "+21 959,15 €",
-        "detail": "+10,0 % sur la période.",
+        "value": "+24 045,26 €",
+        "detail": "+11,0 % sur la période.",
         "tone": "positive"
       },
       {
         "id": "investment-gain",
         "title": "Plus-value latente investie",
-        "value": "+19 599,57 €",
-        "detail": "Soit 26,9 %, l'équivalent de 13,3 mois de SMIC net.",
+        "value": "+20 492,14 €",
+        "detail": "Soit 28,2 %, l'équivalent de 13,9 mois de SMIC net.",
         "tone": "positive"
       },
       {
         "id": "allocation",
         "title": "Classe dominante",
-        "value": "72 %",
+        "value": "72 %",
         "detail": "L'immobilier pèse le plus dans votre patrimoine (285 000,00 €).",
         "tone": "neutral"
       },
       {
         "id": "top-expense",
         "title": "Plus grosses dépenses",
-        "value": "15 570,00 €",
+        "value": "15 570,18 €",
         "detail": "",
         "tone": "neutral",
         "items": [
           {
-            "value": "15 570,00 €",
+            "value": "15 570,18 €",
             "label": "Prêt immobilier",
             "note": "×18",
             "noteHint": "18 opérations"
           },
           {
-            "value": "7 560,00 €",
+            "value": "7 539,48 €",
             "label": "Courses Hyper Cabas",
             "note": "×18",
             "noteHint": "18 opérations"
           },
           {
-            "value": "3 600,00 €",
+            "value": "3 608,28 €",
             "label": "Prêt studio",
             "note": "×18",
             "noteHint": "18 opérations"
@@ -910,41 +697,42 @@
         "detail": "",
         "tone": "neutral",
         "items": [
-          { "value": "22 546,00 €", "label": "Logement", "seedKey": "logement" },
-          { "value": "9 571,00 €", "label": "Vie quotidienne", "seedKey": "vie-quotidienne" },
-          { "value": "2 538,00 €", "label": "Loisirs et sorties", "seedKey": "loisirs-et-sorties" }
+          { "value": "22 387,41 €", "label": "Logement", "seedKey": "logement" },
+          { "value": "9 502,86 €", "label": "Vie quotidienne", "seedKey": "vie-quotidienne" },
+          { "value": "2 740,42 €", "label": "Santé", "seedKey": "sante" }
         ]
       },
       {
         "id": "completeness",
         "title": "Données catégorisées",
-        "value": "100 %",
-        "detail": "0 opération reste à catégoriser sur 432.",
+        "value": "100 %",
+        "detail": "0 opération reste à catégoriser sur 425.",
         "tone": "positive"
       }
     ]
   },
   "profile": {
     "risk": {
-      "score": 47.53,
+      "score": 47.61,
       "byClass": [
-        { "assetClass": "real_estate", "pct": 71.82 },
-        { "assetClass": "equities", "pct": 21.43 },
-        { "assetClass": "cash", "pct": 5.17 },
-        { "assetClass": "bonds", "pct": 1.34 },
+        { "assetClass": "real_estate", "pct": 71.66 },
+        { "assetClass": "equities", "pct": 21.6 },
+        { "assetClass": "cash", "pct": 5.15 },
+        { "assetClass": "bonds", "pct": 1.33 },
         { "assetClass": "crypto", "pct": 0.25 }
       ]
     },
-    "monthlyExpenses": 2684.83,
+    "monthlyExpenses": 2766.38,
     "loanMonthly": 1065.47,
     "situation": {
       "pro": "cdi",
       "owner": true,
       "salary": 3200,
       "taxRate": 9,
-      "birthDate": "1988-06-15",
+      "birthDate": "1988-05-15",
       "dependents": 2,
       "fixedExpenses": 1400,
+      "retirementAge": 64,
       "targetMonthsOverride": 6
     }
   },
@@ -967,19 +755,47 @@
       {
         "id": "id-28",
         "kind": "project",
-        "name": "Sécuriser un apport",
-        "icon": "House",
-        "targetAmount": "40000",
+        "name": "Changer la voiture",
+        "icon": "Car",
+        "targetAmount": "6000",
         "monthlyExpenses": null,
         "monthsCovered": null,
-        "horizonMonths": 36,
-        "contributionAmount": "400",
-        "contributionFrequency": "month",
-        "accountIds": ["id-3"],
-        "createdAt": "2026-09-15T12:00:00.000Z"
+        "horizonMonths": 24,
+        "contributionAmount": null,
+        "contributionFrequency": null,
+        "accountIds": [],
+        "createdAt": "2023-09-01T00:00:00.000Z"
       },
       {
         "id": "id-29",
+        "kind": "project",
+        "name": "Sécuriser un apport",
+        "icon": "House",
+        "targetAmount": "10000",
+        "monthlyExpenses": null,
+        "monthsCovered": null,
+        "horizonMonths": 48,
+        "contributionAmount": "100",
+        "contributionFrequency": "month",
+        "accountIds": ["id-3"],
+        "createdAt": "2025-09-01T00:00:00.000Z"
+      },
+      {
+        "id": "id-30",
+        "kind": "project",
+        "name": "Acheter un vélo électrique",
+        "icon": "Bike",
+        "targetAmount": "2200",
+        "monthlyExpenses": null,
+        "monthsCovered": null,
+        "horizonMonths": 12,
+        "contributionAmount": null,
+        "contributionFrequency": null,
+        "accountIds": ["id-1"],
+        "createdAt": "2026-03-01T00:00:00.000Z"
+      },
+      {
+        "id": "id-31",
         "kind": "project",
         "name": "Préparer des vacances",
         "icon": "Umbrella",
@@ -990,7 +806,49 @@
         "contributionAmount": null,
         "contributionFrequency": null,
         "accountIds": [],
-        "createdAt": "2026-09-15T12:00:00.000Z"
+        "createdAt": "2026-07-01T00:00:00.000Z"
+      },
+      {
+        "id": "id-32",
+        "kind": "project",
+        "name": "Remplacer le lave-linge",
+        "icon": "PiggyBank",
+        "targetAmount": "700",
+        "monthlyExpenses": null,
+        "monthsCovered": null,
+        "horizonMonths": null,
+        "contributionAmount": "40",
+        "contributionFrequency": "month",
+        "accountIds": [],
+        "createdAt": "2026-08-01T00:00:00.000Z"
+      },
+      {
+        "id": "id-33",
+        "kind": "project",
+        "name": "Remplacer le canapé",
+        "icon": "ShoppingCart",
+        "targetAmount": "1500",
+        "monthlyExpenses": null,
+        "monthsCovered": null,
+        "horizonMonths": 24,
+        "contributionAmount": "100",
+        "contributionFrequency": "month",
+        "accountIds": [],
+        "createdAt": "2026-08-01T00:00:00.000Z"
+      },
+      {
+        "id": "id-34",
+        "kind": "project",
+        "name": "Rénover les fenêtres",
+        "icon": "Wrench",
+        "targetAmount": "12000",
+        "monthlyExpenses": null,
+        "monthsCovered": null,
+        "horizonMonths": 60,
+        "contributionAmount": "120",
+        "contributionFrequency": "month",
+        "accountIds": ["id-8"],
+        "createdAt": "2026-09-01T00:00:00.000Z"
       }
     ]
   },
@@ -1009,8 +867,10 @@
       "gainPct": null,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2010-10-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1042,8 +902,10 @@
       "gainPct": null,
       "costBasis": null,
       "archived": false,
-      "openedAt": null,
+      "archivedAt": null,
+      "openedAt": "2010-10-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1075,8 +937,10 @@
       "gainPct": null,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2022-03-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1103,13 +967,15 @@
       "iban": null,
       "bic": null,
       "assetClass": "equities",
-      "valueEur": "56010.71",
-      "gainAbs": "14310.71",
-      "gainPct": 34.31824319472422,
+      "valueEur": "58801.21",
+      "gainAbs": "17101.21",
+      "gainPct": 41.01010147733813,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2016-09-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1136,13 +1002,15 @@
       "iban": null,
       "bic": null,
       "assetClass": "equities",
-      "valueEur": "17403.51",
-      "gainAbs": "1903.51",
-      "gainPct": 12.280680183741936,
+      "valueEur": "17202.28",
+      "gainAbs": "1702.28",
+      "gainPct": 10.982466531612904,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2019-09-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1169,18 +1037,20 @@
       "iban": null,
       "bic": null,
       "assetClass": "equities",
-      "valueEur": "11636.13",
-      "gainAbs": "2836.13",
-      "gainPct": 32.22870436363636,
+      "valueEur": "9925.84",
+      "gainAbs": "1125.84",
+      "gainPct": 12.793637002546044,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2018-09-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
-      "priceAsOf": "2026-09-15",
-      "priceAsOfByKind": { "stock": "2026-09-15" },
+      "priceAsOf": "2026-08-25",
+      "priceAsOfByKind": { "stock": "2026-08-25" },
       "balanceAsOf": null,
       "cashEur": "0.00",
       "contributionsEur": null,
@@ -1203,12 +1073,14 @@
       "bic": null,
       "assetClass": "crypto",
       "valueEur": "1000.00",
-      "gainAbs": "199.22",
-      "gainPct": 24.87826319337353,
+      "gainAbs": "212.81",
+      "gainPct": 27.034153889136874,
       "costBasis": null,
       "archived": false,
-      "openedAt": null,
+      "archivedAt": null,
+      "openedAt": "2017-09-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1240,8 +1112,10 @@
       "gainPct": 6,
       "costBasis": "5000.00",
       "archived": false,
-      "openedAt": null,
+      "archivedAt": null,
+      "openedAt": "2022-09-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1273,8 +1147,10 @@
       "gainPct": 5.2631578947368425,
       "costBasis": "950.00",
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2022-09-01",
       "realEstateKind": "scpi",
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1306,8 +1182,10 @@
       "gainPct": null,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2015-09-01",
       "realEstateKind": "residence_principale",
+      "savingsProduct": null,
       "areaSqm": 95,
       "address": "12 rue des Lilas, Lyon",
       "builtYear": 2008,
@@ -1339,8 +1217,10 @@
       "gainPct": null,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2015-09-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,
@@ -1372,8 +1252,10 @@
       "gainPct": null,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2021-09-01",
       "realEstateKind": "locatif",
+      "savingsProduct": null,
       "areaSqm": 24,
       "address": "8 rue Garibaldi, Saint-Étienne",
       "builtYear": 1978,
@@ -1405,8 +1287,10 @@
       "gainPct": null,
       "costBasis": null,
       "archived": false,
+      "archivedAt": null,
       "openedAt": "2021-09-01",
       "realEstateKind": null,
+      "savingsProduct": null,
       "areaSqm": null,
       "address": null,
       "builtYear": null,

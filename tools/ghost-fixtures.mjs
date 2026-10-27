@@ -35,11 +35,12 @@
  * ## Why the answers are trimmed, and by how much
  *
  * These files ship inside the route chunk of the page they belong to, so their weight is
- * paid by every reader of that page. A curve needs a shape, not a year of days: the raw
- * `/dashboard` answer is 37,7 kB of which 29 kB is 129 points. `thin` samples every long
- * array down to 24 entries, at any depth, first and last kept, and the curve is the same
- * curve at skeleton opacity. The budget is 5 to 8 kB gzip per page; the tool prints both
- * sizes so a regeneration that blows it is visible.
+ * paid by every reader of that page. A list needs a page's worth of rows, not a year of
+ * days: the raw `/dashboard` answer is 37,7 kB of which 29 kB is 129 points. `thin` samples
+ * every long array down to 24 entries, at any depth, first and last kept, and a curve
+ * keeps only its two ends (`curveEnds`), since a skeleton draws it as a block. The budget
+ * is 5 to 8 kB gzip per page; the tool prints both sizes so a regeneration that blows it
+ * is visible.
  *
  * ## Running it
  *
@@ -136,6 +137,21 @@ function thin(value) {
   return value;
 }
 
+/**
+ * A curve's points cut to its first and last, under the named keys. A skeleton draws every
+ * chart as a block (`ChartFrame`), so the points between were weight no reader saw; the two
+ * ends keep what the page reads off a curve besides drawing it, its start and its latest.
+ */
+const curveEnds =
+  (...keys) =>
+  (answer) =>
+    Object.fromEntries(
+      Object.entries(answer).map(([k, v]) => [
+        k,
+        keys.includes(k) && v.length > 2 ? [v[0], v[v.length - 1]] : v,
+      ]),
+    );
+
 /** A cuid, which is what every primary key in this schema is. */
 const CUID = /^c[a-z0-9]{20,31}$/;
 
@@ -169,7 +185,7 @@ function stableIds(value, names) {
  */
 const PAGES = {
   dashboard: [
-    ['dashboard', '/dashboard?window=1y&category=all'],
+    ['dashboard', '/dashboard?window=1y&category=all', curveEnds('series')],
     ['categories/summary', '/categories/summary?window=1y'],
     ['insights', '/insights?lang=fr'],
     ['profile', '/profile'],
@@ -193,20 +209,21 @@ const PAGES = {
   // why a path can be a function of what this page has already been answered.
   wealth: [
     ['accounts', '/accounts'],
-    ['dashboard', '/dashboard?window=1y&category=all'],
+    ['dashboard', '/dashboard?window=1y&category=all', curveEnds('series')],
     ['accountVariations', '/accounts/variations?window=ytd'],
     ['scopeAnalysis', '/analysis/category/investissement'],
     [
       'accountPerformance',
       (got) => `/accounts/${got.accounts.find((a) => a.type === 'pea').id}/performance?window=1y`,
+      curveEnds('series'),
     ],
   ],
   // Two answers, because the page reads two routes: the curve and the drift come from
   // /analytics, and the three summary tiles above them are the wealth screen's own
   // figures over the whole history (see `SummaryRow` in `pages/Evolution.tsx`).
   evolution: [
-    ['analytics/evolution', '/analytics?lang=fr'],
-    ['dashboard', '/dashboard?window=all&category=all'],
+    ['analytics/evolution', '/analytics?lang=fr', curveEnds('series', 'drift')],
+    ['dashboard', '/dashboard?window=all&category=all', curveEnds('series')],
   ],
   transactions: [
     // `total` has to agree with the rows kept, or the list asks for a next page that
