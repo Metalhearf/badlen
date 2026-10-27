@@ -296,18 +296,15 @@ export function Advice() {
           {/* Portfolio-health score, when there is one to show */}
           {band && (
             <Card>
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
-                    {t('score.label')}
-                  </p>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="font-display text-5xl tabular-nums leading-none">
-                      {data.score}
-                    </span>
-                    <span className="text-lg text-ink-faint">/ 100</span>
-                  </div>
-                </div>
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+                {t('score.label')}
+              </p>
+              {/* The band beside the score it names, not at the far end of a wide card. */}
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="font-display text-5xl tabular-nums leading-none">
+                  {data.score}
+                </span>
+                <span className="mr-2 text-lg text-ink-faint">/ 100</span>
                 {/* Neutral ground, coloured word: twelve percent of the band's own colour
                     behind the band's own word reads 4.24:1 on four palettes, and no share
                     saves it (an accent is already at its floor against `--surface-2`). */}
@@ -332,7 +329,7 @@ export function Advice() {
           {data.recommendations.length === 0 ? (
             <p className="text-sm text-ink-soft">{t('empty')}</p>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="@container flex flex-col gap-3">
               <SeverityFilter counts={counts} shown={shown} onToggle={toggle} />
               {/* Nothing left under the filter, which is an answer and not an accident:
                   the reader asked for a severity they hold none of, and the sentence says
@@ -348,54 +345,59 @@ export function Advice() {
                   }
                 />
               )}
-              {filtered.map((r) => {
-                const sev = SEVERITY[r.severity];
-                const Icon = sev.icon;
-                return (
-                  <div
-                    key={r.id}
-                    className="rounded-card border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
-                    // Severity is already spelled out twice inside the card, by the icon
-                    // and by the tint behind it, so it does not need a rule down the side
-                    // as well. It is kept at the edge all the same, as the card's own
-                    // border tinted towards the severity colour: the whole perimeter
-                    // rather than one thick side, which reads at a glance down a list
-                    // without turning every recommendation into a tab.
-                    style={{ borderColor: `color-mix(in srgb, ${sev.color} 45%, var(--line))` }}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span
-                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                        style={{ background: `color-mix(in srgb, ${sev.color} 12%, transparent)` }}
-                      >
-                        <Icon style={{ color: sev.color }} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                          <div className="flex items-center gap-2">
+              {/* Two columns once the list is about 1 500px of window wide: one card a line
+                  there put its figure 1 300px from its title. */}
+              <div className="grid gap-3 @min-[75rem]:grid-cols-2">
+                {filtered.map((r) => {
+                  const sev = SEVERITY[r.severity];
+                  const Icon = sev.icon;
+                  return (
+                    <div
+                      key={r.id}
+                      className="rounded-card border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+                      // Severity is already spelled out twice inside the card, by the icon
+                      // and by the tint behind it, so it does not need a rule down the side
+                      // as well. It is kept at the edge all the same, as the card's own
+                      // border tinted towards the severity colour: the whole perimeter
+                      // rather than one thick side, which reads at a glance down a list
+                      // without turning every recommendation into a tab.
+                      style={{ borderColor: `color-mix(in srgb, ${sev.color} 45%, var(--line))` }}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span
+                          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                          style={{
+                            background: `color-mix(in srgb, ${sev.color} 12%, transparent)`,
+                          }}
+                        >
+                          <Icon style={{ color: sev.color }} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <h2 className="font-medium">{r.title}</h2>
                             <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-soft">
                               {t(`category.${r.category}`)}
                             </span>
                           </div>
+                          {/* Under the title at every width, where the eye already is. */}
                           {r.metric && (
-                            <span className="flex flex-wrap items-baseline justify-end gap-x-2 tabular-nums text-sm font-medium">
+                            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 tabular-nums text-sm font-medium">
                               <span style={{ color: sev.color }}>
                                 <MoneyText>{r.metric}</MoneyText>
                               </span>
                               {r.deadline && <Delay day={r.deadline} now={now} />}
-                            </span>
+                            </p>
                           )}
+                          <p className="measure mt-1 text-sm text-ink-soft">
+                            <MoneyText>{r.detail}</MoneyText>
+                          </p>
+                          {r.subject && <OpenSubject subject={r.subject} category={r.category} />}
                         </div>
-                        <p className="mt-1 text-sm text-ink-soft">
-                          <MoneyText>{r.detail}</MoneyText>
-                        </p>
-                        {r.subject && <OpenSubject subject={r.subject} category={r.category} />}
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

@@ -830,8 +830,9 @@ describe('Goals: one screen', () => {
     mount({ cushion: null, goals: [project({ targetAmount: '4600.00' })] });
     await settled();
 
-    // 2 300 € on a 4 600 € target.
-    expect(screen.getByText('50 %')).toBeTruthy();
+    // 2 300 € on a 4 600 € target, once beside the name and once at the end of the bar
+    // for a phone: CSS shows one, and jsdom has no width to choose.
+    expect(screen.getAllByText('50 %')).toHaveLength(2);
   });
 });
 

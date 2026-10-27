@@ -1959,9 +1959,7 @@ export function StatTile({
       >
         {money ? <Money>{value}</Money> : value}
       </p>
-      {sub && (
-        <p className={clsx('text-xs tnum', !card && 'mt-0.5', subClass ?? valueClass)}>{sub}</p>
-      )}
+      {sub && <p className={clsx('text-xs', !card && 'mt-0.5', subClass ?? valueClass)}>{sub}</p>}
     </>
   );
   return card ? (

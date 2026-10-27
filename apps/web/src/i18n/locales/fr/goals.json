@@ -162,6 +162,7 @@
       "accountsNone": "Aucun compte lié",
       "missing_one": "{{count}} compte lié n'existe plus.",
       "missing_other": "{{count}} comptes liés n'existent plus.",
+      "actions": "Modifier ou supprimer",
       "edit": "Modifier",
       "delete": "Supprimer",
       "deleteTitle": "Supprimer « {{name}} »",

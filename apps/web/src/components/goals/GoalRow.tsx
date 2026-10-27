@@ -14,7 +14,7 @@ import {
   type Goal,
 } from '../../lib/goals';
 import { Button } from '../ui';
-import { IconEdit, IconTrash } from '../icons';
+import { IconEdit, IconMore, IconTrash } from '../icons';
 import { accountNames } from './accountLabel';
 import { GoalBubble } from './goalIcons';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -76,6 +76,9 @@ const TRAJECTORY_TOKEN = {
   behind: 'var(--negative)',
 } as const;
 
+const MENU_ITEM =
+  'flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9';
+
 /**
  * One project, on one line: its mark, its name, where it stands, its share, and the two
  * amounts that share comes from.
@@ -100,11 +103,13 @@ export function GoalRow({
 }) {
   const { t } = useTranslation('goals');
   const [confirm, setConfirm] = useState(false);
+  const [menu, setMenu] = useState(false);
   const today = new Date();
   const standing = standingOf(goal, funding, today);
   const trajectory = trajectoryOf(goal, funding, today);
   const due = dueDate(goal);
   const projection = monthsToReach(goal, funding);
+  const share = funding.ratio === null ? '-' : formatPercent(funding.ratio * 100, 0);
 
   return (
     <li className="animate-rise border-t border-line first:border-t-0">
@@ -113,7 +118,7 @@ export function GoalRow({
           icon={goal.icon}
           size={18}
           tone={trajectory ? TRAJECTORY_TOKEN[trajectory] : STANDING_TOKEN[standing]}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2"
+          className="inline-flex h-11 w-11 shrink-0 max-sm:h-8 max-sm:w-8 items-center justify-center rounded-full bg-surface-2"
         />
 
         <div className="min-w-0 flex-1">
@@ -145,19 +150,21 @@ export function GoalRow({
                 existed only as the width of the bar below, and a width is the one reading
                 a list of goals cannot be scanned for. On the name's line rather than on
                 the bar's, where it would give every row a line of its own height. */}
-            <span className="shrink-0 text-sm font-medium tnum">
-              {funding.ratio === null ? '-' : formatPercent(funding.ratio * 100, 0)}
-            </span>
+            <span className="shrink-0 text-sm font-medium tnum max-sm:hidden">{share}</span>
           </div>
 
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
-            <div
-              className="h-full rounded-full transition-[width] duration-300"
-              style={{
-                width: `${Math.round((funding.ratio ?? 0) * 100)}%`,
-                background: funding.state === 'under' ? 'var(--brand)' : 'var(--positive)',
-              }}
-            />
+          {/* On a phone the share moves to the end of its bar, giving the name the full width. */}
+          <div className="mt-2 flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+              <div
+                className="h-full rounded-full transition-[width] duration-300"
+                style={{
+                  width: `${Math.round((funding.ratio ?? 0) * 100)}%`,
+                  background: funding.state === 'under' ? 'var(--brand)' : 'var(--positive)',
+                }}
+              />
+            </div>
+            <span className="shrink-0 text-xs font-medium tnum sm:hidden">{share}</span>
           </div>
 
           <p className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
@@ -202,7 +209,7 @@ export function GoalRow({
           )}
         </div>
 
-        <div className="flex shrink-0 gap-1">
+        <div className="flex shrink-0 gap-1 max-sm:hidden">
           <Button
             variant="ghost"
             className="px-2.5"
@@ -219,6 +226,55 @@ export function GoalRow({
           >
             <IconTrash width={16} height={16} />
           </Button>
+        </div>
+
+        {/* Below `sm` two icons took a column the name needed: one button opens both. */}
+        <div
+          className="relative shrink-0 sm:hidden"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || !menu) return;
+            setMenu(false);
+            e.currentTarget.querySelector('button')?.focus();
+          }}
+        >
+          <Button
+            variant="ghost"
+            className="px-2 pointer-coarse:min-w-9"
+            onClick={() => setMenu((v) => !v)}
+            aria-expanded={menu}
+            aria-label={t('goal.card.actions')}
+          >
+            <IconMore width={16} height={16} />
+          </Button>
+          {menu && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
+              <div className="absolute top-full right-0 z-20 mt-1 w-40 rounded-card border border-line bg-surface p-1 shadow-[var(--shadow-card)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenu(false);
+                    onEdit();
+                  }}
+                  className={MENU_ITEM}
+                >
+                  <IconEdit width={16} height={16} />
+                  {t('goal.card.edit')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenu(false);
+                    setConfirm(true);
+                  }}
+                  className={clsx(MENU_ITEM, 'hover:text-negative')}
+                >
+                  <IconTrash width={16} height={16} />
+                  {t('goal.card.delete')}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
 

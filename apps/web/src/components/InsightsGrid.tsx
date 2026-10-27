@@ -290,7 +290,7 @@ function useProfileItems(): {
           </p>
         ) : (
           <>
-            <p className="font-display text-xl tracking-tight tnum">
+            <p className="font-display text-xl tracking-tight">
               {t('debt.ratio', { ratio: formatNumber(d.debtRatio, { decimals: 1 }) })}
             </p>
             <Bar

@@ -506,7 +506,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
               nodeWidth={12}
               sort={false}
               linkCurvature={0.5}
-              margin={{ top: 10, right: 150, bottom: 10, left: 120 }}
+              margin={{ top: 10, right: 10, bottom: 10, left: sankeyLeftMargin(sankey) }}
               node={<SankeyNode />}
               link={<SankeyLink />}
             >
@@ -601,32 +601,35 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
 
 /* ---- sankey renderers ---- */
 
+/**
+ * Every label is drawn to the left of its node, so the first column's labels need that much
+ * room before the chart. 0.58 of the font size a glyph, measured in AllocationCard.
+ */
+export function sankeyLeftMargin({ nodes, links }: BudgetData['sankey']) {
+  const widest = nodes.reduce((max, n, i) => {
+    if (links.some((l) => l.target === i)) return max;
+    const out = links.reduce((sum, l) => (l.source === i ? sum + l.value : sum), 0);
+    return Math.max(max, `${n.name} ${formatEur(out, { compact: true })}`.length);
+  }, 0);
+  return Math.ceil(widest * 11 * 0.58) + 12;
+}
+
 interface NodeProps {
   x?: number;
   y?: number;
   width?: number;
   height?: number;
   payload?: { name: string; value: number; color?: string };
-  containerWidth?: number;
 }
-function SankeyNode({
-  x = 0,
-  y = 0,
-  width = 0,
-  height = 0,
-  payload,
-  containerWidth = 0,
-}: NodeProps) {
+function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload }: NodeProps) {
   const color = payload?.color ?? 'var(--c-other)';
-  const leftHalf = x < containerWidth / 2;
-  const tx = leftHalf ? x + width + 6 : x - 6;
   return (
     <g>
       <rect x={x} y={y} width={width} height={height} rx={2} fill={color} />
       <text
-        x={tx}
+        x={x - 6}
         y={y + height / 2}
-        textAnchor={leftHalf ? 'start' : 'end'}
+        textAnchor="end"
         dominantBaseline="middle"
         fontSize={11}
         fill="var(--ink)"

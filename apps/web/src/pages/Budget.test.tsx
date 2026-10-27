@@ -7,7 +7,7 @@ installLocalStorage();
 
 const { get } = await import('../test/doubles/api');
 
-const { Budget } = await import('./Budget');
+const { Budget, sankeyLeftMargin } = await import('./Budget');
 const i18n = (await import('../i18n')).default;
 
 const BUDGET = {
@@ -303,5 +303,29 @@ describe('Budget: the months of the trends block', () => {
     const drawn = await drawnTicks();
     expect(drawn.filter((l) => SHORT_MONTH.test(l)).length).toBeGreaterThan(0);
     expect(drawn.filter((l) => ISO.test(l) || DMY.test(l))).toEqual([]);
+  });
+});
+
+describe('Budget: the cash-flow chart leaves room for its first column', () => {
+  const nodes = (names: string[]) => names.map((name) => ({ name, kind: 'income' as const }));
+
+  it('widens for the longest income label, and only for those', () => {
+    const short = sankeyLeftMargin({
+      nodes: nodes(['Salaire', 'Budget', 'Abonnements et téléphonie de la famille']),
+      links: [
+        { source: 0, target: 1, value: 2600 },
+        { source: 1, target: 2, value: 72 },
+      ],
+    });
+    const long = sankeyLeftMargin({
+      nodes: nodes(['Salaire', 'Intérêts Crowdlending', 'Budget']),
+      links: [
+        { source: 0, target: 2, value: 2600 },
+        { source: 1, target: 2, value: 37.8 },
+      ],
+    });
+    // « Intérêts Crowdlending 37,8 € » ran 34px past the old fixed 120.
+    expect(long).toBeGreaterThan(120 + 34);
+    expect(short).toBeLessThan(long);
   });
 });

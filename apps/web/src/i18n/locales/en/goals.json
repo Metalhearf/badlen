@@ -162,6 +162,7 @@
       "accountsNone": "No account linked",
       "missing_one": "{{count}} linked account no longer exists.",
       "missing_other": "{{count}} linked accounts no longer exist.",
+      "actions": "Edit or delete",
       "edit": "Edit",
       "delete": "Delete",
       "deleteTitle": "Delete \"{{name}}\"",
