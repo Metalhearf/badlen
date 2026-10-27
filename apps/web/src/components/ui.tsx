@@ -1040,6 +1040,7 @@ export function useLot<T>(items: readonly T[]) {
     shown: items.slice(0, n),
     left: Math.max(0, items.length - n),
     more: () => setN((k) => k + LOT),
+    all: () => setN(Infinity),
   };
 }
 

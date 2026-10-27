@@ -127,6 +127,24 @@
     "age_one": "{{count}} an",
     "age_other": "{{count}} ans"
   },
+  "fil": {
+    "reading": "Vous lisez",
+    "jump": "Aller à une année",
+    "age_one": "{{count}} an",
+    "age_other": "{{count}} ans",
+    "further_one": "{{count}} plus loin, jusqu'en {{year}}",
+    "further_other": "{{count}} plus loin, jusqu'en {{year}}",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "hide": "Masquer",
+    "open": {
+      "account": "Ouvrir le compte",
+      "property": "Ouvrir le bien",
+      "loan": "Ouvrir le prêt",
+      "goal": "Ouvrir les objectifs",
+      "profile": "Ouvrir le profil"
+    }
+  },
   "list": {
     "title": "Chronologie",
     "summary_one": "{{count}} événement",

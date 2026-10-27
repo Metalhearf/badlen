@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LIFE_EVENT_NOTE_MAX,
+  accountCategoryOf,
   ymd,
   type TimelineItem,
   type TimelineResponse,
@@ -13,6 +15,7 @@ import { LoadError } from '../components/LoadError';
 import { RowIconButton } from '../components/RowIconButton';
 import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
 import {
+  IconArrowUpRight,
   IconEdit,
   IconEye,
   IconEyeOff,
@@ -22,6 +25,7 @@ import {
 } from '../components/icons';
 import { Frise } from '../components/timeline/Frise';
 import { Chronology } from '../components/timeline/Chronology';
+import { Fil } from '../components/timeline/Fil';
 import { EventDialog } from '../components/timeline/EventDialog';
 import { AddMarkerHere, draftEvent } from '../components/timeline/AddMarkerHere';
 import { formatEur } from '../lib/format';
@@ -29,6 +33,8 @@ import { MoneyText } from '../lib/privacy';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
+import { accountPath } from '../lib/wealthScreen';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import {
   delayText,
   formatPrecise,
@@ -39,10 +45,17 @@ import {
   whenText,
 } from '../lib/timeline';
 
-/** The dates that shaped the reader's wealth and the ones ahead: tiles, frise, chronology. */
+/** Below `sm`, where the frise and the chronology become one thread. */
+const PHONE = '(max-width: 639.98px)';
+
+/**
+ * The dates that shaped the reader's wealth and the ones ahead: tiles, frise, chronology,
+ * and on a phone the one thread that stands for all three.
+ */
 export function Parcours() {
   const { t } = useTranslation('timeline');
   const qc = useQueryClient();
+  const phone = useMediaQuery(PHONE);
   const { data, error, refetch } = useTimeline();
   const { data: accounts } = useQuery({
     queryKey: qk.accounts(),
@@ -139,6 +152,89 @@ export function Parcours() {
     );
   };
 
+  // Where a derived item is corrected, when this page can link there.
+  const sourcePath = (item: TimelineItem) => {
+    if (item.source === 'goal') return '/objectifs';
+    if (item.source === 'profile') return '/reglages';
+    const account = accounts?.find((a) => a.id === item.accountId);
+    return item.source !== 'event' && account
+      ? accountPath(accountCategoryOf(account), account.id)
+      : null;
+  };
+
+  // What a row of the thread unfolds onto: the same gestures as `actions`, in words.
+  const unfold = (item: TimelineItem) => {
+    const label = itemLabel(t, item);
+    if (item.source === 'stated')
+      return (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={t('list.edit', { label })}
+            onClick={() => setEditing(item)}
+          >
+            <IconEdit width={14} height={14} aria-hidden />
+            {t('fil.edit')}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            aria-label={t('list.delete', { label })}
+            onClick={() => setDeleting(item)}
+          >
+            <IconTrash width={14} height={14} aria-hidden />
+            {t('fil.delete')}
+          </Button>
+        </>
+      );
+    const to = sourcePath(item);
+    return (
+      <>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={t(item.hidden ? 'list.unhide' : 'list.hide', { label })}
+          onClick={() => toggle(item)}
+        >
+          {item.hidden ? (
+            <IconEye width={14} height={14} aria-hidden />
+          ) : (
+            <IconEyeOff width={14} height={14} aria-hidden />
+          )}
+          {t(item.hidden ? 'list.unhideTitle' : 'fil.hide')}
+        </Button>
+        {to && (
+          <Link
+            to={to}
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-medium text-ink-soft hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:min-h-9"
+          >
+            {t(`fil.open.${item.source}`)}
+            <IconArrowUpRight width={14} height={14} aria-hidden />
+          </Link>
+        )}
+      </>
+    );
+  };
+
+  const footer = hiddenKeys.length > 0 && (
+    <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+      {t('list.hidden', { count: hiddenKeys.length })}
+      <Button variant="ghost" size="sm" onClick={() => hide.mutate({ keys: [] })}>
+        {t('list.showAll')}
+      </Button>
+      {hideError() && (
+        <span role="alert" className="text-negative">
+          {hideError()}
+        </span>
+      )}
+    </p>
+  );
+  const suggestions = data &&
+    (data.suggestions.length > 0 || data.dismissedSuggestions.length > 0) && (
+      <Suggestions suggestions={data.suggestions} dismissed={data.dismissedSuggestions} />
+    );
+
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -167,36 +263,32 @@ export function Parcours() {
         </Card>
       ) : (
         <>
-          <div className="flex flex-col gap-5">
-            <Upcoming items={items} today={today} />
-            <div className="max-sm:order-first">
+          {phone ? (
+            <>
+              <Fil
+                items={listed}
+                birthDate={data.birthDate}
+                today={today}
+                unfold={unfold}
+                note={note}
+                footer={footer}
+              />
+              {suggestions}
+            </>
+          ) : (
+            <>
+              <Upcoming items={items} today={today} />
               <Frise items={items} birthDate={data.birthDate} today={today} />
-            </div>
-          </div>
-          {(data.suggestions.length > 0 || data.dismissedSuggestions.length > 0) && (
-            <Suggestions suggestions={data.suggestions} dismissed={data.dismissedSuggestions} />
+              {suggestions}
+              <Chronology
+                items={listed}
+                today={today}
+                actions={actions}
+                note={note}
+                footer={footer}
+              />
+            </>
           )}
-          <Chronology
-            items={listed}
-            today={today}
-            actions={actions}
-            note={note}
-            footer={
-              hiddenKeys.length > 0 && (
-                <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-                  {t('list.hidden', { count: hiddenKeys.length })}
-                  <Button variant="ghost" size="sm" onClick={() => hide.mutate({ keys: [] })}>
-                    {t('list.showAll')}
-                  </Button>
-                  {hideError() && (
-                    <span role="alert" className="text-negative">
-                      {hideError()}
-                    </span>
-                  )}
-                </p>
-              )
-            }
-          />
           <p role="status" className="sr-only">
             {said}
           </p>

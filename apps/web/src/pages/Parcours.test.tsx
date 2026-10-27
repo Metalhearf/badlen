@@ -1,11 +1,14 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { TimelineItem } from '@badlen/shared';
 import { installLocalStorage } from '../test/localStorage';
+import { installMatchMedia } from '../test/matchMedia';
 
 installLocalStorage();
+// Wide unless a test says otherwise: a phone draws the thread instead.
+const media = installMatchMedia(false);
 
 const { ApiError, get, patch } = await import('../test/doubles/api');
 const { Parcours } = await import('./Parcours');
@@ -231,5 +234,70 @@ describe('the chronology, a lot at a time', () => {
     fireEvent.click(more('Charger les suivants (5 restants)')!);
     expect(rows()).toHaveLength(66);
     expect(document.body.textContent).not.toContain('Charger');
+  });
+});
+
+describe('on a phone, one thread', () => {
+  beforeAll(() => media.emit(true));
+  afterAll(() => media.emit(false));
+  const button = (name: string) =>
+    [...document.querySelectorAll('button')].find((b) => b.textContent?.startsWith(name));
+
+  it('runs time down from the coming year, folds the far future, and drops the tiles', async () => {
+    await mount({
+      ...TIMELINE,
+      items: [
+        ...TIMELINE.items,
+        item({ key: 'event:job', type: 'work.job', date: '2010-09-01', end: '2015-06-01' }),
+      ],
+    });
+    expect(document.body.textContent).not.toContain('Prochains repères');
+    expect(document.body.textContent).not.toContain('Toute la vie');
+    const order = [...document.querySelectorAll('ol li')]
+      .map((li) => li.textContent ?? '')
+      .map((text) => text.match(/Aujourd'hui|Fin · Emploi|Emploi|PACS|Ouverture|Naissance/)?.[0])
+      .filter((label, i, all) => label && label !== all[i - 1]);
+    expect(order).toEqual([
+      "Aujourd'hui",
+      'Ouverture',
+      'Fin · Emploi',
+      'PACS',
+      'Emploi',
+      'Naissance',
+    ]);
+
+    fireEvent.click(button('1 plus loin, jusqu')!);
+    expect(document.activeElement?.textContent).toContain('Départ à la retraite');
+  });
+
+  it('unfolds a derived row onto hide and its source, and keeps it greyed to show again', async () => {
+    await mount();
+    const row = button('1 oct. 2016')!;
+    const unfold = document.getElementById(row.getAttribute('aria-controls')!)!;
+    expect(unfold.hasAttribute('inert')).toBe(true);
+    fireEvent.click(row);
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    expect(unfold.hasAttribute('inert')).toBe(false);
+    expect(unfold.textContent).toMatch(/Tiré du compte «.PEA.»/);
+
+    const hide = within(unfold).getByRole('button', { name: /^Masquer «.Ouverture/ });
+    hide.focus();
+    fireEvent.click(hide);
+    await settle();
+    expect(patch).toHaveBeenLastCalledWith('/auth/me/preferences', {
+      hiddenTimeline: ['account:cto:opened', 'account:pea:opened'],
+    });
+    const back = within(unfold).getByRole('button', { name: /^Réafficher «.Ouverture/ });
+    expect(document.activeElement).toBe(back);
+    expect(row.closest('li')?.textContent).toContain('Masqué de la frise');
+  });
+
+  it('unfolds a stated row onto correcting it', async () => {
+    await mount();
+    fireEvent.click(button('22 juin 2013')!);
+    expect(screen.getByRole('button', { name: /^Modifier «.PACS.»$/ }).textContent).toBe(
+      'Modifier',
+    );
+    expect(screen.queryByRole('button', { name: /^Masquer «.PACS/ })).toBeNull();
   });
 });

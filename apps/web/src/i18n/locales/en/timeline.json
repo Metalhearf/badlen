@@ -127,6 +127,24 @@
     "age_one": "{{count}}",
     "age_other": "{{count}}"
   },
+  "fil": {
+    "reading": "Reading",
+    "jump": "Go to a year",
+    "age_one": "age {{count}}",
+    "age_other": "age {{count}}",
+    "further_one": "{{count}} further on, up to {{year}}",
+    "further_other": "{{count}} further on, up to {{year}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "hide": "Hide",
+    "open": {
+      "account": "Open the account",
+      "property": "Open the property",
+      "loan": "Open the loan",
+      "goal": "Open goals",
+      "profile": "Open your profile"
+    }
+  },
   "list": {
     "title": "Chronology",
     "summary_one": "{{count}} event",
