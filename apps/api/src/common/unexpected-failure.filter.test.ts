@@ -8,6 +8,7 @@ import {
 import { UnexpectedFailureFilter } from './unexpected-failure.filter';
 import { msg } from './errors';
 import { runWithLocale } from './request-locale';
+import { Prisma } from '../generated/prisma/client';
 
 /**
  * A failure nobody wrote an answer for still gets one, in the reader's language.
@@ -22,7 +23,10 @@ function fakeHost() {
   const json = vi.fn();
   const status = vi.fn(() => ({ json }));
   const host = {
-    switchToHttp: () => ({ getResponse: () => ({ status }) }),
+    switchToHttp: () => ({
+      getResponse: () => ({ status }),
+      getRequest: () => ({ method: 'GET', path: '/api/transactions' }),
+    }),
   } as unknown as ArgumentsHost;
   return { host, status, json };
 }
@@ -70,5 +74,26 @@ describe('unexpected failures', () => {
     filter.catch(new BadRequestException(['first', 'second']), host);
 
     expect((json.mock.calls[0]![0] as { message: string[] }).message).toEqual(['first', 'second']);
+  });
+
+  // A Prisma message recopies the whole call: `where`, or `data` with the row.
+  it('logs a Prisma failure by name, code and route, never by its message', () => {
+    const error = vi.spyOn(filter['logger'], 'error').mockImplementation(() => undefined);
+    const query =
+      'Invalid `prisma.transaction.findMany()` invocation: contains: "pension alimentaire"';
+
+    filter.catch(
+      new Prisma.PrismaClientValidationError(query, { clientVersion: '7' }),
+      fakeHost().host,
+    );
+    filter.catch(
+      new Prisma.PrismaClientKnownRequestError(query, { code: 'P2002', clientVersion: '7' }),
+      fakeHost().host,
+    );
+
+    expect(error.mock.calls).toEqual([
+      ['PrismaClientValidationError on GET /api/transactions'],
+      ['PrismaClientKnownRequestError P2002 on GET /api/transactions'],
+    ]);
   });
 });

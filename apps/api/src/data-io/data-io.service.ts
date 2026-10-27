@@ -1,7 +1,13 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { Prisma } from '../generated/prisma/client';
-import { dedupKey, isRealDay, transactionSearchText } from '@badlen/shared';
+import {
+  DATE_PRECISIONS,
+  dedupKey,
+  isRealDay,
+  LIFE_EVENT_NOTE_MAX,
+  transactionSearchText,
+} from '@badlen/shared';
 import { compositeKey } from '../common/composite-key';
 import { readLots } from '../common/lot-quantity';
 import { msg, msgWith } from '../common/errors';
@@ -938,7 +944,8 @@ export class DataIoService {
 
   /**
    * The events stated on Parcours, idempotent on (type, day, note). A type this build does
-   * not know is kept: the timeline files it under Autre.
+   * not know is kept: the timeline files it under Autre. The rest is held to what
+   * `LifeEventDto` takes, since this door writes rows without it.
    */
   private async restoreLifeEvents(
     userId: string,
@@ -958,7 +965,16 @@ export class DataIoService {
     let unreadable = 0;
     let orphans = 0;
     for (const e of wanted) {
-      if (typeof e?.type !== 'string' || typeof e.startsOn !== 'string' || !isRealDay(e.startsOn)) {
+      const endsOn = typeof e?.endsOn === 'string' && isRealDay(e.endsOn) ? e.endsOn : null;
+      if (
+        typeof e?.type !== 'string' ||
+        typeof e.startsOn !== 'string' ||
+        !isRealDay(e.startsOn) ||
+        (e.note != null && (typeof e.note !== 'string' || e.note.length > LIFE_EVENT_NOTE_MAX)) ||
+        !knownPrecision(e.precision) ||
+        !knownPrecision(e.endPrecision) ||
+        (endsOn !== null && endsOn < e.startsOn)
+      ) {
         unreadable++;
         continue;
       }
@@ -966,7 +982,6 @@ export class DataIoService {
       if (held.has(k)) continue;
       const accountId = e.accountName ? accountIdByName.get(e.accountName) : undefined;
       if (e.accountName && !accountId) orphans++;
-      const endsOn = typeof e.endsOn === 'string' && isRealDay(e.endsOn) ? e.endsOn : null;
       await this.prisma.lifeEvent.create({
         data: {
           userId,
@@ -1549,3 +1564,6 @@ export class DataIoService {
     });
   }
 }
+
+const knownPrecision = (p: unknown) =>
+  p == null || (DATE_PRECISIONS as readonly unknown[]).includes(p);

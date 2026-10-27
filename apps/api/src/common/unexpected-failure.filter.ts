@@ -6,7 +6,8 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { Prisma } from '../generated/prisma/client';
 import { msg } from './errors';
 
 /**
@@ -69,12 +70,29 @@ export class UnexpectedFailureFilter implements ExceptionFilter {
       return;
     }
 
-    this.logger.error(
-      exception instanceof Error ? exception.message : String(exception),
-      exception instanceof Error ? exception.stack : undefined,
-    );
+    if (carriesQueryArguments(exception)) {
+      // Its message and stack recopy the query: the reader's ids, search and row data.
+      const req = host.switchToHttp().getRequest<Request>();
+      const code = 'code' in exception ? ` ${exception.code}` : '';
+      this.logger.error(`${exception.name}${code} on ${req.method} ${req.path}`);
+    } else {
+      this.logger.error(
+        exception instanceof Error ? exception.message : String(exception),
+        exception instanceof Error ? exception.stack : undefined,
+      );
+    }
     res
       .status(HttpStatus.INTERNAL_SERVER_ERROR)
       .json({ statusCode: HttpStatus.INTERNAL_SERVER_ERROR, message: msg('server.unexpected') });
   }
 }
+
+const carriesQueryArguments = (
+  e: unknown,
+): e is
+  | Prisma.PrismaClientValidationError
+  | Prisma.PrismaClientKnownRequestError
+  | Prisma.PrismaClientUnknownRequestError =>
+  e instanceof Prisma.PrismaClientValidationError ||
+  e instanceof Prisma.PrismaClientKnownRequestError ||
+  e instanceof Prisma.PrismaClientUnknownRequestError;

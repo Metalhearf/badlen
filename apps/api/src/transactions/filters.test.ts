@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { transactionSearchText } from '@badlen/shared';
 import { FakePrisma } from '../common/fake-prisma';
 import { TransactionsService } from './transactions.service';
+import { ListTransactionsQueryDto } from './dto';
+import { msg } from '../common/errors';
 
 /**
  * The filters on the transaction list, and the two things they have to keep true.
@@ -156,6 +160,19 @@ describe('the period filter', () => {
     await expect(
       service(world()).page(USER, { from: '2026-08-01', to: '2026-07-01' }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  // `2026-13-45` has the shape, and reached Prisma as an Invalid Date: a 500 that logged the search.
+  it('refuses a day the calendar does not have, and takes one past tomorrow', async () => {
+    const refused = async (query: Record<string, string>) =>
+      (await validate(plainToInstance(ListTransactionsQueryDto, query))).flatMap((e) =>
+        Object.values(e.constraints ?? {}),
+      );
+
+    expect(await refused({ from: '2026-13-45' })).toEqual([msg('date.notADay')]);
+    expect(await refused({ to: '2026-02-30' })).toEqual([msg('date.notADay')]);
+    expect(await refused({ to: '26-02-01' })).toEqual([msg('period.toFormat')]);
+    expect(await refused({ from: '2026-02-28', to: '2099-12-31' })).toEqual([]);
   });
 });
 

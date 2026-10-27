@@ -8,6 +8,7 @@ import { AccountsService } from '../accounts/accounts.service';
 import { SnapshotsService } from '../accounts/snapshots.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { QuotesService } from './quotes.service';
+import { QuotesController } from './quotes.controller';
 
 /**
  * "Prices and sources": two readers holding one share, one of them three weeks behind,
@@ -296,5 +297,24 @@ describe('Prices and sources', () => {
     expect(rows.get('btc-a')?.quoteError ?? null).toBeNull();
     // Bob's copy is his own night's business.
     expect(rows.get('share-b')?.quoteErrorAt).toEqual(new Date(`${TODAY}T02:00:00.000Z`));
+  });
+});
+
+describe('who changed a price', () => {
+  it('logs the administrator and the security, never the amount', async () => {
+    const quotes = { setPrice: () => Promise.resolve([]), forceSymbol: () => Promise.resolve([]) };
+    const controller = new QuotesController(quotes as never, {} as never);
+    const log = vi.spyOn(controller['logger'], 'log').mockImplementation(() => undefined);
+
+    await controller.setPrice(
+      { id: 'admin-2' },
+      { key: 'isin:XS0000000001', date: '2026-10-26', price: '0.01' },
+    );
+    await controller.forceSymbol({ id: 'admin-2' }, { key: 'isin:XS0000000001', symbol: 'XS1.PA' });
+
+    expect(log.mock.calls).toEqual([
+      ['Administrator admin-2 typed a price for isin:XS0000000001 on 2026-10-26'],
+      ['Administrator admin-2 set the symbol of isin:XS0000000001'],
+    ]);
   });
 });

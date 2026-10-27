@@ -13,7 +13,8 @@ import { DemoSeedService } from '../demo/demo-seed.service';
 import { MailService } from '../mail/mail.service';
 import type { SmtpSettingsDto } from '../mail/dto';
 import type { AppConfig } from '../config/configuration';
-import { msg } from '../common/errors';
+import { msg, type MessageKey } from '../common/errors';
+import type { Prisma } from '../generated/prisma/client';
 import { currentLocale } from '../common/request-locale';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 
@@ -138,14 +139,10 @@ export class AdminService implements OnApplicationBootstrap {
       select: { role: true },
     });
     if (!target) throw new NotFoundException(msg('user.notFound'));
-    if (target.role === 'admin') {
-      // Counted the same way the promotion at boot counts, with `isDemo: false`:
-      // the demonstration account is read-only, so an administrator badge on it
-      // administers nothing and must not stand in for the last real one.
-      const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
-      if (admins <= 1) throw new ForbiddenException(msg('admin.lastAdmin'));
-    }
-    await this.prisma.user.delete({ where: { id: targetId } });
+    await this.prisma.$transaction(async (tx) => {
+      await refuseLastAdmin(tx, targetId, 'admin.lastAdmin');
+      await tx.user.delete({ where: { id: targetId } });
+    });
   }
 
   async setRole(actingUserId: string, targetId: string, role: 'admin' | 'user'): Promise<void> {
@@ -157,12 +154,10 @@ export class AdminService implements OnApplicationBootstrap {
     if (!target) throw new NotFoundException(msg('user.notFound'));
     if (target.isDemo) throw new BadRequestException(msg('admin.demoRoleFixed'));
     if (target.role === role) return;
-    if (role === 'user') {
-      // The same count the deletion guard uses: the demonstration account never stands in.
-      const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
-      if (admins <= 1) throw new ForbiddenException(msg('admin.lastAdminDemote'));
-    }
-    await this.prisma.user.update({ where: { id: targetId }, data: { role } });
+    await this.prisma.$transaction(async (tx) => {
+      if (role === 'user') await refuseLastAdmin(tx, targetId, 'admin.lastAdminDemote');
+      await tx.user.update({ where: { id: targetId }, data: { role } });
+    });
   }
 
   async getSettings() {
@@ -215,5 +210,22 @@ export class AdminService implements OnApplicationBootstrap {
       await this.demo.setEnabled(patch.demoEnabled);
     }
     return this.getSettings();
+  }
+}
+
+/**
+ * Refuses when `targetId` is the last real administrator. Counted with `isDemo: false` like
+ * the promotion at boot: the read-only demo account administers nothing. The rows are
+ * locked so two administrators demoting each other at once cannot both see the other left.
+ */
+async function refuseLastAdmin(
+  tx: Prisma.TransactionClient,
+  targetId: string,
+  refusal: MessageKey,
+): Promise<void> {
+  const admins = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "User" WHERE role = 'admin' AND "isDemo" = false FOR UPDATE`;
+  if (admins.length <= 1 && admins.some((a) => a.id === targetId)) {
+    throw new ForbiddenException(msg(refusal));
   }
 }

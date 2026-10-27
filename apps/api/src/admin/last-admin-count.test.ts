@@ -23,17 +23,12 @@ function makeService(rows: Row[]) {
   const deleted: string[] = [];
   const updated: { id: string; role: string }[] = [];
   const prisma = {
+    // The locked read of `refuseLastAdmin`: the real administrators.
+    $queryRaw: () => Promise.resolve(rows.filter((r) => r.role === 'admin' && !r.isDemo)),
+    $transaction: (run: (tx: unknown) => Promise<unknown>) => run(prisma),
     user: {
       findUnique: ({ where }: { where: { id: string } }) =>
         Promise.resolve(rows.find((r) => r.id === where.id) ?? null),
-      count: ({ where }: { where: { role?: string; isDemo?: boolean } }) =>
-        Promise.resolve(
-          rows.filter(
-            (r) =>
-              (where.role === undefined || r.role === where.role) &&
-              (where.isDemo === undefined || r.isDemo === where.isDemo),
-          ).length,
-        ),
       delete: ({ where }: { where: { id: string } }) => {
         deleted.push(where.id);
         return Promise.resolve({ id: where.id });

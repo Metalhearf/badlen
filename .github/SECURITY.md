@@ -62,6 +62,10 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
   which the app refuses, falling back to the connecting address and saying so in the log.
   `docs/src/content/docs/docs/install/behind-a-proxy.mdx` has the rest;
 - set `REGISTRATION_ENABLED=false` once your account exists;
+- name administrators with care: any of them can name another, and "Prices and sources" shows every
+  security held on the instance (its name, its ISIN, how many readers hold it) and lets them rewrite
+  its symbol and its prices for every holder, which no holder is told about. The log records which
+  administrator made each such change, never the amount;
 - the application container publishes its port on every interface (`BIND_ADDRESS=0.0.0.0`), because
   self-hosting usually means reaching the instance from another device on the network. Set
   `BIND_ADDRESS=127.0.0.1` if it should only be reachable through a tunnel or a reverse proxy on the

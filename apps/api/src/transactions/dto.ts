@@ -27,6 +27,7 @@ import {
 } from '@badlen/shared';
 import { AMOUNT, DecimalString, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
 import { says, saysLimit } from '../common/dto-message';
+import { RealDay } from '../common/day-input';
 
 /**
  * What filing one operation by hand would be worth on the rest of the account.
@@ -114,11 +115,11 @@ export class ListTransactionsQueryDto {
 
   /** Both ends of the period, inclusive, and either one alone is a half-open window. */
   @IsOptional()
-  @Matches(ISO_DAY, says('period.fromFormat'))
+  @RealDay('period.fromFormat')
   from?: string;
 
   @IsOptional()
-  @Matches(ISO_DAY, says('period.toFormat'))
+  @RealDay('period.toFormat')
   to?: string;
 
   /** Money in or money out, read off the sign of the amount. */

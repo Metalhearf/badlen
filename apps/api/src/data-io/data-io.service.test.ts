@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { ACCOUNT_TYPES, accountAssetClass, dedupKey } from '@badlen/shared';
+import { ACCOUNT_TYPES, accountAssetClass, dedupKey, LIFE_EVENT_NOTE_MAX } from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
 import { sources } from '../common/sources';
 import { CreateAccountDto } from '../accounts/dto';
@@ -1599,6 +1599,28 @@ describe('DataIoService.import, what it restores', () => {
     const goal = rows.goal[0]!;
     expect(goal).toMatchObject({ kind: 'cushion', name: 'cushion', monthsCovered: 6 });
     expect(goal.accountIds).toEqual([rows.account.find((a) => a.name === 'PEA')!.id]);
+  });
+
+  // This door writes rows without LifeEventDto: a note that is an object reached Prisma, and
+  // its whole `data` the journal.
+  it('restores only the life events the form itself would take', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('full');
+    const good = file.lifeEvents![0]!;
+    file.lifeEvents = [
+      { ...good, note: { prenom: 'Inès' } as never },
+      { ...good, note: 'x'.repeat(LIFE_EVENT_NOTE_MAX + 1) },
+      { ...good, precision: 'century' },
+      { ...good, endPrecision: 'century' },
+      { ...good, endsOn: '2019-07-12' },
+      { ...good, type: 'family.someday', note: 'Un type à venir' },
+    ];
+
+    const report = await restore(service, file);
+    expect(rows.lifeEvent.map((e) => e.type)).toEqual(['family.someday']);
+    expect(report.skipped).toContainEqual(
+      expect.objectContaining({ what: 'lifeEvents', count: 5 }),
+    );
   });
 
   it('restores a goal one of whose accounts is gone, and says so', async () => {

@@ -31,3 +31,21 @@ export function StatableDay(shape: MessageKey, options?: ValidationOptions): Pro
       },
     });
 }
+
+/**
+ * A day the calendar has, with no window: a filter's end may lie past tomorrow. `2026-13-45`
+ * passed `ISO_DAY` and reached Prisma as an Invalid Date.
+ */
+export function RealDay(shape: MessageKey): PropertyDecorator {
+  return (target, property) =>
+    registerDecorator({
+      name: 'realDay',
+      target: target.constructor,
+      propertyName: property as string,
+      options: {
+        message: ({ value }: { value: unknown }) =>
+          typeof value === 'string' && ISO_DAY.test(value) ? msg('date.notADay') : msg(shape),
+      },
+      validator: { validate: (value: unknown) => typeof value === 'string' && isRealDay(value) },
+    });
+}
