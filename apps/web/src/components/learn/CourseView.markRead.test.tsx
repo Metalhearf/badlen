@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import i18n from '../../i18n';
@@ -30,10 +30,16 @@ describe('marking a section read without the quiz', () => {
   beforeAll(async () => {
     await i18n.changeLanguage('fr');
   });
-  afterEach(() => {
-    cleanup();
+  // The store is a module singleton the shared registry hands over from the previous file,
+  // which may have left this chapter read: start from an unread one, and leave one behind.
+  const unread = () => {
     setChapterRead(SLUG, 6, false);
     for (let si = 0; si < 6; si++) for (let q = 0; q < 2; q++) setQuizPick(SLUG, si, q, null);
+  };
+  beforeEach(unread);
+  afterEach(() => {
+    cleanup();
+    unread();
   });
 
   const sectionButton = () => screen.getAllByRole('button', { name: 'Marquer comme lu' })[0]!;
