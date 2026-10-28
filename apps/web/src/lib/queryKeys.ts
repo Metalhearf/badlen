@@ -76,6 +76,8 @@ export const qk = {
   scopeAnalysis: (...rest: [] | [path: string]) => ['scopeAnalysis', ...rest] as const,
   sessions: () => ['sessions'] as const,
   timeline: () => ['timeline'] as const,
+  timelineSuggestions: (cursor: { skip: number; floor: number } | null) =>
+    ['timeline', 'suggestions', cursor?.skip, cursor?.floor] as const,
   totpStatus: () => ['totp-status'] as const,
   transactions: (
     ...rest:

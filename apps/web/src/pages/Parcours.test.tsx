@@ -36,6 +36,7 @@ const TIMELINE = {
   birthDate: '1988-06-15',
   suggestions: [],
   dismissedSuggestions: [],
+  nextSuggestions: null,
   items: [
     item({ key: 'profile:birth', type: 'family.birth', date: '1988-06-15', source: 'profile' }),
     item({ key: 'event:pacs', type: 'family.pacs', date: '2013-06-22', note: 'avec Camille' }),
@@ -191,6 +192,51 @@ describe('Parcours', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toMatch(
       /^Pas notable.: Garage Martin$/,
     );
+  });
+
+  it('pages to other suggestions, goes down a floor, and says when none are left', async () => {
+    const tx = (id: string, amount: string) => ({
+      transactionId: id,
+      date: '2024-03-10',
+      label: id,
+      amount,
+      accountId: 'cc',
+    });
+    const pages: Record<string, object> = {
+      '/timeline/suggestions?skip=3&floor=1500': {
+        suggestions: [tx('Cuisine', '-2000.00')],
+        dismissedSuggestions: [],
+        nextSuggestions: { skip: 4, floor: 500 },
+      },
+      '/timeline/suggestions?skip=4&floor=500': {
+        suggestions: [tx('Vélo', '-600.00')],
+        dismissedSuggestions: [],
+        nextSuggestions: null,
+      },
+    };
+    await mount({
+      ...TIMELINE,
+      suggestions: [tx('Voiture', '-9000.00')],
+      nextSuggestions: { skip: 3, floor: 1500 },
+    });
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path === '/timeline' ? answer : (pages[path] ?? [])),
+    );
+    const card = () =>
+      screen.getByRole('heading', { name: 'Suggestions' }).closest('.rounded-card')!;
+
+    fireEvent.click(screen.getByRole('button', { name: "Voir d'autres suggestions" }));
+    await settle(8);
+    expect(card().textContent).toContain('Cuisine');
+    expect(card().textContent).not.toContain('Voiture');
+    expect(document.activeElement?.tagName).toBe('UL');
+    expect(card().textContent).toMatch(/Plus aucune dépense au-dessus de 1\s500\s€/);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Voir celles de plus de 500\s€$/ }));
+    await settle(8);
+    expect(card().textContent).toContain('Vélo');
+    expect(card().textContent).toContain("Plus d'autre suggestion");
+    expect(screen.queryByRole('button', { name: /Voir/ })).toBeNull();
   });
 
   it('dates the retirement tile from the profile, and says how far it is', async () => {

@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { TimelineService } from './timeline.service';
-import { LifeEventDto } from './dto';
+import { LifeEventDto, SuggestionPageQueryDto } from './dto';
 
 /** The timeline, and the events a reader states on it. Each write answers the timeline anew. */
 @Controller('timeline')
@@ -11,6 +11,11 @@ export class TimelineController {
   @Get()
   get(@CurrentUser() user: AuthUser) {
     return this.timeline.build(user.id);
+  }
+
+  @Get('suggestions')
+  suggestions(@CurrentUser() user: AuthUser, @Query() query: SuggestionPageQueryDto) {
+    return this.timeline.suggestionPage(user.id, query);
   }
 
   @Post('events')

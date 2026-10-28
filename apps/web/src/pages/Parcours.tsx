@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LIFE_EVENT_NOTE_MAX,
+  SUGGESTION_FLOORS,
   accountCategoryOf,
   ymd,
+  type SuggestionCursor,
   type TimelineItem,
   type TimelineResponse,
   type TimelineSuggestion,
+  type TimelineSuggestionPage,
 } from '@badlen/shared';
 import { Button, Card, CardSkeleton, SectionTitle } from '../components/ui';
 import { LoadError } from '../components/LoadError';
@@ -231,9 +234,9 @@ export function Parcours() {
     </p>
   );
   const suggestions = data &&
-    (data.suggestions.length > 0 || data.dismissedSuggestions.length > 0) && (
-      <Suggestions suggestions={data.suggestions} dismissed={data.dismissedSuggestions} />
-    );
+    (data.suggestions.length > 0 ||
+      data.dismissedSuggestions.length > 0 ||
+      data.nextSuggestions) && <Suggestions first={data} />;
 
   return (
     <div className="flex flex-col gap-5">
@@ -325,15 +328,26 @@ export function Parcours() {
  * Large one-off expenses, each one click from the form with its date and label filled in, or
  * from being set aside for good, which the API answers with the next one.
  */
-function Suggestions({
-  suggestions,
-  dismissed,
-}: {
-  suggestions: TimelineSuggestion[];
-  dismissed: string[];
-}) {
+function Suggestions({ first }: { first: TimelineSuggestionPage }) {
   const { t } = useTranslation('timeline');
   const qc = useQueryClient();
+  // Null on the first page, which the timeline itself carries.
+  const [cursor, setCursor] = useState<SuggestionCursor | null>(null);
+  const page = useQuery({
+    queryKey: qk.timelineSuggestions(cursor),
+    queryFn: () =>
+      api.get<TimelineSuggestionPage>(
+        `/timeline/suggestions?skip=${cursor!.skip}&floor=${cursor!.floor}`,
+      ),
+    enabled: cursor !== null,
+    placeholderData: keepPreviousData,
+  });
+  const shown = (cursor && page.data) || first;
+  const { suggestions, dismissedSuggestions: dismissed, nextSuggestions: next } = shown;
+  const floor = cursor?.floor ?? SUGGESTION_FLOORS[0];
+  const list = useRef<HTMLUListElement>(null);
+  // Set when the reader asks for more, so a refetch after a dismissal leaves the focus be.
+  const arriving = useRef(false);
   // Set aside during this visit: kept on screen, muted, for the miss-click to be undone.
   const [setAside, setSetAside] = useState<TimelineSuggestion[]>([]);
   const [said, setSaid] = useState('');
@@ -341,8 +355,8 @@ function Suggestions({
     mutationFn: ({ ids }: { ids: string[]; row?: TimelineSuggestion }) =>
       api.patch('/auth/me/preferences', { dismissedSuggestions: ids }),
     onSuccess: (_, { ids, row }) => {
-      qc.setQueryData<TimelineResponse>(
-        qk.timeline(),
+      qc.setQueriesData<TimelineSuggestionPage>(
+        { queryKey: qk.timeline() },
         (d) => d && { ...d, dismissedSuggestions: ids },
       );
       void qc.invalidateQueries({ queryKey: qk.timeline() });
@@ -368,6 +382,20 @@ function Suggestions({
       row: s,
     });
   };
+  const more = (to: SuggestionCursor) => {
+    arriving.current = true;
+    setSetAside([]);
+    setCursor(to);
+  };
+  useEffect(() => {
+    if (!arriving.current || !page.data || page.isPlaceholderData) return;
+    arriving.current = false;
+    list.current?.focus();
+    setSaid(t('suggestions.moreSay', { count: page.data.suggestions.length }));
+  }, [page.data, page.isPlaceholderData, t]);
+  const pageError =
+    page.error && (page.error instanceof ApiError ? page.error.message : t('common:actionError'));
+
   // The API orders by amount, largest first; a row set aside keeps its place among them.
   const rows = [
     ...suggestions,
@@ -378,7 +406,7 @@ function Suggestions({
     <Card>
       <SectionTitle title={t('suggestions.title')} />
       <p className="mt-1 text-sm text-ink-soft">{t('suggestions.help')}</p>
-      <ul className="mt-3 divide-y divide-line">
+      <ul ref={list} tabIndex={-1} className="mt-3 divide-y divide-line">
         {rows.map((s) => {
           const out = dismissed.includes(s.transactionId);
           const error = failure(s.transactionId);
@@ -434,6 +462,31 @@ function Suggestions({
           );
         })}
       </ul>
+      <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+        {next ? (
+          <>
+            {next.floor < floor &&
+              t('suggestions.noneAbove', { amount: formatEur(floor, { decimals: 0 }) })}
+            <Button
+              variant="ghost"
+              size="sm"
+              busy={page.isPlaceholderData || page.isLoading}
+              onClick={() => more(next)}
+            >
+              {next.floor < floor
+                ? t('suggestions.lower', { amount: formatEur(next.floor, { decimals: 0 }) })
+                : t('suggestions.more')}
+            </Button>
+          </>
+        ) : (
+          t('suggestions.noMore')
+        )}
+        {pageError && (
+          <span role="alert" className="text-negative">
+            {pageError}
+          </span>
+        )}
+      </p>
       {dismissed.length > 0 && (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
           {t('suggestions.dismissed', { count: dismissed.length })}

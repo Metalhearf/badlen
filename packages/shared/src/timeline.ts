@@ -114,11 +114,29 @@ export interface TimelineSuggestion {
   accountId: string;
 }
 
-export interface TimelineResponse {
-  /** The profile's birth date, which gives the frise its age axis. */
-  birthDate: string | null;
-  items: TimelineItem[];
+// shortcut: absolute floors in euros, whatever the reader earns; scale them on their
+// monthly spend if large readers find the list too long.
+/** The amount, in euros, an expense reaches to be offered: the first, then the one below. */
+export const SUGGESTION_FLOORS = [1500, 500] as const;
+export const SUGGESTIONS_PER_PAGE = 3;
+
+/** Where the next suggestions start, among the expenses above `floor`, largest first. */
+export interface SuggestionCursor {
+  skip: number;
+  floor: number;
+}
+
+/** What `GET /timeline/suggestions` answers, and the first page of every timeline. */
+export interface TimelineSuggestionPage {
   suggestions: TimelineSuggestion[];
   /** The transactions the reader said were not notable, among those still offered. */
   dismissedSuggestions: string[];
+  /** Null once nothing is left, even under the lowest floor. */
+  nextSuggestions: SuggestionCursor | null;
+}
+
+export interface TimelineResponse extends TimelineSuggestionPage {
+  /** The profile's birth date, which gives the frise its age axis. */
+  birthDate: string | null;
+  items: TimelineItem[];
 }

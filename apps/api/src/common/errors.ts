@@ -450,6 +450,7 @@ const FR = {
 
   // Goals and the safety cushion (/goals)
   // Life events, on the Parcours page.
+  'timeline.skipNotWhole': 'Le nombre de suggestions déjà vues se transmet en nombre entier.',
   'lifeEvent.notFound': 'Événement introuvable',
   'lifeEvent.typeNotText': "Le type d'événement se transmet en texte.",
   'lifeEvent.noteNotText': 'La note se transmet en texte.',
@@ -850,6 +851,7 @@ const EN: Record<keyof typeof FR, string> = {
   'lifeEvent.notFound': 'Event not found',
   'lifeEvent.typeNotText': 'The event type travels as text.',
   'lifeEvent.noteNotText': 'The note travels as text.',
+  'timeline.skipNotWhole': 'The number of suggestions already seen travels as a whole number.',
   'lifeEvent.startsOnFormat': 'The event date is written YYYY-MM-DD.',
   'lifeEvent.endsOnFormat': 'The end date is written YYYY-MM-DD.',
   'lifeEvent.approximateNotBoolean': 'Whether the date is approximate travels as a boolean.',
@@ -1581,6 +1583,14 @@ const PARAMETERIZED = {
   'goal.horizonTooMany': {
     fr: (n: string) => `L'horizon plafonne à ${n} mois, soit trente ans.`,
     en: (n: string) => `The horizon stops at ${n} months, which is thirty years.`,
+  },
+  'timeline.skipTooSmall': {
+    fr: (n: string) => `Le nombre de suggestions déjà vues vaut ${n} au minimum.`,
+    en: (n: string) => `The number of suggestions already seen is ${n} at the least.`,
+  },
+  'timeline.unknownFloor': {
+    fr: (list: string) => `Seuil de suggestion inconnu. Attendu\u202f: ${list}.`,
+    en: (list: string) => `Unknown suggestion floor. Expected: ${list}.`,
   },
   'lifeEvent.unknownType': {
     fr: (list: string) => `Type d'événement inconnu. Attendu\u202f: ${list}.`,

@@ -233,6 +233,12 @@
     "restoredSay": "{{label}} suggested again.",
     "dismissed_one": "{{count}} suggestion set aside.",
     "dismissed_other": "{{count}} suggestions set aside.",
-    "restoreAll": "Suggest them all again"
+    "restoreAll": "Suggest them all again",
+    "more": "Show other suggestions",
+    "noneAbove": "No more expenses above {{amount}}.",
+    "lower": "Show those above {{amount}}",
+    "noMore": "No other suggestion: you have seen all your large one-off expenses.",
+    "moreSay_one": "{{count}} more suggestion.",
+    "moreSay_other": "{{count}} more suggestions."
   }
 }

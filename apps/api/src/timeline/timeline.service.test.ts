@@ -238,6 +238,11 @@ describe('the large one-off expenses offered as events', () => {
       startsOn: '2023-05-01',
     } as never);
     expect(after.suggestions).toEqual([]);
+    // Nothing left above the first floor: the trip comes under the next one down.
+    expect(after.nextSuggestions).toEqual({ skip: 0, floor: 500 });
+    const lower = await timeline.suggestionPage(USER, { skip: 0, floor: 500 });
+    expect(lower.suggestions.map((s) => s.transactionId)).toEqual(['small']);
+    expect(lower.nextSuggestions).toBeNull();
   });
 
   it('offers three, and one called not notable gives its place to the next', async () => {
@@ -259,5 +264,33 @@ describe('the large one-off expenses offered as events', () => {
     expect(suggestions.map((s) => s.transactionId)).toEqual(['car', 'piano', 'boat']);
     // An id that names no candidate any more is not counted as one set aside.
     expect(dismissedSuggestions).toEqual(['roof']);
+  });
+
+  it('pages through the rest without repeating one, then goes down a floor', async () => {
+    const amounts = { car: 9000, piano: 7000, boat: 6000, kitchen: 5000, sofa: 800, bike: 600 };
+    const { db, timeline } = world(null, { dismissedSuggestions: ['roof', 'sofa'] });
+    db.seed('account', [account('cc', 'checking')]);
+    db.seed(
+      'transaction',
+      Object.entries({ ...amounts, roof: 8000 }).map(([id, eur], i) => ({
+        id,
+        accountId: 'cc',
+        date: day(`20${10 + i}-03-10`),
+        amount: `-${eur}.00`,
+        label: id,
+        categoryId: null,
+      })),
+    );
+    const first = await timeline.build(USER);
+    expect(first.suggestions.map((s) => s.transactionId)).toEqual(['car', 'piano', 'boat']);
+    // A dismissal under the first floor is still reported, or a write from here would undo it.
+    expect(first.dismissedSuggestions).toEqual(['sofa', 'roof']);
+    expect(first.nextSuggestions).toEqual({ skip: 3, floor: 1500 });
+    const second = await timeline.suggestionPage(USER, first.nextSuggestions!);
+    expect(second.suggestions.map((s) => s.transactionId)).toEqual(['kitchen']);
+    expect(second.nextSuggestions).toEqual({ skip: 4, floor: 500 });
+    const third = await timeline.suggestionPage(USER, second.nextSuggestions!);
+    expect(third.suggestions.map((s) => s.transactionId)).toEqual(['bike']);
+    expect(third.nextSuggestions).toBeNull();
   });
 });

@@ -4,6 +4,8 @@ import {
   FULL_RATE_AGE,
   MAJORITY_AGE,
   PROPERTY_GAIN_EXEMPT_YEARS,
+  SUGGESTION_FLOORS,
+  SUGGESTIONS_PER_PAGE,
   horizonDate,
   isRealDay,
   legalRetirementAge,
@@ -11,9 +13,11 @@ import {
   taxMaturityDate,
   timelineCategoryOf,
   type DatePrecision,
+  type SuggestionCursor,
   type TimelineItem,
   type TimelineResponse,
   type TimelineSource,
+  type TimelineSuggestionPage,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { countedTransactions } from '../transactions/counted-transactions';
@@ -40,10 +44,6 @@ interface Draft {
   onCharts?: boolean;
 }
 
-// shortcut: an absolute floor in euros, whatever the reader earns; scale it on their
-// monthly spend if large readers find the list too long.
-const SUGGESTION_FLOOR_EUR = 1500;
-const SUGGESTIONS = 3;
 const SUGGESTION_NEAR_MS = 31 * 86_400_000;
 
 /** `birth` plus whole years, on the same day. */
@@ -265,34 +265,51 @@ export class TimelineService {
     return { birthDate, items, ...offered };
   }
 
+  /** A page of suggestions past the first, which every timeline already carries. */
+  async suggestionPage(userId: string, cursor: SuggestionCursor): Promise<TimelineSuggestionPage> {
+    const [user, events] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } }),
+      this.prisma.lifeEvent.findMany({ where: { userId }, select: { startsOn: true } }),
+    ]);
+    const prefs = user?.preferences as UserPreferences | null;
+    return this.suggestions(userId, events, prefs?.dismissedSuggestions ?? [], cursor);
+  }
+
   /**
-   * The few largest one-off expenses, as candidates for "Gros achats". One-off: a label that
-   * comes back (a yearly tax, a rent) is a habit, not an event. Nothing within a month of
-   * something the reader already stated is offered again, and one they called not notable
-   * gives its place to the next.
+   * The largest one-off expenses, as candidates for "Gros achats", a page at a time. One-off:
+   * a label that comes back (a yearly tax, a rent) is a habit, not an event. Nothing within a
+   * month of something the reader already stated is offered again, and one they called not
+   * notable gives its place to the next. Once the expenses above a floor run out, the next
+   * page starts on those above the floor below.
    */
   private async suggestions(
     userId: string,
     events: { startsOn: Date }[],
     dismissed: string[],
-  ): Promise<Pick<TimelineResponse, 'suggestions' | 'dismissedSuggestions'>> {
+    { skip, floor }: SuggestionCursor = { skip: 0, floor: SUGGESTION_FLOORS[0] },
+  ): Promise<TimelineSuggestionPage> {
     const spent = await countedTransactions(this.prisma, userId, { outflowsOnly: true });
     const seen = new Map<string, number>();
     for (const tx of spent) seen.set(tx.label, (seen.get(tx.label) ?? 0) + 1);
     const near = (d: Date) =>
       events.some((e) => Math.abs(e.startsOn.getTime() - d.getTime()) < SUGGESTION_NEAR_MS);
-    const candidates = spent.filter(
-      (tx) => tx.amount.lte(-SUGGESTION_FLOOR_EUR) && seen.get(tx.label) === 1 && !near(tx.date),
-    );
+    const above = (eur: number) =>
+      spent.filter((tx) => tx.amount.lte(-eur) && seen.get(tx.label) === 1 && !near(tx.date));
+    const offered = above(floor)
+      .filter((tx) => !dismissed.includes(tx.id))
+      .sort((a, b) => a.amount.comparedTo(b.amount));
+    const lower = SUGGESTION_FLOORS.find((f) => f < floor);
+    const end = skip + SUGGESTIONS_PER_PAGE;
+    const nextSuggestions =
+      end < offered.length
+        ? { skip: end, floor }
+        : lower !== undefined &&
+            above(lower).some((tx) => tx.amount.gt(-floor) && !dismissed.includes(tx.id))
+          ? { skip: offered.length, floor: lower }
+          : null;
     const rows = await this.prisma.transaction.findMany({
       where: {
-        id: {
-          in: candidates
-            .filter((tx) => !dismissed.includes(tx.id))
-            .sort((a, b) => a.amount.comparedTo(b.amount))
-            .slice(0, SUGGESTIONS)
-            .map((tx) => tx.id),
-        },
+        id: { in: offered.slice(skip, end).map((tx) => tx.id) },
         account: { userId },
       },
       select: { id: true, date: true, label: true, amount: true, accountId: true },
@@ -306,7 +323,11 @@ export class TimelineService {
         amount: r.amount.toString(),
         accountId: r.accountId,
       })),
-      dismissedSuggestions: candidates.filter((tx) => dismissed.includes(tx.id)).map((tx) => tx.id),
+      // Down to the lowest floor, so a write from the first page keeps those set aside further down.
+      dismissedSuggestions: above(SUGGESTION_FLOORS[SUGGESTION_FLOORS.length - 1])
+        .filter((tx) => dismissed.includes(tx.id))
+        .map((tx) => tx.id),
+      nextSuggestions,
     };
   }
 

@@ -1,8 +1,19 @@
-import { IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import {
   DATE_PRECISIONS,
   LIFE_EVENT_NOTE_MAX,
   LIFE_EVENT_TYPE_KEYS,
+  SUGGESTION_FLOORS,
   type DatePrecision,
   type LifeEventType,
 } from '@badlen/shared';
@@ -48,4 +59,17 @@ export class LifeEventDto {
   @IsOptional()
   @IsBoolean(says('lifeEvent.onChartsNotBoolean'))
   onCharts?: boolean;
+}
+
+/** What `GET /timeline/suggestions` accepts: the cursor the previous page answered. */
+export class SuggestionPageQueryDto {
+  // The global pipe does not enable implicit coercion.
+  @Type(() => Number)
+  @IsInt(says('timeline.skipNotWhole'))
+  @Min(0, saysLimit('timeline.skipTooSmall'))
+  skip!: number;
+
+  @Type(() => Number)
+  @IsIn(SUGGESTION_FLOORS, saysLimit('timeline.unknownFloor'))
+  floor!: number;
 }
