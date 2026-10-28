@@ -1513,7 +1513,6 @@ async function phone() {
     .map((mark) => mark.slice(1, -1));
   return {
     mask: both((lang) => maskedEur(lang)),
-    over: both((lang) => say('wealth', 'netWorth.variationOverPeriod', lang)),
     show: both((lang) => say('common', 'menu.showAmounts', lang)),
     menu: both((lang) => say('common', 'menu.openMenu', lang)),
     allocation: both((lang) => say('wealth', 'allocation.title', lang)),

@@ -147,9 +147,9 @@ describe('NetWorthChartCard: which period the figures answer on', () => {
     }
   });
 
-  it('keeps the plain label when the history covers the chip', () => {
+  it('says the plain label to screen readers only when the history covers the chip', () => {
     render(pressed('7d'));
-    expect(screen.getByText('Variation sur la période')).toBeTruthy();
+    expect(screen.getByText('Variation sur la période').className).toBe('sr-only');
   });
 
   it('keeps saying "depuis le début" on `Tout`, which names no period of its own', () => {

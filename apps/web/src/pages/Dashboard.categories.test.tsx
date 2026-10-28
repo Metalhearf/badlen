@@ -339,7 +339,7 @@ describe('the card under a filter: what it shows and what it withholds', () => {
 
   it('names no day when the answer covers the chip', () => {
     card(subset());
-    expect(screen.getByText('Variation sur la période')).toBeTruthy();
+    expect(screen.getByText('Variation sur la période').className).toBe('sr-only');
   });
 });
 

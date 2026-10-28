@@ -407,13 +407,16 @@ export function NetWorthChartCard({
         <div className="mt-2 flex items-center gap-2.5 text-sm">
           <SignedEur value={changeAbs} className="font-medium" />
           <SignedPct value={changePct} />
-          <span className="text-ink-faint">
-            {changeFrom
-              ? t('netWorth.variationSince', { date: formatDate(changeFrom) })
-              : period.kind === 'window' && period.window === 'all'
-                ? t('netWorth.variationSinceStart')
-                : t('netWorth.variationOverPeriod')}
-          </span>
+          {changeFrom ? (
+            <span className="text-ink-faint">
+              {t('netWorth.variationSince', { date: formatDate(changeFrom) })}
+            </span>
+          ) : period.kind === 'window' && period.window === 'all' ? (
+            <span className="text-ink-faint">{t('netWorth.variationSinceStart')}</span>
+          ) : (
+            // The pill says it to the eye; a screen reader still needs the words.
+            <span className="sr-only">{t('netWorth.variationOverPeriod')}</span>
+          )}
         </div>
 
         {/* Whole euros: the amount is named inside a sentence, where cents are noise. */}

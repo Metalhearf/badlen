@@ -90,7 +90,6 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
             <span class="ph__shown">{head.change}</span>
           </span>
           <span class="ph__pct"><Fragment set:html={chevronDown} />{head.pct}</span>
-          <span class="ph__over">{p.over[lang]}</span>
         </p>
 
         <svg
@@ -354,13 +353,6 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
 
   .ph__pct :global(svg) {
     transform: rotate(180deg);
-  }
-
-  .ph__over {
-    overflow: hidden;
-    color: var(--ink-faint);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .ph__chart {

@@ -1506,7 +1506,6 @@
   },
   "phone": {
     "mask": { "en": "€••••", "fr": "•••• €" },
-    "over": { "en": "Change over the period", "fr": "Variation sur la période" },
     "show": { "en": "Show amounts", "fr": "Afficher les montants" },
     "menu": { "en": "Open menu", "fr": "Ouvrir le menu" },
     "allocation": { "en": "Allocation", "fr": "Allocation" },
