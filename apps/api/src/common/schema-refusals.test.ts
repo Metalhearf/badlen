@@ -209,7 +209,7 @@ describe('What a form reads when its body is refused', () => {
       'La part de la courbe dans la synthèse fait 90\u202f% au maximum.',
     );
     expect(await en(UpdatePreferencesDto, { overviewSplit: 1 })).toContain(
-      "The curve's share of the overview is 10\u202f% at the smallest.",
+      "The curve's share of the overview is 10% at the smallest.",
     );
     expect(await fr(UpdatePreferencesDto, { overviewSplit: 70.5 })).toContain(
       'La part de la courbe dans la synthèse se transmet en pourcentage entier.',
@@ -222,7 +222,7 @@ describe('What a form reads when its body is refused', () => {
       'Les séparations de la synthèse sur trois cartes se transmettent en 2 pourcentages.',
     );
     expect(await en(UpdatePreferencesDto, { overviewSplitWide: [47, 95] })).toContain(
-      'A rule of the three-card overview sits at 90\u202f% at the largest.',
+      'A rule of the three-card overview sits at 90% at the largest.',
     );
     expect(await fr(UpdatePreferencesDto, { overviewSplitWide: [47.5, 71] })).toContain(
       'Les séparations de la synthèse sur trois cartes se transmettent en pourcentages entiers.',

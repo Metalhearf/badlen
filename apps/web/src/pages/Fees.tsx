@@ -20,12 +20,12 @@ import {
 import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
-import { activeLocale, formatEur, formatNumber } from '../lib/format';
+import { activeLocale, formatEur, formatNumber, pctSign } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
-import { decimalInput } from '../lib/decimal';
+import { decimalInput, decimalText } from '../lib/decimal';
 
 interface FeesData {
   totalPaid: number;
@@ -191,7 +191,7 @@ export function Fees() {
               large
               info={t('kpi.pctInfo')}
               label={t('kpi.pct')}
-              value={data.pctOfInvested === null ? '—' : `${num2(data.pctOfInvested)}\u202f%`}
+              value={data.pctOfInvested === null ? '—' : `${num2(data.pctOfInvested)}${pctSign()}`}
               sub={data.pctOfInvested === null ? t('kpi.pctNoBase') : t('kpi.pctNote')}
               subClass="text-ink-faint"
             />
@@ -337,7 +337,7 @@ function ByAccountList({ rows }: { rows: FeesData['byAccount'] }) {
             </span>
             <span className="text-right text-xs text-ink-faint">
               {shares[i]}
-              {'\u202f%'}
+              {pctSign()}
             </span>
             <span className="whitespace-nowrap text-right tnum text-negative">
               <Money>{formatEur(a.fees)}</Money>
@@ -438,7 +438,7 @@ function PlatformRow({ account }: { account: FeesData['platform']['accounts'][nu
   const storedUnit = account.annualPct !== null ? 'pct' : 'eur';
   const stored = account.annualPct ?? account.annual;
   const [unit, setUnit] = useState<'eur' | 'pct'>(storedUnit);
-  const [typed, setTyped] = useState(stored !== null ? String(stored) : '');
+  const [typed, setTyped] = useState(stored !== null ? decimalText(stored, activeLocale()) : '');
   const [rejected, setRejected] = useState(false);
   const mut = useMutation({
     mutationFn: (body: Record<string, string>) => api.patch(`/accounts/${account.accountId}`, body),
@@ -603,7 +603,7 @@ function FundRow({ fund, narrow }: { fund: FeesData['funds'][number]; narrow: bo
   const { t } = useTranslation('fees');
   const qc = useQueryClient();
   const terId = useId();
-  const [ter, setTer] = useState(fund.ter != null ? String(fund.ter) : '');
+  const [ter, setTer] = useState(fund.ter != null ? decimalText(fund.ter, activeLocale()) : '');
   const mut = useMutation({
     // The line's own route, the one that repairs any of its fields.
     mutationFn: (value: string | null) =>

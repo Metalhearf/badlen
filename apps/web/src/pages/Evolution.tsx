@@ -19,7 +19,7 @@ import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/evolution.json';
-import { formatEur } from '../lib/format';
+import { formatEur, pctSign } from '../lib/format';
 import {
   signedEurClass,
   signedEurText,
@@ -547,7 +547,7 @@ function DriftCard({
             allowDataOverflow
             ticks={[0, 25, 50, 75, 100]}
             {...AXIS}
-            tickFormatter={(v: number) => `${v}\u202f%`}
+            tickFormatter={(v: number) => `${v}${pctSign()}`}
           />
           <Tooltip isAnimationActive={false} content={<DriftTooltip categories={categories} />} />
           {categories.map((c) => (
@@ -594,7 +594,7 @@ function DriftTooltip({
           key={c.key}
           color={CATEGORY_COLOR[c.key] ?? 'var(--c-other)'}
           label={c.label}
-          value={`${oneDecimal(Number(row[c.key] ?? 0))}\u202f%`}
+          value={`${oneDecimal(Number(row[c.key] ?? 0))}${pctSign()}`}
         />
       ))}
     </TooltipShell>

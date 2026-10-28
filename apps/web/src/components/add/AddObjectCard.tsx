@@ -124,6 +124,7 @@ export function AddObjectCard({
               fullWidth
               value={category}
               onChange={setCategory}
+              ariaLabel={t('add.addObject.category')}
               options={OBJECT_CATEGORIES.map((c) => ({
                 value: c,
                 label: t(`add.addObject.cat.${c}`),

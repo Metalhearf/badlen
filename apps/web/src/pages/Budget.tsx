@@ -21,7 +21,7 @@ import { Button, Card, Chip, EmptyState, Select } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
-import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
+import { chartNumber, formatEur, formatNumber, pctSign, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import {
   amountRatio,
@@ -209,7 +209,12 @@ export function Budget() {
           {/* First of a page-level row and not last in a card header, so the panel hangs
               from its left edge: see the note in `WindowSelect`. */}
           <WindowSelect period={period} onChange={setPeriod} windows={budgetWindows} align="left" />
-          <Select value={accountId} onChange={setAccountId} options={accountOptions} />
+          <Select
+            value={accountId}
+            onChange={setAccountId}
+            options={accountOptions}
+            ariaLabel={t('budget.accountLabel')}
+          />
           {/* A frame of its own, and `p-1` and not the `p-0.5` a chip frame usually takes:
               a word chip is 24px, and the four extra pixels are what put it at the 34px
               every other control on this line is drawn at. A switch rather than one answer
@@ -274,7 +279,7 @@ export function Budget() {
               />
               <Figure
                 label={t('budget.stat.savingsRate')}
-                value={`${savingsRate}\u202f%`}
+                value={`${savingsRate}${pctSign()}`}
                 className={signClass(savingsRate)}
               />
             </div>
@@ -300,7 +305,7 @@ export function Budget() {
                 income: pf.amount(formatEur(income)),
                 expenses: pf.amount(formatEur(expenses)),
                 available: pf.amount(formatEur(available)),
-                rate: `${savingsRate}\u202f%`,
+                rate: `${savingsRate}${pctSign()}`,
               }}
               components={[
                 <b className="tnum text-ink" />,
@@ -417,12 +422,12 @@ function TrendsCard({
               </defs>
               <CartesianGrid {...GRID} />
               <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
-              <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v}\u202f%`} />
+              <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v}${pctSign()}`} />
               <Tooltip
                 isAnimationActive={false}
                 content={<ChartTooltip />}
                 labelFormatter={(l) => tick(String(l))}
-                formatter={(v) => [`${chartNumber(v)}\u202f%`, t('budget.trends.savingsRate')]}
+                formatter={(v) => [`${chartNumber(v)}${pctSign()}`, t('budget.trends.savingsRate')]}
               />
               <Area
                 type="monotone"
@@ -543,7 +548,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
 }
 
 /** A whole percentage; a row too small to round to 1 is still not nothing. */
-const shareLabel = (pct: number) => (pct === 0 ? '<\u202f1\u202f%' : `${pct}\u202f%`);
+const shareLabel = (pct: number) => `${pct === 0 ? '<\u202f1' : pct}${pctSign()}`;
 
 function DistributionCard({
   items,

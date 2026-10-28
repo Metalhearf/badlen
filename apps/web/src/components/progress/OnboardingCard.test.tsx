@@ -33,7 +33,7 @@ describe('OnboardingCard', () => {
   // newcomer meets: the ring on the summary page held "3/7" in its middle.
   it('puts the tier mark in the ring, not the fraction', () => {
     const { container } = mount();
-    expect(container.textContent).toContain('🌱');
+    expect(container.querySelector('.lucide-sprout')).toBeTruthy();
     expect(container.textContent).not.toContain('3/7');
   });
 
@@ -69,7 +69,7 @@ describe('OnboardingCard', () => {
     await act(() => i18n.changeLanguage('en'));
     payload = achievementsFixture(['account_created']);
     const { container } = mount();
-    expect(container.textContent).toContain('🌱');
+    expect(container.querySelector('.lucide-sprout')).toBeTruthy();
     expect(container.textContent).not.toContain('1/7');
     expect(screen.getByText('Discover Badlen')).toBeTruthy();
   });

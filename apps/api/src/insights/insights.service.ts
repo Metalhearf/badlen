@@ -5,6 +5,7 @@ import {
   formatEur,
   formatNumber,
   formatPct,
+  percentSign,
   assetClassSubject,
   type AssetClassSubject,
   type Locale,
@@ -100,11 +101,11 @@ const MSG = {
     netWorthDetail: (n: number) => `Spread across ${n} account${n === 1 ? '' : 's'}.`,
     yearChangeTitle: 'Change over 1 year',
     yearChangeTitleSince: (date: string) => `Change since ${date}`,
-    yearChangeDetail: (pct: string) => `${pct}\u202f% over the period.`,
+    yearChangeDetail: (pct: string) => `${pct}% over the period.`,
     investTitle: 'Unrealized gain (invested)',
     investDetailPos: (pct: string, months: string) =>
-      `That is ${pct}\u202f%, about ${months} months of net minimum wage.`,
-    investDetailFlat: (pct: string) => `${pct}\u202f% on your cost basis.`,
+      `That is ${pct}%, about ${months} months of net minimum wage.`,
+    investDetailFlat: (pct: string) => `${pct}% on your cost basis.`,
     allocationTitle: 'Dominant class',
     allocationDetail: (cls: AssetClassSubject, val: string) =>
       `${cls.text} ${cls.plural ? 'weigh' : 'weighs'} the most in your wealth (${val}).`,
@@ -318,7 +319,7 @@ export class InsightsService {
       cards.push({
         id: 'completeness',
         title: m.completenessTitle,
-        value: `${pct}\u202f%`,
+        value: `${pct}${percentSign(locale)}`,
         detail: m.completenessDetail(filing.total - filing.categorized, filing.total),
         tone: pct >= 90 ? 'positive' : 'neutral',
       });

@@ -28,7 +28,7 @@ describe('money', () => {
     expect(plain(formatNumber('1234.567', { decimals: 2 }))).toBe('1 234,57');
     expect(plain(formatNumber('1234.567', { decimals: 2, locale: 'en' }))).toBe('1,234.57');
     expect(plain(formatPct(12.5))).toBe('12,5 %');
-    expect(plain(formatPct(12.5, { sign: true, locale: 'en' }))).toBe('+12.5 %');
+    expect(plain(formatPct(12.5, { sign: true, locale: 'en' }))).toBe('+12.5%');
     expect(plain(formatPct(-3.2, { sign: true }))).toBe('-3,2 %');
   });
 

@@ -1,14 +1,15 @@
 import { clsx } from 'clsx';
+import { TIER_ICONS } from '../icons';
 
 /**
  * Mark per tier, in reading order. Deliberately not podium medals: bronze, silver
  * and gold encode a *rank*, so tier 1 would greet a newcomer with a third place.
  * A growing thing reads as a path instead, and the trophy closes it.
  */
-/** @contract The tier marks this ring draws; the component below is the only reader today. */
-export const TIER_MARKS = ['🌱', '🌿', '🌳', '🏆'] as const;
-
-export const tierMedal = (tier: number): string => TIER_MARKS[tier - 1] ?? '🌱';
+export function TierMark({ tier, className }: { tier: number; className?: string }) {
+  const Icon = TIER_ICONS[tier - 1] ?? TIER_ICONS[0]!;
+  return <Icon aria-hidden className={clsx('text-brand', className)} />;
+}
 
 /**
  * Progress ring: a track, an arc for the share done, and whatever the caller puts

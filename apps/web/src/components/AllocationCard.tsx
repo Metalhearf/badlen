@@ -172,6 +172,7 @@ export function AllocationCard({
           <Select
             value={group}
             onChange={setGroup}
+            ariaLabel={t('allocation.groupLabel')}
             options={(Object.keys(GROUP_LABEL_KEY) as Grouping[]).map((g) => ({
               value: g,
               label: t(GROUP_LABEL_KEY[g]),

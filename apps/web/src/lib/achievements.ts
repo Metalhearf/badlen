@@ -83,8 +83,8 @@ function readDemoSignals(): Set<string> {
  * The refetch belongs here and not at the call sites: this store is invisible to the query
  * cache, so a tick nobody invalidates after reads as a criterion that never unlocks.
  */
-export function rememberDemoAchievement(key: string): void {
-  demoUnseen.add(key);
+export function rememberDemoAchievement(key: string, announce = true): void {
+  if (announce) demoUnseen.add(key);
   const all = readDemoSignals();
   all.add(key);
   // Private mode: the tick simply will not survive a reload.
@@ -188,19 +188,23 @@ const sent = new Set<SignalKey>();
  * first date, so repeating it would only add noise. Failures are swallowed on
  * purpose (gamification must never break a page).
  *
+ * `announce: false` records it already seen, for a fact the reader did not just do:
+ * progress that came from another device, or the demo's sample.
+ *
  * The demonstration keeps its tick without sending anything. A read-only account can only
  * be refused, and catching the 403 would spend a round trip per criterion and fill the
  * console of the account the project shows itself with.
  */
-export function signalAchievement(key: SignalKey): void {
+export function signalAchievement(key: SignalKey, { announce = true } = {}): void {
   if (sent.has(key)) return;
   sent.add(key);
   if (isDemoSession()) {
-    rememberDemoAchievement(key);
+    rememberDemoAchievement(key, announce);
     return;
   }
   void api
     .post('/achievements/signal', { key })
+    .then(() => (announce ? undefined : api.post('/achievements/seen', { keys: [key] })))
     .then(() => queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY }))
     .catch(() => {
       // Offline, or a restarting API: retry on the next page load.

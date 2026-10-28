@@ -28,8 +28,8 @@ describe('formatPct', () => {
 
   it('uses the decimal point in English', () => {
     setLang('en');
-    expect(plain(formatPct(12.5))).toBe('+12.5 %');
-    expect(plain(formatPct(-3.24))).toBe('-3.2 %');
+    expect(plain(formatPct(12.5))).toBe('+12.5%');
+    expect(plain(formatPct(-3.24))).toBe('-3.2%');
   });
 });
 
@@ -44,10 +44,10 @@ describe('formatPercent', () => {
   // "8.3 mois de charges" beside "218 669,67 €" on one dashboard. The separator has to
   // follow the reader, and a share asked for with no decimals keeps none: "78 %", never
   // "78,0 %".
-  it('keeps the point, and the space, in English', () => {
+  it('keeps the point, and no space before the sign, in English', () => {
     setLang('en');
-    expect(plain(formatPercent(12.5))).toBe('12.5 %');
-    expect(plain(formatPercent(77.6, 0))).toBe('78 %');
+    expect(plain(formatPercent(12.5))).toBe('12.5%');
+    expect(plain(formatPercent(77.6, 0))).toBe('78%');
   });
 });
 

@@ -181,45 +181,33 @@ export function MilestonesCard({
           share is behind them: told they are ahead of nobody, a reader starting out
           learns nothing they wanted to know. The share of the leg always, because it is
           the one figure the colour below cannot spell out on its own. */}
-      {/* Standing up, the ladder is 26rem wide and the card often three times that: the
-          sentence and the by-age table go beside it rather than under, where they left
-          a column of empty card down its right. Measured on the whole box, never the
-          ladder's column, or the strip could not come back once the card widens. */}
-      <div
-        ref={milestonesRef}
-        className={
-          narrow
-            ? '@container grid items-start gap-x-10 @2xl:grid-cols-[26rem_minmax(0,1fr)]'
-            : 'flex flex-col'
-        }
-      >
-        {/* One box beside the ladder; anywhere else it dissolves, and the rail slots between its two children. */}
-        <div
-          className={narrow ? '@2xl:col-start-2 @2xl:row-start-1 @max-2xl:contents' : 'contents'}
-        >
-          {(standing !== undefined || legDone !== null || allPassed) && (
-            <p className="mb-4 text-sm text-ink-soft">
-              <MoneyText>
-                {standing !== undefined &&
-                  (standing === 50
-                    ? t('projections.scale.standingHalf')
-                    : t('projections.scale.standing', { share: formatNumber(standing) }))}{' '}
-                {nextRung && legDone !== null
-                  ? t('projections.leg.toNext', {
-                      pct: formatNumber(legDone * 100),
-                      amount: formatThreshold(nextRung.threshold),
-                    })
-                  : allPassed
-                    ? t('projections.leg.allPassed')
-                    : null}
-              </MoneyText>
-            </p>
-          )}
+      {/* Standing up, the ladder folds into two columns once the card has the room (see
+          `MilestoneLadder`): beside it, the sentence and the by-age table left half the card
+          empty under them. Measured on the whole box, never the ladder's column, or the
+          strip could not come back once the card widens. */}
+      <div ref={milestonesRef} className="@container flex flex-col">
+        {(standing !== undefined || legDone !== null || allPassed) && (
+          <p className="mb-4 text-sm text-ink-soft">
+            <MoneyText>
+              {standing !== undefined &&
+                (standing === 50
+                  ? t('projections.scale.standingHalf')
+                  : t('projections.scale.standing', { share: formatNumber(standing) }))}{' '}
+              {nextRung && legDone !== null
+                ? t('projections.leg.toNext', {
+                    pct: formatNumber(legDone * 100),
+                    amount: formatThreshold(nextRung.threshold),
+                  })
+                : allPassed
+                  ? t('projections.leg.allPassed')
+                  : null}
+            </MoneyText>
+          </p>
+        )}
 
-          <WealthByAge className="order-last" />
-        </div>
+        <WealthByAge className="order-last" />
 
-        <div className="@2xl:col-start-1 @2xl:row-start-1">
+        <div>
           {loading && !answered ? (
             <p className="py-8 text-sm text-ink-faint">{t('projections.loading')}</p>
           ) : milestones.length === 0 ? (

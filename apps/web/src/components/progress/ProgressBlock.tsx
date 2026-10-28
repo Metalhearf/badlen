@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { TierRing, tierMedal } from './TierRing';
+import { TierMark, TierRing } from './TierRing';
 import { RailTip } from '../HoverCard';
 import { useAchievements } from '../../lib/achievements';
 
@@ -52,12 +52,8 @@ export function ProgressBlock({
       )}
     >
       <TierRing pct={pct} size={collapsed ? 30 : 34} stroke={3}>
-        {/* Left under the phone text floor on purpose: this is the tier's medal, a glyph
-            sized to the ring it sits inside and `aria-hidden` because the name beside it
-            already says which tier this is. Nothing here is read. */}
-        <span className="text-[0.7rem] leading-none" aria-hidden>
-          {tierMedal(tier.tier)}
-        </span>
+        {/* Hidden from the reader: the name beside it already says which tier this is. */}
+        <TierMark tier={tier.tier} className="h-3.5 w-3.5" />
       </TierRing>
       {!collapsed && (
         <span className="flex min-w-0 flex-1 flex-col">

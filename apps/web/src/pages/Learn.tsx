@@ -5,7 +5,13 @@ import { clsx } from 'clsx';
 import { foldForSearch } from '@badlen/shared';
 import { signalAchievement } from '../lib/achievements';
 import { Card, TabsBar } from '../components/ui';
-import { IconChevronLeft, IconClose, IconSearch } from '../components/icons';
+import {
+  CONCEPT_ICONS,
+  IconBook,
+  IconChevronLeft,
+  IconClose,
+  IconSearch,
+} from '../components/icons';
 import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
 import { CourseIndex, CourseChapterView } from '../components/learn/CourseView';
 import { LessonView } from '../components/learn/LessonView';
@@ -19,7 +25,6 @@ import { ToolBridge } from '../components/learn/ToolBridge';
 import '../components/learn/bundles';
 
 interface Concept {
-  emoji: string;
   title: string;
   body: string;
 }
@@ -270,13 +275,12 @@ function ConceptCard({
 }) {
   const { t } = useTranslation('learn');
   const { concept, index, vocabulary } = card;
+  const ConceptIcon = CONCEPT_ICONS[index] ?? IconBook;
   const region = `vocabulaire-${index}`;
   return (
     <Card className="animate-rise flex flex-col gap-2">
       <div className="flex items-center gap-2.5">
-        <span aria-hidden className="text-xl leading-none">
-          {concept.emoji}
-        </span>
+        <ConceptIcon aria-hidden className="h-5 w-5 shrink-0 text-brand" />
         <h2 className="font-display text-base tracking-tight">{concept.title}</h2>
       </div>
       <p className="text-sm text-ink-soft">{concept.body}</p>

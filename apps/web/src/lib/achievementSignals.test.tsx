@@ -74,6 +74,7 @@ async function freshModules() {
     AppLayout: (await import('../components/AppLayout')).AppLayout,
     PreferencesCard: (await import('../pages/settings/PreferencesTab')).PreferencesCard,
     CourseIndex: (await import('../components/learn/CourseView')).CourseIndex,
+    LessonView: (await import('../components/learn/LessonView')).LessonView,
     course: await import('./courseProgress'),
     ThemeProvider: (await import('../theme/ThemeProvider')).ThemeProvider,
     PrivacyProvider: (await import('./privacy')).PrivacyProvider,
@@ -361,6 +362,46 @@ describe('the four criteria of the course', () => {
       'course_done',
       'course_first_section',
     ]);
+  });
+
+  /** Which keys were recorded as already seen: what was there before, not a gesture. */
+  const quiet = (): string[] =>
+    post.mock.calls
+      .filter(([path]) => path === '/achievements/seen')
+      .flatMap(([, body]) => (body as { keys: string[] }).keys);
+
+  it('records progress that was already there without announcing it', async () => {
+    storedCourse = { read: {}, quiz: {}, lessons: { done: chapters()[0]!.lessons } };
+    const { CourseIndex } = await freshModules();
+    await act(async () => void mountCourse(CourseIndex));
+    expect(quiet().sort()).toEqual(['course_chapter_1', 'course_first_section']);
+  });
+
+  it('announces the chapter its last lesson finishes, at the button', async () => {
+    const { LessonView, course } = await freshModules();
+    const [first] = chapters();
+    const last = first!.lessons.at(-1)!;
+    act(() => first!.lessons.slice(0, -1).forEach(course.completeLesson));
+    await act(
+      async () =>
+        void render(
+          <QueryClientProvider client={new QueryClient()}>
+            <MemoryRouter initialEntries={[`/apprendre/cours/${first!.slug}/${last}`]}>
+              <Routes>
+                <Route path="/apprendre/cours/:slug/:lesson" element={<LessonView />} />
+                <Route path="*" element={null} />
+              </Routes>
+            </MemoryRouter>
+          </QueryClientProvider>,
+        ),
+    );
+    expect(signalled()).toEqual(['course_first_section']);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Terminer le chapitre' }));
+    });
+    expect(signalled()).toEqual(['course_first_section', 'course_chapter_1']);
+    expect(quiet()).toEqual(['course_first_section']);
   });
 
   it('has a half-read chapter report no finished chapter', async () => {

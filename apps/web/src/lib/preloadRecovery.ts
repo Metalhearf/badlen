@@ -15,6 +15,9 @@ const WINDOW_MS = 30_000;
  * must survive the reload and not outlive the tab.
  */
 export function shouldReloadAfterPreloadError(now: number = Date.now()): boolean {
+  // Offline, the chunk is missing from the cache and not from the server: a reload loses the
+  // page for "server unreachable", where the route's own error card would say "offline".
+  if (!navigator.onLine) return false;
   const stored = readStored(KEY, { session: true });
   const last = Number(stored);
   if (stored !== null && Number.isFinite(last) && now - last < WINDOW_MS) return false;

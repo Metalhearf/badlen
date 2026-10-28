@@ -91,8 +91,8 @@ describe('Progression', () => {
       '50%',
     ]);
     // The mark is still there to tell the cards apart.
-    for (const mark of ['🌱', '🌿', '🌳', '🏆']) {
-      expect(steps(container).some((li) => li.textContent?.includes(mark))).toBe(true);
+    for (const mark of ['sprout', 'leaf', 'tree-deciduous', 'trophy']) {
+      expect(steps(container).some((li) => li.querySelector(`.lucide-${mark}`))).toBe(true);
     }
   });
 
@@ -233,7 +233,7 @@ describe('Progression', () => {
   it('names the completed tier without numbering it, and marks its card done', () => {
     payload = achievementsFixture(TIER_1_KEYS);
     mount();
-    expect(screen.getByText('Palier terminé : 🌱 Découverte')).toBeTruthy();
+    expect(screen.getByText('Palier terminé : Découverte')).toBeTruthy();
     expect(screen.getByText('7 succès sur 24')).toBeTruthy();
     // A finished tier folds itself, so open it back to read the card: two signals
     // of completeness left on it, where the fraction made three.

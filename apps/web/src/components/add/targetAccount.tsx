@@ -31,6 +31,7 @@ export function TargetAccountField({
         onChange={onChange}
         placeholder={t('common:field.choose')}
         error={error}
+        ariaLabel={t('addLine.targetAccount')}
         options={accounts.map((a) => ({
           value: a.id,
           label: a.institution ? `${a.name} — ${a.institution}` : a.name,

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { countInput, decimalInput, decimalNumber, optionalDecimalInput } from './decimal';
+import {
+  countInput,
+  decimalInput,
+  decimalNumber,
+  decimalText,
+  optionalDecimalInput,
+} from './decimal';
 
 /** What a reader can type, and what each language reads, `null` for refused. */
 const READINGS: [typed: string, fr: string | null, en: string | null][] = [
@@ -85,5 +91,14 @@ describe('countInput', () => {
     for (const typed of ['1 200', '1\u202f200', '1,200', '1,5', '1.5', '12 €', 'abc']) {
       expect(countInput(typed)).toBeNaN();
     }
+  });
+});
+
+describe('decimalText', () => {
+  it('writes a stored figure back in the notation decimalInput reads', () => {
+    expect(decimalText(0.2, 'fr')).toBe('0,2');
+    expect(decimalText(0.2, 'en')).toBe('0.2');
+    expect(decimalText(12, 'fr')).toBe('12');
+    expect(decimalInput(decimalText(1.65, 'fr'), 'fr')).toBe('1.65');
   });
 });

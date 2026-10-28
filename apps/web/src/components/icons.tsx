@@ -106,6 +106,13 @@ import {
   Plane,
   Banknote,
   Sprout,
+  LifeBuoy,
+  CalendarDays,
+  Flame,
+  Ruler,
+  Link,
+  Leaf,
+  TreeDeciduous,
   Undo2,
   ArrowLeftRight,
   Tag,
@@ -173,6 +180,27 @@ export const IconScale = make(Scale);
 export const IconTimer = make(Timer);
 export const IconInfo = make(Info);
 export const IconTrophy = make(Trophy);
+/** One per concept of the Learn page, in the order of `learn.json`. */
+export const CONCEPT_ICONS = [
+  make(Sprout),
+  make(Coins),
+  IconPie,
+  IconTrendDown,
+  make(Package),
+  make(LifeBuoy),
+  make(Hourglass),
+  make(CalendarDays),
+  IconScale,
+  make(Receipt),
+  make(Flame),
+  IconLineChart,
+  make(Ruler),
+  IconHome,
+  make(Users),
+  make(Link),
+];
+/** The path's four tiers: a growing thing, then the trophy that closes it. */
+export const TIER_ICONS = [make(Sprout), make(Leaf), make(TreeDeciduous), IconTrophy];
 export const IconBarChart = make(BarChart3);
 export const IconLandmark = make(Landmark);
 export const IconAlert = make(AlertTriangle);
@@ -315,6 +343,8 @@ export const IconFamily = make(Tag);
 export const IconUncategorized = make(CircleDashed);
 export const IconChevronRight = make(ChevronRight);
 export const IconTick = make(Check);
+export const IconPhone = make(Smartphone);
+export const IconComputer = make(Laptop);
 
 /** Parcours, in the sidebar: a signpost, which no other entry draws. */
 export const IconMilestone = make(Milestone);

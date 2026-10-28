@@ -28,7 +28,7 @@
       "max": "Worst drawdown",
       "label": "Decline from the peak",
       "note": "How far your investments have dropped from their best level.",
-      "info": "“Today”: the current gap to the peak, 0 % at the high. “Worst drawdown”: the deepest fall so far. Measured on performance, not counting deposits."
+      "info": "“Today”: the current gap to the peak, 0% at the high. “Worst drawdown”: the deepest fall so far. Measured on performance, not counting deposits."
     },
     "contrib": {
       "title": "Contributions vs gains per year",
@@ -111,16 +111,16 @@
     "empty": "No projection yet. Milestones appear once history has been built.",
     "note": "Milestones not yet reached: projected at constant annual growth, no new contributions.",
     "leg": {
-      "toNext": "You are {{pct}} % of the way to {{amount}}.",
+      "toNext": "You are {{pct}}% of the way to {{amount}}.",
       "allPassed": "Every milestone on the scale is behind you.",
       "method": "The coloured part is the share of the time already spent between the two amounts, at constant growth."
     },
     "scale": {
-      "share": "ahead of {{share}} % of households",
+      "share": "ahead of {{share}}% of households",
       "half": "ahead of half of all households",
       "round": "the big round number",
       "own": "your milestone",
-      "standing": "Your net worth puts you ahead of {{share}} % of French households.",
+      "standing": "Your net worth puts you ahead of {{share}}% of French households.",
       "standingHalf": "Your net worth puts you ahead of half of all French households.",
       "source": "Reference points: deciles of household net wealth, Insee, Histoire de vie et Patrimoine survey, early 2024, France excluding Mayotte.",
       "caveat": "A household is one or several people, and its net wealth is mostly its main home. If you rent, or your home is not tracked here, a lower place on this scale comes from how your wealth is made up and does not mean you are behind.",
@@ -137,7 +137,7 @@
       "clear": "Remove",
       "invalid": "A milestone is an amount in euros, above zero and under a thousand billion.",
       "passed": "You are already past this milestone. Set a higher one to keep it a target.",
-      "progress": "You are {{pct}} % of the way to your milestone."
+      "progress": "You are {{pct}}% of the way to your milestone."
     },
     "byAge": {
       "title": "Gross household wealth by age",
@@ -156,18 +156,18 @@
     "scenarioMid": "Central",
     "scenarioLow": "Conservative",
     "scenarioHigh": "Optimistic",
-    "scenarioBand": "Conservative / Optimistic (±2 %)",
+    "scenarioBand": "Conservative / Optimistic (±2%)",
     "fire": {
       "title": "Financial independence",
-      "subtitle": "The {{rate}} % rule",
+      "subtitle": "The {{rate}}% rule",
       "movement": "Living off your wealth, to top up an income or replace it: the FIRE calculation, on your figures.",
       "further": "Go further",
       "openTool": "Open the simulator: {{title}}",
       "passive": "Passive income",
       "perMonth": "mo",
-      "passiveInfo": "What your wealth can pay per year without shrinking ({{rate}} %/yr withdrawal). Applied to your whole net worth, main home included: the part you could draw on is smaller.",
+      "passiveInfo": "What your wealth can pay per year without shrinking ({{rate}}%/yr withdrawal). Applied to your whole net worth, main home included: the part you could draw on is smaller.",
       "number": "Target capital",
-      "numberInfo": "Your annual expenses divided by the {{rate}} % safe withdrawal rate, which is {{multiple}}x a year of spending.",
+      "numberInfo": "Your annual expenses divided by the {{rate}}% safe withdrawal rate, which is {{multiple}}x a year of spending.",
       "progress": "Progress",
       "years": "Independence in",
       "yearsUnit": "yrs",

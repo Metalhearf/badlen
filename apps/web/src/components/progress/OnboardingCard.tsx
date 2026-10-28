@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Card } from '../ui';
 import { IconArrowRight, IconArrowUpRight, IconCheck, IconCircle, IconClose } from '../icons';
-import { TierRing, tierMedal } from './TierRing';
+import { TierMark, TierRing } from './TierRing';
 import {
   ACHIEVEMENT_LINKS,
   ONBOARDING_DISMISSED_KEY as DISMISSED_KEY,
@@ -31,9 +31,7 @@ export function OnboardingCard() {
       {/* The mark, not the fraction: the arc already carries the share done, and
           this is the very first place a newcomer meets it. */}
       <TierRing pct={pct} size={52} stroke={4.5}>
-        <span className="text-sm leading-none" aria-hidden>
-          {tierMedal(tier.tier)}
-        </span>
+        <TierMark tier={tier.tier} className="h-5 w-5" />
       </TierRing>
       <div className="min-w-0 flex-1">
         <h2 className="font-display text-lg tracking-tight">{t('onboarding.title')}</h2>

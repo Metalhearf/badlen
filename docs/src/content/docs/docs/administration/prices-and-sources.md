@@ -54,6 +54,6 @@ none: the next fetch would replace it.
 
 ## The demonstration
 
-The demonstration account shows both cases: _Air Solide_ carries the ticker `ASOL` without its
-place, Yahoo refuses it and its last price is three weeks old; the _Fonds Multisupport Prudent_
-has no source and its price is entered by hand.
+The demonstration account shows a security with no source: the _Fonds Multisupport Prudent_, whose
+price is entered by hand. None of its prices is late, since a late price would greet every visitor
+of the demonstration with a warning on the dashboard.

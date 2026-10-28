@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { setDemoSession } from '../../lib/demoSession';
+import { setDemoSession, setReader } from '../../lib/demoSession';
 import { onDoubleReload, onDoubleReset } from './registry';
 
 /**
@@ -52,6 +52,7 @@ onDoubleReset(() => {
   store.session = null;
   // The provider publishes this from its render, which a stubbed session skips.
   setDemoSession(false);
+  setReader(null);
 });
 
 onDoubleReload(async () => {

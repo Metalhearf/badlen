@@ -139,6 +139,7 @@
   "budget.subtitle": "Cashflow of your checking accounts.",
   "budget.window.sixMonths": "6 months",
   "budget.allAccounts": "All checking accounts",
+  "budget.accountLabel": "Accounts shown",
   "budget.monthAligned": "Aligned on start of month",
   "budget.loading": "Loading…",
   "budget.blank.title": "No current account yet",

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Card, Chip, SectionTitle } from '../../components/ui';
 import { IconChevronRight } from '../../components/icons';
 import { SeriesAssumptionNote } from '../../components/SeriesAssumptionNote';
-import { monthTint, oneDecimal, tintCell } from '../../components/analytics/chartKit';
-import { formatEur } from '../../lib/format';
+import { monthTint, oneDecimal, swatchCell, tintCell } from '../../components/analytics/chartKit';
+import { formatEur, pctSign } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
 import { dateLocale } from '../../lib/preferences';
 import type { SeriesAssumption } from '../../lib/provenance';
@@ -67,6 +67,11 @@ export function MonthlyHeatmapCard({
         )
       : 1;
   const tint = (v: number | null) => (mode === 'net' ? tintEuro(v, maxAbs) : monthTint(v));
+  const swatch = (v: number | null) =>
+    swatchCell(
+      v == null ? null : Math.min(Math.abs(v) / (mode === 'net' ? maxAbs : 8), 1),
+      v != null && v >= 0,
+    );
   const fmt = (v: number | null) =>
     v == null
       ? ''
@@ -74,7 +79,7 @@ export function MonthlyHeatmapCard({
         ? pf.hidden
           ? '•••'
           : formatEur(v, { compact: true })
-        : `${oneDecimal(v)}\u202f%`;
+        : `${oneDecimal(v)}${pctSign()}`;
   // Which of the two shapes there is room for. Measured on the box the grid lives in and
   // not on the card around it: this card carries `p-5`, so its content has 40px less than
   // it does, and comparing the outer figure left the table 18px over its scroller at
@@ -131,7 +136,7 @@ export function MonthlyHeatmapCard({
                     <span className="w-10 shrink-0 text-sm font-medium">{row.year}</span>
                     <span className="grid flex-1 grid-cols-12 gap-0.5" aria-hidden>
                       {row.values.map((v, i) => (
-                        <span key={i} className="h-4 rounded-[2px]" style={tint(v)} />
+                        <span key={i} className="h-4 rounded-[2px]" style={swatch(v)} />
                       ))}
                     </span>
                     <span

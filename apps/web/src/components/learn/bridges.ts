@@ -56,7 +56,7 @@ export const CONCEPT_BRIDGES: Record<number, Bridge> = {
   // Both halves of the rule, as the course lesson offers them.
   10: {
     tools: ['simulateur-patrimoine', 'objectif-epargne'],
-    anchor: ['La règle des 4\u202f%', 'The 4\u202f% rule'],
+    anchor: ['La règle des 4\u202f%', 'The 4% rule'],
   },
 };
 

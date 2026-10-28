@@ -139,6 +139,7 @@
   "budget.subtitle": "Flux de trésorerie de vos comptes courants.",
   "budget.window.sixMonths": "6 mois",
   "budget.allAccounts": "Tous les comptes courants",
+  "budget.accountLabel": "Comptes affichés",
   "budget.monthAligned": "Aligné sur le début de mois",
   "budget.loading": "Chargement…",
   "budget.blank.title": "Aucun compte courant pour l'instant",

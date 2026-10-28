@@ -7,7 +7,7 @@ import { qk } from '../../lib/queryKeys';
 import { Card, SectionTitle, StatTile } from '../../components/ui';
 import { IconArrowRight } from '../../components/icons';
 import { crossRefHref, crossRefLabel, MONTE_CARLO } from '../../components/learn/crossRefs';
-import { formatEur, formatNumber } from '../../lib/format';
+import { formatEur, formatNumber, pctSign } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
 
 /** The longest horizon this card will date. See the loop that reads it. */
@@ -95,7 +95,7 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
         />
         <StatTile
           label={t('projections.fire.progress')}
-          value={`${Math.round(progress * 100)}\u202f%`}
+          value={`${Math.round(progress * 100)}${pctSign()}`}
           valueClass="text-brand"
         />
         <StatTile

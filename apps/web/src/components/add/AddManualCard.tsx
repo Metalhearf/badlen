@@ -128,6 +128,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
                 fullWidth
                 value={type}
                 onChange={setType}
+                ariaLabel={t('addManual.type')}
                 options={MANUAL_TYPES.map((mt) => ({
                   value: mt,
                   label: accountTypeLabel(mt),
@@ -160,6 +161,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
             <Select
               fullWidth
               value={savingsProduct}
+              ariaLabel={t('accounts.savingsProduct.title')}
               onChange={setSavingsProduct}
               options={[
                 { value: '', label: t('accounts.savingsProduct.unset') },

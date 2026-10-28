@@ -343,6 +343,7 @@ function Bar({
 }) {
   const { t } = useTranslation('timeline');
   const label = itemLabel(t, item);
+  const Icon = timelineIcon(item.type);
   const pastEnd = Math.min(end, todayPct);
   const width = Math.max(end - start, 0.6);
   const solid = end <= todayPct ? 100 : ((pastEnd - start) / width) * 100;
@@ -358,7 +359,7 @@ function Bar({
           type="button"
           aria-label={`${whenText(t, item)}, ${label}`}
           className={clsx(
-            'relative block h-5 w-full rounded-[var(--radius-sm)] border px-1.5 text-left text-[11px] leading-[18px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:after:absolute pointer-coarse:after:-inset-x-[13px] pointer-coarse:after:-inset-y-[10px]',
+            '@container relative block h-5 w-full rounded-[var(--radius-sm)] border text-left text-[11px] leading-[18px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:after:absolute pointer-coarse:after:-inset-x-[13px] pointer-coarse:after:-inset-y-[10px]',
             item.approximate && 'border-dashed',
           )}
           style={{
@@ -369,8 +370,15 @@ function Bar({
             borderRightStyle: solid < 100 ? 'dashed' : undefined,
           }}
         >
-          {/* Truncated inside, so the clipping leaves the finger's wider box alone. */}
-          <span className="block truncate">{label}</span>
+          {/* Truncated inside, so the clipping leaves the finger's wider box alone. Too short
+              for a few letters, the bar shows what kind of period it is, as a point does. */}
+          <span className="block truncate px-1.5 @max-[3rem]:hidden">{label}</span>
+          <Icon
+            width={11}
+            height={11}
+            aria-hidden
+            className="mx-auto mt-[3px] hidden text-ink-soft @max-[3rem]:block"
+          />
         </button>
       </HoverCard>
     </div>

@@ -8,7 +8,7 @@
   },
   "prop": {
     "equity": "Net equity",
-    "ltv": "{{ltv}} % still financed by the loan",
+    "ltv": "{{ltv}}% still financed by the loan",
     "noLoan": "No linked loan"
   },
   "loan": {
@@ -17,13 +17,13 @@
     "noSchedule": "No schedule: the principal, the term or the start day is missing.",
     "capital": "Principal",
     "interest": "Interest",
-    "progress": "{{pct}} % of principal repaid",
+    "progress": "{{pct}}% of principal repaid",
     "paidPrincipal": "Principal repaid",
     "paidInterest": "Interest paid so far",
     "totalInterest": "Interest over the full term",
     "payoff": "Loan end",
     "remaining": "{{months}} months left",
-    "rate": "Rate {{rate}} %",
+    "rate": "Rate {{rate}}%",
     "balanceChart": "Balance the schedule projects over time",
     "modelled": "Projected by the schedule",
     "splitChart": "What you repay each year",

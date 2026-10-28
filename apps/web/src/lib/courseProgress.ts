@@ -1,9 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { ymd } from '@badlen/shared';
 import { api } from './api';
-import { readStored, readStoredJson, writeStored, writeStoredJson } from './storage';
+import { readStored, readStoredJson, removeStored, writeStored, writeStoredJson } from './storage';
 import { useAuth } from '../auth/AuthProvider';
 import { fromLegacy, questionId, upgrade } from './courseLegacy';
+import { currentReader } from './demoSession';
 
 /**
  * Course progress: the lessons the reader went through, the option they last picked on
@@ -15,11 +16,13 @@ import { fromLegacy, questionId, upgrade } from './courseLegacy';
  *
  * A tiny store with subscribers keeps the reader, the review and the contents page in sync
  * within the same tab.
+ *
+ * It belongs to one account: another signing in on this browser starts from nothing, so
+ * neither the previous reader's place nor the demo's sample is ever merged into theirs and
+ * pushed to their account.
  */
 const KEY = 'badlen:course:lessons';
-// Where progress lived when the course was sections; read once, never written again.
-const LEGACY_READ_KEY = 'badlen:course:read';
-const LEGACY_QUIZ_KEY = 'badlen:course:quiz';
+const OWNER_KEY = 'badlen:course:owner';
 const SEEDED_KEY = 'badlen:course:seeded';
 
 /** A missed question coming back: `step` into `REVIEW_DAYS`, on `due`, last reviewed `seen`. */
@@ -70,20 +73,9 @@ function sanitize(raw: unknown): Progress {
   return upgrade({ done, answers, reviews });
 }
 
-function load(): Progress {
-  const stored = readStoredJson(KEY);
-  if (stored) return sanitize(stored);
-  const read = readStoredJson(LEGACY_READ_KEY);
-  const quiz = readStoredJson(LEGACY_QUIZ_KEY);
-  return isRecord(read) || isRecord(quiz)
-    ? fromLegacy(
-        (isRecord(read) ? read : {}) as Record<string, number[]>,
-        (isRecord(quiz) ? quiz : {}) as Record<string, Record<string, (number | null)[]>>,
-      )
-    : EMPTY;
-}
-
-let state: Progress = load();
+let state: Progress = sanitize(readStoredJson(KEY));
+// Progress stored with no owner predates owners and may be anyone's: the first reader drops it.
+let owner = readStored(OWNER_KEY);
 const listeners = new Set<() => void>();
 
 function commit(next: Progress, { push = true } = {}) {
@@ -102,6 +94,26 @@ function commit(next: Progress, { push = true } = {}) {
 let canPush = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let hydrating: Promise<void> | null = null;
+
+/**
+ * The progress of whoever is signed in. Read during render, before any effect could act on
+ * a previous reader's lessons; silent, since every subscriber is reading it in the same pass.
+ */
+function current(): Progress {
+  const reader = currentReader();
+  if (reader && reader !== owner) {
+    owner = reader;
+    state = EMPTY;
+    canPush = false;
+    hydrating = null;
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = null;
+    writeStored(OWNER_KEY, reader);
+    writeStoredJson(KEY, EMPTY);
+    removeStored(SEEDED_KEY);
+  }
+  return state;
+}
 
 /** Debounced: answering a run of questions is one request. */
 function schedulePush() {
@@ -162,9 +174,14 @@ interface Stored {
 /** Loads the stored progress and merges it with whatever this browser holds, once per
  * page load. */
 function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> {
+  current();
+  const reader = owner;
   hydrating ??= (async () => {
     try {
       const stored = await api.get<Stored>('/course/progress');
+      current();
+      // Someone else signed in meanwhile: this answer is the previous reader's.
+      if (owner !== reader) return;
       const migrating = stored.lessons == null;
       const remote = migrating
         ? fromLegacy(stored.read ?? {}, stored.quiz ?? {})
@@ -209,13 +226,15 @@ const addDays = (day: string, n: number) => {
   return ymd(d);
 };
 
-export function completeLesson(id: string) {
-  if (state.done.includes(id)) return;
-  commit({ ...state, done: [...state.done, id].sort() });
+/** Marks a lesson gone through; the progress after it, for the gesture to compare. */
+export function completeLesson(id: string): Progress {
+  if (!current().done.includes(id)) commit({ ...state, done: [...state.done, id].sort() });
+  return state;
 }
 
 /** Records a pick in a lesson; a miss schedules the question for tomorrow. */
 export function answerQuestion(question: string, pick: number, right: boolean) {
+  current();
   const reviews = right
     ? state.reviews
     : { ...state.reviews, [question]: { step: 0, due: addDays(today(), REVIEW_DAYS[0]!) } };
@@ -225,7 +244,7 @@ export function answerQuestion(question: string, pick: number, right: boolean) {
 /** Records a review: right moves the question one step further out, wrong starts it over. */
 export function answerReview(question: string, pick: number, right: boolean): Review {
   const day = today();
-  const step = right ? (state.reviews[question]?.step ?? 0) + 1 : 0;
+  const step = right ? (current().reviews[question]?.step ?? 0) + 1 : 0;
   const review: Review = {
     step,
     due: addDays(day, REVIEW_DAYS[Math.min(step, REVIEW_DAYS.length - 1)]!),
@@ -247,8 +266,8 @@ export function useProgress(): Progress {
         listeners.delete(cb);
       };
     },
-    () => state,
-    () => state,
+    current,
+    current,
   );
 }
 
@@ -288,7 +307,7 @@ export function dueReviews(p: Progress, day = today()): string[] {
 export function seedDemoProgress(
   chapters: { lessons: { id: string; quiz?: { answer: number; options: unknown[] }[] }[] }[],
 ) {
-  if (state.done.length || Object.keys(state.answers).length) return;
+  if (current().done.length || Object.keys(state.answers).length) return;
   if (chapters.length < 3) return;
   // Once per browser: someone who deliberately clears their progress should not
   // get the sample back on the next page load.

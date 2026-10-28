@@ -17,7 +17,7 @@ import {
 import { COURSE_LESSONS, COURSE_OUTLINE } from '../../lib/courseOutline';
 import { Button, Card, Refusal, Spinner, TextField } from '../../components/ui';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
-import { TierRing, tierMedal } from '../../components/progress/TierRing';
+import { TierRing } from '../../components/progress/TierRing';
 import { DemoLock } from '../../components/DemoLock';
 import { SecondFactorFields, useSecondFactor, useTotpEnabled } from './SecondFactor';
 
@@ -147,10 +147,7 @@ function ProgressRecap() {
       <div className="min-w-0 flex-1">
         <p className="font-mono text-[0.7rem] tracking-wide text-ink-faint uppercase max-md:text-xs">
           {data.reachedTier > 0
-            ? tp('currentTier', {
-                medal: tierMedal(data.reachedTier),
-                name: tp(`tiers.${data.reachedTier}.name`),
-              })
+            ? tp('currentTier', { name: tp(`tiers.${data.reachedTier}.name`) })
             : tp('noTierYet')}
         </p>
         <p className="mt-0.5 text-sm text-ink">

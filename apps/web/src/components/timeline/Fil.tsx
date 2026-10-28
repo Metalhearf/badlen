@@ -235,7 +235,7 @@ export function Fil({
     ? String(yearOf(todayT))
     : yearOf(reading[0]) === yearOf(reading[1])
       ? String(yearOf(reading[0]))
-      : `${yearOf(reading[0])} – ${yearOf(reading[1])}`;
+      : `${yearOf(reading[1])} – ${yearOf(reading[0])}`;
 
   const row = (entry: Entry & { kind: 'item' }) => {
     const { item, t: at } = entry;

@@ -3,7 +3,7 @@ import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, BAR_CURSOR } from '../../lib/chart';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, ToolShell } from './toolkit';
-import { chartNumber, formatNumber } from '../../lib/format';
+import { chartNumber, formatNumber, pctSign } from '../../lib/format';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 
@@ -15,7 +15,11 @@ export function RuleOf72() {
   const [rate, setRate] = usePersistentState('badlen:outils:r72:rate', 7);
   const years = rate > 0 ? 72 / rate : 0;
   const closest = RATES.reduce((a, b) => (Math.abs(b - rate) < Math.abs(a - rate) ? b : a));
-  const data = RATES.map((r) => ({ rate: `${r}\u202f%`, years: 72 / r, active: r === closest }));
+  const data = RATES.map((r) => ({
+    rate: `${r}${pctSign()}`,
+    years: 72 / r,
+    active: r === closest,
+  }));
 
   return (
     <ToolShell

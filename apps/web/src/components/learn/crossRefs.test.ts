@@ -125,7 +125,7 @@ describe('learn to learn cross references', () => {
     // Named, not re-explained: the reason 3 % is safer stays in the glossary term the
     // card now points at, so there is one place to keep right.
     expect(card.body).not.toContain('ordre dans lequel');
-    expect(learnEn.concepts.list[10]!.body).toContain('3\u202f%');
+    expect(learnEn.concepts.list[10]!.body).toContain('3%');
     expect(learnEn.concepts.list[10]!.body).toContain('33 times');
   });
 

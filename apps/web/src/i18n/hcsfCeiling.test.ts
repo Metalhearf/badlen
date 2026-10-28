@@ -19,8 +19,7 @@ const definitionOf = (bundle: typeof fr | typeof en, term: string): string => {
 
 describe('the HCSF ceiling in the glossary', () => {
   it('states the ceiling the code applies, in both languages', () => {
-    const ceiling = `${HCSF_MAX_DEBT_RATIO_PCT}\u202f%`;
-    expect(definitionOf(fr, GLOSSARY_TERM.fr)).toContain(ceiling);
-    expect(definitionOf(en, GLOSSARY_TERM.en)).toContain(ceiling);
+    expect(definitionOf(fr, GLOSSARY_TERM.fr)).toContain(`${HCSF_MAX_DEBT_RATIO_PCT}\u202f%`);
+    expect(definitionOf(en, GLOSSARY_TERM.en)).toContain(`${HCSF_MAX_DEBT_RATIO_PCT}%`);
   });
 });

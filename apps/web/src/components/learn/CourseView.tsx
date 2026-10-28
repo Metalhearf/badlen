@@ -1,12 +1,19 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Card } from '../ui';
-import { IconArrowLeft, IconArrowRight, IconChevronLeft, IconTick } from '../icons';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconChevronLeft,
+  IconChevronRight,
+  IconTick,
+} from '../icons';
 import {
   chaptersDone,
+  completeLesson,
   dueReviews,
   lessonsDone,
   overallPercent,
@@ -79,29 +86,70 @@ export function useCitedFigures(lessonId: string): YearFigure[] {
   }, [i18n, lang, lessonId]);
 }
 
-/** Figures of the year with what each one is, for the course home and a lesson's margin. */
-export function YearFigures({ keys, title }: { keys: YearFigure[]; title: string }) {
+/**
+ * Figures of the year with what each one is, for the course home and a lesson's margin.
+ * Folded on the home, where the whole table is reference most readers never open.
+ */
+export function YearFigures({
+  keys,
+  title,
+  folded = false,
+}: {
+  keys: YearFigure[];
+  title: string;
+  folded?: boolean;
+}) {
   const { t } = useTranslation('course');
   const fig = useYearFigures();
+  const [open, setOpen] = useState(!folded);
+  const id = useId();
   if (!keys.length) return null;
+  const heading = 'font-mono text-xs tracking-wide text-ink-faint uppercase';
   return (
     <section
       aria-label={title}
       className="flex flex-col gap-3 rounded-card border border-line p-5 max-sm:p-4"
     >
-      <h2 className="font-mono text-xs tracking-wide text-ink-faint uppercase">{title}</h2>
-      <dl className="grid gap-x-8 md:grid-cols-2">
-        {keys.map((key) => (
-          <div
-            key={key}
-            className="flex items-baseline justify-between gap-4 border-t border-line py-2"
+      {folded ? (
+        <h2 className={heading}>
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-controls={id}
+            className="flex w-full items-center gap-2 text-left uppercase hover:text-ink pointer-coarse:min-h-11"
           >
-            <dt className="text-sm text-ink-soft">{t(`figures.list.${key}`, { fig })}</dt>
-            <dd className="tnum shrink-0 text-sm font-medium text-ink">{fig[key]}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-xs text-ink-faint">{t('figures.note')}</p>
+            <IconChevronRight
+              width={14}
+              height={14}
+              aria-hidden
+              className={clsx('shrink-0 transition-transform', open && 'rotate-90')}
+            />
+            {title}
+            <span className="tnum ml-auto normal-case">
+              {t('figures.count', { count: keys.length })}
+            </span>
+          </button>
+        </h2>
+      ) : (
+        <h2 className={heading}>{title}</h2>
+      )}
+      {open && (
+        <div id={id} className="flex flex-col gap-3">
+          <dl className="grid gap-x-8 md:grid-cols-2">
+            {keys.map((key) => (
+              <div
+                key={key}
+                className="flex items-baseline justify-between gap-4 border-t border-line py-2"
+              >
+                <dt className="text-sm text-ink-soft">{t(`figures.list.${key}`, { fig })}</dt>
+                <dd className="tnum shrink-0 text-sm font-medium text-ink">{fig[key]}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs text-ink-faint">{t('figures.note')}</p>
+        </div>
+      )}
     </section>
   );
 }
@@ -137,22 +185,45 @@ function useDemoSeed(chapters: CourseChapter[]) {
   }, [isDemo, chapters]);
 }
 
+const NOTHING: Progress = { done: [], answers: {}, reviews: {} };
+
 /**
- * Pulls the stored progress and reports the course achievements. The course text lives in
- * this bundle and not in the API, so the browser is the only place that can tell a
- * finished chapter from a started one.
+ * Reports the course achievements `progress` earns and `before` had not. The course text
+ * lives in this bundle and not in the API, so the browser is the only place that can tell
+ * a finished chapter from a started one.
+ */
+function reportCourse(
+  progress: Progress,
+  chapters: CourseChapter[],
+  { announce, before = NOTHING }: { announce: boolean; before?: Progress },
+) {
+  const outline = outlineOf(chapters);
+  const now = chaptersDone(progress, outline);
+  const was = chaptersDone(before, outline);
+  const crossed = (at: number) => now >= at && was < at;
+  if (progress.done.length >= 1 && before.done.length < 1) {
+    signalAchievement('course_first_section', { announce });
+  }
+  if (crossed(1)) signalAchievement('course_chapter_1', { announce });
+  if (crossed(4)) signalAchievement('course_chapters_4', { announce });
+  if (crossed(chapters.length)) signalAchievement('course_done', { announce });
+}
+
+/**
+ * Pulls the stored progress and records the course achievements it already holds (synced,
+ * migrated, the demo's sample) without announcing them: only a gesture announces one.
  */
 export function useCourse(chapters: CourseChapter[], progress: Progress) {
   useCourseSync();
   useDemoSeed(chapters);
   useEffect(() => {
-    if (!chapters.length) return;
-    const done = chaptersDone(progress, outlineOf(chapters));
-    if (progress.done.length >= 1) signalAchievement('course_first_section');
-    if (done >= 1) signalAchievement('course_chapter_1');
-    if (done >= 4) signalAchievement('course_chapters_4');
-    if (done >= chapters.length) signalAchievement('course_done');
+    if (chapters.length) reportCourse(progress, chapters, { announce: false });
   }, [chapters, progress]);
+}
+
+/** Goes through a lesson, announcing the achievements this very gesture earns. */
+export function finishLesson(id: string, progress: Progress, chapters: CourseChapter[]) {
+  reportCourse(completeLesson(id), chapters, { announce: true, before: progress });
 }
 
 /** Thin progress bar, used for the whole course and for a single chapter. */
@@ -368,6 +439,7 @@ export function CourseIndex() {
       <YearFigures
         keys={Object.keys(YEAR_FIGURES) as YearFigure[]}
         title={t('figures.title', { fig })}
+        folded
       />
       <p className="text-xs text-ink-faint">{t('note', { fig })}</p>
     </div>
@@ -397,6 +469,10 @@ export function CourseChapterView() {
   useCourse(chapters, progress);
   const index = chapters.findIndex((c) => c.slug === slug);
   const chapter = chapters[index];
+  // Reached from the last lesson's "Finish" too, whose button is gone with the lesson.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = Boolean(chapter);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), [slug, shown]);
 
   const legacy = legacyLesson(slug, hash);
   if (chapter && legacy && chapter.lessons.some((l) => l.id === legacy)) {
@@ -431,7 +507,9 @@ export function CourseChapterView() {
         <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
           {t('chapterLabel', { n: index + 1 })} · {t('lessonsLabel', { count: ids.length })}
         </span>
-        <h1 className="font-display text-3xl tracking-tight">{chapter.title}</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-display text-3xl tracking-tight">
+          {chapter.title}
+        </h1>
         <p className="text-sm text-ink-soft">{chapter.subtitle}</p>
         <div className="mt-2 flex items-center gap-3">
           <ProgressBar

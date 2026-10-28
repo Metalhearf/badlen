@@ -232,7 +232,7 @@ describe('the wealth reading: a menu that says what it is showing', () => {
     await speak('en');
     try {
       card(WHOLE);
-      fireEvent.click(screen.getByRole('button', { name: 'Net worth' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Net worth, Curve shown' }));
       const list = within(screen.getByRole('listbox'));
       expect(list.getByText('What you own, less what you owe.')).toBeTruthy();
       expect(list.getByText('Everything you own, before any debt is taken off.')).toBeTruthy();

@@ -144,7 +144,8 @@ export function MilestoneLadder({
   label,
 }: RailProps & { label: string }) {
   return (
-    <ol className="max-w-[26rem] py-2" aria-label={label}>
+    // Two columns on a wide card: every row draws its own piece of rail, so it wraps whole.
+    <ol className="max-w-[26rem] gap-x-10 py-2 @2xl:max-w-none @2xl:columns-2" aria-label={label}>
       {milestones.map((m, i) => {
         const isNext = i === nextIdx;
         const reached = Boolean(m.reached);
@@ -169,7 +170,7 @@ export function MilestoneLadder({
         const aboveDone = reached;
         const belowDone = Boolean(milestones[i + 1]?.reached);
         return (
-          <li key={m.threshold} className="flex gap-3">
+          <li key={m.threshold} className="flex break-inside-avoid gap-3">
             {/* The rail: the rule joining this milestone to the one above, then the
                 dot itself, in one column so the dots line up whatever the row holds. */}
             <div className="flex w-4 shrink-0 flex-col items-center">

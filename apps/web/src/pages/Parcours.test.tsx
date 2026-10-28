@@ -312,7 +312,7 @@ describe('on a phone, one thread', () => {
       'Naissance',
     ]);
 
-    fireEvent.click(button('1 plus loin, jusqu')!);
+    fireEvent.click(button('1 événement plus loin, jusqu')!);
     expect(document.activeElement?.textContent).toContain('Départ à la retraite');
   });
 

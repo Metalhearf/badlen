@@ -3,7 +3,7 @@
   "subtitle": "Four tiers, in the order we suggest. Nothing is locked: start with whichever you like.",
   "loading": "Loading your progress…",
   "percent": "{{pct}}%",
-  "currentTier": "Tier complete: {{medal}} {{name}}",
+  "currentTier": "Tier complete: {{name}}",
   "noTierYet": "No tier completed yet",
   "overall": "{{done}} of {{total}} achievements",
   "nextUp": "Next up: {{label}}",

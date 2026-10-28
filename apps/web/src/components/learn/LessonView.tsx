@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui';
 import { IconArrowLeft, IconArrowRight, IconChevronLeft } from '../icons';
-import { answerQuestion, completeLesson, useProgress } from '../../lib/courseProgress';
+import { answerQuestion, useProgress } from '../../lib/courseProgress';
 import { questionId, RETIRED } from '../../lib/courseLegacy';
 import { GlossaryText, planBlock, useGlossaryMatcher } from './GlossaryText';
 import { courseBridge } from './bridges';
@@ -14,6 +14,7 @@ import { LessonExample } from './LessonExample';
 import { Question } from './Question';
 import {
   backLink,
+  finishLesson,
   lessonHref,
   lessonMinutes,
   ProgressBar,
@@ -38,15 +39,18 @@ export function LessonView() {
   const glossary = useGlossaryMatcher();
   const fig = useYearFigures();
   const cited = useCitedFigures(lessonId);
-  // The window keeps its place across routes; a lesson starts at its top. A block body:
-  // Chrome's scrollTo returns a promise, which React would take for a cleanup.
-  useEffect(() => {
-    document.scrollingElement?.scrollTo?.(0, 0);
-  }, [lessonId]);
   const ci = chapters.findIndex((c) => c.slug === slug);
   const chapter = chapters[ci];
   const li = chapter?.lessons.findIndex((l) => l.id === lessonId) ?? -1;
   const lesson = chapter?.lessons[li];
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The window keeps its place across routes; a lesson starts at its top, and so does the
+  // keyboard, or "Continue" leaves focus on the previous lesson's button, read as nothing.
+  const shown = Boolean(lesson);
+  useEffect(() => {
+    document.scrollingElement?.scrollTo?.(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [lessonId, shown]);
   // A term is underlined once per lesson: lead and body of every point, in reading order.
   const plan = useMemo(
     () =>
@@ -135,7 +139,9 @@ export function LessonView() {
           <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
             {t('minutes', { count: lessonMinutes(lesson) })}
           </span>
-          <h1 className="font-display text-3xl tracking-tight">{lesson.title}</h1>
+          <h1 ref={heading} tabIndex={-1} className="font-display text-3xl tracking-tight">
+            {lesson.title}
+          </h1>
         </header>
 
         <div className="flex flex-col gap-4">
@@ -201,7 +207,7 @@ export function LessonView() {
           <button
             type="button"
             onClick={() => {
-              completeLesson(lesson.id);
+              finishLesson(lesson.id, progress, chapters);
               void navigate(next ? lessonHref(slug, next.id) : contents);
             }}
             className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-5 py-2.5 text-sm font-medium text-paper hover:brightness-110 pointer-coarse:min-h-11 max-sm:w-full max-sm:justify-center"

@@ -13,7 +13,7 @@ import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
-import { IconTrash } from '../../components/icons';
+import { IconCheck, IconComputer, IconPhone, IconTrash } from '../../components/icons';
 
 interface TotpStatus {
   enabled: boolean;
@@ -48,14 +48,13 @@ interface Session {
 interface AgentInfo {
   browser: string;
   os: string;
-  osEmoji: string;
-  deviceEmoji: string;
+  mobile: boolean;
 }
 
-// Parse a user-agent into a browser + OS with recognizable emoji. Best-effort;
-// UAs are messy, so this only aims to be readable, not exhaustive.
+// Parse a user-agent into a browser + OS. Best-effort; UAs are messy, so this only aims
+// to be readable, not exhaustive.
 function parseAgent(ua: string | null, t: TFunction): AgentInfo {
-  if (!ua) return { browser: t('device.unknown'), os: '', osEmoji: '❓', deviceEmoji: '💻' };
+  if (!ua) return { browser: t('device.unknown'), os: '', mobile: false };
   const browser = /Firefox/.test(ua)
     ? 'Firefox'
     : /Edg/.test(ua)
@@ -76,11 +75,7 @@ function parseAgent(ua: string | null, t: TFunction): AgentInfo {
           : /Linux/.test(ua)
             ? 'Linux'
             : '';
-  // No Android robot: it reads as "bot" in a device list. The device emoji covers it.
-  const osEmoji =
-    os === 'Windows' ? '🪟' : os === 'macOS' || os === 'iOS' ? '🍎' : os === 'Linux' ? '🐧' : '';
-  const deviceEmoji = /Mobile|Android|iPhone|iPad/.test(ua) ? '📱' : '💻';
-  return { browser, os, osEmoji, deviceEmoji };
+  return { browser, os, mobile: /Mobile|Android|iPhone|iPad/.test(ua) };
 }
 
 const SESSIONS_SHOWN = 5;
@@ -184,9 +179,11 @@ export function SecurityTab() {
                       className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-0"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="shrink-0 text-2xl leading-none" aria-hidden>
-                          {info.deviceEmoji}
-                        </span>
+                        {info.mobile ? (
+                          <IconPhone aria-hidden className="h-6 w-6 shrink-0 text-ink-soft" />
+                        ) : (
+                          <IconComputer aria-hidden className="h-6 w-6 shrink-0 text-ink-soft" />
+                        )}
                         <div className="min-w-0">
                           <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                             <span>
@@ -195,7 +192,6 @@ export function SecurityTab() {
                                 <span className="text-ink-soft">
                                   {' · '}
                                   {info.os}
-                                  {info.osEmoji && ` ${info.osEmoji}`}
                                 </span>
                               )}
                             </span>
@@ -595,9 +591,7 @@ function TwoFactorCard() {
           role="status"
           className="mt-5 flex items-start gap-3 rounded-[var(--radius-sm)] border bg-brand-soft px-4 py-3"
         >
-          <span aria-hidden className="text-lg leading-6">
-            ✅
-          </span>
+          <IconCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
           <div>
             <p className="text-sm font-medium text-brand">
               {confirmed === 'enabled'

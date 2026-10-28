@@ -5,7 +5,7 @@ import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { PALETTE } from '../../lib/assetClasses';
 
-import { chartNumber, formatNumber } from '../../lib/format';
+import { chartNumber, formatNumber, pctSign } from '../../lib/format';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 
@@ -88,7 +88,7 @@ export function LineComposition({ holdingId }: { holdingId: string }) {
               <Tooltip
                 isAnimationActive={false}
                 content={<ChartTooltip />}
-                formatter={(v, n) => [`${oneDecimal(chartNumber(v))}\u202f%`, n]}
+                formatter={(v, n) => [`${oneDecimal(chartNumber(v))}${pctSign()}`, n]}
               />
             </PieChart>
           </ChartFrame>

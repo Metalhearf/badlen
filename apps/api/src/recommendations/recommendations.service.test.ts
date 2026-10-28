@@ -184,7 +184,7 @@ describe('RecommendationsService.build', () => {
     const byId = Object.fromEntries(res.recommendations.map((r) => [r.id, r]));
 
     expect(byId['diversification']?.title).toBe('High concentration');
-    expect(byId['diversification']?.metric).toBe('70.0\u202f%');
+    expect(byId['diversification']?.metric).toBe('70.0%');
     expect(byId['regularity']?.metric).toBe('7/12 months');
     expect(byId['tax-pea-1']?.title).toBe('PEA is tax-mature');
     // The severities and the score are language-independent. 77 and not the 83 of before
@@ -782,7 +782,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
       "7,5\u202f% d'impôt sur le revenu au-delà de l'abattement annuel",
     );
     expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.detail).toContain(
-      '17.2\u202f% of social levies plus 7.5\u202f% of income tax above the annual allowance',
+      '17.2% of social levies plus 7.5% of income tax above the annual allowance',
     );
   });
 

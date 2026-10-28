@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Card, Loading } from '../components/ui';
 import { IconArrowUpRight, IconCheck, IconCircle } from '../components/icons';
-import { TierRing, tierMedal } from '../components/progress/TierRing';
+import { TierMark, TierRing } from '../components/progress/TierRing';
 import {
   ACHIEVEMENT_LINKS,
   useAchievements,
@@ -136,9 +136,7 @@ function Tier({
                 where the step stands in words, so neither a colour nor a place on the rail
                 carries that alone. */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-xl leading-none" aria-hidden>
-                {tierMedal(tier.tier)}
-              </span>
+              <TierMark tier={tier.tier} className="h-5 w-5" />
               <h2 className="font-display text-lg tracking-tight">
                 {t(`tiers.${tier.tier}.name`)}
               </h2>
@@ -244,10 +242,7 @@ export function Progression() {
           <div className="min-w-0 flex-1">
             <p className="font-mono text-xs tracking-wide text-ink-faint uppercase">
               {data.reachedTier > 0
-                ? t('currentTier', {
-                    medal: tierMedal(data.reachedTier),
-                    name: t(`tiers.${data.reachedTier}.name`),
-                  })
+                ? t('currentTier', { name: t(`tiers.${data.reachedTier}.name`) })
                 : t('noTierYet')}
             </p>
             <p className="mt-1 font-display text-2xl tracking-tight">

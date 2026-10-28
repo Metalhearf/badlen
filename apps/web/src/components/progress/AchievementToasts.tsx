@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { markAchievementsSeen, useAchievements } from '../../lib/achievements';
 import { useReducedMotion } from '../../lib/useReducedMotion';
-import { tierMedal } from './TierRing';
+import { TierMark } from './TierRing';
 import { IconClose } from '../icons';
 
 const LINGER_MS = 30000;
@@ -121,9 +121,7 @@ export function AchievementToasts() {
           onBlur={() => setHeld(false)}
           className="animate-rise pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-card border bg-surface p-3 shadow-[var(--shadow-card)]"
         >
-          <span className="text-xl leading-none" aria-hidden>
-            {tierMedal(tier)}
-          </span>
+          <TierMark tier={tier} className="h-5 w-5 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[0.7rem] max-md:text-xs tracking-wide text-brand uppercase">
               {t('toast.title', { count: keys.length })}

@@ -80,13 +80,17 @@ export function formatNumber(
  * A percentage already expressed in percent (12.5 means 12.5 %). `sign` forces a
  * leading plus on gains, which a variation needs and a share does not.
  */
+/** What follows a percentage: a thin space then the sign in French, the sign alone in English. */
+export const percentSign = (locale: Locale = DEFAULT_LOCALE): string =>
+  locale === 'en' ? '%' : '\u202f%';
+
 export function formatPct(
   value: number,
   opts: { decimals?: number; sign?: boolean; locale?: Locale } = {},
 ): string {
   const body = formatNumber(value, { decimals: opts.decimals ?? 1, locale: opts.locale });
   const plus = opts.sign && value > 0 ? '+' : '';
-  return `${plus}${body}\u202f%`;
+  return `${plus}${body}${percentSign(opts.locale)}`;
 }
 
 /** The dots of a masked amount: a fixed count, or the mask would say how big it is. */

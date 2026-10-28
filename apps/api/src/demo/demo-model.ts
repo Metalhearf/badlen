@@ -248,13 +248,6 @@ const CHECKING_ORDERS_SHARE = 0.12;
 const MS_PER_DAY = 86_400_000;
 const DAYS_PER_MONTH = 365.25 / 12;
 
-/**
- * The age, in months, of the last price of the share whose quote stopped arriving: its
- * ticker lacks the place suffix, so Yahoo refuses it. The administration's "Prices and
- * sources" shows it three weeks late, and the model holds it flat so every screen agrees.
- */
-export const STOCK_STUCK_AGE = 21 / DAYS_PER_MONTH;
-
 interface Lot {
   asset: 'etf' | 'fund' | 'stock' | 'btc' | 'eth';
   /** Months before the anchor date. */
@@ -440,10 +433,7 @@ export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): De
     etf: (age) => lerp(40, 95, progress(age)) * mkt(age) * walk.etf(age),
     // A prudent multi-asset fund: dampened exposure to the same market.
     fund: (age) => lerp(110, 152, progress(age)) * (0.4 + 0.6 * mkt(age)) * walk.fund(age),
-    stock: (age) => {
-      const at = Math.max(age, STOCK_STUCK_AGE);
-      return lerp(90, 175, progress(at)) * mkt(at) * walk.stock(at);
-    },
+    stock: (age) => lerp(90, 175, progress(age)) * mkt(age) * walk.stock(age),
     btc: (age) => lerp(2500, 58000, progress(age)) * cyc(age) * walk.btc(age),
     eth: (age) => lerp(120, 2900, progress(age)) * cyc(age) * walk.eth(age),
   };

@@ -267,7 +267,7 @@ describe('platform fees: the three states', () => {
     await settle();
 
     expect((screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement).value).toBe(
-      '0.6',
+      '0,6',
     );
     expect(screen.getByRole('button', { name: /, Unité des frais par an$/ }).textContent).toContain(
       '%',

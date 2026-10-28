@@ -126,7 +126,7 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
           </RecordList>
           {!allYears && older.length > 0 && (
             <div className="border-t border-line px-5 py-3">
-              <Button variant="ghost" size="sm" onClick={() => setAllYears(true)}>
+              <Button variant="outline" size="sm" onClick={() => setAllYears(true)}>
                 {t('evolution.annual.showOlder', {
                   from: older[older.length - 1]!.year,
                   to: older[0]!.year,

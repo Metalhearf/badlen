@@ -319,8 +319,7 @@ const EN: Copy = {
     notable: (pct) =>
       `Crypto is ${pct} of your assets. A measured share is reasonable, as long as it matches your risk tolerance.`,
     measuredTitle: 'Measured crypto exposure',
-    measured: (pct) =>
-      `Crypto stays under 5\u202f% of your assets (${pct}): a sensible satellite bet.`,
+    measured: (pct) => `Crypto stays under 5% of your assets (${pct}): a sensible satellite bet.`,
   },
   tax: {
     // PEA and assurance-vie are French wrappers: `wrapper` keeps their names in the
@@ -328,12 +327,12 @@ const EN: Copy = {
     wrapper: (type) => (type === 'pea' ? 'PEA' : 'assurance-vie'),
     matureTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'} is tax-mature`,
     matureExempt: (wrapper, opened, years, at, social) =>
-      `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: gains are exempt from income tax on withdrawal (social levies of ${social}\u202f% still apply).`,
+      `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: gains are exempt from income tax on withdrawal (social levies of ${social}% still apply).`,
     matureReduced: (wrapper, type, opened, years, at, social, income) => {
-      const head = `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: on withdrawal, gains bear ${social}\u202f% of social levies plus `;
+      const head = `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: on withdrawal, gains bear ${social}% of social levies plus `;
       return type === 'av'
-        ? `${head}${income}\u202f% of income tax above the annual allowance. Badlen does not know your allowance and does not deduct it.`
-        : `${head}the ${income}\u202f% of income tax you entered for this account.`;
+        ? `${head}${income}% of income tax above the annual allowance. Badlen does not know your allowance and does not deduct it.`
+        : `${head}the ${income}% of income tax you entered for this account.`;
     },
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'}: tax maturity ahead`,
     coming: (wrapper, opened, years, at) =>

@@ -25,6 +25,10 @@ export function decimalInput(typed: string, locale: Locale): string | undefined 
   return signed ? `-${trimmed}` : trimmed;
 }
 
+/** A stored figure as the reader types it back: `0,2` in French, the inverse of the above. */
+export const decimalText = (value: number, locale: Locale): string =>
+  locale === 'fr' ? String(value).replace('.', ',') : String(value);
+
 /** The same, for a field whose zero means "not filled in" (an amount invested of 0). */
 export function optionalDecimalInput(typed: string, locale: Locale): string | undefined {
   const value = decimalInput(typed, locale);

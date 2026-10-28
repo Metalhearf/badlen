@@ -354,6 +354,7 @@ export function NetWorthChartCard({
             value={mode}
             onChange={onModeChange}
             options={readingOptions}
+            ariaLabel={t('netWorth.readingLabel')}
             buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink pointer-coarse:min-h-9"
           />
           {/* One wrapping row for every control of this header, the page's own included,

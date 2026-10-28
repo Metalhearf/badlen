@@ -19,6 +19,16 @@ describe('recovering from a failed chunk load', () => {
     expect(shouldReloadAfterPreloadError(t + 30_000)).toBe(true);
   });
 
+  it('stays put offline, where the chunk is missing from the cache and not from the server', () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    try {
+      expect(shouldReloadAfterPreloadError()).toBe(false);
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+    }
+    expect(shouldReloadAfterPreloadError()).toBe(true);
+  });
+
   it('stays put when nothing can be remembered', () => {
     const stub = () => {
       throw new Error('denied');

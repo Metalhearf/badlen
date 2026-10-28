@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { HCSF_MAX_DEBT_RATIO_PCT, loanFromInstalment } from '@badlen/shared';
 import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, BAR_CURSOR, EUR_TICK } from '../../lib/chart';
-import { chartNumber, formatEur } from '../../lib/format';
+import { chartNumber, formatEur, pctSign } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
@@ -149,7 +149,7 @@ export function BorrowingCapacity() {
             <Pill
               color={TOOL_COLORS.interest}
               label={t('capacity.pill.ratio')}
-              value={`${ratio}\u202f%`}
+              value={`${ratio}${pctSign()}`}
             />
           </div>
           {/* The reader's own figure, not the ceiling: the note used to spell 35 while

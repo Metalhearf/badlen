@@ -3,7 +3,7 @@
   "subtitle": "Quatre paliers, dans l'ordre conseillé. Rien n'est verrouillé : commencez par celui que vous voulez.",
   "loading": "Chargement de votre progression…",
   "percent": "{{pct}} %",
-  "currentTier": "Palier terminé : {{medal}} {{name}}",
+  "currentTier": "Palier terminé : {{name}}",
   "noTierYet": "Aucun palier terminé pour l'instant",
   "overall": "{{done}} succès sur {{total}}",
   "nextUp": "Prochaine étape : {{label}}",

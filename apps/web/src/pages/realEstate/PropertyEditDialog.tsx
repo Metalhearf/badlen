@@ -222,6 +222,7 @@ export function PropertyEditDialog({
               fullWidth
               value={kind}
               onChange={setKind}
+              ariaLabel={t('form.kind')}
               options={[
                 { value: '', label: t('form.kindNone') },
                 ...REAL_ESTATE_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) })),

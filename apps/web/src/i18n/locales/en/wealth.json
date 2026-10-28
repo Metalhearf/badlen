@@ -58,7 +58,7 @@
     },
     "sharpe": {
       "label": "Sharpe",
-      "info": "Return above the risk-free rate, relative to the risk taken. The higher it is, the better the return to risk ratio (> 1 = good). Risk-free rate used: {{rate}} % a year."
+      "info": "Return above the risk-free rate, relative to the risk taken. The higher it is, the better the return to risk ratio (> 1 = good). Risk-free rate used: {{rate}}% a year."
     }
   },
   "accounts": {
@@ -242,9 +242,9 @@
       "atMaturity": "At maturity ({{years}} years)",
       "saving": "Saved by waiting",
       "savingInfo": "The gap between selling now and selling after this wrapper's {{years}}-year threshold: that is what patience is worth here.",
-      "maturityRate": "The same arithmetic at the rate that will apply past the {{years}}-year threshold: {{rate}} % in all, being {{income}} % income tax and {{social}} % social charges.",
-      "assumption": "Assumption: {{rate}} % on the whole gain.",
-      "assumptionRates": "{{income}} % income tax and {{social}} % social charges.",
+      "maturityRate": "The same arithmetic at the rate that will apply past the {{years}}-year threshold: {{rate}}% in all, being {{income}}% income tax and {{social}}% social charges.",
+      "assumption": "Assumption: {{rate}}% on the whole gain.",
+      "assumptionRates": "{{income}}% income tax and {{social}}% social charges.",
       "assumptionAllowance": "No allowance is deducted from it: what is really owed is lower if you have one left.",
       "assumptionAllowanceAhead": "No allowance is deducted: past the mark, tax bites only the part above your annual allowance, so it may be lower if you have one left.",
       "assumptionSet": "These rates are yours to set, on this account's Settings tab.",
@@ -683,6 +683,7 @@
     "groupByType": "By asset type",
     "groupByClass": "By asset class",
     "viewLabel": "Allocation reading",
+    "groupLabel": "Grouping",
     "viewPie": "Pie",
     "viewTreemap": "Blocks",
     "assets": "Assets",
@@ -704,6 +705,7 @@
       "onlyDebt": "Nothing shown here is owned, so the gross reading would be zero throughout."
     },
     "windowLabel": "Period shown",
+    "readingLabel": "Curve shown",
     "windowSince": "since {{date}}",
     "windowAll": "the whole history",
     "windowCustom": "Pick dates…",

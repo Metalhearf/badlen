@@ -61,6 +61,7 @@ récupération suivante l'écraserait.
 
 ## Dans la démonstration
 
-Le compte de démonstration montre les deux cas : _Air Solide_ porte le ticker `ASOL` sans
-sa place, Yahoo le refuse, et son dernier cours date de trois semaines ; le _Fonds
-Multisupport Prudent_ n'a pas de source, et son cours est saisi à la main.
+Le compte de démonstration montre un titre sans source : le _Fonds Multisupport Prudent_,
+dont le cours est saisi à la main. Aucun de ses cours n'est en retard, car un cours en
+retard accueillerait chaque visiteur de la démonstration par un avertissement sur la
+synthèse.

@@ -78,6 +78,7 @@ export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
               <Select
                 fullWidth
                 value={chain}
+                ariaLabel={t('addCryptoWallet.chain')}
                 onChange={(v) => setChain(v as 'BTC' | 'ETH')}
                 options={[
                   { value: 'BTC', label: 'Bitcoin' },

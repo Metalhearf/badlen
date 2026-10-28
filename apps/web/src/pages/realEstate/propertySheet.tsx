@@ -360,6 +360,7 @@ export function PropertySheet({
               <Select
                 fullWidth
                 value={sheet.amenities[k]!.quality}
+                ariaLabel={`${t(`sheet.amenity.${k}`)}, ${t('sheet.quality')}`}
                 onChange={(v) => setAmenity(k, 'quality', v)}
                 options={[
                   { value: '', label: t('sheet.none') },
@@ -372,6 +373,7 @@ export function PropertySheet({
               <Select
                 fullWidth
                 value={sheet.amenities[k]!.condition}
+                ariaLabel={`${t(`sheet.amenity.${k}`)}, ${t('sheet.condition')}`}
                 onChange={(v) => setAmenity(k, 'condition', v)}
                 options={[
                   { value: '', label: t('sheet.none') },
@@ -406,7 +408,7 @@ function SelectField({
       <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
         {label}
       </span>
-      <Select fullWidth value={value} onChange={onChange} options={options} />
+      <Select fullWidth value={value} onChange={onChange} options={options} ariaLabel={label} />
     </label>
   );
 }

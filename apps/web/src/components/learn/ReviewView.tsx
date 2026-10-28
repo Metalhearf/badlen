@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui';
@@ -27,6 +27,11 @@ export function ReviewView() {
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [outcome, setOutcome] = useState<Review | null>(null);
+  // "Next" and "Finish" go away with the question they closed: the keyboard restarts at the top.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (at > 0) heading.current?.focus();
+  }, [at]);
 
   // Each id names a lesson and a question in it; one the text no longer has is skipped.
   const items = queue.flatMap((id) => {
@@ -51,7 +56,9 @@ export function ReviewView() {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col items-start gap-6">
         {back}
-        <h1 className="font-display text-3xl tracking-tight">{t('reviewHeading')}</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-display text-3xl tracking-tight">
+          {t('reviewHeading')}
+        </h1>
         <Card className="w-full">
           <p role="status" className="text-sm text-ink-soft">
             {items.length ? t('reviewDone') : t('reviewNone')}
@@ -74,7 +81,9 @@ export function ReviewView() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       {back}
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl tracking-tight">{t('reviewHeading')}</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-display text-3xl tracking-tight">
+          {t('reviewHeading')}
+        </h1>
         <div className="flex items-center gap-3">
           <ProgressBar
             pct={Math.round((at / items.length) * 100)}

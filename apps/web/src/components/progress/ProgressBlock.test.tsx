@@ -34,14 +34,16 @@ describe('ProgressBlock', () => {
   // back: it draws the ring again in words and names the tier twice.
   it('shows the ring, the label, the share done and the tier name', () => {
     const { container } = mount();
-    expect(container.textContent).toBe('🌱Progression29\u202f%Découverte');
+    expect(container.textContent).toBe('Progression29\u202f%Découverte');
+    expect(container.querySelector('.lucide-sprout')).toBeTruthy();
     expect(container.textContent).not.toMatch(/\d+\s*\/\s*\d+/);
   });
 
   it('follows the tier in progress, still without a fraction', () => {
     payload = achievementsFixture(TIER_1_KEYS);
     const { container } = mount();
-    expect(container.textContent).toBe('🌿Progression0\u202f%Prise en main');
+    expect(container.textContent).toBe('Progression0\u202f%Prise en main');
+    expect(container.querySelector('.lucide-leaf')).toBeTruthy();
     expect(container.textContent).not.toMatch(/\d+\s*\/\s*\d+/);
   });
 
@@ -50,7 +52,8 @@ describe('ProgressBlock', () => {
   it('holds on the last tier once everything is earned', () => {
     payload = achievementsFixture(ALL_KEYS);
     const { container } = mount();
-    expect(container.textContent).toBe('🏆Progression100\u202f%Expert');
+    expect(container.textContent).toBe('Progression100\u202f%Expert');
+    expect(container.querySelector('.lucide-trophy')).toBeTruthy();
     expect(container.querySelector('circle[stroke="var(--brand)"]')).toBeTruthy();
   });
 
@@ -61,7 +64,8 @@ describe('ProgressBlock', () => {
   // the other half, the card the sidebar draws that name in.
   it('collapses to the ring alone, and keeps its name without a native tooltip', () => {
     const { container } = mount(true);
-    expect(container.textContent).toBe('🌱');
+    expect(container.textContent).toBe('');
+    expect(container.querySelector('.lucide-sprout')).toBeTruthy();
     const link = screen.getByRole('link');
     expect(link.getAttribute('title')).toBeNull();
     expect(link.getAttribute('aria-label')).toBe('Progression');
@@ -73,6 +77,6 @@ describe('ProgressBlock', () => {
   it('names the tier in the reader language', async () => {
     await act(() => i18n.changeLanguage('en'));
     const { container } = mount();
-    expect(container.textContent).toBe('🌱Progress29%Discovery');
+    expect(container.textContent).toBe('Progress29%Discovery');
   });
 });

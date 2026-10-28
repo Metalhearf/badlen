@@ -124,14 +124,23 @@ function routes() {
   )) {
     modules.set(name, spec);
   }
+  // The protected pages go through `routeChunks.ts`, which sits beside App.tsx.
+  const chunks = new Map(
+    readFileSync(join(WEB, 'routeChunks.ts'), 'utf8')
+      .matchAll(/(\w+): \(\) => import\('([^']+)'\)/g)
+      .map(([, page, spec]) => [page, spec]),
+  );
+  for (const [, name, page] of text.matchAll(/const (\w+) = lazy\(\(\) => pages\.(\w+)\(\)/g)) {
+    if (chunks.has(page)) modules.set(name, chunks.get(page));
+  }
   for (const [, names, spec] of text.matchAll(/import \{([^}]+)\} from '(\.[^']+)'/g)) {
     for (const name of names.split(',')) modules.set(name.trim(), spec);
   }
 
-  // `path={X}` is written three ways here: a constant of wealthScreen.ts, the `key` of the
+  // `path={X}` is written three ways here: a constant of wealthAddress.ts, the `key` of the
   // map over the categories, and a template built from that same key.
   const constants = new Map();
-  for (const [, name, value] of readFileSync(join(WEB, 'lib/wealthScreen.ts'), 'utf8').matchAll(
+  for (const [, name, value] of readFileSync(join(WEB, 'lib/wealthAddress.ts'), 'utf8').matchAll(
     /export const (\w+) = '([^']+)'/g,
   )) {
     constants.set(name, value);

@@ -38,6 +38,17 @@ export function tintCell(strength: number | null, positive: boolean): React.CSSP
   };
 }
 
+/**
+ * A cell no figure is drawn on, so not held to `--tint-max`: the whole accent, at the root
+ * of its share so a small month still shows on a dark ground.
+ */
+export function swatchCell(strength: number | null, positive: boolean): React.CSSProperties {
+  if (strength == null) return {};
+  const share = Math.round(Math.sqrt(Math.min(Math.max(strength, 0), 1)) * 100);
+  const color = positive ? 'var(--positive)' : 'var(--negative)';
+  return { backgroundColor: `color-mix(in srgb, ${color} ${share}%, transparent)` };
+}
+
 // A monthly return in percent, its tint saturating at 8%.
 export function monthTint(v: number | null): React.CSSProperties {
   return tintCell(v == null ? null : Math.min(Math.abs(v) / 8, 1), v != null && v >= 0);

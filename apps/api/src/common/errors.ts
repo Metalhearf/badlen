@@ -1258,11 +1258,11 @@ const PARAMETERIZED = {
   },
   'preferences.overviewSplitTooSmall': {
     fr: (n: string) => `La part de la courbe dans la synthèse fait ${n}\u202f% au minimum.`,
-    en: (n: string) => `The curve's share of the overview is ${n}\u202f% at the smallest.`,
+    en: (n: string) => `The curve's share of the overview is ${n}% at the smallest.`,
   },
   'preferences.overviewSplitTooLarge': {
     fr: (n: string) => `La part de la courbe dans la synthèse fait ${n}\u202f% au maximum.`,
-    en: (n: string) => `The curve's share of the overview is ${n}\u202f% at the largest.`,
+    en: (n: string) => `The curve's share of the overview is ${n}% at the largest.`,
   },
   'preferences.overviewSplitWideNotPair': {
     fr: (n: string) =>
@@ -1272,12 +1272,12 @@ const PARAMETERIZED = {
   'preferences.overviewSplitWideTooSmall': {
     fr: (n: string) =>
       `Une séparation de la synthèse sur trois cartes fait ${n}\u202f% au minimum.`,
-    en: (n: string) => `A rule of the three-card overview sits at ${n}\u202f% at the smallest.`,
+    en: (n: string) => `A rule of the three-card overview sits at ${n}% at the smallest.`,
   },
   'preferences.overviewSplitWideTooLarge': {
     fr: (n: string) =>
       `Une séparation de la synthèse sur trois cartes fait ${n}\u202f% au maximum.`,
-    en: (n: string) => `A rule of the three-card overview sits at ${n}\u202f% at the largest.`,
+    en: (n: string) => `A rule of the three-card overview sits at ${n}% at the largest.`,
   },
 
   // Accounts.

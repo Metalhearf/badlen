@@ -16,7 +16,7 @@
   "lessonMissing": "That lesson does not exist.",
   "progressLabel": "Your progress",
   "progressDetail": "{{done}} of {{total}} lessons done.",
-  "percent": "{{pct}} %",
+  "percent": "{{pct}}%",
   "allDone": "You have finished all eight chapters.",
   "start": "Start",
   "resume": "Resume",
@@ -1120,6 +1120,8 @@
   "figures": {
     "title": "The {{fig.year}} figures",
     "cited": "The {{fig.year}} figures cited here",
+    "count_one": "{{count}} figure",
+    "count_other": "{{count}} figures",
     "note": "Set by law or decree, they change from one year to the next; the course reads them all from this table.",
     "list": {
       "flatTax": "Flat tax on investment income",

@@ -683,6 +683,7 @@
     "groupByType": "Par type d'actif",
     "groupByClass": "Par classe d'actifs",
     "viewLabel": "Lecture de la répartition",
+    "groupLabel": "Regroupement",
     "viewPie": "Camembert",
     "viewTreemap": "Blocs",
     "assets": "Actifs",
@@ -704,6 +705,7 @@
       "onlyDebt": "Rien de ce qui est affiché n'est détenu : le brut y serait nul d'un bout à l'autre."
     },
     "windowLabel": "Période affichée",
+    "readingLabel": "Courbe affichée",
     "windowSince": "depuis le {{date}}",
     "windowAll": "tout l'historique",
     "windowCustom": "Choisir les dates…",

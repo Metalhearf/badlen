@@ -4,6 +4,7 @@ import {
   formatPct as formatPctShared,
   maskAmountsIn,
   maskedEur as maskedEurShared,
+  percentSign,
   type Locale,
 } from '@badlen/shared';
 import { readLangPref } from './preferences';
@@ -65,6 +66,9 @@ export function formatNumber(
 export function formatPercent(value: number, decimals = 1): string {
   return formatPctShared(value, { decimals, locale: activeLocale() });
 }
+
+/** The sign after a figure formatted some other way, in the reader's language. */
+export const pctSign = (): string => percentSign(activeLocale());
 
 /** A signed percentage, e.g. "+12,5 %" / "-3,2 %". Used for variations. */
 export function formatPct(value: number, decimals = 1): string {

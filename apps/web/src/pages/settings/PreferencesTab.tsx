@@ -149,6 +149,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
           <div onMouseEnter={prefetchOtherCourse} onFocus={prefetchOtherCourse}>
             <Select
               value={lang}
+              ariaLabel={t('preferences.language.label')}
               onChange={(v) => {
                 setLangFailed(false);
                 // The preference is recorded as the language lands and before it is
@@ -176,6 +177,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
           <Select
             value={dateFmt}
             onChange={setDateFmt}
+            ariaLabel={t('preferences.dateFormat.label')}
             align="right"
             options={(['locale', 'dmy', 'iso'] as DateFormat[]).map((f) => ({
               value: f,
@@ -190,6 +192,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
           <Select
             value={win}
             onChange={setWin}
+            ariaLabel={t('preferences.defaultPeriod.label')}
             align="right"
             options={TIME_WINDOWS.map((w) => ({ value: w, label: windowLabels[w] }))}
           />
