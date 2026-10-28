@@ -71,3 +71,8 @@ instance was configured otherwise. Your own is marked *current session*.
 
 **Revoke** ends one of them. **Sign out the others** ends all but yours in one press. Neither
 asks for a password, because both are reachable only from inside your own session.
+
+A session opened with **Remember me** unticked stays a browser session through every renewal and
+a password change: closing the browser ends it. And a code never passes twice, even sent twice at
+the same instant: an authenticator code and a recovery code are each spent by the first request
+that presents them.

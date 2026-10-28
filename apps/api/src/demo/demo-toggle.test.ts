@@ -32,8 +32,15 @@ function makeService(opts: {
   demoUser?: { id: string } | null;
 }) {
   const { settings, rows } = makeSettings(opts.persisted ?? {});
+  const revoked: unknown[] = [];
   const prisma = {
     user: { findFirst: () => Promise.resolve(opts.demoUser ?? null) },
+    refreshToken: {
+      updateMany: (args: unknown) => {
+        revoked.push(args);
+        return Promise.resolve({ count: 0 });
+      },
+    },
   } as unknown as PrismaService;
   const config = {
     get: (key: keyof AppConfig) =>
@@ -48,7 +55,7 @@ function makeService(opts: {
   const refreshIfStale = vi
     .spyOn(svc as unknown as { refreshIfStale: (id: string) => Promise<void> }, 'refreshIfStale')
     .mockResolvedValue(undefined);
-  return { svc, rows, createUser, refreshIfStale };
+  return { svc, rows, createUser, refreshIfStale, revoked };
 }
 
 describe('demo mode toggle', () => {
@@ -95,6 +102,23 @@ describe('demo mode toggle', () => {
     expect(rows[DEMO_KEY]).toBe('false');
     expect(createUser).not.toHaveBeenCalled();
     expect(refreshIfStale).not.toHaveBeenCalled();
+  });
+
+  it('ends every demo session when disabled, so none of them keeps the account open', async () => {
+    const { svc, revoked } = makeService({ envEnabled: true, demoUser: { id: 'demo-1' } });
+    await svc.setEnabled(false);
+    expect(revoked).toEqual([
+      {
+        where: { revokedAt: null, user: { isDemo: true } },
+        data: { revokedAt: expect.any(Date) },
+      },
+    ]);
+  });
+
+  it('ends them at boot too, for a mode turned off in the environment', async () => {
+    const { svc, revoked } = makeService({ envEnabled: false, demoUser: { id: 'demo-1' } });
+    await svc.onApplicationBootstrap();
+    expect(revoked).toHaveLength(1);
   });
 
   it('skips the bootstrap seed and the nightly refresh while disabled', async () => {

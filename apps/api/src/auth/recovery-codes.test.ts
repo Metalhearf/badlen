@@ -39,10 +39,17 @@ function makeService(user: Row): AuthService {
   const prisma = {
     user: {
       findUnique: async () => user,
+      findMany: async () => [user],
       update: async ({ data }: { data: { recoveryCodes?: string[] } }) => {
         if (data.recoveryCodes) user.recoveryCodes = data.recoveryCodes;
         return user;
       },
+    },
+    // The spend's array_remove, guarded by the code still being there.
+    $executeRaw: async (_sql: TemplateStringsArray, stored: string) => {
+      if (!user.recoveryCodes.includes(stored)) return 0;
+      user.recoveryCodes = user.recoveryCodes.filter((c) => c !== stored);
+      return 1;
     },
   } as unknown as PrismaService;
   return new AuthService(
@@ -112,6 +119,32 @@ describe('recovery codes', () => {
     const svc = makeService(user);
     expect(await svc.consumeRecoveryCode('u1', 'abcd-2345')).toBe(true);
     expect(user.recoveryCodes).toEqual([]);
+  });
+
+  /**
+   * A bare digest in a database copy gives the code back in one unsalted sweep. Wrapped in
+   * argon2id where it lies, it needs no cleartext and keeps working.
+   */
+  it('wraps a bare SHA-256 set in argon2id at boot, and the codes still work', async () => {
+    const digest = (c: string) => createHash('sha256').update(c).digest('hex');
+    const user = row({ recoveryCodes: [digest('abcd2345'), digest('wxyz6789')] });
+    const svc = makeService(user);
+
+    await svc.onApplicationBootstrap();
+    expect(user.recoveryCodes).toHaveLength(2);
+    for (const stored of user.recoveryCodes) {
+      expect(stored).not.toMatch(/^[0-9a-f]{64}$/);
+      expect(stored).toContain('$argon2id$');
+    }
+    const wrapped = [...user.recoveryCodes];
+    // Idempotent: a second boot leaves the wrapped forms alone.
+    await svc.onApplicationBootstrap();
+    expect(user.recoveryCodes).toEqual(wrapped);
+
+    expect(await svc.consumeRecoveryCode('u1', 'ABCD-2345')).toBe(true);
+    expect(await svc.consumeRecoveryCode('u1', 'abcd-2345')).toBe(false);
+    expect(await svc.consumeRecoveryCode('u1', 'abcd-2346')).toBe(false);
+    expect(user.recoveryCodes).toHaveLength(1);
   });
 
   /**

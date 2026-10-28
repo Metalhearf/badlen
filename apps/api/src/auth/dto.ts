@@ -143,29 +143,6 @@ export class DisableTotpDto {
   password?: string;
 }
 
-export class UpdateProfileDto {
-  @IsOptional()
-  @IsEmail({}, says('auth.emailInvalid'))
-  email?: string;
-
-  @IsOptional()
-  @IsString(says('auth.usernameNotText'))
-  @MinLength(3, saysLimit('auth.usernameTooShort'))
-  @MaxLength(32, saysLimit('auth.usernameTooLong'))
-  @Matches(/^[a-zA-Z0-9_.-]+$/, says('auth.usernameFormat'))
-  username?: string;
-
-  @IsOptional()
-  @IsString(says('auth.firstNameNotText'))
-  @MaxLength(60, saysLimit('auth.firstNameTooLong'))
-  firstName?: string;
-
-  @IsOptional()
-  @IsString(says('auth.lastNameNotText'))
-  @MaxLength(60, saysLimit('auth.lastNameTooLong'))
-  lastName?: string;
-}
-
 /**
  * The two fields an irreversible act accepts beside the password, and the shape both
  * `DELETE /auth/me` and `DELETE /data/financial` take: the same act deserves the same
@@ -195,6 +172,35 @@ export class DeleteAccountDto extends SecondFactorDto {
   password!: string;
 }
 
+export class UpdateProfileDto extends SecondFactorDto {
+  @IsOptional()
+  @IsEmail({}, says('auth.emailInvalid'))
+  email?: string;
+
+  // Asked for only when `email` changes; the service decides, from the stored address.
+  @IsOptional()
+  @IsString(says('auth.currentPasswordNotText'))
+  @MaxLength(PASSWORD_MAX_LENGTH, saysLimit('auth.passwordTooLong'))
+  currentPassword?: string;
+
+  @IsOptional()
+  @IsString(says('auth.usernameNotText'))
+  @MinLength(3, saysLimit('auth.usernameTooShort'))
+  @MaxLength(32, saysLimit('auth.usernameTooLong'))
+  @Matches(/^[a-zA-Z0-9_.-]+$/, says('auth.usernameFormat'))
+  username?: string;
+
+  @IsOptional()
+  @IsString(says('auth.firstNameNotText'))
+  @MaxLength(60, saysLimit('auth.firstNameTooLong'))
+  firstName?: string;
+
+  @IsOptional()
+  @IsString(says('auth.lastNameNotText'))
+  @MaxLength(60, saysLimit('auth.lastNameTooLong'))
+  lastName?: string;
+}
+
 export class ChangePasswordDto {
   @IsString(says('auth.currentPasswordNotText'))
   @MaxLength(PASSWORD_MAX_LENGTH, saysLimit('auth.passwordTooLong'))
@@ -217,6 +223,12 @@ export class ResetPasswordDto {
 
   @IsChosenPassword()
   password!: string;
+}
+
+export class ConfirmEmailDto {
+  @IsString(says('auth.resetTokenNotText'))
+  @MaxLength(200, saysLimit('auth.resetTokenTooLong'))
+  token!: string;
 }
 
 /**

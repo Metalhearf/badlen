@@ -80,6 +80,8 @@ async function startStack(hops: number): Promise<Stack> {
               SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
               // The declaration under test, spelled the way an operator spells it.
               TRUSTED_PROXY_HOPS: String(hops),
+              // The inner proxy of the two-hop stack below, as its operator names it.
+              TRUSTED_PROXY_ADDRESSES: '172.18.0.0/16',
             }),
         ],
       }),
@@ -213,7 +215,7 @@ describe('behind two declared proxies with one in front', () => {
    * The operator miscounted, and the client is the one who profits: it writes an entry
    * of its own, the single nginx appends what it saw, and the declaration reaches two
    * hops in, which is the client's entry. The address between the two is what refuses
-   * it: a second proxy of this instance would be on its own network, and this one is
+   * it: a second proxy of this instance would be one its operator named, and this one is
    * the reader as nginx saw them.
    */
   it('records the connection rather than the address the client chose', async () => {
@@ -223,8 +225,8 @@ describe('behind two declared proxies with one in front', () => {
   });
 
   it('still reads the reader when both declared proxies are really there', async () => {
-    // The same declaration on the stack it describes: an outer proxy on the instance's
-    // own network appended the inner one's address, so two hops in is the reader.
+    // The same declaration on the stack it describes: an outer proxy appended the inner
+    // one's address, which the operator named, so two hops in is the reader.
     await signIn(stack, proxyAppends(`${READER_AS_SEEN_BY_NGINX}, 172.18.0.5`));
     expect(stack.recorded).toEqual([READER_AS_SEEN_BY_NGINX]);
   });

@@ -17,9 +17,16 @@ retaper pour supprimer le compte : si vous le changez, les deux changent.
 Ni l'un ni l'autre ne peut être déjà pris sur l'instance. Si un autre compte utilise déjà
 ce nom ou cette adresse, la modification est refusée et rien n'est enregistré.
 
-Aucun des deux ne sert à vous contacter. Un Badlen auto-hébergé n'envoie aucun e-mail ;
-quand vous réinitialisez un mot de passe, le lien est écrit dans le journal du serveur,
-où la personne qui administre le serveur peut le lire.
+C'est à l'adresse email que part le lien de réinitialisation du mot de passe : la changer
+est donc protégé comme le mot de passe. Dès que l'adresse diffère, la carte demande votre
+**mot de passe actuel**, et un code de votre application d'authentification si la double
+authentification est active. La nouvelle adresse reçoit ensuite un lien, valable une heure,
+et le compte garde l'ancienne tant que ce lien n'est pas ouvert ; en attendant, la carte
+indique que le changement attend sa confirmation. Sur une instance sans serveur de
+messagerie, le lien est écrit dans le journal du serveur, où la personne qui administre le
+serveur peut le lire, comme un lien de réinitialisation.
+
+L'adresse ne sert à rien d'autre : Badlen n'envoie aucun autre e-mail.
 
 ## Ma situation
 

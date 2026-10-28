@@ -97,6 +97,7 @@ que l'application perd l'accès à sa propre base.
 | `PUBLIC_URL`                                                       | `http://localhost:8080` | l'adresse qui sert à construire les liens de réinitialisation, et l'origine du cookie                       |
 | `COOKIE_SECURE`                                                    | `false`                 | réserve le cookie de session à HTTPS ; à activer derrière un proxy qui termine TLS                          |
 | `TRUSTED_PROXY_HOPS`                                               | `0`                     | le nombre de vos reverse proxies placés devant (voir [Derrière un proxy](/fr/docs/install/behind-a-proxy/)) |
+| `TRUSTED_PROXY_ADDRESSES`                                          | (vide)                  | avec deux proxies ou plus, ceux placés derrière le premier, par adresse ou plage CIDR                       |
 | `REGISTRATION_ENABLED`                                             | `true`                  | ouvre ou non l'inscription publique (valeur                                                                 |
 | par défaut seulement)                                              |                         |                                                                                                             |
 | `DEMO_SEED_ENABLED`                                                | `false`                 | installe au démarrage le [compte de démonstration en lecture seule](/fr/docs/administration/try-the-demo/)  |

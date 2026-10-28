@@ -20,6 +20,7 @@ const FR = {
   'auth.wrongPassword': 'Mot de passe incorrect',
   'auth.wrongCurrentPassword': 'Mot de passe actuel incorrect',
   'auth.resetLinkInvalid': 'Lien invalide ou expiré',
+  'auth.emailLinkInvalid': 'Lien de confirmation invalide ou expiré',
   'auth.registrationClosed': 'Les inscriptions sont désactivées',
   'auth.noDemoAccount': 'Aucun compte de démonstration',
   'auth.demoDisabled': 'La démonstration est désactivée',
@@ -291,13 +292,19 @@ const FR = {
   'mail.passwordNotCarried':
     'Le mot de passe enregistré vaut pour le serveur précédent : saisissez celui de ce serveur, de son port et de son identifiant pour enregistrer.',
 
-  // The two messages this product sends. There are no others.
+  // The three messages this product sends. There are no others.
   'mail.resetSubject': 'Réinitialiser votre mot de passe Badlen',
   'mail.resetBodyBefore':
     'Une réinitialisation de mot de passe a été demandée pour votre compte. Ouvrez ce lien pour en choisir un nouveau :',
   'mail.resetBodyAfter':
     "Ce lien est valable une heure et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez ce message : votre mot de passe reste inchangé.",
   'mail.resetButton': 'Choisir un nouveau mot de passe',
+  'mail.emailSubject': 'Confirmer votre nouvelle adresse Badlen',
+  'mail.emailBodyBefore':
+    "Cette adresse a été donnée pour un compte Badlen. Ouvrez ce lien pour confirmer qu'elle est bien la vôtre :",
+  'mail.emailBodyAfter':
+    "Ce lien est valable une heure et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez ce message : l'adresse du compte ne change pas.",
+  'mail.emailButton': 'Confirmer cette adresse',
   'mail.resetFallback':
     "Si le bouton ne s'ouvre pas, copiez ce lien dans la barre d'adresse de votre navigateur :",
   'mail.testSubject': 'Badlen : essai du serveur de messagerie',
@@ -525,6 +532,7 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.wrongPassword': 'Wrong password',
   'auth.wrongCurrentPassword': 'Wrong current password',
   'auth.resetLinkInvalid': 'Invalid or expired link',
+  'auth.emailLinkInvalid': 'Invalid or expired confirmation link',
   'auth.registrationClosed': 'Registration is closed',
   'auth.noDemoAccount': 'No demonstration account',
   'auth.demoDisabled': 'The demonstration is disabled',
@@ -731,6 +739,12 @@ const EN: Record<keyof typeof FR, string> = {
   'mail.resetBodyAfter':
     'The link is valid for one hour and works once. If you asked for nothing, ignore this message: your password stays as it is.',
   'mail.resetButton': 'Choose a new password',
+  'mail.emailSubject': 'Confirm your new Badlen address',
+  'mail.emailBodyBefore':
+    'This address was given for a Badlen account. Open this link to confirm it is yours:',
+  'mail.emailBodyAfter':
+    'The link is valid for one hour and works once. If you asked for nothing, ignore this message: the account address stays as it is.',
+  'mail.emailButton': 'Confirm this address',
   'mail.resetFallback':
     "If the button does not open, copy this link into your browser's address bar:",
   'mail.testSubject': 'Badlen: mail server trial',

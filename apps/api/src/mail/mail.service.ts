@@ -176,11 +176,20 @@ export class MailService {
     }
   }
 
-  /** The subject and body of the one message this product sends, in the reader's language. */
+  /** The password reset link, in the reader's language. */
   resetMessage(to: string, url: string, locale: Locale): MailMessage {
-    const subject = msg('mail.resetSubject', locale);
-    const before = msg('mail.resetBodyBefore', locale);
-    const after = msg('mail.resetBodyAfter', locale);
+    return this.linkMessage('reset', to, url, locale);
+  }
+
+  /** The link that proves a new address reaches its owner, in the reader's language. */
+  emailChangeMessage(to: string, url: string, locale: Locale): MailMessage {
+    return this.linkMessage('email', to, url, locale);
+  }
+
+  private linkMessage(kind: 'reset' | 'email', to: string, url: string, locale: Locale) {
+    const subject = msg(`mail.${kind}Subject` as const, locale);
+    const before = msg(`mail.${kind}BodyBefore` as const, locale);
+    const after = msg(`mail.${kind}BodyAfter` as const, locale);
     const instance = this.instanceLine(locale);
     return {
       to,
@@ -189,7 +198,7 @@ export class MailService {
       html: emailHtml(locale, subject, {
         paragraphs: [before],
         action: {
-          label: msg('mail.resetButton', locale),
+          label: msg(`mail.${kind}Button` as const, locale),
           url,
           caption: msg('mail.resetFallback', locale),
         },

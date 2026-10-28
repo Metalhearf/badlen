@@ -54,8 +54,10 @@ export const CREDENTIAL_ROUTE = 'badlen:credential-route';
  * `hops` entries in; the first entry is exactly the one a client controls.
  *
  * A client can prepend entries, so a declaration above one is believed only while the
- * entries to the right of the one read are addresses of this instance's own network.
- * Otherwise the counter falls back to the connecting address and says so in the log.
+ * entries to the right of the one read are proxies the operator named in
+ * TRUSTED_PROXY_ADDRESSES. A private address is not enough: a client on the household
+ * network has one too. Otherwise the counter falls back to the connecting address and
+ * says so in the log.
  */
 
 /**
@@ -65,36 +67,50 @@ export const CREDENTIAL_ROUTE = 'badlen:credential-route';
 export function trustedForwardedIp(
   header: string | string[] | undefined,
   hops: number,
+  proxies: BlockList = NO_PROXIES,
 ): string | undefined {
   if (hops < 1) return undefined;
   const chain = forwardedChain(header);
   const depth = chain.length - hops;
-  if (depth < 0 || !chain.slice(depth + 1).every(isOwnProxy)) return undefined;
+  if (depth < 0 || !chain.slice(depth + 1).every((a) => isNamedProxy(a, proxies))) {
+    return undefined;
+  }
   return chain[depth];
 }
 
-/**
- * Whether an address is one a proxy of this instance plausibly has: private or loopback,
- * where a Docker stack or a host nginx puts one.
- */
-function isOwnProxy(address: string): boolean {
+function isNamedProxy(address: string, proxies: BlockList): boolean {
   const family = isIP(address);
-  return family !== 0 && OWN_NETWORKS.check(address, family === 4 ? 'ipv4' : 'ipv6');
+  return family !== 0 && proxies.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
 
-/** The networks above, once: RFC 1918 and its IPv6 and loopback equivalents. */
-const OWN_NETWORKS = (() => {
+const NO_PROXIES = new BlockList();
+
+/**
+ * TRUSTED_PROXY_ADDRESSES as a list to check against: addresses and CIDR ranges, separated
+ * by commas. Throws on an entry that is neither, which refuses the boot.
+ */
+export function parseProxyAddresses(raw: string): BlockList {
   const list = new BlockList();
-  list.addSubnet('10.0.0.0', 8);
-  list.addSubnet('172.16.0.0', 12);
-  list.addSubnet('192.168.0.0', 16);
-  list.addSubnet('127.0.0.0', 8);
-  list.addSubnet('169.254.0.0', 16);
-  list.addSubnet('fc00::', 7, 'ipv6');
-  list.addSubnet('fe80::', 10, 'ipv6');
-  list.addAddress('::1', 'ipv6');
+  for (const entry of raw
+    .split(',')
+    .map((e) => e.trim())
+    .filter(Boolean)) {
+    const [address = '', prefix] = entry.split('/');
+    const family = isIP(address);
+    const bits = prefix === undefined ? undefined : Number(prefix);
+    const max = family === 4 ? 32 : 128;
+    if (
+      family === 0 ||
+      (bits !== undefined && !(Number.isInteger(bits) && bits >= 0 && bits <= max))
+    ) {
+      throw new Error(`"${entry}" is not an address or a CIDR range`);
+    }
+    const type = family === 4 ? 'ipv4' : 'ipv6';
+    if (bits === undefined) list.addAddress(address, type);
+    else list.addSubnet(address, bits, type);
+  }
   return list;
-})();
+}
 
 /**
  * The same answer for a whole request. The sessions list must not judge trust a second
@@ -103,8 +119,9 @@ const OWN_NETWORKS = (() => {
 export function trustedRequestIp(
   headers: IncomingHttpHeaders | undefined,
   hops: number,
+  proxies?: BlockList,
 ): string | undefined {
-  return trustedForwardedIp(headers?.['x-forwarded-for'], hops);
+  return trustedForwardedIp(headers?.['x-forwarded-for'], hops, proxies);
 }
 
 /** The `X-Forwarded-For` addresses in the order the proxies appended them. */
@@ -165,13 +182,14 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     if (hops < 1) return super.getTracker(req);
 
     const header = (req.headers as IncomingHttpHeaders | undefined)?.['x-forwarded-for'];
-    const forwarded = trustedForwardedIp(header, hops);
+    const proxies = this.appConfig?.get('TRUSTED_PROXY_ADDRESSES', { infer: true });
+    const forwarded = trustedForwardedIp(header, hops, proxies);
     // The stock tracker keys one IPv6 /64 as one caller; a forwarded address left whole
     // would hand a reader as many budgets as addresses.
     if (forwarded) return normalizeIp(forwarded, this.ipv6SubnetPrefix);
 
     const connecting = await super.getTracker(req);
-    this.warnUntrustedChain(hops, header, connecting);
+    this.warnUntrustedChain(hops, header, connecting, proxies ?? NO_PROXIES);
     return connecting;
   }
 
@@ -180,6 +198,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     hops: number,
     header: string | string[] | undefined,
     connecting: string,
+    proxies: BlockList,
   ): void {
     this.unforwardedSinceWarning += 1;
     const now = Date.now();
@@ -190,10 +209,12 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     const chain = forwardedChain(header);
     const seen = chain.length;
     // Too few entries, or a stranger where one of this instance's proxies should be.
-    const stranger = chain.slice(Math.max(seen - hops + 1, 0)).find((ip) => !isOwnProxy(ip));
+    const stranger = chain
+      .slice(Math.max(seen - hops + 1, 0))
+      .find((ip) => !isNamedProxy(ip, proxies));
     const disagreement = stranger
       ? `but ${stranger} stands between it and this process where a proxy of yours should, ` +
-        `so the declaration reaches past them into what a client writes`
+        `and TRUSTED_PROXY_ADDRESSES does not name it`
       : `but the request carried ${seen} X-Forwarded-For ` +
         `${seen === 1 ? 'address' : 'addresses'}`;
     this.logger.warn(

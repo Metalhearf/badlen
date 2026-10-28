@@ -48,6 +48,9 @@ const ForgotPassword = lazy(() =>
 const ResetPassword = lazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ResetPassword })),
 );
+const ConfirmEmail = lazy(() =>
+  import('./pages/PasswordReset').then((m) => ({ default: m.ConfirmEmail })),
+);
 
 /**
  * `/apprendre/glossaire` and whatever it is asking for, sent to the page that answers it.
@@ -81,6 +84,14 @@ export function App() {
                   element={
                     <Suspense fallback={null}>
                       <ResetPassword />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/confirmer-adresse"
+                  element={
+                    <Suspense fallback={null}>
+                      <ConfirmEmail />
                     </Suspense>
                   }
                 />

@@ -125,11 +125,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
   /**
    * Persists the admin's choice. Enabling seeds the account when it is missing
    * (slow, minutes of generated history) or re-anchors it to today when it is
-   * already there (fast). Disabling only writes the setting.
+   * already there (fast). Disabling keeps the account and ends its sessions.
    */
   async setEnabled(enabled: boolean): Promise<void> {
     await this.settings.setBool(DEMO_KEY, enabled);
-    if (!enabled) return;
+    if (!enabled) return this.endSessions();
     const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
     if (!existing) {
       await this.createUser();
@@ -137,6 +137,14 @@ export class DemoSeedService implements OnApplicationBootstrap {
     } else {
       await this.refreshIfStale(existing.id);
     }
+  }
+
+  /** Revoking the rows is what also refuses their access tokens, through `sid`. */
+  private async endSessions(): Promise<void> {
+    await this.prisma.refreshToken.updateMany({
+      where: { revokedAt: null, user: { isDemo: true } },
+      data: { revokedAt: new Date() },
+    });
   }
 
   /**
@@ -164,7 +172,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
   }
 
   private async seedOnBoot(): Promise<void> {
-    if (!(await this.isEnabled())) return;
+    if (!(await this.isEnabled())) return this.endSessions();
     const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
     try {
       if (!existing) {

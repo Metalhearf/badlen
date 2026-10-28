@@ -39,7 +39,10 @@ function matches(row: Row, where: Record<string, unknown>): boolean {
 
 function makeService(rows: Row[]) {
   const deleted: string[] = [];
-  const prisma = {
+  const prisma: Record<string, unknown> = {
+    // The locked read of `refuseLastAdmin`: the real administrators.
+    $queryRaw: () => Promise.resolve(rows.filter((r) => r.role === 'admin' && !r.isDemo)),
+    $transaction: (run: (tx: unknown) => Promise<unknown>) => run(prisma),
     user: {
       findUnique: ({ where }: { where: { id: string } }) =>
         Promise.resolve(rows.find((r) => r.id === where.id) ?? null),

@@ -5,6 +5,7 @@ import {
   GoneException,
   Injectable,
   Logger,
+  type OnApplicationBootstrap,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -18,16 +19,19 @@ import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-cryp
 import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
-import type { Locale } from '@badlen/shared';
 import { msg } from '../common/errors';
 import { currentLocale } from '../common/request-locale';
 import { MailService } from '../mail/mail.service';
 import { SESSION_401 } from './jwt-auth.guard';
+import { refuseLastAdmin } from '../admin/last-admin';
+import { isDatabaseUnreachable } from '../prisma/unreachable';
 
 export interface TokenPair {
   accessToken: string;
   refreshToken: string;
   refreshExpiresAt: Date;
+  /** Whether the refresh cookie is dated ("Remember me") or dies with the browser. */
+  persistent: boolean;
 }
 
 /**
@@ -72,6 +76,8 @@ export interface PublicUser {
   lastName: string | null;
   role: string;
   isDemo: boolean;
+  /** An address asked for and not yet confirmed from its own mailbox. */
+  pendingEmail: string | null;
   preferences: UserPreferences;
 }
 
@@ -133,7 +139,7 @@ export interface TotpStatus {
 }
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AuthService.name);
 
   constructor(
@@ -143,6 +149,37 @@ export class AuthService {
     private readonly secrets: SecretCryptoService,
     private readonly mail: MailService,
   ) {}
+
+  /**
+   * Wraps the recovery codes still stored as a bare SHA-256 in argon2id, where they lie:
+   * no cleartext is needed, so nobody's codes stop working, and a database copy taken
+   * from now on no longer gives them back in one unsalted sweep. Idempotent.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    try {
+      const users = await this.prisma.user.findMany({
+        where: { recoveryCodes: { isEmpty: false } },
+        select: { id: true, recoveryCodes: true },
+      });
+      let wrapped = 0;
+      for (const user of users) {
+        if (!user.recoveryCodes.some(isBareDigest)) continue;
+        const recoveryCodes = await Promise.all(
+          user.recoveryCodes.map(async (stored) =>
+            isBareDigest(stored)
+              ? LEGACY_PREFIX + (await argon2.hash(stored, { type: argon2.argon2id }))
+              : stored,
+          ),
+        );
+        await this.prisma.user.update({ where: { id: user.id }, data: { recoveryCodes } });
+        wrapped += 1;
+      }
+      if (wrapped) this.logger.log(`Recovery codes of ${wrapped} account(s) wrapped in argon2id`);
+    } catch (err) {
+      if (!isDatabaseUnreachable(err)) throw err;
+      this.logger.warn('Database unreachable at boot: legacy recovery codes wrapped next start');
+    }
+  }
 
   async register(dto: RegisterDto): Promise<PublicUser> {
     const existing = await this.prisma.user.findFirst({
@@ -192,12 +229,13 @@ export class AuthService {
   /**
    * `openedAt` is for a renewal, which continues the session it replaces rather than
    * starting one: the row it writes keeps the day that session was opened, and this
-   * instant becomes the last time it was used.
+   * instant becomes the last time it was used. `persistent` travels the same way.
    */
   async issueTokens(
     userId: string,
     userAgent?: string,
     ip?: string,
+    persistent = true,
     openedAt?: Date,
   ): Promise<TokenPair> {
     const now = new Date();
@@ -212,6 +250,7 @@ export class AuthService {
         ip: ip?.slice(0, 60) ?? null,
         createdAt: openedAt ?? now,
         lastUsedAt: openedAt ? now : null,
+        persistent,
       },
       select: { id: true },
     });
@@ -219,13 +258,19 @@ export class AuthService {
     // revocation below writes on: without it the access token outlived the act that
     // ended its session. `JwtAuthGuard` is what reads it back.
     const accessToken = await this.jwt.signAsync({ sub: userId, sid: session.id });
-    return { accessToken, refreshToken, refreshExpiresAt };
+    return { accessToken, refreshToken, refreshExpiresAt, persistent };
   }
 
   async listSessions(userId: string, currentToken?: string) {
     const currentHash = currentToken ? hashToken(currentToken) : null;
     const rows = await this.prisma.refreshToken.findMany({
-      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      where: {
+        userId,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+        // The demonstration account is shared by strangers: each sees their own session.
+        OR: [{ user: { isDemo: false } }, { tokenHash: currentHash ?? '' }],
+      },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -284,11 +329,15 @@ export class AuthService {
    * token exactly one finds it unspent and the rest are refused rather than each opening
    * a session of its own. The pair that comes back continues the session rather than
    * starting one, which is why the day it was opened travels with it.
+   *
+   * `demoOpen` false ends a demonstration session instead: the operator closed the
+   * demonstration, and a visitor's kept cookie must not reopen it.
    */
-  async rotate(refreshToken: string): Promise<TokenPair> {
+  async rotate(refreshToken: string, demoOpen = true): Promise<TokenPair> {
     const now = new Date();
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: hashToken(refreshToken) },
+      include: { user: { select: { isDemo: true } } },
     });
     const spent = record
       ? await this.prisma.refreshToken.updateMany({
@@ -299,10 +348,12 @@ export class AuthService {
     if (!record || spent.count === 0) {
       throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
+    if (record.user.isDemo && !demoOpen) throw new ForbiddenException(msg('auth.demoDisabled'));
     return this.issueTokens(
       record.userId,
       record.userAgent ?? undefined,
       record.ip ?? undefined,
+      record.persistent,
       record.createdAt,
     );
   }
@@ -433,25 +484,27 @@ export class AuthService {
   }
 
   /**
-   * Hash the supplied code and, if it matches a stored recovery code, remove it
-   * (one-time use) and return true. Returns false when no code matches.
+   * If the supplied code matches a stored recovery code, remove it (one-time use) and
+   * return true. Returns false when no code matches, or when another request spent it first.
    */
   async consumeRecoveryCode(userId: string, code: string): Promise<boolean> {
     const user = await this.requireUser(userId);
-    const remaining: string[] = [];
-    let spent = false;
     // Each stored form carries its own salt, so the supplied code is checked against
     // every entry rather than hashed once and looked up.
+    let spent: string | undefined;
     for (const stored of user.recoveryCodes) {
-      if (!spent && (await recoveryCodeMatches(stored, code))) spent = true;
-      else remaining.push(stored);
+      if (await recoveryCodeMatches(stored, code)) {
+        spent = stored;
+        break;
+      }
     }
-    if (!spent) return false;
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { recoveryCodes: remaining },
-    });
-    return true;
+    if (spent === undefined) return false;
+    // One statement that checks and removes, so two requests cannot both spend the code,
+    // and two codes spent together cannot write back each other's.
+    const removed = await this.prisma.$executeRaw`
+      UPDATE "User" SET "recoveryCodes" = array_remove("recoveryCodes", ${spent})
+      WHERE id = ${userId} AND ${spent} = ANY("recoveryCodes")`;
+    return removed === 1;
   }
 
   /**
@@ -516,8 +569,12 @@ export class AuthService {
     if (secret === null) return false;
     const { valid, timeStep } = checkTotpCode(secret, code, user.totpLastStep);
     if (!valid) return false;
-    await this.prisma.user.update({ where: { id: user.id }, data: { totpLastStep: timeStep } });
-    return true;
+    // Raised only from below, so of two requests carrying one code the second is a replay.
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: user.id, OR: [{ totpLastStep: null }, { totpLastStep: { lt: timeStep } }] },
+      data: { totpLastStep: timeStep },
+    });
+    return count === 1;
   }
 
   /**
@@ -577,33 +634,88 @@ export class AuthService {
     return this.toPublic(user);
   }
 
+  /**
+   * A new email address is where the next reset link goes, so asking for one is guarded
+   * like the password: the current password, the second factor when there is one. It
+   * then waits for a link mailed to it, and replaces the old address only once that link
+   * is opened (`confirmEmail`), so the address has proved it reaches its owner.
+   */
   async updateProfile(
     userId: string,
-    dto: { email?: string; username?: string; firstName?: string; lastName?: string },
+    dto: {
+      email?: string;
+      username?: string;
+      firstName?: string;
+      lastName?: string;
+      currentPassword?: string;
+    } & SecondFactorProof,
   ): Promise<PublicUser> {
-    if (dto.email || dto.username) {
-      const clash = await this.prisma.user.findFirst({
-        where: {
-          id: { not: userId },
-          OR: [
-            ...(dto.email ? [{ email: dto.email }] : []),
-            ...(dto.username ? [{ username: dto.username }] : []),
-          ],
-        },
-      });
-      if (clash) throw new ConflictException(msg('auth.identityTaken'));
+    const current = await this.requireUser(userId);
+    const email = dto.email !== undefined && dto.email !== current.email ? dto.email : undefined;
+    if (email || dto.username) {
+      await this.refuseTakenIdentity(userId, email, dto.username);
+    }
+    let token: string | undefined;
+    if (email) {
+      const ok = await argon2
+        .verify(current.passwordHash, dto.currentPassword ?? '')
+        .catch(() => false);
+      if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
+      await this.requireSecondFactor(current, { code: dto.code, recoveryCode: dto.recoveryCode });
+      token = randomBytes(32).toString('hex');
     }
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: {
-        email: dto.email,
         username: dto.username,
         // Empty string clears the name.
         ...(dto.firstName !== undefined ? { firstName: dto.firstName || null } : {}),
         ...(dto.lastName !== undefined ? { lastName: dto.lastName || null } : {}),
+        ...(token
+          ? {
+              pendingEmail: email,
+              emailTokenHash: hashToken(token),
+              emailTokenExpiresAt: new Date(Date.now() + LINK_TTL_MS),
+            }
+          : {}),
       },
     });
+    if (token && email) {
+      const url = `${this.config.get('WEB_ORIGIN', { infer: true })}/confirmer-adresse?token=${token}`;
+      this.sendLink('email', user.username, email, url);
+    }
     return this.toPublic(user);
+  }
+
+  /** Make the pending address the account's own, from the link that was mailed to it. */
+  async confirmEmail(token: string): Promise<void> {
+    const user = await this.prisma.user.findFirst({
+      where: { emailTokenHash: hashToken(token), emailTokenExpiresAt: { gt: new Date() } },
+    });
+    if (!user?.pendingEmail) throw new GoneException(msg('auth.emailLinkInvalid'));
+    await this.refuseTakenIdentity(user.id, user.pendingEmail);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        email: user.pendingEmail,
+        pendingEmail: null,
+        emailTokenHash: null,
+        emailTokenExpiresAt: null,
+        // A reset link already sent went to the address being left.
+        resetTokenHash: null,
+        resetTokenExpiresAt: null,
+      },
+    });
+  }
+
+  private async refuseTakenIdentity(userId: string, email?: string, username?: string) {
+    const clash = await this.prisma.user.findFirst({
+      where: {
+        id: { not: userId },
+        OR: [...(email ? [{ email }] : []), ...(username ? [{ username }] : [])],
+      },
+    });
+    if (clash) throw new ConflictException(msg('auth.identityTaken'));
   }
 
   /**
@@ -661,15 +773,24 @@ export class AuthService {
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     await this.requireSecondFactor(user, proof);
-    // Every user-scoped relation cascades on delete.
-    await this.prisma.user.delete({ where: { id: userId } });
+    await this.prisma.$transaction(async (tx) => {
+      // The count above is advisory; this locked one is what two administrators leaving
+      // at the same moment cannot both pass.
+      if (user.role === 'admin' && !deletion.lastRealUser) {
+        await refuseLastAdmin(tx, userId, 'auth.lastAdminSelfDelete');
+      }
+      // Every user-scoped relation cascades on delete.
+      await tx.user.delete({ where: { id: userId } });
+    });
   }
 
+  /** Answers whether the session it was asked from wanted to be remembered. */
   async changePassword(
     userId: string,
     currentPassword: string,
     newPassword: string,
-  ): Promise<void> {
+    currentToken?: string,
+  ): Promise<boolean> {
     const user = await this.requireUser(userId);
     const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongCurrentPassword'));
@@ -685,11 +806,18 @@ export class AuthService {
       // columns in the other direction.
       data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null },
     });
+    const session = currentToken
+      ? await this.prisma.refreshToken.findFirst({
+          where: { userId, tokenHash: hashToken(currentToken) },
+          select: { persistent: true },
+        })
+      : null;
     // Revoke every other session so a compromised password can't linger.
     await this.prisma.refreshToken.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    return session?.persistent ?? false;
   }
 
   /**
@@ -707,21 +835,13 @@ export class AuthService {
     });
     if (!user) return;
     const token = randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+    const expiresAt = new Date(Date.now() + LINK_TTL_MS);
     await this.prisma.user.update({
       where: { id: user.id },
       data: { resetTokenHash: hashToken(token), resetTokenExpiresAt: expiresAt },
     });
-    const origin = this.config.get('WEB_ORIGIN', { infer: true });
-    const url = `${origin}/reinitialiser?token=${token}`;
-    if (!readerCanOpen(origin)) {
-      this.logger.warn(
-        `PUBLIC_URL is "${origin}", which only this machine can open, so the reset link is not being emailed`,
-      );
-      this.logResetLink(user.username, url);
-      return;
-    }
-    this.deliverResetLink(user.username, user.email, url, currentLocale());
+    const url = `${this.config.get('WEB_ORIGIN', { infer: true })}/reinitialiser?token=${token}`;
+    this.sendLink('reset', user.username, user.email, url);
   }
 
   /**
@@ -730,25 +850,36 @@ export class AuthService {
    * enumerator which addresses exist. It also means no mail failure can take the reset
    * request down with it, which is the second half of the same decision.
    *
-   * Whatever the server does, the link survives: with no mail configured, and again
-   * whenever a send is refused, it goes to the log exactly as it always did.
+   * Whatever the server does, the link survives: with no mail configured, with an origin
+   * only this machine can open, and whenever a send is refused, it goes to the log.
    */
-  private deliverResetLink(username: string, email: string, url: string, locale: Locale): void {
+  private sendLink(kind: 'reset' | 'email', username: string, to: string, url: string): void {
+    const what = kind === 'reset' ? 'Password reset' : 'Email confirmation';
+    const log = () => this.logger.warn(`${what} link for "${username}" (valid 1h): ${url}`);
+    const origin = this.config.get('WEB_ORIGIN', { infer: true });
+    if (!readerCanOpen(origin)) {
+      this.logger.warn(
+        `PUBLIC_URL is "${origin}", which only this machine can open, so the ${kind === 'reset' ? 'reset' : 'confirmation'} link is not being emailed`,
+      );
+      log();
+      return;
+    }
+    const locale = currentLocale();
+    const message =
+      kind === 'reset'
+        ? this.mail.resetMessage(to, url, locale)
+        : this.mail.emailChangeMessage(to, url, locale);
     void this.mail
-      .send(this.mail.resetMessage(email, url, locale))
+      .send(message)
       .then((sent) => {
-        if (!sent) this.logResetLink(username, url);
+        if (!sent) log();
       })
       .catch((err: unknown) => {
         this.logger.error(
-          `Password reset mail for "${username}" failed: ${err instanceof Error ? err.message : String(err)}`,
+          `${what} mail for "${username}" failed: ${err instanceof Error ? err.message : String(err)}`,
         );
-        this.logResetLink(username, url);
+        log();
       });
-  }
-
-  private logResetLink(username: string, url: string): void {
-    this.logger.warn(`Password reset link for "${username}" (valid 1h): ${url}`);
   }
 
   /** Complete a password reset with a valid, unexpired token. */
@@ -789,6 +920,7 @@ export class AuthService {
     lastName: string | null;
     role: string;
     isDemo: boolean;
+    pendingEmail?: string | null;
     preferences?: unknown;
   }): PublicUser {
     return {
@@ -799,6 +931,7 @@ export class AuthService {
       lastName: user.lastName,
       role: user.role,
       isDemo: user.isDemo,
+      pendingEmail: user.pendingEmail ?? null,
       // The column is JSON, so anything could be in it; an object or nothing.
       preferences: (user.preferences as UserPreferences | null) ?? {},
     };
@@ -836,8 +969,8 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-// Password reset tokens are short-lived: one hour from request.
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+// Reset and email confirmation links are short-lived: one hour from request.
+const LINK_TTL_MS = 60 * 60 * 1000;
 
 // --- Recovery (backup) codes ---
 
@@ -890,19 +1023,25 @@ export async function hashRecoveryCode(code: string): Promise<string> {
   return argon2.hash(normalizeRecoveryCode(code), { type: argon2.argon2id });
 }
 
+/** Sets written before the change above: the bare SHA-256 of the code. */
+const isBareDigest = (stored: string) => /^[0-9a-f]{64}$/.test(stored);
+
+/** The form `onApplicationBootstrap` wraps a bare digest into: argon2id over that digest. */
+const LEGACY_PREFIX = 'sha256+';
+
 /**
  * Whether `stored` is the stored form of `code`.
  *
- * Sets written before the change above are a bare SHA-256 of the code and are still
- * honoured, so nobody is locked out of their own account by a deploy; a holder leaves
- * that weaker form behind by regenerating their set, which the security card offers and
- * `totpStatus` already counts for them.
+ * A bare digest is still honoured, so a database restored from before the wrap at boot
+ * locks nobody out until the next start wraps it.
  */
 export async function recoveryCodeMatches(stored: string, code: string): Promise<boolean> {
   const normalized = normalizeRecoveryCode(code);
-  if (!stored.startsWith('$argon2')) {
-    return stored === createHash('sha256').update(normalized).digest('hex');
+  const digest = createHash('sha256').update(normalized).digest('hex');
+  if (stored.startsWith(LEGACY_PREFIX)) {
+    return argon2.verify(stored.slice(LEGACY_PREFIX.length), digest).catch(() => false);
   }
+  if (isBareDigest(stored)) return stored === digest;
   return argon2.verify(stored, normalized).catch(() => false);
 }
 

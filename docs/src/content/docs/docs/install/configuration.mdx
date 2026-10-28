@@ -92,6 +92,7 @@ application loses access to its own database.
 | `PUBLIC_URL`                             | `http://localhost:8080` | the address password-reset links are built from, and the cookie origin                                 |
 | `COOKIE_SECURE`                          | `false`                 | marks the session cookie HTTPS-only; set it behind a proxy terminating TLS                             |
 | `TRUSTED_PROXY_HOPS`                     | `0`                     | how many reverse proxies of yours stand in front (see [Behind a proxy](/docs/install/behind-a-proxy/)) |
+| `TRUSTED_PROXY_ADDRESSES`                | (empty)                 | with two proxies or more, the ones behind the first, by address or CIDR range                          |
 | `REGISTRATION_ENABLED`                   | `true`                  | whether public sign-up is open, as a fallback only                                                     |
 | `DEMO_SEED_ENABLED`                      | `false`                 | seeds the [read-only demonstration account](/docs/administration/try-the-demo/) on boot                |
 | `DEMO_SEED_LOCALE`                       | `fr`                    | the language of that account's data, `en` or `fr`, fixed when it is seeded                             |

@@ -46,8 +46,9 @@ import { AchievementsModule } from './achievements/achievements.module';
     // counted per route and per caller address, not 300 requests across the whole API:
     // @nestjs/throttler keys its counter on the handler as well as the address, so two
     // routes never eat into each other's budget. Two tighter tiers override it, applied
-    // route by route in auth.controller.ts: ten a minute on the six routes that check
-    // a password, a 2FA code or a recovery code, and ten a quarter of an hour on the
+    // route by route: ten a minute on the eight routes that check a password, a 2FA
+    // code or a recovery code (seven in auth.controller.ts, plus the erasure in
+    // data-io.controller.ts), and ten a quarter of an hour on the
     // three that make or reset an account, only one of which checks a secret. All
     // three tiers, and why there is no per-account lockout, live in common/throttling.
     ThrottlerModule.forRoot(THROTTLER_OPTIONS),

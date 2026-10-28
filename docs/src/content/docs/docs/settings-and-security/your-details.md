@@ -17,8 +17,14 @@ rename changes both.
 Both have to be free on the instance. A name or an address another account already uses is
 refused, and nothing is saved.
 
-Neither is used to contact you. A self-hosted Badlen sends no mail; a password reset writes its
-link to the server log, where the person with server access can read it.
+The email is where a password reset link goes, so changing it is guarded like the password: the
+card asks for your **current password** as soon as the address differs, and for a code from your
+authenticator when two-factor authentication is on. The new address then receives a link, valid
+for an hour, and the account keeps the old one until that link is opened; meanwhile the card says
+the change is waiting for confirmation. On an instance with no mail server, the link is written to
+the server log instead, where the person with server access can read it, like a reset link.
+
+The address is used for nothing else: Badlen sends no other mail.
 
 ## My situation
 

@@ -74,10 +74,13 @@ inventing a header of its own only pushes that invention further left, which is 
 from you and not from the header.
 
 Too low and the outer proxy is what gets counted. Too high and the count would reach past your
-proxies into the part of the chain a client writes, so the number alone is not trusted: every hop
-between the address read and the app has to be on your own network, which is the case for a Docker
-stack or an nginx on the host. A count that reaches further than that, like one that reaches further
-than the header, falls back to the connecting address and the log says so, once a minute:
+proxies into the part of the chain a client writes, so the number alone is not trusted. With one
+proxy nothing more is needed: the app reads the address that proxy wrote. With two or more, name the
+proxies behind the first in `TRUSTED_PROXY_ADDRESSES`, by address or CIDR range, comma-separated
+(`TRUSTED_PROXY_ADDRESSES=172.18.0.0/16`): every hop between the address read and the app has to be
+one of them. Being on a private network is not enough, since a client in the house has a private
+address too. A count that reaches further than the proxies named, like one that reaches further than
+the header, falls back to the connecting address and the log says so, once a minute:
 
 ```bash
 docker compose logs app | grep TRUSTED_PROXY_HOPS

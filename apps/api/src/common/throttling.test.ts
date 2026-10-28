@@ -6,6 +6,9 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Throttle, ThrottlerModule } from '@nestjs/throttler';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
+import { BlockList } from 'node:net';
+import ts from 'typescript';
+import { sources } from './sources';
 import { localeContext } from './request-locale';
 import {
   ACCOUNT_LIMIT,
@@ -274,6 +277,8 @@ describe('the real authentication routes carry the strict limits', () => {
     // A fresh set of recovery codes is itself a second-factor proof, so the route that
     // mints one checks a code like the five above.
     ['regenerateRecoveryCodes', CREDENTIAL_LIMIT, CREDENTIAL_TTL_MS],
+    // A new email address is asked for with the password and the second factor.
+    ['updateProfile', CREDENTIAL_LIMIT, CREDENTIAL_TTL_MS],
     ['register', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
     ['forgotPassword', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
     ['resetPassword', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
@@ -289,10 +294,10 @@ describe('the real authentication routes carry the strict limits', () => {
     });
   }
 
-  it('splits them six and three, with no tenth route on either', () => {
+  it('splits them seven and three, with no eleventh route on either', () => {
     // The counts app.module.ts and the architecture page of the documentation site
     // (docs/src/content/docs/docs/contributing/architecture.md, and its French twin)
-    // quote. The list above names nine routes but would not notice a tenth joining;
+    // quote. The list above names ten routes but would not notice an eleventh joining;
     // this reads every handler of the controller instead, so a new decorated route
     // fails here until the prose sites are corrected, and an undecorated one fails too.
     //
@@ -318,11 +323,43 @@ describe('the real authentication routes carry the strict limits', () => {
       'enableTotp',
       'login',
       'regenerateRecoveryCodes',
+      'updateProfile',
     ]);
     expect(named(ACCOUNT_TTL_MS)).toEqual(['forgotPassword', 'register', 'resetPassword']);
-    // Nine in total, so a route given some third window would not slip between the
+    // Ten in total, so a route given some third window would not slip between the
     // two lists above unnoticed.
     expect(overridden).toHaveLength(cases.length);
+  });
+
+  /**
+   * Reached from any controller, not only this one: `DELETE /data/financial` checked the
+   * password and the code at the global rate, thirty times what the sign-in allows. So
+   * the service methods that check a secret are found in the sources, and every handler
+   * that calls one has to carry a strict tier.
+   */
+  it('puts every handler that reaches a secret check on a strict tier', () => {
+    const methods = (pick: (file: string) => boolean) =>
+      sources(pick).flatMap(({ file, text }) => {
+        const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+        return source.statements.filter(ts.isClassDeclaration).flatMap((c) =>
+          c.members.filter(ts.isMethodDeclaration).map((m) => ({
+            name: `${file}:${m.name.getText(source)}`,
+            method: m.name.getText(source),
+            body: m.body?.getText(source) ?? '',
+            strict: (ts.getDecorators(m) ?? []).some((d) =>
+              /^Throttle(Credentials|AccountRequests)\(\)$/.test(d.expression.getText(source)),
+            ),
+          })),
+        );
+      });
+    const checks = methods((f) => f.endsWith('.service.ts'))
+      .filter((m) => /argon2\.verify\(|requireSecondFactor\(|consumeRecoveryCode\(/.test(m.body))
+      .map((m) => m.method);
+    expect(checks).toEqual(expect.arrayContaining(['wipeFinancialData', 'updateProfile']));
+    const unguarded = methods((f) => f.endsWith('.controller.ts'))
+      .filter((h) => !h.strict && checks.some((name) => h.body.includes(`.${name}(`)))
+      .map((h) => h.name);
+    expect(unguarded).toEqual([]);
   });
 
   it('leaves the ordinary reads of the auth controller on the global budget', () => {
@@ -385,6 +422,13 @@ describe('the /v1 bearer surface is metered, and only by the global tier', () =>
  * one in the middle: a client that writes this header itself before the proxy sees it
  * must not end up choosing its own budget, because a budget it chooses is no budget.
  */
+/** The inner proxies an operator names in TRUSTED_PROXY_ADDRESSES, for the cases below. */
+const PROXIES = (() => {
+  const list = new BlockList();
+  list.addSubnet('10.1.0.0', 24);
+  return list;
+})();
+
 describe('the address the count is charged to', () => {
   it('reads the hop the nearest trusted proxy appended, and not the first one', () => {
     // What one nginx produces from a client that sent nothing: its own observation.
@@ -398,9 +442,17 @@ describe('the address the count is charged to', () => {
   it('counts hops from that end, so two proxies read one address further left', () => {
     // Client, then the outer proxy appended the client, then the inner one appended the
     // outer. Two declared hops is the client; reading one hop would count the outer proxy.
-    expect(trustedForwardedIp('203.0.113.7, 10.1.0.2', 2)).toBe('203.0.113.7');
-    expect(trustedForwardedIp('9.9.9.9, 203.0.113.7, 10.1.0.2', 2)).toBe('203.0.113.7');
-    expect(trustedForwardedIp('203.0.113.7, 10.1.0.2, 10.1.0.3', 3)).toBe('203.0.113.7');
+    expect(trustedForwardedIp('203.0.113.7, 10.1.0.2', 2, PROXIES)).toBe('203.0.113.7');
+    expect(trustedForwardedIp('9.9.9.9, 203.0.113.7, 10.1.0.2', 2, PROXIES)).toBe('203.0.113.7');
+    expect(trustedForwardedIp('203.0.113.7, 10.1.0.2, 10.1.0.3', 3, PROXIES)).toBe('203.0.113.7');
+  });
+
+  it('believes a hop past the first only when the operator named that proxy', () => {
+    // One nginx, two declared, and a client on the household network that wrote an
+    // address of its own: a private address is not a proxy of yours for being private.
+    expect(trustedForwardedIp('9.9.9.1, 192.168.1.50', 2)).toBeUndefined();
+    expect(trustedForwardedIp('9.9.9.1, 192.168.1.50', 2, PROXIES)).toBeUndefined();
+    expect(trustedForwardedIp('203.0.113.7, 10.1.0.2', 2)).toBeUndefined();
   });
 
   it('has no answer when the declaration reaches past the proxies in front', () => {
@@ -409,10 +461,10 @@ describe('the address the count is charged to', () => {
     // it away is the hop between the entry read and this process: a second proxy of
     // yours would be on your own network, and 203.0.113.7 is the address that proxy saw.
     expect(trustedForwardedIp('9.9.9.1, 203.0.113.7', 2)).toBeUndefined();
-    expect(trustedForwardedIp('9.9.9.1, 9.9.9.2, 203.0.113.7', 2)).toBeUndefined();
+    expect(trustedForwardedIp('9.9.9.1, 9.9.9.2, 203.0.113.7', 2, PROXIES)).toBeUndefined();
     // Three declared, two of them real: the far hop is a proxy of yours, the near one
     // is not, and one stranger anywhere in that stretch is enough to refuse the chain.
-    expect(trustedForwardedIp('9.9.9.1, 203.0.113.7, 10.1.0.2', 3)).toBeUndefined();
+    expect(trustedForwardedIp('9.9.9.1, 203.0.113.7, 10.1.0.2', 3, PROXIES)).toBeUndefined();
   });
 
   it('has no answer when the chain is shorter than the declaration', () => {
@@ -433,8 +485,8 @@ describe('the address the count is charged to', () => {
   it('takes repeated header lines in the order the proxies appended them', () => {
     // Node joins repeated lines itself; an array is the same chain, same order.
     expect(trustedForwardedIp(['9.9.9.9', '203.0.113.7'], 1)).toBe('203.0.113.7');
-    expect(trustedForwardedIp(['9.9.9.9', '10.1.0.2'], 2)).toBe('9.9.9.9');
-    expect(trustedForwardedIp(' 203.0.113.7 ,  10.1.0.2 ', 2)).toBe('203.0.113.7');
+    expect(trustedForwardedIp(['9.9.9.9', '10.1.0.2'], 2, PROXIES)).toBe('9.9.9.9');
+    expect(trustedForwardedIp(' 203.0.113.7 ,  10.1.0.2 ', 2, PROXIES)).toBe('203.0.113.7');
   });
 
   it('does trust a client-written header when nothing is in front, which the setting swears there is', () => {

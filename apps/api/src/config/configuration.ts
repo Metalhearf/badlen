@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LOCALES } from '@badlen/shared';
+import { parseProxyAddresses } from '../common/throttling';
 
 /**
  * Parse a boolean from an env string. Not `z.coerce.boolean()`, which makes "false"
@@ -83,6 +84,19 @@ const envSchema = z.object({
     .min(0, HOPS_MESSAGE)
     .max(4, HOPS_MESSAGE)
     .default(0),
+  // The proxies past the first, by address or CIDR range, comma-separated: with more than
+  // one hop declared, only an entry of this list is believed to be one of yours.
+  TRUSTED_PROXY_ADDRESSES: z
+    .string()
+    .default('')
+    .transform((raw, ctx) => {
+      try {
+        return parseProxyAddresses(raw);
+      } catch (err) {
+        ctx.addIssue({ code: 'custom', message: (err as Error).message });
+        return z.NEVER;
+      }
+    }),
   // Self-host toggle: set to false to close public sign-ups once your account exists.
   REGISTRATION_ENABLED: envBool(true),
   // Optional free CoinGecko Demo key; raises rate limits for price lookups.

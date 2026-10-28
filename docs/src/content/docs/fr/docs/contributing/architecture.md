@@ -165,13 +165,13 @@ Un `AppThrottlerGuard` global passe en premier ; un `JwtAuthGuard` global prot�
 toutes les routes par défaut, une route s'en exemptant avec le décorateur `@Public()` ;
 enfin, un `ReadOnlyGuard` global maintient le compte de démonstration en lecture seule. La
 limite de débit compte trois niveaux, les deux plus stricts remplaçant le budget global
-sur les routes d'authentification :
+sur les routes d'authentification et l'effacement des données financières :
 
-| Niveau             | Budget               | Routes concernées                                                                     |
-| ------------------ | -------------------- | ------------------------------------------------------------------------------------- |
-| Global             | 300 par minute       | toutes les routes, comptées par route et par IP                                       |
-| Identifiants       | 10 par minute        | les six routes qui vérifient un mot de passe, un code TOTP ou un code de récupération |
-| Demandes de compte | 10 par quart d'heure | l'inscription et les deux étapes d'une réinitialisation                               |
+| Niveau             | Budget               | Routes concernées                                                                      |
+| ------------------ | -------------------- | -------------------------------------------------------------------------------------- |
+| Global             | 300 par minute       | toutes les routes, comptées par route et par IP                                        |
+| Identifiants       | 10 par minute        | les huit routes qui vérifient un mot de passe, un code TOTP ou un code de récupération |
+| Demandes de compte | 10 par quart d'heure | l'inscription et les deux étapes d'une réinitialisation                                |
 
 Le budget global est volontairement large, et compté par route et par IP plutôt que pour
 toute l'API, ce qui convient à l'auto-hébergement et se resserre facilement en cas

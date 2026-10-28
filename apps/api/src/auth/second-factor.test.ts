@@ -118,6 +118,10 @@ function makeWorld(user: Partial<Row> = {}) {
         if ('investorProfile' in data) row.investorProfile = null;
         return Promise.resolve(row);
       },
+      updateMany: ({ data }: { data: Partial<Row> }) => {
+        Object.assign(row, data);
+        return Promise.resolve({ count: 1 });
+      },
       count: () => Promise.resolve(0),
       delete: () => {
         userDeleted = true;
@@ -139,7 +143,14 @@ function makeWorld(user: Partial<Row> = {}) {
     goal: table('goal'),
     // The erasure hands its deletions to one transaction; the promises are already
     // running by the time they arrive, which is the same thing Prisma's array form does.
-    $transaction: (ops: Promise<unknown>[]) => Promise.all(ops),
+    $transaction: (ops: Promise<unknown>[] | ((tx: unknown) => Promise<unknown>)) =>
+      Array.isArray(ops) ? Promise.all(ops) : ops(prisma),
+    // The recovery code's spend: removed only while it is still there.
+    $executeRaw: (_sql: TemplateStringsArray, stored: string) => {
+      if (!row.recoveryCodes.includes(stored)) return Promise.resolve(0);
+      row.recoveryCodes = row.recoveryCodes.filter((c) => c !== stored);
+      return Promise.resolve(1);
+    },
   } as unknown as PrismaService;
 
   // A crypto double that hands back the secret the codes were generated from, so the

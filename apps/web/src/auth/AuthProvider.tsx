@@ -12,6 +12,8 @@ interface User {
   lastName: string | null;
   role: string; // 'user' | 'admin'
   isDemo: boolean;
+  // A new address waiting for its link to be opened; `email` stays the old one until then.
+  pendingEmail?: string | null;
   // Display preferences that follow the account. They ride on the user rather than having
   // their own fetch, because the palette has to be known on every page and this payload
   // is the one every page already waits for.

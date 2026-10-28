@@ -88,6 +88,43 @@ afterEach(() => {
 });
 
 /**
+ * The address is where a reset link goes, so the card asks for the password the moment it
+ * differs, and says the change waits on the link rather than claiming it is done.
+ */
+describe('changing the address on the profile card', () => {
+  it('asks for the password, sends it, and says where the link went', async () => {
+    get.mockResolvedValue({ enabled: false, recoveryCodesLeft: 0 });
+    patch.mockResolvedValue({ email: 'ada@exemple.fr', pendingEmail: 'ada@nouveau.fr' });
+    mount();
+    const label = i18n.t('settings:profile.currentPassword');
+    const button = screen.getByRole('button', {
+      name: i18n.t('settings:profile.save'),
+    }) as HTMLButtonElement;
+    expect(screen.queryByLabelText(label)).toBe(null);
+
+    typeInto(screen.getByLabelText(i18n.t('settings:profile.email')), 'ada@nouveau.fr');
+    expect(button.disabled).toBe(true);
+    typeInto(screen.getByLabelText(label), 'secret');
+    await act(async () => {
+      button.click();
+    });
+
+    expect(patch).toHaveBeenCalledWith('/auth/me', {
+      username: 'ada',
+      email: 'ada@nouveau.fr',
+      currentPassword: 'secret',
+    });
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toBe(
+      i18n.t('settings:profile.confirmSent', { email: 'ada@nouveau.fr' }),
+    );
+    expect(
+      (screen.getByLabelText(i18n.t('settings:profile.email')) as HTMLInputElement).value,
+    ).toBe('ada@exemple.fr');
+  });
+});
+
+/**
  * The same card says both things, in two voices: a refusal interrupts, a save
  * confirms politely. Getting the voices the wrong way round is as bad as having
  * none, so both are pinned here rather than only the failure.

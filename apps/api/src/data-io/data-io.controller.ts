@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { ThrottleCredentials } from '../common/throttling';
 import { AchievementsService } from '../achievements/achievements.service';
 import { msgWith } from '../common/errors';
 import { SnapshotsService } from '../accounts/snapshots.service';
@@ -64,6 +65,7 @@ export class DataIoController {
    * cost somebody their email, second factor and API keys. A DELETE with a body, like
    * `DELETE /auth/me`, since a password does not belong in a URL.
    */
+  @ThrottleCredentials()
   @Delete('financial')
   wipeFinancial(
     @CurrentUser() user: AuthUser,

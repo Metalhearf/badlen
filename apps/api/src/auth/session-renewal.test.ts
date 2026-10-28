@@ -22,6 +22,7 @@ const RENEWED = new Date('2026-10-06T09:00:00.000Z');
 
 function makeAuth() {
   const db = new FakePrisma();
+  db.seed('user', [{ id: 'u1', isDemo: false }]);
   const jwt = { signAsync: () => Promise.resolve('access') };
   const config = {
     get: (key: keyof AppConfig) => (key === 'REFRESH_TOKEN_TTL_DAYS' ? TTL_DAYS : undefined),

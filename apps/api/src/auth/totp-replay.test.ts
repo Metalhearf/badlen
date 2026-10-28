@@ -64,9 +64,13 @@ function makeAuth() {
   const prisma = {
     user: {
       findFirst: () => Promise.resolve(row),
-      update: ({ data }: { data: Partial<Row> }) => {
-        if ('totpLastStep' in data) row.totpLastStep = data.totpLastStep ?? null;
-        return Promise.resolve(row);
+      // The watermark only rises: a step at or below it writes nothing.
+      updateMany: ({ data }: { data: { totpLastStep: number } }) => {
+        if (row.totpLastStep !== null && row.totpLastStep >= data.totpLastStep) {
+          return Promise.resolve({ count: 0 });
+        }
+        row.totpLastStep = data.totpLastStep;
+        return Promise.resolve({ count: 1 });
       },
     },
   } as unknown as PrismaService;

@@ -286,9 +286,9 @@ function concrete(routes: DeclaredRoute[], guarded: boolean): string[] {
 
 const DECLARED = declaredRoutes();
 
-/** Reachable without a session. The reset route needs a token to render its form. */
+/** Reachable without a session. The two link routes need a token to render their form. */
 export const PUBLIC_ROUTES = concrete(DECLARED, false).map((route) =>
-  route === '/reinitialiser' ? '/reinitialiser?token=deadbeef' : route,
+  route === '/reinitialiser' || route === '/confirmer-adresse' ? `${route}?token=deadbeef` : route,
 );
 
 /** Everything behind the sign-in, the 404 page included. */

@@ -7,9 +7,9 @@ import { PasswordRule } from '../components/PasswordRule';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 
 /** Shared centered shell for the secondary auth screens (no brand split panel). */
-// The shell both password routes share, so its `main` landmark covers the two of
-// them. Like the sign-in screen, these pages sit outside AppLayout and therefore
-// had no main landmark and no region containing their nodes.
+// The shell the password routes and the address confirmation share, so its `main`
+// landmark covers them. Like the sign-in screen, these pages sit outside AppLayout and
+// therefore had no main landmark and no region containing their nodes.
 function AuthCard({ children }: { children: ReactNode }) {
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
@@ -187,6 +187,65 @@ export function ResetPassword() {
           <Link to="/connexion" className="mt-6 block text-sm text-ink-soft hover:text-ink">
             {t('forgot.back')}
           </Link>
+        </>
+      )}
+    </AuthCard>
+  );
+}
+
+/**
+ * The link mailed to a new address. A button rather than a request on load: whoever opens
+ * the link decides, not a mail scanner fetching it ahead of them.
+ */
+export function ConfirmEmail() {
+  const { t } = useTranslation('auth');
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onConfirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post('/auth/confirm-email', { token });
+      setDone(true);
+    } catch (err) {
+      const isLink = err instanceof ApiError && err.status === 410;
+      if (isLink) setError(t('confirmEmail.invalid'));
+      else setError(err instanceof ApiError ? err.message : t('common:actionError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthCard>
+      <h1 className="font-display text-2xl tracking-tight">{t('confirmEmail.title')}</h1>
+      {!token ? (
+        <p className="mt-2 text-sm text-negative">{t('confirmEmail.missingToken')}</p>
+      ) : done ? (
+        <>
+          <p role="status" className="mb-8 mt-2 text-sm text-ink-soft">
+            {t('confirmEmail.done')}
+          </p>
+          <Link to="/" className="text-sm text-brand hover:underline">
+            {t('confirmEmail.toApp')}
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="mb-8 mt-1 text-sm text-ink-soft">{t('confirmEmail.subtitle')}</p>
+          {error && (
+            <p role="alert" className="mb-4 text-sm text-negative">
+              {error}
+            </p>
+          )}
+          <Button onClick={onConfirm} disabled={busy} className="w-full">
+            {busy && <Spinner />}
+            {t('confirmEmail.submit')}
+          </Button>
         </>
       )}
     </AuthCard>

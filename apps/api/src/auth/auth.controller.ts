@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response, CookieOptions } from 'express';
+import type { BlockList } from 'node:net';
 import { AuthService, type TokenPair } from './auth.service';
 import {
   RegisterDto,
@@ -26,6 +27,7 @@ import {
   DeleteAccountDto,
   ForgotPasswordDto,
   ResetPasswordDto,
+  ConfirmEmailDto,
 } from './dto';
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
@@ -54,8 +56,10 @@ const REFRESH_COOKIE = 'refresh_token';
  * instead lets anyone signing in choose the address the screen shows, so an intrusion can
  * be made to read as the owner's own laptop on the one screen built to catch it.
  */
-function clientIp(req: Request, hops: number): string | undefined {
-  return trustedRequestIp(req.headers, hops) || req.ip || req.socket?.remoteAddress || undefined;
+function clientIp(req: Request, hops: number, proxies?: BlockList): string | undefined {
+  return (
+    trustedRequestIp(req.headers, hops, proxies) || req.ip || req.socket?.remoteAddress || undefined
+  );
 }
 
 @Controller('auth')
@@ -72,7 +76,11 @@ export class AuthController {
    * wired without: no proxy declared, record the connection.
    */
   private clientIp(req: Request): string | undefined {
-    return clientIp(req, this.config.get('TRUSTED_PROXY_HOPS', { infer: true }) ?? 0);
+    return clientIp(
+      req,
+      this.config.get('TRUSTED_PROXY_HOPS', { infer: true }) ?? 0,
+      this.config.get('TRUSTED_PROXY_ADDRESSES', { infer: true }),
+    );
   }
 
   private registrationEnabled() {
@@ -105,13 +113,14 @@ export class AuthController {
     if (!(await this.demoEnabled())) throw new ForbiddenException(msg('auth.demoDisabled'));
     const user = await this.auth.findDemoUser();
     if (!user) throw new UnauthorizedException(msg('auth.noDemoAccount'));
+    // Session cookie (not persistent): the demo should not linger across restarts.
     const tokens = await this.auth.issueTokens(
       user.id,
       req.headers['user-agent'],
       this.clientIp(req),
+      false,
     );
-    // Session cookie (not persistent): the demo should not linger across restarts.
-    this.setCookies(res, tokens, false);
+    this.setCookies(res, tokens);
     return user;
   }
 
@@ -157,8 +166,9 @@ export class AuthController {
       user.id,
       req.headers['user-agent'],
       this.clientIp(req),
+      dto.rememberMe !== false,
     );
-    this.setCookies(res, tokens, dto.rememberMe !== false);
+    this.setCookies(res, tokens);
     return user;
   }
 
@@ -167,7 +177,7 @@ export class AuthController {
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = (req.cookies as Record<string, string>)?.[REFRESH_COOKIE];
     if (!token) throw new UnauthorizedException(msg('auth.missingRefreshToken'));
-    const tokens = await this.auth.rotate(token);
+    const tokens = await this.auth.rotate(token, await this.demoEnabled());
     this.setCookies(res, tokens);
     return { ok: true };
   }
@@ -178,6 +188,14 @@ export class AuthController {
   @Post('forgot-password')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     await this.auth.requestPasswordReset(dto.identifier);
+    return { ok: true };
+  }
+
+  // The link mailed to a new address. Public: it may be opened in another browser.
+  @Public()
+  @Post('confirm-email')
+  async confirmEmail(@Body() dto: ConfirmEmailDto) {
+    await this.auth.confirmEmail(dto.token);
     return { ok: true };
   }
 
@@ -247,6 +265,8 @@ export class AuthController {
     });
   }
 
+  // A new email address asks for the password and the second factor.
+  @ThrottleCredentials()
   @Patch('me')
   updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.auth.updateProfile(user.id, dto);
@@ -292,11 +312,21 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.auth.changePassword(user.id, dto.currentPassword, dto.newPassword);
+    const persistent = await this.auth.changePassword(
+      user.id,
+      dto.currentPassword,
+      dto.newPassword,
+      (req.cookies as Record<string, string>)?.[REFRESH_COOKIE],
+    );
     // Old sessions were revoked; refresh the current one so the user stays logged in.
     this.setCookies(
       res,
-      await this.auth.issueTokens(user.id, req.headers['user-agent'], this.clientIp(req)),
+      await this.auth.issueTokens(
+        user.id,
+        req.headers['user-agent'],
+        this.clientIp(req),
+        persistent,
+      ),
     );
     return { ok: true };
   }
@@ -320,13 +350,13 @@ export class AuthController {
     return { ok: true };
   }
 
-  private setCookies(res: Response, tokens: TokenPair, persistent = true): void {
+  private setCookies(res: Response, tokens: TokenPair): void {
     res.cookie(ACCESS_COOKIE, tokens.accessToken, this.baseCookie());
     // Persistent (remember me): a dated cookie that survives browser restarts.
     // Otherwise a session cookie cleared when the browser closes.
     res.cookie(REFRESH_COOKIE, tokens.refreshToken, {
       ...this.baseCookie(),
-      ...(persistent ? { expires: tokens.refreshExpiresAt } : {}),
+      ...(tokens.persistent ? { expires: tokens.refreshExpiresAt } : {}),
     });
   }
 

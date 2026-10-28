@@ -35,13 +35,18 @@ model User {
   totpSecret   String?
   totpEnabled  Boolean  @default(false)
   // argon2id hashes of one-time recovery codes, removed on use. Sets minted before the
-  // move off SHA-256 keep bare digests; see `recoveryCodeMatches` in auth/auth.service.ts.
+  // move off SHA-256 are wrapped at boot; see `recoveryCodeMatches` in auth/auth.service.ts.
   recoveryCodes String[] @default([])
   // TOTP replay watermark: a code at or below this time step is refused.
   totpLastStep Int?
   // SHA-256 of a single-use reset token and its expiry; null outside a reset.
   resetTokenHash      String?
   resetTokenExpiresAt DateTime?
+  // An address asked for but not yet proved: it replaces `email` once the link mailed to
+  // it is opened. The token is stored as its SHA-256, like the reset one.
+  pendingEmail        String?
+  emailTokenHash      String?
+  emailTokenExpiresAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -183,6 +188,9 @@ model RefreshToken {
   ip         String?
   // A row is one session; the hash rotates on it, so this is when it was last renewed.
   lastUsedAt DateTime?
+  // "Remember me": a dated cookie when true, a browser-session one when false. Every
+  // renewal reissues the cookie in the same kind.
+  persistent Boolean   @default(true)
   createdAt  DateTime  @default(now())
 
   @@index([userId])
