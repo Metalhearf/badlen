@@ -14,6 +14,8 @@ interface FakeCounts {
   categorizedTransactions?: number;
   categoryRules?: number;
   subCategories?: number;
+  lifeEvents?: number;
+  cushions?: number;
 }
 
 /**
@@ -29,6 +31,8 @@ function makeService(opts: {
   isDemo?: boolean;
   investorProfile?: unknown;
   totpEnabled?: boolean;
+  /** `CourseProgress.lessons` as stored. */
+  lessons?: unknown;
 }) {
   const c = opts.counts ?? {};
   const createMany = vi.fn().mockResolvedValue({ count: 0 });
@@ -79,6 +83,13 @@ function makeService(opts: {
     },
     categoryRule: { count: vi.fn().mockResolvedValue(c.categoryRules ?? 0) },
     category: { count: vi.fn().mockResolvedValue(c.subCategories ?? 0) },
+    courseProgress: {
+      findUnique: vi
+        .fn()
+        .mockResolvedValue(opts.lessons === undefined ? null : { lessons: opts.lessons }),
+    },
+    lifeEvent: { count: vi.fn().mockResolvedValue(c.lifeEvents ?? 0) },
+    goal: { count: vi.fn().mockResolvedValue(c.cushions ?? 0) },
   };
 
   return {
@@ -100,7 +111,9 @@ describe('AchievementsService', () => {
 
     expect(find(res, 'account_created').done).toBe(true);
     expect(find(res, 'first_account').done).toBe(false);
-    expect(res.done).toBe(1);
+    // Plus the review line, met only because no question was missed yet.
+    expect(find(res, 'review_passed').done).toBe(true);
+    expect(res.done).toBe(2);
     expect(res.reachedTier).toBe(0);
   });
 
@@ -263,6 +276,72 @@ describe('AchievementsService', () => {
     const res = await service.build('u1');
 
     expect(find(res, 'accounts_opened_at')).toMatchObject({ current: 0, target: 3, done: true });
+  });
+
+  it('shows the review line met without banking it while no question was missed', async () => {
+    const { service, createMany } = makeService({
+      lessons: { done: ['a'], answers: {}, reviews: {} },
+    });
+    const res = await service.build('u1');
+
+    expect(find(res, 'review_passed').done).toBe(true);
+    const banked = createMany.mock.calls.flatMap((c) =>
+      c[0].data.map((r: { key: string }) => r.key),
+    );
+    expect(banked).not.toContain('review_passed');
+  });
+
+  it('asks for the review while a missed question waits, and earns it on a right answer', async () => {
+    const waiting = { step: 0, due: '2026-10-29' };
+    const asked = await makeService({ lessons: { reviews: { 'a#0': waiting } } }).service.build(
+      'u1',
+    );
+    expect(find(asked, 'review_passed').done).toBe(false);
+
+    const { service, createMany } = makeService({
+      daysOld: 400,
+      rows: [{ key: 'account_created', unlockedAt: new Date(), seenAt: new Date() }],
+      lessons: {
+        reviews: { 'a#0': waiting, 'b#1': { step: 1, due: '2026-11-01', seen: '2026-10-29' } },
+      },
+    });
+    const res = await service.build('u1');
+    expect(find(res, 'review_passed').done).toBe(true);
+    expect(createMany.mock.calls[0]![0].data).toContainEqual(
+      expect.objectContaining({ key: 'review_passed', seenAt: null }),
+    );
+    expect(res.unseen).toContain('review_passed');
+  });
+
+  it('ignores a review the browser stored out of shape', async () => {
+    const { service } = makeService({ lessons: { reviews: { 'a#0': { step: 2 } } } });
+    const res = await service.build('u1');
+    expect(find(res, 'review_passed').done).toBe(true); // nothing valid to review
+  });
+
+  it('earns the Journey and cushion lines from what the reader typed', async () => {
+    const before = await makeService({}).service.build('u1');
+    expect(find(before, 'life_event').done).toBe(false);
+    expect(find(before, 'cushion_set').done).toBe(false);
+
+    const after = await makeService({ counts: { lifeEvents: 1, cushions: 1 } }).service.build('u1');
+    expect(find(after, 'life_event').done).toBe(true);
+    expect(find(after, 'cushion_set').done).toBe(true);
+  });
+
+  it('reopens a closed tier when a criterion is added to it', async () => {
+    // Every tier-2 line on file but the two new derived ones, which the reader has not met.
+    const rows = ACHIEVEMENTS.filter(
+      (a) => a.tier <= 2 && !['life_event', 'review_passed'].includes(a.key),
+    ).map((a) => ({ key: a.key, unlockedAt: new Date(), seenAt: new Date() }));
+    const res = await makeService({ daysOld: 400, rows }).service.build('u1');
+
+    expect(res.tiers.find((t) => t.tier === 2)).toMatchObject({
+      complete: false,
+      done: 8,
+      total: 9,
+    });
+    expect(res.reachedTier).toBe(1);
   });
 
   it('resolves signal criteria from what was reported, not from the data', async () => {
@@ -452,5 +531,10 @@ describe('registry', () => {
     expect(new Set(ACHIEVEMENTS.map((a) => a.tier))).toEqual(new Set([1, 2, 3, 4]));
     // Signals are exactly the criteria with no way to derive them.
     expect([...SIGNAL_KEYS].every((k) => ACHIEVEMENTS.some((a) => a.key === k))).toBe(true);
+    // Progression.tsx and the docs name these sizes.
+    expect([1, 2, 3, 4].map((t) => ACHIEVEMENTS.filter((a) => a.tier === t).length)).toEqual([
+      7, 9, 7, 4,
+    ]);
+    expect(SIGNAL_KEYS.has('review_passed')).toBe(false);
   });
 });

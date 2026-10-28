@@ -83,11 +83,11 @@ describe('Progression', () => {
   // the card's own button, so the step is what carries it.
   it('gives each tier its own percentage, in the ring the summary card uses', () => {
     const { container } = mount();
-    // 4/7, 3/7, 1/6 and 2/4 of the demo account, rounded.
+    // 4/7, 3/9, 1/7 and 2/4 of the demo account, rounded.
     expect(steps(container).map((li) => li.textContent?.match(/\d+%/)?.[0])).toEqual([
       '57%',
-      '43%',
-      '17%',
+      '33%',
+      '14%',
       '50%',
     ]);
     // The mark is still there to tell the cards apart.
@@ -225,8 +225,8 @@ describe('Progression', () => {
   // of one unnamed tier. Both numbers stay.
   it('keeps the percentage in the ring and the overall count', () => {
     mount();
-    expect(screen.getByText('42%')).toBeTruthy();
-    expect(screen.getByText('10 succès sur 24')).toBeTruthy();
+    expect(screen.getByText('37%')).toBeTruthy();
+    expect(screen.getByText('10 succès sur 27')).toBeTruthy();
     expect(screen.getByText("Aucun palier terminé pour l'instant")).toBeTruthy();
   });
 
@@ -234,7 +234,7 @@ describe('Progression', () => {
     payload = achievementsFixture(TIER_1_KEYS);
     mount();
     expect(screen.getByText('Palier terminé : Découverte')).toBeTruthy();
-    expect(screen.getByText('7 succès sur 24')).toBeTruthy();
+    expect(screen.getByText('7 succès sur 27')).toBeTruthy();
     // A finished tier folds itself, so open it back to read the card: two signals
     // of completeness left on it, where the fraction made three.
     fireEvent.click(screen.getByRole('button', { name: /Découverte/ }));
@@ -250,7 +250,7 @@ describe('Progression', () => {
     payload = achievementsFixture(['account_created']);
     const { container } = mount();
     expect(screen.getByText('4%')).toBeTruthy();
-    expect(screen.getByText('1 succès sur 24')).toBeTruthy();
+    expect(screen.getByText('1 succès sur 27')).toBeTruthy();
     expect(screen.getByText('Ce que ça change')).toBeTruthy();
     expect(container.textContent).not.toContain('1/7');
   });

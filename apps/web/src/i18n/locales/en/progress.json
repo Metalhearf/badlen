@@ -31,12 +31,12 @@
     "2": {
       "name": "Getting started",
       "blurb": "You run the day to day: accounts filled in, spending sorted, tools at hand.",
-      "capability": "Three accounts make the allocation representative, ten sorted operations pull the budget out of \"Uncategorized\", three months of history give you something to compare."
+      "capability": "Three accounts make the allocation representative, ten sorted operations pull the budget out of \"Uncategorized\", three months of history give you something to compare, and an event in your Journey explains a break in your charts."
     },
     "3": {
       "name": "Command",
       "blurb": "You tidy up, you lock down, and the history starts to talk.",
-      "capability": "The budget becomes usable, the PEA and life-insurance tax maturity shows up in the advice, and new operations sort themselves."
+      "capability": "The budget becomes usable, the PEA and life-insurance tax maturity shows up in the advice, new operations sort themselves, and your reserve is measured against the number of months you chose."
     },
     "4": {
       "name": "Expert",
@@ -101,6 +101,14 @@
       "label": "Finish one chapter of the course",
       "help": "Eight chapters in all, start with whichever you like."
     },
+    "review_passed": {
+      "label": "Pass a review",
+      "help": "A missed question comes back the next day: get it right this time. As long as you have missed none, there is nothing to do here."
+    },
+    "life_event": {
+      "label": "Add an event to your Journey",
+      "help": "A marriage, a job, a move: it then shows on your charts."
+    },
     "totp_enabled": {
       "label": "Turn on two-factor authentication",
       "help": "A six-digit code on top of the password."
@@ -128,6 +136,10 @@
     "course_chapters_4": {
       "label": "Finish four chapters of the course",
       "help": "Halfway there."
+    },
+    "cushion_set": {
+      "label": "Set up your safety cushion",
+      "help": "Two figures: what a month costs you, and how many months to cover. The advice then measures your reserve against the months you chose."
     },
     "course_done": {
       "label": "Finish the course",

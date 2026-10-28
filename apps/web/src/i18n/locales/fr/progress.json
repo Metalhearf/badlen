@@ -31,12 +31,12 @@
     "2": {
       "name": "Prise en main",
       "blurb": "Vous tenez le quotidien : des comptes complets, des dépenses triées, les outils en main.",
-      "capability": "Trois comptes rendent l'allocation représentative, dix opérations triées sortent le budget du « Non catégorisé », trois mois d'historique donnent de quoi comparer."
+      "capability": "Trois comptes rendent l'allocation représentative, dix opérations triées sortent le budget du « Non catégorisé », trois mois d'historique donnent de quoi comparer, et un événement de votre Parcours explique une rupture sur vos courbes."
     },
     "3": {
       "name": "Maîtrise",
       "blurb": "Vous rangez, vous sécurisez, et l'historique commence à parler.",
-      "capability": "Le budget devient exploitable, la maturité fiscale du PEA et de l'assurance-vie apparaît dans les conseils, et les nouvelles opérations se rangent d'elles-mêmes."
+      "capability": "Le budget devient exploitable, la maturité fiscale du PEA et de l'assurance-vie apparaît dans les conseils, les nouvelles opérations se rangent d'elles-mêmes, et votre réserve se mesure au nombre de mois que vous avez choisi."
     },
     "4": {
       "name": "Expert",
@@ -101,6 +101,14 @@
       "label": "Terminer un chapitre du cours",
       "help": "Huit chapitres au total, commencez par celui que vous voulez."
     },
+    "review_passed": {
+      "label": "Réussir une révision",
+      "help": "Une question manquée revient le lendemain : répondez juste cette fois. Tant que vous n'en avez manqué aucune, il n'y a rien à faire ici."
+    },
+    "life_event": {
+      "label": "Inscrire un événement dans votre Parcours",
+      "help": "Un mariage, un emploi, un déménagement : il se place ensuite sur vos courbes."
+    },
     "totp_enabled": {
       "label": "Activer la double authentification",
       "help": "Un code à six chiffres en plus du mot de passe."
@@ -128,6 +136,10 @@
     "course_chapters_4": {
       "label": "Terminer quatre chapitres du cours",
       "help": "La moitié du chemin."
+    },
+    "cushion_set": {
+      "label": "Renseigner votre matelas de sécurité",
+      "help": "Deux chiffres : ce que vous coûte un mois, et combien de mois couvrir. Les conseils mesurent ensuite votre réserve au nombre de mois choisi."
     },
     "course_done": {
       "label": "Terminer le cours",

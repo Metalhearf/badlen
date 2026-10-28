@@ -358,7 +358,7 @@ const en: Copy = {
         { strong: 'Learn' },
         ' is a finance course in eight chapters with quizzes, a glossary of concepts and a ' +
           'wealth pyramid. It is part of the product: three screens read their thresholds ' +
-          'from it. A ring at the top of the sidebar tracks twenty-four light achievements, ' +
+          'from it. A ring at the top of the sidebar tracks twenty-seven light achievements, ' +
           'in four tiers, which take you round the application one step at a time.',
       ],
       [
@@ -649,7 +649,7 @@ const fr: Copy = {
         { strong: 'Apprendre' },
         ' est un cours de finance en huit chapitres, avec des quiz, un glossaire de concepts ' +
           'et une pyramide du patrimoine. Il fait partie du produit : trois écrans y lisent ' +
-          'leurs seuils. Un anneau en haut de la barre latérale suit vingt-quatre ' +
+          'leurs seuils. Un anneau en haut de la barre latérale suit vingt-sept ' +
           'accomplissements légers, en quatre paliers, qui font faire le tour de ' +
           'l’application une étape à la fois.',
       ],

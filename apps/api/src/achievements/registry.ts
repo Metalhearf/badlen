@@ -30,6 +30,11 @@ export interface Facts {
   subCategories: number;
   hasInvestorProfile: boolean;
   totpEnabled: boolean;
+  /** Course questions missed and brought back for review, and those answered right there since. */
+  reviews: number;
+  reviewsPassed: number;
+  lifeEvents: number;
+  hasCushion: boolean;
   /** Days of history: since sign-up, or oldest to newest point, whichever is longer. */
   daysTracked: number;
 }
@@ -75,6 +80,15 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { key: 'tool_used', tier: 2 },
   { key: 'tracked_3m', tier: 2, progress: countTo(90, (f) => f.daysTracked) },
   { key: 'course_chapter_1', tier: 2 },
+  {
+    key: 'review_passed',
+    tier: 2,
+    // Read off the stored course progress, not signalled: a reader who never missed a
+    // question has nothing to review, and nobody should be nudged into a wrong answer.
+    done: (f) => f.reviews === 0 || f.reviewsPassed >= 1,
+    nothingToDo: (f) => f.reviews === 0,
+  },
+  { key: 'life_event', tier: 2, done: (f) => f.lifeEvents >= 1 },
 
   { key: 'totp_enabled', tier: 3, done: (f) => f.totpEnabled },
   { key: 'category_rule', tier: 3, done: (f) => f.categoryRules >= 1 },
@@ -94,6 +108,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     }),
   },
   { key: 'course_chapters_4', tier: 3 },
+  // Set up, never filled: reaching the amount would be a financial outcome.
+  { key: 'cushion_set', tier: 3, done: (f) => f.hasCushion },
 
   // Tier 4, expert. No "perfect quiz": answers are explained on the spot.
   { key: 'course_done', tier: 4 },

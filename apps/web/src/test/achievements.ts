@@ -1,7 +1,7 @@
 import type { AchievementsData } from '../lib/achievements';
 
 /**
- * The real tier layout of `apps/api/src/achievements/registry.ts`: 7, 7, 6 and 4
+ * The real tier layout of `apps/api/src/achievements/registry.ts`: 7, 9, 7 and 4
  * criteria, with the target of each countable one. The exact sizes matter to the
  * tests that read the progression screen, because the uneven tiers are half the
  * reason the per-tier fraction came off it.
@@ -28,6 +28,8 @@ const TIERS: readonly (readonly { key: string; target?: number }[])[] = [
     { key: 'tool_used' },
     { key: 'tracked_3m', target: 90 },
     { key: 'course_chapter_1' },
+    { key: 'review_passed' },
+    { key: 'life_event' },
   ],
   [
     { key: 'totp_enabled' },
@@ -36,6 +38,7 @@ const TIERS: readonly (readonly { key: string; target?: number }[])[] = [
     { key: 'categorized_80', target: 80 },
     { key: 'accounts_opened_at' },
     { key: 'course_chapters_4' },
+    { key: 'cushion_set' },
   ],
   [
     { key: 'course_done' },

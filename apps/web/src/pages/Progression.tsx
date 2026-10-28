@@ -86,7 +86,7 @@ function Chevron({ open }: { open: boolean }) {
  * is then remembered). The ring is this step's node on the rail and says the share done as
  * a number, which a bar alone does not; the line under it is drawn plain and never fills,
  * a filling line claiming the next step is held behind this one when a later tier is
- * routinely further along than an earlier one. No fraction: the four tiers hold 7, 7, 6 and
+ * routinely further along than an earlier one. No fraction: the four tiers hold 7, 9, 7 and
  * 4 criteria, so `2/4` next to `3/7` invites a comparison that means nothing, where
  * percentages of each tier's own whole compare honestly. No tier number either, since the
  * name, the mark and the rail place it.

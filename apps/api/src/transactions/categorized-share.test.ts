@@ -67,6 +67,9 @@ function achievements() {
     },
     categoryRule: { count: vi.fn().mockResolvedValue(0) },
     category: { count: vi.fn().mockResolvedValue(0) },
+    courseProgress: { findUnique: vi.fn().mockResolvedValue(null) },
+    lifeEvent: { count: vi.fn().mockResolvedValue(0) },
+    goal: { count: vi.fn().mockResolvedValue(0) },
   };
   return new AchievementsService(prisma as never);
 }

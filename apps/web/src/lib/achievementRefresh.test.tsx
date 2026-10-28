@@ -183,6 +183,21 @@ const GESTURES: readonly { key: string; path: string; when: string }[] = [
     path: '/transactions',
     when: 'an operation is typed with its category, taking the share past 95 %',
   },
+  {
+    key: 'review_passed',
+    path: '/course/progress',
+    when: 'a missed question is answered right in the review, and the progress is mirrored',
+  },
+  {
+    key: 'life_event',
+    path: '/timeline/events',
+    when: 'an event is added to the Journey, typed or taken from a suggestion',
+  },
+  {
+    key: 'cushion_set',
+    path: '/goals/cushion',
+    when: 'the safety cushion is filled in on /objectifs',
+  },
 ];
 
 describe('the table of gestures covers every derived criterion', () => {

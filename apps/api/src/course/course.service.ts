@@ -89,7 +89,7 @@ const isId = (v: unknown): v is string =>
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 /** The same tolerance for the lesson state: what does not fit the shape goes, alone. */
-function sanitizeLessons(input: unknown): LessonState | null {
+export function sanitizeLessons(input: unknown): LessonState | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   const { done, answers, reviews } = input as Record<string, unknown>;
   const out: LessonState = { done: [], answers: {}, reviews: {} };

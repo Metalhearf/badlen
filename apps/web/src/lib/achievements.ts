@@ -263,6 +263,8 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   concept_read: '/apprendre/concepts',
   tool_used: '/outils',
   course_chapter_1: '/apprendre',
+  review_passed: '/apprendre/revision',
+  life_event: '/parcours',
   totp_enabled: '/reglages/securite',
   // Both criteria are met in the settings tab that now holds the rules and the tree;
   // /categories is gone and only redirects there.
@@ -271,6 +273,7 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   categorized_80: ACCOUNTS_OPERATIONS_PATH,
   accounts_opened_at: ACCOUNTS_PATH,
   course_chapters_4: '/apprendre',
+  cushion_set: '/objectifs',
   course_done: '/apprendre',
   categorized_95: ACCOUNTS_OPERATIONS_PATH,
   data_exported: '/reglages/donnees',

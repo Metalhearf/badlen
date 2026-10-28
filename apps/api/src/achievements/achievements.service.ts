@@ -5,6 +5,7 @@ import { ACHIEVEMENTS, SIGNAL_KEYS, TIERS, type Facts, type Tier } from './regis
 import { msg, msgWith } from '../common/errors';
 import { DEFAULT_SUB_CATEGORY_NAMES } from '../categories/default-taxonomy';
 import { countCategorized } from '../transactions/categorized-share';
+import { sanitizeLessons } from '../course/course.service';
 
 /** The accounts the opening-date criterion is about: open, and of a type whose date
  * the application reads. Written once and spread into both counts below. */
@@ -239,6 +240,9 @@ export class AchievementsService {
       categoryRules,
       subCategories,
       snapshotSpan,
+      course,
+      lifeEvents,
+      cushions,
     ] = await Promise.all([
       this.prisma.account.count({ where: { userId } }),
       this.prisma.account.count({
@@ -271,6 +275,10 @@ export class AchievementsService {
         _min: { date: true },
         _max: { date: true },
       }),
+      this.prisma.courseProgress.findUnique({ where: { userId }, select: { lessons: true } }),
+      // Typed events only: the markers drawn from accounts, loans or the profile take no gesture.
+      this.prisma.lifeEvent.count({ where: { userId } }),
+      this.prisma.goal.count({ where: { userId, kind: 'cushion' } }),
     ]);
 
     const profile = user.investorProfile;
@@ -281,6 +289,8 @@ export class AchievementsService {
     const to = snapshotSpan._max.date;
     const spanDays = from && to ? Math.floor((to.getTime() - from.getTime()) / DAY_MS) : 0;
     const sinceSignup = Math.floor((Date.now() - user.createdAt.getTime()) / DAY_MS);
+
+    const reviews = Object.values(sanitizeLessons(course?.lessons)?.reviews ?? {});
 
     return {
       accounts,
@@ -296,6 +306,11 @@ export class AchievementsService {
         !!profile && typeof profile === 'object' && Object.keys(profile).length > 0,
       totpEnabled: user.totpEnabled,
       daysTracked: Math.max(0, spanDays, sinceSignup),
+      reviews: reviews.length,
+      // Step 0 is a miss waiting; any later step was answered right at least once.
+      reviewsPassed: reviews.filter((r) => r.step >= 1).length,
+      lifeEvents,
+      hasCushion: cushions > 0,
     };
   }
 }

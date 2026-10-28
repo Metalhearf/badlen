@@ -71,6 +71,9 @@ function freshAccount(opts: { isDemo?: boolean; daysOld?: number } = {}) {
     transaction: { count: zero },
     categoryRule: { count: zero },
     category: { count: zero },
+    courseProgress: { findUnique: () => Promise.resolve(null) },
+    lifeEvent: { count: zero },
+    goal: { count: zero },
     netWorthSnapshot: {
       aggregate: () => Promise.resolve({ _min: { date: null }, _max: { date: null } }),
     },

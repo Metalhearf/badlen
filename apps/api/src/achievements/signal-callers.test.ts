@@ -148,7 +148,7 @@ describe('every signal has a caller', () => {
     }
   });
 
-  it('the course progress feeds four criteria and no more', () => {
+  it('the course progress feeds five criteria and no more', () => {
     // `apps/web/src/lib/courseProgress.ts` counts the achievements read off that store,
     // and the count is what tells the next reader how much a browser cleared without the
     // server mirror would cost. It said eight, in a docblock that arrived in the same
@@ -171,12 +171,12 @@ describe('every signal has a caller', () => {
     expect([...SIGNAL_KEYS].filter((key) => key.startsWith('course_')).sort()).toEqual(
       [...fromStore].sort(),
     );
-    // And the count cannot grow on the server side unnoticed: a derived criterion reading
-    // the CourseProgress row would be a fifth reader that no browser scan can see.
+    // And the count cannot grow on the server side unnoticed: the fifth reader is
+    // `review_passed`, derived from the CourseProgress row, which no browser scan can see.
     const inAchievements = sources(join(API_SRC, 'achievements'))
       .filter(({ text }) => text.includes('courseProgress'))
       .map(({ path }) => fromRepo(path));
-    expect(inAchievements).toEqual([]);
+    expect(inAchievements).toEqual(['apps/api/src/achievements/achievements.service.ts']);
   });
 
   it('every condition is written down, and none is left empty', () => {
@@ -230,6 +230,10 @@ describe('the browser and the registry name the same signals', () => {
       hasInvestorProfile: false,
       totpEnabled: false,
       daysTracked: 0,
+      reviews: 0,
+      reviewsPassed: 0,
+      lifeEvents: 0,
+      hasCushion: false,
     };
     const real = ACHIEVEMENTS.map((a) => {
       // `accounts_opened_at` counts the reader's own accounts whose opening date the
