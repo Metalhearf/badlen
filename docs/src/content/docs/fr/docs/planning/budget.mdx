@@ -73,10 +73,17 @@ Cette carte ignore la période choisie plus haut. Elle remonte sur les **trois d
 années** et cherche le même commerçant prélevé à rythme fixe (chaque mois, ou tous les 2,
 3, 4, 6 ou 12 mois), pour des montants proches, avec un dernier prélèvement assez récent
 pour que la dépense coure encore. Il lui faut trois prélèvements de suite : une dépense
-annuelle apparaît donc à sa troisième année. Elle affiche vingt lignes au plus, des plus
-grosses aux plus petites, chacune ramenée à ce qu'elle coûte par mois et par an, avec sa
-part du total. Le rythme le plus courant est dit une fois sous le titre ; une ligne qui
-suit un autre rythme le précise, avec le montant d'un prélèvement.
+annuelle apparaît donc à sa troisième année. Une échéance manquée n'interrompt pas la
+série ; deux de suite l'interrompent, sauf si les mêmes mois manquaient déjà l'année
+précédente : un impôt mensualisé sur dix mois reste sur la carte pendant sa pause d'hiver
+et compte dix prélèvements par an, pas douze. Deux contrats chez le même créancier, que
+seul un numéro distingue dans le libellé, restent deux lignes.
+
+Chaque ligne donne le dernier montant prélevé. Après un changement de prix, c'est le
+nouveau prix, et pendant un an la ligne rappelle aussi l'ancien. La carte affiche vingt
+lignes au plus, des plus grosses aux plus petites, chacune ramenée à ce qu'elle coûte par
+mois et par an, avec sa part du total. Le rythme le plus courant est dit une fois sous le
+titre ; une ligne qui suit un autre rythme le précise, avec le montant d'un prélèvement.
 
 <Aside type="note" title="Ce qui n'est pas compté comme récurrent">
   Un commerçant prélevé deux fois dans le même mois n'est pas un abonnement, pas plus

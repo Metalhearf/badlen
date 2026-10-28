@@ -186,19 +186,42 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
 
   // Filed down to the sub-category, so the breakdown, budget and donut must fold them up.
   for (let age = 0; age < TX_MONTHS; age++) {
+    /**
+     * A purchase made now and then, in the months `ages` names. The newest two are five
+     * months apart, a gap no cycle keeps, so the recurring card never takes one for a bill.
+     */
+    const occasional = (
+      ages: number[],
+      day: number,
+      base: number,
+      label: DemoLabel,
+      parent: string,
+      child: string,
+    ) => {
+      if (ages.includes(age))
+        line(age, slid(age, day), -vary(age, day, base), label, parent, child);
+    };
     line(age, 2, salaryAt(age), LABEL.salary, 'revenus', 'salaire');
     line(age, 3, RENT_RECEIVED, LABEL.studioRent, 'revenus-du-patrimoine', 'loyers-percus');
     // The instalments the schedules charge, to the cent, so the loan screens agree.
     line(age, 4, -round2(m.house.payment), LABEL.homeLoan, 'logement', 'emprunt-immobilier');
     line(age, 5, -round2(m.studio.payment), LABEL.studioLoan, 'logement', 'emprunt-immobilier');
     line(age, 6, -PEA_MONTHLY, LABEL.peaDeposit, 'epargne-et-placements', 'placements-boursiers');
-    const courses = slid(age, 12);
-    line(age, courses, -vary(age, courses, 417), LABEL.groceries, 'vie-quotidienne', 'alimentation'); // prettier-ignore
-    const resto = slid(age, 18);
-    line(age, resto, -vary(age, resto, 93), LABEL.restaurant, 'loisirs-et-sorties', 'restaurants-et-bars'); // prettier-ignore
+    // Several trips a month, as a household makes them: one a month is how a supermarket
+    // passes for a subscription on the recurring card.
+    for (const day of [4, 11, 18, 26]) {
+      const trip = slid(age, day);
+      line(age, trip, -vary(age, trip, 417 / 4), LABEL.groceries, 'vie-quotidienne', 'alimentation'); // prettier-ignore
+    }
+    for (const day of [9, 24]) {
+      const resto = slid(age, day);
+      line(age, resto, -vary(age, resto, 93 / 2), LABEL.restaurant, 'loisirs-et-sorties', 'restaurants-et-bars'); // prettier-ignore
+    }
     line(age, 20, -SUBSCRIPTIONS.streaming, LABEL.streaming, 'numerique', 'contenus-en-ligne'); // prettier-ignore
-    const fuel = slid(age, 22);
-    line(age, fuel, -vary(age, fuel, 74), LABEL.fuel, 'auto-et-moto', 'carburant');
+    for (const day of [8, 22]) {
+      const fuel = slid(age, day);
+      line(age, fuel, -vary(age, fuel, 74 / 2), LABEL.fuel, 'auto-et-moto', 'carburant');
+    }
     // The standing orders. The LDDS one has a "transfer" step on the livret's own list;
     // the Livret A is the buffer lump sums come out of, so its row has no counterpart.
     line(
@@ -217,10 +240,7 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
       'epargne-et-placements',
       'epargne-bancaire',
     );
-    if (age % 3 === 0) {
-      const chemist = slid(age, 15);
-      line(age, chemist, -vary(age, chemist, 57), LABEL.pharmacy, 'sante', 'pharmacie-et-laboratoire'); // prettier-ignore
-    }
+    occasional([2, 7, 9, 13, 16], 15, 57, LABEL.pharmacy, 'sante', 'pharmacie-et-laboratoire');
     // The bills a household with a home, a car and two children pays, so the donut has
     // more than four slices.
     line(age, 7, -round2(93 * season(age)), LABEL.energy, 'logement', 'energie');
@@ -241,15 +261,12 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
       line(age, slid(age, 23), vary(age, 23, 41), LABEL.healthRefund, 'remboursements', 'remboursement-de-sante'); // prettier-ignore
     if (age % 3 === 0)
       line(age, 25, vary(age, 25, 37), LABEL.crowdInterest, 'revenus-du-patrimoine', 'interets'); // prettier-ignore
-    if (age % 2 === 0) line(age, slid(age, 26), -vary(age, 26, 27), LABEL.cinema, 'loisirs-et-sorties', 'sorties-culturelles'); // prettier-ignore
-    if (age % 2 === 1) line(age, slid(age, 27), -vary(age, 27, 33), LABEL.hairdresser, 'vie-quotidienne', 'bien-etre-et-soins'); // prettier-ignore
-    if (age % 6 === 2) line(age, slid(age, 28), -vary(age, 28, 44), LABEL.videoGame, 'numerique', 'jeux-video'); // prettier-ignore
-    if (age % 6 === 5)
-      line(age, slid(age, 28), -vary(age, 28, 94), LABEL.clothes, 'vie-quotidienne', 'vetements-et-accessoires'); // prettier-ignore
-    if (age % 4 === 1)
-      line(age, slid(age, 17), -vary(age, 17, 31), LABEL.bookshop, 'vie-quotidienne', 'livres-disques-et-jouets'); // prettier-ignore
-    if (age % 4 === 3)
-      line(age, slid(age, 17), -vary(age, 17, 54), LABEL.gardenCentre, 'vie-quotidienne', 'bricolage-et-jardinage'); // prettier-ignore
+    occasional([1, 6, 7, 9, 12, 14, 15, 17], 26, 27, LABEL.cinema, 'loisirs-et-sorties', 'sorties-culturelles'); // prettier-ignore
+    occasional([2, 7, 8, 10, 13, 15], 27, 33, LABEL.hairdresser, 'vie-quotidienne', 'bien-etre-et-soins'); // prettier-ignore
+    occasional([3, 8, 14], 28, 44, LABEL.videoGame, 'numerique', 'jeux-video');
+    occasional([4, 9, 11, 16], 28, 94, LABEL.clothes, 'vie-quotidienne', 'vetements-et-accessoires'); // prettier-ignore
+    occasional([1, 6, 10, 13, 17], 17, 31, LABEL.bookshop, 'vie-quotidienne', 'livres-disques-et-jouets'); // prettier-ignore
+    occasional([3, 8, 12, 15], 17, 54, LABEL.gardenCentre, 'vie-quotidienne', 'bricolage-et-jardinage'); // prettier-ignore
   }
   line(6, 8, -912.4, LABEL.holiday, 'voyages-et-transports', 'agence-de-voyages');
   line(3, 14, -637.52, LABEL.carInsurance, 'auto-et-moto', 'assurance');

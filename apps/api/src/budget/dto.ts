@@ -89,14 +89,18 @@ export interface IncomeSourceRow {
 /**
  * One commitment, as `recurring.ts` decided it was one.
  *
- * `amount` is what one charge costs, the median of the run rather than its mean, so the
- * month a subscription's price changed does not drag the figure to a price that was never
- * charged. `cycle` is how many months pass between two charges: 1, 2, 3, 4, 6 or 12.
+ * `amount` is what the last charge cost: after a price change, the price the reader pays
+ * now. `cycle` is how many months pass between two charges: 1, 2, 3, 4, 6 or 12.
+ * `perYear` is how many charges a year really makes, fewer than `12 / cycle` when the
+ * commitment pauses over the same months every year. `previous` is the price before a
+ * change less than a year old.
  */
 export interface RecurringRow {
   label: string;
   amount: string;
   cycle: number;
+  perYear: number;
+  previous?: string;
   kind: 'expense';
 }
 

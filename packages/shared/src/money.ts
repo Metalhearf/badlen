@@ -57,6 +57,21 @@ export function sumAmounts(values: readonly Decimal.Value[]): string {
     .toFixed(2);
 }
 
+/**
+ * What a charge made `perYear` times a year costs a month and a year. The month is rounded
+ * to the cent, so a column of them adds up to the total printed under it.
+ */
+export function chargeCost(
+  amount: Decimal.Value,
+  perYear: number,
+): { month: string; year: string } {
+  const year = new Decimal(amount).mul(perYear);
+  return {
+    month: year.div(12).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    year: year.toFixed(2),
+  };
+}
+
 /** One amount minus another, to the cent. Signed: the caller reads the sign. */
 export function subtractAmounts(from: Decimal.Value, amount: Decimal.Value): string {
   return new Decimal(from)

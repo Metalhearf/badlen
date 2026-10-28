@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
-import { apportionPercents } from '@badlen/shared';
+import { amountRatio, apportionPercents, sumAmounts } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { AXIS, BAR_CURSOR, eurAxis, eurTooltip } from '../lib/chart';
@@ -315,9 +315,9 @@ export function Fees() {
 /** Each account's fees with its share of the total, said over the span it is a share of. */
 function ByAccountList({ rows }: { rows: FeesData['byAccount'] }) {
   const { t } = useTranslation('fees');
-  const total = rows.reduce((sum, a) => sum + a.fees, 0);
+  const total = sumAmounts(rows.map((a) => a.fees));
   const shares = apportionPercents(
-    rows.map((a) => (total > 0 ? (a.fees / total) * 100 : 0)),
+    rows.map((a) => (amountRatio(a.fees, total, 4) ?? 0) * 100),
     0,
   );
   return (

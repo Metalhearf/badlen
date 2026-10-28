@@ -23,7 +23,13 @@ import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
 import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
-import { apportionPercents, monthsBefore } from '@badlen/shared';
+import {
+  amountRatio,
+  apportionPercents,
+  chargeCost,
+  monthsBefore,
+  sumAmounts,
+} from '@badlen/shared';
 import { colourNodes, type NodeKind } from '../lib/assetClasses';
 import { useUiLocale } from '../lib/useUiLocale';
 import { ChartFrame } from '../components/ChartFrame';
@@ -93,7 +99,14 @@ interface BudgetData {
   expensesByCategory: { category: string; amount: string }[];
   incomeBySource: { label: string; amount: string }[];
   /** Read over the history ending with the period, never over the window it spans. `amount` is one charge. */
-  recurring: { label: string; amount: string; cycle: number; kind: 'expense' }[];
+  recurring: {
+    label: string;
+    amount: string;
+    cycle: number;
+    perYear: number;
+    previous?: string;
+    kind: 'expense';
+  }[];
   sankey: {
     nodes: { name: string; kind: NodeKind }[];
     links: { source: number; target: number; value: number }[];
@@ -589,10 +602,13 @@ function DistributionCard({
 
 function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
   const { t } = useTranslation('pages');
-  const monthly = items.map((it) => Number(it.amount) / it.cycle);
-  const total = monthly.reduce((sum, m) => sum + m, 0);
+  const costs = items.map((it) => chargeCost(it.amount, it.perYear));
+  const total = {
+    month: sumAmounts(costs.map((c) => c.month)),
+    year: sumAmounts(costs.map((c) => c.year)),
+  };
   const shares = apportionPercents(
-    monthly.map((m) => (total > 0 ? (m / total) * 100 : 0)),
+    costs.map((c) => (amountRatio(c.year, total.year, 4) ?? 0) * 100),
     0,
   );
   // The cycle most charges share is said once above the list; a row repeats it only when it differs.
@@ -609,6 +625,18 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
           : 'budget.recurring.every',
       { n },
     );
+  // Under a row's name: one charge and its cadence when that is not the usual one, and
+  // the price before a recent change.
+  const notes = items.map((it) => {
+    const plain = it.perYear === 12 / it.cycle;
+    return [
+      (it.cycle !== usual || !plain) &&
+        `${formatEur(it.amount)} ${plain ? every(it.cycle) : t('budget.recurring.times', { count: it.perYear })}`,
+      it.previous && t('budget.recurring.previous', { amount: formatEur(it.previous) }),
+    ]
+      .filter(Boolean)
+      .join(', ');
+  });
   const head = 'text-xs font-medium uppercase tracking-wider text-ink-faint';
   return (
     <Card className="animate-rise @container">
@@ -644,9 +672,9 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
               >
                 <span className="col-start-1 row-start-1 min-w-0 text-ink">
                   {it.label}
-                  {it.cycle !== usual && (
+                  {notes[i] && (
                     <span className="block text-xs text-ink-faint">
-                      <Money>{formatEur(Number(it.amount))}</Money> {every(it.cycle)}
+                      <MoneyText>{notes[i]}</MoneyText>
                     </span>
                   )}
                 </span>
@@ -663,11 +691,11 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
                   </span>
                 </div>
                 <span className="col-start-2 row-start-1 whitespace-nowrap text-right tnum text-ink @md:col-start-3">
-                  <Money>{formatEur(monthly[i]!)}</Money>
+                  <Money>{formatEur(costs[i]!.month)}</Money>
                   <span className="sr-only"> {t('budget.recurring.perMonth')}</span>
                 </span>
                 <span className="col-start-2 row-start-2 whitespace-nowrap text-right text-xs tnum text-ink-soft @md:col-start-4 @md:row-start-1 @md:text-sm">
-                  <Money>{formatEur(monthly[i]! * 12)}</Money>
+                  <Money>{formatEur(costs[i]!.year)}</Money>
                   <span className="sr-only"> {t('budget.recurring.perYear')}</span>
                 </span>
               </li>
@@ -677,11 +705,11 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
                 {t('budget.recurring.total')}
               </span>
               <span className="col-start-2 row-start-1 whitespace-nowrap text-right tnum text-ink @md:col-start-3">
-                <Money>{formatEur(total)}</Money>
+                <Money>{formatEur(total.month)}</Money>
                 <span className="sr-only"> {t('budget.recurring.perMonth')}</span>
               </span>
               <span className="col-start-2 row-start-2 whitespace-nowrap text-right text-xs tnum text-ink-soft @md:col-start-4 @md:row-start-1 @md:text-sm">
-                <Money>{formatEur(total * 12)}</Money>
+                <Money>{formatEur(total.year)}</Money>
                 <span className="sr-only"> {t('budget.recurring.perYear')}</span>
               </span>
             </li>

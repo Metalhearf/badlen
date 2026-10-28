@@ -200,9 +200,15 @@ describe('Budget: the recurring expenses', () => {
   const WITH_RECURRING = {
     ...BUDGET,
     recurring: [
-      { label: 'Prêt Immobilier', amount: '865.00', cycle: 1, kind: 'expense' as const },
-      { label: 'Forfait Mobile', amount: '32.00', cycle: 1, kind: 'expense' as const },
-      { label: 'Eau', amount: '150.00', cycle: 3, kind: 'expense' as const },
+      {
+        label: 'Prêt immobilier',
+        amount: '865.00',
+        cycle: 1,
+        perYear: 12,
+        kind: 'expense' as const,
+      },
+      { label: 'Forfait mobile', amount: '32.00', cycle: 1, perYear: 12, kind: 'expense' as const },
+      { label: 'Eau', amount: '150.00', cycle: 3, perYear: 4, kind: 'expense' as const },
     ],
   };
   const serving = (answer: unknown) =>
@@ -214,7 +220,7 @@ describe('Budget: the recurring expenses', () => {
   it('brings every charge to a month and a year, and names the cycle that differs', async () => {
     serving(WITH_RECURRING);
     renderPage();
-    await screen.findByText('Prêt Immobilier');
+    await screen.findByText('Prêt immobilier');
 
     expect(screen.getByText('865,00 €')).toBeTruthy();
     expect(screen.getByText('10 380,00 €')).toBeTruthy();
@@ -234,12 +240,49 @@ describe('Budget: the recurring expenses', () => {
   it('names no cycle on a row when every row shares it', async () => {
     serving({
       ...WITH_RECURRING,
-      recurring: WITH_RECURRING.recurring.map((r) => ({ ...r, cycle: 1 })),
+      recurring: WITH_RECURRING.recurring.map((r) => ({ ...r, cycle: 1, perYear: 12 })),
     });
     renderPage();
-    await screen.findByText('Prêt Immobilier');
+    await screen.findByText('Prêt immobilier');
     expect(screen.getByText(/Toutes reviennent chaque mois\./)).toBeTruthy();
     expect(screen.queryByText(/tous les \d+ mois/)).toBeNull();
+  });
+
+  it('counts the charges a year really makes, and says the price before a change', async () => {
+    serving({
+      ...BUDGET,
+      recurring: [
+        { label: 'Impôt', amount: '150.00', cycle: 1, perYear: 10, kind: 'expense' as const },
+        {
+          label: 'Vidéo',
+          amount: '12.99',
+          cycle: 1,
+          perYear: 12,
+          previous: '9.99',
+          kind: 'expense' as const,
+        },
+      ],
+    });
+    renderPage();
+    await screen.findByText('Impôt');
+    // Ten instalments of 150: 1 500 a year, 125 a month, not 1 800 and 150.
+    expect(screen.getByText('1 500,00 €')).toBeTruthy();
+    expect(screen.getByText('125,00 €')).toBeTruthy();
+    expect(screen.getByText(/fois par an/).textContent).toMatch(/^150,00\s€ 10 fois par an$/);
+    expect(screen.getByText(/auparavant/).textContent).toMatch(/^9,99\s€ auparavant$/);
+  });
+
+  it('adds the rows up to the cent they are written in', async () => {
+    const quarterly = { amount: '100.00', cycle: 3, perYear: 4, kind: 'expense' as const };
+    serving({
+      ...BUDGET,
+      recurring: ['A', 'B', 'C'].map((label) => ({ label, ...quarterly })),
+    });
+    renderPage();
+    await screen.findByText('A');
+    expect(screen.getAllByText('33,33 €')).toHaveLength(3);
+    expect(screen.getByText('99,99 €')).toBeTruthy();
+    expect(screen.getByText('1 200,00 €')).toBeTruthy();
   });
 
   it('says so when it found nothing', async () => {

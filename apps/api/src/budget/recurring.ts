@@ -19,12 +19,16 @@ import type { RecurringRow } from './dto';
  * - the gap between one charge and the next has to be the same cycle every time, one of
  *   `CYCLES` months give or take `SLIP_DAYS`. Measuring in days rather than bucketing into
  *   calendar months lets a debit slip from the 1st to the previous 31st without losing
- *   its month. A second charge in the same month falls outside every band, and a skipped
- *   month changes the cycle, which ends the run;
- * - the amounts have to agree, each within `AMOUNT_TOLERANCE_RATIO` of the run's median
- *   or `AMOUNT_TOLERANCE_FLOOR`, whichever is larger. The floor is what lets a
- *   subscription go from 9,99 to 10,99 and stay one subscription;
- * - the last charge has to be recent, within its cycle and `STALE_GRACE_DAYS` of the end.
+ *   its month. A second charge in the same month falls outside every band. One missed
+ *   charge does not end the run, two in a row do, unless the same months were skipped a
+ *   year earlier: that is a pause the commitment keeps every year, like a tax paid in ten
+ *   instalments, and the yearly figure counts only the charges it really makes;
+ * - the amounts have to agree, each within `AMOUNT_TOLERANCE_RATIO` of the median or
+ *   `AMOUNT_TOLERANCE_FLOOR`, whichever is larger, either over the whole run or on each
+ *   side of one price change. The row states the last amount charged, never a price
+ *   nobody paid;
+ * - the last charge has to be recent, within two cycles and `STALE_GRACE_DAYS` of the end,
+ *   or within the pause it took a year earlier.
  *
  * What it refuses to call recurring, because a card that invents a subscription makes the
  * reader doubt every other figure on the page: a merchant charged more than once in a
@@ -34,14 +38,16 @@ import type { RecurringRow } from './dto';
  * since one interval is a coincidence.
  *
  * `normalizeRecurringKey` drops the dates, card numbers and transaction-type words that
- * make a bank label vary from month to month, and the key is left at that. Merging
- * further, on a shared first word say, would fuse two insurance policies and their
- * amounts would then break the agreement of a real monthly one.
+ * make a bank label vary from month to month. Merging further, on a shared first word say,
+ * would fuse two insurance policies. When a key fails as a whole, its charges are tried
+ * again apart by the long number in their labels, which is all that tells two phone lines
+ * or two loans with one creditor apart.
  */
 
 /** The cadences a charge may keep, in months from one charge to the next. */
 const CYCLES = [1, 2, 3, 4, 6, 12];
-const MONTH_DAYS = 365.25 / 12;
+const YEAR_DAYS = 365.25;
+const MONTH_DAYS = YEAR_DAYS / 12;
 const SLIP_DAYS = 7.5;
 const STALE_GRACE_DAYS = 15;
 const MIN_OCCURRENCES = 3;
@@ -61,7 +67,7 @@ const DAY_MS = 86_400_000;
 
 // Leading transaction-type tokens and generic bank noise we strip from labels
 // to recover the counterparty / merchant.
-export const TYPE_TOKENS = new Set([
+const TYPE_TOKENS = new Set([
   'VIR',
   'VIREMENT',
   'SEPA',
@@ -90,18 +96,10 @@ export const TYPE_TOKENS = new Set([
   'RECEIVED',
 ]);
 
-export function isNumberish(token: string): boolean {
-  return /\d/.test(token);
-}
+const isNumberish = (token: string) => /\d/.test(token);
 
-/**
- * Split a bank label into normalized tokens, breaking card markers and dates apart.
- *
- * Written for the merchant key below; `normalizeIncomeSource` in `budget.service.ts`
- * reads the other end of the same labels and borrows it rather than keeping a second
- * copy that would drift.
- */
-export function tokenize(label: string): string[] {
+/** Split a bank label into tokens, breaking card markers and dates apart. */
+function tokenize(label: string): string[] {
   return label
     .replace(/\*/g, ' ')
     .split(/[\s/.,;:_\\|()-]+/)
@@ -109,32 +107,35 @@ export function tokenize(label: string): string[] {
     .filter(Boolean);
 }
 
-export function titleCase(s: string): string {
-  return s
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
+/**
+ * Merchant key for recurring detection: uppercase, drop the type words and numbers the
+ * label opens with, then anything with a digit (dates, card numbers, amounts) and single
+ * letters. Only the opening ones are type words: the « de » of « Salle de sport » stays.
+ *
+ * `normalizeIncomeSource` in `budget-math.ts` reads the other end of the same labels and
+ * borrows it rather than keeping a second copy that would drift.
+ */
+export function normalizeRecurringKey(label: string): string {
+  const tokens = tokenize(label).map((t) => t.toUpperCase());
+  let i = 0;
+  while (i < tokens.length && (TYPE_TOKENS.has(tokens[i]!) || isNumberish(tokens[i]!))) i++;
+  return tokens
+    .slice(i)
+    .filter((t) => !isNumberish(t) && t.length > 1)
     .join(' ');
 }
 
-/**
- * Merchant key for recurring detection: uppercase, drop anything with a digit
- * (dates, card numbers, amounts), drop type prefixes and single letters, collapse.
- */
-export function normalizeRecurringKey(label: string): string {
-  return tokenize(label)
-    .map((t) => t.toUpperCase())
-    .filter((t) => !isNumberish(t))
-    .filter((t) => !TYPE_TOKENS.has(t))
-    .filter((t) => t.length > 1)
-    .join(' ')
-    .trim();
+/** Human readable form of a recurring key, cased as French writes a name: one capital, to open it. */
+export function cleanRecurringLabel(key: string): string {
+  const lower = key.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
-/** Human readable form of a recurring key. */
-export function cleanRecurringLabel(key: string): string {
-  return titleCase(key);
-}
+/** The long numbers of a label, which name a contract or a line rather than a day or a card. */
+const contractOf = (label: string) =>
+  tokenize(label)
+    .filter((t) => /\d{5}/.test(t))
+    .join(' ');
 
 /** One outflow, as the detector needs to read it: when it left, and how much. */
 export interface RecurringCharge {
@@ -151,70 +152,151 @@ function median(sorted: Decimal[]): Decimal {
   return sorted[mid - 1]!.plus(sorted[mid]!).div(2);
 }
 
-/** The cycle a gap of `days` belongs to, or undefined when it is none of them. */
-function cycleOf(days: number): number | undefined {
-  return CYCLES.find((months) => Math.abs(days - months * MONTH_DAYS) <= SLIP_DAYS);
+/** Whether every amount lies within the tolerance of their median. */
+function agree(amounts: Decimal[]): boolean {
+  const sorted = [...amounts].sort((a, b) => a.comparedTo(b));
+  const middle = median(sorted);
+  const tolerance = Decimal.max(middle.mul(AMOUNT_TOLERANCE_RATIO), AMOUNT_TOLERANCE_FLOOR);
+  return sorted.every((a) => a.minus(middle).abs().lte(tolerance));
 }
 
 /**
- * The longest tail of `dates` whose every step is the same cycle, dates being ascending.
+ * Whether a run's amounts are one price, or two with a single change between them. One
+ * side holding `MIN_OCCURRENCES` charges is what tells a price change from a swing.
+ */
+function priced(amounts: Decimal[]): boolean {
+  if (agree(amounts)) return true;
+  for (let k = 1; k < amounts.length; k++) {
+    const held = k >= MIN_OCCURRENCES || amounts.length - k >= MIN_OCCURRENCES;
+    if (held && agree(amounts.slice(0, k)) && agree(amounts.slice(k))) return true;
+  }
+  return false;
+}
+
+/** How many `cycle`s a gap of `days` spans, when it is a whole number of them. */
+function spans(days: number, cycle: number): number | undefined {
+  const n = Math.round(days / (cycle * MONTH_DAYS));
+  return n >= 1 && Math.abs(days - n * cycle * MONTH_DAYS) <= SLIP_DAYS ? n : undefined;
+}
+
+/** The index of the date a year before `date`, give or take `SLIP_DAYS`, or -1. */
+function yearBefore(dates: Date[], date: Date): number {
+  const at = date.getTime() - YEAR_DAYS * DAY_MS;
+  return dates.findIndex((d) => Math.abs(d.getTime() - at) <= SLIP_DAYS * DAY_MS);
+}
+
+/** Whether the gap ending at `dates[i]` was already a gap a year earlier, between the same days. */
+function yearly(dates: Date[], i: number): boolean {
+  const j = yearBefore(dates, dates[i - 1]!);
+  return j >= 0 && j + 1 < dates.length && yearBefore(dates, dates[i]!) === j + 1;
+}
+
+/**
+ * The longest tail of `dates` that keeps `cycle`, dates being ascending: the index it starts
+ * at, and how many charges a year its yearly pauses skip.
  *
  * A tail rather than the longest run anywhere: what the card claims is a commitment the
  * reader still has, so the run has to reach the last charge. A merchant with a one-off
  * purchase last year and a subscription since the spring keeps the subscription and
  * drops the purchase, because the step between them is five months wide.
  */
-function cycleTail(dates: Date[]): { cycle: number; length: number } | undefined {
-  const gap = (i: number) => (dates[i]!.getTime() - dates[i - 1]!.getTime()) / DAY_MS;
-  const cycle = dates.length > 1 ? cycleOf(gap(dates.length - 1)) : undefined;
-  if (cycle === undefined) return undefined;
-  let length = 1;
-  for (let i = dates.length - 1; i > 0 && cycleOf(gap(i)) === cycle; i--) length += 1;
-  return { cycle, length };
+function cycleTail(dates: Date[], cycle: number): { start: number; skipped: number } {
+  const last = dates[dates.length - 1]!.getTime();
+  let start = dates.length - 1;
+  let skipped = 0;
+  let irregular = false;
+  for (let i = dates.length - 1; i > 0; i--) {
+    const n = spans((dates[i]!.getTime() - dates[i - 1]!.getTime()) / DAY_MS, cycle);
+    if (n === undefined) break;
+    if (n > 1) {
+      // Back to back, skipped charges are another cycle, or none.
+      if (irregular) break;
+      const pause = n * cycle < 12 && yearly(dates, i);
+      if (!pause && n > 2) break;
+      const recent = last - dates[i]!.getTime() < (12 - cycle / 2) * MONTH_DAYS * DAY_MS;
+      if (pause && recent) skipped += n - 1;
+    }
+    irregular = n > 1;
+    start = i - 1;
+  }
+  return { start, skipped };
+}
+
+/** Whether `age` days after its last charge, a series is in the pause it took a year earlier. */
+function inYearlyPause(dates: Date[], age: number): boolean {
+  const j = yearBefore(dates, dates[dates.length - 1]!);
+  if (j < 0 || j + 1 >= dates.length) return false;
+  return age <= (dates[j + 1]!.getTime() - dates[j]!.getTime()) / DAY_MS + STALE_GRACE_DAYS;
+}
+
+/** The commitment one merchant's (or one contract's) charges make, if they make one. */
+function detectOne(key: string, charges: RecurringCharge[], end: Date): RecurringRow | undefined {
+  if (charges.length < MIN_OCCURRENCES) return undefined;
+  const sorted = [...charges].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const dates = sorted.map((c) => c.date);
+  const found = CYCLES.map((cycle) => ({ cycle, ...cycleTail(dates, cycle) })).find(
+    (t) => sorted.length - t.start >= MIN_OCCURRENCES,
+  );
+  if (!found) return undefined;
+  const last = sorted[sorted.length - 1]!;
+  const age = (end.getTime() - last.date.getTime()) / DAY_MS;
+  const due = 2 * found.cycle * MONTH_DAYS + STALE_GRACE_DAYS;
+  if (age > due && !inYearlyPause(dates, age)) return undefined;
+  const run = sorted.slice(found.start);
+  if (!priced(run.map((c) => c.amount))) return undefined;
+
+  // The price before the last change, said while the change is under a year old and
+  // the old price had held, so a bill that wobbles never reads as one.
+  let since = run.length - 1;
+  while (since > 0 && run[since - 1]!.amount.eq(last.amount)) since--;
+  const before = run[since - 1];
+  const fresh = end.getTime() - run[since]!.date.getTime() < YEAR_DAYS * DAY_MS;
+  const held = before && run[since - 2]?.amount.eq(before.amount);
+  return {
+    label: cleanRecurringLabel(key),
+    amount: last.amount.toFixed(2),
+    cycle: found.cycle,
+    perYear: 12 / found.cycle - found.skipped,
+    ...(held && fresh && { previous: before.amount.toFixed(2) }),
+    kind: 'expense',
+  };
+}
+
+function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const list = groups.get(key);
+    if (list) list.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
 }
 
 /**
- * The commitments among `charges`, the dearest over a month first.
+ * The commitments among `charges`, the dearest over a year first.
  *
  * `charges` are the expense lines of the lookback window, already stripped of internal
  * transfers and of the categories that are not spending. `end` is the last day the
  * lookback covers, and it is what "still running" is measured against.
  */
 export function detectRecurring(charges: RecurringCharge[], end: Date): RecurringRow[] {
-  const byMerchant = new Map<string, RecurringCharge[]>();
-  for (const charge of charges) {
-    const key = normalizeRecurringKey(charge.label);
-    if (!key) continue;
-    const list = byMerchant.get(key);
-    if (list) list.push(charge);
-    else byMerchant.set(key, [charge]);
-  }
-
   const rows: RecurringRow[] = [];
-  for (const [key, list] of byMerchant) {
-    if (list.length < MIN_OCCURRENCES) continue;
-    const sorted = [...list].sort((a, b) => a.date.getTime() - b.date.getTime());
-
-    const tail = cycleTail(sorted.map((c) => c.date));
-    if (!tail || tail.length < MIN_OCCURRENCES) continue;
-    const last = sorted[sorted.length - 1]!;
-    const age = (end.getTime() - last.date.getTime()) / DAY_MS;
-    if (age > tail.cycle * MONTH_DAYS + STALE_GRACE_DAYS) continue;
-    const run = sorted.slice(sorted.length - tail.length);
-
-    const amounts = run.map((c) => c.amount).sort((a, b) => a.comparedTo(b));
-    const middle = median(amounts);
-    const tolerance = Decimal.max(middle.mul(AMOUNT_TOLERANCE_RATIO), AMOUNT_TOLERANCE_FLOOR);
-    if (amounts.some((a) => a.minus(middle).abs().gt(tolerance))) continue;
-
-    rows.push({
-      label: cleanRecurringLabel(key),
-      amount: middle.toFixed(2),
-      cycle: tail.cycle,
-      kind: 'expense',
-    });
+  for (const [key, list] of groupBy(charges, (c) => normalizeRecurringKey(c.label))) {
+    if (!key) continue;
+    const row = detectOne(key, list, end);
+    if (row) {
+      rows.push(row);
+      continue;
+    }
+    const contracts = groupBy(list, (c) => contractOf(c.label));
+    if (contracts.size < 2) continue;
+    for (const [ref, part] of contracts) {
+      const one = detectOne(`${key} ${ref}`.trim(), part, end);
+      if (one) rows.push(one);
+    }
   }
 
-  const monthly = (r: RecurringRow) => new Decimal(r.amount).div(r.cycle);
-  return rows.sort((a, b) => monthly(b).comparedTo(monthly(a))).slice(0, TOP);
+  const yearly = (r: RecurringRow) => new Decimal(r.amount).mul(r.perYear);
+  return rows.sort((a, b) => yearly(b).comparedTo(yearly(a))).slice(0, TOP);
 }

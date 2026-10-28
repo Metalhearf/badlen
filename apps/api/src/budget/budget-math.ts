@@ -18,7 +18,7 @@ import type {
   SankeyLink,
   SankeyNode,
 } from './dto';
-import { TYPE_TOKENS, isNumberish, titleCase, tokenize } from './recurring';
+import { normalizeRecurringKey } from './recurring';
 import type { Locale } from '@badlen/shared';
 
 /**
@@ -87,17 +87,15 @@ const SALARY_RE = /salaire|salary|\bpaie\b|\bpaye\b|payroll|remuneration|r√©mun√
  */
 export function normalizeIncomeSource(label: string): string {
   if (SALARY_RE.test(label)) return SALARY_SOURCE;
-  const tokens = tokenize(label);
-  let i = 0;
-  while (
-    i < tokens.length &&
-    (TYPE_TOKENS.has(tokens[i]!.toUpperCase()) || isNumberish(tokens[i]!))
-  ) {
-    i++;
-  }
-  const rest = tokens.slice(i).filter((t) => !isNumberish(t) && t.length > 1);
-  const picked = rest.slice(0, 3).join(' ').trim();
+  const picked = normalizeRecurringKey(label).split(' ').slice(0, 3).join(' ');
   return picked ? titleCase(picked) : OTHER_SOURCE;
+}
+
+function titleCase(s: string): string {
+  return s
+    .split(' ')
+    .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
 }
 
 /**
