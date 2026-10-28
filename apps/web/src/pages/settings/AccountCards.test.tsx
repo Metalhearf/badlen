@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -782,6 +783,23 @@ describe('the restore announcement carries the count of what is missing', () => 
     });
     return screen.getByRole('status').textContent ?? '';
   }
+
+  it('names every count the API reports, in both languages', () => {
+    const here = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+    const service = here('../../../../api/src/data-io/data-io.service.ts');
+    const block = /restored: \{([^}]*)\}/.exec(service)![1]!;
+    const counts = [...block.matchAll(/(\w+): 0/g)].map((m) => m[1]!);
+    expect(counts).toContain('lifeEvents');
+    for (const lang of ['fr', 'en']) {
+      const sentence = (
+        JSON.parse(here(`../../i18n/locales/${lang}/settings.json`)) as Record<string, string>
+      )['data.imported']!;
+      expect(
+        counts.filter((c) => !sentence.includes(`{{${c}}}`)),
+        lang,
+      ).toEqual([]);
+    }
+  });
 
   it('says a plain success, with no mention of zero items, when nothing is missing', async () => {
     const annonce = await restoreWith([]);

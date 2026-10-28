@@ -169,9 +169,10 @@ Money travels as a decimal string, never as a JSON number: a number is a double 
 the API reads it, and a quantity loses its last digits on the way in. A body that sends one
 is refused, and so is a figure past what a money column holds.
 
-A batch is taken whole or not at all. A single line the schema rejects refuses the whole batch, and
-the error gives the line's position in what you sent and says what is wrong with its value. Nothing
-was written, so the lines can be corrected and the same batch sent again.
+A batch holds at most 20 000 lines, more than any statement, and is taken whole or not at all. A
+single line the schema rejects refuses the whole batch, and the error gives the line's position in
+what you sent and says what is wrong with its value. Nothing was written, so the lines can be
+corrected and the same batch sent again.
 
 The schema also accepts `type` and `counterparty`, but the import does not write them onto the line.
 It takes no category either, and needs none: filing operations is the application's own job,

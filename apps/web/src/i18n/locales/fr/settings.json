@@ -72,7 +72,7 @@
   "data.cancelSealed": "Annuler",
   "data.restoredSealed": "Fichier chiffré : les secrets qu’il portait ont été restaurés.",
   "data.restoredPlain": "Fichier non chiffré : il ne portait aucune clé de fournisseur.",
-  "data.imported": "Restauré : {{accounts}} comptes, {{categories}} catégories, {{categoryRules}} règles, {{holdings}} lignes, {{balances}} soldes, {{transactions}} opérations, {{trades}} ordres, {{tombstones}} suppressions, {{snapshots}} points d'historique, {{prices}} cours, {{achievements}} succès, {{profile}} profil, {{preferences}} préférences, {{courseProgress}} avancement du cours, {{credentials}} secrets.",
+  "data.imported": "Restauré : {{accounts}} comptes, {{categories}} catégories, {{categoryRules}} règles, {{goals}} objectifs, {{lifeEvents}} événements, {{holdings}} lignes, {{balances}} soldes, {{transactions}} opérations, {{trades}} ordres, {{tombstones}} suppressions, {{snapshots}} points d'historique, {{prices}} cours, {{achievements}} succès, {{profile}} profil, {{preferences}} préférences, {{courseProgress}} avancement du cours, {{credentials}} secrets.",
   "data.importedSkipped_one": "{{count}} élément n’a pas été restauré ; la liste ci-dessous indique lequel.",
   "data.importedSkipped_other": "{{count}} éléments n’ont pas été restaurés ; la liste ci-dessous indique lesquels.",
   "preferences.title": "Préférences",

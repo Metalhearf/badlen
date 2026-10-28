@@ -29,7 +29,9 @@ un fonds, de quoi laisser passer un week-end et un jour férié sans fausse aler
 ## Relancer
 
 **Relancer** redemande le cours du jour à la source et l'enregistre sur toutes les copies
-du titre. Si la source ne répond pas, le message la nomme, et l'échec reste affiché sur la
+du titre. Chaque copie est interrogée sous son propre symbole : celle qu'un autre lecteur
+détient sous un autre symbole est récupérée sous celui-ci, sans jamais fixer le cours des
+autres. Si la source ne répond pas, le message la nomme, et l'échec reste affiché sur la
 ligne. La mise à jour automatique continue de son côté : chaque nuit, l'historique de
 chaque titre est complété, et le résultat, réussite ou échec, s'affiche de la même façon
 sur la ligne.
@@ -56,8 +58,8 @@ et son cours se saisit alors à la main.
 Pour un titre sans source, **Corriger** propose une date et un cours en euros, par exemple
 la dernière valeur liquidative publiée par la société de gestion. Le cours est enregistré
 à cette date sur toutes les copies, et l'historique de chaque détenteur est recalculé à
-partir de ce jour. Un titre qui a une source n'accepte pas de cours manuel : la
-récupération suivante l'écraserait.
+partir de ce jour. Un titre n'accepte pas de cours manuel dès qu'une de ses copies a une
+source : la récupération suivante l'écraserait.
 
 ## Dans la démonstration
 

@@ -120,7 +120,9 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
       investorProfile: user?.investorProfile ?? null,
       preferences: user?.preferences ?? null,
     },
-    courseProgress: course ? { read: course.read, quiz: course.quiz } : null,
+    courseProgress: course
+      ? { read: course.read, quiz: course.quiz, lessons: course.lessons }
+      : null,
     categories: by(
       // The seed key is compared like any other column now that it travels in the file:
       // a category the reader renamed comes back knowing which one of the tree it is, and
@@ -431,6 +433,11 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       userId,
       read: { 'les-bases': [0, 1, 2], fiscalite: [0] },
       quiz: { 'les-bases': { '0': [1, null, 2] } },
+      lessons: {
+        done: ['regle-des-72'],
+        answers: { 'regle-des-72:0': 1 },
+        reviews: { 'regle-des-72:0': { step: 1, due: '2026-08-04' } },
+      },
     },
   });
 

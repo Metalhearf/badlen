@@ -250,3 +250,47 @@ describe('the preferences store: writing', () => {
     expect(store.getPreferences()).toEqual({});
   });
 });
+
+describe('the preferences store: a browser another account left', () => {
+  const stored = () =>
+    Object.fromEntries(
+      Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).map((k) => [
+        k,
+        localStorage.getItem(k),
+      ]),
+    );
+  const left = {
+    'badlen:owner': 'reader-a',
+    'badlen:outils:salaire:brut': '"4321"',
+    'badlen:course:lessons': '{"done":["regle-des-72"]}',
+    'badlen-skin': 'dracula',
+    'badlen:pref:lang': 'en',
+    'badlen:update:dismissed': '1.2.3',
+  };
+
+  it('is emptied for the next reader, but the language and what belongs to the browser', async () => {
+    const store = await freshStore(left);
+    store.claimStoreFor('reader-b');
+    expect(stored()).toEqual({
+      'badlen:owner': 'reader-b',
+      'badlen:pref:lang': 'en',
+      'badlen:update:dismissed': '1.2.3',
+    });
+    expect(store.getPreferences()).toEqual({ lang: 'en' });
+  });
+
+  it('is left as it is for the account that wrote it', async () => {
+    const store = await freshStore(left);
+    store.claimStoreFor('reader-a');
+    expect(stored()).toEqual(left);
+    expect(store.getPreferences().skin).toBe('dracula');
+  });
+
+  it('is adopted whole when no account has claimed it yet', async () => {
+    const { 'badlen:owner': _, ...unclaimed } = left;
+    const store = await freshStore(unclaimed);
+    store.claimStoreFor('reader-b');
+    expect(stored()).toEqual({ ...unclaimed, 'badlen:owner': 'reader-b' });
+    expect(store.getPreferences().skin).toBe('dracula');
+  });
+});

@@ -43,7 +43,9 @@ Out of scope:
 - the free third-party price and on-chain endpoints (Yahoo, CoinGecko, Binance, mempool.space,
   blockstream.info, OpenFIGI): their availability, their terms and the data they return are not
   under this project's control;
-- rate-limit exhaustion and resource-usage denial of service against your own instance;
+- rate-limit exhaustion and resource-usage denial of service against your own instance (a request
+  from one signed-in reader that slows or stalls the instance for its other readers is in scope, at
+  low severity, since an instance is shared by a household of a few readers);
 - an instance the operator exposed without HTTPS, with `COOKIE_SECURE=false`, with default secrets
   or with the development compose file, which publishes Postgres, reachable from the internet.
 

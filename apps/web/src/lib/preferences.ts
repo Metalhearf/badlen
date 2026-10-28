@@ -155,6 +155,29 @@ export function clearPreferences(): void {
   announce();
 }
 
+/** The account this browser's store was last written for. */
+const OWNER_KEY = 'badlen:owner';
+
+/**
+ * Called from the render that first shows `reader`, before any page reads the store: a
+ * session that ended without signing out (the browser closed, the session expired) left
+ * the previous account's typed figures and choices here. A different reader drops them
+ * all, but the language the sign-in screen was just shown in. Silent: the server's
+ * preferences are adopted and announced right after.
+ *
+ * A store nobody claimed is adopted as it is: it predates the stamp, or a sign-out already
+ * emptied it, and an account the server holds no preference for has its only copy here.
+ */
+export function claimStoreFor(reader: string): void {
+  const owner = readStored(OWNER_KEY);
+  if (owner === reader) return;
+  if (owner !== null) {
+    clearStored([...SURVIVES_SIGN_OUT, PREF_LANG_KEY]);
+    current = current.lang === undefined ? {} : { lang: current.lang };
+  }
+  writeStored(OWNER_KEY, reader);
+}
+
 /**
  * The transport, imported on the first write: `lib/api` reads `readLangPref`, and a
  * circular import between two modules that run code at load hangs a suite. One promise

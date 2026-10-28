@@ -45,6 +45,10 @@ function keyOf(a: Pick<Asset, 'id' | 'kind' | 'isin' | 'ticker' | 'coingeckoId'>
   return `asset:${a.id}`;
 }
 
+/** What `refreshAssets` asks a source for this copy: two copies alike are one request. */
+const askedFor = (a: Asset) =>
+  a.kind === 'crypto' && a.coingeckoId ? `coingecko:${a.coingeckoId}` : `yahoo:${yahooSymbol(a)}`;
+
 function sourcesOf(a: Asset): string[] {
   if (a.kind === 'crypto' && a.coingeckoId) {
     return BINANCE_EUR[a.coingeckoId] ? [COINGECKO, BINANCE] : [COINGECKO];
@@ -124,12 +128,22 @@ export class QuotesService {
     );
   }
 
-  /** Fetch today's quote again. Answers the readers whose figure moved. */
+  /**
+   * Fetch today's quote again. Answers the readers whose figure moved. Each copy is asked
+   * by its own source: another reader's older copy of the ISIN, restored under a ticker of
+   * their choosing, must not decide what this one is priced at.
+   */
   async refresh(key: string): Promise<string[]> {
-    const copies = await this.copiesOf(key);
+    const bySource = new Map<string, Asset[]>();
+    for (const c of await this.copiesOf(key)) {
+      bySource.set(askedFor(c), [...(bySource.get(askedFor(c)) ?? []), c]);
+    }
     try {
-      const { quote } = await this.quotes.refreshAssets(copies);
-      return quote ? owners(copies) : [];
+      const moved: string[] = [];
+      for (const copies of bySource.values()) {
+        if ((await this.quotes.refreshAssets(copies)).quote) moved.push(...owners(copies));
+      }
+      return [...new Set(moved)];
     } catch (err) {
       if (!(err instanceof SourceUnavailableError)) throw err;
       throw new ServiceUnavailableException(msgWith('source.unavailable', err.source));
@@ -143,8 +157,8 @@ export class QuotesService {
    */
   async forceSymbol(key: string, symbol: string | null): Promise<string[]> {
     const copies = await this.copiesOf(key);
-    const { isin, kind } = copies[0]!;
-    if (!isin || !['etf', 'stock', 'fund'].includes(kind)) {
+    const { isin } = copies[0]!;
+    if (!isin || copies.some((c) => !['etf', 'stock', 'fund'].includes(c.kind))) {
       throw new BadRequestException(msg('quotes.symbolNeedsIsin'));
     }
     const value = symbol ?? '';
@@ -169,7 +183,7 @@ export class QuotesService {
   /** A dated price typed for a security no source prices. Answers the readers to rewrite. */
   async setPrice(key: string, day: string, price: string): Promise<string[]> {
     const copies = await this.copiesOf(key);
-    if (sourcesOf(copies[0]!).length > 0) {
+    if (copies.some((c) => sourcesOf(c).length > 0)) {
       throw new BadRequestException(msg('quotes.manualNeedsNoSource'));
     }
     if (!(Number(price) > 0)) throw new BadRequestException(msg('quotes.pricePositive'));

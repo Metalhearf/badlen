@@ -178,10 +178,10 @@ Body (`V1ImportDto`):
 }
 ```
 
-| Field          | Checked with |
-| -------------- | ------------ |
-| `accountId`    | IsString     |
-| `transactions` | IsArray      |
+| Field          | Checked with                  |
+| -------------- | ----------------------------- |
+| `accountId`    | IsString                      |
+| `transactions` | IsArray, ArrayMaxSize(20_000) |
 
 Each `transactions` entry is parsed against `canonicalTransactionSchema`:
 
@@ -231,10 +231,10 @@ Body (`V1ImportDto`):
 }
 ```
 
-| Field          | Checked with |
-| -------------- | ------------ |
-| `accountId`    | IsString     |
-| `transactions` | IsArray      |
+| Field          | Checked with                  |
+| -------------- | ----------------------------- |
+| `accountId`    | IsString                      |
+| `transactions` | IsArray, ArrayMaxSize(20_000) |
 
 Each `transactions` entry is parsed against `canonicalTransactionSchema`:
 

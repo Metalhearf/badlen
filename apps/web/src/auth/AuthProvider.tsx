@@ -1,7 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, onSessionExpired } from '../lib/api';
 import { setDemoSession, setReader } from '../lib/demoSession';
-import { adoptServerPreferences, clearPreferences, type Preferences } from '../lib/preferences';
+import {
+  adoptServerPreferences,
+  claimStoreFor,
+  clearPreferences,
+  type Preferences,
+} from '../lib/preferences';
 import { queryClient } from '../lib/queryClient';
 
 interface User {
@@ -98,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // refused write per visit anyway.
   setDemoSession(user?.isDemo ?? false);
   setReader(user?.id ?? null);
+  if (user) claimStoreFor(user.id);
 
   // Every path that sets a user lands here, and so does signing out: one effect rather
   // than a call beside each setUser, which would be several places to forget.

@@ -52,6 +52,10 @@ async function mount(seed: Record<string, string> = {}) {
       <div>
         <span data-testid="who">{user ? user.username : 'anonymous'}</span>
         <span data-testid="settled">{loading ? 'no' : 'yes'}</span>
+        {/* What a calculator reads in its first render under the signed-in reader. */}
+        <span data-testid="salary">
+          {user ? String(localStorage.getItem('badlen:outils:salaire:brut')) : ''}
+        </span>
         <button onClick={() => void logout()}>logout</button>
       </div>
     );
@@ -111,6 +115,20 @@ describe('AuthProvider and the preferences', () => {
     expect(screen.getByTestId('who').textContent).toBe('owner');
     expect(store.getPreferences()).toMatchObject({ skin: 'gruvbox', dateFormat: 'iso' });
     expect(localStorage.getItem('badlen-skin')).toBe('gruvbox');
+  });
+
+  it("never shows another account's typed figures, a browser closed without signing out", async () => {
+    get.mockResolvedValue({ ...OWNER, preferences: {} });
+    const store = await mount({
+      'badlen:owner': 'previous-reader',
+      'badlen:outils:salaire:brut': '"4321"',
+      'badlen-skin': 'gruvbox',
+    });
+
+    expect(screen.getByTestId('salary').textContent).toBe('null');
+    expect(localStorage.getItem('badlen-skin')).toBeNull();
+    expect(store.getPreferences().skin).toBeUndefined();
+    expect(localStorage.getItem('badlen:owner')).toBe(OWNER.id);
   });
 
   it('lets the server win on the keys it does hold', async () => {

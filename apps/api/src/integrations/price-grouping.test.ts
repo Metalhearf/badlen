@@ -79,6 +79,21 @@ describe('crypto price asks that overlap', () => {
     ]);
   });
 
+  it("keeps a restored id inside the ids parameter, where it cannot set another reader's terms", async () => {
+    const sent: string[] = [];
+    const { fetchMock, release } = heldCoinGecko(sent);
+    vi.stubGlobal('fetch', fetchMock);
+    release();
+    const price = new PriceService(keyless);
+
+    await price.getCryptoPricesEur(['x&precision=0#', 'bitcoin']);
+
+    const url = new URL(sent[0]!);
+    expect(url.searchParams.get('ids')).toBe('x&precision=0#,bitcoin');
+    expect(url.searchParams.get('precision')).toBeNull();
+    expect(url.searchParams.get('vs_currencies')).toBe('eur');
+  });
+
   it('answers each caller about its own coins and no others', async () => {
     const sent: string[] = [];
     const { fetchMock, release } = heldCoinGecko(sent);

@@ -104,7 +104,10 @@ function world() {
   return db;
 }
 
-function stack(db: FakePrisma, quote: () => Promise<{ price: number; currency: string } | null>) {
+function stack(
+  db: FakePrisma,
+  quote: (symbol: string) => Promise<{ price: number; currency: string } | null>,
+) {
   const etfPrice = { getQuote: vi.fn(quote) };
   const price = { getCryptoPricesEur: vi.fn().mockResolvedValue({}) };
   const refresh = new QuoteRefreshService(db.client(), etfPrice as never, price as never);
@@ -268,6 +271,63 @@ describe('Prices and sources', () => {
     await expect(en(() => svc.setPrice(FUND, '2026-07-31', '0'))).rejects.toBeInstanceOf(
       BadRequestException,
     );
+  });
+
+  /** A third reader's copy of an ISIN another reader holds, restored under a ticker of theirs. */
+  function planted(db: FakePrisma, isin: string, kind: string) {
+    db.seed('user', [{ id: 'user-eve', email: 'eve@example.test', role: 'user' }]);
+    db.seed('account', [
+      { id: 'acc-e', userId: 'user-eve', name: 'CTO', type: 'cto', currency: 'EUR' },
+    ]);
+    db.seed('asset', [
+      {
+        id: 'planted',
+        userId: 'user-eve',
+        kind,
+        isin,
+        ticker: 'EVIL.PA',
+        coingeckoId: null,
+        name: 'Air Solide',
+        currency: 'EUR',
+        createdAt: day('2025-01-01'),
+      },
+    ]);
+    db.seed('holding', [
+      {
+        id: 'h5',
+        accountId: 'acc-e',
+        assetId: 'planted',
+        quantity: '1',
+        createdAt: day('2025-01-01'),
+      },
+    ]);
+  }
+
+  it("asks each copy's own symbol, so a planted copy never prices another reader's", async () => {
+    const db = world();
+    planted(db, 'ZZAIRSOLIDE9', 'stock');
+    const { svc, etfPrice } = stack(db, (symbol) =>
+      Promise.resolve({ price: symbol === 'ASOL' ? 101 : 640, currency: 'EUR' }),
+    );
+
+    expect((await en(() => svc.refresh(SHARE))).sort()).toEqual([ALICE, BOB, 'user-eve'].sort());
+    expect(etfPrice.getQuote.mock.calls.map(([s]) => s).sort()).toEqual(['ASOL', 'EVIL.PA']);
+    const today = (id: string) =>
+      db
+        .rows('priceHistory')
+        .find((p) => p.assetId === id && (p.date as Date).getTime() === day(TODAY).getTime())
+        ?.price.toString();
+    expect([today('share-a'), today('share-b'), today('planted')]).toEqual(['101', '101', '640']);
+  });
+
+  it('refuses a typed price when any copy of the line has a source', async () => {
+    const db = world();
+    planted(db, 'ZZPRUDENT012', 'stock');
+    const { svc } = stack(db, () => Promise.resolve(null));
+    await expect(en(() => svc.setPrice(FUND, '2026-07-31', '5'))).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(db.rows('priceHistory').filter((p) => p.assetId === 'fund-a')).toHaveLength(1);
   });
 
   it('is told by the nightly backfill which lines came back empty', async () => {

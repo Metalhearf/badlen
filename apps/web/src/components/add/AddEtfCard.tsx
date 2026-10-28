@@ -57,8 +57,13 @@ export function AddEtfCard({
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
-  // Only a lone account goes without saying: the first of several is a guess.
-  const acctId = accountId || (targets.length === 1 ? targets[0]!.id : '');
+  // A target or nothing, since a link's `account=` becomes a path segment of the write; and
+  // only a lone account goes without saying: the first of several is a guess.
+  const acctId = targets.some((a) => a.id === accountId)
+    ? accountId
+    : targets.length === 1
+      ? targets[0]!.id
+      : '';
   const [accountError, setAccountError] = useState<string | null>(null);
 
   function submit(e: FormEvent<HTMLFormElement>) {

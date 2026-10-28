@@ -105,6 +105,21 @@ describe('what an add form puts on the wire', () => {
     });
   });
 
+  it('writes to an owned account only, whatever account a link names', async () => {
+    const crafted = '../auth/sessions/revoke-others?';
+    wrap(<AddCryptoCard accounts={accounts} onDone={() => {}} presetAccountId={crafted} />);
+    fill({ symbol: 'BTC', quantity: '1' });
+    await submit();
+    cleanup();
+    wrap(<AddEtfCard accounts={accounts} onDone={() => {}} presetAccountId={crafted} />);
+    fill({ isin: 'ZZTESTETF018', quantity: '1' });
+    await submit();
+    expect(post.mock.calls.map((c) => c[0])).toEqual([
+      '/accounts/acc-wallet/crypto-holding',
+      '/accounts/acc-pea/holdings',
+    ]);
+  });
+
   it("sends a manual account's balance as a string, and nothing at all when empty", async () => {
     wrap(<AddManualCard onDone={() => {}} presetType="savings" />);
     fill({ name: 'Livret', balance: '12345.67' });

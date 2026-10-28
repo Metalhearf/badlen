@@ -198,41 +198,111 @@ function findInternalTransferIds(
   rows: { id: string; accountId: string; date: Date; amount: Decimal.Value; label: string }[],
 ): Set<string> {
   const isTransfer = (label: string) => /\bvir(ement)?\b/i.test(label);
-  const DAY = 86_400_000;
-  const WINDOW = 4 * DAY;
+  const WINDOW = 4 * 86_400_000;
+  type Leg = { id: string; time: number; order: number };
 
-  const credits = rows
-    .filter((r) => isTransfer(r.label) && new Decimal(r.amount.toString()).gt(0))
-    .map((r) => ({ ...r, abs: new Decimal(r.amount.toString()).toFixed(2) }));
-  const debits = rows
-    .filter((r) => isTransfer(r.label) && new Decimal(r.amount.toString()).lt(0))
-    .map((r) => ({ ...r, abs: new Decimal(r.amount.toString()).abs().toFixed(2) }));
-
-  // Group debits by absolute amount for quick pairing.
-  const debitsByAmount = new Map<string, typeof debits>();
-  for (const d of debits) {
-    const list = debitsByAmount.get(d.abs);
-    if (list) list.push(d);
-    else debitsByAmount.set(d.abs, [d]);
-  }
+  // Debits by amount, then by account, each list sorted by date and then by row order: a
+  // credit takes the nearest free debit of its amount on another account, the first row
+  // winning a tie, and reads each other account's list by binary search rather than by a
+  // scan, which held the event loop 17 s over 16 000 legs of one amount.
+  const credits: (Leg & { accountId: string; abs: string })[] = [];
+  const debits = new Map<string, Map<string, FreeLegs>>();
+  rows.forEach((r, order) => {
+    if (!isTransfer(r.label)) return;
+    const amount = new Decimal(r.amount.toString());
+    if (amount.isZero()) return;
+    const leg = { id: r.id, time: r.date.getTime(), order };
+    const abs = amount.abs().toFixed(2);
+    if (amount.gt(0)) {
+      credits.push({ ...leg, accountId: r.accountId, abs });
+      return;
+    }
+    const byAccount = debits.get(abs) ?? new Map<string, FreeLegs>();
+    debits.set(abs, byAccount);
+    const list = byAccount.get(r.accountId) ?? new FreeLegs();
+    byAccount.set(r.accountId, list);
+    list.legs.push(leg);
+  });
+  for (const byAccount of debits.values()) for (const list of byAccount.values()) list.seal();
 
   const internal = new Set<string>();
-  const usedDebit = new Set<string>();
   for (const c of credits) {
-    const candidates = (debitsByAmount.get(c.abs) ?? [])
-      .filter((d) => !usedDebit.has(d.id) && d.accountId !== c.accountId)
-      .filter((d) => Math.abs(d.date.getTime() - c.date.getTime()) <= WINDOW)
-      .sort(
-        (a, b) =>
-          Math.abs(a.date.getTime() - c.date.getTime()) -
-          Math.abs(b.date.getTime() - c.date.getTime()),
-      );
-    const match = candidates[0];
-    if (match) {
-      usedDebit.add(match.id);
+    let best: { list: FreeLegs; at: number; gap: number; order: number } | null = null;
+    for (const [accountId, list] of debits.get(c.abs) ?? []) {
+      if (accountId === c.accountId) continue;
+      for (const at of list.nearest(c.time)) {
+        const { time, order } = list.legs[at]!;
+        const gap = Math.abs(time - c.time);
+        if (gap > WINDOW) continue;
+        if (!best || gap < best.gap || (gap === best.gap && order < best.order)) {
+          best = { list, at, gap, order };
+        }
+      }
+    }
+    if (best) {
       internal.add(c.id);
-      internal.add(match.id);
+      internal.add(best.list.take(best.at));
     }
   }
   return internal;
+}
+
+/**
+ * One account's debits of one amount, sorted, with the ones already paired skipped in
+ * near-constant time: `next[i]` and `prev[i]` point at the closest free leg at or past
+ * `i` either way, compressed as they are followed.
+ */
+class FreeLegs {
+  legs: { id: string; time: number; order: number }[] = [];
+  private next: number[] = [];
+  private prev: number[] = [];
+
+  seal(): void {
+    this.legs.sort((a, b) => a.time - b.time || a.order - b.order);
+    this.next = this.legs.map((_, i) => i);
+    this.prev = this.legs.map((_, i) => i);
+  }
+
+  /** The free leg dated closest before `time` and the one closest at or after it, each the
+   * first row of its date. */
+  nearest(time: number): number[] {
+    const at = this.firstAtOrAfter(time);
+    const after = this.find(this.next, at, 1);
+    const before = this.find(this.prev, at - 1, -1);
+    const found = after < this.legs.length ? [after] : [];
+    if (before >= 0) {
+      // The first free row of that date, not the last.
+      found.push(this.find(this.next, this.firstAtOrAfter(this.legs[before]!.time), 1));
+    }
+    return found;
+  }
+
+  take(at: number): string {
+    this.next[at] = at + 1;
+    this.prev[at] = at - 1;
+    return this.legs[at]!.id;
+  }
+
+  private firstAtOrAfter(time: number): number {
+    let lo = 0;
+    let hi = this.legs.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.legs[mid]!.time < time) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /** The free leg at or past `i` in `step`'s direction; past either end when none is. */
+  private find(links: number[], i: number, step: 1 | -1): number {
+    let root = i;
+    while (root >= 0 && root < this.legs.length && links[root] !== root) root = links[root]!;
+    while (i !== root && i >= 0 && i < this.legs.length) {
+      const up = links[i]!;
+      links[i] = root;
+      i = up;
+    }
+    return step === 1 ? Math.min(root, this.legs.length) : Math.max(root, -1);
+  }
 }

@@ -2,7 +2,6 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
-  ArrayUnique,
   IsArray,
   IsBoolean,
   IsOptional,
@@ -12,6 +11,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { ArrayUniqueBy } from '../common/array-input';
 import { says, saysLimit } from '../common/dto-message';
 import { currentLocale } from '../common/request-locale';
 import { TransactionsService } from './transactions.service';
@@ -54,7 +54,7 @@ class ProposalChoiceDto {
 class ApplyAutoCategorizeDto {
   @IsArray(says('transaction.choicesNotArray'))
   // Each operation once, or `stale` would count the repeat as a row that changed.
-  @ArrayUnique((c: ProposalChoiceDto) => c.id, says('transaction.choicesRepeated'))
+  @ArrayUniqueBy((c: ProposalChoiceDto | null) => c?.id, says('transaction.choicesRepeated'))
   @ArrayMaxSize(50_000, saysLimit('transaction.choicesTooMany'))
   @ValidateNested({ each: true, ...says('transaction.choiceNotObject') })
   @Type(() => ProposalChoiceDto)

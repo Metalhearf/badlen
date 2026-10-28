@@ -1,6 +1,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -103,6 +104,15 @@ describe('the security headers', () => {
     expectTheThree(res);
   });
 
+  it('forbid any cache from keeping an API answer, error included, and nothing else', async () => {
+    for (const path of ['/api/health', '/api/nope']) {
+      expect((await fetch(`${base}${path}`)).headers.get('cache-control')).toBe('no-store');
+    }
+    for (const path of ['/patrimoine', '/assets/index-abc123.js', '/apiculture']) {
+      expect((await fetch(`${base}${path}`)).headers.get('cache-control')).not.toBe('no-store');
+    }
+  });
+
   it('leave HSTS alone, which would lock a self-hoster out over plain HTTP', async () => {
     const res = await fetch(`${base}/api/health`);
     expect(res.headers.get('strict-transport-security')).toBeNull();
@@ -200,7 +210,7 @@ async function probeApp(
   // a stack per request and bury the rest of this file's output.
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   if (headersFirst) app.use(securityHeaders());
-  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('json', { limit: '1mb', inflate: false });
   if (!headersFirst) app.use(securityHeaders());
   app.setGlobalPrefix('api');
   await app.listen(0, '127.0.0.1');
@@ -280,6 +290,22 @@ describe('the headers on an answer the body parser gives on its own', () => {
     const fine = await postJson(reversed.base, '{}');
     expect(fine.status).toBe(201);
     expect(fine.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('refuses a compressed body before inflating a byte of it', async () => {
+    const res = await fetch(`${ordered.base}/api/probe`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
+      body: gzipSync(OVERSIZED),
+    });
+    expect(res.status).toBe(415);
+    expectTheThree(res);
+  });
+
+  it('is how main.ts mounts both of its parsers', () => {
+    const parsers = readSource('main.ts').match(/app\.useBodyParser\([^)]*\)/g) ?? [];
+    expect(parsers).toHaveLength(2);
+    for (const parser of parsers) expect(parser).toContain('inflate: false');
   });
 
   it('is the order main.ts really registers them in', () => {

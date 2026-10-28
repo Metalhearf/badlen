@@ -61,6 +61,14 @@ describe('unexpected failures', () => {
     });
   });
 
+  it('names a compressed body, which the parser refuses without inflating it', () => {
+    const { host, status, json } = fakeHost();
+    filter.catch(Object.assign(new Error('unsupported'), { type: 'encoding.unsupported' }), host);
+
+    expect(status).toHaveBeenCalledWith(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    expect(json.mock.calls[0]![0]).toEqual({ statusCode: 415, message: msg('body.compressed') });
+  });
+
   it('passes a written answer through untouched, status and shape alike', () => {
     const { host, status, json } = fakeHost();
     filter.catch(new NotFoundException(msg('account.notFound')), host);

@@ -169,7 +169,8 @@ lise, un nombre est devenu un flottant double, et une quantité perd ses derniè
 route. Une requête qui contient un nombre est refusée, comme un chiffre qui dépasse la capacité
 d'une colonne monétaire.
 
-Un envoi est accepté en entier ou pas du tout. Il suffit d'une ligne rejetée par le schéma pour que
+Un envoi compte 20 000 lignes au plus, davantage qu'aucun relevé, et il est accepté en entier
+ou pas du tout. Il suffit d'une ligne rejetée par le schéma pour que
 tout l'envoi soit refusé ; le message d'erreur donne la position de la ligne dans l'envoi et
 explique ce qui ne va pas dans sa valeur. Rien n'a été écrit : vous pouvez corriger les lignes et
 renvoyer le même envoi.

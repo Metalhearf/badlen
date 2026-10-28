@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { Prisma } from '../generated/prisma/client';
+import { Prisma, type Account } from '../generated/prisma/client';
 import {
   DATE_PRECISIONS,
   dedupKey,
@@ -178,6 +178,28 @@ function refuseJsonNumbers(file: ImportableExport): void {
         }
       }
     }
+  }
+}
+
+/** Past any list an export writes; the restore's cost grows with it, linearly. */
+const MAX_LIST = 100_000;
+
+/**
+ * Refuse a file holding a list longer than any export writes: the top-level lists, an
+ * account's own and a price's points. Three levels and no deeper, so a hand-nested file
+ * cannot take the walk past the stack.
+ */
+function refuseLongLists(node: unknown, path = '', depth = 0): void {
+  if (depth > 3 || node === null || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    if (node.length > MAX_LIST) {
+      throw new BadRequestException(msgWith('restore.listTooLong', [path, String(MAX_LIST)]));
+    }
+    for (const one of node) refuseLongLists(one, path, depth + 1);
+    return;
+  }
+  for (const [key, value] of Object.entries(node)) {
+    refuseLongLists(value, path ? `${path}.${key}` : key, depth + 1);
   }
 }
 
@@ -643,6 +665,7 @@ export class DataIoService {
     // Before a single row is written: an amount that arrived as a JSON number has
     // already lost what a double loses, and no column can put it back.
     refuseJsonNumbers(file);
+    refuseLongLists(file);
     const report: ImportReport = {
       schemaVersion,
       scope: typeof file.scope === 'string' ? file.scope : 'unknown',
@@ -1130,7 +1153,10 @@ export class DataIoService {
     const ids: Array<string | undefined> = [];
     /** Rows already handed to a line of this file, which no later line may take again. */
     const claimed = new Set<string>();
-    const wanted = file.accounts ?? [];
+    // A string or nothing: an object here would reach Prisma as a filter or a column.
+    const wanted = (file.accounts ?? []).map((a) =>
+      typeof a?.name === 'string' && typeof a.type === 'string' ? a : { ...a, name: undefined },
+    );
     const nameless = wanted.filter((a) => !a.name || !a.type).length;
     if (nameless) note('accounts', nameless, msg('restore.namelessAccount'));
     const seenNames = new Set<string>();
@@ -1141,6 +1167,29 @@ export class DataIoService {
       seenNames.add(acc.name);
     }
     if (sharedNames) note('accounts', sharedNames, msg('restore.sharedAccountName'));
+
+    // The reader's accounts read once, ordered rather than left to the table's physical
+    // order, so a second restore of the same file pairs the same lines with the same rows.
+    // One query per line read back every row the file had just created: 38 s for 1 600
+    // lines of one name.
+    type Queue = { rows: Account[]; at: number };
+    const queues = new Map<string, Queue>();
+    const queue = (key: string) =>
+      queues.get(key) ?? queues.set(key, { rows: [], at: 0 }).get(key)!;
+    for (const c of await this.prisma.account.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    })) {
+      queue(JSON.stringify([c.type, c.name])).rows.push(c);
+      queue(JSON.stringify([c.type, c.name, c.institution])).rows.push(c);
+    }
+    /** The oldest row of a queue no line has taken yet; each queue is walked once. */
+    const firstFree = (key: string) => {
+      const q = queues.get(key);
+      if (!q) return undefined;
+      while (q.at < q.rows.length && claimed.has(q.rows[q.at]!.id)) q.at++;
+      return q.rows[q.at];
+    };
 
     for (const acc of wanted) {
       if (!acc.name || !acc.type) {
@@ -1175,17 +1224,10 @@ export class DataIoService {
         details: jsonColumn(acc.details),
       });
 
-      // Ordered rather than left to the table's physical order, so a second restore of
-      // the same file pairs the same lines with the same rows.
-      const candidates = await this.prisma.account.findMany({
-        where: { userId, name: acc.name, type: acc.type },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      });
-      const free = candidates.filter((c) => !claimed.has(c.id));
       const existing =
         (acc.institution !== undefined
-          ? free.find((c) => c.institution === acc.institution)
-          : undefined) ?? free[0];
+          ? firstFree(JSON.stringify([acc.type, acc.name, acc.institution]))
+          : undefined) ?? firstFree(JSON.stringify([acc.type, acc.name]));
       let id: string;
       if (existing) {
         if (Object.keys(columns).length) {

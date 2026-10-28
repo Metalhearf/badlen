@@ -11,21 +11,22 @@ import { Prisma } from '../generated/prisma/client';
 import { msg } from './errors';
 
 /**
- * The two refusals the body parser raises before any route runs.
+ * The refusals the body parser raises before any route runs.
  *
  * They are plain express errors and not HttpExceptions, so Nest called them unknown
- * and answered 500 "Internal server error" for both. Neither is a server fault and
- * both are a thing the reader did: a restore file over the limit, and a body that is
- * not the JSON it claims to be. They are named here rather than left to the branch
+ * and answered 500 "Internal server error" for them. None is a server fault and each
+ * is a thing the reader did: a restore file over the limit, a body that is not the JSON
+ * it claims to be, or a compressed one. They are named here rather than left to the branch
  * below because "réessayez dans un instant" is useless advice for a file that will be
  * exactly as large the second time.
  */
 const PARSER_REFUSALS: Record<
   string,
-  { status: HttpStatus; key: 'body.tooLarge' | 'body.notJson' }
+  { status: HttpStatus; key: 'body.tooLarge' | 'body.notJson' | 'body.compressed' }
 > = {
   'entity.too.large': { status: HttpStatus.PAYLOAD_TOO_LARGE, key: 'body.tooLarge' },
   'entity.parse.failed': { status: HttpStatus.BAD_REQUEST, key: 'body.notJson' },
+  'encoding.unsupported': { status: HttpStatus.UNSUPPORTED_MEDIA_TYPE, key: 'body.compressed' },
 };
 
 /**

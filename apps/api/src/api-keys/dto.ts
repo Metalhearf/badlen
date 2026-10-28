@@ -1,6 +1,6 @@
 import {
+  ArrayMaxSize,
   ArrayNotEmpty,
-  ArrayUnique,
   IsArray,
   IsIn,
   IsISO8601,
@@ -10,6 +10,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { API_KEY_SCOPES, type ApiKeyScope, type CanonicalTransactionInput } from '@badlen/shared';
+import { ArrayUniqueBy } from '../common/array-input';
 import { says, saysLimit } from '../common/dto-message';
 
 export class CreateApiKeyDto {
@@ -22,7 +23,7 @@ export class CreateApiKeyDto {
   // set is rejected.
   @IsArray(says('apiKey.scopesNotArray'))
   @ArrayNotEmpty(says('apiKey.scopeRequired'))
-  @ArrayUnique(says('apiKey.scopesRepeated'))
+  @ArrayUniqueBy((scope: unknown) => scope, says('apiKey.scopesRepeated'))
   @IsIn(API_KEY_SCOPES as readonly string[], saysLimit('apiKey.scopesUnknown', { each: true }))
   scopes!: ApiKeyScope[];
 
@@ -47,5 +48,7 @@ export class V1ImportDto {
    * same edit instead of leaving it saying `unknown`.
    */
   @IsArray(says('import.transactionsNotArray'))
+  // A statement goes in one call, and none comes near it; the pairing reads every stored leg.
+  @ArrayMaxSize(20_000, saysLimit('import.transactionsTooMany'))
   transactions!: CanonicalTransactionInput[];
 }

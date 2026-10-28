@@ -514,6 +514,7 @@ const FR = {
   'body.tooLarge':
     "Ce fichier est trop volumineux pour être envoyé d'un seul tenant (25 Mo au maximum). Reprenez un export plus récent, ou augmentez la limite du serveur.",
   'body.notJson': "Ce fichier n'est pas lisible\u202f: le contenu envoyé n'est pas du JSON valide.",
+  'body.compressed': "Le serveur n'accepte pas de contenu compressé\u202f: envoyez-le tel quel.",
 } as const;
 
 const EN: Record<keyof typeof FR, string> = {
@@ -522,6 +523,7 @@ const EN: Record<keyof typeof FR, string> = {
   'body.tooLarge':
     'This file is too large to be sent in one go (25 MB at most). Take a more recent export, or raise the limit on the server.',
   'body.notJson': 'This file cannot be read: what was sent is not valid JSON.',
+  'body.compressed': 'The server does not accept compressed content: send it as it is.',
 
   'auth.missingAccessToken': 'Missing access token',
   'auth.invalidAccessToken': 'Invalid access token',
@@ -1375,6 +1377,18 @@ const PARAMETERIZED = {
   },
 
   // Operations.
+  'import.transactionsTooMany': {
+    fr: (n: string) =>
+      `Un lot porte ${n} opérations au maximum\u202f; envoyez le relevé en plusieurs fois.`,
+    en: (n: string) =>
+      `One batch holds ${n} operations at the most; send the statement in several calls.`,
+  },
+  'restore.listTooLong': {
+    fr: (path: string, n: string) =>
+      `Ce fichier porte plus de ${n} éléments dans ${path}\u202f; aucun export n'en compte autant.`,
+    en: (path: string, n: string) =>
+      `This file carries more than ${n} items in ${path}; no export holds that many.`,
+  },
   'transaction.choicesTooMany': {
     fr: (n: string) => `Une validation porte ${n} propositions au maximum.`,
     en: (n: string) => `One approval holds ${n} proposals at the most.`,

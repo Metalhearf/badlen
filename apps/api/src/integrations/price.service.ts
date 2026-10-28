@@ -133,7 +133,7 @@ export class PriceService {
   }
 
   private async fetchPricesEur(ids: string[]): Promise<Record<string, number>> {
-    const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(',')}&vs_currencies=eur`;
+    const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids.map(encodeURIComponent).join(',')}&vs_currencies=eur`;
     const data = await fetchJson<Record<string, { eur?: unknown } | null>>(url, {
       headers: this.headers(),
       source: COINGECKO,

@@ -50,8 +50,10 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
  */
 export function securityHeaders(): RequestHandler {
   const entries = Object.entries(SECURITY_HEADERS);
-  return (_req, res, next) => {
+  return (req, res, next) => {
     for (const [name, value] of entries) res.setHeader(name, value);
+    // Every API answer is one reader's: a shared cache in front must never hand it to another.
+    if (/^\/api(\/|$)/.test(req.path)) res.setHeader('Cache-Control', 'no-store');
     next();
   };
 }

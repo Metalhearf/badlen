@@ -25,8 +25,9 @@ a weekend and a bank holiday go by without a false alarm.
 
 ## Fetch again
 
-**Fetch again** asks the source for today's price and records it on every copy of the security. If
-the source does not answer, the message names it, and the failure stays on the line. The
+**Fetch again** asks the source for today's price and records it on every copy of the security.
+Each copy is asked by its own symbol: a copy another reader holds under a different ticker is
+fetched by that ticker and never decides the price of the others. If the source does not answer, the message names it, and the failure stays on the line. The
 automatic update carries on by itself: every night the history of each security is filled in,
 and its outcome, success or failure, shows on the line the same way.
 
@@ -49,8 +50,8 @@ price is then entered by hand.
 
 For a security with no source, **Correct** offers a date and a price in euros, for instance the
 last net asset value the fund manager published. The price is recorded at that date on every copy,
-and each holder's history is computed again from that day. A security that has a source takes
-none: the next fetch would replace it.
+and each holder's history is computed again from that day. A security takes none as soon as one
+of its copies has a source: the next fetch would replace it.
 
 ## The demonstration
 

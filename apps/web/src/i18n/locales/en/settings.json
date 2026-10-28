@@ -72,7 +72,7 @@
   "data.cancelSealed": "Cancel",
   "data.restoredSealed": "An encrypted file: the secrets it carried were restored.",
   "data.restoredPlain": "An unencrypted file: it carried no provider key.",
-  "data.imported": "Restored: {{accounts}} accounts, {{categories}} categories, {{categoryRules}} rules, {{holdings}} lines, {{balances}} balances, {{transactions}} operations, {{trades}} lots, {{tombstones}} deletions, {{snapshots}} history points, {{prices}} prices, {{achievements}} achievements, {{profile}} profile, {{preferences}} preferences, {{courseProgress}} course progress, {{credentials}} secrets.",
+  "data.imported": "Restored: {{accounts}} accounts, {{categories}} categories, {{categoryRules}} rules, {{goals}} goals, {{lifeEvents}} events, {{holdings}} lines, {{balances}} balances, {{transactions}} operations, {{trades}} lots, {{tombstones}} deletions, {{snapshots}} history points, {{prices}} prices, {{achievements}} achievements, {{profile}} profile, {{preferences}} preferences, {{courseProgress}} course progress, {{credentials}} secrets.",
   "data.importedSkipped_one": "{{count}} item was not restored; the list below says which.",
   "data.importedSkipped_other": "{{count}} items were not restored; the list below says which.",
   "preferences.title": "Preferences",
