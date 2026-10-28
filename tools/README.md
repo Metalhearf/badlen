@@ -1306,7 +1306,7 @@ BASE=http://localhost:3047 pnpm showcase dashboard    # one or more screens by n
 
 Walks a list of screens named in the script, on a running instance signed in as the
 **demonstration** account, and writes one image per entry into `docs/showcase/<language>/`.
-Nineteen whole screens and twenty-six frames, a few minutes.
+Twenty-one whole screens and twenty-four frames, a few minutes.
 
 It is the only tool in this directory that writes something the project ships, and the
 reason it exists is that the alternative does not keep: images taken by hand go stale the

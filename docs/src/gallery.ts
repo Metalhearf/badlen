@@ -10,7 +10,7 @@
  * ## Why both languages sit on one line
  *
  * The page's own prose is in its two `.mdx` files, where a documentation page's prose
- * belongs. What is here is the table under it: nineteen rows that share an image, a
+ * belongs. What is here is the table under it: twenty-one rows that share an image, a
  * documentation address and a position. Written twice, those three drift and nothing
  * would say so.
  *
@@ -212,8 +212,8 @@ export const GALLERY: Group[] = [
   {
     title: { en: 'What it is doing', fr: 'Ce que cela fait' },
     lead: {
-      en: 'The Analyse block of the menu: where the figures have been, what they cost to hold, and where the current rhythm lands them.',
-      fr: 'Le bloc Analyser du menu : où les chiffres sont passés, ce qu’ils coûtent à détenir, et où le rythme actuel les mène.',
+      en: 'The Analyse block of the menu: where the figures have been, what they cost to hold, where the current rhythm lands them, and the dates of your life beside them.',
+      fr: 'Le bloc Analyser du menu : où les chiffres sont passés, ce qu’ils coûtent à détenir, où le rythme actuel les mène, et les dates de votre vie à côté d’eux.',
     },
     shots: [
       {
@@ -268,6 +268,19 @@ export const GALLERY: Group[] = [
           fr: 'Ce que vous détenez, capitalisé à un taux que vous fixez, face aux jalons qu’il date, avec un chiffre d’indépendance financière énoncé à la fin.',
         },
       },
+      {
+        name: 'parcours',
+        doc: 'planning/journey',
+        screen: { en: 'Journey', fr: 'Parcours' },
+        shows: {
+          en: 'the next four markers in tiles, then the timeline: years and ages along the top, one track per category, today drawn as a line and the future hatched',
+          fr: 'les quatre prochains repères en tuiles, puis la frise : les années et les âges en haut, une piste par catégorie, aujourd’hui tracé d’un trait et l’avenir hachuré',
+        },
+        says: {
+          en: 'The dates that shaped your wealth and the ones ahead: those your accounts, loans, goals and profile already hold, and those only you can add.',
+          fr: 'Les dates qui ont marqué votre patrimoine et celles à venir : celles que vos comptes, vos prêts, vos objectifs et votre profil contiennent déjà, et celles que vous seul pouvez ajouter.',
+        },
+      },
     ],
   },
   {
@@ -282,12 +295,12 @@ export const GALLERY: Group[] = [
         doc: 'planning/learn',
         screen: { en: 'Learn', fr: 'Apprendre' },
         shows: {
-          en: 'the chapters of the course, each with its summary and how far through it you are',
-          fr: 'les chapitres du cours, chacun avec son résumé et votre avancement dedans',
+          en: 'the Course tab: the lesson to resume and the ones after it, how many lessons are done, the questions due back today, then the chapters',
+          fr: 'l’onglet Cours : la leçon à reprendre et celles qui suivent, le nombre de leçons terminées, les questions qui reviennent aujourd’hui, puis les chapitres',
         },
         says: {
-          en: 'A finance course in eight chapters with quizzes, a glossary and a savings pyramid. It is part of the product rather than a manual, and three screens read their thresholds from it.',
-          fr: 'Un cours de finance en huit chapitres avec des quiz, un glossaire et une pyramide de l’épargne. Il fait partie du produit plutôt que de la notice, et trois écrans y lisent leurs seuils.',
+          en: 'A finance course in eight chapters of short lessons, each ending on a question that comes back days later if you missed it, with a glossary and a savings pyramid. It is part of the product rather than a manual, and three screens read their thresholds from it.',
+          fr: 'Un cours de finance en huit chapitres de leçons courtes, chacune terminée par une question qui revient quelques jours plus tard si vous l’avez manquée, avec un glossaire et une pyramide de l’épargne. Il fait partie du produit plutôt que de la notice, et trois écrans y lisent leurs seuils.',
         },
       },
       {
@@ -362,6 +375,18 @@ export const GALLERY: Group[] = [
           fr: 'Et le même anneau, avec le relevé empilé dans la seule colonne où il y a la place.',
         },
       },
+      {
+        name: 'mobile-parcours',
+        screen: { en: 'Journey, on a phone', fr: 'Parcours, sur un téléphone' },
+        shows: {
+          en: 'the band of a whole life with the years being read, then the chronology as one thread: what lies further on folded away, the coming year, today’s line with your age, then the past',
+          fr: 'la bande de toute une vie avec les années lues, puis la chronologie en un seul fil : ce qui est plus loin replié, l’année qui vient, la ligne d’aujourd’hui avec votre âge, puis le passé',
+        },
+        says: {
+          en: 'The timeline and the chronology become one thread, where time runs down the screen.',
+          fr: 'La frise et la chronologie ne font plus qu’un fil, où le temps descend le long de l’écran.',
+        },
+      },
     ],
   },
 ];
@@ -373,7 +398,7 @@ interface GalleryCopy {
   /**
    * That same link's accessible name, which carries the screen.
    *
-   * Seventeen links reading `What this screen does` are one name to anything that lists
+   * Eighteen links reading `What this screen does` are one name to anything that lists
    * them: a screen reader's link rotor, a keyboard walking the page, a search of the
    * page's links. The visible words stay short and stay inside the name, which is what
    * `Label in Name` asks for; what is added is the only thing that tells them apart.

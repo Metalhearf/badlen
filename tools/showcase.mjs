@@ -402,6 +402,7 @@ const SHOTS = [
   { name: 'immobilier', route: 'immobilier', about: 'a property, its loan, its equity' },
   { name: 'frais', route: 'frais', about: 'what the envelopes cost to hold' },
   { name: 'objectifs', route: 'objectifs', about: 'goals and the cushion' },
+  { name: 'parcours', route: 'parcours', about: 'the dates of a life laid against its wealth' },
   {
     name: 'outils',
     route: 'outils/interets-composes',
@@ -593,7 +594,16 @@ const SHOTS = [
     name: 'performance-mensuelle',
     route: 'performance',
     about: 'the month-by-month grid, and the switch between its two readings',
-    frame: { find: (page) => page.locator(CARD).nth(3), is: 1144 },
+    // By its switch and its table, not by index: the benchmark card above it is drawn only
+    // when the benchmark's prices answer, so a count of cards lands on another one.
+    frame: {
+      find: (page) =>
+        page
+          .locator(CARD)
+          .filter({ has: page.locator('[role="group"]') })
+          .filter({ has: page.locator('table') }),
+      is: 1144,
+    },
   },
   {
     name: 'evolution-derive',
@@ -641,6 +651,12 @@ const SHOTS = [
     route: 'patrimoine',
     phone: true,
     about: 'the accounts on a phone',
+  },
+  {
+    name: 'mobile-parcours',
+    route: 'parcours',
+    phone: true,
+    about: 'the thread that stands for the frise and the chronology on a phone',
   },
 ];
 

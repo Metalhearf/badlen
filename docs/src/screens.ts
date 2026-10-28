@@ -43,8 +43,6 @@ import anneauSidebarEn from '../showcase/en/anneau-sidebar.webp';
 import anneauSidebarFr from '../showcase/fr/anneau-sidebar.webp';
 import apparencePreferencesEn from '../showcase/en/apparence-preferences.webp';
 import apparencePreferencesFr from '../showcase/fr/apparence-preferences.webp';
-import apprendreChapitresEn from '../showcase/en/apprendre-chapitres.webp';
-import apprendreChapitresFr from '../showcase/fr/apprendre-chapitres.webp';
 import budgetFluxEn from '../showcase/en/budget-flux.webp';
 import budgetFluxFr from '../showcase/fr/budget-flux.webp';
 import compteLignesEn from '../showcase/en/compte-lignes.webp';
@@ -106,12 +104,16 @@ import mobileDashboardWholeEn from '../showcase/en/mobile-dashboard.webp';
 import mobileDashboardWholeFr from '../showcase/fr/mobile-dashboard.webp';
 import mobilePatrimoineWholeEn from '../showcase/en/mobile-patrimoine.webp';
 import mobilePatrimoineWholeFr from '../showcase/fr/mobile-patrimoine.webp';
+import mobileParcoursWholeEn from '../showcase/en/mobile-parcours.webp';
+import mobileParcoursWholeFr from '../showcase/fr/mobile-parcours.webp';
 import objectifsWholeEn from '../showcase/en/objectifs.webp';
 import objectifsWholeFr from '../showcase/fr/objectifs.webp';
 import operationsWholeEn from '../showcase/en/operations.webp';
 import operationsWholeFr from '../showcase/fr/operations.webp';
 import outilsWholeEn from '../showcase/en/outils.webp';
 import outilsWholeFr from '../showcase/fr/outils.webp';
+import parcoursWholeEn from '../showcase/en/parcours.webp';
+import parcoursWholeFr from '../showcase/fr/parcours.webp';
 import patrimoineWholeEn from '../showcase/en/patrimoine.webp';
 import patrimoineWholeFr from '../showcase/fr/patrimoine.webp';
 import performanceWholeEn from '../showcase/en/performance.webp';
@@ -127,16 +129,15 @@ export type ScreenLang = 'en' | 'fr';
 /**
  * Every screen a documentation page draws, under the name `tools/showcase.mjs` writes it.
  *
- * Twenty-three of the forty-five that run takes, and every one of them a frame: a whole
- * window drawn at the width of a column of text is unreadable, so this list holds none.
- * The whole windows are `WINDOWS` below, for the pages wide enough to carry one.
+ * Twenty-three of the forty-five that run takes, every one of them a frame or a phone: a
+ * whole desktop window drawn at the width of a column of text is unreadable, so this list
+ * holds none. The whole windows are `WINDOWS` below, for the pages wide enough to carry one.
  */
 export const SCREENS = {
   'ajouter-groupes': { en: ajouterGroupesEn, fr: ajouterGroupesFr },
   'ajouter-montant': { en: ajouterMontantEn, fr: ajouterMontantFr },
   'anneau-sidebar': { en: anneauSidebarEn, fr: anneauSidebarFr },
   'apparence-preferences': { en: apparencePreferencesEn, fr: apparencePreferencesFr },
-  'apprendre-chapitres': { en: apprendreChapitresEn, fr: apprendreChapitresFr },
   'budget-flux': { en: budgetFluxEn, fr: budgetFluxFr },
   'compte-lignes': { en: compteLignesEn, fr: compteLignesFr },
   'connexion-demo': { en: connexionDemoEn, fr: connexionDemoFr },
@@ -147,6 +148,8 @@ export const SCREENS = {
   'evolution-derive': { en: evolutionDeriveEn, fr: evolutionDeriveFr },
   'frais-fonds': { en: fraisFondsEn, fr: fraisFondsFr },
   'ligne-crayon': { en: ligneCrayonEn, fr: ligneCrayonFr },
+  // A phone is 414 pixels wide, which a column of text carries whole.
+  'mobile-parcours': { en: mobileParcoursWholeEn, fr: mobileParcoursWholeFr },
   'objectifs-base': { en: objectifsBaseEn, fr: objectifsBaseFr },
   'objectifs-cartes': { en: objectifsCartesEn, fr: objectifsCartesFr },
   'operations-filtres': { en: operationsFiltresEn, fr: operationsFiltresFr },
@@ -167,7 +170,7 @@ export type ScreenName = keyof typeof SCREENS;
  * what stops a documentation page asking for `dashboard` and getting a 1440-pixel window
  * at 45 rem: `Screenshot.astro` takes a `ScreenName`, and no whole window is one.
  *
- * The seventeen whole screens of the set, plus the pair taken on a phone. They are what
+ * The eighteen whole screens of the set, plus the three taken on a phone. They are what
  * `src/gallery.ts` walks, and the shell is in every one of them on purpose: a page whose
  * job is to say where a reader would be needs the sidebar and the top bar inside the
  * picture.
@@ -184,10 +187,12 @@ export const WINDOWS = {
   immobilier: { en: immobilierWholeEn, fr: immobilierWholeFr },
   lignes: { en: lignesWholeEn, fr: lignesWholeFr },
   'mobile-dashboard': { en: mobileDashboardWholeEn, fr: mobileDashboardWholeFr },
+  'mobile-parcours': { en: mobileParcoursWholeEn, fr: mobileParcoursWholeFr },
   'mobile-patrimoine': { en: mobilePatrimoineWholeEn, fr: mobilePatrimoineWholeFr },
   objectifs: { en: objectifsWholeEn, fr: objectifsWholeFr },
   operations: { en: operationsWholeEn, fr: operationsWholeFr },
   outils: { en: outilsWholeEn, fr: outilsWholeFr },
+  parcours: { en: parcoursWholeEn, fr: parcoursWholeFr },
   patrimoine: { en: patrimoineWholeEn, fr: patrimoineWholeFr },
   performance: { en: performanceWholeEn, fr: performanceWholeFr },
   progression: { en: progressionWholeEn, fr: progressionWholeFr },
