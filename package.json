@@ -37,6 +37,7 @@
     "dialogs": "node tools/dialogs.mjs",
     "showcase": "node tools/showcase.mjs",
     "share-cards": "node tools/share-cards.mjs",
+    "press-kit": "node tools/press-kit.mjs",
     "roundtrip": "node tools/roundtrip.mjs",
     "edge-fixtures": "node tools/edge-fixtures.mjs",
     "prune-runtime-image": "node tools/prune-runtime-image.mjs",

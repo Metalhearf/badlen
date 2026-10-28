@@ -424,6 +424,20 @@ drawing in Node directly (type stripping, plus the resolve hook `demo-series.mjs
 this repository's extensionless imports), so it holds no copy of a colour, a word or a
 measurement, and refuses to write an image whose width is not the one it was asked for.
 
+## `press-kit.mjs` — the logo's PNG files and the kit's archive
+
+Renders the PNG files the press kit page offers (`docs/public/brand/png/`) from the SVG
+files beside them, and packs both into `docs/public/brand/badlen-press-kit.zip`.
+
+```sh
+pnpm press-kit
+```
+
+The SVG files stay the masters: run it again after any of them changes, and commit what it
+writes. The symbol comes out at 64 to 1024 pixels, the logos at their own size and twice
+it, in colour, black and white. The archive carries a fixed date, so a run that changes no
+SVG changes no byte of it. It needs nothing running beyond the site's own `sharp`.
+
 ## `contrast.mjs`: every page on all twenty-four palettes
 
 Visits every page of a running Badlen and, on each one, measures the contrast of every
