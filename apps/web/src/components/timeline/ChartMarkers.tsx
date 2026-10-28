@@ -62,7 +62,7 @@ export function useChartMarkers(accountId?: string | null) {
 export type Markers = ReturnType<typeof useChartMarkers>;
 
 /** "Repères 6/8": opens the shared filter under the card's heading. */
-/** Below `sm` the word gives way to Parcours' signpost, so a chart's header holds one row. */
+/** Parcours' signpost at every width, the word kept for screen readers and the tooltip. */
 export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
   const { t } = useTranslation('timeline');
   if (m.counts.size === 0) return null;
@@ -74,9 +74,10 @@ export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
       aria-expanded={m.open}
       aria-controls={id}
       onClick={() => m.setOpen(!m.open)}
+      title={t('markers.button')}
     >
-      <IconMilestone aria-hidden size={16} className="sm:hidden" />
-      <span className="max-sm:sr-only">{t('markers.button')}</span>
+      <IconMilestone aria-hidden size={16} />
+      <span className="sr-only">{t('markers.button')}</span>
       <span className="tnum text-ink-faint">
         {on}/{m.counts.size}
       </span>

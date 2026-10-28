@@ -7,6 +7,7 @@ export function AboutCard() {
   const { t } = useTranslation(['settings', 'common']);
   return (
     <Card className="animate-rise">
+      <img src="/brand-mark.svg" alt="Badlen" className="mx-auto mb-4 h-24 w-24" />
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('about.title')}</h2>
       {/* `minmax(0, 1fr)` rather than `1fr`: a `1fr` track never shrinks below the
           min-content of what it holds, and the repository address in the last row is one
