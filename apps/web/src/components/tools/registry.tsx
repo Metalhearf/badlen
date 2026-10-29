@@ -1,4 +1,5 @@
-import { lazy, type ComponentType, type ReactNode } from 'react';
+import { type ComponentType, type ReactNode } from 'react';
+import { retryingLazy } from '../../lib/preloadRecovery';
 import {
   IconDice,
   IconPercent,
@@ -20,25 +21,29 @@ import {
 // every calculator, and with them recharts, in the first payload of every page,
 // the sign-in screen included. `lazy` keeps the metadata eager and defers the
 // component to the moment `Tools` actually renders it.
-const CompoundInterest = lazy(() =>
+const CompoundInterest = retryingLazy(() =>
   import('./CompoundInterest').then((m) => ({ default: m.CompoundInterest })),
 );
-const WealthSim = lazy(() => import('./WealthSim').then((m) => ({ default: m.WealthSim })));
-const MortgageLoan = lazy(() =>
+const WealthSim = retryingLazy(() => import('./WealthSim').then((m) => ({ default: m.WealthSim })));
+const MortgageLoan = retryingLazy(() =>
   import('./MortgageLoan').then((m) => ({ default: m.MortgageLoan })),
 );
-const BorrowingCapacity = lazy(() =>
+const BorrowingCapacity = retryingLazy(() =>
   import('./BorrowingCapacity').then((m) => ({ default: m.BorrowingCapacity })),
 );
-const BudgetSankey = lazy(() =>
+const BudgetSankey = retryingLazy(() =>
   import('./BudgetSankey').then((m) => ({ default: m.BudgetSankey })),
 );
-const RuleOf72 = lazy(() => import('./RuleOf72').then((m) => ({ default: m.RuleOf72 })));
-const Inflation = lazy(() => import('./Inflation').then((m) => ({ default: m.Inflation })));
-const SavingsGoal = lazy(() => import('./SavingsGoal').then((m) => ({ default: m.SavingsGoal })));
-const MonteCarlo = lazy(() => import('./MonteCarlo').then((m) => ({ default: m.MonteCarlo })));
-const NetSalary = lazy(() => import('./NetSalary').then((m) => ({ default: m.NetSalary })));
-const SalaryInflation = lazy(() =>
+const RuleOf72 = retryingLazy(() => import('./RuleOf72').then((m) => ({ default: m.RuleOf72 })));
+const Inflation = retryingLazy(() => import('./Inflation').then((m) => ({ default: m.Inflation })));
+const SavingsGoal = retryingLazy(() =>
+  import('./SavingsGoal').then((m) => ({ default: m.SavingsGoal })),
+);
+const MonteCarlo = retryingLazy(() =>
+  import('./MonteCarlo').then((m) => ({ default: m.MonteCarlo })),
+);
+const NetSalary = retryingLazy(() => import('./NetSalary').then((m) => ({ default: m.NetSalary })));
+const SalaryInflation = retryingLazy(() =>
   import('./SalaryInflation').then((m) => ({ default: m.SalaryInflation })),
 );
 

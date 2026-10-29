@@ -1,8 +1,8 @@
-import { Fragment, lazy, Suspense } from 'react';
+import { Fragment, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { queryClient } from './lib/queryClient';
-import { shouldReloadAfterPreloadError } from './lib/preloadRecovery';
+import { retryingLazy, shouldReloadAfterPreloadError } from './lib/preloadRecovery';
 import { TOOLS } from './components/tools/registry';
 import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './lib/wealthAddress';
@@ -25,37 +25,47 @@ import { Login } from './pages/Login';
 import { pages } from './routeChunks';
 
 // Protected pages loaded on demand (per-route code splitting).
-const Dashboard = lazy(() => pages.Dashboard().then((m) => ({ default: m.Dashboard })));
-const Settings = lazy(() => pages.Settings().then((m) => ({ default: m.Settings })));
-const Budget = lazy(() => pages.Budget().then((m) => ({ default: m.Budget })));
-const Accounts = lazy(() => pages.Accounts().then((m) => ({ default: m.Accounts })));
-const Add = lazy(() => pages.Add().then((m) => ({ default: m.Add })));
-const Tools = lazy(() => pages.Tools().then((m) => ({ default: m.Tools })));
-const Evolution = lazy(() => pages.Evolution().then((m) => ({ default: m.Evolution })));
-const Performance = lazy(() => pages.Performance().then((m) => ({ default: m.Performance })));
-const Projections = lazy(() => pages.Projections().then((m) => ({ default: m.Projections })));
-const Parcours = lazy(() => pages.Parcours().then((m) => ({ default: m.Parcours })));
-const Advice = lazy(() => pages.Advice().then((m) => ({ default: m.Advice })));
-const Goals = lazy(() => pages.Goals().then((m) => ({ default: m.Goals })));
-const RealEstate = lazy(() => pages.RealEstate().then((m) => ({ default: m.RealEstate })));
-const Fees = lazy(() => pages.Fees().then((m) => ({ default: m.Fees })));
-const Learn = lazy(() => pages.Learn().then((m) => ({ default: m.Learn })));
-const Progression = lazy(() => pages.Progression().then((m) => ({ default: m.Progression })));
-const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
-const ForgotPassword = lazy(() =>
+const Dashboard = retryingLazy(() => pages.Dashboard().then((m) => ({ default: m.Dashboard })));
+const Settings = retryingLazy(() => pages.Settings().then((m) => ({ default: m.Settings })));
+const Budget = retryingLazy(() => pages.Budget().then((m) => ({ default: m.Budget })));
+const Accounts = retryingLazy(() => pages.Accounts().then((m) => ({ default: m.Accounts })));
+const Add = retryingLazy(() => pages.Add().then((m) => ({ default: m.Add })));
+const Tools = retryingLazy(() => pages.Tools().then((m) => ({ default: m.Tools })));
+const Evolution = retryingLazy(() => pages.Evolution().then((m) => ({ default: m.Evolution })));
+const Performance = retryingLazy(() =>
+  pages.Performance().then((m) => ({ default: m.Performance })),
+);
+const Projections = retryingLazy(() =>
+  pages.Projections().then((m) => ({ default: m.Projections })),
+);
+const Parcours = retryingLazy(() => pages.Parcours().then((m) => ({ default: m.Parcours })));
+const Advice = retryingLazy(() => pages.Advice().then((m) => ({ default: m.Advice })));
+const Goals = retryingLazy(() => pages.Goals().then((m) => ({ default: m.Goals })));
+const RealEstate = retryingLazy(() => pages.RealEstate().then((m) => ({ default: m.RealEstate })));
+const Fees = retryingLazy(() => pages.Fees().then((m) => ({ default: m.Fees })));
+const Learn = retryingLazy(() => pages.Learn().then((m) => ({ default: m.Learn })));
+const Progression = retryingLazy(() =>
+  pages.Progression().then((m) => ({ default: m.Progression })),
+);
+const NotFound = retryingLazy(() =>
+  import('./pages/NotFound').then((m) => ({ default: m.NotFound })),
+);
+const ForgotPassword = retryingLazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ForgotPassword })),
 );
-const ResetPassword = lazy(() =>
+const ResetPassword = retryingLazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ResetPassword })),
 );
-const ConfirmEmail = lazy(() =>
+const ConfirmEmail = retryingLazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ConfirmEmail })),
 );
-const AliveLink = lazy(() => import('./pages/RelayPages').then((m) => ({ default: m.AliveLink })));
-const RelativeConfirm = lazy(() =>
+const AliveLink = retryingLazy(() =>
+  import('./pages/RelayPages').then((m) => ({ default: m.AliveLink })),
+);
+const RelativeConfirm = retryingLazy(() =>
   import('./pages/RelayPages').then((m) => ({ default: m.RelativeConfirm })),
 );
-const RelativeDossier = lazy(() =>
+const RelativeDossier = retryingLazy(() =>
   import('./pages/RelayPages').then((m) => ({ default: m.RelativeDossier })),
 );
 

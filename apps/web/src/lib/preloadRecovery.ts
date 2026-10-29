@@ -1,3 +1,4 @@
+import { createElement, lazy, type ComponentProps, type ComponentType } from 'react';
 import { readStored, writeStored } from './storage';
 
 /** Where the last recovery reload is recorded, for the tab that performed it. */
@@ -23,4 +24,26 @@ export function shouldReloadAfterPreloadError(now: number = Date.now()): boolean
   if (stored !== null && Number.isFinite(last) && now - last < WINDOW_MS) return false;
   // No storage, no way to tell a first failure from a hundredth: no reload.
   return writeStored(KEY, String(now), { session: true });
+}
+
+/**
+ * `lazy`, but an import that failed is tried again once the network comes back rather than
+ * kept for good: offline, a chunk the cache never held is only waiting for it. Not sooner, or
+ * React's own retry after an error would ask for the chunk again and again.
+ */
+export function retryingLazy<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  let failed = false;
+  const make = () =>
+    lazy(() =>
+      load().catch((error: unknown) => {
+        failed = true;
+        throw error;
+      }),
+    );
+  let Page = make();
+  globalThis.addEventListener?.('online', () => {
+    if (failed) [failed, Page] = [false, make()];
+  });
+  return (props: ComponentProps<T>) =>
+    createElement(Page as ComponentType<ComponentProps<T>>, props);
 }

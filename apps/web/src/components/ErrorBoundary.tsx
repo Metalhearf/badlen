@@ -32,14 +32,28 @@ export class RouteErrorBoundary extends Component<Props, State> {
       this.setState({ hasError: false });
   }
 
+  // Back online, the route tries its chunk again; offline, the card drops its reload.
+  private retry = () => this.setState({ hasError: false });
+  private redraw = () => this.state.hasError && this.forceUpdate();
+
+  override componentDidMount() {
+    window.addEventListener('online', this.retry);
+    window.addEventListener('offline', this.redraw);
+  }
+
+  override componentWillUnmount() {
+    window.removeEventListener('online', this.retry);
+    window.removeEventListener('offline', this.redraw);
+  }
+
   private reload = () => window.location.reload();
 
   override render() {
     if (!this.state.hasError) return this.props.children;
     // A route whose code has not been fetched yet cannot be fetched without a network,
     // which is the commonest way to land here, so the offline sentence every failed load
-    // uses takes the generic one's place. The reload stays: it is the only thing that can
-    // recover a chunk that never arrived.
+    // uses takes the generic one's place. No reload then: it would lose the whole app for
+    // "server unreachable", and the route comes back by itself with the network.
     const offline = typeof navigator !== 'undefined' && !navigator.onLine;
     return (
       <div className="grid min-h-[50vh] place-items-center">
@@ -48,9 +62,11 @@ export class RouteErrorBoundary extends Component<Props, State> {
           <p className="text-sm text-ink-soft">
             {i18n.t(offline ? 'common:loadError.offline' : 'common:error.message')}
           </p>
-          <Button onClick={this.reload} className="mt-1">
-            {i18n.t('common:error.reload')}
-          </Button>
+          {!offline && (
+            <Button onClick={this.reload} className="mt-1">
+              {i18n.t('common:error.reload')}
+            </Button>
+          )}
         </div>
       </div>
     );
