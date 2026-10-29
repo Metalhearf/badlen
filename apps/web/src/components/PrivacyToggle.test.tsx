@@ -12,9 +12,9 @@ import { overWindow } from '../lib/period';
 /**
  * Two controls, one truth.
  *
- * Masking the amounts is offered twice: from the user menu at the foot of the sidebar,
- * where it has always been, and from the headline net-worth figure, where a reader of
- * a banking application looks for it. Two entry points onto one setting is only worth
+ * Masking the amounts is offered twice: from the eye in the top bar, on every page, and
+ * from the headline net-worth figure, where a reader of a banking application looks for
+ * it. Two entry points onto one setting is only worth
  * having while they cannot disagree, and the way they come to disagree is that the
  * second one is given a state of its own. So each direction is driven from one control
  * here and read back from the other, plus from the stored preference underneath both.
@@ -65,7 +65,7 @@ async function shellModules() {
  */
 await shellModules();
 
-/** The shell (menu control) with the net-worth card (figure control) inside it. */
+/** The shell (bar control) with the net-worth card (figure control) inside it. */
 async function mountBoth() {
   const { AppLayout, NetWorthChartCard, ThemeProvider, PrivacyProvider, queryClient } =
     await shellModules();
@@ -102,38 +102,15 @@ async function mountBoth() {
 }
 
 /**
- * The trigger under the reader's name, found by its text rather than by its accessible
- * name.
- *
- * A measured trade, and the same one the walk down the operations list makes: a `*ByRole`
- * query walks the whole document and works out a role, a visibility and an accessible name
- * for every candidate it meets, which over the shell's buttons measured 114-189 ms against
- * under 5 ms for the sweep below. Here the trigger is only the door to the menu, never the
- * subject.
- *
- * Nothing is given up by it. `depuis le menu` opens that door for a living, so it is where
- * the claim now rests: it finds the trigger by role, reads the reader's name off it, and
- * checks this lookup returns the same element, so the two cannot drift onto different
- * buttons. The shell draws the menu twice (sidebar and mobile drawer); the first is the
- * sidebar's, which is the one this file is about.
+ * The two doors, each scoped by where it stands. Both carry the same accessible name on
+ * purpose (it is the same setting), so a test reaches each through its container rather
+ * than by name, or it would be free to click either and prove nothing about which one it
+ * drove.
  */
-const menuTrigger = () =>
-  [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('lecteur')) ?? null;
-
-/** Opens the menu under the reader's name, where the sidebar's control lives. */
-const openMenu = async () => {
-  await act(async () => {
-    fireEvent.click(menuTrigger()!);
-  });
-};
-
-/**
- * The dropdown, scoped by the one entry only it has. Both controls carry the same
- * accessible name on purpose (it is the same setting), so the menu's has to be reached
- * through its container rather than by name, or the test would be free to click either
- * and prove nothing about which one it drove.
- */
-const menuPanel = () => screen.getByRole('button', { name: 'Se déconnecter' }).parentElement!;
+const inBar = (label: string) =>
+  within(document.querySelector('header')!).getByRole('button', { name: label });
+const inPage = (label: string) =>
+  within(screen.getByRole('main')).getByRole('button', { name: label });
 
 /**
  * How the two controls read right now. Named the same way when they agree, which is
@@ -189,36 +166,25 @@ afterEach(() => {
 });
 
 describe('the two controls of privacy mode', () => {
-  it('puts the sidebar menu in the same state when driven from the headline figure', async () => {
+  it("puts the bar's eye in the same state when driven from the headline figure", async () => {
     await mountBoth();
-    // The menu is shut, so the only control offering to hide is the figure's.
-    const toHide = named('Masquer les montants');
-    expect(toHide).toHaveLength(1);
+    expect(named('Masquer les montants')).toHaveLength(2);
     // Two copies of the amount: the one on show and the invisible one holding the
     // cell open (see the width test below).
     expect(screen.getAllByText('123 456,78 €')).toHaveLength(2);
 
-    await click(toHide[0]!);
+    await click(inPage('Masquer les montants'));
 
     expect(localStorage.getItem('badlen:pref:hideAmounts')).toBe('true');
-    await openMenu();
     // Both of them, and nothing still offering to hide what is already hidden.
     expect(named('Afficher les montants')).toHaveLength(2);
     expect(named('Masquer les montants')).toHaveLength(0);
   });
 
-  it('puts the headline control in the same state when driven from the menu', async () => {
+  it('puts the headline control in the same state when driven from the bar', async () => {
     await mountBoth();
-    // By role here and by text in `menuTrigger`, which is where this file's claim on the
-    // sidebar's door rests: this is the test that goes through it, so this is where a
-    // trigger that stopped being a reachable button, or stopped carrying the reader's
-    // name, has to be caught. The second line ties the cheap lookup to it, so the two can
-    // never drift onto different buttons.
-    const trigger = screen.getAllByRole('button', { name: /lecteur/i })[0]!;
-    expect(menuTrigger()).toBe(trigger);
-    await openMenu();
 
-    await click(within(menuPanel()).getByRole('button', { name: 'Masquer les montants' }));
+    await click(inBar('Masquer les montants'));
 
     expect(localStorage.getItem('badlen:pref:hideAmounts')).toBe('true');
     expect(named('Afficher les montants')).toHaveLength(2);
@@ -230,7 +196,7 @@ describe('the two controls of privacy mode', () => {
     const figure = screen.getAllByText('123 456,78 €')[0]!.closest('p')!;
     const stack = figure.firstElementChild!;
 
-    await click(screen.getByRole('button', { name: 'Masquer les montants' }));
+    await click(inPage('Masquer les montants'));
 
     // The amount is gone from view, but a copy of it stays in the stack to hold the
     // cell open, so the button beside it does not slide left under the cursor.
@@ -239,10 +205,10 @@ describe('the two controls of privacy mode', () => {
     expect(plain(stack.querySelector('[aria-hidden]')?.textContent ?? null)).toBe('123 456,78 €');
   });
 
-  it('reports the achievement from the headline figure as from the menu', async () => {
+  it('reports the achievement from the headline figure as from the bar', async () => {
     await mountBoth();
 
-    await click(screen.getByRole('button', { name: 'Masquer les montants' }));
+    await click(inPage('Masquer les montants'));
 
     expect(
       post.mock.calls.filter(([path]) => path === '/achievements/signal').map(([, b]) => b),

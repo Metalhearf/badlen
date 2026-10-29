@@ -76,17 +76,15 @@ async function mount(narrow: boolean) {
 
 /**
  * Folded or open, read off what the reader can actually see rather than off a class name:
- * the rail carries the mark alone and drops the tagline, the wide sidebar
- * spells the name out and keeps it.
+ * the rail draws its entries as icons alone, the wide sidebar spells their names out.
  */
 function sidebar(container: HTMLElement): 'rail' | 'wide' {
   const aside = container.querySelector('aside.group');
   if (!aside) throw new Error('no sidebar rendered');
-  const wordmark = aside.querySelector('a[aria-label="Badlen"]')?.textContent ?? '';
-  const tagline = aside.querySelector('p')?.textContent ?? '';
-  if (wordmark === '' && tagline !== i18n.t('app.tagline')) return 'rail';
-  if (wordmark === 'Badlen' && tagline === i18n.t('app.tagline')) return 'wide';
-  throw new Error(`sidebar in neither state: wordmark ${wordmark}, tagline ${tagline}`);
+  const first = aside.querySelector('nav a')?.textContent ?? '';
+  if (first === '') return 'rail';
+  if (first === i18n.t('nav.dashboard')) return 'wide';
+  throw new Error(`sidebar in neither state: first entry ${first}`);
 }
 
 /** The toggle is the aside's own first button, before any navigation entry. */

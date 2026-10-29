@@ -310,7 +310,7 @@ export function HintText({
 
 /**
  * The label of a control that has been reduced to its icon: every entry of the folded
- * sidebar, the progress chip above them and the account button below.
+ * sidebar and the progress chip above them.
  *
  * Detached and opening beside the trigger, for the two reasons the props above give: the
  * list of places scrolls, so a card inside it would be cut off at the rail's edge, and a

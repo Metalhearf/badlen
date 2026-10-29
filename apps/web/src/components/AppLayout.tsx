@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -8,6 +9,7 @@ import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useScrollFade } from '../lib/useScrollFade';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { useEscapeLayer } from '../lib/useDialogFocus';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
@@ -18,7 +20,6 @@ import {
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
-  IconMore,
   IconLogout,
   IconSun,
   IconMoon,
@@ -27,6 +28,7 @@ import {
   IconEye,
   IconEyeOff,
   IconShieldCheck,
+  IconTrophy,
 } from './icons';
 import { HoverCard, RailTip } from './HoverCard';
 import { ProgressBlock } from './progress/ProgressBlock';
@@ -172,13 +174,13 @@ function NavList({
   );
 }
 
-/** The one drawing a fold has in this sidebar, on the section headers that carry it. */
-function FoldCaret({ folded }: { folded: boolean }) {
+/** Up when what it governs is open, down when shut: the sidebar's folds and the account's menu. */
+function FoldCaret({ folded, size = 12 }: { folded: boolean; size?: number }) {
   return (
     <IconCaretUp
-      width={12}
-      height={12}
-      className={clsx('transition-transform', folded && 'rotate-180')}
+      width={size}
+      height={size}
+      className={clsx('shrink-0 transition-transform', folded && 'rotate-180')}
     />
   );
 }
@@ -234,138 +236,191 @@ function NavItem({
 }
 
 /**
- * The account footer (avatar + username → settings / theme / sign out),
- * shared by the desktop sidebar and the mobile drawer.
+ * A button that opens a panel under it: the account's menu in the top bar.
+ *
+ * A disclosure rather than an ARIA menu, since what it holds are links and buttons: the
+ * button says whether it is open, `Tab` walks into the panel in reading order, and the
+ * arrows move from row to row as well. `Escape` hands the focus back to the button; a
+ * press outside, or the focus leaving, closes it.
  */
-function UserMenu({
-  collapsed = false,
-  onNavigate,
+function Dropdown({
+  label,
+  ariaLabel,
+  buttonClassName,
+  children,
 }: {
-  collapsed?: boolean;
-  onNavigate?: () => void;
+  label: (open: boolean) => ReactNode;
+  ariaLabel?: string;
+  buttonClassName: (open: boolean) => string;
+  children: (close: () => void) => ReactNode;
 }) {
-  const { user, logout } = useAuth();
-  const { theme, toggle } = useTheme();
-  const { hidden: amountsHidden, label: privacyLabel, toggle: togglePrivacy } = usePrivacyToggle();
-  const { t } = useTranslation();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  // Which row an arrow opening the panel asked for, focused once the rows exist.
+  const landOn = useRef<'first' | 'last' | null>(null);
+  // A row hidden at this width (`md:hidden`) is not one to land on. jsdom lacks the check.
+  const rows = () =>
+    [...(panel.current?.querySelectorAll<HTMLElement>('a, button') ?? [])].filter(
+      (row) => row.checkVisibility?.() ?? true,
+    );
+  const close = () => setOpen(false);
 
-  const name = user?.username ?? '';
-  const account = (
-    <button
-      onClick={() => setMenuOpen((v) => !v)}
-      aria-expanded={menuOpen}
-      // Folded, the button is one letter in a circle, which is not the name of an
-      // account; same reason as the navigation entries above.
-      aria-label={collapsed ? name : undefined}
-      className={clsx(
-        'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9',
-        collapsed ? 'w-full justify-center px-1.5' : 'min-w-0 flex-1 px-2',
-        menuOpen && 'bg-surface-2',
-      )}
-    >
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand">
-        {(user?.username ?? '?').charAt(0).toUpperCase()}
-      </span>
-      {!collapsed && (
-        <>
-          {/* The spacer pushes the chip and the mark right whatever the name's length,
-                  and neither of them shrinks, so a long name ellipsises rather than
-                  squashing them.
+  useEscapeLayer(open, () => {
+    close();
+    trigger.current?.focus();
+  });
+  useEffect(() => {
+    if (!open) return;
+    if (landOn.current) rows()[landOn.current === 'first' ? 0 : rows().length - 1]?.focus();
+    landOn.current = null;
+    const outside = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) close();
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
 
-                  Three dots and not a caret: a caret draws a fold, and this button folds
-                  nothing, it opens a menu. Nor does it turn, since there is no open and
-                  closed state to draw. */}
-          <span className="min-w-0 truncate text-sm font-medium">{user?.username}</span>
-          <span className="flex-1" />
-          {user?.isDemo && <DemoBadge />}
-          <IconMore
-            width={14}
-            height={14}
-            className="shrink-0 text-ink-faint transition-colors group-hover:text-ink"
-          />
-        </>
-      )}
-    </button>
-  );
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const list = rows();
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    let next: number;
+    if (e.key === 'ArrowDown') next = at + 1;
+    else if (e.key === 'ArrowUp') next = at < 0 ? -1 : at - 1;
+    else if (e.key === 'Home' && open) next = 0;
+    else if (e.key === 'End' && open) next = -1;
+    else return;
+    e.preventDefault();
+    if (!open) {
+      landOn.current = e.key === 'ArrowUp' ? 'last' : 'first';
+      setOpen(true);
+      return;
+    }
+    list[(next + list.length) % list.length]?.focus();
+  };
 
   return (
-    <div className="relative mt-4 border-t border-line pt-4">
-      <div className={clsx('flex items-center gap-1', collapsed && 'flex-col')}>
-        {collapsed ? <RailTip label={name}>{account}</RailTip> : account}
-      </div>
-
-      {menuOpen && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-          <div className="absolute bottom-[calc(100%-0.5rem)] left-0 z-20 mb-1 w-56 overflow-hidden rounded-card border border-line bg-surface p-1 shadow-[var(--shadow-card)]">
-            {user?.email && (
-              <p className="truncate px-3 py-1.5 text-xs text-ink-faint">{user.email}</p>
-            )}
-            <button
-              onClick={() => {
-                toggle();
-              }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
-            >
-              {theme === 'dark' ? (
-                <IconSun width={16} height={16} />
-              ) : (
-                <IconMoon width={16} height={16} />
-              )}
-              {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
-            </button>
-            <button
-              onClick={togglePrivacy}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
-            >
-              {amountsHidden ? (
-                <IconEye width={16} height={16} />
-              ) : (
-                <IconEyeOff width={16} height={16} />
-              )}
-              {privacyLabel}
-            </button>
-            <div className="my-1 border-t border-line" />
-            {/* Beside Settings rather than Add: it opens a Settings tab. Admins only. */}
-            {user?.role === 'admin' && (
-              <NavLink
-                to="/reglages/administration"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onNavigate?.();
-                }}
-                className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
-              >
-                <IconShieldCheck width={16} height={16} />
-                {t('menu.admin')}
-              </NavLink>
-            )}
-            <NavLink
-              to="/reglages"
-              onClick={() => {
-                setMenuOpen(false);
-                onNavigate?.();
-              }}
-              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
-            >
-              <IconSettings width={16} height={16} /> {t('menu.settings')}
-            </NavLink>
-            <button
-              onClick={() => {
-                setMenuOpen(false);
-                void logout();
-              }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-surface-2 pointer-coarse:min-h-9"
-            >
-              <IconLogout width={16} height={16} /> {t('menu.logout')}
-            </button>
-          </div>
-        </>
+    <div
+      ref={wrap}
+      className="relative"
+      onKeyDown={onKeyDown}
+      onBlur={(e) => {
+        if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) close();
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={() => setOpen((v) => !v)}
+        className={buttonClassName(open)}
+      >
+        {label(open)}
+      </button>
+      {open && (
+        <div
+          ref={panel}
+          className="absolute right-0 top-full z-40 mt-1.5 w-56 rounded-card border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
+        >
+          {children(close)}
+        </div>
       )}
     </div>
   );
 }
+
+const menuRow =
+  'flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9';
+
+/** The account in the top bar: the avatar, and from `md` its name, and its menu. */
+function UserMenu() {
+  const { user, logout } = useAuth();
+  const { theme, toggle } = useTheme();
+  const { t } = useTranslation();
+  const name = user?.username ?? '';
+
+  return (
+    <Dropdown
+      // The name is not drawn on a phone, so it is given here rather than read off the text.
+      ariaLabel={name}
+      buttonClassName={(open) =>
+        clsx(
+          'flex items-center gap-2 rounded-[var(--radius-sm)] p-1 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 md:pr-1.5',
+          open && 'bg-surface-2',
+        )
+      }
+      label={(open) => (
+        <>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand">
+            {(user?.username ?? '?').charAt(0).toUpperCase()}
+          </span>
+          {/* Neither the chip nor the caret shrinks, so a long name ellipsises rather
+              than squashing them. */}
+          <span className="hidden min-w-0 items-center gap-2 md:flex">
+            <span className="max-w-40 truncate text-sm font-medium">{name}</span>
+            {user?.isDemo && <DemoBadge />}
+            <FoldCaret folded={!open} size={14} />
+          </span>
+        </>
+      )}
+    >
+      {(close) => (
+        <>
+          {user?.email && (
+            <p className="truncate px-3 py-1.5 text-xs text-ink-faint">{user.email}</p>
+          )}
+          {/* On a phone only: from `md`, the theme has its own button in the bar. */}
+          <button type="button" onClick={toggle} className={clsx(menuRow, 'md:hidden')}>
+            {theme === 'dark' ? (
+              <IconSun width={16} height={16} />
+            ) : (
+              <IconMoon width={16} height={16} />
+            )}
+            {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
+          </button>
+          <div className="my-1 border-t border-line" />
+          <NavLink to="/progression" onClick={close} className={menuRow}>
+            <IconTrophy width={16} height={16} /> {t('title', { ns: 'progress' })}
+          </NavLink>
+          {/* Beside Settings: it opens a Settings tab. Admins only. */}
+          {user?.role === 'admin' && (
+            <NavLink to="/reglages/administration" onClick={close} className={menuRow}>
+              <IconShieldCheck width={16} height={16} />
+              {t('menu.admin')}
+            </NavLink>
+          )}
+          <NavLink to="/reglages" onClick={close} className={menuRow}>
+            <IconSettings width={16} height={16} /> {t('menu.settings')}
+          </NavLink>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              void logout();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-surface-2 pointer-coarse:min-h-9"
+          >
+            <IconLogout width={16} height={16} /> {t('menu.logout')}
+          </button>
+        </>
+      )}
+    </Dropdown>
+  );
+}
+
+/** The name of a control of the bar reduced to its icon, drawn under it on hover and focus. */
+function BarTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <HoverCard body={label} align="center" detached cardClassName="w-auto whitespace-nowrap">
+      {children}
+    </HoverCard>
+  );
+}
+
+const barIcon =
+  'grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-sm)] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink';
 
 /**
  * Wide enough for the sidebar to be there at all, too narrow for it to be wide: Tailwind's
@@ -400,6 +455,9 @@ export function AppLayout() {
   const location = useLocation();
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
+  const { theme, toggle: toggleTheme } = useTheme();
+  const { hidden: amountsHidden, label: privacyLabel, toggle: togglePrivacy } = usePrivacyToggle();
+  const themeLabel = theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Close the mobile drawer whenever the route changes.
@@ -417,150 +475,163 @@ export function AppLayout() {
   }, [drawerOpen]);
 
   return (
-    <div className="flex min-h-screen">
-      {/* Sidebar, hidden below md, a 72 px rail by default from md to lg, unchanged above */}
-      <aside
-        className={clsx(
-          // z-30 so the user-menu popover (and collapse toggle) paint above the main
-          // content, which is a later flex sibling and would otherwise cover them.
-          'group sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-6 transition-[width] duration-200 md:flex',
-          collapsed ? 'w-[72px] px-2' : 'w-[248px] px-4',
-        )}
-      >
-        {/* Collapse toggle, hidden until the sidebar is hovered.
-         *
-         * Tailwind compiles `group-hover:` under `@media (hover: hover)`, so on a touch
-         * screen the reveal never fires and the control would stay at opacity 0:
-         * invisible, yet still taking the tap. `pointer-coarse:` shows it outright there,
-         * and `focus-visible:` does the same for the keyboard. */}
+    <div className="flex min-h-screen flex-col">
+      {/* The bar across the window: the mark, the eye, the theme and the account. Below
+          md it also carries the button of the drawer, and the theme moves into the
+          account's menu; from md it is 56px tall, which the sidebar's offset assumes. */}
+      <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:h-14 md:gap-1 md:px-5 md:py-0">
+        {/* Hamburger on the left, where the drawer slides in from. */}
         <button
-          onClick={() => setCollapsed(!collapsed)}
-          aria-label={collapsed ? t('menu.expand') : t('menu.collapse')}
-          // The offset moves with the size so the circle stays centred on the sidebar
-          // edge whichever floor applies.
-          className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border bg-surface text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 pointer-coarse:-right-[22px] pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-100"
+          onClick={() => setDrawerOpen(true)}
+          aria-label={t('menu.openMenu')}
+          className="-ml-1 inline-flex items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9 md:hidden"
         >
-          <IconChevronLeft
-            width={14}
-            height={14}
-            className={clsx('transition-transform', collapsed && 'rotate-180')}
-          />
+          <IconMenu width={22} height={22} />
         </button>
-
-        <div className={clsx('flex items-center gap-2 px-2', collapsed && 'justify-center px-0')}>
-          {/* Folded, the mark is the whole target and the way home from every page. */}
-          <Link
-            to="/"
-            aria-label="Badlen"
-            className="flex items-center gap-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 pointer-coarse:justify-center"
+        <Link
+          to="/"
+          aria-label="Badlen"
+          className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight pointer-coarse:min-h-9 md:text-2xl"
+        >
+          <img src="/brand-mark.svg" alt="" className="h-6 w-6 shrink-0 md:h-7 md:w-7" />
+          Badlen
+        </Link>
+        <span className="flex-1" />
+        <BarTip label={privacyLabel}>
+          <button
+            type="button"
+            onClick={togglePrivacy}
+            aria-label={privacyLabel}
+            className={barIcon}
           >
-            <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
-            {!collapsed && (
-              <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
+            {amountsHidden ? (
+              <IconEye width={18} height={18} />
+            ) : (
+              <IconEyeOff width={18} height={18} />
             )}
-          </Link>
+          </button>
+        </BarTip>
+        <div className="hidden md:flex">
+          <BarTip label={themeLabel}>
+            <button type="button" onClick={toggleTheme} aria-label={themeLabel} className={barIcon}>
+              {theme === 'dark' ? (
+                <IconSun width={18} height={18} />
+              ) : (
+                <IconMoon width={18} height={18} />
+              )}
+            </button>
+          </BarTip>
         </div>
-        {!collapsed && <p className="px-2 text-xs text-ink-faint">{t('app.tagline')}</p>}
-        <ProgressBlock collapsed={collapsed} className={collapsed ? 'mt-4' : 'mx-2 mb-6 mt-4'} />
+        <span className="mx-2 hidden h-6 w-px bg-line md:block" />
+        <UserMenu />
+      </header>
 
-        <NavList collapsed={collapsed} />
-        <UserMenu collapsed={collapsed} />
-      </aside>
-
-      {/* Mobile slide-in drawer, same nav + user menu, below md only */}
-      <div
-        className={clsx('md:hidden', drawerOpen ? 'pointer-events-auto' : 'pointer-events-none')}
-        // Inert as well as hidden: closed, its links were still tab stops a reader never sees.
-        aria-hidden={!drawerOpen}
-        inert={!drawerOpen}
-      >
-        {/* Backdrop */}
-        <div
-          onClick={() => setDrawerOpen(false)}
-          className={clsx(
-            'fixed inset-0 z-40 bg-ink/40 transition-opacity duration-200',
-            drawerOpen ? 'opacity-100' : 'opacity-0',
-          )}
-        />
-        {/* Panel */}
+      <div className="flex flex-1">
+        {/* Sidebar under the bar, hidden below md, a 72 px rail by default from md to lg */}
         <aside
           className={clsx(
-            'fixed inset-y-0 left-0 z-50 flex w-[80%] max-w-[300px] flex-col border-r border-line bg-surface px-4 py-6 shadow-[var(--shadow-card)] transition-transform duration-200',
-            drawerOpen ? 'translate-x-0' : '-translate-x-full',
+            // z-30 so the collapse toggle paints above the main content, which is a later
+            // flex sibling and would otherwise cover it.
+            'group sticky top-14 z-30 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-line bg-surface py-6 transition-[width] duration-200 md:flex',
+            collapsed ? 'w-[72px] px-2' : 'w-[248px] px-4',
           )}
         >
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <Link
-              to="/"
-              aria-label="Badlen"
-              onClick={() => setDrawerOpen(false)}
-              className="flex min-h-9 items-center gap-2"
-            >
-              <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
-              <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-            </Link>
-            <button
-              onClick={() => setDrawerOpen(false)}
-              aria-label={t('menu.closeMenu')}
-              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
-            >
-              <IconClose width={20} height={20} />
-            </button>
-          </div>
-          {/* The same line the open rail carries under the wordmark: a phone had the
-              drawer and never the tagline, so the name's own image was desktop-only. */}
-          <p className="mb-4 text-xs text-ink-faint">{t('app.tagline')}</p>
-          <ProgressBlock onNavigate={() => setDrawerOpen(false)} className="mb-6" />
-          <NavList onNavigate={() => setDrawerOpen(false)} />
-          <UserMenu onNavigate={() => setDrawerOpen(false)} />
-        </aside>
-      </div>
-
-      <main className="bg-grain min-w-0 flex-1">
-        {/* Mobile top app bar, below md only */}
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:hidden">
-          {/* Hamburger on the left, where the drawer slides in from. The bar is
-              `md:hidden`, so everything in it is a thumb target by construction and takes
-              the 36px floor outright rather than under a pointer query. */}
+          {/* Collapse toggle, hidden until the sidebar is hovered.
+           *
+           * Tailwind compiles `group-hover:` under `@media (hover: hover)`, so on a touch
+           * screen the reveal never fires and the control would stay at opacity 0:
+           * invisible, yet still taking the tap. `pointer-coarse:` shows it outright there,
+           * and `focus-visible:` does the same for the keyboard. */}
           <button
-            onClick={() => setDrawerOpen(true)}
-            aria-label={t('menu.openMenu')}
-            className="-ml-1 inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? t('menu.expand') : t('menu.collapse')}
+            // The offset moves with the size so the circle stays centred on the sidebar
+            // edge whichever floor applies.
+            className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border bg-surface text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 pointer-coarse:-right-[22px] pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-100"
           >
-            <IconMenu width={22} height={22} />
+            <IconChevronLeft
+              width={14}
+              height={14}
+              className={clsx('transition-transform', collapsed && 'rotate-180')}
+            />
           </button>
-          <Link
-            to="/"
-            aria-label="Badlen"
-            className="flex min-h-9 items-center gap-2 font-display text-xl font-semibold tracking-tight"
-          >
-            <img src="/brand-mark.svg" alt="" className="h-6 w-6 shrink-0" />
-            Badlen
-          </Link>
-        </header>
 
-        <div className="px-6 py-8 max-md:px-4">
-          {/* Above the route and outside its error boundary, so the sentence about the
+          <ProgressBlock collapsed={collapsed} className={collapsed ? undefined : 'mx-2 mb-6'} />
+
+          <NavList collapsed={collapsed} />
+        </aside>
+
+        {/* Mobile slide-in drawer, the same navigation, below md only */}
+        <div
+          className={clsx('md:hidden', drawerOpen ? 'pointer-events-auto' : 'pointer-events-none')}
+          // Inert as well as hidden: closed, its links were still tab stops a reader never sees.
+          aria-hidden={!drawerOpen}
+          inert={!drawerOpen}
+        >
+          {/* Backdrop */}
+          <div
+            onClick={() => setDrawerOpen(false)}
+            className={clsx(
+              'fixed inset-0 z-40 bg-ink/40 transition-opacity duration-200',
+              drawerOpen ? 'opacity-100' : 'opacity-0',
+            )}
+          />
+          {/* Panel */}
+          <aside
+            className={clsx(
+              'fixed inset-y-0 left-0 z-50 flex w-[80%] max-w-[300px] flex-col border-r border-line bg-surface px-4 py-6 shadow-[var(--shadow-card)] transition-transform duration-200',
+              drawerOpen ? 'translate-x-0' : '-translate-x-full',
+            )}
+          >
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <Link
+                to="/"
+                aria-label="Badlen"
+                onClick={() => setDrawerOpen(false)}
+                className="flex min-h-9 items-center gap-2"
+              >
+                <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
+                <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
+              </Link>
+              <button
+                onClick={() => setDrawerOpen(false)}
+                aria-label={t('menu.closeMenu')}
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+              >
+                <IconClose width={20} height={20} />
+              </button>
+            </div>
+            {/* The one place left for the tagline: under the wordmark the drawer repeats. */}
+            <p className="mb-4 text-xs text-ink-faint">{t('app.tagline')}</p>
+            <ProgressBlock onNavigate={() => setDrawerOpen(false)} className="mb-6" />
+            <NavList onNavigate={() => setDrawerOpen(false)} />
+          </aside>
+        </div>
+
+        <main className="bg-grain min-w-0 flex-1">
+          <div className="px-6 py-8 max-md:px-4">
+            {/* Above the route and outside its error boundary, so the sentence about the
               server survives a route change and a thrown render alike. */}
-          <ServerOutageBanner />
-          <LifeSignBanner />
-          <RouteErrorBoundary resetKey={location.pathname}>
-            {/* Nothing drawn while a page's code is on the wire: what is known before the
+            <ServerOutageBanner />
+            <LifeSignBanner />
+            <RouteErrorBoundary resetKey={location.pathname}>
+              {/* Nothing drawn while a page's code is on the wire: what is known before the
                 code arrives is not the page's shape, so nothing claims one. The page's own
                 skeleton (`ghost/GhostPage.tsx`) takes over as soon as its code is in, and
                 a screen reader is told from the first frame that something is coming. */}
-            <Suspense
-              fallback={
-                <span role="status" className="sr-only">
-                  {t('loading')}
-                </span>
-              }
-            >
-              <Outlet />
-            </Suspense>
-          </RouteErrorBoundary>
-        </div>
-      </main>
+              <Suspense
+                fallback={
+                  <span role="status" className="sr-only">
+                    {t('loading')}
+                  </span>
+                }
+              >
+                <Outlet />
+              </Suspense>
+            </RouteErrorBoundary>
+          </div>
+        </main>
+      </div>
 
       {/* Unlock announcements, above everything and out of the layout flow. */}
       <AchievementToasts />

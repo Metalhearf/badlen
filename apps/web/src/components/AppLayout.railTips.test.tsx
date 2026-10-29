@@ -99,14 +99,13 @@ describe('the names of the folded sidebar', () => {
     expect(native).toEqual([]);
   });
 
-  it('keeps the name of every entry, of the progress block and of the account', async () => {
+  it('keeps the name of every entry and of the progress block', async () => {
     const aside = await mount(true);
     const scope = within(aside);
     // One query per shape rather than per entry: the point is that a name exists at
     // all where only an icon is drawn, and `nav.dashboard` is the first of the twelve.
     expect(scope.getByRole('link', { name: i18n.t('nav.dashboard') })).toBeTruthy();
     expect(scope.getByRole('link', { name: i18n.t('title', { ns: 'progress' }) })).toBeTruthy();
-    expect(scope.getByRole('button', { name: 'lecteur' })).toBeTruthy();
     // And every entry of the list carries one, read off the attribute so a missing
     // label is named rather than counted.
     const unnamed = [...aside.querySelectorAll('nav a')]

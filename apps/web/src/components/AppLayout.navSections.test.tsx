@@ -207,21 +207,3 @@ describe('the fold of a group', () => {
     expect(title(container, 'Comprendre').getAttribute('aria-expanded')).toBe('true');
   });
 });
-
-describe('the account menu, at the foot of the sidebar', () => {
-  /**
-   * Three dots, and not a caret.
-   *
-   * A caret is the drawing of a fold, and this button folds nothing: it opens a menu of
-   * actions, sign-out among them. Nor the cog, which would promise settings while also
-   * handing back a sign-out.
-   */
-  it('carries no drawing of a fold', async () => {
-    const container = await mount('/');
-    const account = within(sidebar(container)).getByRole('button', { name: /lecteur/ });
-
-    const marks = [...account.querySelectorAll('svg')].map((svg) => svg.innerHTML);
-    const caret = title(container, 'Analyser').querySelector('svg')!.innerHTML;
-    expect(marks).not.toContain(caret);
-  });
-});

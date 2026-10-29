@@ -53,7 +53,7 @@ test.describe('authentication', () => {
     await profile.locator('#p-username').focus();
     await expect(profile.locator('#p-username')).not.toBeFocused();
 
-    // The footer still names the account it seeded.
+    // The bar still names the account it seeded.
     await expect(page.getByRole('button', { name: 'demo' }).first()).toBeVisible();
 
     await page.getByRole('button', { name: 'demo' }).click();

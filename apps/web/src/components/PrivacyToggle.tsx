@@ -5,10 +5,10 @@ import { signalAchievement } from '../lib/achievements';
 import { usePrivacy } from '../lib/privacy';
 
 /**
- * Privacy mode is reachable from the user menu and from the headline net-worth figure.
- * They are two doors onto one stored preference, so the wording and the achievement
- * signal are written here once: masking from the figure and then opening the menu has to
- * find the menu already offering to show again.
+ * Privacy mode is reachable from the eye in the top bar and from the headline net-worth
+ * figure. They are two doors onto one stored preference, so the wording and the achievement
+ * signal are written here once: masking from the figure has to leave the bar's eye already
+ * offering to show again.
  */
 export function usePrivacyToggle() {
   const { hidden, toggle } = usePrivacy();
