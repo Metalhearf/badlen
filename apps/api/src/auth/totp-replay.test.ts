@@ -107,6 +107,21 @@ describe('POST /auth/login, TOTP replay', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  // B11: a right code already used is not called wrong.
+  it('says the code has just been used, not that it is wrong', async () => {
+    const { auth } = makeAuth();
+    const code = liveCode();
+    await auth.validateUser({ identifier: 'reader', password: PASSWORD, code });
+    const spent = await auth
+      .validateUser({ identifier: 'reader', password: PASSWORD, code })
+      .catch((e: UnauthorizedException) => e.getResponse());
+    expect(spent).toMatchObject({ totpRequired: true, codeSpent: true });
+    const wrong = await auth
+      .validateUser({ identifier: 'reader', password: PASSWORD, code: '000000' })
+      .catch((e: UnauthorizedException) => e.getResponse());
+    expect(wrong).not.toHaveProperty('codeSpent');
+  });
+
   it('records the step it accepted, so nothing older can pass either', async () => {
     const { auth, row } = makeAuth();
     await auth.validateUser({ identifier: 'reader', password: PASSWORD, code: liveCode() });

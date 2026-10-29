@@ -214,14 +214,22 @@ export class AuthService implements OnApplicationBootstrap {
     // Second factor. When 2FA is on we never issue tokens on the password alone.
     // A missing and an invalid code return the same body so neither is distinguishable.
     if (user.totpEnabled) {
-      const totpOk = dto.code ? await this.checkUserTotp(user, dto.code) : false;
+      const verdict = dto.code ? await this.checkUserTotp(user, dto.code) : 'wrong';
+      const totpOk = verdict === 'ok';
       // A recovery code is a one-time fallback when the authenticator is unavailable.
       const recoveryOk =
         !totpOk && dto.recoveryCode
           ? await this.consumeRecoveryCode(user.id, dto.recoveryCode)
           : false;
       if (!totpOk && !recoveryOk) {
-        throw new UnauthorizedException({ totpRequired: true, message: msg('auth.codeRequired') });
+        // A spent code is told apart: the password is already proven, and a reader who
+        // signs in again within the step of the code that enabled 2FA would otherwise
+        // believe their authenticator is set wrong.
+        throw new UnauthorizedException(
+          verdict === 'spent'
+            ? { totpRequired: true, codeSpent: true, message: msg('auth.codeSpent') }
+            : { totpRequired: true, message: msg('auth.codeRequired') },
+        );
       }
     }
     // A person typed the password, and the code when there is one: the relay's sign of life.
@@ -396,9 +404,8 @@ export class AuthService implements OnApplicationBootstrap {
     const user = await this.requireUser(userId);
     if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     if (!user.totpSecret) throw new BadRequestException(msg('auth.totpNoPendingSetup'));
-    if (!(await this.checkUserTotp(user, code))) {
-      throw new BadRequestException(msg('auth.invalidCode'));
-    }
+    const verdict = await this.checkUserTotp(user, code);
+    if (verdict !== 'ok') throw new BadRequestException(codeRefusal(verdict));
     const recoveryCodes = generateRecoveryCodes();
     await this.prisma.user.update({
       where: { id: userId },
@@ -438,8 +445,9 @@ export class AuthService implements OnApplicationBootstrap {
       }
       const ok = await argon2.verify(user.passwordHash, proof.password).catch(() => false);
       if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
-    } else if (!proof.code || !(await this.checkUserTotp(user, proof.code))) {
-      throw new BadRequestException(msg('auth.invalidCode'));
+    } else {
+      const verdict = proof.code ? await this.checkUserTotp(user, proof.code) : 'wrong';
+      if (verdict !== 'ok') throw new BadRequestException(codeRefusal(verdict));
     }
 
     await this.prisma.user.update({
@@ -541,8 +549,9 @@ export class AuthService implements OnApplicationBootstrap {
     if (!user.totpEnabled) return;
 
     if (proof.code) {
-      if (await this.checkUserTotp(user, proof.code)) return;
-      throw new UnauthorizedException(msg('auth.invalidCode'));
+      const verdict = await this.checkUserTotp(user, proof.code);
+      if (verdict === 'ok') return;
+      throw new UnauthorizedException(codeRefusal(verdict));
     }
 
     if (proof.recoveryCode) {
@@ -561,23 +570,23 @@ export class AuthService implements OnApplicationBootstrap {
    * A bare verification accepts a TOTP code for as long as it is on screen, so a code read
    * over a shoulder or captured by a proxy can be replayed within its window. `totpLastStep`
    * is the watermark that closes that: a code whose step is at or below it is refused, and
-   * every accepted code advances it. Returns false for a wrong code and for a replayed one
-   * alike, and persists the new watermark on success.
+   * every accepted code advances it. Says `spent` for a right code already used, and
+   * persists the new watermark on success.
    */
   private async checkUserTotp(
     user: { id: string; totpSecret: string | null; totpLastStep: number | null },
     code: string,
-  ): Promise<boolean> {
+  ): Promise<'ok' | 'spent' | 'wrong'> {
     const secret = this.readTotpSecret(user.totpSecret);
-    if (secret === null) return false;
+    if (secret === null) return 'wrong';
     const { valid, timeStep } = checkTotpCode(secret, code, user.totpLastStep);
-    if (!valid) return false;
+    if (!valid) return checkTotpCode(secret, code).valid ? 'spent' : 'wrong';
     // Raised only from below, so of two requests carrying one code the second is a replay.
     const { count } = await this.prisma.user.updateMany({
       where: { id: user.id, OR: [{ totpLastStep: null }, { totpLastStep: { lt: timeStep } }] },
       data: { totpLastStep: timeStep },
     });
-    return count === 1;
+    return count === 1 ? 'ok' : 'spent';
   }
 
   /**
@@ -1067,3 +1076,7 @@ export function readerCanOpen(origin: string): boolean {
 // Precomputed argon2id hash of a random string, used to equalize timing for unknown users.
 const DUMMY_HASH =
   '$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHRzb21lc2FsdA$RdescudvJCsgt3ub+b+dWRWJTmaOWTMHu2AjbUesqFo';
+
+/** What a refused code is told: a right code already used is not a wrong one. */
+const codeRefusal = (verdict: 'spent' | 'wrong') =>
+  msg(verdict === 'spent' ? 'auth.codeSpent' : 'auth.invalidCode');

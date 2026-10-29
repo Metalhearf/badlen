@@ -84,7 +84,7 @@ export function Login() {
       );
       if (result.totpRequired) {
         // Move to the code step. If we were already on it, the code was wrong.
-        setError(challenge ? t('error.invalidCode') : null);
+        setError(challenge ? t(result.codeSpent ? 'error.codeSpent' : 'error.invalidCode') : null);
         setChallenge(
           (was) =>
             was ?? { identifier, password, remember, code: '', recovery: '', useRecovery: false },

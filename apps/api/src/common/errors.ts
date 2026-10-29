@@ -43,6 +43,7 @@ const FR = {
   'auth.totpNoPendingSetup': 'Aucune configuration 2FA en attente',
   'auth.totpNotEnabled': "2FA n'est pas active",
   'auth.invalidCode': 'Code invalide',
+  'auth.codeSpent': 'Ce code vient de servir\u202f: attendez le suivant dans votre application.',
   'auth.codeRequired': 'Code requis',
   // Said instead of "code invalide" to whoever tries to turn 2FA off on an account whose
   // stored secret no longer decrypts: their code may well be the right one, and it is the
@@ -595,6 +596,7 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.totpNoPendingSetup': 'No two-factor setup pending',
   'auth.totpNotEnabled': 'Two-factor authentication is not on',
   'auth.invalidCode': 'Invalid code',
+  'auth.codeSpent': 'This code has just been used: wait for the next one in your app.',
   'auth.codeRequired': 'Code required',
   'auth.totpSecretUnreadable':
     'The stored two-factor secret is unreadable: it was encrypted with an encryption key other than the one this instance runs on. No code can be checked any more; enter your password to turn two-factor authentication off.',

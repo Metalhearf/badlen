@@ -81,6 +81,18 @@ describe('the two-factor code field on the sign-in page', () => {
 
   afterEach(cleanup);
 
+  // B11: a code that has just served is not called wrong.
+  it('says a spent code has just been used, and a wrong one is invalid', async () => {
+    const input = await reachCodeStep();
+    pasteInto(input, '123456');
+    login.mockResolvedValue({ totpRequired: true, codeSpent: true });
+    await act(async () => document.querySelector('form')!.requestSubmit());
+    expect(screen.getByRole('alert').textContent).toBe(i18n.t('auth:error.codeSpent'));
+    login.mockResolvedValue({ totpRequired: true });
+    await act(async () => document.querySelector('form')!.requestSubmit());
+    expect(screen.getByRole('alert').textContent).toBe(i18n.t('auth:error.invalidCode'));
+  });
+
   it('keeps all six digits when the code is pasted in two groups of three', async () => {
     // Authenticator apps show the code as "123 456", so pasting it with the space
     // is the ordinary gesture, not an edge case.

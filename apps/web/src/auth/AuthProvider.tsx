@@ -27,6 +27,8 @@ interface User {
 
 interface LoginResult {
   totpRequired: boolean;
+  /** The code was right and has just been used: the next one is needed. */
+  codeSpent?: boolean;
 }
 
 interface AuthCtx {
@@ -202,7 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       // 2FA accounts return 401 with { totpRequired: true } and no cookies; prompt for a code.
       if (err instanceof ApiError && err.status === 401 && err.body.totpRequired === true) {
-        return { totpRequired: true };
+        return { totpRequired: true, codeSpent: err.body.codeSpent === true };
       }
       throw err;
     }
