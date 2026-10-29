@@ -1025,6 +1025,20 @@ body,
   height: 100%;
 }
 
+/* The opening code's slip (settings/CodePaper.tsx) prints alone, on its own A4 page. */
+@page code-paper {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  body:has(> .print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet {
+    page: code-paper;
+  }
+}
+
 body {
   margin: 0;
   background-color: var(--paper);

@@ -83,10 +83,50 @@ doit jamais envoyer un jour votre lettre à un inconnu. Le relais attend que l'a
 confirmée. La même page permet à votre proche de refuser ce rôle, ce qui arrête le relais et
 vous en prévient.
 
-**Le code d'ouverture** est facultatif. Cochez-le et Badlen tire vingt caractères, affichés une
-seule fois sur la carte ; remettez-les à votre proche sur papier ou rangez-les avec vos papiers.
-Le PDF qu'il reçoit et sa copie en ligne ne s'ouvrent alors qu'avec ce code : qui lirait sa boîte
-mail ne lirait pas la lettre. Sans code, le lien du message suffit.
+**Le code d'ouverture** est facultatif. Cochez-le et Badlen tire vingt caractères, en cinq
+groupes de quatre, sans aucune lettre ni aucun chiffre que l'on confond (ni I, ni L, ni O, ni 0,
+ni 1). Le PDF que reçoit votre proche et sa copie en ligne ne s'ouvrent alors qu'avec ce code :
+qui lirait sa boîte mail ne lirait pas la lettre. Sans code, le lien du message suffit. Le même
+proche garde le même code quand vous modifiez autre chose ; un nouveau proche reçoit un nouveau
+code.
+
+**Joindre aussi l'export complet** n'est possible qu'avec un code, et la case le dit tant que
+celle du code n'est pas cochée. Décochée par défaut, elle sert à un proche qui reprendrait Badlen : le
+message joint alors, à côté de la lettre, le même fichier que
+l'[export chiffré](/fr/docs/settings-and-security/export-your-data/), toutes vos données
+comprises, scellé sous le code d'ouverture par la même enveloppe argon2id. Il ne se lit pas tel
+quel : votre proche l'ouvre dans un Badlen, le sien ou une instance installée pour l'occasion,
+sous **Réglages → Données → Importer un fichier**, avec le code pour phrase de passe, tirets
+compris. Le fichier ne porte ni le code, ni votre relais, ni votre mot de passe. Au-delà de
+10 Mo, il serait trop lourd pour la plupart des messageries : le message part alors avec la
+lettre seule et le dit.
+
+### Le papier du code
+
+**Papier du code** affiche le code de nouveau, après votre mot de passe et votre code de double
+authentification, avec un bouton qui l'imprime sur une page A4 : un papillon à découper selon le
+pointillé et à plier le code vers l'intérieur. Il dit à qui il est destiné, de votre part, à quoi
+sert le code et comment s'en servir (le PDF, la page en ligne, l'export s'il est joint), et rien
+d'autre : ni montant, ni liste de comptes.
+
+Le code n'est jamais dans une adresse, la réponse qui le porte interdit toute mise en cache, il
+n'est écrit dans aucun journal et ne part jamais par e-mail. Le journal de la carte note
+seulement qu'il a été affiché. Il disparaît de l'écran dès que vous fermez le panneau.
+
+La même étape peut **tirer un nouveau code** : l'ancien n'ouvre plus rien, et le papier déjà
+remis ne sert plus, ce que la case dit avant que vous la cochiez. Un e-mail vous le confirme,
+sans le code. Ce n'est plus possible une fois la lettre partie, puisqu'elle est scellée sous le
+code que votre proche tient déjà.
+
+### L'essai
+
+**Faire un essai** vous envoie, à votre propre adresse et jamais à votre proche, le message
+exact qu'il recevrait si la lettre partait aujourd'hui : la même lettre, sous le même code,
+l'export s'il est joint, avec _Essai_ dans l'objet et une phrase en tête qui le dit. Le bouton du
+message mène à la page de votre proche, qui refuse ce lien d'essai : de quoi vérifier que votre
+instance s'ouvre depuis l'extérieur. L'essai demande votre mot de passe, comme les autres
+réglages du relais, s'inscrit au journal, et ne change ni l'étape ni les dates du relais. Trois
+essais par jour. Sans serveur d'envoi, la carte le dit et l'essai n'est pas proposé.
 
 ### Le calendrier
 
@@ -118,8 +158,8 @@ une instance éteinte trois semaines envoie une relance à son retour, pas la le
 
 ### La lettre, l'e-mail et la copie en ligne
 
-Au jour 111, un e-mail avec la lettre en PDF joint, celle que vous imprimez, et un lien vers une
-copie en ligne ouverte 90 jours. Le message ne dit jamais _décès_ : Badlen sait seulement que
+Au jour 111, un e-mail avec la lettre en PDF joint, celle que vous imprimez, l'export complet si
+vous l'avez demandé, et un lien vers une copie en ligne ouverte 90 jours. Le message ne dit jamais _décès_ : Badlen sait seulement que
 personne ne répond, et une hospitalisation donne le même silence. Chaque ouverture de la copie
 en ligne est inscrite à votre journal et vous est signalée par e-mail, et cinq codes faux dans la
 journée ferment la page vingt-quatre heures, ce qui vous est signalé aussi.
@@ -138,8 +178,8 @@ quelqu'un qui saurait le faire.
 
 Le relais ne voyage pas dans un export : après une restauration, il faut le remettre en place,
 avec votre mot de passe et une nouvelle confirmation. Après une restauration sous une autre
-`SECRET_ENCRYPTION_KEY`, le code d'ouverture ne se lit plus ; la carte le dit, et modifier le
-relais en tire un nouveau.
+`SECRET_ENCRYPTION_KEY`, le code d'ouverture ne se lit plus ; la carte le dit, et **Papier du
+code** en tire un nouveau.
 
 :::caution[Ce que cette lettre ne remplace pas]
 Badlen ne donne aucun conseil juridique, et cette lettre n'est pas un acte. Elle ne remplace

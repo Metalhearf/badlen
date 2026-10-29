@@ -6,7 +6,7 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { get, put } = await import('../../test/doubles/api');
+const { get, post, put } = await import('../../test/doubles/api');
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'bill', isDemo: false } }));
 const { RelayCard } = await import('./RelayCard');
@@ -19,6 +19,7 @@ const ARMED = {
     relativeEmail: 'claire@example.test',
     confirmedAt: '2026-10-29T10:00:00.000Z',
     withCode: true,
+    withExport: false,
     codeReadable: true,
     stage: 0,
     lastAliveAt: '2026-10-29T10:00:00.000Z',
@@ -60,6 +61,7 @@ async function mount() {
 describe('the relay card', () => {
   beforeEach(async () => {
     get.mockReset();
+    post.mockReset();
     put.mockReset();
     await act(() => i18n.changeLanguage('fr'));
   });
@@ -83,7 +85,11 @@ describe('the relay card', () => {
     await act(async () => button(label('relay.setUp')).click());
     await type('#relay-name', 'Claire Yonaire');
     await type('#relay-email', 'claire@example.test');
-    await act(async () => root.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+    const [useCode, withExport] = root.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
+    expect(withExport!.disabled).toBe(true);
+    expect(root.textContent).toContain(label('relay.withExportNeedsCode'));
+    await act(async () => useCode!.click());
+    await act(async () => withExport!.click());
     await type('#relay-password', 'secret');
     await act(async () => button(label('relay.confirm')).click());
     await settle();
@@ -92,6 +98,7 @@ describe('the relay card', () => {
       relativeName: 'Claire Yonaire',
       relativeEmail: 'claire@example.test',
       useCode: true,
+      withExport: true,
       password: 'secret',
     });
     expect(root.textContent).toContain('ABCD-EFGH-JKMN-PQRS-TUVW');
@@ -108,5 +115,42 @@ describe('the relay card', () => {
     expect(root.textContent).toContain(
       label('relay.event.armed', { detail: 'claire@example.test' }),
     );
+  });
+
+  it('shows the code again for its paper, under the password, and prints it alone', async () => {
+    get.mockResolvedValue(ARMED);
+    post.mockResolvedValue({ code: 'ABCD-EFGH-JKMN-PQRS-TUVW' });
+    await mount();
+    await act(async () => button(label('relay.paper')).click());
+    expect(root.textContent).toContain(label('relay.renewWhy', { name: 'Claire Yonaire' }));
+    await type('#relay-password', 'secret');
+    await act(async () => button(label('relay.paperShow')).click());
+    await settle();
+
+    expect(post).toHaveBeenCalledWith('/hand-over/relay/code', {
+      password: 'secret',
+      renew: false,
+    });
+    const sheet = document.body.querySelector('.print-sheet')!;
+    expect(sheet.parentElement).toBe(document.body);
+    expect(sheet.textContent).toContain('ABCD-EFGH-JKMN-PQRS-TUVW');
+    expect(sheet.textContent).toContain(label('relay.slip.for', { name: 'Claire Yonaire' }));
+    expect(sheet.textContent).not.toContain(label('relay.slip.export'));
+    expect(window.location.href).not.toContain('ABCD');
+
+    await act(async () => button(label('relay.codeKept')).click());
+    expect(document.body.textContent).not.toContain('ABCD-EFGH-JKMN-PQRS-TUVW');
+  });
+
+  it('sends a trial to the reader, and says so', async () => {
+    get.mockResolvedValue(ARMED);
+    post.mockResolvedValue(undefined);
+    await mount();
+    await act(async () => button(label('relay.trial')).click());
+    await type('#relay-password', 'secret');
+    await act(async () => button(label('relay.trialSend')).click());
+    await settle();
+    expect(post).toHaveBeenCalledWith('/hand-over/relay/trial', { password: 'secret' });
+    expect(root.textContent).toContain(label('relay.trialSent'));
   });
 });

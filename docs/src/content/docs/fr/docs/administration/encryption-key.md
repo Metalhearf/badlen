@@ -49,8 +49,8 @@ n'est demandé : la session ouverte suffit.
 
 Un [relais](/fr/docs/settings-and-security/hand-over/) réglé avec un code d'ouverture continue de
 tourner, mais le code avec lequel il scellerait la lettre ne se lit plus. Réglages → Transmission
-le dit sur la carte du relais. **Modifiez** le relais, avec votre mot de passe, pour tirer un
-nouveau code, et remettez-le : l'ancien papier n'ouvre plus rien. D'ici là, la nuit où la lettre
+le dit sur la carte du relais. **Papier du code**, avec votre mot de passe, en tire un nouveau ;
+imprimez-le et remettez-le : l'ancien papier n'ouvre plus rien. D'ici là, la nuit où la lettre
 doit partir, l'envoi échoue et recommence la nuit suivante, ce que montre le journal de la carte.
 
 ## Le coût d'une clé perdue

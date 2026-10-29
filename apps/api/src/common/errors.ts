@@ -518,6 +518,21 @@ const FR = {
   'relay.useCodeNotBoolean': "Le choix d'un code d'ouverture se transmet en booléen.",
   'relay.tokenNotText': 'Le lien se transmet en texte.',
   'relay.codeNotText': "Le code d'ouverture se transmet en texte.",
+  'relay.withExportNotBoolean': "Le choix de joindre l'export se transmet en booléen.",
+  'relay.renewNotBoolean': "Le choix d'un nouveau code se transmet en booléen.",
+  'relay.exportNeedsCode':
+    "L'export complet ne part que scellé sous un code d'ouverture\u202f: activez le code pour le joindre.",
+  'relay.noCode': "Ce relais n'a pas de code d'ouverture.",
+  'relay.codeUnreadable':
+    "Le code d'ouverture est illisible sur cette instance\u202f: tirez-en un nouveau.",
+  'relay.codeAlreadySent':
+    "La lettre est partie scellée sous ce code\u202f: arrêtez le relais avant d'en tirer un nouveau.",
+  'relay.trialLocked':
+    "Trois essais aujourd'hui\u202f: le suivant sera possible dans vingt-quatre heures.",
+  'relay.dossierExport':
+    "Le message joint aussi l'export complet de Badlen, scellé sous le même code. Il ne se lit pas tel quel\u202f: il se restaure dans un Badlen, sous Réglages, Données, «\u202fImporter un fichier\u202f», avec ce code pour phrase de passe.",
+  'relay.exportTooLarge':
+    "L'export complet était trop lourd pour partir par e-mail\u202f: seule la lettre est jointe.",
   'relay.noMail':
     "Le relais a besoin d'un serveur d'envoi\u202f: l'administration le règle dans Réglages, Administration.",
   'relay.localOnly':
@@ -964,6 +979,19 @@ const EN: Record<keyof typeof FR, string> = {
   'relay.useCodeNotBoolean': 'Whether to use an opening code travels as a boolean.',
   'relay.tokenNotText': 'The link travels as text.',
   'relay.codeNotText': 'The opening code travels as text.',
+  'relay.withExportNotBoolean': 'Whether to attach the export travels as a boolean.',
+  'relay.renewNotBoolean': 'Whether to draw a new code travels as a boolean.',
+  'relay.exportNeedsCode':
+    'The full export only leaves sealed under an opening code: turn the code on to attach it.',
+  'relay.noCode': 'This relay has no opening code.',
+  'relay.codeUnreadable': 'The opening code cannot be read on this instance: draw a new one.',
+  'relay.codeAlreadySent':
+    'The letter left sealed under this code: stop the relay before drawing a new one.',
+  'relay.trialLocked': 'Three trials today: the next one is possible in twenty-four hours.',
+  'relay.dossierExport':
+    'The message also carries the full Badlen export, sealed under the same code. It cannot be read as it is: it is restored into a Badlen, under Settings, Data, “Import a file”, with this code as the passphrase.',
+  'relay.exportTooLarge':
+    'The full export was too heavy to go by email: only the letter is attached.',
   'relay.noMail':
     'The relay needs a mail server: the administration sets one under Settings, Administration.',
   'relay.localOnly':
@@ -1803,6 +1831,22 @@ const PARAMETERIZED = {
   'relay.dossierCode': {
     fr: (holder: string) => `Elle s'ouvre avec le code d'ouverture que ${holder} vous a remis.`,
     en: (holder: string) => `It opens with the opening code ${holder} gave you.`,
+  },
+  'relay.trialSubject': {
+    fr: (subject: string) => `Essai\u202f: ${subject}`,
+    en: (subject: string) => `Trial: ${subject}`,
+  },
+  'relay.trialBody': {
+    fr: (relative: string) =>
+      `Ceci est un essai, envoyé à vous seul\u202f: voici le message que recevrait ${relative} si la lettre partait aujourd'hui, avec les mêmes pièces jointes et le même code. Le bouton mène à la page de votre proche, qui refusera ce lien d'essai. Rien n'a changé dans votre relais.`,
+    en: (relative: string) =>
+      `This is a trial, sent to you alone: here is the message ${relative} would receive if the letter left today, with the same attachments and the same code. The button leads to your relative's page, which will refuse this trial link. Nothing has changed in your relay.`,
+  },
+  'relay.renewedBody': {
+    fr: (relative: string) =>
+      `Un nouveau code d'ouverture a été tiré pour ${relative}\u202f: l'ancien n'ouvre plus rien, et le papier déjà remis ne sert plus. Remettez le nouveau. Si ce n'est pas vous, changez votre mot de passe.`,
+    en: (relative: string) =>
+      `A new opening code was drawn for ${relative}: the old one opens nothing any more, and the paper already handed over is void. Hand over the new one. If this was not you, change your password.`,
   },
   'handOver.excludedTooMany': {
     fr: (n: string) => `La lettre écarte ${n} comptes au maximum.`,

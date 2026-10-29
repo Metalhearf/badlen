@@ -1,10 +1,27 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Put, StreamableFile } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Post,
+  Put,
+  StreamableFile,
+} from '@nestjs/common';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
 import { ThrottleCredentials } from '../common/throttling';
 import { msg } from '../common/errors';
 import { HandOverService } from './hand-over.service';
 import { RelayService } from './relay.service';
-import { DossierDto, HandOverDto, RelayDto, RelayLinkDto, StopRelayDto } from './dto';
+import {
+  DossierDto,
+  HandOverDto,
+  OpeningCodeDto,
+  RelayDto,
+  RelayLinkDto,
+  StopRelayDto,
+} from './dto';
 
 @Controller('hand-over')
 export class HandOverController {
@@ -37,11 +54,31 @@ export class HandOverController {
     return this.relay.status(user.id);
   }
 
+  // This route and the next answer the opening code, which nothing on the way may keep.
   @ThrottleCredentials()
   @Put('relay')
+  @Header('Cache-Control', 'no-store')
   setUpRelay(@CurrentUser() user: AuthUser, @Body() dto: RelayDto) {
     const { password, code, recoveryCode, ...relay } = dto;
     return this.relay.setUp(user.id, { ...relay, password }, { code, recoveryCode });
+  }
+
+  @ThrottleCredentials()
+  @Post('relay/code')
+  @Header('Cache-Control', 'no-store')
+  openingCode(@CurrentUser() user: AuthUser, @Body() dto: OpeningCodeDto) {
+    const { password, renew, code, recoveryCode } = dto;
+    return this.relay.openingCode(user.id, { password, renew }, { code, recoveryCode });
+  }
+
+  @ThrottleCredentials()
+  @Post('relay/trial')
+  @HttpCode(204)
+  trial(@CurrentUser() user: AuthUser, @Body() dto: StopRelayDto) {
+    return this.relay.trial(user.id, dto.password, {
+      code: dto.code,
+      recoveryCode: dto.recoveryCode,
+    });
   }
 
   @ThrottleCredentials()

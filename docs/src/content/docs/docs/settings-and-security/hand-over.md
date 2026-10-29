@@ -79,10 +79,48 @@ Badlen then writes to your relative once, to confirm the address: a typing error
 your letter to a stranger one day. The relay waits until the address is confirmed. The same page
 lets your relative decline the role, which stops the relay and tells you.
 
-**The opening code** is optional. Tick it and Badlen draws twenty characters, shown once on the
-card; hand them to your relative on paper or keep them with your papers. The PDF they receive
-and their online copy then open with that code alone, so someone reading their mailbox cannot read
-the letter. Without a code, the link in the email is enough.
+**The opening code** is optional. Tick it and Badlen draws twenty characters, in five groups of
+four, with no letter or digit that reads as another (no I, L, O, 0 or 1). The PDF your relative
+receives and their online copy then open with that code alone, so someone reading their mailbox
+cannot read the letter. Without a code, the link in the email is enough. The same relative keeps
+the same code when you change something else; a new relative gets a new code.
+
+**Attach the full export too** is only possible with a code, and the box says so while the code
+is not ticked. Off by default, it is for a relative who would take Badlen over: the message then
+carries, beside the letter, the same file as the
+[encrypted export](/docs/settings-and-security/export-your-data/), all your data included, sealed
+under the opening code by the same argon2id envelope. It cannot be read as it is: your relative
+opens it in a Badlen, their own or one installed for the occasion, under **Settings → Data →
+Import a file**, with the code as the passphrase, dashes included. The file carries neither the
+code, nor your relay, nor your password. Above 10 MB it would be too heavy for most mailboxes:
+the message then leaves with the letter alone and says so.
+
+### The code on paper
+
+**Code on paper** shows the code again, after your password and your two-factor code, with a
+button that prints it on an A4 page: a slip to cut along the dashed line and fold with the code
+inwards. It says who it is for, that it comes from you, what the code is for and how to use it
+(the PDF, the online page, the export if attached), and nothing else: no amount, no list of
+accounts.
+
+The code is never in an address, the answer carrying it forbids any caching, it is written to no
+log and never leaves by email. The card's journal only notes that it was shown. It leaves the
+screen as soon as you close the panel.
+
+The same step can **draw a new code**: the old one opens nothing any more, and the paper already
+handed over is void, which the box says before you tick it. An email confirms it, without the
+code. This is no longer possible once the letter has left, since it is sealed under the code your
+relative already holds.
+
+### The trial
+
+**Send a trial** sends to your own address, never to your relative, the exact message they would
+receive if the letter left today: the same letter, under the same code, the export if attached,
+with _Trial_ in the subject and a sentence at the top that says so. The button in the message
+leads to your relative's page, which refuses this trial link: a way to check that your instance
+opens from outside. The trial asks for your password, like the relay's other settings, is
+written to the journal, and changes neither the relay's step nor its dates. Three trials a day.
+Without a mail server, the card says so and the trial is not offered.
 
 ### The calendar
 
@@ -113,8 +151,8 @@ switched off for three weeks sends one reminder when it comes back, not the lett
 
 ### The letter, the email and the online copy
 
-On day 111, one email with the letter attached as a PDF, the same one you print, and a link to an
-online copy that stays open for 90 days. The message never says _death_: Badlen only knows that
+On day 111, one email with the letter attached as a PDF, the same one you print, the full export
+if you asked for it, and a link to an online copy that stays open for 90 days. The message never says _death_: Badlen only knows that
 nobody answers, and a stay in hospital looks the same. Each opening of the online copy is written
 to your journal and reported to you by email, and five wrong codes in a day close the page for
 twenty-four hours, which you are told about too.
@@ -132,7 +170,7 @@ are the only one who runs the server, name in _Who to call_ someone who could.
 
 A relay does not travel in an export: after a restore it has to be set up again, with your
 password and a fresh confirmation. After a restore under another `SECRET_ENCRYPTION_KEY`, an
-opening code can no longer be read; the card says so, and changing the relay draws a new one.
+opening code can no longer be read; the card says so, and **Code on paper** draws a new one.
 
 :::caution[What this letter does not replace]
 Badlen gives no legal advice, and this letter is not a legal document. It does not replace:

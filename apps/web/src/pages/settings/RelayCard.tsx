@@ -7,7 +7,9 @@ import { spellDate } from '../../lib/date';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { Button, Card, CardSkeleton, Refusal, TextField } from '../../components/ui';
 import { DemoLock } from '../../components/DemoLock';
+import { useAuth } from '../../auth/AuthProvider';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
+import { CodePaper } from './CodePaper';
 
 export interface RelayStatus {
   available: { mail: boolean; link: boolean };
@@ -16,6 +18,7 @@ export interface RelayStatus {
     relativeEmail: string;
     confirmedAt: string | null;
     withCode: boolean;
+    withExport: boolean;
     codeReadable: boolean;
     stage: number;
     lastAliveAt: string;
@@ -35,8 +38,9 @@ export const relayQuery = {
 export function RelayCard() {
   const { t } = useTranslation('settings');
   const status = useQuery(relayQuery);
-  const [form, setForm] = useState<'setup' | 'stop' | null>(null);
+  const [form, setForm] = useState<Mode | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
   if (!status.data) return <CardSkeleton lines={4} />;
   const { available, relay, events } = status.data;
   const ready = available.mail && available.link;
@@ -65,17 +69,13 @@ export function RelayCard() {
         </ul>
       )}
 
-      {code && (
-        <div className="mt-4 rounded-[var(--radius-sm)] bg-surface-2 p-4">
-          <p className="text-sm font-medium text-ink">{t('relay.codeOnce')}</p>
-          <p className="tnum mt-2 font-mono text-xl tracking-wider break-all text-ink">{code}</p>
-          <p className="mt-2 text-sm text-ink-soft">
-            {t('relay.codeHandOver', { name: relay?.relativeName })}
-          </p>
-          <Button className="mt-3" variant="outline" onClick={() => setCode(null)}>
-            {t('relay.codeKept')}
-          </Button>
-        </div>
+      {code && relay && (
+        <CodePaper
+          code={code}
+          relative={relay.relativeName}
+          withExport={relay.withExport}
+          onClose={() => setCode(null)}
+        />
       )}
 
       {relay && (
@@ -109,6 +109,8 @@ export function RelayCard() {
                 ? t('relay.withCode')
                 : t('relay.codeLost')}
           </dd>
+          <dt className="text-ink-faint">{t('relay.export')}</dt>
+          <dd>{relay.withExport ? t('relay.exportOn') : t('relay.exportOff')}</dd>
           <dt className="text-ink-faint">{t('relay.checked')}</dt>
           <dd>{relay.checkedAt ? spellDate(relay.checkedAt) : t('relay.notChecked')}</dd>
         </dl>
@@ -122,15 +124,31 @@ export function RelayCard() {
             mode={form}
             relay={relay}
             onDone={(drawn) => {
+              setTried(form === 'trial' && drawn !== undefined);
               setForm(null);
               setCode(drawn ?? null);
             }}
           />
         ) : (
           <div className="mt-4 flex flex-wrap justify-end gap-3">
+            {tried && (
+              <p role="status" className="mr-auto self-center text-sm text-ink-soft">
+                {t('relay.trialSent')}
+              </p>
+            )}
             {relay && (
               <Button variant="danger" onClick={() => setForm('stop')}>
                 {t('relay.stop')}
+              </Button>
+            )}
+            {relay && ready && (
+              <Button variant="outline" onClick={() => setForm('trial')}>
+                {t('relay.trial')}
+              </Button>
+            )}
+            {relay?.withCode && (
+              <Button variant="outline" onClick={() => setForm('paper')}>
+                {t('relay.paper')}
               </Button>
             )}
             {ready && (
@@ -161,12 +179,20 @@ export function RelayCard() {
   );
 }
 
+type Mode = 'setup' | 'stop' | 'trial' | 'paper';
+const SUBMIT = {
+  setup: 'relay.confirm',
+  stop: 'relay.stop',
+  trial: 'relay.trialSend',
+  paper: 'relay.paperShow',
+} as const;
+
 function RelayForm({
   mode,
   relay,
   onDone,
 }: {
-  mode: 'setup' | 'stop';
+  mode: Mode;
   relay: RelayStatus['relay'];
   onDone: (code?: string | null) => void;
 }) {
@@ -175,24 +201,34 @@ function RelayForm({
   const [name, setName] = useState(relay?.relativeName ?? '');
   const [email, setEmail] = useState(relay?.relativeEmail ?? '');
   const [useCode, setUseCode] = useState(relay?.withCode ?? false);
+  const [withExport, setWithExport] = useState(relay?.withExport ?? false);
+  // A code this instance cannot read any more can only be replaced.
+  const [renew, setRenew] = useState(relay?.codeReadable === false);
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [formRef, refused] = useRefusalFocus();
   const factor = useSecondFactor();
+  const { user } = useAuth();
 
   const send = useMutation({
-    mutationFn: () =>
-      mode === 'stop'
-        ? api.del('/hand-over/relay', { password, ...factor.proof }).then(() => null)
-        : api
-            .put<{ code: string | null }>('/hand-over/relay', {
-              relativeName: name,
-              relativeEmail: email,
-              useCode,
-              password,
-              ...factor.proof,
-            })
-            .then((r) => r.code),
+    mutationFn: () => {
+      const proved = { password, ...factor.proof };
+      if (mode === 'stop') return api.del('/hand-over/relay', proved).then(() => null);
+      if (mode === 'trial') return api.post('/hand-over/relay/trial', proved).then(() => null);
+      if (mode === 'paper')
+        return api
+          .post<{ code: string }>('/hand-over/relay/code', { ...proved, renew })
+          .then((r) => r.code);
+      return api
+        .put<{ code: string | null }>('/hand-over/relay', {
+          relativeName: name,
+          relativeEmail: email,
+          useCode,
+          withExport: useCode && withExport,
+          ...proved,
+        })
+        .then((r) => r.code);
+    },
     onSuccess: async (code) => {
       await qc.invalidateQueries({ queryKey: qk.relay() });
       onDone(code);
@@ -204,7 +240,7 @@ function RelayForm({
   });
 
   const ready =
-    password.length > 0 && factor.ready && (mode === 'stop' || (name.trim() && email.trim()));
+    password.length > 0 && factor.ready && (mode !== 'setup' || (name.trim() && email.trim()));
 
   return (
     <form
@@ -247,9 +283,49 @@ function RelayForm({
               <span className="block text-xs text-ink-faint">{t('relay.useCodeWhy')}</span>
             </span>
           </label>
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm has-disabled:cursor-default pointer-coarse:min-h-11">
+            <input
+              type="checkbox"
+              className="mt-0.5 accent-[var(--brand)]"
+              checked={useCode && withExport}
+              disabled={!useCode}
+              onChange={(e) => setWithExport(e.target.checked)}
+            />
+            <span>
+              <span className="block text-ink">{t('relay.withExport')}</span>
+              <span className="block text-xs text-ink-faint">
+                {useCode ? t('relay.withExportWhy') : t('relay.withExportNeedsCode')}
+              </span>
+            </span>
+          </label>
+        </>
+      ) : mode === 'paper' ? (
+        <>
+          <p className="text-sm text-ink-soft">{t('relay.paperWhy')}</p>
+          {relay && relay.stage < 5 && (
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm has-disabled:cursor-default pointer-coarse:min-h-11">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-[var(--brand)]"
+                checked={renew}
+                disabled={!relay.codeReadable}
+                onChange={(e) => setRenew(e.target.checked)}
+              />
+              <span>
+                <span className="block text-ink">{t('relay.renew')}</span>
+                <span className="block text-xs text-ink-faint">
+                  {t('relay.renewWhy', { name: relay.relativeName })}
+                </span>
+              </span>
+            </label>
+          )}
         </>
       ) : (
-        <p className="text-sm text-ink-soft">{t('relay.stopWhy')}</p>
+        <p className="text-sm text-ink-soft">
+          {mode === 'stop'
+            ? t('relay.stopWhy')
+            : t('relay.trialWhy', { name: relay?.relativeName, email: user?.email })}
+        </p>
       )}
       <div className="max-w-sm">
         <TextField
@@ -273,7 +349,7 @@ function RelayForm({
           disabled={!ready}
           busy={send.isPending}
         >
-          {mode === 'stop' ? t('relay.stop') : t('relay.confirm')}
+          {t(mode === 'paper' && renew ? 'relay.paperRenew' : SUBMIT[mode])}
         </Button>
       </div>
     </form>

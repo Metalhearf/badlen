@@ -9,6 +9,8 @@ import { FakePrisma } from '../common/fake-prisma';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { MailService, type MailMessage } from '../mail/mail.service';
 import { ValuationService } from '../accounts/valuation.service';
+import { BackupCryptoService, type EncryptedBackup } from '../crypto/backup-crypto.service';
+import { DataIoService } from '../data-io/data-io.service';
 import type { AuthService } from '../auth/auth.service';
 import { HandOverService } from './hand-over.service';
 import { RelayService } from './relay.service';
@@ -65,7 +67,8 @@ function world(origin = 'https://wealth.example') {
     requireSecondFactor: async () => undefined,
   } as unknown as AuthService;
   const handOver = new HandOverService(prisma, new ValuationService(prisma));
-  const relay = new RelayService(prisma, mail, secrets, auth, handOver, config);
+  const dataIo = new DataIoService(prisma, secrets, new BackupCryptoService());
+  const relay = new RelayService(prisma, mail, secrets, auth, handOver, dataIo, config);
   const linkIn = (m: MailMessage) => /jeton=([\w-]+)/.exec(m.text)![1]!;
   const events = () => db.rows('relayEvent').map((e) => e.kind);
   const at = async (n: number) => {
@@ -88,12 +91,13 @@ const SETUP = {
   relativeName: 'Claire Yonaire',
   relativeEmail: 'claire@example.test',
   useCode: true,
+  withExport: false,
   password: 'correct horse',
 };
 
-async function armed(useCode = true) {
+async function armed(useCode = true, withExport = false) {
   const w = world();
-  const { code } = await w.relay.setUp('u1', { ...SETUP, useCode }, {});
+  const { code } = await w.relay.setUp('u1', { ...SETUP, useCode, withExport }, {});
   await w.relay.confirm(w.linkIn(w.sent[0]!));
   w.sent.length = 0;
   return { ...w, code };
@@ -115,6 +119,26 @@ describe('setting up the relay', () => {
     expect(w.sent[0]!.text).not.toContain(code!);
     expect(w.events()).toEqual(['armed']);
     expect((await w.relay.status('u1')).relay).toMatchObject({ confirmedAt: null, withCode: true });
+  });
+
+  it('keeps the code on the paper for the same relative, and draws one for a new relative', async () => {
+    const w = await armed();
+    expect((await w.relay.setUp('u1', { ...SETUP, withExport: true }, {})).code).toBeNull();
+    const { code } = await w.relay.openingCode(
+      'u1',
+      { password: 'correct horse', renew: false },
+      {},
+    );
+    expect(code).toBe(w.code);
+    const other = { ...SETUP, relativeEmail: 'jean@example.test' };
+    expect((await w.relay.setUp('u1', other, {})).code).not.toBe(w.code);
+  });
+
+  it('attaches the export only under an opening code', async () => {
+    const w = world();
+    await expect(
+      w.relay.setUp('u1', { ...SETUP, useCode: false, withExport: true }, {}),
+    ).rejects.toThrow(/code d'ouverture/);
   });
 
   it('is not offered on an instance whose links only open on this machine', async () => {
@@ -280,5 +304,99 @@ describe("the relative's copy", () => {
     const link = w.linkIn(w.sent.find((m) => m.to === 'claire@example.test')!);
     await w.relay.stop('u1', 'correct horse', {});
     await expect(w.relay.dossier(link)).rejects.toThrow();
+  });
+});
+
+describe('the opening code on paper', () => {
+  const PROVED = { password: 'correct horse', renew: false };
+
+  it('is shown again only under the password, and the journal says so', async () => {
+    const w = await armed();
+    await expect(w.relay.openingCode('u1', { ...PROVED, password: 'wrong' }, {})).rejects.toThrow();
+    expect((await w.relay.openingCode('u1', PROVED, {})).code).toBe(w.code);
+    expect(w.events().at(-1)).toBe('code_printed');
+    expect(JSON.stringify(w.db.rows('relayEvent'))).not.toContain(w.code!);
+  });
+
+  it('is drawn anew, which voids the old one and tells the reader', async () => {
+    const w = await armed();
+    const { code } = await w.relay.openingCode('u1', { ...PROVED, renew: true }, {});
+    expect(code).not.toBe(w.code);
+    expect(w.events().at(-1)).toBe('code_renewed');
+    expect(w.sent.map((m) => m.to)).toEqual(['bill@example.test']);
+    expect(w.sent[0]!.text).toContain("l'ancien n'ouvre plus rien");
+    expect(w.sent[0]!.text).not.toContain(code);
+
+    for (const n of [90, 93, 97, 104, 111]) await w.at(n);
+    const link = w.linkIn(w.sent.find((m) => m.to === 'claire@example.test')!);
+    await expect(w.relay.dossierLetter(link, w.code!)).rejects.toThrow(/n'ouvre pas/);
+    expect(await w.relay.dossierLetter(link, code)).toBeInstanceOf(Buffer);
+    // The letter left under that code: a new one would lock the relative out.
+    await expect(w.relay.openingCode('u1', { ...PROVED, renew: true }, {})).rejects.toThrow(
+      /partie scellée/,
+    );
+  });
+
+  it('is not there to show on a relay without one', async () => {
+    const w = await armed(false);
+    await expect(w.relay.openingCode('u1', PROVED, {})).rejects.toThrow(/pas de code/);
+  });
+});
+
+describe('the trial', () => {
+  it("sends the relative's message to the reader alone, marked, and leaves the relay as it was", async () => {
+    const w = await armed();
+    await w.at(90);
+    const before = { ...w.db.rows('relay')[0] };
+    w.sent.length = 0;
+
+    await w.relay.trial('u1', 'correct horse', {});
+    expect(w.sent.map((m) => [m.to, m.subject])).toEqual([
+      ['bill@example.test', 'Essai\u202f: Le dossier préparé pour vous par Bill Yonaire'],
+    ]);
+    const [mail] = w.sent;
+    expect(mail!.text).toMatch(/^Ceci est un essai/);
+    expect(mail!.text).toContain('/proche/dossier?jeton=');
+    expect(mail!.text).not.toContain(w.code!);
+    expect(mail!.attachments!.map((a) => a.contentType)).toEqual(['application/pdf']);
+    expect(mail!.attachments![0]!.content.toString('latin1')).toContain('/Encrypt');
+    await expect(w.relay.dossier(w.linkIn(mail!))).rejects.toThrow();
+    expect(w.db.rows('relay')[0]).toEqual(before);
+    expect(w.events().at(-1)).toBe('trial_sent');
+  });
+
+  it('asks for the password, and allows three a day', async () => {
+    const w = await armed();
+    await expect(w.relay.trial('u1', 'wrong', {})).rejects.toThrow();
+    for (let i = 0; i < 3; i++) await w.relay.trial('u1', 'correct horse', {});
+    await expect(w.relay.trial('u1', 'correct horse', {})).rejects.toThrow(/Trois essais/);
+    vi.setSystemTime(day(1.1));
+    await expect(w.relay.trial('u1', 'correct horse', {})).resolves.toBeUndefined();
+  });
+
+  it('says so when the instance cannot send mail', async () => {
+    const w = await armed();
+    w.refuse(true);
+    await expect(w.relay.trial('u1', 'correct horse', {})).rejects.toThrow(/serveur d'envoi/);
+    expect(w.events()).not.toContain('trial_sent');
+  });
+});
+
+describe('the full export, attached', () => {
+  it('joins the letter sealed under the opening code, and never carries the code', async () => {
+    const w = await armed(true, true);
+    for (const n of [90, 93, 97, 104, 111]) await w.at(n);
+    const mail = w.sent.find((m) => m.to === 'claire@example.test')!;
+    expect(mail.text).toContain("l'export complet de Badlen");
+    const file = mail.attachments!.find((a) => a.contentType === 'application/json')!;
+    expect(file.filename).toBe('badlen-export.chiffre.json');
+    const sealed = JSON.parse(file.content.toString()) as EncryptedBackup;
+    await expect(
+      new BackupCryptoService().open(sealed, 'AAAA-AAAA-AAAA-AAAA-AAAA'),
+    ).rejects.toThrow();
+    const payload = JSON.stringify(await new BackupCryptoService().open(sealed, w.code!));
+    expect(payload).toContain('"accounts"');
+    expect(payload).not.toContain(w.code!);
+    expect(payload).not.toContain('claire@example.test');
   });
 });

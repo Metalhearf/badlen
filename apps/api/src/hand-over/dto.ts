@@ -52,6 +52,9 @@ export class RelayDto extends SecondFactorDto {
   @IsBoolean(says('relay.useCodeNotBoolean'))
   useCode!: boolean;
 
+  @IsBoolean(says('relay.withExportNotBoolean'))
+  withExport!: boolean;
+
   @IsString(says('backup.wipePasswordNotText'))
   password!: string;
 }
@@ -59,6 +62,12 @@ export class RelayDto extends SecondFactorDto {
 export class StopRelayDto extends SecondFactorDto {
   @IsString(says('backup.wipePasswordNotText'))
   password!: string;
+}
+
+/** The opening code shown again for its paper, or a new one drawn in its place. */
+export class OpeningCodeDto extends StopRelayDto {
+  @IsBoolean(says('relay.renewNotBoolean'))
+  renew!: boolean;
 }
 
 /** A link mailed by the relay, carried in a body so it stays out of the access log. */

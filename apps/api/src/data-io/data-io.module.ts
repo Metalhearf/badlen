@@ -14,5 +14,7 @@ import { WipeService } from './wipe.service';
   imports: [AccountsModule, AchievementsModule, AuthModule],
   controllers: [DataIoController],
   providers: [DataIoService, WipeService, BackupCryptoService],
+  // For the relay, which seals the same export under the opening code.
+  exports: [DataIoService],
 })
 export class DataIoModule {}

@@ -14,9 +14,10 @@ import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import * as argon2 from 'argon2';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { BCP47 } from '@badlen/shared';
+import { BCP47, type Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService, type MailMessage } from '../mail/mail.service';
+import { DataIoService } from '../data-io/data-io.service';
 import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
 import {
   AuthService,
@@ -25,7 +26,7 @@ import {
   type SecondFactorProof,
 } from '../auth/auth.service';
 import type { AppConfig } from '../config/configuration';
-import type { Relay as RelayRow } from '../generated/prisma/client';
+import type { Relay as RelayRow, User } from '../generated/prisma/client';
 import { msg, msgWith } from '../common/errors';
 import { storedLocale } from '../common/request-locale';
 import { HandOverService, holderName } from './hand-over.service';
@@ -41,9 +42,17 @@ const CLOSED = 6;
 const BANNER_DAYS = 7;
 const DAY = 86_400_000;
 const TRIES_PER_DAY = 5;
+const TRIALS_PER_DAY = 3;
+// The sealed file is base64 again in the message, and most mailboxes stop near 25 MB.
+const EXPORT_MAX_BYTES = 10 * 1024 * 1024;
+const EXPORT_FILENAME = 'badlen-export.chiffre.json';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const after = (from: Date, days: number) => new Date(from.getTime() + days * DAY);
+const spell = (d: Date, locale: Locale) =>
+  new Intl.DateTimeFormat(BCP47[locale], { day: 'numeric', month: 'long', year: 'numeric' }).format(
+    d,
+  );
 /** When the letter leaves, if nothing comes, seen from a stage before it. */
 const sendOn = (r: { stage: number; stageAt: Date }) =>
   after(
@@ -69,6 +78,7 @@ export class RelayService implements OnModuleInit {
     private readonly secrets: SecretCryptoService,
     private readonly auth: AuthService,
     private readonly handOver: HandOverService,
+    private readonly dataIo: DataIoService,
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
@@ -105,6 +115,7 @@ export class RelayService implements OnModuleInit {
         relativeEmail: relay.relativeEmail,
         confirmedAt: relay.confirmedAt,
         withCode: relay.code !== null,
+        withExport: relay.withExport,
         codeReadable: relay.code === null || this.opens(relay.code),
         stage: relay.stage,
         lastAliveAt: relay.lastAliveAt,
@@ -121,18 +132,25 @@ export class RelayService implements OnModuleInit {
   }
 
   /**
-   * Names the relative, and draws a new opening code when asked: the code is answered here
-   * once and never again. Changing nothing but the code keeps the confirmed address.
+   * Names the relative, and draws an opening code when a new one is needed: a new relative,
+   * or none yet. The same relative keeps the code already on their paper.
    */
   async setUp(
     userId: string,
-    dto: { relativeName: string; relativeEmail: string; useCode: boolean; password: string },
+    dto: {
+      relativeName: string;
+      relativeEmail: string;
+      useCode: boolean;
+      withExport: boolean;
+      password: string;
+    },
     proof: SecondFactorProof,
   ): Promise<{ code: string | null }> {
     const user = await this.provedBy(userId, dto.password, proof);
     const email = dto.relativeEmail.trim();
     if (email.toLowerCase() === user.email.toLowerCase())
       throw new BadRequestException(msg('relay.ownEmail'));
+    if (dto.withExport && !dto.useCode) throw new BadRequestException(msg('relay.exportNeedsCode'));
     if ((await this.mail.status()).source === null)
       throw new BadRequestException(msg('relay.noMail'));
     if (!readerCanOpen(this.origin)) throw new BadRequestException(msg('relay.localOnly'));
@@ -140,12 +158,14 @@ export class RelayService implements OnModuleInit {
     const prior = await this.prisma.relay.findUnique({ where: { userId } });
     const same = prior?.relativeEmail.toLowerCase() === email.toLowerCase();
     const invite = same ? null : token();
-    const code = dto.useCode ? newOpeningCode() : null;
+    const kept = same && prior?.code && this.opens(prior.code) ? prior.code : null;
+    const code = dto.useCode && !kept ? newOpeningCode() : null;
     const now = new Date();
     const fields = {
       relativeName: dto.relativeName.trim(),
       relativeEmail: email,
-      code: code && JSON.stringify(this.secrets.encrypt(code)),
+      code: dto.useCode ? (kept ?? JSON.stringify(this.secrets.encrypt(code!))) : null,
+      withExport: dto.withExport,
       stage: 0,
       stageAt: now,
       lastAliveAt: now,
@@ -182,6 +202,53 @@ export class RelayService implements OnModuleInit {
       msgWith('relay.armedBody', fields.relativeName, locale),
     ]);
     return { code };
+  }
+
+  /**
+   * The opening code again, for its paper, or a new one that voids the old. Never after the
+   * letter has left: it is sealed under the code the relative already holds.
+   */
+  async openingCode(
+    userId: string,
+    dto: { password: string; renew: boolean },
+    proof: SecondFactorProof,
+  ): Promise<{ code: string }> {
+    const user = await this.provedBy(userId, dto.password, proof);
+    const relay = await this.prisma.relay.findUnique({ where: { userId } });
+    if (!relay?.code) throw new NotFoundException(msg('relay.noCode'));
+    if (!dto.renew) {
+      if (!this.opens(relay.code)) throw new BadRequestException(msg('relay.codeUnreadable'));
+      await journal(this.prisma, userId, 'code_printed');
+      return { code: this.open(relay.code) };
+    }
+    if (relay.stage >= SENT) throw new BadRequestException(msg('relay.codeAlreadySent'));
+    const code = newOpeningCode();
+    await this.prisma.relay.update({
+      where: { id: relay.id },
+      data: { code: JSON.stringify(this.secrets.encrypt(code)) },
+    });
+    await journal(this.prisma, userId, 'code_renewed');
+    await this.tell(user, msg('relay.changedSubject', storedLocale(user)), [
+      msgWith('relay.renewedBody', relay.relativeName, storedLocale(user)),
+    ]);
+    return { code };
+  }
+
+  /**
+   * What the relative would receive, sent to the reader alone and marked as a trial. The
+   * relay's stage and dates are left as they are, and its link opens nothing.
+   */
+  async trial(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
+    const user = await this.provedBy(userId, password, proof);
+    const relay = await this.prisma.relay.findUnique({ where: { userId } });
+    if (!relay) throw new NotFoundException(msg('relay.notFound'));
+    const sent = await this.prisma.relayEvent.count({
+      where: { userId, kind: 'trial_sent', at: { gt: new Date(Date.now() - DAY) } },
+    });
+    if (sent >= TRIALS_PER_DAY)
+      throw new HttpException(msg('relay.trialLocked'), HttpStatus.TOO_MANY_REQUESTS);
+    await this.sendOrFail(await this.dossierMail(relay, user, token(), true));
+    await journal(this.prisma, userId, 'trial_sent');
   }
 
   async stop(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
@@ -332,13 +399,7 @@ export class RelayService implements OnModuleInit {
     if (relay.stage === CLOSED) return;
     const user = await this.auth.requireUser(relay.userId);
     const locale = storedLocale(user);
-    const day = (d: Date) =>
-      new Intl.DateTimeFormat(BCP47[locale], {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).format(d);
-    const holder = holderName(user);
+    const day = (d: Date) => spell(d, locale);
 
     if (relay.stage < SENT) {
       const alive = {
@@ -368,20 +429,63 @@ export class RelayService implements OnModuleInit {
       return;
     }
 
+    await this.sendOrFail(await this.dossierMail(relay, user, link, false));
     const until = day(after(relay.stageAt, WAIT_DAYS[SENT]!));
-    const pdf = await this.handOver.letter(
-      relay.userId,
-      locale,
-      relay.code === null ? undefined : this.open(relay.code),
-    );
-    await this.sendOrFail({
+    await this.tell(user, msgWith('relay.openedSubject', relay.relativeName, locale), [
+      msgWith('relay.openedBody', [relay.relativeName, until], locale),
+    ]);
+  }
+
+  /**
+   * The relative's message: the letter as a PDF and, when the reader asked, the full export,
+   * both sealed under the opening code. A trial goes to the reader and says so.
+   */
+  private async dossierMail(
+    relay: RelayRow,
+    user: User,
+    link: string,
+    trial: boolean,
+  ): Promise<MailMessage> {
+    const locale = storedLocale(user);
+    const holder = holderName(user);
+    const code = relay.code === null ? undefined : this.open(relay.code);
+    const until = spell(after(trial ? new Date() : relay.stageAt, WAIT_DAYS[SENT]!), locale);
+    const attachments: NonNullable<MailMessage['attachments']> = [
+      {
+        filename: msg('letter.filename', locale),
+        content: await this.handOver.letter(relay.userId, locale, code),
+        contentType: 'application/pdf',
+      },
+    ];
+    let exportSays: string[] = [];
+    if (relay.withExport && code) {
+      const file = Buffer.from(
+        JSON.stringify(await this.dataIo.exportFile(relay.userId, 'full', code)),
+      );
+      exportSays = [
+        msg(
+          file.length > EXPORT_MAX_BYTES ? 'relay.exportTooLarge' : 'relay.dossierExport',
+          locale,
+        ),
+      ];
+      if (file.length <= EXPORT_MAX_BYTES)
+        attachments.push({
+          filename: EXPORT_FILENAME,
+          content: file,
+          contentType: 'application/json',
+        });
+    }
+    const subject = msgWith('relay.dossierSubject', holder, locale);
+    return {
       ...this.mail.compose(
-        relay.relativeEmail,
+        trial ? user.email : relay.relativeEmail,
         locale,
-        msgWith('relay.dossierSubject', holder, locale),
+        trial ? msgWith('relay.trialSubject', subject, locale) : subject,
         [
+          ...(trial ? [msgWith('relay.trialBody', relay.relativeName, locale)] : []),
           msgWith('relay.dossierBody', [holder, until], locale),
-          ...(relay.code === null ? [] : [msgWith('relay.dossierCode', holder, locale)]),
+          ...(code ? [msgWith('relay.dossierCode', holder, locale)] : []),
+          ...exportSays,
           msg('relay.dossierNot', locale),
         ],
         {
@@ -389,13 +493,8 @@ export class RelayService implements OnModuleInit {
           url: `${this.origin}/proche/dossier?jeton=${link}`,
         },
       ),
-      attachments: [
-        { filename: msg('letter.filename', locale), content: pdf, contentType: 'application/pdf' },
-      ],
-    });
-    await this.tell(user, msgWith('relay.openedSubject', relay.relativeName, locale), [
-      msgWith('relay.openedBody', [relay.relativeName, until], locale),
-    ]);
+      attachments,
+    };
   }
 
   private async provedBy(userId: string, password: string, proof: SecondFactorProof) {

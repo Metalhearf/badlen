@@ -44,8 +44,8 @@ the same screen before you run out. That needs no code either, only the session 
 
 A [relay](/docs/settings-and-security/hand-over/) set up with an opening code keeps running, but
 the code it would seal the letter with cannot be read. Settings → Hand-over says so on the relay's
-card. **Change** the relay, with your password, to draw a new code, and hand the new one over:
-the old paper no longer opens anything. Until you do, the night the letter is due its sending
+card. **Code on paper**, with your password, draws a new code; print it and hand it over: the old
+paper no longer opens anything. Until you do, the night the letter is due its sending
 fails and is tried again the next night, which the card's journal shows.
 
 ## The cost of a lost key
