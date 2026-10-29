@@ -177,6 +177,14 @@ describe('reading the course', () => {
     expect(path).toBe(`/apprendre/cours/${FIRST}/regle-des-72`);
   });
 
+  // B3: opened by its address, the lesson leaves the first Tab to the sidebar.
+  it('moves focus to the title on Continue, and not when the lesson is opened by its address', () => {
+    renderAt(`/apprendre/cours/${FIRST}/interets-composes`);
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  });
+
   it('closes a chapter on its last lesson', () => {
     const last = lessons(FIRST).at(-1)!;
     renderAt(`/apprendre/cours/${FIRST}/${last}`);

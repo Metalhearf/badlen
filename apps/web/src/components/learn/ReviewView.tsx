@@ -56,7 +56,11 @@ export function ReviewView() {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col items-start gap-6">
         {back}
-        <h1 ref={heading} tabIndex={-1} className="font-display text-3xl tracking-tight">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="font-display text-3xl tracking-tight outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
           {t('reviewHeading')}
         </h1>
         <Card className="w-full">
@@ -81,7 +85,11 @@ export function ReviewView() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       {back}
       <header className="flex flex-col gap-2">
-        <h1 ref={heading} tabIndex={-1} className="font-display text-3xl tracking-tight">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="font-display text-3xl tracking-tight outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
           {t('reviewHeading')}
         </h1>
         <div className="flex items-center gap-3">

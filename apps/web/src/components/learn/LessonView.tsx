@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui';
 import { IconArrowLeft, IconArrowRight, IconChevronLeft } from '../icons';
@@ -46,11 +46,13 @@ export function LessonView() {
   const heading = useRef<HTMLHeadingElement>(null);
   // The window keeps its place across routes; a lesson starts at its top, and so does the
   // keyboard, or "Continue" leaves focus on the previous lesson's button, read as nothing.
+  // Opened by its address, the page keeps the browser's start, where the first Tab is the sidebar.
   const shown = Boolean(lesson);
+  const opened = useLocation().key === 'default';
   useEffect(() => {
     document.scrollingElement?.scrollTo?.(0, 0);
-    heading.current?.focus({ preventScroll: true });
-  }, [lessonId, shown]);
+    if (!opened) heading.current?.focus({ preventScroll: true });
+  }, [lessonId, shown, opened]);
   // A term is underlined once per lesson: lead and body of every point, in reading order.
   const plan = useMemo(
     () =>
@@ -139,7 +141,11 @@ export function LessonView() {
           <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
             {t('minutes', { count: lessonMinutes(lesson) })}
           </span>
-          <h1 ref={heading} tabIndex={-1} className="font-display text-3xl tracking-tight">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="font-display text-3xl tracking-tight outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
             {lesson.title}
           </h1>
         </header>

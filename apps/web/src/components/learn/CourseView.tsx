@@ -463,16 +463,20 @@ export const backLink =
 export function CourseChapterView() {
   const { t } = useTranslation('course');
   const { slug = '' } = useParams();
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const chapters = useChapters();
   const progress = useProgress();
   useCourse(chapters, progress);
   const index = chapters.findIndex((c) => c.slug === slug);
   const chapter = chapters[index];
-  // Reached from the last lesson's "Finish" too, whose button is gone with the lesson.
+  // Reached from the last lesson's "Finish" too, whose button is gone with the lesson; not
+  // when opened by its address, where the first Tab belongs to the sidebar.
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = Boolean(chapter);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), [slug, shown]);
+  const opened = key === 'default';
+  useEffect(() => {
+    if (!opened) heading.current?.focus({ preventScroll: true });
+  }, [slug, shown, opened]);
 
   const legacy = legacyLesson(slug, hash);
   if (chapter && legacy && chapter.lessons.some((l) => l.id === legacy)) {
@@ -507,7 +511,11 @@ export function CourseChapterView() {
         <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
           {t('chapterLabel', { n: index + 1 })} · {t('lessonsLabel', { count: ids.length })}
         </span>
-        <h1 ref={heading} tabIndex={-1} className="font-display text-3xl tracking-tight">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="font-display text-3xl tracking-tight outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
           {chapter.title}
         </h1>
         <p className="text-sm text-ink-soft">{chapter.subtitle}</p>
