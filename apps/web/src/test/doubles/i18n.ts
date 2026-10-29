@@ -11,6 +11,8 @@ const actual = await vi.importActual<typeof import('../../i18n')>('../../i18n');
 await actual.i18nReady;
 
 export default actual.default;
+/** @double Reached as `i18n`'s own export, through the `vi.mock` in vitest.setup.ts. */
+export const i18nReady = actual.i18nReady;
 
 declare global {
   var __badlenI18n: typeof actual.default | undefined;
