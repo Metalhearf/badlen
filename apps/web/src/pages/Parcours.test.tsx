@@ -299,7 +299,8 @@ describe('on a phone, one thread', () => {
   const button = (name: string) =>
     [...document.querySelectorAll('button')].find((b) => b.textContent?.startsWith(name));
 
-  it('runs time down from the coming year, folds the far future, and drops the tiles', async () => {
+  // Decision 3 of 2026-10-29: time runs down the page, so what is coming starts with the nearest.
+  it('runs time down to today and on, folds the far future at the bottom, and drops the tiles', async () => {
     await mount({
       ...TIMELINE,
       items: [
@@ -314,12 +315,12 @@ describe('on a phone, one thread', () => {
       .map((text) => text.match(/Aujourd'hui|Fin · Emploi|Emploi|PACS|Ouverture|Naissance/)?.[0])
       .filter((label, i, all) => label && label !== all[i - 1]);
     expect(order).toEqual([
-      "Aujourd'hui",
-      'Ouverture',
-      'Fin · Emploi',
-      'PACS',
-      'Emploi',
       'Naissance',
+      'Emploi',
+      'PACS',
+      'Fin · Emploi',
+      'Ouverture',
+      "Aujourd'hui",
     ]);
 
     fireEvent.click(button('1 événement plus loin, jusqu')!);

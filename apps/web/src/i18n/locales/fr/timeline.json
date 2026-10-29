@@ -134,6 +134,8 @@
     "age_other": "{{count}} ans",
     "further_one": "{{count}} événement plus loin, jusqu'en {{year}}",
     "further_other": "{{count}} événements plus loin, jusqu'en {{year}}",
+    "earlier_one": "Plus ancien ({{count}} restant)",
+    "earlier_other": "Plus anciens ({{count}} restants)",
     "edit": "Modifier",
     "delete": "Supprimer",
     "hide": "Masquer",

@@ -87,8 +87,8 @@ function Rails({
               className={clsx('absolute -ml-px w-0.5', t > today ? 'opacity-80' : 'opacity-55')}
               style={{
                 left,
-                top: own === 'end' ? NODE : 0,
-                ...(own === 'start' ? { height: NODE } : { bottom: 0 }),
+                top: own === 'start' ? NODE : 0,
+                ...(own === 'end' ? { height: NODE } : { bottom: 0 }),
                 // Solid where it is lived, dotted where it lies ahead, as on the frise.
                 background:
                   t > today
@@ -110,7 +110,9 @@ function Rails({
 }
 
 /**
- * The frise and the chronology as one thread for a phone: time runs down, the periods are
+ * The frise and the chronology as one thread for a phone: time runs down the page, from the
+ * past folded at the top through today to the far future folded at the bottom, so what is
+ * coming starts with the nearest, as the wide screen's list does. The periods are
  * rails in a gutter, the year stays pinned, and a strip above shows the whole life with the
  * years being read. Pressing a row unfolds what it can do, so no row carries a button.
  */
@@ -138,7 +140,10 @@ export function Fil({
   const [open, setOpen] = useState<string | null>(null);
   const [farOpen, setFarOpen] = useState(false);
   const [reading, setReading] = useState<[number, number] | null>(null);
-  const [jump, setJump] = useState<{ to: number; smooth: boolean } | null>(null);
+  // Opens on today when there is past above it.
+  const [jump, setJump] = useState<{ to: number; smooth: boolean } | null>(() =>
+    items.some((i) => i.date <= today) ? { to: dayTime(today), smooth: false } : null,
+  );
   const list = useRef<HTMLOListElement>(null);
   const todayT = dayTime(today);
   const nearEnd = todayT + YEAR;
@@ -158,15 +163,17 @@ export function Fil({
     ...rails
       .filter((r) => r.item.end)
       .map((r) => ({ kind: 'end' as const, t: r.end, item: r.item })),
-  ].sort((a, b) => b.t - a.t);
+  ].sort((a, b) => a.t - b.t);
   const far = entries.filter((e) => e.t > nearEnd);
   const near = entries.filter((e) => e.t > todayT && e.t <= nearEnd);
-  const pastLot = useLot(entries.filter((e) => e.t <= todayT));
+  // Most recent first, so a lot is the past nearest to today; drawn the other way round.
+  const pastLot = useLot(entries.filter((e) => e.t <= todayT).reverse());
+  const pastShown = [...pastLot.shown].reverse();
   const rows: Entry[] = [
-    ...(farOpen ? far : []),
-    ...near,
+    ...pastShown,
     { kind: 'today', t: todayT },
-    ...pastLot.shown,
+    ...near,
+    ...(farOpen ? far : []),
   ];
 
   const from = Date.UTC(yearOf(Math.min(todayT, ...entries.map((e) => e.t))), 0, 1);
@@ -226,9 +233,9 @@ export function Fil({
     const y = yearOf(readHi);
     const hit =
       dir > 0
-        ? entries.filter((e) => yearOf(e.t) > y).at(-1)
-        : entries.find((e) => yearOf(e.t) < y);
-    // Landed on the latest row of that year, so the whole of it is read below the strip.
+        ? entries.find((e) => yearOf(e.t) > y)
+        : entries.filter((e) => yearOf(e.t) < y).at(-1);
+    // Landed on the first row of that year, so the whole of it is read below the strip.
     if (hit) goTo(entries.find((e) => yearOf(e.t) === yearOf(hit.t))!.t, false);
   };
   const readText = !reading
@@ -346,9 +353,9 @@ export function Fil({
 
   // One section per year, so each pinned heading is pushed off by the next; today splits one.
   const sections: { year: number | null; past: boolean; entries: Entry[] }[] = [];
-  let past = false;
+  let past = true;
   for (const entry of rows) {
-    if (entry.kind === 'today') past = true;
+    if (entry.kind === 'today') past = false;
     const year = entry.kind === 'today' ? null : yearOf(entry.t);
     const last = sections.at(-1);
     if (year !== null && last?.year === year && last.past === past) last.entries.push(entry);
@@ -371,7 +378,7 @@ export function Fil({
           <span aria-hidden className="h-0.5 flex-1 rounded-full bg-brand" />
         </li>
       );
-    const top = Math.min(Date.UTC(s.year + 1, 0, 1) - 1, s.past ? todayT - 1 : Infinity);
+    const top = Math.max(Date.UTC(s.year, 0, 1), s.past ? -Infinity : todayT + 1);
     const a = birthDate ? s.year - Number(birthDate.slice(0, 4)) : null;
     return (
       <li key={`${s.year}:${s.past}`}>
@@ -512,13 +519,29 @@ export function Fil({
         <p className="mt-3 text-sm text-ink-soft">{t('frise.none')}</p>
       ) : (
         <ol ref={list} className="mt-2">
+          {pastLot.left > 0 && (
+            <li className="relative py-2" style={{ paddingLeft: gutter }}>
+              <Rails
+                rails={rails}
+                t={pastShown[0]!.t - 1}
+                today={todayT}
+                className="[mask-image:linear-gradient(to_bottom,transparent,black_70%)]"
+              />
+              <LoadMore
+                className="ml-10"
+                label={t('fil.earlier', { count: pastLot.left })}
+                onClick={pastLot.more}
+              />
+            </li>
+          )}
+          {body}
           {farCount > 0 && !farOpen && (
             <li className="relative py-2" style={{ paddingLeft: gutter }}>
               <Rails
                 rails={rails}
                 t={nearEnd + 1}
                 today={todayT}
-                className="[mask-image:linear-gradient(to_bottom,transparent,black_70%)]"
+                className="[mask-image:linear-gradient(to_top,transparent,black_70%)]"
               />
               <Button
                 variant="outline"
@@ -527,29 +550,13 @@ export function Fil({
                 onClick={() => {
                   flushSync(() => setFarOpen(true));
                   // The button goes; the focus lands on the nearest row it brought back.
-                  const first = far.filter((e) => e.kind === 'item').at(-1);
+                  const first = far.find((e) => e.kind === 'item');
                   if (first) document.getElementById(`fil-${first.item.key}`)?.focus();
                 }}
               >
-                <IconCaretUp width={14} height={14} aria-hidden />
-                {t('fil.further', { count: farCount, year: yearOf(far[0]!.t) })}
+                <IconCaretUp width={14} height={14} aria-hidden className="rotate-180" />
+                {t('fil.further', { count: farCount, year: yearOf(far.at(-1)!.t) })}
               </Button>
-            </li>
-          )}
-          {body}
-          {pastLot.left > 0 && (
-            <li className="relative py-2" style={{ paddingLeft: gutter }}>
-              <Rails
-                rails={rails}
-                t={pastLot.shown.at(-1)!.t - 1}
-                today={todayT}
-                className="[mask-image:linear-gradient(to_top,transparent,black_70%)]"
-              />
-              <LoadMore
-                className="ml-10"
-                label={t('list.loadMore', { count: pastLot.left })}
-                onClick={pastLot.more}
-              />
             </li>
           )}
         </ol>
