@@ -192,8 +192,10 @@ describe('platform fees: the three states', () => {
     // One empty field per account, and its placeholder is a dash: an amount, a unit or a
     // range written in grey there would be a rate this application suggested.
     const fields = screen.getAllByRole('textbox');
-    const annual = screen.getAllByLabelText('Frais de plateforme par an');
+    const annual = screen.getAllByLabelText(/^Frais de plateforme par an/);
     expect(annual).toHaveLength(2);
+    // B8: and each names its account, or a Tab through the list hears the same field twice.
+    expect(new Set(annual.map((f) => f.getAttribute('aria-label'))).size).toBe(2);
     expect(fields.every((f) => (f as HTMLInputElement).placeholder === '—')).toBe(true);
     expect(annual.every((f) => (f as HTMLInputElement).value === '')).toBe(true);
     // Nothing anywhere on the page reads as a platform fee of zero.
@@ -266,12 +268,12 @@ describe('platform fees: the three states', () => {
     renderPage();
     await settle();
 
-    expect((screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText(/^Frais de plateforme par an/) as HTMLInputElement).value).toBe(
       '0,6',
     );
-    expect(screen.getByRole('button', { name: /, Unité des frais par an$/ }).textContent).toContain(
-      '%',
-    );
+    expect(
+      screen.getByRole('button', { name: /, Unité des frais par an\u202f: / }).textContent,
+    ).toContain('%');
     expect(screen.getByText('150,00 € par an')).toBeTruthy();
     expect(screen.getByText(/Total déclaré : 150,00 € par an/)).toBeTruthy();
   });
@@ -318,7 +320,7 @@ describe('platform fees: the three states', () => {
     renderPage();
     await settle();
 
-    const field = screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement;
+    const field = screen.getByLabelText(/^Frais de plateforme par an/) as HTMLInputElement;
     await act(async () => {
       fireEvent.change(field, { target: { value: '0,85' } });
       fireEvent.blur(field);
@@ -326,7 +328,7 @@ describe('platform fees: the three states', () => {
     expect(patch).toHaveBeenLastCalledWith('/accounts/a1', { platformFeeAnnual: '0.85' });
 
     await act(async () => {
-      screen.getByRole('button', { name: /, Unité des frais par an$/ }).click();
+      screen.getByRole('button', { name: /, Unité des frais par an\u202f: / }).click();
     });
     await act(async () => {
       within(screen.getByRole('listbox')).getByRole('option', { name: '%' }).click();
@@ -348,7 +350,7 @@ describe('platform fees: the three states', () => {
     renderPage();
     await settle();
 
-    const field = screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement;
+    const field = screen.getByLabelText(/^Frais de plateforme par an/) as HTMLInputElement;
     await act(async () => {
       fireEvent.change(field, { target: { value: '120' } });
       fireEvent.blur(field);
@@ -371,7 +373,7 @@ describe('platform fees: the three states', () => {
     renderPage();
     await settle();
 
-    const field = screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement;
+    const field = screen.getByLabelText(/^Frais de plateforme par an/) as HTMLInputElement;
     await act(async () => {
       fireEvent.change(field, { target: { value: '36,50' } });
       fireEvent.blur(field);
@@ -402,7 +404,7 @@ describe('platform fees: the three states', () => {
     renderPage();
     await settle();
 
-    const field = screen.getByLabelText('Frais de plateforme par an') as HTMLInputElement;
+    const field = screen.getByLabelText(/^Frais de plateforme par an/) as HTMLInputElement;
     await act(async () => {
       fireEvent.change(field, { target: { value: '-3' } });
       fireEvent.blur(field);
@@ -439,6 +441,6 @@ describe('platform fees: the three states', () => {
     await settle();
 
     expect(screen.getByText(/Aucun frais à mesurer pour l'instant/)).toBeTruthy();
-    expect(screen.getByLabelText('Frais de plateforme par an')).toBeTruthy();
+    expect(screen.getByLabelText(/^Frais de plateforme par an/)).toBeTruthy();
   });
 });

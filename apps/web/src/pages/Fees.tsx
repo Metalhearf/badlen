@@ -486,7 +486,7 @@ function PlatformRow({ account }: { account: FeesData['platform']['accounts'][nu
             onBlur={() => commit(unit)}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
             inputMode="decimal"
-            aria-label={t('platform.annualLabel')}
+            aria-label={t('platform.annualLabelOf', { name: account.name })}
             aria-invalid={rejected || undefined}
             placeholder={t('platform.placeholder')}
             className={`w-16 rounded-[var(--radius-sm)] border bg-surface px-2 py-1 text-right text-sm tnum text-ink pointer-coarse:min-h-9 ${account.annual === null ? 'border-dashed' : ''}`}
@@ -494,7 +494,7 @@ function PlatformRow({ account }: { account: FeesData['platform']['accounts'][nu
           <Select
             dense
             value={unit}
-            ariaLabel={t('platform.unit')}
+            ariaLabel={t('platform.unitOf', { name: account.name })}
             options={[
               { value: 'eur', label: t('platform.unitEur') },
               { value: 'pct', label: t('platform.unitPct') },
