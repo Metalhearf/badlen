@@ -490,6 +490,7 @@ const en: Copy = {
         links: [
           { label: 'Get started', href: '/docs/introduction/' },
           { label: 'Install', href: '/docs/install/requirements/' },
+          { label: 'Online demo', href: 'https://demo.badlen.fr' },
           { label: 'The demo account', href: '/docs/administration/try-the-demo/' },
         ],
       },
@@ -797,6 +798,7 @@ const fr: Copy = {
         links: [
           { label: 'Commencer', href: '/fr/docs/introduction/' },
           { label: 'Installer', href: '/fr/docs/install/requirements/' },
+          { label: 'Démo en ligne', href: 'https://demo.badlen.fr' },
           {
             label: 'La démonstration',
             href: '/fr/docs/administration/try-the-demo/',

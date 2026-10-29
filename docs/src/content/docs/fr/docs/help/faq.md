@@ -129,10 +129,11 @@ neuve, il est écrit dans le journal de l'application, où une personne ayant ac
 serveur peut le lire. [Premier démarrage](/fr/docs/install/first-start/) décrit les deux
 cas, et [Configuration](/fr/docs/install/configuration/) liste les variables `SMTP_*`.
 
-**Pourquoi la démo refuse-t-elle tout ?** Elle est en lecture seule pour tous les visiteurs :
-toute action autre qu'une lecture reçoit une `403`, sauf la déconnexion et l'export JSON.
-[Le compte de démonstration](/fr/docs/administration/try-the-demo/) présente ces deux
-exceptions.
+**Pourquoi la démo refuse-t-elle tout ?** Le compte de démonstration d'une instance est en
+lecture seule pour tous les visiteurs : toute action autre qu'une lecture reçoit une `403`, sauf
+la déconnexion et l'export JSON. [Le compte de démonstration](/fr/docs/administration/try-the-demo/)
+présente ces deux exceptions. La [démo en ligne](/fr/docs/start-here/online-demo/) n'est
+partagée avec personne : elle accepte vos modifications, jusqu'au rechargement de la page.
 
 **Plusieurs personnes peuvent-elles partager une instance ?** Oui : chacune ne voit que ses
 propres données, jamais celles des autres. [Gérer les

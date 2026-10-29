@@ -114,9 +114,9 @@ const en: PrivacyCopy = {
             'installed instance contacts no server of this project’s, sends no ' +
             'measurement anywhere, and there is no access through which this project could ' +
             'read what it holds. Your accounts, your amounts and your history have never ' +
-            'passed through this site and will not. There is no public instance of Badlen ' +
-            'to visit either: the demonstration account the documentation describes is one ' +
-            'your own instance carries.',
+            'passed through this site and will not. The online demo at demo.badlen.fr is ' +
+            'no instance either: the whole application runs in your browser, and nothing ' +
+            'typed there leaves it.',
         ],
       ],
     },
@@ -327,10 +327,10 @@ const fr: PrivacyCopy = {
             'données. Une instance installée ne contacte aucun serveur de ce projet, ' +
             'n’envoie de mesure nulle part, et il n’existe aucun accès par lequel ce ' +
             'projet pourrait lire ce qu’elle contient. Vos comptes, vos montants et ' +
-            'votre historique n’ont jamais traversé ce site et ne le traverseront pas. Il ' +
-            'n’existe pas non plus d’instance publique de Badlen à visiter : le compte de ' +
-            'démonstration que décrit la documentation est celui que porte votre propre ' +
-            'instance.',
+            'votre historique n’ont jamais traversé ce site et ne le traverseront pas. La ' +
+            'démo en ligne, demo.badlen.fr, n’est pas une instance non plus : toute ' +
+            'l’application tourne dans votre navigateur, et rien de ce que vous y saisissez ' +
+            'n’en sort.',
         ],
       ],
     },

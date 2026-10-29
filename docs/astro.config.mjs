@@ -229,15 +229,16 @@ export default defineConfig({
         {
           // Written out so the section keeps its shape. The introduction first, where
           // `/docs/` and `/fr/docs/` land; then the screens, so a visitor sees the product
-          // before anything else; then `Roadmap`, which sorts what will never be built from
-          // what is only missing. No `Changelog` until a version is cut. The
-          // order below is the order: pages carry no `sidebar.order`. `Screens` is labelled,
-          // since its title is a sentence in a column of nouns.
+          // before anything else, and the online demo, to try it; then `Roadmap`, which
+          // sorts what will never be built from what is only missing. No `Changelog` until a
+          // version is cut. The order below is the order: pages carry no `sidebar.order`.
+          // `Screens` is labelled, since its title is a sentence in a column of nouns.
           label: 'Start here',
           translations: { fr: 'Pour commencer' },
           items: [
             'docs/introduction',
             { slug: 'docs/screens', label: 'Screens', translations: { fr: 'Écrans' } },
+            'docs/start-here/online-demo',
             'docs/start-here/roadmap',
           ],
         },

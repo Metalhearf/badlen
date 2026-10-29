@@ -118,9 +118,11 @@ with none, which is how an instance starts, it goes to the application log, wher
 server access reads it. [First start](/docs/install/first-start/) shows both, and
 [Configuration](/docs/install/configuration/) the `SMTP_*` variables.
 
-**Why does the demo refuse everything?** It is read-only for every visitor: anything but a read
-answers `403`, bar signing out and the JSON export. [The demo account](/docs/administration/try-the-demo/)
-lists the two exceptions.
+**Why does the demo refuse everything?** The demo account of an instance is read-only for every
+visitor: anything but a read answers `403`, bar signing out and the JSON export.
+[The demo account](/docs/administration/try-the-demo/) lists the two exceptions. The
+[online demo](/docs/start-here/online-demo/) is not shared, so it takes your changes, until you
+reload the page.
 
 **Can several people share one instance?** Yes, each seeing their own data and none of anybody
 else's. [Managing users](/docs/administration/users/) explains what an administrator can and cannot
