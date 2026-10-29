@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { markAchievementsSeen, useAchievements } from '../../lib/achievements';
@@ -10,6 +10,26 @@ const LINGER_MS = 30000;
 const TICK_MS = 100;
 /** How many places the bar may rest at when the reader refuses movement. */
 const REDUCED_STEPS = 6;
+
+/** How many screens on view ask the corner to stay clear, and who to tell when that moves. */
+let quieting = 0;
+const listeners = new Set<() => void>();
+const subscribe = (on: () => void) => (listeners.add(on), () => listeners.delete(on));
+
+/**
+ * Keeps the cards back while the caller is mounted: the recovery codes of a second factor
+ * are read and copied once, and a card raised by that very gesture sat on their buttons.
+ */
+export function useQuietToasts() {
+  useEffect(() => {
+    quieting++;
+    listeners.forEach((on) => on());
+    return () => {
+      quieting--;
+      listeners.forEach((on) => on());
+    };
+  }, []);
+}
 
 /** What one card announces: everything a single tier gained in the same read. */
 interface Group {
@@ -40,7 +60,9 @@ export function AchievementToasts() {
   const { data } = useAchievements();
   const [shown, setShown] = useState<Group[]>([]);
   // Whether the reader is on the stack: reading a card, or tabbing towards its link.
-  const [held, setHeld] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const quiet = useSyncExternalStore(subscribe, () => quieting > 0);
+  const held = hovered || quiet;
   const reduced = useReducedMotion();
   const handled = useRef(new Set<string>());
   const nextId = useRef(0);
@@ -95,7 +117,7 @@ export function AchievementToasts() {
     return () => clearInterval(tick);
   }, [shown.length, held]);
 
-  if (!shown.length) return null;
+  if (!shown.length || quiet) return null;
 
   const dismiss = (id: number) => setShown((s) => s.filter((x) => x.id !== id));
 
@@ -115,10 +137,10 @@ export function AchievementToasts() {
       {shown.map(({ id, tier, keys, remaining }) => (
         <div
           key={id}
-          onMouseEnter={() => setHeld(true)}
-          onMouseLeave={() => setHeld(false)}
-          onFocus={() => setHeld(true)}
-          onBlur={() => setHeld(false)}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          onFocus={() => setHovered(true)}
+          onBlur={() => setHovered(false)}
           className="animate-rise pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-card border bg-surface p-3 shadow-[var(--shadow-card)]"
         >
           <TierMark tier={tier} className="h-5 w-5 shrink-0" />

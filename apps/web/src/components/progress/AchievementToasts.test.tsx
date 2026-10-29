@@ -6,7 +6,7 @@ import { installLocalStorage } from '../../test/localStorage';
 import { installMatchMedia } from '../../test/matchMedia';
 import { SIGNAL_KEYS, TIER_1_KEYS, achievementsFixture } from '../../test/achievements';
 import type { AchievementsData } from '../../lib/achievements';
-import { AchievementToasts } from './AchievementToasts';
+import { AchievementToasts, useQuietToasts } from './AchievementToasts';
 
 installLocalStorage();
 const media = installMatchMedia(false);
@@ -41,6 +41,29 @@ describe('AchievementToasts', () => {
   });
 
   afterEach(cleanup);
+
+  // B10: the recovery codes are read and copied right after the gesture that earns a tick.
+  it('holds the card back while a screen asks for quiet, then shows it', async () => {
+    function Codes() {
+      useQuietToasts();
+      return null;
+    }
+    payload = withUnseen(['account_created']);
+    const view = render(
+      <MemoryRouter>
+        <Codes />
+        <AchievementToasts />
+      </MemoryRouter>,
+    );
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Fermer' })).toBeNull();
+    view.rerender(
+      <MemoryRouter>
+        <AchievementToasts />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy();
+  });
 
   // A completed tier arrives as one answer holding all seven criteria. One card per
   // criterion stacked seven of them down the corner and covered the page.

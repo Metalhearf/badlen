@@ -14,6 +14,7 @@ import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 import { LoadError } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { IconCheck, IconComputer, IconPhone, IconTrash } from '../../components/icons';
+import { useQuietToasts } from '../../components/progress/AchievementToasts';
 
 interface TotpStatus {
   enabled: boolean;
@@ -689,6 +690,7 @@ function CodeError({ id, message }: { id: string; message: string }) {
 function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: () => void }) {
   const { t } = useTranslation('settings');
   const [copied, setCopied] = useState(false);
+  useQuietToasts();
   // Closing this box destroys the only copy of these codes, so the acknowledgement
   // has to be an act rather than a stray click on the nearest control.
   const [acknowledged, setAcknowledged] = useState(false);
