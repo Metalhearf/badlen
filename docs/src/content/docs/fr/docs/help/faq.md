@@ -102,7 +102,7 @@ données](/fr/docs/settings-and-security/export-your-data/) détaille la marche 
 continuent d'être mis à jour chaque nuit, et chaque solde saisi garde sa dernière valeur,
 avec sa date. [Comment tout reste à jour](/fr/docs/how-it-works/limits/#votre-part) explique
 pourquoi. Seule exception, un relais que vous avez mis en place : 90 jours sans connexion
-déclenchent ses relances.
+(60 ou 180 si vous l'avez choisi) déclenchent ses relances.
 
 **Badlen peut-il dire à mes proches où sont mes comptes ?** Réglages → Transmission rédige une
 lettre pour eux, imprimée en PDF, et peut la leur envoyer par e-mail si vous ne répondez plus

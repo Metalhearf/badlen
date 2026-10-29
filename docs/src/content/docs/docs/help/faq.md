@@ -91,7 +91,8 @@ your account holds as one JSON file, readable or sealed by a passphrase. There i
 **What happens if I touch nothing for six months?** Nothing breaks: quotes keep refreshing every
 night, and each balance you type stays at its last figure, labelled with its date.
 [How it stays current](/docs/how-it-works/limits/#your-part) explains why. The one exception is a
-relay you set up yourself: 90 days without signing in start its reminders.
+relay you set up yourself: 90 days without signing in (60 or 180 if
+you chose so) start its reminders.
 
 **Can Badlen tell my family where my accounts are?** Settings → Hand-over writes a letter for them,
 printed as a PDF, and can send it by email if you stop answering for a long time. It opens no

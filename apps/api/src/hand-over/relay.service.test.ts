@@ -92,6 +92,7 @@ const SETUP = {
   relativeEmail: 'claire@example.test',
   useCode: true,
   withExport: false,
+  silenceDays: 90,
   password: 'correct horse',
 };
 
@@ -230,6 +231,45 @@ describe('the calendar, one step a night', () => {
     expect(w.sent).toHaveLength(1);
     await w.at(153);
     expect(w.sent).toHaveLength(2);
+  });
+
+  it('waits the silence the reader chose, then keeps the same reminders', async () => {
+    const w = world();
+    await w.relay.setUp('u1', { ...SETUP, silenceDays: 60 }, {});
+    await w.relay.confirm(w.linkIn(w.sent[0]!));
+    w.sent.length = 0;
+    expect((await w.relay.status('u1')).relay!.sendOn).toEqual(day(81));
+    await w.at(59);
+    expect(w.sent).toEqual([]);
+    for (const n of [60, 63, 67, 74]) await w.at(n);
+    expect(w.sent.map((m) => m.to)).toEqual(Array(4).fill('bill@example.test'));
+    await w.at(81);
+    expect(w.sent[4]!.to).toBe('claire@example.test');
+  });
+
+  it('never sends sooner than a reminder said when the silence is shortened, and keeps the code', async () => {
+    const w = await armed();
+    await w.at(90);
+    await w.at(93);
+    expect(w.sent[1]!.text).toContain('le 22 avril 2026');
+
+    vi.setSystemTime(day(95));
+    const { code } = await w.relay.setUp('u1', { ...SETUP, silenceDays: 60 }, {});
+    expect(code).toBeNull();
+    expect(w.events().slice(-2)).toEqual(['armed', 'silence']);
+    expect((await w.relay.status('u1')).relay).toMatchObject({
+      silenceDays: 60,
+      withCode: true,
+      sendOn: day(176),
+    });
+    w.sent.length = 0;
+    await w.at(111);
+    await w.at(154);
+    expect(w.sent.filter((m) => m.to === 'claire@example.test')).toEqual([]);
+    for (const n of [155, 158, 162, 169, 176]) await w.at(n);
+    expect(w.sent.at(-2)!.to).toBe('claire@example.test');
+    const opened = await w.relay.openingCode('u1', { password: 'correct horse', renew: false }, {});
+    expect(opened.code).toBe(w.code);
   });
 
   it('starts over on a sign of life, by a login or by the link of a reminder', async () => {

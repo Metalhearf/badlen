@@ -176,6 +176,8 @@ model Relay {
   code            String?
   // The full export joins the letter, sealed under the code above; never without one.
   withExport      Boolean   @default(false)
+  // Days without a sign of life before the first reminder: 60, 90 or 180.
+  silenceDays     Int       @default(90)
   lastAliveAt     DateTime  @default(now())
   // 0 waiting, 1 to 3 reminders sent, 4 last notice sent, 5 letter sent, 6 online copy closed.
   stage           Int       @default(0)

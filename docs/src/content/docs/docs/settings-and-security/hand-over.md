@@ -71,7 +71,7 @@ and a `PUBLIC_URL` your relative can open from their own home.
 
 **Setting it up** asks for your relative's name and email address, then your password and, when two
 factor authentication is on, a code: the same proof a change of email address asks for. Changing
-the relative or the code later asks for it again, and so does stopping the relay. Each change is
+the relative, the code or the silence later asks for it again, and so does stopping the relay. Each change is
 confirmed by email at your own address and written to the card's journal. A relative you replace
 is not told.
 
@@ -124,7 +124,8 @@ Without a mail server, the card says so and the trial is not offered.
 
 ### The calendar
 
-Every step waits a set number of days after the one before it actually happened:
+Every step waits a set number of days after the one before it actually happened. The table
+follows the default silence of 90 days:
 
 | Day | What happens                                                                |
 | --- | --------------------------------------------------------------------------- |
@@ -136,6 +137,15 @@ Every step waits a set number of days after the one before it actually happened:
 | 104 | last notice: _In 7 days, your relative will receive your file_              |
 | 111 | the letter goes to your relative, attached as a PDF, and an email tells you |
 | 201 | the online copy closes; the PDF already received stays readable             |
+
+**The silence before the first reminder** is 60, 90 or 180 days, chosen in the same **Change**
+form as the rest of the relay and under the same proof. The reminders and the last notice keep
+their pace after it, so the letter leaves 81, 111 or 201 days after your last sign of life, and
+the form gives that date before you save. Saving counts from that day: a silence shortened
+between two reminders never sends the letter sooner than the last reminder said, and the opening
+code stays the same. The change is written to the journal. Under 180 days the form warns that an
+instance nobody pays for any more often stops before then, the relay with it, which is what the
+printed letter is for.
 
 **A sign of life** is signing in with your password, and your code when you have one, or pressing
 **I am here**, in the banner or on the page a reminder links to. Any of them puts the relay back
@@ -151,7 +161,7 @@ switched off for three weeks sends one reminder when it comes back, not the lett
 
 ### The letter, the email and the online copy
 
-On day 111, one email with the letter attached as a PDF, the same one you print, the full export
+On day 111, or 81 or 201, one email with the letter attached as a PDF, the same one you print, the full export
 if you asked for it, and a link to an online copy that stays open for 90 days. The message never says _death_: Badlen only knows that
 nobody answers, and a stay in hospital looks the same. Each opening of the online copy is written
 to your journal and reported to you by email, and five wrong codes in a day close the page for

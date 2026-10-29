@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
+import { RELAY_SILENCE_DAYS } from '@badlen/shared';
 import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
@@ -20,6 +21,7 @@ const ARMED = {
     confirmedAt: '2026-10-29T10:00:00.000Z',
     withCode: true,
     withExport: false,
+    silenceDays: 90,
     codeReadable: true,
     stage: 0,
     lastAliveAt: '2026-10-29T10:00:00.000Z',
@@ -99,6 +101,7 @@ describe('the relay card', () => {
       relativeEmail: 'claire@example.test',
       useCode: true,
       withExport: true,
+      silenceDays: 90,
       password: 'secret',
     });
     expect(root.textContent).toContain('ABCD-EFGH-JKMN-PQRS-TUVW');
@@ -114,6 +117,31 @@ describe('the relay card', () => {
     expect(root.textContent).toContain('Claire Yonaire recevra votre lettre le 17 février 2027');
     expect(root.textContent).toContain(
       label('relay.event.armed', { detail: 'claire@example.test' }),
+    );
+  });
+
+  it('changes the silence in the same form, with the day it moves the letter to', async () => {
+    get.mockResolvedValue(ARMED);
+    put.mockResolvedValue({ code: null });
+    await mount();
+    expect(root.textContent).toContain(label('relay.intro', { days: '90' }));
+    await act(async () => button(label('relay.change')).click());
+    expect(root.textContent).not.toContain(label('relay.silenceLong'));
+    await act(async () => button(label('relay.silenceDays', { days: '90' })).click());
+    await act(async () =>
+      root
+        .querySelector<HTMLButtonElement>(
+          `[role=listbox] [role=option]:nth-child(${RELAY_SILENCE_DAYS.indexOf(180) + 1})`,
+        )!
+        .click(),
+    );
+    expect(root.textContent).toContain(label('relay.silenceLong'));
+    await type('#relay-password', 'secret');
+    await act(async () => button(label('relay.confirm')).click());
+    await settle();
+    expect(put).toHaveBeenCalledWith(
+      '/hand-over/relay',
+      expect.objectContaining({ silenceDays: 180 }),
     );
   });
 

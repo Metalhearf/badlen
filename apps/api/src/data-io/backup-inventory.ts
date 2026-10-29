@@ -91,6 +91,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       inviteTokenHash: RELAY,
       code: RELAY,
       withExport: RELAY,
+      silenceDays: RELAY,
       lastAliveAt: RELAY,
       stage: RELAY,
       stageAt: RELAY,

@@ -32,11 +32,11 @@ import { storedLocale } from '../common/request-locale';
 import { HandOverService, holderName } from './hand-over.service';
 import { SENT, journal, recordLifeSign } from './life-sign';
 
-/** Days without a sign of life before the first reminder. */
-const SILENCE_DAYS = 90;
-// What each stage waits, in days after the one before: reminders on day 90, 93 and 97, the
-// last notice on day 104, the letter on day 111, and its online copy for 90 days more.
-const WAIT_DAYS = [SILENCE_DAYS, 3, 4, 7, 7, 90];
+// What each stage waits, in days after the one before: with the default silence of 90,
+// reminders on day 90, 93 and 97, the last notice on day 104, the letter on day 111, and its
+// online copy for 90 days more.
+const ONLINE_DAYS = 90;
+const waits = (r: { silenceDays: number }) => [r.silenceDays, 3, 4, 7, 7, ONLINE_DAYS];
 const CLOSED = 6;
 // The banner asks in the app a week before the first message does.
 const BANNER_DAYS = 7;
@@ -54,10 +54,12 @@ const spell = (d: Date, locale: Locale) =>
     d,
   );
 /** When the letter leaves, if nothing comes, seen from a stage before it. */
-const sendOn = (r: { stage: number; stageAt: Date }) =>
+const sendOn = (r: { stage: number; stageAt: Date; silenceDays: number }) =>
   after(
     r.stageAt,
-    WAIT_DAYS.slice(r.stage, SENT).reduce((a, b) => a + b, 0),
+    waits(r)
+      .slice(r.stage, SENT)
+      .reduce((a, b) => a + b, 0),
   );
 const token = () => randomBytes(32).toString('base64url');
 const plainCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -116,16 +118,18 @@ export class RelayService implements OnModuleInit {
         confirmedAt: relay.confirmedAt,
         withCode: relay.code !== null,
         withExport: relay.withExport,
+        silenceDays: relay.silenceDays,
         codeReadable: relay.code === null || this.opens(relay.code),
         stage: relay.stage,
         lastAliveAt: relay.lastAliveAt,
         checkedAt: relay.checkedAt,
         sendOn: relay.stage < SENT ? sendOn(relay) : null,
-        onlineUntil: relay.stage === SENT ? after(relay.stageAt, WAIT_DAYS[SENT]!) : null,
+        onlineUntil: relay.stage === SENT ? after(relay.stageAt, ONLINE_DAYS) : null,
         askAlive:
           relay.confirmedAt !== null &&
           relay.stage < SENT &&
-          (relay.stage > 0 || now >= after(relay.stageAt, WAIT_DAYS[0]! - BANNER_DAYS).getTime()),
+          (relay.stage > 0 ||
+            now >= after(relay.stageAt, relay.silenceDays - BANNER_DAYS).getTime()),
       },
       events,
     };
@@ -142,6 +146,7 @@ export class RelayService implements OnModuleInit {
       relativeEmail: string;
       useCode: boolean;
       withExport: boolean;
+      silenceDays: number;
       password: string;
     },
     proof: SecondFactorProof,
@@ -161,11 +166,14 @@ export class RelayService implements OnModuleInit {
     const kept = same && prior?.code && this.opens(prior.code) ? prior.code : null;
     const code = dto.useCode && !kept ? newOpeningCode() : null;
     const now = new Date();
+    // Proved like a sign of life, so the count starts again from now: a shorter silence chosen
+    // mid-reminders still lands at least 81 days out, never before a date a reminder announced.
     const fields = {
       relativeName: dto.relativeName.trim(),
       relativeEmail: email,
       code: dto.useCode ? (kept ?? JSON.stringify(this.secrets.encrypt(code!))) : null,
       withExport: dto.withExport,
+      silenceDays: dto.silenceDays,
       stage: 0,
       stageAt: now,
       lastAliveAt: now,
@@ -179,6 +187,8 @@ export class RelayService implements OnModuleInit {
       update: fields,
     });
     await journal(this.prisma, userId, 'armed', email);
+    if (prior && prior.silenceDays !== dto.silenceDays)
+      await journal(this.prisma, userId, 'silence', String(dto.silenceDays));
 
     const locale = storedLocale(user);
     const holder = holderName(user);
@@ -296,7 +306,7 @@ export class RelayService implements OnModuleInit {
     const user = await this.auth.requireUser(relay.userId);
     return {
       holder: holderName(user),
-      until: after(relay.stageAt, WAIT_DAYS[SENT]!),
+      until: after(relay.stageAt, ONLINE_DAYS),
       needsCode: relay.code !== null,
     };
   }
@@ -350,7 +360,7 @@ export class RelayService implements OnModuleInit {
       where: { confirmedAt: { not: null }, stage: { lt: CLOSED } },
     });
     for (const relay of relays) {
-      if (now < after(relay.stageAt, WAIT_DAYS[relay.stage]!)) continue;
+      if (now < after(relay.stageAt, waits(relay)[relay.stage]!)) continue;
       try {
         await this.step(relay, now);
       } catch (err) {
@@ -430,7 +440,7 @@ export class RelayService implements OnModuleInit {
     }
 
     await this.sendOrFail(await this.dossierMail(relay, user, link, false));
-    const until = day(after(relay.stageAt, WAIT_DAYS[SENT]!));
+    const until = day(after(relay.stageAt, ONLINE_DAYS));
     await this.tell(user, msgWith('relay.openedSubject', relay.relativeName, locale), [
       msgWith('relay.openedBody', [relay.relativeName, until], locale),
     ]);
@@ -449,7 +459,7 @@ export class RelayService implements OnModuleInit {
     const locale = storedLocale(user);
     const holder = holderName(user);
     const code = relay.code === null ? undefined : this.open(relay.code);
-    const until = spell(after(trial ? new Date() : relay.stageAt, WAIT_DAYS[SENT]!), locale);
+    const until = spell(after(trial ? new Date() : relay.stageAt, ONLINE_DAYS), locale);
     const attachments: NonNullable<MailMessage['attachments']> = [
       {
         filename: msg('letter.filename', locale),

@@ -761,5 +761,8 @@ export const TIME_WINDOWS = [
 ] as const;
 export type TimeWindow = (typeof TIME_WINDOWS)[number];
 
+/** How long the relay waits without a sign of life before its first reminder, in days. */
+export const RELAY_SILENCE_DAYS = [60, 90, 180] as const;
+
 /** Each free part of the letter to the reader's relatives: a page of writing, not a file. */
 export const HAND_OVER_FIELD_MAX = 4000;

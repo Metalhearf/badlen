@@ -65,6 +65,8 @@ const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
     'The order two filing rules are tried in, an index.',
   'goals/dto.ts:CushionDto.monthsCovered':
     'A whole number of months, 0 to 12, from a slider. It multiplies `monthlyExpenses` inside a Decimal, where an integer that small is exact; the amount it implies is computed server-side and never travels.',
+  'hand-over/dto.ts:RelayDto.silenceDays':
+    'Days without a sign of life before the first reminder, one of three counts.',
   'goals/dto.ts:CreateGoalDto.horizonMonths': 'How many months to the target date, a count.',
   'goals/dto.ts:PatchGoalDto.horizonMonths':
     'The same count on the repair route, where null clears it.',

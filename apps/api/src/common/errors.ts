@@ -1885,6 +1885,11 @@ const PARAMETERIZED = {
     fr: (n: string) => `La note fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The note is ${enChars(n)} at the longest.`,
   },
+  'relay.silenceDaysInvalid': {
+    fr: (list: string) =>
+      `Silence avant la première relance inconnu. Attendu\u202f: ${list} jours.`,
+    en: (list: string) => `Unknown silence before the first reminder. Expected: ${list} days.`,
+  },
   'goal.unknownFrequency': {
     fr: (list: string) => `Fréquence de versement inconnue. Attendu\u202f: ${list}.`,
     en: (list: string) => `Unknown contribution frequency. Expected: ${list}.`,

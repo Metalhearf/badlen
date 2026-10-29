@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { RELAY_SILENCE_DAYS } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { spellDate } from '../../lib/date';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
-import { Button, Card, CardSkeleton, Refusal, TextField } from '../../components/ui';
+import { Button, Card, CardSkeleton, Refusal, Select, TextField } from '../../components/ui';
 import { DemoLock } from '../../components/DemoLock';
 import { useAuth } from '../../auth/AuthProvider';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
@@ -19,6 +20,7 @@ export interface RelayStatus {
     confirmedAt: string | null;
     withCode: boolean;
     withExport: boolean;
+    silenceDays: number;
     codeReadable: boolean;
     stage: number;
     lastAliveAt: string;
@@ -46,6 +48,7 @@ export function RelayCard() {
   if (!status.data) return <CardSkeleton lines={4} />;
   const { available, relay, events } = status.data;
   const ready = available.mail && available.link;
+  const silence = relay?.silenceDays ?? 90;
 
   const state = !relay
     ? 'off'
@@ -61,7 +64,7 @@ export function RelayCard() {
         <h2 className="font-display text-lg tracking-tight">{t('relay.title')}</h2>
         <span className="text-xs text-ink-faint">{t(`relay.state.${state}`)}</span>
       </div>
-      <p className="text-sm text-ink-soft">{t('relay.intro')}</p>
+      <p className="text-sm text-ink-soft">{t('relay.intro', { days: silence })}</p>
       <Button
         variant="ghost"
         size="sm"
@@ -73,7 +76,7 @@ export function RelayCard() {
       </Button>
       {how && (
         <div className="flex flex-col gap-2 text-sm text-ink-soft">
-          <p>{t('relay.howCalendar')}</p>
+          <p>{t('relay.howCalendar', { total: silence + REMINDER_DAYS })}</p>
           <p>{t('relay.machine')}</p>
         </div>
       )}
@@ -211,6 +214,8 @@ export function RelayCard() {
 }
 
 const JOURNAL_SHOWN = 3;
+// From the first reminder to the letter: 3, 4, 7 and 7 days.
+const REMINDER_DAYS = 21;
 type Mode = 'setup' | 'stop' | 'trial' | 'paper';
 const SUBMIT = {
   setup: 'relay.confirm',
@@ -234,6 +239,7 @@ function RelayForm({
   const [email, setEmail] = useState(relay?.relativeEmail ?? '');
   const [useCode, setUseCode] = useState(relay?.withCode ?? false);
   const [withExport, setWithExport] = useState(relay?.withExport ?? false);
+  const [silence, setSilence] = useState(String(relay?.silenceDays ?? 90));
   // A code this instance cannot read any more can only be replaced.
   const [renew, setRenew] = useState(relay?.codeReadable === false);
   const [password, setPassword] = useState('');
@@ -257,6 +263,7 @@ function RelayForm({
           relativeEmail: email,
           useCode,
           withExport: useCode && withExport,
+          silenceDays: Number(silence),
           ...proved,
         })
         .then((r) => r.code);
@@ -329,6 +336,32 @@ function RelayForm({
                 {useCode ? t('relay.withExportWhy') : t('relay.withExportNeedsCode')}
               </span>
             </span>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+              {t('relay.silence')}
+            </span>
+            <Select
+              ariaLabel={t('relay.silence')}
+              value={silence}
+              onChange={setSilence}
+              options={RELAY_SILENCE_DAYS.map((d) => ({
+                value: String(d),
+                label: t('relay.silenceDays', { days: d }),
+              }))}
+            />
+            <span className="mt-1.5 block text-xs text-ink-faint">
+              {t('relay.silenceSends', {
+                date: spellDate(
+                  new Date(
+                    Date.now() + (Number(silence) + REMINDER_DAYS) * 86_400_000,
+                  ).toISOString(),
+                ),
+              })}
+            </span>
+            {silence === '180' && (
+              <span className="mt-1 block text-xs text-gold">{t('relay.silenceLong')}</span>
+            )}
           </label>
         </>
       ) : mode === 'paper' ? (

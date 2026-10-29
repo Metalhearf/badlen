@@ -2,12 +2,13 @@ import {
   ArrayMaxSize,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
 } from 'class-validator';
-import { HAND_OVER_FIELD_MAX } from '@badlen/shared';
+import { HAND_OVER_FIELD_MAX, RELAY_SILENCE_DAYS } from '@badlen/shared';
 import { says, saysLimit } from '../common/dto-message';
 import { SecondFactorDto } from '../auth/dto';
 
@@ -54,6 +55,9 @@ export class RelayDto extends SecondFactorDto {
 
   @IsBoolean(says('relay.withExportNotBoolean'))
   withExport!: boolean;
+
+  @IsIn(RELAY_SILENCE_DAYS, saysLimit('relay.silenceDaysInvalid'))
+  silenceDays!: number;
 
   @IsString(says('backup.wipePasswordNotText'))
   password!: string;

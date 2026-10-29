@@ -74,7 +74,7 @@ votre proche peut ouvrir de chez lui.
 
 **La mise en place** demande le nom et l'adresse de votre proche, puis votre mot de passe et,
 si la double authentification est active, un code : la même preuve qu'un changement d'adresse.
-Changer de proche ou de code la redemande, tout comme arrêter le relais. Chaque changement vous
+Changer de proche, de code ou de silence la redemande, tout comme arrêter le relais. Chaque changement vous
 est confirmé par e-mail et inscrit au journal de la carte. Un proche que vous remplacez n'en est
 pas prévenu.
 
@@ -130,7 +130,8 @@ essais par jour. Sans serveur d'envoi, la carte le dit et l'essai n'est pas prop
 
 ### Le calendrier
 
-Chaque étape attend un nombre de jours fixe après celle qui l'a précédée pour de bon :
+Chaque étape attend un nombre de jours fixe après celle qui l'a précédée pour de bon. Le
+tableau suit le silence par défaut, de 90 jours :
 
 | Jour | Ce qui se passe                                                          |
 | ---- | ------------------------------------------------------------------------ |
@@ -142,6 +143,15 @@ Chaque étape attend un nombre de jours fixe après celle qui l'a précédée po
 | 104  | dernier avis : _Dans 7 jours, votre proche recevra votre dossier_        |
 | 111  | la lettre part chez votre proche, en PDF joint, et un e-mail vous le dit |
 | 201  | la copie en ligne se ferme ; le PDF déjà reçu reste lisible              |
+
+**Le silence avant la première relance** est de 60, 90 ou 180 jours, au choix, dans le même
+formulaire **Modifier** que le reste du relais et sous la même preuve. Relances et dernier avis
+gardent ensuite leur rythme : la lettre part 81, 111 ou 201 jours après votre dernier signe de
+vie, et le formulaire donne cette date avant que vous enregistriez. L'enregistrement compte
+comme point de départ : un silence raccourci entre deux relances ne fait jamais partir la lettre
+plus tôt que ne l'annonçait la dernière, et le code d'ouverture reste le même. Le changement est
+inscrit au journal. Sous 180 jours, le formulaire prévient qu'une instance que plus personne ne
+paie s'arrête souvent avant, et le relais avec elle : c'est à cela que sert la lettre imprimée.
 
 **Un signe de vie**, c'est une connexion avec votre mot de passe, et votre code s'il y en a un,
 ou un appui sur **Je suis là**, dans le bandeau ou sur la page où mène une relance. L'un ou
@@ -158,7 +168,7 @@ une instance éteinte trois semaines envoie une relance à son retour, pas la le
 
 ### La lettre, l'e-mail et la copie en ligne
 
-Au jour 111, un e-mail avec la lettre en PDF joint, celle que vous imprimez, l'export complet si
+Au jour 111, ou 81, ou 201, un e-mail avec la lettre en PDF joint, celle que vous imprimez, l'export complet si
 vous l'avez demandé, et un lien vers une copie en ligne ouverte 90 jours. Le message ne dit jamais _décès_ : Badlen sait seulement que
 personne ne répond, et une hospitalisation donne le même silence. Chaque ouverture de la copie
 en ligne est inscrite à votre journal et vous est signalée par e-mail, et cinq codes faux dans la
