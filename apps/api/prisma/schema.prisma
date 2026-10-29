@@ -63,6 +63,7 @@ model User {
   achievements   UserAchievement[]
   goals          Goal[]
   lifeEvents     LifeEvent[]
+  handOver       HandOver?
 }
 
 // A named envelope the reader is putting money aside for. The safety cushion is one of
@@ -141,6 +142,20 @@ model CourseProgress {
   quiz      Json     @default("{}") // { chapterSlug: { sectionIndex: [pickedOption|null, ...] } }
   lessons   Json? // { done: [lessonId], answers: { questionId: option }, reviews: { questionId: { step, due, seen? } } }
   updatedAt DateTime @updatedAt
+}
+
+// The letter to the reader's relatives (Settings > Hand-over): what only the reader can
+// write, printed above the accounts whose `inLetter` is set.
+model HandOver {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note        String   @default("")
+  contacts    String   @default("")
+  papers      String   @default("")
+  untracked   String   @default("")
+  showAmounts Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
 }
 
 // One unlocked achievement. Derivable criteria are re-evaluated on every read, so this
@@ -255,6 +270,8 @@ model Account {
   builtYear             Int?
   // Rich real-estate sheet (property type, DPE, fees, rooms...).
   details               Json?
+  // Whether the letter to the reader's relatives (HandOver) lists this account.
+  inLetter              Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

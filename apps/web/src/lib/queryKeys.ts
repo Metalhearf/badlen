@@ -61,6 +61,7 @@ export const qk = {
   ) => ['dashboard', ...rest] as const,
   fees: () => ['fees'] as const,
   goals: () => ['goals'] as const,
+  handOver: () => ['hand-over'] as const,
   insights: (...rest: [] | [lang: Locale]) => ['insights', ...rest] as const,
   movements: (...rest: [] | [accountIds: readonly string[], limit: number]) =>
     ['movements', ...rest] as const,

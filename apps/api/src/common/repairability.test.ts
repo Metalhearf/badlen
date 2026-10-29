@@ -47,6 +47,15 @@ const INVENTORY: Record<string, Surface> = {
     edit: 'PUT /course/progress',
     remove: 'DELETE /course/progress',
   },
+  HandOver: {
+    create: 'PUT /hand-over',
+    edit: 'PUT /hand-over',
+    remove: {
+      none:
+        'One letter per reader, emptied by saving it blank: what it prints then is the accounts ' +
+        'alone, and the row goes with the account.',
+    },
+  },
   UserAchievement: {
     create: 'POST /achievements/signal',
     // Marking one as seen is the only thing a reader changes about an unlocked

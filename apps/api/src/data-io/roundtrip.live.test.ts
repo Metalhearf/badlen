@@ -114,6 +114,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
   const accName = new Map(accounts.map((a) => [a.id, a.name]));
   const user = await prisma.user.findUnique({ where: { id: userId } });
   const course = await prisma.courseProgress.findUnique({ where: { userId } });
+  const letter = await prisma.handOver.findUnique({ where: { userId } });
 
   return {
     user: {
@@ -122,6 +123,15 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
     },
     courseProgress: course
       ? { read: course.read, quiz: course.quiz, lessons: course.lessons }
+      : null,
+    handOver: letter
+      ? {
+          note: letter.note,
+          contacts: letter.contacts,
+          papers: letter.papers,
+          untracked: letter.untracked,
+          showAmounts: letter.showAmounts,
+        }
       : null,
     categories: by(
       // The seed key is compared like any other column now that it travels in the file:
@@ -209,6 +219,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         linkedAccount: a.linkedAccountId ? accName.get(a.linkedAccountId) : null,
         realEstateKind: a.realEstateKind,
         savingsProduct: a.savingsProduct,
+        inLetter: a.inLetter,
         areaSqm: a.areaSqm,
         address: a.address,
         builtYear: a.builtYear,
@@ -339,6 +350,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
 const PROJECTED: Record<string, string> = {
   User: 'user',
   CourseProgress: 'courseProgress',
+  HandOver: 'handOver',
   Goal: 'goals[]',
   LifeEvent: 'lifeEvents[]',
   UserAchievement: 'achievements[]',
@@ -440,6 +452,9 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       },
     },
   });
+  await prisma.handOver.create({
+    data: { userId, note: 'Rien ne presse.', papers: 'Classeur bleu.', showAmounts: false },
+  });
 
   const etf = await prisma.asset.create({
     data: {
@@ -533,6 +548,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       // they stated them: three figures no value and no operation can give back, and the
       // ceiling the screens read comes from the first of them.
       savingsProduct: 'livret_a',
+      inLetter: false,
       contributionsEur: '19500.00',
       contributionsStatedAt: new Date('2023-11-04T18:22:00.000Z'),
       platformFeeAnnualPct: '0.6250',

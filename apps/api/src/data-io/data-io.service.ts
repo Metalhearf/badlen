@@ -320,12 +320,13 @@ export class DataIoService {
       orderBy: [{ name: 'asc' }, { parentId: 'asc' }],
     });
     const catName = new Map(categories.map((c) => [c.id, c.name]));
-    const [categoryRules, courseProgress] = await Promise.all([
+    const [categoryRules, courseProgress, handOver] = await Promise.all([
       this.prisma.categoryRule.findMany({
         where: { userId },
         orderBy: [{ priority: 'desc' }, { pattern: 'asc' }],
       }),
       this.prisma.courseProgress.findUnique({ where: { userId } }),
+      this.prisma.handOver.findUnique({ where: { userId } }),
     ]);
 
     // Every asset the reader owns, read on its own rather than gathered from the
@@ -398,6 +399,15 @@ export class DataIoService {
       courseProgress: courseProgress
         ? { read: courseProgress.read, quiz: courseProgress.quiz, lessons: courseProgress.lessons }
         : null,
+      handOver: handOver
+        ? {
+            note: handOver.note,
+            contacts: handOver.contacts,
+            papers: handOver.papers,
+            untracked: handOver.untracked,
+            showAmounts: handOver.showAmounts,
+          }
+        : null,
       categories: categories.map((c) => ({
         name: c.name,
         parentName: c.parentId ? (catName.get(c.parentId) ?? null) : null,
@@ -466,6 +476,7 @@ export class DataIoService {
         linkedAccountName: a.linkedAccountId ? (accName.get(a.linkedAccountId) ?? null) : null,
         realEstateKind: a.realEstateKind,
         savingsProduct: a.savingsProduct,
+        inLetter: a.inLetter,
         areaSqm: a.areaSqm,
         address: a.address,
         builtYear: a.builtYear,
@@ -674,6 +685,7 @@ export class DataIoService {
         profile: 0,
         preferences: 0,
         courseProgress: 0,
+        handOver: 0,
         categories: 0,
         categoryRules: 0,
         goals: 0,
@@ -860,6 +872,24 @@ export class DataIoService {
         update: row,
       });
       report.restored.courseProgress = 1;
+    }
+
+    const letter = file.handOver;
+    if (letter && typeof letter === 'object') {
+      const text = (v: unknown) => (typeof v === 'string' ? v : '');
+      const row = {
+        note: text(letter.note),
+        contacts: text(letter.contacts),
+        papers: text(letter.papers),
+        untracked: text(letter.untracked),
+        showAmounts: letter.showAmounts !== false,
+      };
+      await this.prisma.handOver.upsert({
+        where: { userId },
+        create: { userId, ...row },
+        update: row,
+      });
+      report.restored.handOver = 1;
     }
   }
 
@@ -1218,6 +1248,7 @@ export class DataIoService {
         loanTermMonths: acc.loanTermMonths,
         realEstateKind: acc.realEstateKind,
         savingsProduct: acc.savingsProduct,
+        inLetter: typeof acc.inLetter === 'boolean' ? acc.inLetter : undefined,
         areaSqm: acc.areaSqm,
         address: acc.address,
         builtYear: acc.builtYear,

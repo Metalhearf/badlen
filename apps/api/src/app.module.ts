@@ -30,6 +30,7 @@ import { ScopeAnalysisModule } from './scope-analysis/scope-analysis.module';
 import { RecommendationsModule } from './recommendations/recommendations.module';
 import { RealEstateModule } from './real-estate/real-estate.module';
 import { ProfileModule } from './profile/profile.module';
+import { HandOverModule } from './hand-over/hand-over.module';
 import { GoalsModule } from './goals/goals.module';
 import { TimelineModule } from './timeline/timeline.module';
 import { DemoModule } from './demo/demo.module';
@@ -73,6 +74,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     RecommendationsModule,
     RealEstateModule,
     ProfileModule,
+    HandOverModule,
     GoalsModule,
     TimelineModule,
     DemoModule,

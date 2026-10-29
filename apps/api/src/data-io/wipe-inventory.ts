@@ -68,6 +68,9 @@ export const KEPT: Record<string, string> = {
     'nobody asked for and nobody could undo.',
   CourseProgress:
     'Where the reader is in the course. Not a financial figure, and it has its own reset.',
+  HandOver:
+    'The letter to the relatives is words the reader wrote, not a figure: erasing the accounts ' +
+    'empties its list on its own, and the reader can rewrite or clear the rest in Settings.',
   LifeEvent:
     'What the reader said about their own life, a marriage or a child: not a figure, and ' +
     'erasing accounts does not undo it. Each one has its own delete on Parcours, and a ' +

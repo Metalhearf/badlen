@@ -506,6 +506,25 @@ const FR = {
   'backup.passphraseNotText': 'La phrase de passe se transmet en texte.',
   'backup.wipePasswordNotText': 'Le mot de passe se transmet en texte.',
 
+  // The letter to the reader's relatives (PUT /hand-over, GET /hand-over/letter)
+  'handOver.fieldNotText': 'Le texte de la lettre se transmet en texte.',
+  'handOver.showAmountsNotBoolean': "L'affichage des montants se transmet en booléen.",
+  'handOver.excludedNotText': 'Un compte se désigne par son identifiant, en texte.',
+  'letter.title': 'Lettre à mes proches',
+  'letter.from': "tirée de Badlen, l'application où je suis mon patrimoine",
+  'letter.message': 'Un mot',
+  'letter.contacts': 'Qui appeler',
+  'letter.papers': 'Où sont les papiers',
+  'letter.accounts': 'Les comptes et les biens',
+  'letter.untracked': 'Ce que Badlen ne suit pas',
+  'letter.notTitle': "Ce que cette lettre n'est pas",
+  'letter.notBody':
+    'Ni un testament, ni une procuration\u202f: elle ne donne accès à aucun compte et ne dit pas qui hérite de quoi.',
+  'letter.avNote': "ce contrat va aux bénéficiaires qu'il désigne, hors de cette lettre",
+  'letter.cryptoNote':
+    'sans sa phrase de récupération, il est perdu\u202f: voir «\u202fOù sont les papiers\u202f»',
+  'letter.filename': 'lettre-a-mes-proches.pdf',
+
   // The failure nobody planned for: what an exception that was not an answer says. It
   // does not name the cause, which is in the logs and means nothing here, and it does not
   // let the reader leave with nothing to do.
@@ -904,6 +923,23 @@ const EN: Record<keyof typeof FR, string> = {
 
   'backup.passphraseNotText': 'The passphrase travels as text.',
   'backup.wipePasswordNotText': 'The password travels as text.',
+
+  'handOver.fieldNotText': "The letter's text travels as text.",
+  'handOver.showAmountsNotBoolean': 'Showing the amounts travels as a boolean.',
+  'handOver.excludedNotText': 'An account is named by its identifier, as text.',
+  'letter.title': 'A letter to my family',
+  'letter.from': 'drawn from Badlen, the app where I keep track of my wealth',
+  'letter.message': 'A word',
+  'letter.contacts': 'Who to call',
+  'letter.papers': 'Where the papers are',
+  'letter.accounts': 'Accounts and property',
+  'letter.untracked': 'What Badlen does not track',
+  'letter.notTitle': 'What this letter is not',
+  'letter.notBody':
+    'Neither a will nor a power of attorney: it opens no account and does not say who inherits what.',
+  'letter.avNote': 'this contract goes to the beneficiaries it names, outside this letter',
+  'letter.cryptoNote': 'without its recovery phrase it is lost: see “Where the papers are”',
+  'letter.filename': 'letter-to-my-family.pdf',
 };
 
 /**
@@ -1627,6 +1663,43 @@ const PARAMETERIZED = {
   'lifeEvent.unknownPrecision': {
     fr: (list: string) => `Précision de date inconnue. Attendu\u202f: ${list}.`,
     en: (list: string) => `Unknown date precision. Expected: ${list}.`,
+  },
+  'handOver.fieldTooLong': {
+    fr: (n: string) => `Chaque partie de la lettre fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `Each part of the letter is ${enChars(n)} at the longest.`,
+  },
+  'handOver.excludedTooMany': {
+    fr: (n: string) => `La lettre écarte ${n} comptes au maximum.`,
+    en: (n: string) => `The letter leaves out ${n} accounts at most.`,
+  },
+  'letter.asOf': {
+    fr: (day: string) => `arrêtée le ${day}`,
+    en: (day: string) => `as of ${day}`,
+  },
+  'letter.since': {
+    fr: (month: string) => `depuis ${month}`,
+    en: (month: string) => `since ${month}`,
+  },
+  'letter.finances': {
+    fr: (name: string) => `finance\u202f: ${name}`,
+    en: (name: string) => `finances: ${name}`,
+  },
+  'letter.total': {
+    fr: (assets: string, debts: string) =>
+      `Au total, selon ces chiffres\u202f: ${assets} d'avoirs et ${debts} de dettes.`,
+    en: (assets: string, debts: string) =>
+      `In all, by these figures: ${assets} in assets and ${debts} in debts.`,
+  },
+  'letter.amountsNote': {
+    fr: (day: string) =>
+      `Les montants sont ceux que j'ai saisis ou que Badlen a calculés au ${day}\u202f; les relevés des établissements, demandés par le notaire, font foi.`,
+    en: (day: string) =>
+      `The amounts are those I entered or Badlen worked out on ${day}; the institutions' own statements, which the notary will ask for, are what count.`,
+  },
+  'letter.footer': {
+    fr: (day: string, page: string, pages: string) =>
+      `imprimée le ${day} · page ${page} sur ${pages}`,
+    en: (day: string, page: string, pages: string) => `printed ${day} · page ${page} of ${pages}`,
   },
   'lifeEvent.noteTooLong': {
     fr: (n: string) => `La note fait ${frChars(n)} au maximum.`,

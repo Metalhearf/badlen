@@ -199,6 +199,7 @@ export function App() {
                     <Route path="reglages/securite" element={<Settings />} />
                     <Route path="reglages/acces" element={<Settings />} />
                     <Route path="reglages/donnees" element={<Settings />} />
+                    <Route path="reglages/transmission" element={<Settings />} />
                     <Route path="reglages/apropos" element={<Settings />} />
                     <Route path="reglages/administration" element={<Settings />} />
                     {/* Unknown paths: 404 inside the shell (unauthed users are sent

@@ -21,8 +21,9 @@ export function runWithLocale<T>(locale: Locale, fn: () => T): T {
  * Resolves the locale from the `lang` query parameter, then `Accept-Language`, then the
  * default.
  *
- * The web app sends the header, never `?lang=`: the global pipe's forbidNonWhitelisted
- * answers 400 on a DTO that does not declare it. The parameter is for scripts and MCP
+ * The web app sends the header, and `?lang=` only on a page the browser opens itself (the
+ * letter's PDF): the global pipe's forbidNonWhitelisted answers 400 on a DTO that does not
+ * declare it. The parameter is for scripts and MCP
  * clients. No handler should read `@Query('lang')` itself, or a header-only request falls
  * through to the default.
  */

@@ -55,6 +55,14 @@ export interface DataExport {
   assets: ExportedAsset[];
   /** Where the reader is in the course, kept server-side so it survives a cleared browser. */
   courseProgress: { read: unknown; quiz: unknown; lessons?: unknown } | null;
+  /** The letter to the reader's relatives. Absent from an older file, which leaves it alone. */
+  handOver?: {
+    note: string;
+    contacts: string;
+    papers: string;
+    untracked: string;
+    showAmounts: boolean;
+  } | null;
   /**
    * What the reader is saving toward, the safety cushion included. Funding accounts travel
    * by name; a name a restore cannot match is dropped, not refused. Absent means "no
@@ -131,6 +139,8 @@ export interface DataExport {
     realEstateKind: string | null;
     /** Which regulated product a passbook is, and therefore which ceiling reads it. */
     savingsProduct: string | null;
+    /** Whether the letter to the relatives lists it; absent from an older file. */
+    inLetter?: boolean;
     areaSqm: number | null;
     address: string | null;
     builtYear: number | null;
@@ -260,6 +270,7 @@ export interface ImportableExport {
   investorProfile?: unknown;
   preferences?: unknown;
   courseProgress?: DataExport['courseProgress'];
+  handOver?: DataExport['handOver'];
   categories?: DataExport['categories'];
   categoryRules?: DataExport['categoryRules'];
   goals?: DataExport['goals'];
@@ -310,6 +321,7 @@ export interface ImportReport {
     preferences: number;
     /** `courseProgress` is one row, so 0 or 1, like the two above. */
     courseProgress: number;
+    handOver: number;
     categories: number;
     categoryRules: number;
     /** Goals, the safety cushion counted among them. */

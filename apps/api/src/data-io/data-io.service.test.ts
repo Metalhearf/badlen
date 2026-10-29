@@ -499,6 +499,21 @@ function makeService() {
         ),
       ),
     },
+    handOver: {
+      findUnique: vi.fn(({ where }: { where: { userId: string } }) =>
+        Promise.resolve(
+          where.userId === MINE
+            ? {
+                note: 'Rien ne presse.',
+                contacts: '',
+                papers: 'Classeur bleu.',
+                untracked: '',
+                showAmounts: false,
+              }
+            : null,
+        ),
+      ),
+    },
     account: {
       findMany: vi.fn(({ where }: { where: { userId: string } }) =>
         Promise.resolve(ACCOUNTS.filter((a) => a.userId === where.userId)),
@@ -1020,6 +1035,7 @@ function fakeDb() {
   const rows = {
     user: [{ id: MINE, investorProfile: null as unknown, preferences: null as unknown }],
     courseProgress: [] as Row[],
+    handOver: [] as Row[],
     category: [] as Row[],
     categoryRule: [] as Row[],
     account: [] as Row[],
@@ -1097,6 +1113,7 @@ function fakeDb() {
       },
     },
     courseProgress: model(rows.courseProgress, { unique: ['userId'] }),
+    handOver: model(rows.handOver, { unique: ['userId'] }),
     category: model(rows.category),
     categoryRule: model(rows.categoryRule),
     account: model(rows.account),
@@ -1548,6 +1565,7 @@ describe('DataIoService.import, what it restores', () => {
         profile: 1,
         preferences: 1,
         courseProgress: 1,
+        handOver: 1,
         categories: 2,
         categoryRules: 1,
         accounts: 3,
@@ -1829,10 +1847,17 @@ describe('DataIoService.import, twice', () => {
     expect(JSON.stringify(rows)).toBe(before);
     // Every row table reports nothing new. The three whole-column writes on User are
     // done again with the same value, which is a restore, not a duplicate.
-    expect({ ...second.restored, profile: 0, preferences: 0, courseProgress: 0 }).toEqual({
+    expect({
+      ...second.restored,
       profile: 0,
       preferences: 0,
       courseProgress: 0,
+      handOver: 0,
+    }).toEqual({
+      profile: 0,
+      preferences: 0,
+      courseProgress: 0,
+      handOver: 0,
       categories: 0,
       categoryRules: 0,
       accounts: 0,
@@ -2090,6 +2115,16 @@ describe('DataIoService, the columns a round trip used to lose', () => {
       quiz: { 'les-bases': { '0': [1] } },
     });
     expect(report.restored.courseProgress).toBe(1);
+  });
+
+  it('restores the letter to the relatives', async () => {
+    const { service, rows } = fakeDb();
+    const report = await restore(service, await exportedFile('personal'));
+
+    expect(rows.handOver).toEqual([
+      expect.objectContaining({ userId: MINE, papers: 'Classeur bleu.', showAmounts: false }),
+    ]);
+    expect(report.restored.handOver).toBe(1);
   });
 
   it('names what an export never carries, on every restore, in both languages', async () => {

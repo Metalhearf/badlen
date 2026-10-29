@@ -121,6 +121,7 @@ import {
   Check,
   Vault,
   type LucideProps,
+  Printer,
 } from 'lucide-react';
 
 /**
@@ -146,6 +147,7 @@ export const IconSun = make(Sun);
 export const IconMoon = make(Moon);
 export const IconTrash = make(Trash2);
 export const IconDownload = make(Download);
+export const IconPrinter = make(Printer);
 export const IconPlus = make(Plus);
 export const IconCaretUp = make(ChevronUp);
 export const IconRefresh = make(RefreshCw);

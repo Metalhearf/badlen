@@ -14,9 +14,10 @@ import { AboutCard } from './settings/AboutTab';
 import { ProfileTab } from './settings/ProfileTab';
 import { AdminTab } from './settings/AdminTab';
 import { CategoriesTab } from './settings/CategoriesTab';
+import { LetterCard } from './settings/LetterCard';
 
 /**
- * Eight tabs, one subject each, so a reader looking for something has one place to look
+ * Nine tabs, one subject each, so a reader looking for something has one place to look
  * rather than a guess between two.
  *
  * The word "Profile" is deliberately absent, as a tab name and as a section title: it
@@ -53,6 +54,8 @@ const TABS = [
   // the other is what may act for you once it holds a key.
   { id: 'access', segment: 'acces' },
   { id: 'data', segment: 'donnees' },
+  // After "Data": what the reader leaves to their relatives, once their own copy is safe.
+  { id: 'handover', segment: 'transmission' },
   { id: 'about', segment: 'apropos' },
   { id: 'administration', segment: 'administration' },
 ] as const;
@@ -149,6 +152,7 @@ export function Settings() {
               <DangerZoneCard />
             </>
           )}
+          {tab === 'handover' && <LetterCard />}
           {tab === 'about' && <AboutCard />}
           {tab === 'administration' && isAdmin && <AdminTab />}
         </div>

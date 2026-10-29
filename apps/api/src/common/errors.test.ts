@@ -163,14 +163,20 @@ describe('what the request locale is really resolved from', () => {
       'UpdatePreferencesDto',
     ]);
 
-    // And what the browser puts it on: three calls, all of them handlers above.
+    // And what the browser puts it on: three calls, all of them handlers above, and the
+    // letter's PDF, which the browser opens itself and so cannot send the header.
     const calls = new Set<string>();
     for (const { text } of sources(WEB_SRC)) {
       for (const m of stripped(text).matchAll(/['"`](\/[A-Za-z0-9\-/]*)\?lang=/g)) {
         calls.add(m[1]!);
       }
     }
-    expect([...calls].sort()).toEqual(['/analytics', '/analytics/performance', '/insights']);
+    expect([...calls].sort()).toEqual([
+      '/analytics',
+      '/analytics/performance',
+      '/api/hand-over/letter',
+      '/insights',
+    ]);
   });
 
   it('refuses the parameter on the six bound queries that do not declare it', async () => {

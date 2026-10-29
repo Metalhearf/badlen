@@ -158,6 +158,10 @@ export default tseslint.config(
               takes: 'the seed writes the demo history itself, and it is frozen',
             },
             {
+              file: 'hand-over/hand-over.service.ts',
+              takes: 'nothing to take: it flags which accounts the letter lists, not a figure',
+            },
+            {
               file: 'positions/lots.service.ts',
               takes: 'the three lot routes, which rewrite the past as well',
             },

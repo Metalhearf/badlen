@@ -760,3 +760,6 @@ export const TIME_WINDOWS = [
   'all',
 ] as const;
 export type TimeWindow = (typeof TIME_WINDOWS)[number];
+
+/** Each free part of the letter to the reader's relatives: a page of writing, not a file. */
+export const HAND_OVER_FIELD_MAX = 4000;

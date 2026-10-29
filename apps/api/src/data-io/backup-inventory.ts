@@ -66,6 +66,16 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
     },
     leftOut: { id: SURROGATE, userId: IDENTITY, updatedAt: CLOCK },
   },
+  HandOver: {
+    carried: {
+      note: 'handOver.note',
+      contacts: 'handOver.contacts',
+      papers: 'handOver.papers',
+      untracked: 'handOver.untracked',
+      showAmounts: 'handOver.showAmounts',
+    },
+    leftOut: { id: SURROGATE, userId: IDENTITY, updatedAt: CLOCK },
+  },
   Goal: {
     carried: {
       kind: 'goals[].kind',
@@ -148,6 +158,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       contributionsEur: '',
       contributionsStatedAt: '',
       savingsProduct: '',
+      inLetter: '',
       platformFeeAnnual: '',
       platformFeeAnnualPct: '',
       taxSocialPct: '',

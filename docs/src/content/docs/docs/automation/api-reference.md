@@ -150,6 +150,7 @@ Response:
   address: string | null
   builtYear: number | null
   details: json
+  inLetter: boolean
   createdAt: string (ISO 8601)
   updatedAt: string (ISO 8601)
   userId: string
