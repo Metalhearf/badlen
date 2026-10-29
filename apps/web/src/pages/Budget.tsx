@@ -321,7 +321,7 @@ export function Budget() {
           <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1">
             <DistributionCard
               items={data.expensesByCategory}
-              total={expenses}
+              total={data.expenses}
               months={period.kind === 'window' ? BUDGET_WINDOW_MONTHS[period.window] : null}
             />
             <RecurringCard items={data.recurring} />
@@ -556,13 +556,13 @@ function DistributionCard({
   months,
 }: {
   items: BudgetData['expensesByCategory'];
-  total: number;
+  total: string;
   /** The window's length, or null on a custom range. */
   months: number | null;
 }) {
   const { t } = useTranslation('pages');
   const shares = apportionPercents(
-    items.map((it) => (total > 0 ? (Number(it.amount) / total) * 100 : 0)),
+    items.map((it) => (amountRatio(it.amount, total, 4) ?? 0) * 100),
     0,
   );
   return (
@@ -588,7 +588,7 @@ function DistributionCard({
                 <span className="min-w-0 text-ink">{it.category}</span>
                 <span className="text-right text-xs text-ink-faint">{shareLabel(shares[i]!)}</span>
                 <span className="whitespace-nowrap text-right tnum text-ink-soft">
-                  <Money>{formatEur(Number(it.amount))}</Money>
+                  <Money>{formatEur(it.amount)}</Money>
                 </span>
                 <div className="col-span-full h-1.5 overflow-hidden rounded-full bg-surface-2">
                   <div
