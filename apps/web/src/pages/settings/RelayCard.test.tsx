@@ -153,4 +153,22 @@ describe('the relay card', () => {
     expect(post).toHaveBeenCalledWith('/hand-over/relay/trial', { password: 'secret' });
     expect(root.textContent).toContain(label('relay.trialSent'));
   });
+
+  it('folds how it works, and shows the latest three lines of the journal until asked', async () => {
+    const events = ['armed', 'confirmed', 'alive', 'code_printed', 'trial_sent'].map((kind) => ({
+      at: '2026-10-29T10:00:00.000Z',
+      kind,
+      detail: null,
+    }));
+    get.mockResolvedValue({ ...ARMED, events });
+    await mount();
+    expect(root.textContent).not.toContain(label('relay.machine'));
+    await act(async () => button(label('relay.how')).click());
+    expect(root.textContent).toContain(label('relay.machine'));
+
+    const lines = () => root.querySelectorAll('li').length;
+    expect(lines()).toBe(3);
+    await act(async () => button(label('relay.journalAll', { count: '5' })).click());
+    expect(lines()).toBe(5);
+  });
 });

@@ -41,6 +41,8 @@ export function RelayCard() {
   const [form, setForm] = useState<Mode | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
+  const [how, setHow] = useState(false);
+  const [allEvents, setAllEvents] = useState(false);
   if (!status.data) return <CardSkeleton lines={4} />;
   const { available, relay, events } = status.data;
   const ready = available.mail && available.link;
@@ -60,6 +62,21 @@ export function RelayCard() {
         <span className="text-xs text-ink-faint">{t(`relay.state.${state}`)}</span>
       </div>
       <p className="text-sm text-ink-soft">{t('relay.intro')}</p>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-3"
+        aria-expanded={how}
+        onClick={() => setHow((v) => !v)}
+      >
+        {t('relay.how')}
+      </Button>
+      {how && (
+        <div className="flex flex-col gap-2 text-sm text-ink-soft">
+          <p>{t('relay.howCalendar')}</p>
+          <p>{t('relay.machine')}</p>
+        </div>
+      )}
 
       {!ready && (
         <ul className="mt-4 flex flex-col gap-1 rounded-[var(--radius-sm)] bg-surface-2 p-4 text-sm text-ink-soft">
@@ -79,7 +96,7 @@ export function RelayCard() {
       )}
 
       {relay && (
-        <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm max-sm:grid-cols-1">
+        <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm sm:gap-x-6">
           <dt className="text-ink-faint">{t('relay.relative')}</dt>
           <dd>
             <span className="break-words">
@@ -116,8 +133,6 @@ export function RelayCard() {
         </dl>
       )}
 
-      <p className="mt-4 text-xs text-ink-faint">{t('relay.machine')}</p>
-
       <DemoLock className="mt-4">
         {form ? (
           <RelayForm
@@ -130,9 +145,12 @@ export function RelayCard() {
             }}
           />
         ) : (
-          <div className="mt-4 flex flex-wrap justify-end gap-3">
+          <div className="mt-4 flex flex-wrap justify-end gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&>button:last-child:nth-of-type(odd)]:col-span-2">
             {tried && (
-              <p role="status" className="mr-auto self-center text-sm text-ink-soft">
+              <p
+                role="status"
+                className="mr-auto self-center text-sm text-ink-soft max-sm:col-span-2"
+              >
                 {t('relay.trialSent')}
               </p>
             )}
@@ -164,7 +182,7 @@ export function RelayCard() {
         <div className="mt-5 border-t border-line pt-4">
           <h3 className="font-display text-sm font-medium tracking-tight">{t('relay.journal')}</h3>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
-            {events.map((e, i) => (
+            {(allEvents ? events : events.slice(0, JOURNAL_SHOWN)).map((e, i) => (
               <li key={i} className="flex gap-3">
                 <span className="tnum shrink-0 text-ink-faint">{spellDate(e.at)}</span>
                 <span className="min-w-0 break-words text-ink-soft">
@@ -173,12 +191,26 @@ export function RelayCard() {
               </li>
             ))}
           </ul>
+          {events.length > JOURNAL_SHOWN && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-3"
+              aria-expanded={allEvents}
+              onClick={() => setAllEvents((v) => !v)}
+            >
+              {allEvents
+                ? t('relay.journalFewer')
+                : t('relay.journalAll', { count: events.length })}
+            </Button>
+          )}
         </div>
       )}
     </Card>
   );
 }
 
+const JOURNAL_SHOWN = 3;
 type Mode = 'setup' | 'stop' | 'trial' | 'paper';
 const SUBMIT = {
   setup: 'relay.confirm',
