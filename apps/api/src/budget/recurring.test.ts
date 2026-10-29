@@ -475,9 +475,77 @@ describe('the cases of the quality pass', () => {
     ]);
   });
 
+  // R1, B6: a number that changes every month names a due date or an invoice, not a line.
+  it.each([
+    [
+      'a dated reference',
+      (d: Date, line: string) =>
+        `PRLV SEPA MOBILA ECH/${d.toISOString().slice(2, 10).replace(/-/g, '')} LIGNE ${line}`,
+    ],
+    [
+      'an invoice number',
+      (d: Date, line: string) =>
+        `PRLV SEPA TELCO ${line} FACT ${d.toISOString().slice(0, 7).replace('-', '')}123`,
+    ],
+  ])('keeps two lines apart when their labels carry %s', (_, label) => {
+    const line = (number: string, amount: string) =>
+      series('', on(2025, 1, 5), 1, 22, amount).map((c) => ({
+        ...c,
+        label: label(c.date, number),
+      }));
+    const rows = cardOn([...line('0611111111', '19.99'), ...line('0622222222', '9.99')], END_QA);
+    expect(rows.map((r) => [r.label.split(' ').at(-1), r.amount, r.perYear])).toEqual([
+      ['0611111111', '19.99', 12],
+      ['0622222222', '9.99', 12],
+    ]);
+  });
+
+  it('keeps two contracts with short numbers apart', () => {
+    const charges = [
+      ...series('PRLV ASSURO CTR 1234', on(2025, 1, 10), 1, 22, '20'),
+      ...series('PRLV ASSURO CTR 5678', on(2025, 1, 10), 1, 22, '35'),
+    ];
+    expect(cardOn(charges, END_QA)).toEqual([
+      row('Assuro ctr 5678', '35.00', 1, 12),
+      row('Assuro ctr 1234', '20.00', 1, 12),
+    ]);
+  });
+
+  // R3: two quarterly contracts in turn are not one charge eight times a year.
+  it('keeps two quarterly contracts a month apart as two rows', () => {
+    const charges = [
+      ...series('PRLV SEPA ASSURIO CONTRAT 4400112233', on(2024, 1, 10), 3, 12, '120'),
+      ...series('PRLV SEPA ASSURIO CONTRAT 4400998877', on(2024, 2, 10), 3, 11, '110'),
+    ];
+    expect(cardOn(charges, END_QA)).toEqual([
+      row('Assurio contrat 4400112233', '120.00', 3, 4),
+      row('Assurio contrat 4400998877', '110.00', 3, 4),
+    ]);
+  });
+
+  // B5: a price that rose twice is still the same subscription.
+  it('keeps a subscription through two steep rises, each held', () => {
+    const charges = series('PRLV CLOUD PRO', on(2025, 1, 12), 1, 22, (i) =>
+      i < 8 ? '10' : i < 16 ? '20' : '40',
+    );
+    expect(cardOn(charges, END_QA)).toEqual([
+      { ...row('Cloud pro', '40.00', 1, 12), previous: '20.00' },
+    ]);
+  });
+
   // M1: ten instalments a year are ten, and the pause is no cancellation.
   it('counts an income tax paid January to October ten times a year', () => {
     expect(cardOn(tenInstalments([2024, 2025, 2026]), END_QA)).toEqual([
+      row('Impot mensualise', '150.00', 1, 10),
+    ]);
+  });
+
+  // R2: the first winter of the history is a pause too, once the next year starts on its day.
+  it('counts it ten times a year from two years of history', () => {
+    expect(cardOn(tenInstalments([2025, 2026]), on(2026, 12, 31))).toEqual([
+      row('Impot mensualise', '150.00', 1, 10),
+    ]);
+    expect(cardOn(tenInstalments([2025, 2026]), on(2026, 2, 20))).toEqual([
       row('Impot mensualise', '150.00', 1, 10),
     ]);
   });

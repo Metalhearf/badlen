@@ -25,7 +25,7 @@ import type { RecurringRow } from './dto';
  *   instalments, and the yearly figure counts only the charges it really makes;
  * - the amounts have to agree, each within `AMOUNT_TOLERANCE_RATIO` of the median or
  *   `AMOUNT_TOLERANCE_FLOOR`, whichever is larger, either over the whole run or on each
- *   side of one price change. The row states the last amount charged, never a price
+ *   side of its price changes. The row states the last amount charged, never a price
  *   nobody paid;
  * - the last charge has to be recent, within two cycles and `STALE_GRACE_DAYS` of the end,
  *   or within the pause it took a year earlier.
@@ -39,9 +39,10 @@ import type { RecurringRow } from './dto';
  *
  * `normalizeRecurringKey` drops the dates, card numbers and transaction-type words that
  * make a bank label vary from month to month. Merging further, on a shared first word say,
- * would fuse two insurance policies. When a key fails as a whole, its charges are tried
- * again apart by the long number in their labels, which is all that tells two phone lines
- * or two loans with one creditor apart.
+ * would fuse two insurance policies. When a key fails as a whole, or keeps a pause that two
+ * contracts taking turns would also make, its charges are tried again apart by the numbers
+ * their labels repeat, which is all that tells two phone lines or two loans with one
+ * creditor apart.
  */
 
 /** The cadences a charge may keep, in months from one charge to the next. */
@@ -131,11 +132,21 @@ export function cleanRecurringLabel(key: string): string {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
-/** The long numbers of a label, which name a contract or a line rather than a day or a card. */
-const contractOf = (label: string) =>
-  tokenize(label)
-    .filter((t) => /\d{5}/.test(t))
-    .join(' ');
+/** A day and month, or a year: a number every label of the year carries. */
+const isDate = (token: string) =>
+  /^(19|20)\d\d$/.test(token) || /^(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])$/.test(token);
+
+/**
+ * The contract of each charge: the numbers of four digits or more that come back in
+ * `MIN_OCCURRENCES` labels, which a due date or an invoice number never does.
+ */
+function contractOf(charges: RecurringCharge[]): (charge: RecurringCharge) => string {
+  const numbers = (c: RecurringCharge) =>
+    new Set(tokenize(c.label).filter((t) => /\d{4}/.test(t) && !isDate(t)));
+  const seen = new Map<string, number>();
+  for (const c of charges) for (const t of numbers(c)) seen.set(t, (seen.get(t) ?? 0) + 1);
+  return (c) => [...numbers(c)].filter((t) => seen.get(t)! >= MIN_OCCURRENCES).join(' ');
+}
 
 /** One outflow, as the detector needs to read it: when it left, and how much. */
 export interface RecurringCharge {
@@ -161,14 +172,25 @@ function agree(amounts: Decimal[]): boolean {
 }
 
 /**
- * Whether a run's amounts are one price, or two with a single change between them. One
- * side holding `MIN_OCCURRENCES` charges is what tells a price change from a swing.
+ * Whether a run's amounts are one price, or several with changes between them. With one
+ * change, one side holding `MIN_OCCURRENCES` charges is what tells it from a swing; with
+ * more, every price between the first and the last is charged exactly, that many times.
  */
 function priced(amounts: Decimal[]): boolean {
-  if (agree(amounts)) return true;
-  for (let k = 1; k < amounts.length; k++) {
-    const held = k >= MIN_OCCURRENCES || amounts.length - k >= MIN_OCCURRENCES;
-    if (held && agree(amounts.slice(0, k)) && agree(amounts.slice(k))) return true;
+  const n = amounts.length;
+  const tier = (i: number, j: number) => agree(amounts.slice(i, j));
+  const exact = (i: number, j: number) => amounts.slice(i, j).every((a) => a.eq(amounts[i]!));
+  // From `i` on: exact prices that each held, then a last one of any length.
+  const held: boolean[] = [];
+  for (let i = n - 1; i > 0; i--) {
+    held[i] = tier(i, n);
+    for (let j = i + MIN_OCCURRENCES; j < n && !held[i]; j++) held[i] = exact(i, j) && held[j]!;
+  }
+  if (tier(0, n)) return true;
+  for (let k = 1; k < n; k++) {
+    if (!tier(0, k)) continue;
+    if (tier(k, n) && (k >= MIN_OCCURRENCES || n - k >= MIN_OCCURRENCES)) return true;
+    for (let j = k + MIN_OCCURRENCES; j < n; j++) if (exact(k, j) && held[j]) return true;
   }
   return false;
 }
@@ -185,10 +207,14 @@ function yearBefore(dates: Date[], date: Date): number {
   return dates.findIndex((d) => Math.abs(d.getTime() - at) <= SLIP_DAYS * DAY_MS);
 }
 
-/** Whether the gap ending at `dates[i]` was already a gap a year earlier, between the same days. */
+/**
+ * Whether the gap ending at `dates[i]` was already a gap a year earlier, between the same days.
+ * In the first year of the history, a restart on the day the history opens counts: what came
+ * before it is unseen.
+ */
 function yearly(dates: Date[], i: number): boolean {
   const j = yearBefore(dates, dates[i - 1]!);
-  return j >= 0 && j + 1 < dates.length && yearBefore(dates, dates[i]!) === j + 1;
+  return yearBefore(dates, dates[i]!) === (j < 0 ? 0 : j + 1);
 }
 
 /**
@@ -285,16 +311,19 @@ export function detectRecurring(charges: RecurringCharge[], end: Date): Recurrin
   for (const [key, list] of groupBy(charges, (c) => normalizeRecurringKey(c.label))) {
     if (!key) continue;
     const row = detectOne(key, list, end);
-    if (row) {
+    if (row && row.perYear === 12 / row.cycle) {
       rows.push(row);
       continue;
     }
-    const contracts = groupBy(list, (c) => contractOf(c.label));
-    if (contracts.size < 2) continue;
-    for (const [ref, part] of contracts) {
-      const one = detectOne(`${key} ${ref}`.trim(), part, end);
-      if (one) rows.push(one);
-    }
+    const contracts = groupBy(list, contractOf(list));
+    const parts =
+      contracts.size < 2
+        ? []
+        : [...contracts].flatMap(
+            ([ref, part]) => detectOne(`${key} ${ref}`.trim(), part, end) ?? [],
+          );
+    if (parts.length) rows.push(...parts);
+    else if (row) rows.push(row);
   }
 
   const yearly = (r: RecurringRow) => new Decimal(r.amount).mul(r.perYear);
