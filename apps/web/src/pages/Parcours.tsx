@@ -466,7 +466,10 @@ function Suggestions({ first }: { first: TimelineSuggestionPage }) {
         {next ? (
           <>
             {next.floor < floor &&
-              t('suggestions.noneAbove', { amount: formatEur(floor, { decimals: 0 }) })}
+              // "No more" only once some have been shown above that amount.
+              t(rows.length ? 'suggestions.noneAbove' : 'suggestions.noneAboveAtAll', {
+                amount: formatEur(floor, { decimals: 0 }),
+              })}
             <Button
               variant="ghost"
               size="sm"

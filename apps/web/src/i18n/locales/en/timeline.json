@@ -235,6 +235,7 @@
     "dismissed_other": "{{count}} suggestions set aside.",
     "restoreAll": "Suggest them all again",
     "more": "Show other suggestions",
+    "noneAboveAtAll": "No expenses above {{amount}}.",
     "noneAbove": "No more expenses above {{amount}}.",
     "lower": "Show those above {{amount}}",
     "noMore": "No other suggestion: you have seen all your large one-off expenses.",

@@ -239,6 +239,16 @@ describe('Parcours', () => {
     expect(screen.queryByRole('button', { name: /Voir/ })).toBeNull();
   });
 
+  // B12: nothing shown yet is not "no more".
+  it('opens empty on "none above", not "no more above"', async () => {
+    await mount({ ...TIMELINE, suggestions: [], nextSuggestions: { skip: 0, floor: 500 } });
+    const text = screen
+      .getByRole('heading', { name: 'Suggestions' })
+      .closest('.rounded-card')!.textContent;
+    expect(text).toMatch(/Aucune dépense au-dessus de 1\s500\s€/);
+    expect(text).not.toContain('Plus aucune');
+  });
+
   it('dates the retirement tile from the profile, and says how far it is', async () => {
     await mount();
     expect(document.body.textContent).toContain('Départ à la retraite');

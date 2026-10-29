@@ -235,6 +235,7 @@
     "dismissed_other": "{{count}} suggestions écartées.",
     "restoreAll": "Tout reproposer",
     "more": "Voir d'autres suggestions",
+    "noneAboveAtAll": "Aucune dépense au-dessus de {{amount}}.",
     "noneAbove": "Plus aucune dépense au-dessus de {{amount}}.",
     "lower": "Voir celles de plus de {{amount}}",
     "noMore": "Plus d'autre suggestion : vous avez vu toutes vos grosses dépenses ponctuelles.",
