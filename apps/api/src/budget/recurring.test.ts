@@ -620,4 +620,17 @@ describe("the demonstration's card", () => {
       ]);
     },
   );
+
+  // Decision 5 of 2026-10-29: no canteen in July and August, counted once a summer has been
+  // seen since the eighteen months of the demonstration open.
+  it.each(['2026-10-28T09:00:00Z', '2027-01-31T21:00:00Z'])(
+    'counts the canteen ten times a year on %s',
+    (iso) => {
+      const now = new Date(iso);
+      const charges = demoTransactions(buildDemoModel(now), now)
+        .filter((tx) => tx.label.fr === 'Cantine et périscolaire')
+        .map((tx) => charge(tx.date, String(-tx.amount), tx.label.fr));
+      expect(detectRecurring(charges, now)).toEqual([expect.objectContaining({ perYear: 10 })]);
+    },
+  );
 });

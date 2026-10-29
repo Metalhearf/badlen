@@ -178,11 +178,11 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
     for (const [from, value] of SALARY_STEPS) if (age <= from) amount = value;
     return amount;
   };
+  /** The calendar month, 0 for January, `age` months back. */
+  const monthAt = (age: number) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, 1)).getUTCMonth();
   /** Heating against an ordinary month: a cosine, highest in January, averaging one. */
-  const season = (age: number) => {
-    const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, 1));
-    return 1 + ENERGY_SEASON * Math.cos((2 * Math.PI * month.getUTCMonth()) / 12);
-  };
+  const season = (age: number) => 1 + ENERGY_SEASON * Math.cos((2 * Math.PI * monthAt(age)) / 12);
 
   // Filed down to the sub-category, so the breakdown, budget and donut must fold them up.
   for (let age = 0; age < TX_MONTHS; age++) {
@@ -249,8 +249,9 @@ export function demoTransactions(m: DemoModel, now: Date): DemoTransaction[] {
     line(age, 10, -SUBSCRIPTIONS.home, LABEL.homeInsurance, 'logement', 'assurance-habitation');
     line(age, 11, -SUBSCRIPTIONS.health, LABEL.healthInsurance, 'sante', 'complementaire-sante');
     line(age, 13, -SUBSCRIPTIONS.transport, LABEL.transitPass, 'voyages-et-transports', 'transports-quotidiens'); // prettier-ignore
-    // A canteen bills the days the children were there.
-    line(age, 16, -vary(age, 16, 118), LABEL.canteen, 'education-et-famille', 'garde-d-enfants'); // prettier-ignore
+    // A canteen bills the days the children were there, and none in July and August.
+    if (![6, 7].includes(monthAt(age)))
+      line(age, 16, -vary(age, 16, 118), LABEL.canteen, 'education-et-famille', 'garde-d-enfants'); // prettier-ignore
     line(age, 19, -SUBSCRIPTIONS.gym, LABEL.gym, 'loisirs-et-sorties', 'club-et-association'); // prettier-ignore
     // A means of payment, not a nature of spending: `Mouvements internes`, out of the donut.
     const cash = slid(age, 14);
