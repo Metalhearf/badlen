@@ -3,14 +3,14 @@ title: Restaurer sous une autre clé
 description: Ce qui survit, et ce qui ne survit pas, quand un dump est restauré dans une instance qui a une autre SECRET_ENCRYPTION_KEY, et comment vous connecter malgré tout.
 ---
 
-Un `pg_dump` contient la version chiffrée des deux colonnes protégées, mais pas la clé :
+Un `pg_dump` contient la version chiffrée des trois colonnes protégées, mais pas la clé :
 celle-ci se trouve dans votre `.env`, et nulle part ailleurs. Si vous restaurez le dump
 dans une instance dont le `.env` contient une autre clé, la restauration ne fonctionne
 donc qu'à moitié, et mieux vaut savoir à l'avance laquelle.
 
 Tous vos chiffres reviennent intacts, puisqu'aucun n'a jamais été chiffré : comptes,
 soldes, opérations, lignes, cours, points d'historique, catégories, succès. Votre mot de
-passe aussi : vous vous connectez normalement. Ce qui ne revient pas, ce sont les deux
+passe aussi : vous vous connectez normalement. Ce qui ne revient pas, ce sont les trois
 informations chiffrées avec la clé disparue.
 
 ## Vos clés API de fournisseur
@@ -45,10 +45,18 @@ Si vous préférez garder le second facteur tel quel, générez une nouvelle sé
 de récupération depuis le même écran avant d'épuiser la vôtre. Là non plus, aucun code
 n'est demandé : la session ouverte suffit.
 
+## Le code d'ouverture de votre relais
+
+Un [relais](/fr/docs/settings-and-security/hand-over/) réglé avec un code d'ouverture continue de
+tourner, mais le code avec lequel il scellerait la lettre ne se lit plus. Réglages → Transmission
+le dit sur la carte du relais. **Modifiez** le relais, avec votre mot de passe, pour tirer un
+nouveau code, et remettez-le : l'ancien papier n'ouvre plus rien. D'ici là, la nuit où la lettre
+doit partir, l'envoi échoue et recommence la nuit suivante, ce que montre le journal de la carte.
+
 ## Le coût d'une clé perdue
 
-Perdre la clé vous coûte vos clés de fournisseur, et un passage par la 2FA pour les
-comptes qui l'avaient activée. Aucun chiffre n'est perdu.
+Perdre la clé vous coûte vos clés de fournisseur, un nouveau code pour un relais qui en avait
+un, et un passage par la 2FA pour les comptes qui l'avaient activée. Aucun chiffre n'est perdu.
 
 :::danger
 `SECRET_ENCRYPTION_KEY` reste la ligne à conserver avec le dump. Sans elle, la

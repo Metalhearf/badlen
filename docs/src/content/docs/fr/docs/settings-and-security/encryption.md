@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Badlen utilise deux clés, qui servent à des choses sans rapport entre elles. L'une
-chiffre deux colonnes de la base de données ; l'autre chiffre un fichier que vous avez
+chiffre trois colonnes de la base de données ; l'autre chiffre un fichier que vous avez
 téléchargé. Aucune ne peut remplacer l'autre.
 
 ## La clé de l'instance
@@ -15,14 +15,18 @@ téléchargé. Aucune ne peut remplacer l'autre.
 32 octets, encodés en base64, et l'instance refuse de démarrer sans elle. Tout ce qu'elle
 protège est chiffré en AES-256-GCM, au repos, dans la base de données.
 
-Elle chiffre exactement deux choses :
+Elle chiffre exactement trois choses :
 
 - **Votre secret de double authentification**, enregistré quand vous associez une
   application d'authentification, et déchiffré à chaque vérification de code.
 - **Vos clés de fournisseur**, pour l'instant la clé Moralis, qui sert à retrouver les
   tokens détenus à une adresse de portefeuille.
+- **Le code d'ouverture de votre [relais](/fr/docs/settings-and-security/hand-over/)**, si
+  vous en avez choisi un. Le relais scelle la lettre sans vous : l'instance doit donc pouvoir
+  le lire. Cela n'affaiblit rien : qui détient la base et le `.env` lit déjà vos comptes en
+  clair.
 
-Elle ne chiffre rien d'autre : si cette clé fuitait, seules ces deux informations
+Elle ne chiffre rien d'autre : si cette clé fuitait, seules ces trois informations
 seraient exposées.
 
 Tout le reste est stocké en clair : vos comptes, vos soldes, vos opérations, vos lignes,
@@ -60,9 +64,9 @@ Enregistrez la phrase dans votre gestionnaire de mots de passe dès que vous la 
 
 ## Restaurer sous une autre clé
 
-Un `pg_dump` contient la version chiffrée de ces deux colonnes, mais pas la clé : si vous
+Un `pg_dump` contient la version chiffrée de ces trois colonnes, mais pas la clé : si vous
 le restaurez dans une instance qui utilise une autre clé, vous récupérez tous vos chiffres,
-mais aucune des deux informations chiffrées. [Restaurer sous une autre
+mais aucune des trois informations chiffrées. [Restaurer sous une autre
 clé](/fr/docs/administration/encryption-key/) traite ce cas en détail et explique comment
 s'en sortir. C'est pour cela qu'il faut conserver `SECRET_ENCRYPTION_KEY` avec le dump,
 mais à un autre endroit, et c'est pour cela qu'un export JSON chiffré par une phrase de

@@ -61,7 +61,12 @@ function renewSession(): Promise<boolean> {
   return renewal;
 }
 
-async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  retried = false,
+  as: 'json' | 'blob' = 'json',
+): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     credentials: 'include',
@@ -95,7 +100,7 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
     // `init.body` is a string here (every caller goes through the verbs below, which
     // stringify), so replaying it is safe: there is no consumed stream to rewind.
     if (res.status === 401 && !retried && body.code === SESSION_401 && !isSignedOutRoute(path)) {
-      if (await renewSession()) return request<T>(path, init, true);
+      if (await renewSession()) return request<T>(path, init, true, as);
       for (const fn of expiryListeners) fn();
     }
 
@@ -110,7 +115,7 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
   if (init?.method && init.method !== 'GET') notifyApiWrite(path);
 
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  return (await (as === 'blob' ? res.blob() : res.json())) as T;
 }
 
 export const api = {
@@ -123,4 +128,7 @@ export const api = {
     request<T>(path, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
   del: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: 'DELETE', body: body ? JSON.stringify(body) : undefined }),
+  /** A POST answered with a file rather than JSON. */
+  postForFile: (path: string, body: unknown) =>
+    request<Blob>(path, { method: 'POST', body: JSON.stringify(body) }, false, 'blob'),
 };

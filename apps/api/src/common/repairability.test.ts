@@ -56,6 +56,16 @@ const INVENTORY: Record<string, Surface> = {
         'alone, and the row goes with the account.',
     },
   },
+  Relay: {
+    create: 'PUT /hand-over/relay',
+    edit: 'PUT /hand-over/relay',
+    remove: 'DELETE /hand-over/relay',
+  },
+  RelayEvent: {
+    create: { none: SYSTEM_WRITES },
+    edit: { none: SYSTEM_WRITES },
+    remove: { none: SYSTEM_WRITES },
+  },
   UserAchievement: {
     create: 'POST /achievements/signal',
     // Marking one as seen is the only thing a reader changes about an unlocked

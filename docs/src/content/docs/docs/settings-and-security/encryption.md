@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Badlen uses two keys, for unrelated jobs. One seals two columns in the database; the
+Badlen uses two keys, for unrelated jobs. One seals three columns in the database; the
 other seals a file you downloaded. Neither can stand in for the other.
 
 ## The instance key
@@ -14,14 +14,18 @@ other seals a file you downloaded. Neither can stand in for the other.
 instance refuses to start without it. Everything it encrypts is encrypted with AES-256-GCM, at
 rest, in the database.
 
-It seals exactly two things:
+It seals exactly three things:
 
 - **Your two-factor secret**, written when you enrol an authenticator app and opened again on
   every code check.
 - **Your provider API keys**, today the Moralis key, used to find the tokens held at a wallet
   address.
+- **The opening code of your [relay](/docs/settings-and-security/hand-over/)**, when you chose
+  one. The relay seals the letter without you, so the instance has to be able to read it. That
+  weakens nothing: whoever holds the database and the `.env` already reads your accounts in the
+  clear.
 
-It seals nothing else, so those two are all a leaked key would expose.
+It seals nothing else, so those three are all a leaked key would expose.
 
 Everything else is stored in the clear: your accounts, balances, operations, holdings, lots,
 prices, daily net worth points, categories, rules, preferences and achievements. So are your
@@ -52,8 +56,8 @@ your password manager the moment you type it.
 
 ## Restoring under a different key
 
-A `pg_dump` carries the ciphertext of those two columns and none of the key, so a restore into
-an instance holding a different key gives every figure back but neither sealed value.
+A `pg_dump` carries the ciphertext of those three columns and none of the key, so a restore into
+an instance holding a different key gives every figure back but none of the sealed values.
 [Restoring under another key](/docs/administration/encryption-key/) covers that case and the way
 out of it. It is why `SECRET_ENCRYPTION_KEY` belongs beside the dump, in a different
 place, and why a passphrase-sealed JSON export has none of the problem.

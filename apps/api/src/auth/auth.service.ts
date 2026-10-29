@@ -19,6 +19,7 @@ import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-cryp
 import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
+import { recordLifeSign } from '../hand-over/life-sign';
 import { msg } from '../common/errors';
 import { currentLocale } from '../common/request-locale';
 import { MailService } from '../mail/mail.service';
@@ -223,6 +224,8 @@ export class AuthService implements OnApplicationBootstrap {
         throw new UnauthorizedException({ totpRequired: true, message: msg('auth.codeRequired') });
       }
     }
+    // A person typed the password, and the code when there is one: the relay's sign of life.
+    await recordLifeSign(this.prisma, user.id, 'login');
     return this.toPublic(user);
   }
 
@@ -965,7 +968,7 @@ function sessionUserGone(): UnauthorizedException {
   return new UnauthorizedException({ message: msg('auth.sessionUserGone'), code: SESSION_401 });
 }
 
-function hashToken(token: string): string {
+export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
@@ -1056,7 +1059,7 @@ export async function recoveryCodeMatches(stored: string, code: string): Promise
  * with no mail server at all. Any other address is the operator's declaration and is
  * taken as written; nothing here can tell a LAN address that works from one that does not.
  */
-function readerCanOpen(origin: string): boolean {
+export function readerCanOpen(origin: string): boolean {
   const host = URL.parse(origin)?.hostname;
   return host !== undefined && !/^(localhost|127(\.\d+){1,3}|0\.0\.0\.0|\[::1?\])$/i.test(host);
 }

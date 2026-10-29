@@ -64,6 +64,8 @@ model User {
   goals          Goal[]
   lifeEvents     LifeEvent[]
   handOver       HandOver?
+  relay          Relay?
+  relayEvents    RelayEvent[]
 }
 
 // A named envelope the reader is putting money aside for. The safety cushion is one of
@@ -156,6 +158,45 @@ model HandOver {
   untracked   String   @default("")
   showAmounts Boolean  @default(true)
   updatedAt   DateTime @updatedAt
+}
+
+// The relay: with no sign of life from the reader, the letter goes to the relative named
+// here (hand-over/relay.service.ts holds the calendar). Never exported: arming one takes a
+// password, a second factor and an address its owner confirmed.
+model Relay {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  relativeName    String
+  relativeEmail   String
+  confirmedAt     DateTime?
+  // SHA-256 of the link that lets the relative confirm or decline the role.
+  inviteTokenHash String
+  // The opening code, encrypted like a TOTP secret; null when the reader chose none.
+  code            String?
+  lastAliveAt     DateTime  @default(now())
+  // 0 waiting, 1 to 3 reminders sent, 4 last notice sent, 5 letter sent, 6 online copy closed.
+  stage           Int       @default(0)
+  // When the stage began; each next one is due a set number of days after it.
+  stageAt         DateTime  @default(now())
+  // SHA-256 of the "I am here" link of the latest reminder, and of the relative's copy.
+  aliveTokenHash  String?
+  dossierTokenHash String?
+  // The last night run that looked at this relay, so a stopped instance shows.
+  checkedAt       DateTime?
+  createdAt       DateTime  @default(now())
+}
+
+// What happened to a relay, shown to its owner. Kept to the latest hundred per reader.
+model RelayEvent {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @default(now())
+  kind   String
+  detail String?
+
+  @@index([userId, at])
 }
 
 // One unlocked achievement. Derivable criteria are re-evaluated on every read, so this

@@ -48,5 +48,9 @@ replace, and you would be reading a mix of two backups.
 An export holds no API key and no second factor, so neither comes back. Issue new keys, and enrol
 your authenticator app again; the old entry still shows codes, but nothing checks them any more.
 
+The letter to your family comes back, but not its [relay](/docs/settings-and-security/hand-over/):
+a file must not send a letter on by itself, so the relay is set up again under Settings →
+Hand-over, with your password and a fresh confirmation from your relative.
+
 Secrets from an encrypted file are re-encrypted under the `SECRET_ENCRYPTION_KEY` of the instance
 doing the restoring, which is why a sealed backup opens on a machine that never saw the old key.

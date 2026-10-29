@@ -60,6 +60,8 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
   userAchievement: { user: { model: 'user', from: 'userId' } },
   goal: { user: { model: 'user', from: 'userId' } },
   handOver: { user: { model: 'user', from: 'userId' } },
+  relay: { user: { model: 'user', from: 'userId' } },
+  relayEvent: { user: { model: 'user', from: 'userId' } },
   lifeEvent: {
     user: { model: 'user', from: 'userId' },
     account: { model: 'account', from: 'accountId' },
@@ -105,6 +107,8 @@ const MODELS = [
   'goal',
   'lifeEvent',
   'handOver',
+  'relay',
+  'relayEvent',
   // Keyed by `key` and not by `id`, which the double handles because every filter it
   // is given is matched column by column.
   'appSetting',
@@ -337,7 +341,7 @@ export class FakePrisma {
         return this.hydrate(model, row, asRelations(args));
       },
       findMany: async (args: Row = {}) => {
-        const rows = find(args);
+        const rows = find(args).slice(args.skip ?? 0);
         const taken = args.take ? rows.slice(0, args.take) : rows;
         return taken.map((r) => this.hydrate(model, r, asRelations(args)));
       },

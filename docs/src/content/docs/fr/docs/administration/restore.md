@@ -57,6 +57,10 @@ revient. Créez de nouvelles clés, et associez de nouveau votre application
 d'authentification ; l'ancienne association affiche toujours des codes, mais plus rien ne
 les vérifie.
 
+La lettre à vos proches revient, mais pas son [relais](/fr/docs/settings-and-security/hand-over/) :
+un fichier ne doit pas envoyer une lettre de lui-même, donc le relais se remet en place dans
+Réglages → Transmission, avec votre mot de passe et une nouvelle confirmation de votre proche.
+
 Les secrets d'un fichier chiffré sont rechiffrés avec la `SECRET_ENCRYPTION_KEY` de
 l'instance qui restaure : c'est pourquoi une sauvegarde chiffrée s'ouvre sur une machine
 qui n'a jamais connu l'ancienne clé.

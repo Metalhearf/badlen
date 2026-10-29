@@ -45,6 +45,11 @@ L'export JSON ne demande qu'un clic : faites-en un avant toute opération qui m
 structure de vos données, comme une mise à jour, l'import d'une nouvelle banque ou une
 modification en masse. La copie `pg_dump` mérite une tâche cron.
 
+Si vous êtes seul à faire tourner cette instance, demandez-vous qui saurait le faire après vous,
+et nommez cette personne sous _Qui appeler_ dans la [lettre à vos
+proches](/fr/docs/settings-and-security/hand-over/) : une sauvegarde que personne ne sait
+restaurer n'en est pas une.
+
 :::danger
 Aucune des deux n'est une vraie sauvegarde tant qu'elle reste sur le même disque que la
 base.

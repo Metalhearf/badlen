@@ -41,6 +41,10 @@ leaves a large, normal-looking file behind, and only the completion marker tells
 The JSON export is one click, so take one before anything that changes the shape of your data: an
 update, the import of a new bank, a bulk edit. The `pg_dump` copy deserves a cron entry.
 
+If you are the only one who runs this instance, ask who would know how after you, and name them
+under _Who to call_ in the [letter to your family](/docs/settings-and-security/hand-over/): a
+backup nobody can restore is not one.
+
 :::danger
 Neither is a backup while it sits on the same disk as the database.
 :::

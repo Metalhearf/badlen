@@ -73,6 +73,8 @@ function makeAuth() {
         return Promise.resolve({ count: 1 });
       },
     },
+    // Signing in is the relay's sign of life; this account has none to put back.
+    relay: { updateMany: () => Promise.resolve({ count: 0 }) },
   } as unknown as PrismaService;
   // A crypto double that hands back the real secret, so the TOTP check under test is the
   // real one and only the storage is faked.

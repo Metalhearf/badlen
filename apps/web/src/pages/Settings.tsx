@@ -15,6 +15,7 @@ import { ProfileTab } from './settings/ProfileTab';
 import { AdminTab } from './settings/AdminTab';
 import { CategoriesTab } from './settings/CategoriesTab';
 import { LetterCard } from './settings/LetterCard';
+import { RelayCard } from './settings/RelayCard';
 
 /**
  * Nine tabs, one subject each, so a reader looking for something has one place to look
@@ -152,7 +153,12 @@ export function Settings() {
               <DangerZoneCard />
             </>
           )}
-          {tab === 'handover' && <LetterCard />}
+          {tab === 'handover' && (
+            <>
+              <LetterCard />
+              <RelayCard />
+            </>
+          )}
           {tab === 'about' && <AboutCard />}
           {tab === 'administration' && isAdmin && <AdminTab />}
         </div>

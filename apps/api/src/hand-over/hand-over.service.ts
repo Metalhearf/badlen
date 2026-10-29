@@ -181,8 +181,12 @@ export class HandOverService {
     return this.get(userId);
   }
 
-  /** The letter as a PDF, in the language of the request. */
-  async letter(userId: string, locale: Locale = currentLocale()): Promise<Buffer> {
+  /** The letter as a PDF, in the language of the request, sealed by `password` when given. */
+  async letter(
+    userId: string,
+    locale: Locale = currentLocale(),
+    password?: string,
+  ): Promise<Buffer> {
     const [user, saved, valuation, links] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
@@ -202,11 +206,23 @@ export class HandOverService {
     const accounts = valuation.accounts
       .filter((a) => !a.archived && !left.has(a.id))
       .map((a) => ({ ...a, finances: names.get(linked.get(a.id) ?? '') ?? null }));
-    const holder = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username;
     return renderLetter(
-      composeLetter({ holder, fields: saved, accounts, today: new Date() }, locale),
+      composeLetter(
+        { holder: holderName(user), fields: saved, accounts, today: new Date() },
+        locale,
+      ),
+      password,
     );
   }
+}
+
+/** The reader as their relative knows them: their name, or their username without one. */
+export function holderName(user: {
+  firstName: string | null;
+  lastName: string | null;
+  username: string;
+}): string {
+  return [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username;
 }
 
 function pickFields(row: LetterFields): LetterFields {

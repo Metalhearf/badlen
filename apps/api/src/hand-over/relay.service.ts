@@ -1,0 +1,467 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  GoneException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import * as argon2 from 'argon2';
+import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { BCP47 } from '@badlen/shared';
+import { PrismaService } from '../prisma/prisma.service';
+import { MailService, type MailMessage } from '../mail/mail.service';
+import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
+import {
+  AuthService,
+  hashToken,
+  readerCanOpen,
+  type SecondFactorProof,
+} from '../auth/auth.service';
+import type { AppConfig } from '../config/configuration';
+import type { Relay as RelayRow } from '../generated/prisma/client';
+import { msg, msgWith } from '../common/errors';
+import { storedLocale } from '../common/request-locale';
+import { HandOverService, holderName } from './hand-over.service';
+import { SENT, journal, recordLifeSign } from './life-sign';
+
+/** Days without a sign of life before the first reminder. */
+const SILENCE_DAYS = 90;
+// What each stage waits, in days after the one before: reminders on day 90, 93 and 97, the
+// last notice on day 104, the letter on day 111, and its online copy for 90 days more.
+const WAIT_DAYS = [SILENCE_DAYS, 3, 4, 7, 7, 90];
+const CLOSED = 6;
+// The banner asks in the app a week before the first message does.
+const BANNER_DAYS = 7;
+const DAY = 86_400_000;
+const TRIES_PER_DAY = 5;
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+const after = (from: Date, days: number) => new Date(from.getTime() + days * DAY);
+/** When the letter leaves, if nothing comes, seen from a stage before it. */
+const sendOn = (r: { stage: number; stageAt: Date }) =>
+  after(
+    r.stageAt,
+    WAIT_DAYS.slice(r.stage, SENT).reduce((a, b) => a + b, 0),
+  );
+const token = () => randomBytes(32).toString('base64url');
+const plainCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** Twenty characters no one misreads, about 99 bits, in five groups of four. */
+function newOpeningCode(): string {
+  const chars = Array.from({ length: 20 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]);
+  return chars.join('').replace(/(.{4})(?!$)/g, '$1-');
+}
+
+@Injectable()
+export class RelayService implements OnModuleInit {
+  private readonly logger = new Logger(RelayService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mail: MailService,
+    private readonly secrets: SecretCryptoService,
+    private readonly auth: AuthService,
+    private readonly handOver: HandOverService,
+    private readonly config: ConfigService<AppConfig, true>,
+  ) {}
+
+  // At boot too: a machine switched off at night would otherwise never take a step.
+  onModuleInit(): void {
+    void this.runSafely();
+  }
+
+  @Cron(CronExpression.EVERY_DAY_AT_5AM)
+  async handleCron(): Promise<void> {
+    await this.runSafely();
+  }
+
+  private get origin(): string {
+    return this.config.get('WEB_ORIGIN', { infer: true });
+  }
+
+  async status(userId: string) {
+    const [relay, events, mail] = await Promise.all([
+      this.prisma.relay.findUnique({ where: { userId } }),
+      this.prisma.relayEvent.findMany({
+        where: { userId },
+        orderBy: { at: 'desc' },
+        take: 20,
+        select: { at: true, kind: true, detail: true },
+      }),
+      this.mail.status(),
+    ]);
+    const now = Date.now();
+    return {
+      available: { mail: mail.source !== null, link: readerCanOpen(this.origin) },
+      relay: relay && {
+        relativeName: relay.relativeName,
+        relativeEmail: relay.relativeEmail,
+        confirmedAt: relay.confirmedAt,
+        withCode: relay.code !== null,
+        codeReadable: relay.code === null || this.opens(relay.code),
+        stage: relay.stage,
+        lastAliveAt: relay.lastAliveAt,
+        checkedAt: relay.checkedAt,
+        sendOn: relay.stage < SENT ? sendOn(relay) : null,
+        onlineUntil: relay.stage === SENT ? after(relay.stageAt, WAIT_DAYS[SENT]!) : null,
+        askAlive:
+          relay.confirmedAt !== null &&
+          relay.stage < SENT &&
+          (relay.stage > 0 || now >= after(relay.stageAt, WAIT_DAYS[0]! - BANNER_DAYS).getTime()),
+      },
+      events,
+    };
+  }
+
+  /**
+   * Names the relative, and draws a new opening code when asked: the code is answered here
+   * once and never again. Changing nothing but the code keeps the confirmed address.
+   */
+  async setUp(
+    userId: string,
+    dto: { relativeName: string; relativeEmail: string; useCode: boolean; password: string },
+    proof: SecondFactorProof,
+  ): Promise<{ code: string | null }> {
+    const user = await this.provedBy(userId, dto.password, proof);
+    const email = dto.relativeEmail.trim();
+    if (email.toLowerCase() === user.email.toLowerCase())
+      throw new BadRequestException(msg('relay.ownEmail'));
+    if ((await this.mail.status()).source === null)
+      throw new BadRequestException(msg('relay.noMail'));
+    if (!readerCanOpen(this.origin)) throw new BadRequestException(msg('relay.localOnly'));
+
+    const prior = await this.prisma.relay.findUnique({ where: { userId } });
+    const same = prior?.relativeEmail.toLowerCase() === email.toLowerCase();
+    const invite = same ? null : token();
+    const code = dto.useCode ? newOpeningCode() : null;
+    const now = new Date();
+    const fields = {
+      relativeName: dto.relativeName.trim(),
+      relativeEmail: email,
+      code: code && JSON.stringify(this.secrets.encrypt(code)),
+      stage: 0,
+      stageAt: now,
+      lastAliveAt: now,
+      aliveTokenHash: null,
+      dossierTokenHash: null,
+      ...(invite && { confirmedAt: null, inviteTokenHash: hashToken(invite) }),
+    };
+    await this.prisma.relay.upsert({
+      where: { userId },
+      create: { userId, inviteTokenHash: hashToken(invite ?? token()), ...fields },
+      update: fields,
+    });
+    await journal(this.prisma, userId, 'armed', email);
+
+    const locale = storedLocale(user);
+    const holder = holderName(user);
+    if (invite)
+      await this.sendOrFail(
+        this.mail.compose(
+          email,
+          locale,
+          msgWith('relay.inviteSubject', holder, locale),
+          [
+            msgWith('relay.inviteBody', holder, locale),
+            ...(code ? [msgWith('relay.inviteCode', holder, locale)] : []),
+          ],
+          {
+            label: msg('relay.inviteButton', locale),
+            url: `${this.origin}/proche/confirmer?jeton=${invite}`,
+          },
+        ),
+      );
+    await this.tell(user, msg('relay.changedSubject', locale), [
+      msgWith('relay.armedBody', fields.relativeName, locale),
+    ]);
+    return { code };
+  }
+
+  async stop(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
+    const user = await this.provedBy(userId, password, proof);
+    const { count } = await this.prisma.relay.deleteMany({ where: { userId } });
+    if (!count) throw new NotFoundException(msg('relay.notFound'));
+    await journal(this.prisma, userId, 'stopped');
+    await this.tell(user, msg('relay.changedSubject', storedLocale(user)), [
+      msg('relay.stoppedBody', storedLocale(user)),
+    ]);
+  }
+
+  async alive(userId: string): Promise<void> {
+    await recordLifeSign(this.prisma, userId, 'button');
+  }
+
+  async aliveByLink(link: string): Promise<void> {
+    const relay = await this.prisma.relay.findFirst({
+      where: { aliveTokenHash: hashToken(link), stage: { lt: SENT } },
+    });
+    if (!relay) throw new GoneException(msg('relay.linkInvalid'));
+    await recordLifeSign(this.prisma, relay.userId, 'link');
+  }
+
+  async confirm(link: string): Promise<void> {
+    const relay = await this.byInvite(link);
+    if (relay.confirmedAt) return;
+    await this.prisma.relay.update({ where: { id: relay.id }, data: { confirmedAt: new Date() } });
+    await journal(this.prisma, relay.userId, 'confirmed', relay.relativeEmail);
+  }
+
+  async decline(link: string): Promise<void> {
+    const relay = await this.byInvite(link);
+    await this.prisma.relay.delete({ where: { id: relay.id } });
+    await journal(this.prisma, relay.userId, 'declined', relay.relativeEmail);
+    const user = await this.auth.requireUser(relay.userId);
+    await this.tell(user, msg('relay.changedSubject', storedLocale(user)), [
+      msgWith('relay.declinedBody', relay.relativeName, storedLocale(user)),
+    ]);
+  }
+
+  /** What the relative's page shows before the code is typed. */
+  async dossier(link: string) {
+    const relay = await this.byDossier(link);
+    const user = await this.auth.requireUser(relay.userId);
+    return {
+      holder: holderName(user),
+      until: after(relay.stageAt, WAIT_DAYS[SENT]!),
+      needsCode: relay.code !== null,
+    };
+  }
+
+  /** The letter itself, once the code is right; five wrong ones close the page for a day. */
+  async dossierLetter(link: string, typed?: string): Promise<Buffer> {
+    const relay = await this.byDossier(link);
+    const user = await this.auth.requireUser(relay.userId);
+    const locale = storedLocale(user);
+    if (relay.code !== null) {
+      const failures = await this.prisma.relayEvent.count({
+        where: {
+          userId: relay.userId,
+          kind: 'code_failed',
+          at: { gt: new Date(Date.now() - DAY) },
+        },
+      });
+      if (failures >= TRIES_PER_DAY)
+        throw new HttpException(msg('relay.locked'), HttpStatus.TOO_MANY_REQUESTS);
+      if (!sameCode(this.open(relay.code), typed ?? '')) {
+        await journal(this.prisma, relay.userId, 'code_failed');
+        if (failures + 1 === TRIES_PER_DAY)
+          await this.tell(user, msg('relay.viewedSubject', locale), [
+            msg('relay.lockedBody', locale),
+          ]);
+        throw new UnauthorizedException(msg('relay.codeWrong'));
+      }
+    }
+    await journal(this.prisma, relay.userId, 'viewed');
+    await this.tell(user, msg('relay.viewedSubject', locale), [
+      msgWith('relay.viewedBody', relay.relativeName, locale),
+    ]);
+    return this.handOver.letter(relay.userId, locale);
+  }
+
+  async runSafely(): Promise<void> {
+    try {
+      await this.run();
+    } catch (err) {
+      this.logger.warn(`Relay run failed: ${String(err)}`);
+    }
+  }
+
+  /**
+   * One step per relay per run, each due a set number of days after the one before it
+   * actually happened: an instance that was off for three weeks takes the next step and
+   * gives it its delay, rather than every missed step in one night.
+   */
+  async run(now: Date = new Date()): Promise<void> {
+    const relays = await this.prisma.relay.findMany({
+      where: { confirmedAt: { not: null }, stage: { lt: CLOSED } },
+    });
+    for (const relay of relays) {
+      if (now < after(relay.stageAt, WAIT_DAYS[relay.stage]!)) continue;
+      try {
+        await this.step(relay, now);
+      } catch (err) {
+        this.logger.warn(`Relay step for ${relay.userId} failed: ${String(err)}`);
+      }
+    }
+    await this.prisma.relay.updateMany({ data: { checkedAt: now } });
+  }
+
+  private async step(relay: RelayRow, now: Date): Promise<void> {
+    const next = relay.stage + 1;
+    const link = token();
+    // Claimed before anything is sent, so two processes never send the same step twice.
+    const { count } = await this.prisma.relay.updateMany({
+      where: { id: relay.id, stage: relay.stage, stageAt: relay.stageAt },
+      data: {
+        stage: next,
+        stageAt: now,
+        ...(next < SENT && { aliveTokenHash: hashToken(link) }),
+        ...(next === SENT && { aliveTokenHash: null, dossierTokenHash: hashToken(link) }),
+        ...(next === CLOSED && { dossierTokenHash: null }),
+      },
+    });
+    if (!count) return;
+    try {
+      await this.sendStep({ ...relay, stage: next, stageAt: now }, link);
+    } catch (err) {
+      // Put back, so tomorrow's run tries the same step again.
+      await this.prisma.relay.updateMany({
+        where: { id: relay.id, stage: next, stageAt: now },
+        data: {
+          stage: relay.stage,
+          stageAt: relay.stageAt,
+          aliveTokenHash: relay.aliveTokenHash,
+          dossierTokenHash: relay.dossierTokenHash,
+        },
+      });
+      await journal(this.prisma, relay.userId, 'send_failed', String(next));
+      throw err;
+    }
+    const kind = next < 4 ? 'reminder' : (['last_notice', 'sent', 'closed'] as const)[next - 4];
+    await journal(this.prisma, relay.userId, kind!, next < 4 ? String(next) : undefined);
+  }
+
+  private async sendStep(relay: RelayRow, link: string): Promise<void> {
+    if (relay.stage === CLOSED) return;
+    const user = await this.auth.requireUser(relay.userId);
+    const locale = storedLocale(user);
+    const day = (d: Date) =>
+      new Intl.DateTimeFormat(BCP47[locale], {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(d);
+    const holder = holderName(user);
+
+    if (relay.stage < SENT) {
+      const alive = {
+        label: msg('relay.aliveButton', locale),
+        url: `${this.origin}/signe-de-vie?jeton=${link}`,
+      };
+      const last = relay.stage === 4;
+      await this.sendOrFail(
+        this.mail.compose(
+          user.email,
+          locale,
+          last
+            ? msgWith('relay.lastSubject', relay.relativeName, locale)
+            : msg('relay.remindSubject', locale),
+          [
+            last
+              ? msgWith('relay.lastBody', [relay.relativeName, day(sendOn(relay))], locale)
+              : msgWith(
+                  'relay.remindBody',
+                  [day(relay.lastAliveAt), relay.relativeName, day(sendOn(relay))],
+                  locale,
+                ),
+          ],
+          alive,
+        ),
+      );
+      return;
+    }
+
+    const until = day(after(relay.stageAt, WAIT_DAYS[SENT]!));
+    const pdf = await this.handOver.letter(
+      relay.userId,
+      locale,
+      relay.code === null ? undefined : this.open(relay.code),
+    );
+    await this.sendOrFail({
+      ...this.mail.compose(
+        relay.relativeEmail,
+        locale,
+        msgWith('relay.dossierSubject', holder, locale),
+        [
+          msgWith('relay.dossierBody', [holder, until], locale),
+          ...(relay.code === null ? [] : [msgWith('relay.dossierCode', holder, locale)]),
+          msg('relay.dossierNot', locale),
+        ],
+        {
+          label: msg('relay.dossierButton', locale),
+          url: `${this.origin}/proche/dossier?jeton=${link}`,
+        },
+      ),
+      attachments: [
+        { filename: msg('letter.filename', locale), content: pdf, contentType: 'application/pdf' },
+      ],
+    });
+    await this.tell(user, msgWith('relay.openedSubject', relay.relativeName, locale), [
+      msgWith('relay.openedBody', [relay.relativeName, until], locale),
+    ]);
+  }
+
+  private async provedBy(userId: string, password: string, proof: SecondFactorProof) {
+    const user = await this.auth.requireUser(userId);
+    if (user.isDemo) throw new ForbiddenException(msg('auth.demoReadOnly'));
+    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
+    await this.auth.requireSecondFactor(user, proof);
+    return user;
+  }
+
+  private async byInvite(link: string) {
+    const relay = await this.prisma.relay.findFirst({
+      where: { inviteTokenHash: hashToken(link) },
+    });
+    if (!relay) throw new GoneException(msg('relay.linkInvalid'));
+    return relay;
+  }
+
+  private async byDossier(link: string) {
+    const relay = await this.prisma.relay.findFirst({
+      where: { dossierTokenHash: hashToken(link), stage: SENT },
+    });
+    if (!relay) throw new GoneException(msg('relay.linkInvalid'));
+    return relay;
+  }
+
+  private async sendOrFail(message: MailMessage): Promise<void> {
+    if (!(await this.mail.send(message))) throw new BadRequestException(msg('relay.noMail'));
+  }
+
+  /** A word to the reader about their own relay: never worth failing what it reports. */
+  private async tell(
+    user: { email: string; preferences: unknown },
+    subject: string,
+    paragraphs: string[],
+  ): Promise<void> {
+    const locale = storedLocale(user);
+    await this.mail
+      .send(
+        this.mail.compose(user.email, locale, subject, paragraphs, {
+          label: msg('relay.openApp', locale),
+          url: `${this.origin}/reglages/transmission`,
+        }),
+      )
+      .catch((err: unknown) =>
+        this.logger.warn(`Relay notice to the reader failed: ${String(err)}`),
+      );
+  }
+
+  private open(stored: string): string {
+    return this.secrets.decrypt(JSON.parse(stored) as EncryptedSecret);
+  }
+
+  private opens(stored: string): boolean {
+    try {
+      this.open(stored);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function sameCode(stored: string, typed: string): boolean {
+  const a = Buffer.from(plainCode(stored));
+  const b = Buffer.from(plainCode(typed));
+  return a.length === b.length && timingSafeEqual(a, b);
+}

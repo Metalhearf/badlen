@@ -26,7 +26,7 @@ indique que le changement attend sa confirmation. Sur une instance sans serveur 
 messagerie, le lien est écrit dans le journal du serveur, où la personne qui administre le
 serveur peut le lire, comme un lien de réinitialisation.
 
-L'adresse ne sert à rien d'autre : Badlen n'envoie aucun autre e-mail.
+C'est aussi l'adresse où vous écrit le [relais](/fr/docs/settings-and-security/hand-over/), si vous en mettez un en place. Badlen n'y envoie rien d'autre.
 
 ## Ma situation
 

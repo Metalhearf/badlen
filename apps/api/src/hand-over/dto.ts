@@ -1,6 +1,15 @@
-import { ArrayMaxSize, IsBoolean, IsString, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsBoolean,
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { HAND_OVER_FIELD_MAX } from '@badlen/shared';
 import { says, saysLimit } from '../common/dto-message';
+import { SecondFactorDto } from '../auth/dto';
 
 const MAX_EXCLUDED = 1000;
 
@@ -28,4 +37,40 @@ export class HandOverDto {
   @IsString({ ...says('handOver.excludedNotText'), each: true })
   @ArrayMaxSize(MAX_EXCLUDED, saysLimit('handOver.excludedTooMany'))
   excluded!: string[];
+}
+
+/** Who receives the letter, and whether an opening code seals it; proved like an erasure. */
+export class RelayDto extends SecondFactorDto {
+  @IsString(says('relay.nameNotText'))
+  @IsNotEmpty(says('relay.nameEmpty'))
+  @MaxLength(120, saysLimit('relay.nameTooLong'))
+  relativeName!: string;
+
+  @IsEmail({}, says('relay.emailInvalid'))
+  relativeEmail!: string;
+
+  @IsBoolean(says('relay.useCodeNotBoolean'))
+  useCode!: boolean;
+
+  @IsString(says('backup.wipePasswordNotText'))
+  password!: string;
+}
+
+export class StopRelayDto extends SecondFactorDto {
+  @IsString(says('backup.wipePasswordNotText'))
+  password!: string;
+}
+
+/** A link mailed by the relay, carried in a body so it stays out of the access log. */
+export class RelayLinkDto {
+  @IsString(says('relay.tokenNotText'))
+  @MaxLength(200, saysLimit('auth.resetTokenTooLong'))
+  token!: string;
+}
+
+export class DossierDto extends RelayLinkDto {
+  @IsOptional()
+  @IsString(says('relay.codeNotText'))
+  @MaxLength(64, saysLimit('auth.recoveryCodeTooLong'))
+  code?: string;
 }

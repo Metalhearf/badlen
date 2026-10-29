@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import i18n from '../../i18n';
+import { installLocalStorage } from '../../test/localStorage';
+
+installLocalStorage();
+
+const { get, put } = await import('../../test/doubles/api');
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({ user: { username: 'bill', isDemo: false } }));
+const { RelayCard } = await import('./RelayCard');
+
+const OFF = { available: { mail: true, link: true }, relay: null, events: [] };
+const ARMED = {
+  ...OFF,
+  relay: {
+    relativeName: 'Claire Yonaire',
+    relativeEmail: 'claire@example.test',
+    confirmedAt: '2026-10-29T10:00:00.000Z',
+    withCode: true,
+    codeReadable: true,
+    stage: 0,
+    lastAliveAt: '2026-10-29T10:00:00.000Z',
+    checkedAt: null,
+    sendOn: '2027-02-17T10:00:00.000Z',
+    onlineUntil: null,
+    askAlive: false,
+  },
+  events: [{ at: '2026-10-29T10:00:00.000Z', kind: 'armed', detail: 'claire@example.test' }],
+};
+
+// react-query hands a resolved query over through `setTimeout(cb, 0)`.
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
+  });
+
+let root: HTMLElement;
+const button = (label: string) =>
+  [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
+const label = (key: string, values?: Record<string, string>) => i18n.t(`settings:${key}`, values);
+const type = (selector: string, value: string) =>
+  act(async () => {
+    const el = root.querySelector<HTMLInputElement>(selector)!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+async function mount() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  root = render(
+    <QueryClientProvider client={qc}>
+      <RelayCard />
+    </QueryClientProvider>,
+  ).container;
+  await settle();
+}
+
+describe('the relay card', () => {
+  beforeEach(async () => {
+    get.mockReset();
+    put.mockReset();
+    await act(() => i18n.changeLanguage('fr'));
+  });
+  afterEach(cleanup);
+
+  it('says what an instance lacks, and offers nothing it cannot do', async () => {
+    get.mockResolvedValue({ ...OFF, available: { mail: false, link: true } });
+    await mount();
+    expect(root.textContent).toContain(label('relay.noMail'));
+    expect(button(label('relay.setUp'))).toBeUndefined();
+  });
+
+  it('sets the relay up with the password, and shows the drawn code once', async () => {
+    let status: unknown = OFF;
+    get.mockImplementation(async () => status);
+    put.mockImplementation(async () => {
+      status = ARMED;
+      return { code: 'ABCD-EFGH-JKMN-PQRS-TUVW' };
+    });
+    await mount();
+    await act(async () => button(label('relay.setUp')).click());
+    await type('#relay-name', 'Claire Yonaire');
+    await type('#relay-email', 'claire@example.test');
+    await act(async () => root.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+    await type('#relay-password', 'secret');
+    await act(async () => button(label('relay.confirm')).click());
+    await settle();
+
+    expect(put).toHaveBeenCalledWith('/hand-over/relay', {
+      relativeName: 'Claire Yonaire',
+      relativeEmail: 'claire@example.test',
+      useCode: true,
+      password: 'secret',
+    });
+    expect(root.textContent).toContain('ABCD-EFGH-JKMN-PQRS-TUVW');
+    expect(root.textContent).toContain(label('relay.state.armed'));
+
+    await act(async () => button(label('relay.codeKept')).click());
+    expect(root.textContent).not.toContain('ABCD-EFGH-JKMN-PQRS-TUVW');
+  });
+
+  it('names the relative, the day the letter would leave, and the journal', async () => {
+    get.mockResolvedValue(ARMED);
+    await mount();
+    expect(root.textContent).toContain('Claire Yonaire recevra votre lettre le 17 février 2027');
+    expect(root.textContent).toContain(
+      label('relay.event.armed', { detail: 'claire@example.test' }),
+    );
+  });
+});

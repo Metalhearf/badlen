@@ -24,7 +24,7 @@ for an hour, and the account keeps the old one until that link is opened; meanwh
 the change is waiting for confirmation. On an instance with no mail server, the link is written to
 the server log instead, where the person with server access can read it, like a reset link.
 
-The address is used for nothing else: Badlen sends no other mail.
+The address is also where the [relay](/docs/settings-and-security/hand-over/) writes to you, when you set one up. Badlen sends it nothing else.
 
 ## My situation
 

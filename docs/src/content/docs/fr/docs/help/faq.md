@@ -101,10 +101,16 @@ données](/fr/docs/settings-and-security/export-your-data/) détaille la marche 
 **Que se passe-t-il si je ne touche à rien pendant six mois ?** Rien ne casse : les cours
 continuent d'être mis à jour chaque nuit, et chaque solde saisi garde sa dernière valeur,
 avec sa date. [Comment tout reste à jour](/fr/docs/how-it-works/limits/#votre-part) explique
-pourquoi.
+pourquoi. Seule exception, un relais que vous avez mis en place : 90 jours sans connexion
+déclenchent ses relances.
 
-**Mes données sont-elles chiffrées ?** Deux colonnes le sont : votre secret de double
-authentification et vos clés API de fournisseurs. Le reste est en clair. [Ce qui est
+**Badlen peut-il dire à mes proches où sont mes comptes ?** Réglages → Transmission rédige une
+lettre pour eux, imprimée en PDF, et peut la leur envoyer par e-mail si vous ne répondez plus
+pendant longtemps. Elle n'ouvre aucun compte et ne remplace ni un testament ni un notaire.
+[Transmettre à un proche](/fr/docs/settings-and-security/hand-over/) explique l'un et l'autre.
+
+**Mes données sont-elles chiffrées ?** Trois colonnes le sont : votre secret de double
+authentification, vos clés API de fournisseurs et le code d'ouverture d'un relais. Le reste est en clair. [Ce qui est
 chiffré](/fr/docs/settings-and-security/encryption/) donne le détail.
 
 **Mes chiffres de simulateur ont disparu sur un autre appareil.** Tous les simulateurs, sauf

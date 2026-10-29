@@ -162,10 +162,10 @@ comment configurer le proxy lui-même.
 
 ## Le serveur de messagerie
 
-Badlen n'envoie qu'un seul courriel, en cas de mot de passe oublié, et seulement si vous lui
-indiquez un serveur. Si `SMTP_HOST` reste vide, rien ne change : le lien de réinitialisation est
-écrit dans le journal de l'application, comme l'explique [Premier
-démarrage](/fr/docs/install/first-start/).
+Badlen envoie des courriels pour un mot de passe oublié, un changement d'adresse et le relais
+qui transmet une lettre au proche d'un utilisateur, et seulement si vous lui indiquez un serveur.
+Si `SMTP_HOST` reste vide, les liens sont écrits dans le journal de l'application, comme
+l'explique [Premier démarrage](/fr/docs/install/first-start/), et le relais n'est pas proposé.
 
 | Variable        | Défaut  | Rôle                                                                                |
 | --------------- | ------- | ----------------------------------------------------------------------------------- |
@@ -185,6 +185,11 @@ d'elle que le lien envoyé est construit. À sa valeur par défaut, elle vaut `l
 que seule la machine elle-même peut ouvrir. Dans ce cas, le courriel n'est pas envoyé du tout : le
 lien part dans le journal, avec une ligne qui nomme la variable. Donnez-lui l'adresse que vos
 utilisateurs saisissent.
+
+Le [relais](/fr/docs/settings-and-security/hand-over/) en demande davantage à cette adresse : elle
+sera ouverte par quelqu'un hors de chez vous, peut-être des années plus tard. Il refuse une adresse
+en `localhost`. Une adresse du réseau de la maison, `192.168.1.20` par exemple, passe ce contrôle
+mais n'ouvre rien d'ailleurs : un relais utile demande une `PUBLIC_URL` joignable depuis internet.
 
 Comme les deux interrupteurs plus haut, ces variables ne servent que par défaut. **Réglages →
 Administration** propose les six mêmes champs, enregistre chiffré ce que vous y sauvegardez et prend

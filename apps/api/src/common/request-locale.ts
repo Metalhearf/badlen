@@ -12,6 +12,11 @@ export function currentLocale(): Locale {
   return store.getStore() ?? DEFAULT_LOCALE;
 }
 
+/** The language a reader chose, for a message sent outside any request: the relay's night. */
+export function storedLocale(user: { preferences: unknown }): Locale {
+  return toLocale((user.preferences as { lang?: string } | null)?.lang);
+}
+
 /** Runs `fn` as if it were serving a request in `locale`. Used by tests. */
 export function runWithLocale<T>(locale: Locale, fn: () => T): T {
   return store.run(locale, fn);
@@ -23,8 +28,7 @@ export function runWithLocale<T>(locale: Locale, fn: () => T): T {
  *
  * The web app sends the header, and `?lang=` only on a page the browser opens itself (the
  * letter's PDF): the global pipe's forbidNonWhitelisted answers 400 on a DTO that does not
- * declare it. The parameter is for scripts and MCP
- * clients. No handler should read `@Query('lang')` itself, or a header-only request falls
+ * declare it. The parameter is for scripts and MCP clients. No handler should read `@Query('lang')` itself, or a header-only request falls
  * through to the default.
  */
 export function localeContext() {

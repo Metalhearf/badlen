@@ -129,7 +129,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     expect(db.rows('credential')).toEqual([]);
   });
 
-  it('is reached by five services and no sixth', () => {
+  it('is reached by six services and no seventh', () => {
     const users = sources(
       (file) => file !== 'crypto/secret-crypto.service.ts' && file !== 'crypto/crypto.module.ts',
     )
@@ -142,6 +142,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       'auth/auth.service.ts',
       'credentials/credentials.service.ts',
       'data-io/data-io.service.ts',
+      'hand-over/relay.service.ts',
       'mail/mail.service.ts',
     ]);
   });

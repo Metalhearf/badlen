@@ -1,6 +1,6 @@
 ---
 title: Transmettre à un proche
-description: Une lettre pour vos proches, tirée de vos comptes et imprimée en PDF qu'ils liront sans Badlen, et ce qu'elle ne remplace pas.
+description: Une lettre pour vos proches, imprimée en PDF qu'ils liront sans Badlen, le relais qui la leur envoie si vous ne répondez plus, et ce qu'elle ne remplace pas.
 sidebar:
   order: 6
 ---
@@ -63,6 +63,83 @@ carte dit quand vous l'avez enregistrée pour la dernière fois, de quoi savoir 
 
 La lettre fait partie de votre [export](/fr/docs/settings-and-security/export-your-data/), tout
 comme les comptes qu'elle écarte : une restauration remet l'une et les autres en place.
+
+## Le relais
+
+Une seconde carte, **Relais vers un proche**, envoie cette même lettre par e-mail à la personne
+que vous désignez, si Badlen reste longtemps sans nouvelles de vous. Elle demande deux choses à
+l'instance, et dit laquelle manque : un serveur d'envoi ([Le serveur de
+messagerie](/fr/docs/install/configuration/#le-serveur-de-messagerie)) et une `PUBLIC_URL` que
+votre proche peut ouvrir de chez lui.
+
+**La mise en place** demande le nom et l'adresse de votre proche, puis votre mot de passe et,
+si la double authentification est active, un code : la même preuve qu'un changement d'adresse.
+Changer de proche ou de code la redemande, tout comme arrêter le relais. Chaque changement vous
+est confirmé par e-mail et inscrit au journal de la carte. Un proche que vous remplacez n'en est
+pas prévenu.
+
+Badlen écrit alors une fois à votre proche, pour confirmer l'adresse : une faute de frappe ne
+doit jamais envoyer un jour votre lettre à un inconnu. Le relais attend que l'adresse soit
+confirmée. La même page permet à votre proche de refuser ce rôle, ce qui arrête le relais et
+vous en prévient.
+
+**Le code d'ouverture** est facultatif. Cochez-le et Badlen tire vingt caractères, affichés une
+seule fois sur la carte ; remettez-les à votre proche sur papier ou rangez-les avec vos papiers.
+Le PDF qu'il reçoit et sa copie en ligne ne s'ouvrent alors qu'avec ce code : qui lirait sa boîte
+mail ne lirait pas la lettre. Sans code, le lien du message suffit.
+
+### Le calendrier
+
+Chaque étape attend un nombre de jours fixe après celle qui l'a précédée pour de bon :
+
+| Jour | Ce qui se passe                                                          |
+| ---- | ------------------------------------------------------------------------ |
+| 0    | votre dernier signe de vie                                               |
+| 83   | un bandeau sur chaque page de l'app : _Un signe de vie, s'il vous plaît_ |
+| 90   | premier e-mail à votre adresse                                           |
+| 93   | deuxième e-mail                                                          |
+| 97   | troisième e-mail                                                         |
+| 104  | dernier avis : _Dans 7 jours, votre proche recevra votre dossier_        |
+| 111  | la lettre part chez votre proche, en PDF joint, et un e-mail vous le dit |
+| 201  | la copie en ligne se ferme ; le PDF déjà reçu reste lisible              |
+
+**Un signe de vie**, c'est une connexion avec votre mot de passe, et votre code s'il y en a un,
+ou un appui sur **Je suis là**, dans le bandeau ou sur la page où mène une relance. L'un ou
+l'autre remet le relais au jour 0. Une clé d'API, le serveur MCP ou un script ne comptent pas,
+puisqu'ils tournent sans vous, pas plus qu'une session qui se renouvelle seule dans un onglet
+resté ouvert. Ouvrir le lien d'une relance ne fait rien tant que le bouton de sa page n'est pas
+pressé, parce que certaines messageries ouvrent seules les liens.
+
+Rien de ce que fait votre proche ne peut avancer l'envoi : ses deux pages confirment une adresse
+ou ouvrent une lettre déjà envoyée, rien d'autre.
+
+**Après un long arrêt**, le relais ne fait que l'étape suivante et lui redonne tout son délai :
+une instance éteinte trois semaines envoie une relance à son retour, pas la lettre.
+
+### La lettre, l'e-mail et la copie en ligne
+
+Au jour 111, un e-mail avec la lettre en PDF joint, celle que vous imprimez, et un lien vers une
+copie en ligne ouverte 90 jours. Le message ne dit jamais _décès_ : Badlen sait seulement que
+personne ne répond, et une hospitalisation donne le même silence. Chaque ouverture de la copie
+en ligne est inscrite à votre journal et vous est signalée par e-mail, et cinq codes faux dans la
+journée ferment la page vingt-quatre heures, ce qui vous est signalé aussi.
+
+Si la lettre est partie à tort, connectez-vous et **arrêtez le relais** : la copie en ligne se
+ferme aussitôt. Le PDF déjà envoyé ne se reprend pas, et c'est à cela que sert le code.
+
+## Si l'instance s'arrête
+
+Le relais tourne sur cette instance. Quand elle s'arrête, serveur éteint ou abonnement impayé,
+le relais se tait et personne n'est prévenu. Rien hors de votre instance ne peut prendre le
+relais : Badlen ne contacte aucun serveur du projet. La carte affiche la date du **dernier
+passage** du relais, pour qu'un arrêt se voie, et la lettre imprimée est la seule copie qui
+survit à la machine. Si vous êtes seul à faire tourner le serveur, nommez dans _Qui appeler_
+quelqu'un qui saurait le faire.
+
+Le relais ne voyage pas dans un export : après une restauration, il faut le remettre en place,
+avec votre mot de passe et une nouvelle confirmation. Après une restauration sous une autre
+`SECRET_ENCRYPTION_KEY`, le code d'ouverture ne se lit plus ; la carte le dit, et modifier le
+relais en tire un nouveau.
 
 :::caution[Ce que cette lettre ne remplace pas]
 Badlen ne donne aucun conseil juridique, et cette lettre n'est pas un acte. Elle ne remplace

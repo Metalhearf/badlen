@@ -1,6 +1,6 @@
 ---
 title: Hand over to your family
-description: A letter for the people close to you, drawn from your accounts and printed as a PDF they can read without Badlen, and what it does not replace.
+description: A letter for the people close to you, printed as a PDF they can read without Badlen, the relay that emails it to them if you stop answering, and what it does not replace.
 sidebar:
   order: 6
 ---
@@ -61,6 +61,78 @@ due for another read.
 
 The letter is part of your [export](/docs/settings-and-security/export-your-data/), and so is
 which accounts it leaves out: a restore puts both back.
+
+## The relay
+
+A second card, **Relay to a relative**, sends that same letter by email to someone you name, if
+Badlen hears nothing from you for a long time. It needs two things from the instance, and says so
+when one is missing: a mail server ([The mail server](/docs/install/configuration/#the-mail-server))
+and a `PUBLIC_URL` your relative can open from their own home.
+
+**Setting it up** asks for your relative's name and email address, then your password and, when two
+factor authentication is on, a code: the same proof a change of email address asks for. Changing
+the relative or the code later asks for it again, and so does stopping the relay. Each change is
+confirmed by email at your own address and written to the card's journal. A relative you replace
+is not told.
+
+Badlen then writes to your relative once, to confirm the address: a typing error must never send
+your letter to a stranger one day. The relay waits until the address is confirmed. The same page
+lets your relative decline the role, which stops the relay and tells you.
+
+**The opening code** is optional. Tick it and Badlen draws twenty characters, shown once on the
+card; hand them to your relative on paper or keep them with your papers. The PDF they receive
+and their online copy then open with that code alone, so someone reading their mailbox cannot read
+the letter. Without a code, the link in the email is enough.
+
+### The calendar
+
+Every step waits a set number of days after the one before it actually happened:
+
+| Day | What happens                                                                |
+| --- | --------------------------------------------------------------------------- |
+| 0   | your last sign of life                                                      |
+| 83  | a banner on every page of the app: _A sign of life, please_                 |
+| 90  | first email to you                                                          |
+| 93  | second email                                                                |
+| 97  | third email                                                                 |
+| 104 | last notice: _In 7 days, your relative will receive your file_              |
+| 111 | the letter goes to your relative, attached as a PDF, and an email tells you |
+| 201 | the online copy closes; the PDF already received stays readable             |
+
+**A sign of life** is signing in with your password, and your code when you have one, or pressing
+**I am here**, in the banner or on the page a reminder links to. Any of them puts the relay back
+at day 0. An API key, the MCP server or a script does not count, since they run without you, and
+neither does a session that renews itself in an open tab. Opening a reminder's link does nothing
+until the button on its page is pressed, because some mail filters open links on their own.
+
+Nothing your relative does can bring the letter forward: their two pages confirm an address or
+open a letter already sent, and nothing else.
+
+**After a long stop**, the relay takes only the next step and gives it its full delay: an instance
+switched off for three weeks sends one reminder when it comes back, not the letter.
+
+### The letter, the email and the online copy
+
+On day 111, one email with the letter attached as a PDF, the same one you print, and a link to an
+online copy that stays open for 90 days. The message never says _death_: Badlen only knows that
+nobody answers, and a stay in hospital looks the same. Each opening of the online copy is written
+to your journal and reported to you by email, and five wrong codes in a day close the page for
+twenty-four hours, which you are told about too.
+
+If the letter left by mistake, sign in and **stop the relay**: the online copy closes at once. The
+PDF already sent cannot be taken back, which is what the code is for.
+
+## If the instance stops
+
+The relay runs on this instance. When it stops, server switched off or subscription unpaid, the
+relay is silent and nobody is told. Nothing outside your instance can stand in for it: Badlen
+contacts no server of this project. The card shows the date of the relay's **last run** so a
+stopped instance shows, and the printed letter is the one copy that survives the machine. If you
+are the only one who runs the server, name in _Who to call_ someone who could.
+
+A relay does not travel in an export: after a restore it has to be set up again, with your
+password and a fresh confirmation. After a restore under another `SECRET_ENCRYPTION_KEY`, an
+opening code can no longer be read; the card says so, and changing the relay draws a new one.
 
 :::caution[What this letter does not replace]
 Badlen gives no legal advice, and this letter is not a legal document. It does not replace:

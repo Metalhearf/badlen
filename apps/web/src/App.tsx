@@ -51,6 +51,13 @@ const ResetPassword = lazy(() =>
 const ConfirmEmail = lazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ConfirmEmail })),
 );
+const AliveLink = lazy(() => import('./pages/RelayPages').then((m) => ({ default: m.AliveLink })));
+const RelativeConfirm = lazy(() =>
+  import('./pages/RelayPages').then((m) => ({ default: m.RelativeConfirm })),
+);
+const RelativeDossier = lazy(() =>
+  import('./pages/RelayPages').then((m) => ({ default: m.RelativeDossier })),
+);
 
 /**
  * `/apprendre/glossaire` and whatever it is asking for, sent to the page that answers it.
@@ -92,6 +99,31 @@ export function App() {
                   element={
                     <Suspense fallback={null}>
                       <ConfirmEmail />
+                    </Suspense>
+                  }
+                />
+                {/* The relay's links: the reader's reminder, and the relative, who has no account. */}
+                <Route
+                  path="/signe-de-vie"
+                  element={
+                    <Suspense fallback={null}>
+                      <AliveLink />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/proche/confirmer"
+                  element={
+                    <Suspense fallback={null}>
+                      <RelativeConfirm />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/proche/dossier"
+                  element={
+                    <Suspense fallback={null}>
+                      <RelativeDossier />
                     </Suspense>
                   }
                 />

@@ -10,7 +10,7 @@ import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 // The shell the password routes and the address confirmation share, so its `main`
 // landmark covers them. Like the sign-in screen, these pages sit outside AppLayout and
 // therefore had no main landmark and no region containing their nodes.
-function AuthCard({ children }: { children: ReactNode }) {
+export function AuthCard({ children }: { children: ReactNode }) {
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="w-full max-w-sm animate-rise">

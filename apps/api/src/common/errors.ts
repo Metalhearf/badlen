@@ -292,7 +292,7 @@ const FR = {
   'mail.passwordNotCarried':
     'Le mot de passe enregistré vaut pour le serveur précédent : saisissez celui de ce serveur, de son port et de son identifiant pour enregistrer.',
 
-  // The three messages this product sends. There are no others.
+  // A reset, an address change and a test; the relay's messages follow the letter's.
   'mail.resetSubject': 'Réinitialiser votre mot de passe Badlen',
   'mail.resetBodyBefore':
     'Une réinitialisation de mot de passe a été demandée pour votre compte. Ouvrez ce lien pour en choisir un nouveau :',
@@ -510,6 +510,34 @@ const FR = {
   'handOver.fieldNotText': 'Le texte de la lettre se transmet en texte.',
   'handOver.showAmountsNotBoolean': "L'affichage des montants se transmet en booléen.",
   'handOver.excludedNotText': 'Un compte se désigne par son identifiant, en texte.',
+  'relay.nameNotText': 'Le nom de votre proche se transmet en texte.',
+  'relay.nameEmpty': 'Indiquez le nom de votre proche.',
+  'relay.emailInvalid': "L'adresse de votre proche n'est pas une adresse e-mail valide.",
+  'relay.ownEmail': "Votre proche a besoin d'une adresse à lui, autre que la vôtre.",
+  'relay.useCodeNotBoolean': "Le choix d'un code d'ouverture se transmet en booléen.",
+  'relay.tokenNotText': 'Le lien se transmet en texte.',
+  'relay.codeNotText': "Le code d'ouverture se transmet en texte.",
+  'relay.noMail':
+    "Le relais a besoin d'un serveur d'envoi\u202f: l'administration le règle dans Réglages, Administration.",
+  'relay.localOnly':
+    "L'adresse de cette instance ne s'ouvre que sur cette machine\u202f: un lien envoyé à votre proche ne mènerait nulle part.",
+  'relay.notFound': 'Aucun relais en place.',
+  'relay.linkInvalid': "Ce lien n'est plus valable.",
+  'relay.codeWrong': "Ce code n'ouvre pas le dossier.",
+  'relay.locked': "Trop d'essais aujourd'hui\u202f: la page rouvre dans vingt-quatre heures.",
+  'relay.remindSubject': "Badlen\u202f: un signe de vie, s'il vous plaît",
+  'relay.aliveButton': 'Je suis là',
+  'relay.openApp': 'Ouvrir Badlen',
+  'relay.changedSubject': 'Badlen\u202f: votre relais a changé',
+  'relay.stoppedBody':
+    "Le relais vers votre proche est arrêté, et le dossier en ligne fermé s'il était ouvert. Si ce n'est pas vous, changez votre mot de passe.",
+  'relay.viewedSubject': 'Badlen\u202f: votre dossier en ligne',
+  'relay.lockedBody':
+    'Cinq codes faux ont été saisis sur la page de votre dossier\u202f: elle reste fermée vingt-quatre heures.',
+  'relay.inviteButton': 'Confirmer mon adresse',
+  'relay.dossierButton': 'Consulter le dossier',
+  'relay.dossierNot':
+    "Cette lettre dit où chercher\u202f; elle ne donne aucun droit sur les comptes. Si un décès est confirmé, c'est le notaire qui règle la succession.",
   'letter.title': 'Lettre à mes proches',
   'letter.from': "tirée de Badlen, l'application où je suis mon patrimoine",
   'letter.message': 'Un mot',
@@ -927,6 +955,34 @@ const EN: Record<keyof typeof FR, string> = {
   'handOver.fieldNotText': "The letter's text travels as text.",
   'handOver.showAmountsNotBoolean': 'Showing the amounts travels as a boolean.',
   'handOver.excludedNotText': 'An account is named by its identifier, as text.',
+  'relay.nameNotText': "Your relative's name travels as text.",
+  'relay.nameEmpty': "Give your relative's name.",
+  'relay.emailInvalid': "Your relative's address is not a valid email address.",
+  'relay.ownEmail': 'Your relative needs an address of their own, not yours.',
+  'relay.useCodeNotBoolean': 'Whether to use an opening code travels as a boolean.',
+  'relay.tokenNotText': 'The link travels as text.',
+  'relay.codeNotText': 'The opening code travels as text.',
+  'relay.noMail':
+    'The relay needs a mail server: the administration sets one under Settings, Administration.',
+  'relay.localOnly':
+    'This instance answers at an address only this machine can open: a link sent to your relative would lead nowhere.',
+  'relay.notFound': 'No relay is set up.',
+  'relay.linkInvalid': 'This link is no longer valid.',
+  'relay.codeWrong': 'This code does not open the file.',
+  'relay.locked': 'Too many tries today: the page opens again in twenty-four hours.',
+  'relay.remindSubject': 'Badlen: a sign of life, please',
+  'relay.aliveButton': 'I am here',
+  'relay.openApp': 'Open Badlen',
+  'relay.changedSubject': 'Badlen: your relay has changed',
+  'relay.stoppedBody':
+    'The relay to your relative is stopped, and the online file closed if it was open. If this was not you, change your password.',
+  'relay.viewedSubject': 'Badlen: your online file',
+  'relay.lockedBody':
+    'Five wrong codes were typed on the page of your file: it stays closed for twenty-four hours.',
+  'relay.inviteButton': 'Confirm my address',
+  'relay.dossierButton': 'See the file',
+  'relay.dossierNot':
+    'This letter says where to look; it gives no right over the accounts. If a death is confirmed, the notary settles the estate.',
   'letter.title': 'A letter to my family',
   'letter.from': 'drawn from Badlen, the app where I keep track of my wealth',
   'letter.message': 'A word',
@@ -1667,6 +1723,84 @@ const PARAMETERIZED = {
   'handOver.fieldTooLong': {
     fr: (n: string) => `Chaque partie de la lettre fait ${frChars(n)} au maximum.`,
     en: (n: string) => `Each part of the letter is ${enChars(n)} at the longest.`,
+  },
+  'relay.nameTooLong': {
+    fr: (n: string) => `Le nom de votre proche fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `Your relative's name is ${enChars(n)} at the longest.`,
+  },
+  'relay.remindBody': {
+    fr: (since: string, relative: string, day: string) =>
+      `Badlen n'a pas eu de nouvelles de vous depuis le ${since}. Si rien ne vient, ${relative} recevra votre lettre le ${day}. Un clic suffit pour repousser l'échéance.`,
+    en: (since: string, relative: string, day: string) =>
+      `Badlen has heard nothing from you since ${since}. If nothing comes, ${relative} will receive your letter on ${day}. One click is enough to put it off.`,
+  },
+  'relay.lastSubject': {
+    fr: (relative: string) => `Dans 7 jours, ${relative} recevra votre dossier`,
+    en: (relative: string) => `In 7 days, ${relative} will receive your file`,
+  },
+  'relay.lastBody': {
+    fr: (relative: string, day: string) =>
+      `Sans nouvelles de vous d'ici le ${day}, Badlen enverra votre lettre à ${relative}. C'est le dernier message avant cela.`,
+    en: (relative: string, day: string) =>
+      `With no word from you by ${day}, Badlen will send your letter to ${relative}. This is the last message before it does.`,
+  },
+  'relay.openedSubject': {
+    fr: (relative: string) => `Votre dossier a été ouvert à ${relative}`,
+    en: (relative: string) => `Your file has been opened to ${relative}`,
+  },
+  'relay.openedBody': {
+    fr: (relative: string, until: string) =>
+      `Badlen est resté sans nouvelles de vous et a envoyé votre lettre à ${relative}, consultable en ligne jusqu'au ${until}. Si c'est une erreur, connectez-vous et arrêtez le relais\u202f: l'accès en ligne se ferme aussitôt. Le PDF déjà envoyé ne se reprend pas.`,
+    en: (relative: string, until: string) =>
+      `Badlen heard nothing from you and sent your letter to ${relative}, who can read it online until ${until}. If this is a mistake, sign in and stop the relay: the online access closes at once. The PDF already sent cannot be taken back.`,
+  },
+  'relay.armedBody': {
+    fr: (relative: string) =>
+      `Le relais vers ${relative} est en place. Si ce n'est pas vous, changez votre mot de passe et arrêtez le relais dans Réglages, Transmission.`,
+    en: (relative: string) =>
+      `The relay to ${relative} is set up. If this was not you, change your password and stop the relay under Settings, Hand-over.`,
+  },
+  'relay.declinedBody': {
+    fr: (relative: string) =>
+      `${relative} ne souhaite pas tenir ce rôle\u202f: le relais est arrêté. Vous pouvez choisir quelqu'un d'autre dans Réglages, Transmission.`,
+    en: (relative: string) =>
+      `${relative} would rather not take this role: the relay is stopped. You can choose someone else under Settings, Hand-over.`,
+  },
+  'relay.viewedBody': {
+    fr: (relative: string) =>
+      `Votre dossier vient d'être ouvert en ligne, depuis le lien envoyé à ${relative}.`,
+    en: (relative: string) =>
+      `Your file has just been opened online, from the link sent to ${relative}.`,
+  },
+  'relay.inviteSubject': {
+    fr: (holder: string) => `${holder} vous confie un rôle de proche dans Badlen`,
+    en: (holder: string) => `${holder} asks you to be their relative in Badlen`,
+  },
+  'relay.inviteBody': {
+    fr: (holder: string) =>
+      `${holder} suit son patrimoine dans Badlen et vous confie un rôle de proche\u202f: si Badlen reste longtemps sans nouvelles, il vous enverra une lettre qui dit où sont les comptes et les papiers. Elle ne donne aucun droit sur ces comptes. Confirmez votre adresse pour que ce soit possible\u202f; la même page permet de refuser ce rôle.`,
+    en: (holder: string) =>
+      `${holder} keeps track of their wealth in Badlen and asks you to be their relative: if Badlen hears nothing for a long time, it will send you a letter saying where the accounts and the papers are. It gives no right over those accounts. Confirm your address so this can happen; the same page lets you decline the role.`,
+  },
+  'relay.inviteCode': {
+    fr: (holder: string) =>
+      `${holder} vous remettra un code d'ouverture sur papier. Gardez-le ailleurs que dans vos e-mails\u202f: sans lui, la lettre ne s'ouvre pas.`,
+    en: (holder: string) =>
+      `${holder} will hand you an opening code on paper. Keep it somewhere other than your email: without it, the letter does not open.`,
+  },
+  'relay.dossierSubject': {
+    fr: (holder: string) => `Le dossier préparé pour vous par ${holder}`,
+    en: (holder: string) => `The file ${holder} prepared for you`,
+  },
+  'relay.dossierBody': {
+    fr: (holder: string, until: string) =>
+      `Badlen est resté longtemps sans nouvelles de ${holder}, malgré plusieurs messages. ${holder} avait donné votre adresse pour recevoir cette lettre\u202f: elle est jointe à ce message, et reste consultable en ligne jusqu'au ${until}.`,
+    en: (holder: string, until: string) =>
+      `Badlen has heard nothing from ${holder} for a long time, despite several messages. ${holder} chose you to receive this letter: it is attached to this message, and can be read online until ${until}.`,
+  },
+  'relay.dossierCode': {
+    fr: (holder: string) => `Elle s'ouvre avec le code d'ouverture que ${holder} vous a remis.`,
+    en: (holder: string) => `It opens with the opening code ${holder} gave you.`,
   },
   'handOver.excludedTooMany': {
     fr: (n: string) => `La lettre écarte ${n} comptes au maximum.`,

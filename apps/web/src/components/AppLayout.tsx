@@ -11,6 +11,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
+import { LifeSignBanner } from './LifeSignBanner';
 import { UpdateNotice } from './UpdateNotice';
 import {
   IconInfo,
@@ -542,6 +543,7 @@ export function AppLayout() {
           {/* Above the route and outside its error boundary, so the sentence about the
               server survives a route change and a thrown render alike. */}
           <ServerOutageBanner />
+          <LifeSignBanner />
           <RouteErrorBoundary resetKey={location.pathname}>
             {/* Nothing drawn while a page's code is on the wire: what is known before the
                 code arrives is not the page's shape, so nothing claims one. The page's own

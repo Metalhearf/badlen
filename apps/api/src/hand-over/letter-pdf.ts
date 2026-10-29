@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import PDFDocument from 'pdfkit';
 import type { Letter } from './hand-over.service';
 
@@ -14,13 +15,20 @@ const SOFT = '#555555';
 // shortcut: the latin subset only, so a character outside it prints blank; embed a fuller font if readers write other scripts.
 const printable = (text: string) => text.replaceAll(' ', ' ');
 
-/** Lays the letter out on A4 pages, numbered at the foot. */
-export function renderLetter(letter: Letter): Promise<Buffer> {
+/** Lays the letter out on A4 pages, numbered at the foot, and seals it under `password`. */
+export function renderLetter(letter: Letter, password?: string): Promise<Buffer> {
   const doc = new PDFDocument({
     size: 'A4',
     margin: MARGIN,
     bufferPages: true,
     info: { Title: letter.title },
+    // AES-256; the owner password is thrown away, so nobody holds more rights than the reader.
+    ...(password && {
+      pdfVersion: '1.7ext3',
+      userPassword: password,
+      ownerPassword: randomBytes(24).toString('hex'),
+      permissions: { printing: 'highResolution', copying: true },
+    }),
   });
   const chunks: Buffer[] = [];
   doc.on('data', (chunk: Buffer) => chunks.push(chunk));

@@ -29,6 +29,10 @@ const IDENTITY =
   'Belongs to the account that receives the restore, not to the data being restored: ' +
   'a restore merges into a signed-in reader and must never rewrite who they are.';
 
+const RELAY =
+  'The relay is armed again by hand after a restore: it takes the password, the second ' +
+  'factor and an address the relative confirms, and a file must not send a letter on.';
+
 export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
   User: {
     carried: { investorProfile: '', preferences: '' },
@@ -75,6 +79,35 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       showAmounts: 'handOver.showAmounts',
     },
     leftOut: { id: SURROGATE, userId: IDENTITY, updatedAt: CLOCK },
+  },
+  Relay: {
+    carried: {},
+    leftOut: {
+      id: SURROGATE,
+      userId: IDENTITY,
+      relativeName: RELAY,
+      relativeEmail: RELAY,
+      confirmedAt: RELAY,
+      inviteTokenHash: RELAY,
+      code: RELAY,
+      lastAliveAt: RELAY,
+      stage: RELAY,
+      stageAt: RELAY,
+      aliveTokenHash: RELAY,
+      dossierTokenHash: RELAY,
+      checkedAt: RELAY,
+      createdAt: CLOCK,
+    },
+  },
+  RelayEvent: {
+    carried: {},
+    leftOut: {
+      id: SURROGATE,
+      userId: IDENTITY,
+      at: 'The journal of a relay the file does not carry; it describes this instance only.',
+      kind: 'Follows the journal above.',
+      detail: 'Follows the journal above.',
+    },
   },
   Goal: {
     carried: {

@@ -73,6 +73,7 @@ export const qk = {
   /** Never fetched: what a half-written profile form is parked under while it is away. */
   profileDraft: () => ['profile-draft'] as const,
   realEstate: () => ['real-estate'] as const,
+  relay: () => ['hand-over', 'relay'] as const,
   recommendations: (...rest: [] | [lang: Locale]) => ['recommendations', ...rest] as const,
   scopeAnalysis: (...rest: [] | [path: string]) => ['scopeAnalysis', ...rest] as const,
   sessions: () => ['sessions'] as const,

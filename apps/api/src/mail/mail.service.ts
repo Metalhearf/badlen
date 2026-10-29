@@ -58,11 +58,12 @@ export interface MailMessage {
   /** Always set: a client that blocks HTML still has to be able to read the message. */
   text: string;
   html?: string;
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 }
 
 /**
- * The one way out of this application, and the only thing that uses it is a forgotten
- * password.
+ * The one way out of this application: a forgotten password, a new address, and the relay
+ * that sends the letter to the reader's relative.
  *
  * Two places configure it and the stored one wins, which is the precedence
  * REGISTRATION_ENABLED and DEMO_SEED_ENABLED already follow: the environment proposes a
@@ -167,6 +168,7 @@ export class MailService {
         subject: message.subject,
         text: message.text,
         html: message.html,
+        attachments: message.attachments,
       });
       return true;
     } catch (err) {
@@ -209,6 +211,27 @@ export class MailService {
   }
 
   /** The message the administration screen's try-it button sends. */
+  /** A message in the house shell, for a caller that has its own sentences. */
+  compose(
+    to: string,
+    locale: Locale,
+    subject: string,
+    paragraphs: string[],
+    action?: { label: string; url: string },
+  ): MailMessage {
+    const instance = this.instanceLine(locale);
+    return {
+      to,
+      subject,
+      text: [...paragraphs, action?.url, instance].filter(Boolean).join('\n\n'),
+      html: emailHtml(locale, subject, {
+        paragraphs,
+        action: action && { ...action, caption: msg('mail.resetFallback', locale) },
+        instance,
+      }),
+    };
+  }
+
   testMessage(to: string, locale: Locale): MailMessage {
     const subject = msg('mail.testSubject', locale);
     const body = msg('mail.testBody', locale);

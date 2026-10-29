@@ -58,6 +58,8 @@ export const api = {
   put: <T>(path: string, ...rest: Rest) => put(path, ...rest) as Promise<T>,
   patch: <T>(path: string, ...rest: Rest) => patch(path, ...rest) as Promise<T>,
   del: <T>(path: string, ...rest: Rest) => del(path, ...rest) as Promise<T>,
+  // Through `post`: what differs is how the answer is read, which the double never does.
+  postForFile: (path: string, body: unknown) => post(path, body) as Promise<Blob>,
 };
 
 /** The provider subscribes on mount; nothing in the suite fires it. */

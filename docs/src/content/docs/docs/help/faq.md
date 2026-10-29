@@ -90,10 +90,16 @@ your account holds as one JSON file, readable or sealed by a passphrase. There i
 
 **What happens if I touch nothing for six months?** Nothing breaks: quotes keep refreshing every
 night, and each balance you type stays at its last figure, labelled with its date.
-[How it stays current](/docs/how-it-works/limits/#your-part) explains why.
+[How it stays current](/docs/how-it-works/limits/#your-part) explains why. The one exception is a
+relay you set up yourself: 90 days without signing in start its reminders.
 
-**Is my data encrypted?** Two columns are, your two-factor secret and your provider API keys. The
-rest is in the clear. [What is encrypted](/docs/settings-and-security/encryption/) names every one of
+**Can Badlen tell my family where my accounts are?** Settings → Hand-over writes a letter for them,
+printed as a PDF, and can send it by email if you stop answering for a long time. It opens no
+account and replaces neither a will nor a notary. [Hand over to your
+family](/docs/settings-and-security/hand-over/) explains both.
+
+**Is my data encrypted?** Three columns are, your two-factor secret, your provider API keys and a
+relay's opening code. The rest is in the clear. [What is encrypted](/docs/settings-and-security/encryption/) names every one of
 them.
 
 **My simulator figures are gone on another device.** Every simulator but Monte Carlo keeps what
