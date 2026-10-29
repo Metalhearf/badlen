@@ -16,7 +16,7 @@ const OFF = { available: { mail: true, link: true }, relay: null, events: [] };
 const ARMED = {
   ...OFF,
   relay: {
-    relativeName: 'Claire Yonaire',
+    relativeName: 'Claire Lionnaire',
     relativeEmail: 'claire@example.test',
     confirmedAt: '2026-10-29T10:00:00.000Z',
     withCode: true,
@@ -85,7 +85,7 @@ describe('the relay card', () => {
     });
     await mount();
     await act(async () => button(label('relay.setUp')).click());
-    await type('#relay-name', 'Claire Yonaire');
+    await type('#relay-name', 'Claire Lionnaire');
     await type('#relay-email', 'claire@example.test');
     const [useCode, withExport] = root.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
     expect(withExport!.disabled).toBe(true);
@@ -97,7 +97,7 @@ describe('the relay card', () => {
     await settle();
 
     expect(put).toHaveBeenCalledWith('/hand-over/relay', {
-      relativeName: 'Claire Yonaire',
+      relativeName: 'Claire Lionnaire',
       relativeEmail: 'claire@example.test',
       useCode: true,
       withExport: true,
@@ -114,7 +114,7 @@ describe('the relay card', () => {
   it('names the relative, the day the letter would leave, and the journal', async () => {
     get.mockResolvedValue(ARMED);
     await mount();
-    expect(root.textContent).toContain('Claire Yonaire recevra votre lettre le 17 février 2027');
+    expect(root.textContent).toContain('Claire Lionnaire recevra votre lettre le 17 février 2027');
     expect(root.textContent).toContain(
       label('relay.event.armed', { detail: 'claire@example.test' }),
     );
@@ -150,7 +150,7 @@ describe('the relay card', () => {
     post.mockResolvedValue({ code: 'ABCD-EFGH-JKMN-PQRS-TUVW' });
     await mount();
     await act(async () => button(label('relay.paper')).click());
-    expect(root.textContent).toContain(label('relay.renewWhy', { name: 'Claire Yonaire' }));
+    expect(root.textContent).toContain(label('relay.renewWhy', { name: 'Claire Lionnaire' }));
     await type('#relay-password', 'secret');
     await act(async () => button(label('relay.paperShow')).click());
     await settle();
@@ -162,7 +162,7 @@ describe('the relay card', () => {
     const sheet = document.body.querySelector('.print-sheet')!;
     expect(sheet.parentElement).toBe(document.body);
     expect(sheet.textContent).toContain('ABCD-EFGH-JKMN-PQRS-TUVW');
-    expect(sheet.textContent).toContain(label('relay.slip.for', { name: 'Claire Yonaire' }));
+    expect(sheet.textContent).toContain(label('relay.slip.for', { name: 'Claire Lionnaire' }));
     expect(sheet.textContent).not.toContain(label('relay.slip.export'));
     expect(window.location.href).not.toContain('ABCD');
 

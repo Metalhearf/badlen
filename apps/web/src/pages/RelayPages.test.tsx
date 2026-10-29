@@ -37,11 +37,11 @@ describe("the relay's pages", () => {
   it('asks for the code, and says so when it is not the right one', async () => {
     post.mockImplementation(async (path: string) => {
       if (path === '/hand-over/dossier')
-        return { holder: 'Bill Yonaire', until: '2027-04-18', needsCode: true };
+        return { holder: 'Bill Lionnaire', until: '2027-04-18', needsCode: true };
       throw new ApiError(401, "Ce code n'ouvre pas le dossier.", {});
     });
     await mount(<RelativeDossier />, '/proche/dossier?jeton=xyz');
-    expect(root.textContent).toContain('Par Bill Yonaire');
+    expect(root.textContent).toContain('Par Bill Lionnaire');
 
     await act(async () => {
       const box = root.querySelector<HTMLInputElement>('#dossier-code')!;

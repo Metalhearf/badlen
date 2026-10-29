@@ -102,7 +102,7 @@ describe('HandOverService', () => {
   function world() {
     const db = new FakePrisma();
     db.seed('user', [
-      { id: 'u1', username: 'bill', firstName: 'Bill', lastName: 'Yonaire' },
+      { id: 'u1', username: 'bill', firstName: 'Bill', lastName: 'Lionnaire' },
       { id: 'u2', username: 'eve', firstName: null, lastName: null },
     ]);
     db.seed('account', [

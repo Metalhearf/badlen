@@ -35,7 +35,7 @@ function world(origin = 'https://wealth.example') {
       email: 'bill@example.test',
       username: 'bill',
       firstName: 'Bill',
-      lastName: 'Yonaire',
+      lastName: 'Lionnaire',
       passwordHash,
       isDemo: false,
       totpEnabled: false,
@@ -88,7 +88,7 @@ function world(origin = 'https://wealth.example') {
 }
 
 const SETUP = {
-  relativeName: 'Claire Yonaire',
+  relativeName: 'Claire Lionnaire',
   relativeEmail: 'claire@example.test',
   useCode: true,
   withExport: false,
@@ -115,7 +115,7 @@ describe('setting up the relay', () => {
     const { code } = await w.relay.setUp('u1', SETUP, {});
     expect(code).toMatch(/^([A-HJKMNP-Z2-9]{4}-){4}[A-HJKMNP-Z2-9]{4}$/);
     expect(w.sent.map((m) => m.to)).toEqual(['claire@example.test', 'bill@example.test']);
-    expect(w.sent[0]!.subject).toBe('Bill Yonaire vous confie un rôle de proche dans Badlen');
+    expect(w.sent[0]!.subject).toBe('Bill Lionnaire vous confie un rôle de proche dans Badlen');
     expect(w.sent[0]!.text).toContain('/proche/confirmer?jeton=');
     expect(w.sent[0]!.text).not.toContain(code!);
     expect(w.events()).toEqual(['armed']);
@@ -193,19 +193,19 @@ describe('the calendar, one step a night', () => {
     // Asked in the app until the letter leaves, not only in the week before the first mail.
     expect((await w.relay.status('u1')).relay!.askAlive).toBe(true);
     await w.at(104);
-    expect(w.sent[3]!.subject).toBe('Dans 7 jours, Claire Yonaire recevra votre dossier');
+    expect(w.sent[3]!.subject).toBe('Dans 7 jours, Claire Lionnaire recevra votre dossier');
 
     await w.at(110);
     expect(w.sent).toHaveLength(4);
     await w.at(111);
     const [letter, notice] = w.sent.slice(4);
     expect(letter!.to).toBe('claire@example.test');
-    expect(letter!.subject).toBe('Le dossier préparé pour vous par Bill Yonaire');
+    expect(letter!.subject).toBe('Le dossier préparé pour vous par Bill Lionnaire');
     const pdf = letter!.attachments![0]!.content;
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.toString('latin1')).toContain('/Encrypt');
     expect(notice!.to).toBe('bill@example.test');
-    expect(notice!.subject).toBe('Votre dossier a été ouvert à Claire Yonaire');
+    expect(notice!.subject).toBe('Votre dossier a été ouvert à Claire Lionnaire');
     expect(w.events().slice(-5)).toEqual([
       'reminder',
       'reminder',
@@ -216,7 +216,10 @@ describe('the calendar, one step a night', () => {
 
     // Ninety days online, then the copy closes.
     const link = w.linkIn(letter!);
-    expect(await w.relay.dossier(link)).toMatchObject({ holder: 'Bill Yonaire', needsCode: true });
+    expect(await w.relay.dossier(link)).toMatchObject({
+      holder: 'Bill Lionnaire',
+      needsCode: true,
+    });
     await w.at(200);
     expect(await w.relay.dossier(link)).toBeTruthy();
     await w.at(201);
@@ -392,7 +395,7 @@ describe('the trial', () => {
 
     await w.relay.trial('u1', 'correct horse', {});
     expect(w.sent.map((m) => [m.to, m.subject])).toEqual([
-      ['bill@example.test', 'Essai\u202f: Le dossier préparé pour vous par Bill Yonaire'],
+      ['bill@example.test', 'Essai\u202f: Le dossier préparé pour vous par Bill Lionnaire'],
     ]);
     const [mail] = w.sent;
     expect(mail!.text).toMatch(/^Ceci est un essai/);
