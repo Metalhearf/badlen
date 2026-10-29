@@ -58,9 +58,10 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     const first = await service.build(userId);
     // Only "you are here" is earned, and on an account registered a second ago it is
     // dated and left unseen: it is the one celebration that means something on day one,
-    // and dating it must not silence it in the same breath.
+    // and dating it must not silence it in the same breath. `review_passed` is shown met
+    // with no missed question, and never banked.
     expect(first.unseen).toEqual(['account_created']);
-    expect(first.done).toBe(1);
+    expect(first.done).toBe(2);
     const rows = await prisma.userAchievement.findMany({ where: { userId } });
     expect(rows).toHaveLength(1);
     expect(rows[0]!.seenAt).toBe(null);
@@ -119,8 +120,10 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     // carrying an opening date, this account would have none and the criterion would
     // simply be undone, quietly costing the test its subject.
     expect(doneKeys).toContain('accounts_opened_at');
+    // `review_passed` is the same case: no question missed, nothing to review.
+    const unbanked = ['accounts_opened_at', 'review_passed'];
     expect(new Set(rows.map((r) => r.key))).toEqual(
-      new Set(doneKeys.filter((key) => key !== 'accounts_opened_at')),
+      new Set(doneKeys.filter((key) => !unbanked.includes(key))),
     );
     expect(rows.every((r) => r.seenAt !== null)).toBe(true);
 
