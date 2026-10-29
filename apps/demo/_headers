@@ -1,0 +1,4 @@
+# Cloudflare compresses by type and leaves application/octet-stream alone. The bundle is only
+# ever read as a blob, so the type is free: this one it compresses (5.3 MB down to about 1.5).
+/demo-api/pglite.data
+  Content-Type: application/wasm

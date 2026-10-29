@@ -115,6 +115,7 @@ await build({
 for (const file of ['pglite.wasm', 'initdb.wasm', 'pglite.data']) {
   copyFileSync(join(PGLITE, file), join(OUT, 'demo-api', file));
 }
+copyFileSync(join(HERE, '_headers'), join(OUT, '_headers'));
 
 const files = readdirSync(OUT, { recursive: true })
   .map((f) => join(OUT, f))
