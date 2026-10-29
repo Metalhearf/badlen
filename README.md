@@ -17,6 +17,7 @@ _Badlen_ comes from the French _bas-de-laine_, the wool sock where you stash you
 [**Documentation**](https://badlen.fr/docs/introduction/) ·
 [**Install it**](https://badlen.fr/docs/install/requirements/) ·
 [**See the screens**](https://badlen.fr/#tour) ·
+[**Try the demo**](https://demo.badlen.fr) ·
 [**Report a bug**](https://github.com/Metalhearf/badlen/issues) ·
 [**Ask a question**](https://github.com/Metalhearf/badlen/discussions)
 

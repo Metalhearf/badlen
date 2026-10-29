@@ -75,6 +75,13 @@
       // reads the imports of a client that is not there.
       "ignoreDependencies": ["@prisma/client"],
     },
+    "apps/demo": {
+      // esbuild's entry, and the shims build.mjs hands it by path rather than by import.
+      "entry": ["src/worker.mjs", "src/shims/*"],
+      // Reached through esbuild's `nodePaths` from apps/api's own install, so the bundle
+      // carries the very copies the API runs on: a second Nest would break its class checks.
+      "ignoreDependencies": ["reflect-metadata", "@nestjs/core", "@nestjs/common", "pg"],
+    },
     "docs": {
       // The two font families, reached the way a file has to be reached rather than
       // imported: `src/shareFonts.ts` resolves one `.woff` out of each package and

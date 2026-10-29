@@ -1,5 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
+import type { AppConfig } from '../config/configuration';
 import { PrismaService } from '../prisma/prisma.service';
 import { msg } from '../common/errors';
 
@@ -37,11 +39,15 @@ function routeOf(req: Request): string {
  */
 @Injectable()
 export class ReadOnlyGuard implements CanActivate {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<AppConfig, true>,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request & { user?: { id: string } }>();
     if (SAFE_METHODS.has(req.method)) return true;
+    if (this.config.get('DEMO_LOCAL_COPY', { infer: true })) return true;
     const userId = req.user?.id;
     if (!userId) return true; // public/unauthenticated route: nothing to protect
     if (DEMO_ALLOWED.has(routeOf(req))) return true;

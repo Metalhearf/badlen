@@ -1,0 +1,57 @@
+import { test, expect } from '@playwright/test';
+
+/**
+ * The static demonstration (`pnpm build:demo`), started for real: the API boots in a worker
+ * of the page, so a dependency a browser lacks or a newly required variable fails here
+ * rather than on demo.badlen.fr. Skips unless the origin serves that build:
+ *
+ *   pnpm --filter @badlen/web exec vite preview --outDir ../demo/dist --port 4173
+ *   E2E_BASE_URL=http://127.0.0.1:4173 pnpm --filter @badlen/web test:e2e static-demo.spec.ts
+ */
+let served = false;
+
+// The demonstration opens in the browser's language; the sentences below are French.
+test.use({ locale: 'fr-FR' });
+
+test.beforeAll(async ({ request }) => {
+  const res = await request.get('/demo-api/worker.js');
+  served = res.ok() && (res.headers()['content-type'] ?? '').includes('javascript');
+});
+
+test('opens on the sample figures, takes a write, and forgets it on reload', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // CI sets E2E_STATIC_DEMO, so a build that lost its worker fails rather than skips.
+  test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
+  test.setTimeout(120_000);
+  const outside: string[] = [];
+  await context.route('**/*', (route) => {
+    if (new URL(route.request().url()).origin === new URL(baseURL!).origin) return route.continue();
+    outside.push(route.request().url());
+    return route.abort();
+  });
+
+  await page.goto('/operations');
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  const count = page.getByText(/^\d+\ssur\s\d+$/).filter({ visible: true });
+  await expect(count).toBeVisible({ timeout: 60_000 });
+  const before = await count.textContent();
+
+  // The hosted demonstration refuses this; here the database is the tab's own.
+  await page
+    .getByRole('button', { name: /^Supprimer / })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Supprimer/ })
+    .click();
+  await expect(count).not.toHaveText(before!);
+
+  await page.reload();
+  await expect(count).toHaveText(before!, { timeout: 60_000 });
+  expect(outside).toEqual([]);
+});

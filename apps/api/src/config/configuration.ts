@@ -119,6 +119,9 @@ const envSchema = z.object({
   DEMO_RESEED: envBool(false),
   // The demo data's language, fixed at seeding. `tools/showcase.mjs` uses `en`.
   DEMO_SEED_LOCALE: z.enum(LOCALES).default('fr'),
+  // Set only by the in-browser demonstration (apps/demo), whose database is the visitor's
+  // own tab: the demo account may write there. Never on a server, where it is shared.
+  DEMO_LOCAL_COPY: envBool(false),
 });
 
 const SENDER_MESSAGE =

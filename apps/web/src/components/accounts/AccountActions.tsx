@@ -5,6 +5,7 @@ import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
 import { Button, Card, DateField, Refusal, SectionTitle } from '../ui';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
+import { STATIC_DEMO } from '../../demo/staticDemo';
 
 /**
  * What can be done to the account itself, as opposed to what it holds: close it, delete it,
@@ -79,7 +80,7 @@ export function AccountActions({
               address holds now. Everywhere else the same route only re-prices lines
               somebody typed, and the button that does that already sits on the line it
               qualifies, next to the date that says the price is old. */}
-          {account.type === 'crypto_wallet' && !account.archived && (
+          {account.type === 'crypto_wallet' && !account.archived && !STATIC_DEMO && (
             <Button variant="outline" onClick={() => syncMut.mutate()} disabled={syncMut.isPending}>
               {syncMut.isPending ? t('accounts.manage.syncing') : t('accounts.manage.sync')}
             </Button>

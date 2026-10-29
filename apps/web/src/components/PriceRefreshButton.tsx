@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { invalidateValuation } from '../lib/invalidate';
 import { IconRefresh } from './icons';
+import { STATIC_DEMO } from '../demo/staticDemo';
 
 /** What `POST /positions/:id/refresh` answers with. */
 interface RefreshResult {
@@ -88,6 +89,8 @@ export function PriceRefreshButton({
       ? t('freshness.refreshing')
       : t('freshness.refresh');
 
+  // Quotes come from the network, and the static demonstration never reaches it.
+  if (STATIC_DEMO) return null;
   return (
     <span className="relative inline-flex items-center">
       <button

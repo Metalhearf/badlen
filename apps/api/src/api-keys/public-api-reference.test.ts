@@ -41,9 +41,9 @@ const DOC = join(REPO, 'docs', 'src', 'content', 'docs', 'docs', 'automation', '
 
 /** The prefix the whole API answers under, from where it is installed. */
 function globalPrefix(): string {
-  const main = readSource('main.ts');
-  const found = [...main.matchAll(/setGlobalPrefix\(\s*'([^']*)'\s*\)/g)];
-  expect(found.length, 'main.ts should install exactly one global prefix').toBe(1);
+  const pipeline = readSource('common/request-pipeline.ts');
+  const found = [...pipeline.matchAll(/setGlobalPrefix\(\s*'([^']*)'\s*\)/g)];
+  expect(found.length, 'request-pipeline.ts should install exactly one global prefix').toBe(1);
   return found[0]![1]!;
 }
 
@@ -215,10 +215,10 @@ describe('the claims the reference makes about being refused', () => {
 
   it('is right that an unknown key in a body is refused rather than dropped', () => {
     // `whitelist` alone would strip the unknown field silently, and the reference says
-    // 400. Both options are read off main.ts, where the pipe is installed.
-    const main = readSource('main.ts');
-    expect(main).toContain('whitelist: true');
-    expect(main).toContain('forbidNonWhitelisted: true');
+    // 400. Both options are read off request-pipeline.ts, where the pipe is installed.
+    const pipeline = readSource('common/request-pipeline.ts');
+    expect(pipeline).toContain('whitelist: true');
+    expect(pipeline).toContain('forbidNonWhitelisted: true');
     expect(readFileSync(DOC, 'utf8')).toContain('forbidNonWhitelisted');
   });
 });

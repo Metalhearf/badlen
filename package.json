@@ -17,6 +17,7 @@
   "scripts": {
     "check": "for step in format:check lint typecheck test build knip; do echo \"--- pnpm $step\"; pnpm \"$step\" || { echo \"check failed at: pnpm $step\"; exit 1; }; done",
     "build": "pnpm -r build",
+    "build:demo": "pnpm --filter @badlen/demo build:demo",
     "dev": "pnpm -r --parallel dev",
     "lint": "pnpm -r lint && eslint tools",
     "typecheck": "pnpm -r typecheck",

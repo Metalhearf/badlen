@@ -77,6 +77,34 @@ jobs:
         env:
           BASE: http://127.0.0.1:4321
 
+  # The in-browser demonstration published at demo.badlen.fr (apps/demo), built and then
+  # started in a browser: a dependency a browser lacks, or a variable the API now requires,
+  # breaks it at boot, and only a boot shows it. Beside `check`, so it costs no wall clock.
+  demo:
+    name: Static demonstration
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/node-toolchain
+
+      - uses: ./.github/actions/workspace-install
+
+      - uses: ./.github/actions/chromium
+
+      - name: Build it
+        run: pnpm build:demo
+
+      - name: It starts, takes a write and forgets it on reload
+        run: |
+          pnpm --filter @badlen/web exec vite preview --outDir ../demo/dist --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          pnpm --filter @badlen/web test:e2e static-demo.spec.ts
+        env:
+          E2E_BASE_URL: http://127.0.0.1:4173
+          E2E_STATIC_DEMO: '1'
+
   # The tests that need a PostgreSQL, which `check` deliberately has none of. They skip
   # themselves without LIVE_DB_URL, and a skipped test says nothing: one was red for 81
   # commits unseen. A job of its own because one of them needs two invocations on two

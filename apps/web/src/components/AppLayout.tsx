@@ -14,6 +14,8 @@ import { getPreferences, setPreference, subscribeToPreferences } from '../lib/pr
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
 import { LifeSignBanner } from './LifeSignBanner';
+import { StaticDemoBanner } from '../demo/StaticDemoBanner';
+import { STATIC_DEMO } from '../demo/staticDemo';
 import { UpdateNotice } from './UpdateNotice';
 import {
   IconInfo,
@@ -46,7 +48,7 @@ function DemoBadge() {
   return (
     <HoverCard
       title={t('demo.badgeTitle')}
-      body={t('demo.badgeSub')}
+      body={t(STATIC_DEMO ? 'demo.badgeLocal' : 'demo.badgeSub')}
       align="center"
       detached
       className="shrink-0"
@@ -614,6 +616,7 @@ export function AppLayout() {
               server survives a route change and a thrown render alike. */}
             <ServerOutageBanner />
             <LifeSignBanner />
+            <StaticDemoBanner />
             <RouteErrorBoundary resetKey={location.pathname}>
               {/* Nothing drawn while a page's code is on the wire: what is known before the
                 code arrives is not the page's shape, so nothing claims one. The page's own

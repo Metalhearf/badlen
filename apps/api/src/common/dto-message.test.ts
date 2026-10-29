@@ -123,8 +123,8 @@ describe('The schema refusals', () => {
   it('do not go back through a global exceptionFactory', () => {
     // A global factory cannot name the field in French, which a reader facing six boxes
     // needs first.
-    const main = readSource('main.ts');
-    expect(main).toContain('new ValidationPipe(');
-    expect(main).not.toContain('exceptionFactory');
+    const pipeline = readSource('common/request-pipeline.ts');
+    expect(pipeline).toContain('new ValidationPipe(');
+    expect(pipeline).not.toContain('exceptionFactory');
   });
 });

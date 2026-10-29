@@ -1,0 +1,92 @@
+/**
+ * The static demonstration (`pnpm build:demo`, apps/demo): the API itself runs in a worker
+ * of this page, on a database that lives in the tab, and every `/api` request the app makes
+ * is answered there instead of crossing the network. The one module that reads
+ * VITE_STATIC_DEMO; nothing else in the app knows how the answers arrive.
+ */
+import { toLocale } from '@badlen/shared';
+import { PREF_LANG_KEY, readLangPref } from '../lib/preferences';
+import { readStored, writeStored } from '../lib/storage';
+
+export const STATIC_DEMO = Boolean(import.meta.env.VITE_STATIC_DEMO);
+
+/** How far the worker has got: `started` once its code is in, `database` once the schema is. */
+export type DemoStage = 'loading' | 'started' | 'database' | 'ready' | 'failed';
+let stage: DemoStage = 'loading';
+const listeners = new Set<() => void>();
+export const demoStage = () => stage;
+export function onDemoStage(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// At import, ahead of i18n in main.tsx: a first visit reads the demo in its browser's language.
+if (STATIC_DEMO && readStored(PREF_LANG_KEY) === null) {
+  writeStored(PREF_LANG_KEY, toLocale(navigator.language));
+}
+
+interface Reply {
+  id: number;
+  status: number;
+  headers: [string, string][];
+  body: ArrayBuffer;
+}
+
+export function startStaticDemo(): void {
+  const worker = new Worker(`/demo-api/worker.js?lang=${readLangPref()}`, {
+    type: 'module',
+  });
+  const pending = new Map<number, (reply: Reply) => void>();
+  const jar = new Map<string, string>();
+  let seq = 0;
+
+  worker.onmessage = ({ data }: MessageEvent<Reply | { stage: DemoStage }>) => {
+    if ('stage' in data) {
+      stage = data.stage;
+      listeners.forEach((fn) => fn());
+      return;
+    }
+    pending.get(data.id)?.(data);
+    pending.delete(data.id);
+  };
+
+  async function answer(url: URL, init: RequestInit = {}): Promise<Response> {
+    const headers = new Headers(init.headers);
+    headers.set('cookie', [...jar].map(([k, v]) => `${k}=${v}`).join('; '));
+    const id = ++seq;
+    const reply = await new Promise<Reply>((resolve) => {
+      pending.set(id, resolve);
+      worker.postMessage({
+        id,
+        url: url.href,
+        method: init.method ?? 'GET',
+        headers: [...headers],
+        body: typeof init.body === 'string' ? init.body : undefined,
+      });
+    });
+    // A Response built here drops Set-Cookie, so the jar reads it off the raw list.
+    for (const [k, v] of reply.headers) {
+      if (k.toLowerCase() !== 'set-cookie') continue;
+      const [pair = '', ...attrs] = v.split(';');
+      const [name = '', ...value] = pair.split('=');
+      if (attrs.some((a) => /^\s*max-age=0\s*$/i.test(a))) jar.delete(name.trim());
+      else jar.set(name.trim(), value.join('='));
+    }
+    const empty = reply.status === 204 || reply.status === 304;
+    return new Response(empty ? null : reply.body, {
+      status: reply.status,
+      headers: reply.headers,
+    });
+  }
+
+  // The visitor is signed in before anything else is asked, so the app's first question finds a session.
+  const signedIn = answer(new URL('/api/auth/demo', location.href), { method: 'POST' });
+
+  const network = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    if (url.origin === location.origin && url.pathname.startsWith('/api/'))
+      return signedIn.then(() => answer(url, init));
+    return network(input, init);
+  };
+}

@@ -13,6 +13,7 @@ import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { Button, Card, CardSkeleton, Refusal, Saved, Switch } from '../../components/ui';
 import { IconPrinter } from '../../components/icons';
 import { DemoLock } from '../../components/DemoLock';
+import { STATIC_DEMO } from '../../demo/staticDemo';
 
 interface Letter {
   note: string;
@@ -190,13 +191,16 @@ function LetterForm({ saved, accounts }: { saved: Letter; accounts: AccountRow[]
         </form>
       </DemoLock>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="min-w-0 flex-1 basis-60 text-xs text-ink-faint">{t('letter.printHint')}</p>
-        <Button variant="outline" onClick={() => void open()}>
-          <IconPrinter width={16} height={16} aria-hidden />
-          {t('letter.open')}
-        </Button>
-      </div>
+      {/* The PDF is a page the browser opens itself, which the static demonstration cannot answer. */}
+      {!STATIC_DEMO && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <p className="min-w-0 flex-1 basis-60 text-xs text-ink-faint">{t('letter.printHint')}</p>
+          <Button variant="outline" onClick={() => void open()}>
+            <IconPrinter width={16} height={16} aria-hidden />
+            {t('letter.open')}
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }

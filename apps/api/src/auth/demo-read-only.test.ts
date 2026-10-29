@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { Controller, ForbiddenException, Get, Post, type ExecutionContext } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -66,8 +67,8 @@ function context(method: string, path: string, userId?: string): ExecutionContex
   return { switchToHttp: () => ({ getRequest: () => req }) } as unknown as ExecutionContext;
 }
 
-function guard(): ReadOnlyGuard {
-  return new ReadOnlyGuard(prisma as never);
+function guard(localCopy = false): ReadOnlyGuard {
+  return new ReadOnlyGuard(prisma as never, { get: () => localCopy } as never);
 }
 
 /** Every mutation the demonstration must not be able to perform on its own account. */
@@ -123,6 +124,12 @@ describe('the demonstration account, on the routes that would change it', () => 
     expect(refusal?.message).toBe(msg('auth.demoReadOnly'));
     expect(msg('auth.demoReadOnly', 'fr')).toContain('lecture seule');
     expect(msg('auth.demoReadOnly', 'en')).toContain('read-only');
+  });
+});
+
+describe('the in-browser demonstration, whose database is the visitor’s own tab', () => {
+  it.each(CLOSED)('lets it write: %s (%s %s)', async (_what, method, path) => {
+    await expect(guard(true).canActivate(context(method, path, DEMO))).resolves.toBe(true);
   });
 });
 
@@ -248,6 +255,7 @@ beforeAll(async () => {
       // is the first of the three there and is left out: it decides nothing here.
       { provide: APP_GUARD, useClass: JwtAuthGuard },
       { provide: APP_GUARD, useClass: ReadOnlyGuard },
+      { provide: ConfigService, useValue: { get: () => false } },
       // The session token is the reader's own id, so a request says who it is, and it
       // names a session of that same id so the guard's lookup above answers live.
       {

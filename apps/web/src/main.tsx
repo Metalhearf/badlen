@@ -6,6 +6,8 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/600.css';
 import './index.css';
+// Ahead of i18n, which reads the stored language as it loads.
+import { STATIC_DEMO, startStaticDemo } from './demo/staticDemo';
 import { i18nReady } from './i18n';
 
 import { StrictMode } from 'react';
@@ -34,6 +36,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWo
     registration.active?.postMessage({ type: 'CACHE_URLS', payload: { urlsToCache } });
   });
 }
+
+if (STATIC_DEMO) startStaticDemo();
 
 // Neither waits for the locale: both travel beside it.
 startSessionCheck();

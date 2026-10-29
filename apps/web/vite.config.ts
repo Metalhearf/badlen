@@ -111,8 +111,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
     retireStaleServiceWorker(),
-    precompressAssets(),
+    // The static demonstration (`pnpm build:demo`) answers /api inside the tab and its host
+    // compresses for itself: neither an offline worker nor the Brotli copies have a use there.
+    !process.env.VITE_STATIC_DEMO && precompressAssets(),
     VitePWA({
+      disable: Boolean(process.env.VITE_STATIC_DEMO),
       registerType: 'autoUpdate',
       workbox: {
         // Both languages and both courses were 230 kB gz downloaded on the first visit, for

@@ -9,6 +9,7 @@ import { backupFileName } from '../../lib/backup';
 import { rememberDemoAchievement } from '../../lib/achievements';
 import { Button, Card, TextField } from '../../components/ui';
 import { DemoLock } from '../../components/DemoLock';
+import { STATIC_DEMO } from '../../demo/staticDemo';
 
 /**
  * What POST /data/import answers with: what it wrote, table by table, and everything it
@@ -482,48 +483,55 @@ export function DataCard() {
               actually bought for: the secrets travel decrypted inside the envelope, so
               they depend on the passphrase and never on this instance's
               SECRET_ENCRYPTION_KEY. A plain copy of those columns would only ever open
-              on the machine that wrote them. */}
-          <BackupChoice
-            id="backup-sealed"
-            title={t('data.sealedTitle')}
-            has={[t('data.sealedHas1'), t('data.sealedHas2'), t('data.sealedHas3')]}
-            lacks={[t('data.sealedLacks1')]}
-            note={t('data.sealedNote')}
-            selected={encrypt}
-            onSelect={() => chooseShape(true)}
-          >
-            {/* Inside the option and not under the pair, which is the second half of
-                merging the two objects: the passphrase belongs to this file and to no
-                other, and a field sitting below both boxes needed an arrow drawn
-                between them to say so. Here nothing has to say it. */}
-            {encrypt && (
-              <div className="border-t border-line p-4 pt-3">
-                <TextField
-                  id={PASSPHRASE_ID}
-                  label={t('data.passphraseLabel')}
-                  type="password"
-                  autoComplete="new-password"
-                  value={passphrase}
-                  aria-invalid={refusedPassphrase ? true : undefined}
-                  aria-describedby={refusedPassphrase ? PASSPHRASE_ERROR_ID : undefined}
-                  onChange={(e) => {
-                    setPassphrase(e.target.value);
-                    if (refusedPassphrase) {
-                      setRefusedPassphrase(false);
-                      setError(null);
-                    }
-                  }}
-                />
-                {/* Said beside the field it is about, rather than at the foot of the
-                    card where the reader was just sent away from. */}
-                {refusedPassphrase && error && (
-                  <p id={PASSPHRASE_ERROR_ID} role="alert" className="mt-1.5 text-sm text-negative">
-                    {error}
-                  </p>
-                )}
-              </div>
-            )}
-          </BackupChoice>
+              on the machine that wrote them. Not in the static demonstration, whose
+              argon2 is a stand-in that derives no real key. */}
+          {!STATIC_DEMO && (
+            <BackupChoice
+              id="backup-sealed"
+              title={t('data.sealedTitle')}
+              has={[t('data.sealedHas1'), t('data.sealedHas2'), t('data.sealedHas3')]}
+              lacks={[t('data.sealedLacks1')]}
+              note={t('data.sealedNote')}
+              selected={encrypt}
+              onSelect={() => chooseShape(true)}
+            >
+              {/* Inside the option and not under the pair, which is the second half of
+                  merging the two objects: the passphrase belongs to this file and to no
+                  other, and a field sitting below both boxes needed an arrow drawn
+                  between them to say so. Here nothing has to say it. */}
+              {encrypt && (
+                <div className="border-t border-line p-4 pt-3">
+                  <TextField
+                    id={PASSPHRASE_ID}
+                    label={t('data.passphraseLabel')}
+                    type="password"
+                    autoComplete="new-password"
+                    value={passphrase}
+                    aria-invalid={refusedPassphrase ? true : undefined}
+                    aria-describedby={refusedPassphrase ? PASSPHRASE_ERROR_ID : undefined}
+                    onChange={(e) => {
+                      setPassphrase(e.target.value);
+                      if (refusedPassphrase) {
+                        setRefusedPassphrase(false);
+                        setError(null);
+                      }
+                    }}
+                  />
+                  {/* Said beside the field it is about, rather than at the foot of the
+                      card where the reader was just sent away from. */}
+                  {refusedPassphrase && error && (
+                    <p
+                      id={PASSPHRASE_ERROR_ID}
+                      role="alert"
+                      className="mt-1.5 text-sm text-negative"
+                    >
+                      {error}
+                    </p>
+                  )}
+                </div>
+              )}
+            </BackupChoice>
+          )}
         </div>
       </fieldset>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">

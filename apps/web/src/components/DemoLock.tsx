@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
+import { STATIC_DEMO } from '../demo/staticDemo';
 import { IconLock } from './icons';
 
 /**
@@ -31,9 +32,15 @@ export function DemoLock({
   children,
   className,
   noteClassName,
+  local = false,
 }: {
   children: ReactNode;
   className?: string;
+  /**
+   * The account's own figures and nothing that leaves it: open in the static
+   * demonstration, whose database is the visitor's tab and nobody else's.
+   */
+  local?: boolean;
   /**
    * Padding for the marker alone, for the cards that carry their padding on their rows
    * rather than on themselves. Padding the wrapper instead would inset every row twice.
@@ -42,7 +49,7 @@ export function DemoLock({
 }) {
   const { user } = useAuth();
   const { t } = useTranslation('common');
-  if (!user?.isDemo) return <>{children}</>;
+  if (!user?.isDemo || (local && STATIC_DEMO)) return <>{children}</>;
   return (
     <div className={className}>
       {/*

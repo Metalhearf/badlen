@@ -195,4 +195,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The demonstration's shims that must be a CommonJS module, because what `require`
+    // answers is the shape they stand in for (`require('stream')` is a class).
+    files: ['**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 );

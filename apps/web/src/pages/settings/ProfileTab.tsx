@@ -309,7 +309,7 @@ export function ProfileTab() {
       {/* The title and the sentence stay outside the veil: `inert` would take them
           out of the accessibility tree along with the fields. What is locked is the
           figures and the button, which are the demonstration's own numbers. */}
-      <DemoLock className="mt-4">
+      <DemoLock className="mt-4" local>
         <form
           ref={formRef}
           onSubmit={(e) => {

@@ -20,6 +20,7 @@ import { PerformanceRow } from '../components/accounts/PerformanceRow';
 import { CategoryDistribution } from '../components/accounts/Distribution';
 import { MovementsTab } from '../components/accounts/MovementsTab';
 import { TabbedDetail } from '../components/accounts/TabbedDetail';
+import { STATIC_DEMO } from '../demo/staticDemo';
 import {
   categoryTabPath,
   categoryTabs,
@@ -54,7 +55,7 @@ export function RealEstate() {
   }, [accounts]);
   const { user } = useAuth();
   const qc = useQueryClient();
-  const canEdit = !user?.isDemo;
+  const canEdit = !user?.isDemo || STATIC_DEMO;
   // 'new' opens the sheet in create mode; a PropertyRow opens it in edit mode.
   const [editing, setEditing] = useState<PropertyRow | 'new' | null>(null);
   const [params, setParams] = useSearchParams();

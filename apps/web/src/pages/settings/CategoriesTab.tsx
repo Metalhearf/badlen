@@ -268,7 +268,7 @@ function OrganisationCard({
           add, so there is no line of it a demonstration visitor could act on. A search
           box that filters a blur would be the one control on the card that answers,
           and it would answer by moving something nobody may touch. */}
-      <DemoLock>
+      <DemoLock local>
         {!loading && grouped.length > 0 && (
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <TextField
@@ -576,7 +576,7 @@ function RulesCard({
         {!isDemo && recategorizeButton}
       </div>
 
-      <DemoLock>
+      <DemoLock local>
         {isDemo && <div className="mb-4 flex justify-end">{recategorizeButton}</div>}
         {failure ? (
           <LoadError inline {...failure} />

@@ -1,13 +1,11 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, ConsoleLogger, type LogLevel } from '@nestjs/common';
+import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import cookieParser from 'cookie-parser';
 import compression from 'compression';
-import { localeContext } from './common/request-locale';
 import { securityHeaders } from './common/security-headers';
-import { UnexpectedFailureFilter } from './common/unexpected-failure.filter';
+import { applyRequestPipeline } from './common/request-pipeline';
 import { AppModule } from './app.module';
 import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
@@ -45,15 +43,7 @@ async function bootstrap(): Promise<void> {
   const webRoot = resolveWebRoot(__dirname, config.get('WEB_DIST', { infer: true }));
   if (webRoot) app.use(spaHandler(webRoot));
 
-  app.use(cookieParser());
-  // Lets an error thrown deep in a service speak the reader's language (common/errors.ts).
-  app.use(localeContext());
-  app.setGlobalPrefix('api');
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
-  );
-  // After the locale middleware, so its sentence is in the reader's language.
-  app.useGlobalFilters(new UnexpectedFailureFilter());
+  applyRequestPipeline(app);
   app.enableCors({
     origin: config.get('WEB_ORIGIN', { infer: true }),
     credentials: true,

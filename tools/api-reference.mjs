@@ -41,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = join(REPO, 'apps', 'api');
 const CONTROLLER = join(API, 'src', 'api-keys', 'public-api.controller.ts');
-const MAIN = join(API, 'src', 'main.ts');
+const PIPELINE = join(API, 'src', 'common', 'request-pipeline.ts');
 const SITE = join(REPO, 'docs', 'src', 'content', 'docs');
 /**
  * The French half of the site puts one of these before a colon, as `docs/TRANSLATION.md`
@@ -154,17 +154,18 @@ function fail(message) {
 }
 
 /**
- * The prefix `main.ts` puts in front of every path.
+ * The prefix `request-pipeline.ts` puts in front of every path.
  *
  * The one thing here read out of the text rather than off the syntax tree, because
- * pulling main.ts into the program costs the whole application graph for one string. The
+ * pulling that file into the program costs the whole application graph for one string. The
  * count is what makes it safe: a second mention anywhere in that file, comment included,
  * stops the run rather than picking one.
  */
 function globalPrefix() {
-  const source = readFileSync(MAIN, 'utf8');
+  const source = readFileSync(PIPELINE, 'utf8');
   const found = [...source.matchAll(/setGlobalPrefix\(\s*'([^']*)'\s*\)/g)];
-  if (found.length !== 1) fail(`expected one setGlobalPrefix in main.ts, found ${found.length}`);
+  if (found.length !== 1)
+    fail(`expected one setGlobalPrefix in request-pipeline.ts, found ${found.length}`);
   return found[0][1];
 }
 
