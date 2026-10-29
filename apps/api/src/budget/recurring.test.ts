@@ -464,14 +464,15 @@ describe('the cases of the quality pass', () => {
   });
 
   // H2: two contracts with one creditor, told apart by their number only.
+  // Decision 2 of 2026-10-29: the card names a line by its last four digits only.
   it('keeps two phone lines with one operator as two rows', () => {
     const charges = [
       ...series('PRLV SEPA MOBILO 0611111111', on(2025, 1, 6), 1, 22, '19.99'),
       ...series('PRLV SEPA MOBILO 0622222222', on(2025, 1, 6), 1, 22, '9.99'),
     ];
     expect(cardOn(charges, END_QA)).toEqual([
-      row('Mobilo 0611111111', '19.99', 1, 12),
-      row('Mobilo 0622222222', '9.99', 1, 12),
+      row('Mobilo … 1111', '19.99', 1, 12),
+      row('Mobilo … 2222', '9.99', 1, 12),
     ]);
   });
 
@@ -495,8 +496,8 @@ describe('the cases of the quality pass', () => {
       }));
     const rows = cardOn([...line('0611111111', '19.99'), ...line('0622222222', '9.99')], END_QA);
     expect(rows.map((r) => [r.label.split(' ').at(-1), r.amount, r.perYear])).toEqual([
-      ['0611111111', '19.99', 12],
-      ['0622222222', '9.99', 12],
+      ['1111', '19.99', 12],
+      ['2222', '9.99', 12],
     ]);
   });
 
@@ -518,8 +519,8 @@ describe('the cases of the quality pass', () => {
       ...series('PRLV SEPA ASSURIO CONTRAT 4400998877', on(2024, 2, 10), 3, 11, '110'),
     ];
     expect(cardOn(charges, END_QA)).toEqual([
-      row('Assurio contrat 4400112233', '120.00', 3, 4),
-      row('Assurio contrat 4400998877', '110.00', 3, 4),
+      row('Assurio contrat … 2233', '120.00', 3, 4),
+      row('Assurio contrat … 8877', '110.00', 3, 4),
     ]);
   });
 
@@ -560,6 +561,18 @@ describe('the cases of the quality pass', () => {
       expect(cardOn(charges, day), day.toISOString()).toEqual([
         row('Impot mensualise', '150.00', 1, 10),
       ]);
+    }
+  });
+
+  // Decision 1 of 2026-10-29: a summer pause that slides by a month is still the yearly one.
+  it('keeps a gym suspended in July and August, then in August and September', () => {
+    const charges = series('PRLV SALLE DE SPORT', on(2025, 1, 3), 1, 24, '35', [6, 7, 19, 20]);
+    for (
+      let day = on(2026, 8, 1);
+      day <= on(2026, 12, 31);
+      day = new Date(day.getTime() + 86_400_000)
+    ) {
+      expect(cardOn(charges, day), day.toISOString()).toHaveLength(1);
     }
   });
 

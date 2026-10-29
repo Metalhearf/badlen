@@ -20,9 +20,10 @@ import type { RecurringRow } from './dto';
  *   `CYCLES` months give or take `SLIP_DAYS`. Measuring in days rather than bucketing into
  *   calendar months lets a debit slip from the 1st to the previous 31st without losing
  *   its month. A second charge in the same month falls outside every band. One missed
- *   charge does not end the run, two in a row do, unless the same months were skipped a
- *   year earlier: that is a pause the commitment keeps every year, like a tax paid in ten
- *   instalments, and the yearly figure counts only the charges it really makes;
+ *   charge does not end the run, two in a row do, unless as many months were skipped a
+ *   year earlier, give or take one: that is a pause the commitment keeps every year, like a
+ *   tax paid in ten instalments, and the yearly figure counts only the charges it really
+ *   makes;
  * - the amounts have to agree, each within `AMOUNT_TOLERANCE_RATIO` of the median or
  *   `AMOUNT_TOLERANCE_FLOOR`, whichever is larger, either over the whole run or on each
  *   side of its price changes. The row states the last amount charged, never a price
@@ -148,6 +149,14 @@ function contractOf(charges: RecurringCharge[]): (charge: RecurringCharge) => st
   return (c) => [...numbers(c)].filter((t) => seen.get(t)! >= MIN_OCCURRENCES).join(' ');
 }
 
+/** A contract as the card names it: its last four digits, so no full line or loan number shows. */
+const lastDigits = (ref: string) =>
+  ref
+    .split(' ')
+    .filter(Boolean)
+    .map((t) => (t.length > 4 ? `… ${t.slice(-4)}` : t))
+    .join(' ');
+
 /** One outflow, as the detector needs to read it: when it left, and how much. */
 export interface RecurringCharge {
   date: Date;
@@ -208,13 +217,32 @@ function yearBefore(dates: Date[], date: Date): number {
 }
 
 /**
- * Whether the gap ending at `dates[i]` was already a gap a year earlier, between the same days.
- * In the first year of the history, a restart on the day the history opens counts: what came
- * before it is unseen.
+ * How long the gaps that opened a year before `date` lasted, in days, give or take a month:
+ * a pause kept every year may slide, July and August one year, August and September the next.
+ */
+function gapsAYearBefore(dates: Date[], date: Date): number[] {
+  const at = date.getTime() - YEAR_DAYS * DAY_MS;
+  const slide = (MONTH_DAYS + SLIP_DAYS) * DAY_MS;
+  const gaps: number[] = [];
+  for (let k = 1; k < dates.length; k++) {
+    if (Math.abs(dates[k - 1]!.getTime() - at) <= slide) {
+      gaps.push((dates[k]!.getTime() - dates[k - 1]!.getTime()) / DAY_MS);
+    }
+  }
+  return gaps;
+}
+
+/**
+ * Whether the gap ending at `dates[i]` was already a gap a year earlier, as long, give or take
+ * a month. In the first year of the history, a restart on the day the history opens counts:
+ * what came before it is unseen.
  */
 function yearly(dates: Date[], i: number): boolean {
-  const j = yearBefore(dates, dates[i - 1]!);
-  return yearBefore(dates, dates[i]!) === (j < 0 ? 0 : j + 1);
+  const days = (dates[i]!.getTime() - dates[i - 1]!.getTime()) / DAY_MS;
+  if (gapsAYearBefore(dates, dates[i - 1]!).some((g) => Math.abs(g - days) <= SLIP_DAYS)) {
+    return true;
+  }
+  return yearBefore(dates, dates[i - 1]!) < 0 && yearBefore(dates, dates[i]!) === 0;
 }
 
 /**
@@ -250,9 +278,7 @@ function cycleTail(dates: Date[], cycle: number): { start: number; skipped: numb
 
 /** Whether `age` days after its last charge, a series is in the pause it took a year earlier. */
 function inYearlyPause(dates: Date[], age: number): boolean {
-  const j = yearBefore(dates, dates[dates.length - 1]!);
-  if (j < 0 || j + 1 >= dates.length) return false;
-  return age <= (dates[j + 1]!.getTime() - dates[j]!.getTime()) / DAY_MS + STALE_GRACE_DAYS;
+  return gapsAYearBefore(dates, dates[dates.length - 1]!).some((g) => age <= g + STALE_GRACE_DAYS);
 }
 
 /** The commitment one merchant's (or one contract's) charges make, if they make one. */
@@ -320,7 +346,7 @@ export function detectRecurring(charges: RecurringCharge[], end: Date): Recurrin
       contracts.size < 2
         ? []
         : [...contracts].flatMap(
-            ([ref, part]) => detectOne(`${key} ${ref}`.trim(), part, end) ?? [],
+            ([ref, part]) => detectOne(`${key} ${lastDigits(ref)}`.trim(), part, end) ?? [],
           );
     if (parts.length) rows.push(...parts);
     else if (row) rows.push(row);
