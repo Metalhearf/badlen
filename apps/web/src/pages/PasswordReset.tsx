@@ -204,6 +204,7 @@ export function ConfirmEmail() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dead, setDead] = useState(false);
 
   async function onConfirm() {
     setBusy(true);
@@ -212,8 +213,7 @@ export function ConfirmEmail() {
       await api.post('/auth/confirm-email', { token });
       setDone(true);
     } catch (err) {
-      const isLink = err instanceof ApiError && err.status === 410;
-      if (isLink) setError(t('confirmEmail.invalid'));
+      if (err instanceof ApiError && err.status === 410) setDead(true);
       else setError(err instanceof ApiError ? err.message : t('common:actionError'));
     } finally {
       setBusy(false);
@@ -223,8 +223,16 @@ export function ConfirmEmail() {
   return (
     <AuthCard>
       <h1 className="font-display text-2xl tracking-tight">{t('confirmEmail.title')}</h1>
-      {!token ? (
-        <p className="mt-2 text-sm text-negative">{t('confirmEmail.missingToken')}</p>
+      {!token || dead ? (
+        // A dead link is pressed for nothing a second time; the way out is a new one.
+        <>
+          <p role="alert" className="mb-8 mt-2 text-sm text-negative">
+            {t(dead ? 'confirmEmail.invalid' : 'confirmEmail.missingToken')}
+          </p>
+          <Link to="/reglages" className="text-sm text-brand hover:underline">
+            {t('confirmEmail.toSettings')}
+          </Link>
+        </>
       ) : done ? (
         <>
           <p role="status" className="mb-8 mt-2 text-sm text-ink-soft">

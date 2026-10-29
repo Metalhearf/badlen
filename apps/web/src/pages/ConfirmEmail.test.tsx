@@ -43,6 +43,13 @@ describe('the link mailed to a new address', () => {
     open('/confirmer-adresse?token=abc');
     await press();
     expect(screen.getByRole('alert').textContent).toBe(i18n.t('auth:confirmEmail.invalid'));
+    // B9: nothing left to press, and the way to a new link.
+    expect(screen.queryByRole('button')).toBe(null);
+    expect(
+      screen
+        .getByRole('link', { name: i18n.t('auth:confirmEmail.toSettings') })
+        .getAttribute('href'),
+    ).toBe('/reglages');
   });
 
   it('says so when the link lost its token', () => {
