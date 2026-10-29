@@ -151,6 +151,26 @@ describe('useAchievements', () => {
     expect(screen.getByTestId('done').textContent).toBe('3');
   });
 
+  // B4: the course sample is the demo's from its first screen, not from the course's.
+  it('ticks what the course sample earns before the course is first opened', async () => {
+    const withCourse = snapshot();
+    withCourse.tiers[1]!.achievements.push(
+      { key: 'course_first_section', tier: 2, done: false, unlockedAt: null },
+      { key: 'course_chapter_1', tier: 2, done: false, unlockedAt: null },
+    );
+    get.mockImplementation(() => Promise.resolve(withCourse));
+    mount();
+
+    await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('3'));
+    expect(screen.getByTestId('unseen').textContent).toBe('');
+
+    cleanup();
+    queryClient.clear();
+    localStorage.setItem('badlen:course:seeded', '1');
+    mount();
+    await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('1'));
+  });
+
   /**
    * A reload is not an unlock. The ticks survive it, in `localStorage`, and the
    * congratulations must not: a visitor coming back to the tab would be congratulated

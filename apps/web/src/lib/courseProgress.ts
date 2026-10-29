@@ -300,6 +300,16 @@ export function dueReviews(p: Progress, day = today()): string[] {
 }
 
 /**
+ * Whether the demo's course sample is still to be given: nothing read on this browser, and
+ * never seeded, since someone who deliberately clears their progress should not get it back.
+ */
+export const demoSampleAhead = () =>
+  !current().done.length && !Object.keys(state.answers).length && !readStored(SEEDED_KEY);
+
+/** What the sample earns, ticked before the course is first opened, which seeds it. */
+export const DEMO_SAMPLE_ACHIEVEMENTS = ['course_first_section', 'course_chapter_1'];
+
+/**
  * Gives the demo visitor a course already under way, so the feature shows itself instead
  * of starting empty: two chapters done with two misses now due for review, then a third
  * chapter begun. Runs once, and never on a browser that already carries progress.
@@ -307,11 +317,7 @@ export function dueReviews(p: Progress, day = today()): string[] {
 export function seedDemoProgress(
   chapters: { lessons: { id: string; quiz?: { answer: number; options: unknown[] }[] }[] }[],
 ) {
-  if (current().done.length || Object.keys(state.answers).length) return;
-  if (chapters.length < 3) return;
-  // Once per browser: someone who deliberately clears their progress should not
-  // get the sample back on the next page load.
-  if (readStored(SEEDED_KEY)) return;
+  if (!demoSampleAhead() || chapters.length < 3) return;
   // A store that refuses the mark would hand the sample back on every load, so it is the
   // write and not the read that decides whether to seed at all.
   if (!writeStored(SEEDED_KEY, '1')) return;

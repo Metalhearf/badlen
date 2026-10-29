@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import { onApiWrite } from './apiWrites';
+import { DEMO_SAMPLE_ACHIEVEMENTS, demoSampleAhead } from './courseProgress';
 import { isDemoSession } from './demoSession';
 import { queryClient } from './queryClient';
 import { qk } from './queryKeys';
@@ -130,7 +131,10 @@ export function useAchievements() {
     // leave the cached answer untouched and nothing would re-render.
     queryFn: async () => {
       const data = await api.get<AchievementsData>('/achievements');
-      return isDemoSession() ? withDemoSignals(data, readDemoSignals()) : data;
+      if (!isDemoSession()) return data;
+      const signals = readDemoSignals();
+      if (demoSampleAhead()) for (const key of DEMO_SAMPLE_ACHIEVEMENTS) signals.add(key);
+      return withDemoSignals(data, signals);
     },
     staleTime: 60_000,
   });
