@@ -23,7 +23,7 @@
  *   node tools/roundtrip.mjs \
  *     --db 'postgresql://ar:ar@127.0.0.1:55440/ar?schema=public' \
  *     --api http://127.0.0.1:3055/api \
- *     --user demo@badlen.app --password '...' [--scope full] [--passphrase '...']
+ *     --user demo@badlen.fr --password '...' [--scope full] [--passphrase '...']
  *     [--totp BASE32SECRET] [--twice]
  *
  * It writes the two censuses and the file it took to --out (default /tmp/badlen-roundtrip-bench)

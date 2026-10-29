@@ -143,3 +143,32 @@ describe('demo mode toggle', () => {
     expect(refreshIfStale).toHaveBeenCalledWith('demo-1');
   });
 });
+
+describe('the demo account address', () => {
+  it('moves an account seeded under an older address, without creating another', async () => {
+    const updates: unknown[] = [];
+    const prisma = {
+      user: {
+        updateMany: (args: unknown) => {
+          updates.push(args);
+          return Promise.resolve({ count: 1 });
+        },
+      },
+      netWorthSnapshot: { findFirst: () => Promise.resolve({ date: new Date() }) },
+    } as unknown as PrismaService;
+    const svc = new DemoSeedService(
+      prisma,
+      { get: () => 'fr' } as unknown as ConfigService<AppConfig, true>,
+      {} as SettingsService,
+    );
+    await (svc as unknown as { refreshIfStale: (id: string) => Promise<void> }).refreshIfStale(
+      'demo-1',
+    );
+    expect(updates).toEqual([
+      {
+        where: { id: 'demo-1', email: { not: 'demo@badlen.fr' } },
+        data: { email: 'demo@badlen.fr' },
+      },
+    ]);
+  });
+});

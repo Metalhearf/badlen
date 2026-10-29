@@ -52,6 +52,8 @@ interface DemoAccounts {
   pea: string;
 }
 
+const DEMO_EMAIL = 'demo@badlen.fr';
+
 /**
  * The demonstration cushion: what a month costs this household, and how many of those
  * months it holds. Six lands in the middle band, the one the page has the most to say
@@ -208,6 +210,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
 
   /** Regenerates only if the newest point is no longer today. */
   private async refreshIfStale(userId: string): Promise<void> {
+    // An account seeded under an older address follows the rename instead of being duplicated.
+    await this.prisma.user.updateMany({
+      where: { id: userId, email: { not: DEMO_EMAIL } },
+      data: { email: DEMO_EMAIL },
+    });
     const newest = await this.prisma.netWorthSnapshot.findFirst({
       where: { userId },
       orderBy: { date: 'desc' },
@@ -250,7 +257,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
   private async createUser(): Promise<void> {
     const user = await this.prisma.user.create({
       data: {
-        email: 'demo@badlen.app',
+        email: DEMO_EMAIL,
         username: 'demo',
         firstName: 'Bill',
         lastName: 'Lionnaire',
