@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./errorPages": "./errorPages.ts",
+    "./builtPages": "./builtPages.ts",
     "./fonts": "./fonts.ts",
     "./share": "./share.ts",
     "./sitemapRoot": "./sitemapRoot.ts",

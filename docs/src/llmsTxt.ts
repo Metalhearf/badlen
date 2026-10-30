@@ -1,5 +1,11 @@
 import type { AstroIntegration } from 'astro';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+
+import { builtPages } from '@badlen/brand/builtPages';
+
+import { NODE_MIN, PNPM_VERSION } from './versions';
+
+const SOURCES = new URL('./content/docs/', import.meta.url);
 
 /**
  * `llms.txt`: every address of this site, with the title and the description each page
@@ -26,31 +32,93 @@ import { readFile, writeFile } from 'node:fs/promises';
  * is the same reasoning one level down: they are whatever the page actually ships, rather
  * than a second copy of a frontmatter field.
  *
+ * ## And the same pages as Markdown
+ *
+ * `llms-full.txt` holds the text of every page, and each page is also served as Markdown at
+ * its own address followed by `index.md`. Both are cut from the page's source file, not
+ * from the HTML: the components the pages use (`Aside`, `Steps`, `Tabs`, `Screenshot`…) are
+ * rewritten as plain Markdown by `markdownOf`, which throws on any component it does not
+ * know, so a new one cannot ship as stray tags in a file read by a machine.
+ *
  * It is as brittle as `@badlen/brand/errorPages.ts` and for the same reason: a page in the
  * sitemap whose file cannot be read, or that carries no title, fails the build. Skipping
  * it would publish a map of the site with a hole in it that nothing would ever report.
  */
 
-/** `<loc>https://…</loc>`, which is all this reads out of a sitemap. */
-function locations(xml: string): string[] {
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => decode(match[1]!));
+/** The page's source file, found from its address; the build fails when there is none. */
+async function sourceOf(pathname: string): Promise<{ text: string; url: URL }> {
+  const stem = pathname.replace(/^\/|\/$/g, '');
+  for (const name of [`${stem}.mdx`, `${stem}.md`, `${stem}/index.mdx`, `${stem}/index.md`]) {
+    const url = new URL(name, SOURCES);
+    const text = await readFile(url, 'utf8').catch(() => undefined);
+    if (text !== undefined) return { text, url };
+  }
+  throw new Error(`${pathname} is in the sitemap and has no source file under src/content/docs.`);
 }
 
-/** The five entities Astro and the sitemap escape on the way out. */
-function decode(text: string): string {
-  return text.replace(
-    /&(amp|lt|gt|quot|#39);/g,
-    (_, name: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[name] ?? _,
-  );
-}
+const NOTE_LABELS: Record<string, string> = {
+  note: 'Note',
+  tip: 'Tip',
+  caution: 'Caution',
+  danger: 'Danger',
+};
 
-function titleOf(html: string): string | undefined {
-  return decode(/<title>([^<]*)<\/title>/.exec(html)?.[1]?.trim() ?? '') || undefined;
-}
+/**
+ * One page's body as plain Markdown: no frontmatter, imports or components. Fenced code is
+ * left as written. Links to the site become absolute, the file being read away from it.
+ */
+async function markdownOf(pathname: string, origin: string): Promise<string> {
+  const { text, url } = await sourceOf(pathname);
+  let body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
 
-function descriptionOf(html: string): string | undefined {
-  const tag = /<meta name="description" content="([^"]*)"/.exec(html);
-  return decode(tag?.[1]?.trim() ?? '') || undefined;
+  // `import x from '…?raw'` feeds a `<Code code={x} />`: the file itself, as a fence.
+  for (const [, name, path] of body.matchAll(/^import (\w+) from '([^']+)\?raw';?$/gm)) {
+    const raw = await readFile(new URL(path!, url), 'utf8');
+    body = body.replace(
+      new RegExp(`<Code code=\\{${name}\\} lang="([^"]*)"[^>]*/>`),
+      (_, lang: string) => `\`\`\`${lang}\n${raw.trimEnd()}\n\`\`\``,
+    );
+  }
+  body = body
+    .replace(/^import [^\n]*;?$/gm, '')
+    .replace(/<Screenshot[^>]*?alt="([^"]*)"[^>]*\/>/g, '*Screenshot: $1*')
+    .replace(/\{NODE_MIN\}/g, NODE_MIN)
+    .replace(/\{PNPM_VERSION\}/g, PNPM_VERSION);
+
+  let fenced = false;
+  const lines: string[] = [];
+  for (const line of body.split('\n')) {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    if (fenced || /^\s*```/.test(line)) {
+      lines.push(line);
+      continue;
+    }
+    const aside = /^(\s*)<Aside(?: type="(\w+)")?(?: title="([^"]*)")?>$/.exec(line);
+    const directive = /^(\s*):::(\w+)(?:\[(.*)\])?$/.exec(line);
+    const labelled = aside ?? directive;
+    const tabItem = /^(\s*)<(?:TabItem label|Card title)="([^"]*)"[^>]*>$/.exec(line);
+    if (labelled) {
+      const [, indent, type = 'note', title] = labelled;
+      lines.push(`${indent}**${NOTE_LABELS[type] ?? 'Note'}${title ? `: ${title}` : ''}**`);
+    } else if (tabItem) {
+      lines.push(`${tabItem[1]}**${tabItem[2]}**`);
+    } else if (
+      /^\s*(<\/?(Aside|Steps|Tabs|TabItem|CardGrid|Card)\b[^>]*>|<(Gallery|DemoButton) \/>|:::|\{\/\*.*\*\/\})\s*$/.test(
+        line,
+      )
+    ) {
+      continue;
+    } else {
+      if (/<\/?[A-Z]|\{[A-Za-z_]+\}/.test(line.replace(/`[^`]*`/g, ''))) {
+        throw new Error(`${pathname}: markdownOf does not know how to write "${line.trim()}".`);
+      }
+      lines.push(line.replace(/\]\(\/(?!\/)/g, `](${origin}/`));
+    }
+  }
+  return lines
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 export function llmsTxt(): AstroIntegration {
@@ -58,30 +126,22 @@ export function llmsTxt(): AstroIntegration {
     name: 'badlen:llms-txt',
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
-        const index = await readFile(new URL('./sitemap-index.xml', dir), 'utf8');
-        const addresses: string[] = [];
-        for (const part of locations(index)) {
-          const file = new URL(`.${new URL(part).pathname}`, dir);
-          addresses.push(...locations(await readFile(file, 'utf8')));
-        }
-        addresses.sort();
+        const pages = await builtPages(dir);
 
         // The two halves of the site, told apart the way every other part of this project
         // tells them apart: by the locale segment of the address.
         const halves: Record<string, string[]> = { English: [], Français: [] };
+        const full: string[] = [];
         let summary: string | undefined;
 
-        for (const address of addresses) {
-          const { pathname } = new URL(address);
-          const html = await readFile(new URL(`.${pathname}index.html`, dir), 'utf8');
-          const title = titleOf(html);
-          if (!title) {
-            throw new Error(`${pathname} is in the sitemap and its built page has no <title>.`);
-          }
-          const description = descriptionOf(html);
+        for (const { address, pathname, title, description } of pages) {
           if (pathname === '/introduction/') summary = description;
+          const markdown = `# ${title}\n\n${description ? `> ${description}\n\n` : ''}Source: ${address}\n\n${await markdownOf(pathname, new URL(address).origin)}\n`;
+          await mkdir(new URL(`.${pathname}`, dir), { recursive: true });
+          await writeFile(new URL(`.${pathname}index.md`, dir), markdown);
+          full.push(markdown);
           halves[pathname.startsWith('/fr/') ? 'Français' : 'English']!.push(
-            `- [${title}](${address})${description ? `: ${description}` : ''}`,
+            `- [${title}](${address}index.md)${description ? `: ${description}` : ''}`,
           );
         }
 
@@ -94,8 +154,10 @@ export function llmsTxt(): AstroIntegration {
           '',
           `> ${summary}`,
           '',
-          'Every page of docs.badlen.fr, in both languages it is published in. Generated from the',
-          "site's own sitemap at build time; each entry carries the page's own title and",
+          'Every page of docs.badlen.fr, in both languages it is published in, each linked as',
+          'Markdown (the page as it is, at its address without `index.md`). The text of all of',
+          'them in one file: [llms-full.txt](https://docs.badlen.fr/llms-full.txt). Generated from',
+          "the site's own sitemap at build time; each entry carries the page's own title and",
           'description.',
           '',
           ...Object.entries(halves).flatMap(([half, entries]) => [
@@ -107,7 +169,8 @@ export function llmsTxt(): AstroIntegration {
         ].join('\n');
 
         await writeFile(new URL('./llms.txt', dir), file);
-        logger.info(`llms.txt lists ${addresses.length} pages`);
+        await writeFile(new URL('./llms-full.txt', dir), `${full.join('\n---\n\n')}`);
+        logger.info(`llms.txt lists ${pages.length} pages`);
       },
     },
   };
