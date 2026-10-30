@@ -59,6 +59,7 @@ test('opens on the sample figures, takes a write, and forgets it on reload', asy
   await expect(count).toHaveText(before!, { timeout: 60_000 });
 
   // Opting out of the audience count is a key Umami reads before it sends, and can be undone.
+  await page.getByRole('button', { name: /^Démo/ }).click();
   await page.getByRole('button', { name: 'Ne pas compter mes visites' }).click();
   await expect(page.getByText('Vos visites ne sont plus comptées.')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('umami.disabled'))).toBe('1');

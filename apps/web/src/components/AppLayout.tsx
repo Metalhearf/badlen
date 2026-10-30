@@ -14,7 +14,7 @@ import { getPreferences, setPreference, subscribeToPreferences } from '../lib/pr
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
 import { LifeSignBanner } from './LifeSignBanner';
-import { StaticDemoBanner } from '../demo/StaticDemoBanner';
+import { StaticDemoNotice } from '../demo/StaticDemoNotice';
 import { STATIC_DEMO } from '../demo/staticDemo';
 import { UpdateNotice } from './UpdateNotice';
 import {
@@ -341,7 +341,7 @@ function UserMenu() {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
   const { t } = useTranslation();
-  const name = user?.username ?? '';
+  const name = user?.firstName || user?.username || '';
 
   return (
     <Dropdown
@@ -356,7 +356,7 @@ function UserMenu() {
       label={(open) => (
         <>
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand">
-            {(user?.username ?? '?').charAt(0).toUpperCase()}
+            {(name || '?').charAt(0).toUpperCase()}
           </span>
           {/* Neither the chip nor the caret shrinks, so a long name ellipsises rather
               than squashing them. */}
@@ -370,8 +370,11 @@ function UserMenu() {
     >
       {(close) => (
         <>
-          {user?.email && (
-            <p className="truncate px-3 py-1.5 text-xs text-ink-faint">{user.email}</p>
+          {/* The button may show a first name; the menu says which account it is. */}
+          {(user?.email || user?.username) && (
+            <p className="truncate px-3 py-1.5 text-xs text-ink-faint">
+              {user.email || user.username}
+            </p>
           )}
           {/* On a phone only: from `md`, the theme has its own button in the bar. */}
           <button type="button" onClick={toggle} className={clsx(menuRow, 'md:hidden')}>
@@ -478,9 +481,10 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* The bar across the window: the mark, the eye, the theme and the account. Below
-          md it also carries the button of the drawer, and the theme moves into the
-          account's menu; from md it is 56px tall, which the sidebar's offset assumes. */}
+      {/* The bar across the window: the mark, the static demo's notice, the eye, the theme
+          and the account. Below md it also carries the button of the drawer, and the theme
+          moves into the account's menu; from md it is 56px tall, which the sidebar's offset
+          assumes. */}
       <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:h-14 md:gap-1 md:px-5 md:py-0">
         {/* Hamburger on the left, where the drawer slides in from. */}
         <button
@@ -498,7 +502,9 @@ export function AppLayout() {
           <img src="/brand-mark.svg" alt="" className="h-6 w-6 shrink-0 md:h-7 md:w-7" />
           Badlen
         </Link>
-        <span className="flex-1" />
+        <div className="@container flex min-w-0 flex-1 justify-center">
+          {STATIC_DEMO && <StaticDemoNotice />}
+        </div>
         <BarTip label={privacyLabel}>
           <button
             type="button"
@@ -616,7 +622,6 @@ export function AppLayout() {
               server survives a route change and a thrown render alike. */}
             <ServerOutageBanner />
             <LifeSignBanner />
-            <StaticDemoBanner />
             <RouteErrorBoundary resetKey={location.pathname}>
               {/* Nothing drawn while a page's code is on the wire: what is known before the
                 code arrives is not the page's shape, so nothing claims one. The page's own

@@ -6,10 +6,16 @@
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';
 
-/** The focusable elements of `root` that `inert` has not taken out of the tab order. */
+/**
+ * The focusable elements of `root` that `inert` has not taken out of the tab order, less
+ * `DemoLock`'s own Show anyway, which unlocks nothing.
+ */
 export function reachable(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) => !el.closest('[inert]') && el.getAttribute('tabindex') !== '-1',
+    (el) =>
+      !el.closest('[inert]') &&
+      el.getAttribute('tabindex') !== '-1' &&
+      !el.hasAttribute('data-demo-lock-show'),
   );
 }
 

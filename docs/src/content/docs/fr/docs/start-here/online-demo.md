@@ -18,7 +18,7 @@ cet onglet : la page n'envoie rien nulle part, pas même une demande de cours.
 Une seule chose sort : le compte des visites. La démo charge le compteur Umami du projet, qui
 reçoit l'adresse de la page, la langue et la taille de l'écran, sans cookie et sans aucun chiffre
 du patrimoine. Rien n'est revendu ni partagé, et les comptes ne sont conservés que pour une durée
-limitée. Le lien **Ne pas compter mes visites**, en haut de la page, l'arrête, tout comme le
+limitée. Le lien **Ne pas compter mes visites**, sous **Démo** au milieu de la barre du haut, l'arrête, tout comme le
 réglage « Ne pas me suivre » de votre navigateur.
 
 La première visite télécharge environ 8 Mo, puis la préparation de la démo prend quelques
@@ -37,7 +37,8 @@ instance installée :
 - exporter le patrimoine dans un fichier JSON.
 
 Passer d'un écran à l'autre garde vos modifications. **Recharger la page les efface**, et la
-démo repart des données d'exemple.
+démo repart des données d'exemple. La mention **Démo**, au milieu de la barre du haut, le
+rappelle ; un clic dessus affiche la phrase entière.
 
 ## Verrouillé, comme sur tout compte de démonstration
 
@@ -50,6 +51,10 @@ Ce qui n'a pas de sens sans serveur, ou vous laisserait croire que ça a marché
 - la restauration d'une sauvegarde et l'export scellé par une phrase de passe ;
 - l'actualisation des cours, et la reconstruction de l'historique à partir d'eux ;
 - l'administration.
+
+Dans les réglages, ces cartes restent visibles sous un voile, avec la mention _Verrouillé pour
+le compte de démonstration_ posée dessus. **Voir quand même** retire le voile pour les lire,
+sans rien déverrouiller ; il revient à votre prochain passage sur la page.
 
 ## À ne pas confondre avec le compte de démonstration
 

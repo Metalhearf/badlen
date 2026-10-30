@@ -32,7 +32,8 @@ C'est aussi l'adresse où vous écrit le [relais](/fr/docs/settings-and-security
 
 Neuf champs facultatifs, dont Badlen n'a besoin d'aucun pour fonctionner :
 
-- Prénom et nom
+- Prénom et nom ; le prénom, s'il est renseigné, remplace le nom d'utilisateur en haut à
+  droite de la barre
 - Date de naissance, affichée ensuite sous forme d'âge
 - Situation professionnelle, au choix : CDI, CDD, Intérim, Indépendant, Sans emploi,
   Retraité et Autre

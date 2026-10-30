@@ -6,7 +6,7 @@ to WebAssembly) in memory. The repository's migrations build the schema and `Dem
 seeds the demo account at every page load, dated that day. Nothing typed leaves the tab, and a reload
 starts over. The one request out is the project's Umami page-view counter (`countVisits` in
 `apps/web/src/demo/staticDemo.ts`): `data-domains` keeps it silent anywhere but demo.badlen.fr,
-and the visitor can switch it off from the banner.
+and the visitor can switch it off from the notice in the top bar.
 
 ```sh
 pnpm build:demo   # → apps/demo/dist, ready for any static host that falls back to index.html

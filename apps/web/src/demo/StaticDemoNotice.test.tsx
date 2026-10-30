@@ -1,0 +1,45 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import i18n from '../i18n';
+import { installLocalStorage } from '../test/localStorage';
+
+installLocalStorage();
+const { StaticDemoNotice } = await import('./StaticDemoNotice');
+
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+/** A touch screen has no hover and no focus ring, so the press is the way in for everyone. */
+describe('the static demo notice in the top bar', () => {
+  it('opens on a press, closes on Escape, and carries the audience opt-out', async () => {
+    render(<StaticDemoNotice />);
+    const button = screen.getByRole('button', { name: /^Démo/ });
+    const panel = document.getElementById(button.getAttribute('aria-controls')!)!;
+    expect(panel.hidden).toBe(true);
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.hidden).toBe(false);
+    expect(panel.textContent).toContain(i18n.t('demo.localTitle'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('demo.countStop') }));
+    });
+    expect(localStorage.getItem('umami.disabled')).toBe('1');
+    expect(screen.getByRole('button', { name: i18n.t('demo.countUndo') })).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.hidden).toBe(true);
+  });
+});

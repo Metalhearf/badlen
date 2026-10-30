@@ -163,7 +163,7 @@ export function SecurityTab() {
             gestures that write, signing the other devices out and the bin on each row,
             and the list they act on comes with them, since a bin veiled on its own
             beside a live row reads as a drawing rather than a refusal. */}
-        <DemoLock noteClassName="px-5 pt-4">
+        <DemoLock>
           {isDemo && revokeOthersButton && (
             <div className="flex justify-end border-b border-line px-5 py-3">
               {revokeOthersButton}

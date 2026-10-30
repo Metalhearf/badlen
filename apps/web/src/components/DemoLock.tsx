@@ -1,4 +1,6 @@
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
@@ -19,11 +21,12 @@ import { IconLock } from './icons';
  * what makes the veiled region true, out of the tab order, refusing clicks, and out of
  * the accessibility tree.
  *
- * That last part is why the note is a sibling of the veiled region rather than a layer
- * over it: it is the one thing in here a screen reader still reaches, so it comes first in
- * reading order, and each call site leaves the card's heading outside the veil. The hatch
- * on top is `aria-hidden` and `pointer-events-none`, so it can never be the reason a click
- * missed.
+ * That last part is why the note is a sibling of the veiled region and not inside it: it is
+ * the one thing in here a screen reader still reaches, so it comes first in reading order,
+ * and each call site leaves the card's heading outside the veil. On screen it sits centred
+ * over the veil, so it costs the card no line of its own. The note's layer and the hatch
+ * are `pointer-events-none`, so neither can be the reason a click missed. Its **Show anyway**
+ * lifts the blur and the hatch to read by, and the region stays `inert`.
  *
  * Wrap the controls, not the card. On a non-demonstration account it renders its children
  * and nothing else, no wrapper, no class, no extra element.
@@ -31,7 +34,6 @@ import { IconLock } from './icons';
 export function DemoLock({
   children,
   className,
-  noteClassName,
   local = false,
 }: {
   children: ReactNode;
@@ -41,17 +43,17 @@ export function DemoLock({
    * demonstration, whose database is the visitor's tab and nobody else's.
    */
   local?: boolean;
-  /**
-   * Padding for the marker alone, for the cards that carry their padding on their rows
-   * rather than on themselves. Padding the wrapper instead would inset every row twice.
-   */
-  noteClassName?: string;
 }) {
   const { user } = useAuth();
   const { t } = useTranslation('common');
+  // Not remembered: the veil is back the next time the card is drawn.
+  const [shown, setShown] = useState(false);
+  const readOnly = useRef<HTMLSpanElement>(null);
   if (!user?.isDemo || (local && STATIC_DEMO)) return <>{children}</>;
+  const chip =
+    'inline-flex items-center gap-1.5 rounded-full bg-surface-2 text-xs font-medium text-ink-faint ring-1 ring-line';
   return (
-    <div className={className}>
+    <div className={clsx('relative', !shown && 'min-h-10', className)}>
       {/*
         A chip and not a paragraph, because the settings screens carry a dozen of these and
         a dozen sentences would be an essay. Ordinary ink on an ordinary ground, which
@@ -59,31 +61,63 @@ export function DemoLock({
         to be read.
 
         `status` and not `alert`: it is the state of the card the reader has just arrived
-        on, not the answer to anything they did.
+        on, not the answer to anything they did. `min-h-10` above is the chip's own height,
+        so a veil shorter than it still holds it.
       */}
-      <p className={clsx('mb-2', noteClassName)}>
-        <span
-          role="status"
-          className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-ink-faint"
-        >
-          <IconLock width={13} height={13} aria-hidden className="shrink-0" />
-          {t('demoLock.note')}
-        </span>
-      </p>
-      <div className="relative">
-        {/*
-          Not `aria-disabled` and not a `pointer-events-none` class: neither takes a field
-          out of the tab order, and the tab order is the whole point.
+      {shown ? (
+        <p className="mb-2">
+          <span
+            ref={readOnly}
+            tabIndex={-1}
+            className={clsx(
+              chip,
+              'px-2 py-0.5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+            )}
+          >
+            <IconLock width={11} height={11} aria-hidden className="shrink-0" />
+            <span role="status">{t('demoLock.readOnly')}</span>
+          </span>
+        </p>
+      ) : (
+        <p className="pointer-events-none absolute inset-0 z-10 grid place-items-center p-1">
+          <span
+            className={clsx(
+              chip,
+              'pointer-events-auto max-w-full flex-wrap justify-center px-2.5 py-1 text-center',
+            )}
+          >
+            <IconLock width={13} height={13} aria-hidden className="shrink-0" />
+            <span role="status">{t('demoLock.note')}</span>
+            <button
+              type="button"
+              data-demo-lock-show
+              onClick={() => {
+                flushSync(() => setShown(true));
+                readOnly.current?.focus();
+              }}
+              // The chip's own height is the line it sits in; the tap square reaches past it unseen.
+              className="relative text-ink underline underline-offset-2 hover:text-brand pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
+            >
+              {t('demoLock.show')}
+            </button>
+          </span>
+        </p>
+      )}
+      {/*
+        Not `aria-disabled` and not a `pointer-events-none` class: neither takes a field
+        out of the tab order, and the tab order is the whole point.
 
-          The veiled text is deliberately under the 4.5:1 an ordinary label owes, since it
-          is the silhouette of a control nobody may use and the marker above carries the
-          meaning. A contrast sweep naming these regions is the treatment working.
-        */}
-        <div inert className="select-none opacity-70 blur-[1.2px]">
-          {children}
-        </div>
-        <div aria-hidden className="demo-lock-hatch pointer-events-none absolute inset-0" />
+        The veiled text is deliberately under the 4.5:1 an ordinary label owes, since it
+        is the silhouette of a control nobody may use and the marker over it carries the
+        meaning. A contrast sweep naming these regions is the treatment working.
+      */}
+      {/* Dimmed even when shown, so a control nobody may use never looks like one to press. */}
+      <div inert className={clsx('select-none opacity-70', !shown && 'blur-[1.2px]')}>
+        {children}
       </div>
+      {!shown && (
+        <div aria-hidden className="demo-lock-hatch pointer-events-none absolute inset-0" />
+      )}
     </div>
   );
 }

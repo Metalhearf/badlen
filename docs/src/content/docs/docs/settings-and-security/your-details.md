@@ -30,7 +30,8 @@ The address is also where the [relay](/docs/settings-and-security/hand-over/) wr
 
 Nine optional fields, none of which Badlen needs to work:
 
-- First name and last name
+- First name and last name; the first name, when given, takes the username's place at the
+  right of the top bar
 - Date of birth, which is shown back as an age
 - Employment status, among permanent contract, fixed-term contract, temp work,
   self-employed, unemployed, retired and other

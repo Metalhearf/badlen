@@ -121,6 +121,8 @@ describe('HistoryBackfill', () => {
   it('veils the button for the demonstration account, which the API refuses', async () => {
     isDemo = true;
     await mount();
-    expect(screen.getByRole('button').closest('[inert]')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: i18n.t('wealth:freshness.backfill') }).closest('[inert]'),
+    ).toBeTruthy();
   });
 });

@@ -18,7 +18,7 @@ even a request for quotes.
 The one thing that leaves is a visit count. The demo loads the project's own Umami counter,
 which receives the page address, the language and the screen size, with no cookie and no figure
 from the portfolio. Nothing is sold or shared, and the counts are kept for a limited time. A
-link at the top of the page, **Don't count my visits**, stops it, and so does your browser's
+link under **Demo**, in the middle of the top bar, **Don't count my visits**, stops it, and so does your browser's
 Do Not Track setting.
 
 The first visit downloads about 8 MB, and preparing the demo then takes a few seconds; a ring
@@ -36,7 +36,8 @@ Every write that stays inside the portfolio works, with the same rules as an ins
 - export the portfolio as a JSON file.
 
 Moving from screen to screen keeps your changes. **Reloading the page erases them**, and the
-demo starts again from the sample data.
+demo starts again from the sample data. The word **Demo**, in the middle of the top bar, is
+there to remind you; a click on it shows the whole sentence.
 
 ## Locked, as on any demo account
 
@@ -49,6 +50,10 @@ What has no meaning without a server, or would mislead you into thinking it work
 - restoring a backup and the passphrase-sealed export;
 - refreshing quotes, and rebuilding history from them;
 - administration.
+
+In the settings, these cards stay in view under a veil, with _Locked for the demonstration
+account_ laid over it. **Show anyway** lifts the veil so you can read them, and unlocks
+nothing; it is back the next time you open the page.
 
 ## Not the same as the demo account
 

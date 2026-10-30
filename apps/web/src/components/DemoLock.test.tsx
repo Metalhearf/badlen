@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 import { focusable, reachable } from '../test/inert';
@@ -57,8 +57,9 @@ describe('DemoLock', () => {
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeTruthy();
     expect(screen.getByLabelText('Nom')).toBeTruthy();
 
-    // And out of reach: two focusable things in the card, neither of them reachable.
-    expect(focusable(container)).toHaveLength(2);
+    // And out of reach: two focusable things in the card, neither of them reachable. The
+    // third is the chip's Show anyway, which unlocks nothing.
+    expect(focusable(container)).toHaveLength(3);
     expect(reachable(container)).toEqual([]);
   });
 
@@ -82,5 +83,21 @@ describe('DemoLock', () => {
     const hatch = container.querySelector('.demo-lock-hatch')!;
     expect(hatch.getAttribute('aria-hidden')).toBe('true');
     expect(hatch.className).toContain('pointer-events-none');
+  });
+
+  it('lifts the veil to read by, and leaves every control out of reach', async () => {
+    isDemo = true;
+    const { container } = mount();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('demoLock.show') }));
+    });
+
+    expect(container.querySelector('.demo-lock-hatch')).toBeNull();
+    expect(container.querySelector('[inert]')!.className).not.toContain('blur');
+    expect(reachable(container)).toEqual([]);
+    const note = screen.getByText(i18n.t('demoLock.readOnly'));
+    expect(note.getAttribute('role')).toBe('status');
+    expect(note.parentElement).toBe(document.activeElement);
   });
 });

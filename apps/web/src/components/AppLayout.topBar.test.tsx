@@ -27,9 +27,17 @@ beforeEach(() => {
 });
 
 let role = 'user';
+let firstName: string | null = null;
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({
-  user: { id: 'u1', username: 'lecteur', email: 'lecteur@exemple.fr', isDemo: false, role },
+  user: {
+    id: 'u1',
+    username: 'lecteur',
+    email: 'lecteur@exemple.fr',
+    firstName,
+    isDemo: false,
+    role,
+  },
   logout: () => {},
 }));
 
@@ -79,6 +87,7 @@ beforeEach(() => {
   get.mockClear();
   localStorage.clear();
   role = 'user';
+  firstName = null;
 });
 
 afterEach(cleanup);
@@ -146,6 +155,19 @@ describe('the account menu', () => {
     expect(bar.getByRole('button', { name: 'Se déconnecter' })).toBeTruthy();
     expect(bar.getAllByRole('button', { name: i18n.t('menu.hideAmounts') })).toHaveLength(1);
     expect(bar.queryByRole('link', { name: 'Administration' })).toBeNull();
+  });
+
+  it('shows the first name when there is one, and the address at the head of the menu', async () => {
+    firstName = 'Ada';
+    const bar = await mount();
+    const button = bar.getByRole('button', { name: 'Ada' });
+    expect(button.textContent).toContain('A');
+    expect(bar.queryByRole('button', { name: 'lecteur' })).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(bar.getByText('lecteur@exemple.fr')).toBeTruthy();
   });
 
   it('adds Administration for an administrator', async () => {
