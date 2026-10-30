@@ -115,7 +115,7 @@ describe('deleting your own account as the last administrator', () => {
     expect(deleted).toEqual(['a1']);
   });
 
-  // The demonstration account is not a real administrator either: read-only, it
+  // The demonstration account is not a real administrator either: it
   // administers nothing, so its badge must not stand in for the last real one.
   it('still refuses when the only other administrator is the demonstration account', async () => {
     const { service, deleted } = makeService([

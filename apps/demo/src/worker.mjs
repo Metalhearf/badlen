@@ -15,15 +15,14 @@ self.fetch = (input, init) =>
 
 const bytes = (n) => crypto.getRandomValues(new Uint8Array(n));
 // unenv's process.env reads this object. Secrets are drawn per tab: nothing they guard outlives it.
+// No NODE_ENV: production is the one setting that never seeds the demo account.
 globalThis.__env__ = {
-  NODE_ENV: 'production',
   DATABASE_URL: 'postgresql://demo@pglite/demo',
   JWT_ACCESS_SECRET: [...bytes(32)].map((b) => b.toString(16).padStart(2, '0')).join(''),
   SECRET_ENCRYPTION_KEY: btoa(String.fromCharCode(...bytes(32))),
   WEB_ORIGIN: self.location.origin,
   COOKIE_SECURE: 'false',
   DEMO_SEED_ENABLED: 'true',
-  DEMO_LOCAL_COPY: 'true',
   DEMO_SEED_LOCALE: new URL(self.location.href).searchParams.get('lang') ?? 'fr',
   REGISTRATION_ENABLED: 'false',
 };

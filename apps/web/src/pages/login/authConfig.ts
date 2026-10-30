@@ -5,18 +5,16 @@ import { qk } from '../../lib/queryKeys';
 interface AuthConfig {
   /** Whether public sign-up is open (self-host toggle); hides the register link if not. */
   registrationEnabled: boolean;
-  /** Whether a read-only demo account is seeded; shows a one-click "try the demo" button. */
-  demoAvailable: boolean;
 }
 
 /** Nothing has answered yet: the screen offers what an ordinary instance offers. */
-const UNANSWERED: AuthConfig = { registrationEnabled: true, demoAvailable: false };
+const UNANSWERED: AuthConfig = { registrationEnabled: true };
 
 /**
- * With no answer the flags are closed: a register form the instance refuses, or a demo
- * button for an unseeded account, ends on a refusal; `failed` lets the screen say so.
+ * With no answer the flag is closed: a register form the instance refuses ends on a
+ * refusal; `failed` lets the screen say so.
  */
-const UNREACHABLE: AuthConfig = { registrationEnabled: false, demoAvailable: false };
+const UNREACHABLE: AuthConfig = { registrationEnabled: false };
 
 /** What the instance offers a visitor not signed in yet, through the query layer. */
 export function useAuthConfig() {

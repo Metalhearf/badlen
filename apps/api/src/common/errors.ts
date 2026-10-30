@@ -24,10 +24,6 @@ const FR = {
   'auth.registrationClosed': 'Les inscriptions sont désactivées',
   'auth.noDemoAccount': 'Aucun compte de démonstration',
   'auth.demoDisabled': 'La démonstration est désactivée',
-  // Read by a visitor who just tried to change something on the shared demonstration
-  // account, so it says what is refused and why rather than naming a guard.
-  'auth.demoReadOnly':
-    'La démonstration est en lecture seule\u202f: vous pouvez tout consulter, mais rien ne peut être modifié sur ce compte partagé.',
   'auth.demoCannotBeDeleted': 'Le compte de démonstration ne peut pas être supprimé',
   /**
    * The two halves of a refusal for weakness: what is wrong, and what to do instead.
@@ -98,7 +94,6 @@ const FR = {
   // Administration
   'admin.only': "Réservé à l'administrateur",
   'admin.registrationEnabledNotBoolean': "L'ouverture des inscriptions se transmet en booléen.",
-  'admin.demoEnabledNotBoolean': 'La démonstration se transmet en booléen.',
   'admin.cannotDeleteSelf': 'Vous ne pouvez pas supprimer votre propre compte ici.',
   'admin.lastAdmin': 'Impossible de supprimer le dernier administrateur.',
   'admin.cannotChangeOwnRole': 'Vous ne pouvez pas changer votre propre rôle.',
@@ -601,8 +596,6 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.registrationClosed': 'Registration is closed',
   'auth.noDemoAccount': 'No demonstration account',
   'auth.demoDisabled': 'The demonstration is disabled',
-  'auth.demoReadOnly':
-    'The demonstration is read-only: you can browse everything, but nothing can be changed on this shared account.',
   'auth.demoCannotBeDeleted': 'The demonstration account cannot be deleted',
   'auth.passwordGuessable': 'This password is guessed too quickly.',
   'auth.lastAdminSelfDelete':
@@ -649,7 +642,6 @@ const EN: Record<keyof typeof FR, string> = {
 
   'admin.only': 'Administrators only',
   'admin.registrationEnabledNotBoolean': 'Opening registration travels as a boolean.',
-  'admin.demoEnabledNotBoolean': 'Enabling the demonstration travels as a boolean.',
   'admin.cannotDeleteSelf': 'You cannot delete your own account here.',
   'admin.lastAdmin': 'The last administrator cannot be deleted.',
   'admin.cannotChangeOwnRole': 'You cannot change your own role.',

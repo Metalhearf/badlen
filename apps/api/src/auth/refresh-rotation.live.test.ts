@@ -16,7 +16,6 @@ import { MailService } from '../mail/mail.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
-import { ReadOnlyGuard } from './read-only.guard';
 import { localeContext } from '../common/request-locale';
 import type { AppConfig } from '../config/configuration';
 
@@ -101,7 +100,6 @@ async function startApp(): Promise<{ app: NestExpressApplication; base: string }
       { provide: SecretCryptoService, useFactory: () => new SecretCryptoService(fakeConfig()) },
       { provide: PrismaService, useValue: prisma as unknown as PrismaService },
       { provide: APP_GUARD, useClass: JwtAuthGuard },
-      { provide: APP_GUARD, useClass: ReadOnlyGuard },
     ],
   }).compile();
 

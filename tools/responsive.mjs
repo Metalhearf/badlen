@@ -37,12 +37,10 @@
  * are actually painted, with a `Range`.
  *
  * It does not sign in at every width: it signs in once and replays that storage state
- * (`signInOnce` in `lib/badlen-page.mjs` holds why). Nor does it choose its sign-in path
- * with `if (await demo.count())` right after `networkidle`, because the demo button only
- * exists once `GET /auth/config` has answered: a count of 0 means no click, every route
- * measured as the login form, and a report shaped exactly like a good one. Signing in is a
- * chain of assertions ending in a call to the API, and a session that is not there stops the
- * run instead of being measured around.
+ * (`signInOnce` in `lib/badlen-page.mjs`). Signing in is a chain of assertions ending in a
+ * call to the API, and a session that is not there stops the run instead of being measured
+ * around: otherwise every route is measured as the login form, in a report shaped exactly
+ * like a good one.
  *
  * It does not watch `pageerror` alone, which is the half of a broken page that a browser
  * happens to raise as an exception. A stale bundle serves its document with HTTP 200 and then

@@ -26,7 +26,7 @@ In scope, on a default install:
 - authentication and session handling (password hashing, JWT access cookie, refresh token rotation
   and revocation, TOTP and recovery codes, password reset);
 - authorization: any path that lets one user read or write another user's data, or that bypasses the
-  global `JwtAuthGuard`, the admin guard or the read-only demo guard;
+  global `JwtAuthGuard` or the admin guard;
 - the scoped `/api/v1` surface, its reads and its four writing routes alike: key verification, scope
   enforcement (which routes a key opens, and which figures the answers it gets carry), key leakage;
 - the static file serving the API does for the compiled app: path traversal out of the served

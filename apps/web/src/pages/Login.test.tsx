@@ -10,7 +10,7 @@ installLocalStorage();
 const login = vi.fn();
 
 const { stubSession } = await import('../test/doubles/auth');
-stubSession(() => ({ login, register: vi.fn(), demoLogin: vi.fn() }));
+stubSession(() => ({ login, register: vi.fn() }));
 const { get } = await import('../test/doubles/api');
 
 // Imported after the mocks so the component picks them up.
@@ -75,7 +75,7 @@ describe('the two-factor code field on the sign-in page', () => {
   beforeEach(async () => {
     login.mockReset();
     get.mockReset();
-    get.mockResolvedValue({ registrationEnabled: true, demoAvailable: false });
+    get.mockResolvedValue({ registrationEnabled: true });
     await act(() => i18n.changeLanguage('fr'));
   });
 
@@ -138,7 +138,7 @@ describe('a refused sign-in', () => {
   beforeEach(async () => {
     login.mockReset();
     get.mockReset();
-    get.mockResolvedValue({ registrationEnabled: true, demoAvailable: false });
+    get.mockResolvedValue({ registrationEnabled: true });
     await act(() => i18n.changeLanguage('fr'));
   });
 
@@ -189,12 +189,10 @@ describe('the configuration query failing', () => {
   afterEach(cleanup);
 
   /**
-   * `GET /auth/config` is what tells this screen whether sign-up is open and whether a demo
-   * account exists. Swallowing its failure in a bare `.catch()` takes the register link and
-   * the demo button away with nothing said, leaving a reader a screen that has silently
-   * lost two of its three ways in.
+   * `GET /auth/config` is what tells this screen whether sign-up is open. Swallowing its
+   * failure in a bare `.catch()` takes the register link away with nothing said.
    */
-  it('says so, instead of quietly dropping the demo button and the register link', async () => {
+  it('says so, instead of quietly dropping the register link', async () => {
     get.mockRejectedValue(new Error('net::ERR_NETWORK_CHANGED'));
     mount();
 
@@ -202,17 +200,16 @@ describe('the configuration query failing', () => {
     expect(notice.textContent).toContain(i18n.t('auth:configFailed.title'));
     expect(notice.textContent).toContain(i18n.t('auth:configFailed.message'));
 
-    // The two ways in it cannot vouch for are gone, as before; what is new is the
-    // sentence above saying it. Signing in stays offered: credentials that are valid
-    // are still worth a try, and this screen has no way of knowing they are not.
-    expect(screen.queryByText(i18n.t('auth:demo.cta'))).toBeNull();
+    // The way in it cannot vouch for is gone, as before; what is new is the sentence
+    // above saying it. Signing in stays offered: credentials that are valid are still
+    // worth a try, and this screen has no way of knowing they are not.
     expect(screen.queryByText(i18n.t('auth:switch.toRegisterAction'))).toBeNull();
     expect(screen.getByLabelText(i18n.t('auth:field.identifier'))).toBeTruthy();
   });
 
   it('offers a retry that asks again, and takes the notice back down', async () => {
     get.mockRejectedValueOnce(new Error('net::ERR_NETWORK_CHANGED'));
-    get.mockResolvedValue({ registrationEnabled: true, demoAvailable: true });
+    get.mockResolvedValue({ registrationEnabled: true });
     mount();
 
     const retry = await screen.findByText(i18n.t('auth:configFailed.retry'));
@@ -224,7 +221,7 @@ describe('the configuration query failing', () => {
     // layer: awaiting the click alone leaves the refetch still in flight.
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     expect(get).toHaveBeenCalledTimes(2);
-    // And the answer that finally landed is acted on: the demo is offered again.
-    expect(screen.getByText(i18n.t('auth:demo.cta'))).toBeTruthy();
+    // And the answer that finally landed is acted on: sign-up is offered again.
+    expect(screen.getByText(i18n.t('auth:switch.toRegisterAction'))).toBeTruthy();
   });
 });

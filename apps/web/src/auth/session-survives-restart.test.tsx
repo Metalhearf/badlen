@@ -115,7 +115,7 @@ describe('a session that outlives a server restart', () => {
     get.mockImplementation((path: string) =>
       path === '/auth/me'
         ? Promise.reject(new ApiError(401, 'unauthorized'))
-        : Promise.resolve({ registrationEnabled: true, demoAvailable: false }),
+        : Promise.resolve({ registrationEnabled: true }),
     );
     post.mockRejectedValue(new ApiError(401, 'unauthorized'));
 
@@ -130,9 +130,7 @@ describe('a session that outlives a server restart', () => {
     // This is where the reader lands after the failure above: the API answers 200, and
     // the form must not be drawn on top of it.
     get.mockImplementation((path: string) =>
-      path === '/auth/me'
-        ? Promise.resolve(ADA)
-        : Promise.resolve({ registrationEnabled: true, demoAvailable: false }),
+      path === '/auth/me' ? Promise.resolve(ADA) : Promise.resolve({ registrationEnabled: true }),
     );
 
     render(<App at="/connexion" />);

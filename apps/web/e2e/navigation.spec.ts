@@ -22,11 +22,6 @@ const NAV: { label: string; path: RegExp }[] = [
   { label: 'Conseils', path: /\/conseils$/ },
   { label: 'Budget', path: /\/budget$/ },
   { label: 'Évolution', path: /\/evolution$/ },
-  // Flaky in a full run and green when this file runs alone: it dies in `beforeEach`
-  // waiting for the demo button, which `Login.tsx` only renders once `GET /auth/config`
-  // has answered and which it silently drops when that call fails. Why the call fails in
-  // company has not been established; the repair is owed at the sign-in screen, which
-  // should not go quiet. Not quarantined: /performance is alive and this test is right.
   { label: 'Performance', path: /\/performance$/ },
   { label: 'Projections', path: /\/projections$/ },
 ];
@@ -184,7 +179,7 @@ test('the add hub separates accounts from lines', async ({ page }) => {
 });
 
 // Achievements: the four tiers are listed, and the sidebar block shows where the
-// reader stands. The demo account is read-only, so the API reports it complete.
+// reader stands. On the demo account the API reports it complete.
 //
 // Each tier is identified by its name, not by a "Palier N" prefix: the cards carry no
 // numbering, the name, the mark and the fixed order already placing a tier. The names

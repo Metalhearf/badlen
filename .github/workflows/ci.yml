@@ -375,7 +375,6 @@ jobs:
             --env SECRET_ENCRYPTION_KEY="$SECRET_ENCRYPTION_KEY" \
             --env WEB_ORIGIN="$APP_URL" \
             --env COOKIE_SECURE=false \
-            --env DEMO_SEED_ENABLED=true \
             badlen:ci
 
       - name: Wait for it to serve a live database

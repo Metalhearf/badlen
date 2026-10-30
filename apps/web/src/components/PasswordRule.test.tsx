@@ -27,7 +27,6 @@ stubSession(() => ({
   },
   login: vi.fn(),
   register: vi.fn(),
-  demoLogin: vi.fn(),
   refresh: vi.fn(),
 }));
 const { get, post } = await import('../test/doubles/api');
@@ -79,7 +78,7 @@ describe('the password rule', () => {
   beforeEach(async () => {
     get.mockReset();
     post.mockReset();
-    get.mockResolvedValue({ registrationEnabled: true, demoAvailable: false });
+    get.mockResolvedValue({ registrationEnabled: true });
     currentUser = null;
     await act(() => i18n.changeLanguage('fr'));
   });

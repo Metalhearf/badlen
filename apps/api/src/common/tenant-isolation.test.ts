@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as argon2 from 'argon2';
 import { Prisma } from '../generated/prisma/client';
 import { collectRoutes } from './controller-routes';
-import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { FakePrisma } from './fake-prisma';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
@@ -1328,15 +1328,6 @@ describe('Tenant isolation: DELETE /data/financial', () => {
         .map((r) => r.id)
         .sort(),
     ).toEqual(['cred-alice', 'cred-bob']);
-  });
-
-  it('refuses the demonstration account, even with the right password', async () => {
-    const db = ready();
-    db.client().user.update({ where: { id: ALICE }, data: { isDemo: true } });
-    await expect(
-      controller(db).wipeFinancial(alice, { password: PASSWORD }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(db.rows('account').map((r) => r.id)).toContain('acc-alice');
   });
 
   it('counts what it removed, cascades included', async () => {

@@ -60,10 +60,3 @@ la dernière valeur liquidative publiée par la société de gestion. Le cours e
 à cette date sur toutes les copies, et l'historique de chaque détenteur est recalculé à
 partir de ce jour. Un titre n'accepte pas de cours manuel dès qu'une de ses copies a une
 source : la récupération suivante l'écraserait.
-
-## Dans la démonstration
-
-Le compte de démonstration montre un titre sans source : le _Fonds Multisupport Prudent_,
-dont le cours est saisi à la main. Aucun de ses cours n'est en retard, car un cours en
-retard accueillerait chaque visiteur de la démonstration par un avertissement sur la
-synthèse.

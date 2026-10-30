@@ -392,7 +392,7 @@ describe('AchievementsService', () => {
     expect(res.unseen).not.toContain('theme_picked');
   });
 
-  it('judges the read-only demo account on its real data, and writes nothing', async () => {
+  it('judges the demo account on its seeded data, and writes nothing', async () => {
     // No pretending it earned everything: the same criteria are applied to the
     // seeded data, and nothing is stored because the account cannot be written to.
     const { service, createMany } = makeService({
@@ -423,10 +423,6 @@ describe('AchievementsService', () => {
   it('ignores signals from the demo account, the export route included', async () => {
     const { service, upsert } = makeService({ isDemo: true });
     await service.record('demo', 'tool_used');
-    // `POST /data/export` is the one non-safe route `ReadOnlyGuard` lets the
-    // demonstration through, and this is the claim that makes it safe to: the write
-    // waiting on the other side of it never happens. Its docblock says so; this is
-    // where that sentence is checked.
     await service.record('demo', 'data_exported');
     expect(upsert).not.toHaveBeenCalled();
   });

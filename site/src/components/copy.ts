@@ -495,10 +495,6 @@ const en: Copy = {
           { label: 'Get started', href: 'https://docs.badlen.fr/introduction/' },
           { label: 'Install', href: 'https://docs.badlen.fr/install/requirements/' },
           { label: 'Online demo', href: 'https://demo.badlen.fr' },
-          {
-            label: 'The demo account',
-            href: 'https://docs.badlen.fr/administration/try-the-demo/',
-          },
         ],
       },
       {
@@ -805,10 +801,6 @@ const fr: Copy = {
           { label: 'Commencer', href: 'https://docs.badlen.fr/fr/introduction/' },
           { label: 'Installer', href: 'https://docs.badlen.fr/fr/install/requirements/' },
           { label: 'Démo en ligne', href: 'https://demo.badlen.fr' },
-          {
-            label: 'La démonstration',
-            href: 'https://docs.badlen.fr/fr/administration/try-the-demo/',
-          },
         ],
       },
       {

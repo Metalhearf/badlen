@@ -274,8 +274,7 @@ describe('an accepted write asks for the answer again', () => {
     await settle();
     expect(reads()).toBe(1);
 
-    // A refused write changed nothing, so there is nothing to celebrate. This is the
-    // demonstration's every gesture: the account is read-only and the API answers 403.
+    // A refused write changed nothing, so there is nothing to celebrate.
     vi.mocked(fetch).mockImplementationOnce(() =>
       Promise.resolve({
         ok: false,

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { commonFr, fromLocale, hasDevCredentials, login, loginDemo, settingsFr } from './helpers';
 
 test.describe('authentication', () => {
-  test('signs in as the read-only demo account', async ({ page }) => {
+  test('signs in as the demo account', async ({ page }) => {
     await loginDemo(page);
     await expect(page).toHaveURL('/');
     // The demo marker is a chip right-aligned in the account footer, left of the caret.
@@ -29,15 +29,14 @@ test.describe('authentication', () => {
   });
 
   /**
-   * The shared demonstration's name, password and sessions are all a `/auth/` path away,
-   * so the server refuses them, and `DemoLock` says so first. Walked here: the refusal is
-   * a sentence beside the control; the control is still drawn with its seeded name; and
+   * The demonstration's name, password and sessions sit behind `DemoLock`. Walked here:
+   * the lock is a sentence beside the control; the control is still drawn with its seeded name; and
    * the veil is `inert`, which jsdom does not implement, so only a real browser tells a
    * veiled form from a blurred picture of one.
    *
    * Scoped to the card: `/reglages` carries two "Enregistrer" buttons.
    */
-  test('refuses to rename the shared demonstration account, and says why', async ({ page }) => {
+  test('veils the demonstration account name, and says why', async ({ page }) => {
     await loginDemo(page);
     await page.goto('/reglages');
     // `Card` has no role, so its heading names it.

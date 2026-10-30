@@ -8,8 +8,8 @@ import { hasDevCredentials, login, wealthFr } from './helpers';
  * Self-cleaning by construction, since deleting it is the last thing asserted: it adds
  * a uniquely-named manual account and ends with it gone, so it leaves the dev data as
  * it found it and can run again on the same database. A unique name avoids clashing
- * with existing accounts. The demo account is read-only server-side, so this one needs
- * real credentials.
+ * with existing accounts. It writes, so it runs on real credentials and leaves the demo
+ * account the reading suites count on as it was seeded.
  *
  * Every step is a click and none is a request: what is being proved is that the screen
  * can do these things, which is exactly what a call to the API would not prove.

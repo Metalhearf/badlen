@@ -274,7 +274,6 @@ Les messages que le site cite aujourd'hui :
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------- |
 | Too many attempts. Try again in …                            | Trop de tentatives. Réessayez dans …                                                 | `throttle.tooManyAttempts`  |
 | Registration is closed                                       | Les inscriptions sont désactivées                                                    | `auth.registrationClosed`   |
-| The demonstration is read-only…                              | La démonstration est en lecture seule…                                               | `auth.demoReadOnly`         |
 | Administrators only                                          | Réservé à l'administrateur                                                           | `admin.only`                |
 | You cannot delete your own account here.                     | Vous ne pouvez pas supprimer votre propre compte ici.                                | `admin.cannotDeleteSelf`    |
 | The last administrator cannot be deleted.                    | Impossible de supprimer le dernier administrateur.                                   | `admin.lastAdmin`           |

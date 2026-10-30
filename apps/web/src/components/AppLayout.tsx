@@ -48,7 +48,7 @@ function DemoBadge() {
   return (
     <HoverCard
       title={t('demo.badgeTitle')}
-      body={t(STATIC_DEMO ? 'demo.badgeLocal' : 'demo.badgeSub')}
+      body={t('demo.badgeLocal')}
       align="center"
       detached
       className="shrink-0"

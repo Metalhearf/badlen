@@ -1,9 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
-import { SettingsService, DEMO_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { seedDefaultCategories, seedKeyOf } from '../categories/default-taxonomy';
 import { LOCALES, transactionSearchText, type Locale } from '@badlen/shared';
@@ -68,21 +66,15 @@ const DEMO_CUSHION_EXPENSES = 1800;
 const DEMO_CUSHION_MONTHS = 6;
 
 /**
- * Seeds a read-only demonstration account: a modest household portfolio with 16
+ * Seeds the demonstration account: a modest household portfolio with 16
  * years of history (checking, two savings books, PEA, life insurance, a securities
  * account, a little crypto, crowdlending, an SCPI, a home and a small rental
  * studio, each property with its own loan). The figures come from `demo-model.ts`
- * and are illustrative, not real. `ReadOnlyGuard` blocks every mutation on it.
+ * and are illustrative, not real.
  *
- * The data is anchored to the day it is generated and regenerated daily, so a
- * visitor always lands on a portfolio whose "last three months" really are the
- * last three months. Without that a public demo drifts: six months after the
- * deploy every recent window would be empty.
- *
- * Demo mode is a runtime setting an admin can flip, with `DEMO_SEED_ENABLED` as
- * the fallback for a fresh install. Turning it off is deliberately
- * non-destructive: the login is refused and the nightly re-anchor stops, but the
- * user and its sample data stay, so turning it back on is instant.
+ * Seeded at boot under `DEMO_SEED_ENABLED`, which production ignores: the online demo
+ * (apps/demo) seeds a fresh database at every page load, and a development stack
+ * re-anchors its copy to today at each start, so "the last three months" really are.
  */
 @Injectable()
 export class DemoSeedService implements OnApplicationBootstrap {
@@ -93,14 +85,13 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * account the way a reader's own is: every name this service writes -- categories,
    * accounts, operations, goals -- is read out of a record in this language, and nothing
    * retranslates one afterwards. `DEMO_SEED_LOCALE` is what the English showcase is
-   * photographed against; the public demonstration leaves it at French.
+   * photographed against; the online demo passes the visitor's language.
    */
   private readonly locale: Locale;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfig, true>,
-    private readonly settings: SettingsService,
   ) {
     const locale = this.config.get('DEMO_SEED_LOCALE', { infer: true });
     // Refused here because it is read nowhere else: an unknown value travels as far as
@@ -119,43 +110,13 @@ export class DemoSeedService implements OnApplicationBootstrap {
     return name[this.locale];
   }
 
-  /** The persisted admin setting, falling back to the env var when unset. */
-  isEnabled(): Promise<boolean> {
-    return this.settings.getBool(DEMO_KEY, this.config.get('DEMO_SEED_ENABLED', { infer: true }));
-  }
-
-  /**
-   * Persists the admin's choice. Enabling seeds the account when it is missing
-   * (slow, minutes of generated history) or re-anchors it to today when it is
-   * already there (fast). Disabling keeps the account and ends its sessions.
-   */
-  async setEnabled(enabled: boolean): Promise<void> {
-    await this.settings.setBool(DEMO_KEY, enabled);
-    if (!enabled) return this.endSessions();
-    const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
-    if (!existing) {
-      await this.createUser();
-      this.logger.log('Demo account seeded on admin request (login: demo / demo)');
-    } else {
-      await this.refreshIfStale(existing.id);
-    }
-  }
-
-  /** Revoking the rows is what also refuses their access tokens, through `sid`. */
-  private async endSessions(): Promise<void> {
-    await this.prisma.refreshToken.updateMany({
-      where: { revokedAt: null, user: { isDemo: true } },
-      data: { revokedAt: new Date() },
-    });
-  }
-
   /**
    * Seeding is bookkeeping, and bookkeeping does not get to decide whether the API
    * comes up.
    *
-   * `isEnabled()` reads a row, and with the database not yet accepting connections that
-   * read throws out of the bootstrap hook. Left to escape, it kills the process, and a
-   * self-hoster whose Postgres is a few seconds behind gets a container that restarts for
+   * The first read of the demo account, with the database not yet accepting connections,
+   * throws out of the bootstrap hook. Left to escape, it kills the process, and a
+   * stack whose Postgres is a few seconds behind gets a container that restarts for
    * ever and a Prisma stack trace for an explanation. The API comes up perfectly well
    * without a database: `/api/health` says `db: down` and the web app has a stated wait
    * for exactly that. So a database that is not there is one line in the log, and the
@@ -174,7 +135,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
   }
 
   private async seedOnBoot(): Promise<void> {
-    if (!(await this.isEnabled())) return this.endSessions();
+    if (!this.config.get('DEMO_SEED_ENABLED', { infer: true })) return;
     const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
     try {
       if (!existing) {
@@ -191,30 +152,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     }
   }
 
-  /**
-   * Re-anchors the demo to today, once a day. The account is synthetic and
-   * read-only, so regenerating it wholesale is simpler and safer than appending to
-   * it, and the user row survives: its login and its password do not move.
-   */
-  @Cron(CronExpression.EVERY_DAY_AT_4AM)
-  async refreshDaily(): Promise<void> {
-    if (!(await this.isEnabled())) return;
-    const demo = await this.prisma.user.findFirst({ where: { isDemo: true } });
-    if (!demo) return;
-    try {
-      await this.refreshIfStale(demo.id);
-    } catch (err) {
-      this.logger.error('Demo refresh failed', err as Error);
-    }
-  }
-
   /** Regenerates only if the newest point is no longer today. */
   private async refreshIfStale(userId: string): Promise<void> {
-    // An account seeded under an older address follows the rename instead of being duplicated.
-    await this.prisma.user.updateMany({
-      where: { id: userId, email: { not: DEMO_EMAIL } },
-      data: { email: DEMO_EMAIL },
-    });
     const newest = await this.prisma.netWorthSnapshot.findFirst({
       where: { userId },
       orderBy: { date: 'desc' },
@@ -725,7 +664,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * | Changer la voiture         | -       | 0     | 6 000  | 36 ago | 24     | -      | overdue |
    * | Remplacer le lave-linge    | -       | 0     | 700    | 1 ago  | -      | 40     | undated |
    *
-   * **A passed date survives the nightly re-anchor**, which is the one thing this screen
+   * **A passed date survives the re-anchor**, which is the one thing this screen
    * could not show without thinking about it: a goal stores a horizon in months, not a
    * date, so the date it falls due is read off the day it was created. Both ends move
    * together here. `monthDate` counts back from the anchor the whole demonstration is

@@ -31,14 +31,6 @@ et aux mises à jour.
 Fermez les inscriptions depuis l'écran, ou vérifiez-y le réglage après avoir modifié le
 fichier.
 
-## Le mode démonstration, l'autre interrupteur de l'onglet
-
-**Mode démonstration** se trouve juste en dessous, et fonctionne de la même façon : la clé
-`demo_enabled` dans la base, avec `DEMO_SEED_ENABLED` comme valeur par défaut. L'activer
-crée un compte en lecture seule rempli de données d'exemple ; l'opération prend un moment,
-et l'écran l'indique pendant ce temps. Le désactiver laisse volontairement le compte en
-place, pour que sa réactivation soit instantanée.
-
 ## Pourquoi l'onglet peut être absent
 
 L'onglet Administration ne s'affiche que pour un compte qui a le rôle `admin`. Sans ce

@@ -46,7 +46,6 @@ interface AuthCtx {
     rememberMe?: boolean,
   ) => Promise<LoginResult>;
   register: (email: string, username: string, password: string) => Promise<void>;
-  demoLogin: () => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -212,9 +211,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (email: string, username: string, password: string) => {
     setUser(await api.post<User>('/auth/register', { email, username, password }));
   };
-  const demoLogin = async () => {
-    setUser(await api.post<User>('/auth/demo'));
-  };
   const logout = async () => {
     // The local half happens whatever the server answers: waiting on the server with the
     // API down leaves the reader on a dashboard bearing their figures, with a console
@@ -241,7 +237,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sessionExpired,
         login,
         register,
-        demoLogin,
         logout,
         refresh,
       }}

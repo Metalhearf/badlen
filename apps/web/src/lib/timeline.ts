@@ -26,8 +26,8 @@ const CHART_DEFAULT: TimelineCategory[] = TIMELINE_CATEGORIES.filter(
 );
 
 /**
- * The categories shown, one choice for the frise and every chart, kept in this browser: the
- * demonstration refuses every write, and this is a way of reading rather than a fact.
+ * The categories shown, one choice for the frise and every chart, kept in this browser:
+ * this is a way of reading rather than a fact.
  * Null until the reader touches it, so the frise opens on everything and a chart on less.
  */
 export function useTimelineFilter(scope: 'frise' | 'charts') {

@@ -70,8 +70,10 @@ export default defineConfig({
     '/fr/start-here/limitations': '/fr/how-it-works/limits/',
     '/start-here/accessibility': '/help/accessibility/',
     '/fr/start-here/accessibility': '/fr/help/accessibility/',
-    '/start-here/try-the-demo': '/administration/try-the-demo/',
-    '/fr/start-here/try-the-demo': '/fr/administration/try-the-demo/',
+    '/start-here/try-the-demo': '/start-here/demo/',
+    '/fr/start-here/try-the-demo': '/fr/start-here/demo/',
+    '/administration/try-the-demo': '/start-here/demo/',
+    '/fr/administration/try-the-demo': '/fr/start-here/demo/',
     '/automation/mcp-server': '/getting-data-in/with-your-assistant/',
     '/fr/automation/mcp-server': '/fr/getting-data-in/with-your-assistant/',
     '/install/docker-compose': '/install/configuration/',
@@ -254,14 +256,12 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'automation' } }],
         },
         {
-          // Written out for the folded sub-group at the end: the daily gestures first (the
-          // demonstration account beside the accounts), then three procedures run once or
-          // never. Grouping only; addresses unchanged, and pages carry no `sidebar.order`.
+          // Written out for the folded sub-group at the end: the daily gestures first, then
+          // three procedures run once or never. Grouping only; addresses unchanged, and pages carry no `sidebar.order`.
           label: 'Administration',
           translations: { fr: 'Administration' },
           items: [
             'administration/users',
-            'administration/try-the-demo',
             'administration/registration',
             'administration/prices-and-sources',
             'administration/backups',

@@ -17,7 +17,6 @@ import { MailService } from '../mail/mail.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
-import { ReadOnlyGuard } from './read-only.guard';
 import { localeContext } from '../common/request-locale';
 import type { AppConfig } from '../config/configuration';
 
@@ -34,7 +33,7 @@ import type { AppConfig } from '../config/configuration';
  *
  * Both halves of that sentence are load-bearing, so both are proved here, and proved
  * end to end rather than by calling the service: a real HTTP request, the global
- * validation pipe, the JWT guard, the read-only guard, a real PostgreSQL, and the real
+ * validation pipe, the JWT guard, a real PostgreSQL, and the real
  * AES-GCM service. What a unit test cannot say is exactly what matters here, that the
  * route in front of a session is what refuses.
  *
@@ -150,7 +149,6 @@ async function startApp(
       },
       { provide: PrismaService, useValue: prisma as unknown as PrismaService },
       { provide: APP_GUARD, useClass: JwtAuthGuard },
-      { provide: APP_GUARD, useClass: ReadOnlyGuard },
     ],
   }).compile();
 

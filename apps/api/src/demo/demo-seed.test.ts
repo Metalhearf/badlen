@@ -3,7 +3,6 @@ import type { Locale } from '@badlen/shared';
 import { DemoSeedService } from './demo-seed.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
-import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
 import {
@@ -108,11 +107,10 @@ function recordingPrisma() {
 
 async function seed(locale: Locale = 'fr') {
   const { prisma, rows } = recordingPrisma();
-  const service = new DemoSeedService(
-    prisma,
-    { get: () => locale } as unknown as ConfigService<AppConfig, true>,
-    {} as unknown as SettingsService,
-  );
+  const service = new DemoSeedService(prisma, { get: () => locale } as unknown as ConfigService<
+    AppConfig,
+    true
+  >);
   await (service as unknown as { seedData: (id: string) => Promise<void> }).seedData('demo-user');
   return rows;
 }
@@ -786,7 +784,6 @@ describe('the language the demonstration is seeded in', () => {
           new DemoSeedService(
             {} as unknown as PrismaService,
             { get: () => answer } as unknown as ConfigService<AppConfig, true>,
-            {} as unknown as SettingsService,
           ),
       ).toThrow(/DEMO_SEED_LOCALE/);
     }

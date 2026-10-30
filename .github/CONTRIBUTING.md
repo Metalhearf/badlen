@@ -60,7 +60,7 @@ This is a pnpm workspace with eight packages.
   adapters structure, one module per domain (accounts, transactions, budget, analytics, insights,
   positions, categories, real-estate, fees, recommendations, credentials, api-keys, import, data-io,
   admin, auth and so on). External data providers live under `apps/api/src/integrations` (see below).
-  `demo/` seeds the read-only demonstration account.
+  `demo/` seeds the demonstration account, for the online demo and the e2e suite.
 - **`apps/web`**: the frontend, built with React, Vite and Tailwind v4, with Recharts for charts and
   lucide for icons. It is a PWA. Translations live under `apps/web/src/i18n`.
 - **`packages/shared`**: domain enums, the canonical import schema (zod) and Decimal-based money,
@@ -230,8 +230,8 @@ Run them locally, with the command above, for anything in between.
 
 Four spec files carry tests that need a real account, and they skip themselves unless you point them
 at one with `E2E_USER` and `E2E_PASSWORD`: the three write paths (`accounts`, `transactions`,
-`totals`) and the password sign-in in `auth`. Everything else runs against the demonstration account,
-which is read-only and refuses every mutation.
+`totals`) and the password sign-in in `auth`. Everything else only reads, on the demonstration
+account the API seeds when `DEMO_SEED_ENABLED=true`.
 
 They use the system Chromium (`/usr/bin/chromium`), so there is no browser download. Set
 `CHROMIUM_PATH` to another binary where that path holds nothing, which is what CI does with the
@@ -577,7 +577,7 @@ pnpm ghost-fixtures                     # the answers behind the skeletons
 
 The rule is affordable only because neither regeneration writes anything but the change. For the
 skeleton fixtures that took work, and the shape of it is worth knowing before touching the
-generator: the demonstration account re-anchors itself to today once a day, so reading it off
+generator: the demonstration account re-anchors itself to today at each start, so reading it off
 whatever instance was up moved 728 lines of prices and dates per day of distance between two runs.
 `tools/ghost-fixtures.mjs` therefore raises an instance of its own, on a frozen clock, and names
 the cuid primary keys in order; two runs a month apart write byte-identical files. Keep that
@@ -603,7 +603,7 @@ seventeen pictures nothing cited for as long as the default was everything, and 
 the application is the documentation site's job now: `tools/showcase.mjs` photographs it in both
 languages for docs.badlen.fr/screens/.
 
-It signs in through the demo button, sets the language, theme and appearance in `localStorage`
+It signs in as the demonstration account, sets the language, theme and appearance in `localStorage`
 (`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots each page at a 1280x820 viewport
 and a device scale factor of 2, assembles a composite when one is named (`dashboard-split`,
 `mobile`, `theme-gallery`), then encodes each as WebP at quality 0.9 in the browser that took it

@@ -335,7 +335,7 @@ describe('where the configuration comes from', () => {
   });
 
   /**
-   * The precedence REGISTRATION_ENABLED and DEMO_SEED_ENABLED already follow, and the
+   * The precedence REGISTRATION_ENABLED already follows, and the
    * reason the screen reports a source: the other way round, an administrator saves a
    * host and a variable undoes it with nothing on screen to say so.
    */

@@ -21,7 +21,7 @@
  * These files are regenerated at every change to a value a reader can see, which is only
  * bearable if the diff holds that change and nothing else. Read off whatever instance
  * happened to be up, they hold far more: the demonstration account re-anchors itself to
- * today once a day (`demo/demo-seed.service.ts`), so a day of distance between two runs
+ * today at each start (`demo/demo-seed.service.ts`), so a day of distance between two runs
  * moved 728 lines of prices and dates for no reason a reader could name, and the rule
  * "regenerate every time" would have been abandoned in three weeks.
  *

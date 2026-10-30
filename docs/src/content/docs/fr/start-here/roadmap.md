@@ -18,8 +18,6 @@ entrée renvoie au fil de discussion.
   MCP. [Comment tout reste à jour](/fr/how-it-works/limits/#pas-encore) explique ce qui
   manque aujourd'hui.
 - Une première version étiquetée.
-- Une démonstration publique remise à neuf à intervalles réguliers, pour effacer d'elle-même ce
-  que les visiteurs y auraient cassé.
 
 ## Écarté, et pourquoi
 
@@ -85,8 +83,8 @@ explique ce qu'une visite y laisse.
 
 ### Aucun Badlen hébergé officiel
 
-Il n'existe pas de Badlen public où s'inscrire. Le compte de démonstration dont parle la
-documentation tourne sur votre propre instance. Le mainteneur ne propose rien d'officiel :
+Il n'existe pas de Badlen public où s'inscrire. La [démo en ligne](/fr/start-here/demo/)
+tourne dans votre navigateur et ne garde rien. Le mainteneur ne propose rien d'officiel :
 méfiez-vous de tout ce qui se présente comme un Badlen hébergé officiel. Cette page le dira si
 cela change.
 

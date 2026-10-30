@@ -1,6 +1,6 @@
 ---
 title: First start
-description: The first account created on a Badlen instance becomes its administrator; then close sign-ups and decide about the demo.
+description: The first account created on a Badlen instance becomes its administrator; then close sign-ups.
 sidebar:
   order: 3
 ---
@@ -18,10 +18,6 @@ account](/first-steps/your-first-account/).
   the sign-up form says so, and the role is not offered as a choice.
 </Aside>
 
-The demonstration account does not count. It is created with `isDemo` set and carries the
-role `user`, so an instance seeded with the demo still hands administration to the first
-real person who signs up.
-
 After that, an administrator hands out the role with **Make admin**, under each account's role in
 [Managing users](/administration/users/). That is the role the first account gets.
 
@@ -36,9 +32,6 @@ After that, an administrator hands out the role with **Make admin**, under each 
   3. Close sign-ups there, unless the instance is meant to take more people. The switch is separate
      from the `.env` variable, and [Open registration](/administration/registration/) explains
      which of the two wins.
-
-  4. Decide about the [demonstration account](/administration/try-the-demo/) on the same
-     screen. It is off unless `DEMO_SEED_ENABLED=true` was set before the first start.
 </Steps>
 
 ## If you registered second

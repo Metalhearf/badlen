@@ -102,7 +102,7 @@ describe('useAchievements', () => {
     cleanup();
   });
 
-  // The read-only demo account cannot be written to, so trying privacy mode is kept
+  // The API stores nothing for the demo account, so trying privacy mode is kept
   // in the browser. Nothing else on the progress page moves when the amounts are
   // masked, so the tick has to show up on its own: folded in anywhere else it sits
   // there unseen until the next navigation or reload, which reads as an achievement
@@ -187,8 +187,8 @@ describe('useAchievements', () => {
   /**
    * The console of the account the project shows itself with.
    *
-   * The demonstration is read-only on purpose, so both of these writes can only come back
-   * 403. The decision is taken before the request rather than caught after it, and the
+   * The API stores nothing for the demonstration, so both of these writes would be round
+   * trips for nothing. The decision is taken before the request rather than caught after it, and the
    * ticks above prove the visitor still sees what they just did.
    */
   it('sends neither write for the demonstration', async () => {

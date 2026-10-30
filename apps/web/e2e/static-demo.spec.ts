@@ -43,7 +43,7 @@ test('opens on the sample figures, takes a write, and forgets it on reload', asy
   await expect(count).toBeVisible({ timeout: 60_000 });
   const before = await count.textContent();
 
-  // The hosted demonstration refuses this; here the database is the tab's own.
+  // The database is the tab's own, so the demonstration may delete.
   await page
     .getByRole('button', { name: /^Supprimer / })
     .filter({ visible: true })

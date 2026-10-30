@@ -14,7 +14,7 @@ One row per account on the instance, oldest first:
 | Column       | Contents                                                                |
 | ------------ | ----------------------------------------------------------------------- |
 | User         | the username, the full name and the email, with `(you)` on your own row |
-| Role         | `Admin`, `User`, or `Demo` for the read-only demonstration account      |
+| Role         | `Admin` or `User`                                                       |
 | Security     | `2FA on` or `2FA off`, as a checked or a struck-through shield          |
 | Created      | the day the account was opened                                          |
 | Last sign-in | the newest session's date, and how many sessions are still live         |
@@ -31,12 +31,10 @@ Under the role of every other real account there is one action: **Make admin** o
 **Remove admin** on an administrator. Each asks you to confirm and names the username. An
 administrator can do everything you can on this tab, including remove the role from you.
 
-Three changes are refused:
+Two changes are refused:
 
 - **Your own role.** `You cannot change your own role.` Have another administrator do it.
-- **The last administrator.** `The last administrator cannot be made an ordinary user.` The count
-  is the same as for deletion below: the demonstration account is left out.
-- **The demonstration account.** `The demonstration account keeps its role.`
+- **The last administrator.** `The last administrator cannot be made an ordinary user.`
 
 This is also how an administrator who wants to leave does so: name somebody else, then delete your
 own account from Settings → Data.
@@ -51,13 +49,11 @@ Two deletions are refused outright:
 
 - **Your own.** `You cannot delete your own account here.` Delete your own from Settings → Data,
   which asks for your password.
-- **The last administrator.** `The last administrator cannot be deleted.` The count ignores the
-  demonstration account, which is read-only and administers nothing, so an admin badge on it never
-  counts as a real administrator.
+- **The last administrator.** `The last administrator cannot be deleted.`
 
 ## The automatic promotion at start
 
-On every start the application counts the real, non-demonstration administrators, and when there
+On every start the application counts the administrators, and when there
 are none it promotes the oldest account on the instance and says so in `docker compose logs app`:
 
 ```

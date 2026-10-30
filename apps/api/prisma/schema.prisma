@@ -24,7 +24,7 @@ model User {
   role         String   @default("user")
   firstName    String?
   lastName     String?
-  // Read-only demonstration account, blocked from any mutation by ReadOnlyGuard.
+  // The demonstration account (apps/api/src/demo), which production never seeds.
   isDemo       Boolean  @default(false)
   // Investor-profile questionnaire. Personal, not financial.
   investorProfile Json?

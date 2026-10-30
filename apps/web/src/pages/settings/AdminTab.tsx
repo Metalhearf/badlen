@@ -69,24 +69,13 @@ export function AdminTab() {
   });
   const { data: settings } = useQuery({
     queryKey: qk.adminSettings(),
-    queryFn: () =>
-      api.get<{ registrationEnabled: boolean; demoEnabled: boolean; smtp: SmtpStatus }>(
-        '/admin/settings',
-      ),
+    queryFn: () => api.get<{ registrationEnabled: boolean; smtp: SmtpStatus }>('/admin/settings'),
   });
 
   const toggleReg = useMutation({
     mutationFn: (registrationEnabled: boolean) =>
       api.put('/admin/settings', { registrationEnabled }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.adminSettings() }),
-  });
-
-  // Turning demo mode on seeds sixteen years of sample data when the account is
-  // missing, which takes a while, hence the explicit pending wording below.
-  const toggleDemo = useMutation({
-    mutationFn: (demoEnabled: boolean) => api.put('/admin/settings', { demoEnabled }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.adminSettings() }),
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const apply = useMutation({
@@ -103,21 +92,12 @@ export function AdminTab() {
   });
 
   const regOn = settings?.registrationEnabled ?? false;
-  // Seeding can take a while, so the box shows the choice being applied instead of
-  // snapping back to the server value for the whole request.
-  const demoOn = toggleDemo.isPending
-    ? (toggleDemo.variables ?? false)
-    : (settings?.demoEnabled ?? false);
-  const demoSeeding = toggleDemo.isPending && toggleDemo.variables === true;
-
   return (
     <div className="flex flex-col gap-4">
       {/* Registration control */}
       <Card className="animate-rise">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          {/* Same treatment as demo mode below: the text shrinks rather than pushing
-              the control onto its own line, which would leave the two cards on this
-              page reading differently.
+          {/* The text shrinks rather than pushing the control onto its own line.
 
               The title names the thing and stops there. A verb in it ("Allow anyone to
               create an account") is how a checkbox gets read at all, but a switch already
@@ -141,44 +121,6 @@ export function AdminTab() {
             />
             <span aria-hidden className={regOn ? 'font-medium text-brand' : 'text-ink-soft'}>
               {regOn ? t('admin.registrationOn') : t('admin.registrationOff')}
-            </span>
-          </div>
-        </div>
-      </Card>
-
-      {/* Demo mode */}
-      <Card className="animate-rise">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          {/* The longer description shrinks rather than pushing the switch to its own
-              line. Same naming rule as above: the title is the state, not the act. */}
-          <div className="min-w-0 flex-1">
-            <h2 id="admin-demo" className="font-display text-lg tracking-tight">
-              {t('admin.demoTitle')}
-            </h2>
-            <p className="mt-1 text-sm text-ink-soft">{t('admin.demoDescription')}</p>
-            {demoSeeding && (
-              <p className="mt-2 text-sm text-brand" role="status">
-                {t('admin.demoSeeding')}
-              </p>
-            )}
-            {toggleDemo.isError && error && (
-              <p role="alert" className="mt-2 text-sm text-negative">
-                {error}
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-2 text-sm">
-            <Switch
-              checked={demoOn}
-              disabled={toggleDemo.isPending}
-              onChange={(next) => {
-                setError(null);
-                toggleDemo.mutate(next);
-              }}
-              labelledBy="admin-demo"
-            />
-            <span aria-hidden className={demoOn ? 'font-medium text-brand' : 'text-ink-soft'}>
-              {demoOn ? t('admin.demoOn') : t('admin.demoOff')}
             </span>
           </div>
         </div>

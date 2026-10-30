@@ -33,12 +33,12 @@ const DEMO = {
  * assertion below runs after the failing refresh has had its say rather than before.
  */
 function Probe() {
-  const { user, loading, demoLogin } = useAuth();
+  const { user, loading, login } = useAuth();
   return (
     <div>
       <span data-testid="who">{user ? user.username : 'anonymous'}</span>
       <span data-testid="settled">{loading ? 'no' : 'yes'}</span>
-      <button onClick={() => void demoLogin()}>demo</button>
+      <button onClick={() => void login('demo', 'demo')}>demo</button>
     </div>
   );
 }
@@ -71,12 +71,12 @@ afterEach(() => {
 });
 
 describe('AuthProvider', () => {
-  it('keeps a demo sign-in that beat the silent refresh to the answer', async () => {
+  it('keeps a sign-in that beat the silent refresh to the answer', async () => {
     // No session to restore, and a refresh that takes its time before failing.
     let failRefresh = () => {};
     get.mockRejectedValue(new ApiError(401, 'unauthorized'));
     post.mockImplementation((path: string) => {
-      if (path === '/auth/demo') return Promise.resolve(DEMO);
+      if (path === '/auth/login') return Promise.resolve(DEMO);
       return new Promise((_resolve, reject) => {
         failRefresh = () => reject(new ApiError(401, 'unauthorized'));
       });

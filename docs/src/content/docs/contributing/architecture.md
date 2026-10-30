@@ -152,8 +152,7 @@ still on the reader's screen.
 ### The guards, and the order they run in
 
 A global `AppThrottlerGuard` runs first, then a global `JwtAuthGuard` protects every route by
-default and routes opt out with a `@Public()` decorator, then a global `ReadOnlyGuard` holds the
-demonstration account to reads. The rate limit comes in three tiers, the two tighter ones
+default and routes opt out with a `@Public()` decorator. The rate limit comes in three tiers, the two tighter ones
 overriding the global budget on the authentication routes and the erasure of financial data:
 
 | Tier             | Budget                  | Over                                                                   |
@@ -178,34 +177,20 @@ secret of an account with 2FA on, and the provider API keys a reader pastes in t
 screen. A crypto wallet address is not one of them; it is public by construction and is stored in
 the clear.
 
-### Administration, demonstration and read-only paths
+### Administration and the demonstration account
 
 A user has a `role`. `AdminGuard` gates `/api/admin` on `role === 'admin'`, and on boot the
 admin module promotes the oldest non-demo account if no admin exists, so an existing single-user
 install does not lock its owner out. The admin surface lists users with their activity (accounts,
-transactions, live sessions, API keys, 2FA state) and toggles registration and demo mode through
-`AppSetting`, which takes precedence over `REGISTRATION_ENABLED` and `DEMO_SEED_ENABLED`.
+transactions, live sessions, API keys, 2FA state) and toggles registration through `AppSetting`,
+which takes precedence over `REGISTRATION_ENABLED`.
 
-The demonstration account is a normal user flagged `isDemo`, seeded on boot when demo mode is on
-(a no-op once it exists) with a synthetic multi-asset portfolio. Turning demo mode off from the
-admin panel refuses the demo sign-in and stops the nightly re-anchor, but deletes nothing, so
-turning it back on only re-anchors the existing data to today; turning it on with no account seeds
-one, which takes a while. `ReadOnlyGuard` rejects every mutating request from it, so a public demo
-can be handed a one-click sign-in without exposing anything to change: the name, the password, the
-sessions, the second factor and the preferences of the shared account stay as the seed left them.
-The screenshots in the README come from that account.
-
-:::caution[The allow list is two routes, and a new one under /auth/ is not on it]
-What passes is an allow list of two routes, and it is a list of routes rather than a rule about
-verbs because what has to be refused is a write and `POST` is only a guess at one: `POST
-/auth/logout`, so the visitor can sign out, and `POST /data/export`, which reads the account's own
-rows and answers with them under an optional passphrase the body keeps out of the URL. That second
-one writes nothing: its safe twin `GET /data/export?scope=full` was never refused, and the one
-write behind it reads `isDemo` itself and returns. Without it the visitor met a refusal on a
-screen offering them a file, and the tier-4 milestone naming the export could never be earned. A
-route added under `/auth/` tomorrow is refused to the demonstration until someone writes it on
-that list.
-:::
+The demonstration account is a normal user flagged `isDemo`, seeded on boot under
+`DEMO_SEED_ENABLED` with a synthetic multi-asset portfolio, and re-anchored to today at each start.
+Production ignores that variable: the account exists in the [online demo](/start-here/demo/),
+whose server runs in the visitor's tab, and on the stacks the e2e suite and the `tools/` sweeps
+run against. `POST /auth/demo` signs it in where it is seeded and is refused everywhere else. The
+screenshots in the README come from that account.
 
 ## The data model
 
@@ -214,7 +199,7 @@ entity through cascading relations.
 
 - **User**: credentials (`passwordHash`), `role` (`user` or `admin`), optional first and last name,
   the `investorProfile` questionnaire (JSON), the display `preferences` that follow the account
-  rather than the browser (JSON), the `isDemo` flag for the read-only demonstration account, the
+  rather than the browser (JSON), the `isDemo` flag for the demonstration account, the
   encrypted `totpSecret` with `totpEnabled`, `recoveryCodes` hashes and the `totpLastStep` watermark
   that makes a code single-use, and the single-use `resetTokenHash` with its expiry for password
   reset.
@@ -275,8 +260,7 @@ entity through cascading relations.
   dates the unlock, remembers whether the celebration was shown, and holds the facts only the browser
   knows (a theme picked, a simulator opened).
 - **AppSetting**: a tiny key/value table for instance-wide settings an admin can change at runtime
-  (currently whether registration is open and whether the demonstration account is offered), which
-  is why each setting overrides its env default.
+  (currently whether registration is open), which is why each setting overrides its env default.
 
 :::note[No staging area, and no column mapping]
 Nothing stages a file to be reviewed row by row before it is committed, and nothing maps the

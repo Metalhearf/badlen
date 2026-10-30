@@ -162,8 +162,7 @@ même tant qu'il est encore affiché chez le lecteur.
 ### Les gardes, et leur ordre d'exécution
 
 Un `AppThrottlerGuard` global passe en premier ; un `JwtAuthGuard` global protège ensuite
-toutes les routes par défaut, une route s'en exemptant avec le décorateur `@Public()` ;
-enfin, un `ReadOnlyGuard` global maintient le compte de démonstration en lecture seule. La
+toutes les routes par défaut, une route s'en exemptant avec le décorateur `@Public()`. La
 limite de débit compte trois niveaux, les deux plus stricts remplaçant le budget global
 sur les routes d'authentification et l'effacement des données financières :
 
@@ -191,41 +190,23 @@ Deux informations sont chiffrées au repos en AES-256-GCM, avec la clé
 de fournisseur qu'un lecteur colle dans l'écran des réglages. L'adresse d'un portefeuille
 crypto n'en fait pas partie : publique par nature, elle est stockée en clair.
 
-### Administration, démonstration et lecture seule
+### Administration et compte de démonstration
 
 Chaque utilisateur a un `role`. `AdminGuard` réserve `/api/admin` à `role === 'admin'`, et
 au démarrage, s'il n'existe aucun administrateur, le module d'administration promeut le
 plus ancien compte hors démonstration : le propriétaire d'une installation mono-utilisateur
 existante n'est donc jamais laissé dehors. L'écran d'administration liste les utilisateurs
 avec leur activité (comptes, opérations, sessions ouvertes, clés API, état de la 2FA), et
-active ou désactive les inscriptions et le mode démonstration via `AppSetting`, qui
-l'emporte sur `REGISTRATION_ENABLED` et `DEMO_SEED_ENABLED`.
+active ou désactive les inscriptions via `AppSetting`, qui l'emporte sur
+`REGISTRATION_ENABLED`.
 
 Le compte de démonstration est un utilisateur ordinaire marqué `isDemo`, créé au démarrage
-quand le mode démonstration est actif (et laissé tel quel s'il existe déjà), avec un
-portefeuille multi-actifs fictif. Désactiver le mode démonstration depuis l'écran
-d'administration refuse la connexion de démonstration et arrête le recalage nocturne, mais
-ne supprime rien : le réactiver se contente de recaler les données existantes sur le jour
-présent ; s'il n'y a pas encore de compte, l'activation en crée un, ce qui prend un moment.
-`ReadOnlyGuard` rejette toute requête d'écriture venant de ce compte : on peut ainsi offrir
-une démonstration publique, avec connexion en un clic, sans rien laisser modifier. Le nom,
-le mot de passe, les sessions, le second facteur et les préférences du compte partagé
-restent tels que le jeu de départ les a créés. Les captures d'écran du README viennent de
-ce compte.
-
-:::caution[Deux routes autorisées seulement, et une nouvelle route sous /auth/ n'en fait pas partie]
-Seule une liste de deux routes échappe au refus. C'est une liste de routes plutôt qu'une
-règle sur les verbes HTTP, parce que ce qu'il faut refuser, c'est une écriture, et que
-`POST` n'en est qu'une approximation : `POST /auth/logout`, pour que le visiteur puisse se
-déconnecter, et `POST /data/export`, qui lit les données du compte et les renvoie,
-éventuellement protégées par une phrase de passe que le corps de la requête garde hors de
-l'URL. Cette seconde route n'écrit rien : sa jumelle sans risque,
-`GET /data/export?scope=full`, n'a jamais été refusée, et la seule écriture qu'elle
-déclenche vérifie elle-même `isDemo` et s'arrête là. Sans elle, le visiteur se heurtait à
-un refus sur un écran qui lui proposait un fichier, et le succès de palier 4 lié à l'export
-était impossible à obtenir. Une route ajoutée demain sous `/auth/` sera refusée au compte
-de démonstration tant que personne ne l'aura inscrite sur cette liste.
-:::
+sous `DEMO_SEED_ENABLED` avec un portefeuille multi-actifs fictif, et recalé sur le jour
+présent à chaque démarrage. La production ignore cette variable : le compte existe dans la
+[démo en ligne](/fr/start-here/demo/), dont le serveur tourne dans l'onglet du
+visiteur, et sur les instances où tournent la suite e2e et les balayages de `tools/`.
+`POST /auth/demo` ouvre sa session là où il est installé, et elle est refusée partout ailleurs.
+Les captures d'écran du README viennent de ce compte.
 
 ## Le modèle de données
 
@@ -235,7 +216,7 @@ appartiennent toutes les autres entités, par des relations en cascade.
 - **User** : les identifiants (`passwordHash`), le `role` (`user` ou `admin`), un prénom
   et un nom facultatifs, le questionnaire `investorProfile` (JSON), les `preferences`
   d'affichage, qui suivent le compte plutôt que le navigateur (JSON), le drapeau `isDemo`
-  du compte de démonstration en lecture seule, le `totpSecret` chiffré avec `totpEnabled`,
+  du compte de démonstration, le `totpSecret` chiffré avec `totpEnabled`,
   les empreintes `recoveryCodes` et le repère `totpLastStep` qui rend chaque code
   utilisable une seule fois, et le `resetTokenHash` à usage unique, avec sa date
   d'expiration, pour réinitialiser le mot de passe.
@@ -311,8 +292,7 @@ appartiennent toutes les autres entités, par des relations en cascade.
   célébration a été affichée, et enregistre les faits que seul le navigateur connaît (un
   thème choisi, un simulateur ouvert).
 - **AppSetting** : une petite table clé/valeur pour les réglages d'instance qu'un
-  administrateur peut modifier à chaud (pour l'instant, l'ouverture des inscriptions et la
-  disponibilité du compte de démonstration) ; c'est pourquoi chaque réglage l'emporte sur
+  administrateur peut modifier à chaud (pour l'instant, l'ouverture des inscriptions) ; c'est pourquoi chaque réglage l'emporte sur
   sa valeur par défaut définie dans l'environnement.
 
 :::note[Pas de zone d'attente, pas d'association de colonnes]

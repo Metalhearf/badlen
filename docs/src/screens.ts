@@ -47,8 +47,6 @@ import budgetFluxEn from '../showcase/en/budget-flux.webp';
 import budgetFluxFr from '../showcase/fr/budget-flux.webp';
 import compteLignesEn from '../showcase/en/compte-lignes.webp';
 import compteLignesFr from '../showcase/fr/compte-lignes.webp';
-import connexionDemoEn from '../showcase/en/connexion-demo.webp';
-import connexionDemoFr from '../showcase/fr/connexion-demo.webp';
 import conseilsCartesEn from '../showcase/en/conseils-cartes.webp';
 import conseilsCartesFr from '../showcase/fr/conseils-cartes.webp';
 import dashboardCartesEn from '../showcase/en/dashboard-cartes.webp';
@@ -140,7 +138,6 @@ export const SCREENS = {
   'apparence-preferences': { en: apparencePreferencesEn, fr: apparencePreferencesFr },
   'budget-flux': { en: budgetFluxEn, fr: budgetFluxFr },
   'compte-lignes': { en: compteLignesEn, fr: compteLignesFr },
-  'connexion-demo': { en: connexionDemoEn, fr: connexionDemoFr },
   'conseils-cartes': { en: conseilsCartesEn, fr: conseilsCartesFr },
   'dashboard-cartes': { en: dashboardCartesEn, fr: dashboardCartesFr },
   'dashboard-vignettes': { en: dashboardVignettesEn, fr: dashboardVignettesFr },

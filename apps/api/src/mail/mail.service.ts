@@ -66,7 +66,7 @@ export interface MailMessage {
  * that sends the letter to the reader's relative.
  *
  * Two places configure it and the stored one wins, which is the precedence
- * REGISTRATION_ENABLED and DEMO_SEED_ENABLED already follow: the environment proposes a
+ * REGISTRATION_ENABLED already follows: the environment proposes a
  * value at boot, the administration screen overrides it without a restart. The screen
  * names the source of what is active, because the opposite precedence would let an
  * administrator save a host and watch a variable silently undo it.

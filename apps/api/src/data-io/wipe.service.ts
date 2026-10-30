@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -62,8 +62,6 @@ export class WipeService {
     proof: SecondFactorProof = {},
   ): Promise<WipeReport> {
     const user = await this.auth.requireUser(userId);
-    // The second lock behind ReadOnlyGuard, for callers the guard does not sit in front of.
-    if (user.isDemo) throw new ForbiddenException(msg('auth.demoReadOnly'));
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     // After the password, so a wrong password never spends a recovery code, and before

@@ -159,8 +159,8 @@ export class SnapshotsService {
 
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async runForAll(): Promise<void> {
-    // Demo accounts are frozen sample data: never refresh their prices or snapshots
-    // (it would drift the numbers and hit external APIs on every deploy).
+    // The demo account is sample data, re-anchored by its own seed: never refresh its
+    // prices or snapshots, which would drift the numbers and call external APIs.
     const users = await this.prisma.user.findMany({
       where: { isDemo: false },
       select: { id: true },

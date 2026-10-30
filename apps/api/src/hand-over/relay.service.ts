@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   GoneException,
   HttpException,
   HttpStatus,
@@ -509,7 +508,6 @@ export class RelayService implements OnModuleInit {
 
   private async provedBy(userId: string, password: string, proof: SecondFactorProof) {
     const user = await this.auth.requireUser(userId);
-    if (user.isDemo) throw new ForbiddenException(msg('auth.demoReadOnly'));
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     await this.auth.requireSecondFactor(user, proof);

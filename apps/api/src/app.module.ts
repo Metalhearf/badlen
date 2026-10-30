@@ -10,7 +10,6 @@ import { CryptoModule } from './crypto/crypto.module';
 import { MailModule } from './mail/mail.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
-import { ReadOnlyGuard } from './auth/read-only.guard';
 import { HealthController } from './health/health.controller';
 import { VersionController } from './version/version.controller';
 import { AccountsModule } from './accounts/accounts.module';
@@ -89,10 +88,6 @@ import { AchievementsModule } from './achievements/achievements.module';
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
     // Auth required by default; opt out per-route with @Public().
     { provide: APP_GUARD, useClass: JwtAuthGuard },
-    // Blocks mutations from the read-only demo account. Runs after auth, so it sees
-    // the session's user. The /v1 routes are @Public() and carry no user at this
-    // point, so PublicApiController names this guard again after ApiKeyGuard.
-    { provide: APP_GUARD, useClass: ReadOnlyGuard },
   ],
 })
 export class AppModule {}

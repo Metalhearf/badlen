@@ -221,8 +221,8 @@ export class PositionsService {
       : null;
     if (cachedAt && Date.now() - cachedAt.getTime() < COMPOSITION_TTL_MS) return stored;
 
-    // A write and an outbound call during a GET, which `ReadOnlyGuard` lets through on
-    // the verb: this is the only place that can keep the shared demo account unchanged.
+    // A write and an outbound call during a GET: the demo account makes neither, since
+    // the online demo has no network and its seeded composition is the one it shows.
     const owner = await this.prisma.user.findUnique({
       where: { id: asset.userId },
       select: { isDemo: true },

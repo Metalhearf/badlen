@@ -43,8 +43,8 @@ export interface AchievementsData {
  * for again, and so the reset below can take back what it has just undone. */
 export const ACHIEVEMENTS_KEY = qk.achievements();
 
-// Criteria a demo visitor earns during their visit. The demo account is read-only, so the
-// API stores none of them; keeping them here means what the visitor just did still ticks,
+// Criteria a demo visitor earns during their visit. The API stores none for the demo
+// account; keeping them here means what the visitor just did still ticks,
 // without inventing anything about the seeded data itself.
 const DEMO_SIGNALS_KEY = 'badlen:demo:signals';
 
@@ -74,7 +74,7 @@ function readDemoSignals(): Set<string> {
 }
 
 /**
- * Ticks a criterion for the read-only demonstration, in the browser, since the API will
+ * Ticks a criterion for the demonstration, in the browser, since the API will
  * not store one for it.
  *
  * `signalAchievement` comes here by itself, without asking the API first. It is exported
@@ -195,9 +195,8 @@ const sent = new Set<SignalKey>();
  * `announce: false` records it already seen, for a fact the reader did not just do:
  * progress that came from another device, or the demo's sample.
  *
- * The demonstration keeps its tick without sending anything. A read-only account can only
- * be refused, and catching the 403 would spend a round trip per criterion and fill the
- * console of the account the project shows itself with.
+ * The demonstration keeps its tick without sending anything: the API stores nothing for
+ * it, so the request would be a round trip per criterion for no answer.
  */
 export function signalAchievement(key: SignalKey, { announce = true } = {}): void {
   if (sent.has(key)) return;
@@ -219,8 +218,8 @@ export function signalAchievement(key: SignalKey, { announce = true } = {}): voi
 /**
  * Tells the API the celebrations it listed have been shown, so they never come back.
  *
- * The demonstration's own pending ticks are dropped here and nothing is sent, the shared
- * account being refused this route like every other write. Forgetting them is what keeps
+ * The demonstration's own pending ticks are dropped here and nothing is sent, the API
+ * keeping nothing for it. Forgetting them is what keeps
  * the card from being raised a second time by the next read.
  */
 export function markAchievementsSeen(keys: string[]): void {

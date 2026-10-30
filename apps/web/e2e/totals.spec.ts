@@ -5,8 +5,8 @@ import { commonFr, fromLocale, hasDevCredentials, login, wealthFr } from './help
 /**
  * Money journeys: an amount is entered through the real forms, then every total claiming
  * to sum it is read back. Each test asserts a delta against figures read first, and
- * deletes what it created, so it runs on any database, again. They write, so they need
- * real credentials: the demo account answers 403.
+ * deletes what it created, so it runs on any database, again. They write, so they run on
+ * real credentials and leave the demo account the reading suites count on untouched.
  */
 
 /**

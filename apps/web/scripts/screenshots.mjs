@@ -95,12 +95,10 @@ const LOCAL_STORAGE = {
 /**
  * What the seeded preferences have to produce on the page, asserted rather than stated.
  *
- * No second write of them on the account, over `PATCH /auth/me/preferences`: the
- * demonstration account is read-only for everything, its own preferences included, so
- * that write answers 403 and cannot be part of any recipe taken on it. It is not needed
- * either: the store adopts only the keys the server actually holds, so a cached choice
- * survives an account that has never stated one (`adoptServerPreferences` in
- * lib/preferences.ts).
+ * No second write of them on the account, over `PATCH /auth/me/preferences`: it would
+ * outlive the run on the shared demonstration account. It is not needed either: the store
+ * adopts only the keys the server actually holds, so a cached choice survives an account
+ * that has never stated one (`adoptServerPreferences` in lib/preferences.ts).
  *
  * What is left is the guarantee that mattered, kept the way the fonts are kept: rather
  * than state the language and the palette twice and hope, ask the page which ones it is
@@ -381,18 +379,15 @@ async function newPage(context) {
 async function signIn(page, overrides = {}) {
   const prefs = { ...LOCAL_STORAGE, ...overrides };
   // Every page of a run shares one browser context, so the session of the page before
-  // this one is still in its cookies, and the sign-in screen sends a reader who already
-  // has one straight back to the dashboard: the demo button is then never drawn and the
-  // wait for it times out. The composites are the ones that sign in more than once (a
-  // page per appearance, a page per palette), which is why this only ever showed there.
+  // this one is still in its cookies: cleared, so each page signs in afresh.
   await page.context().clearCookies();
   await page.goto(`${WEB_URL}/connexion`, { waitUntil: 'domcontentloaded' });
   await page.evaluate((entries) => {
     for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
   }, prefs);
-  await page.goto(`${WEB_URL}/connexion`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Explore the demo/i }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 30_000 });
+  const signedIn = await page.request.post(`${WEB_URL}/api/auth/demo`);
+  if (!signedIn.ok()) throw new Error(`POST /api/auth/demo answered ${signedIn.status()}`);
+  await page.goto(`${WEB_URL}/`, { waitUntil: 'domcontentloaded' });
   // Attached, not visible: on a phone viewport the navigation lives in a closed drawer.
   await page.waitForSelector('nav a', { state: 'attached', timeout: 30_000 });
   await assertPreferences(page, prefs);

@@ -23,6 +23,15 @@ describe('validateEnv', () => {
     expect(cfg.PORT).toBe(3001);
   });
 
+  it('seeds the demonstration account anywhere but in production', () => {
+    const asked = { ...base, DEMO_SEED_ENABLED: 'true', DEMO_RESEED: 'true' };
+    expect(validateEnv(asked)).toMatchObject({ DEMO_SEED_ENABLED: true, DEMO_RESEED: true });
+    expect(validateEnv({ ...asked, NODE_ENV: 'production' })).toMatchObject({
+      DEMO_SEED_ENABLED: false,
+      DEMO_RESEED: false,
+    });
+  });
+
   it('refuses a JWT secret shorter than 16 characters', () => {
     expect(() => validateEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow(/JWT_ACCESS_SECRET/);
   });

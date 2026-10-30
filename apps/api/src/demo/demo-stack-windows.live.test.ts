@@ -5,7 +5,6 @@ import { accountCategoryOf, TIME_WINDOWS, type TimeWindow } from '@badlen/shared
 import type { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
-import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { ValuationService } from '../accounts/valuation.service';
 import { AccountPerformanceService } from '../accounts/account-performance.service';
@@ -43,21 +42,13 @@ let prisma: PrismaClient;
 let dashboard: DashboardService;
 let userId = '';
 
-/** Enough of the two collaborators `DemoSeedService` has besides Prisma. */
+/** Enough of the configuration `DemoSeedService` reads to seed. */
 function seeder(client: PrismaClient): DemoSeedService {
-  const flags = new Map<string, boolean>();
-  const settings = {
-    getBool: (key: string, fallback: boolean) => Promise.resolve(flags.get(key) ?? fallback),
-    setBool: (key: string, value: boolean) => {
-      flags.set(key, value);
-      return Promise.resolve();
-    },
-  } as unknown as SettingsService;
-  // In memory, so the database is left with no admin setting behind.
   const config = {
-    get: (key: keyof AppConfig) => (key === 'DEMO_SEED_LOCALE' ? 'fr' : false),
+    get: (key: keyof AppConfig) =>
+      key === 'DEMO_SEED_LOCALE' ? 'fr' : key === 'DEMO_SEED_ENABLED',
   } as unknown as ConfigService<AppConfig, true>;
-  return new DemoSeedService(client as unknown as PrismaService, config, settings);
+  return new DemoSeedService(client as unknown as PrismaService, config);
 }
 
 describe.skipIf(!LIVE_DB_URL)('the demonstration, taken apart by account', () => {
@@ -65,7 +56,7 @@ describe.skipIf(!LIVE_DB_URL)('the demonstration, taken apart by account', () =>
     prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
     const stale = await prisma.user.findFirst({ where: { isDemo: true } });
     if (stale) await prisma.user.delete({ where: { id: stale.id } });
-    await seeder(prisma).setEnabled(true);
+    await seeder(prisma).onApplicationBootstrap();
     const demo = await prisma.user.findFirst({ where: { isDemo: true } });
     expect(demo, 'the seeding wrote no demo user').not.toBeNull();
     userId = demo!.id;

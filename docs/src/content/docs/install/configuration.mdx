@@ -94,25 +94,23 @@ application loses access to its own database.
 | `TRUSTED_PROXY_HOPS`                     | `0`                     | how many reverse proxies of yours stand in front (see [Behind a proxy](/install/behind-a-proxy/)) |
 | `TRUSTED_PROXY_ADDRESSES`                | (empty)                 | with two proxies or more, the ones behind the first, by address or CIDR range                     |
 | `REGISTRATION_ENABLED`                   | `true`                  | whether public sign-up is open, as a fallback only                                                |
-| `DEMO_SEED_ENABLED`                      | `false`                 | seeds the [read-only demonstration account](/administration/try-the-demo/) on boot                |
-| `DEMO_SEED_LOCALE`                       | `fr`                    | the language of that account's data, `en` or `fr`, fixed when it is seeded                        |
 | `ACCESS_TOKEN_TTL`                       | `15m`                   | how long a session token lives before it is refreshed                                             |
 | `REFRESH_TOKEN_TTL_DAYS`                 | `7`                     | how long a session survives without being used                                                    |
 | `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                | the database's user and name, read once when it is created, like its password                     |
 | `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | empty                   | optional free integration keys; both sources work without one                                     |
 
 The last two are the operator's and are set here only: the settings screen has no field for either.
-`REGISTRATION_ENABLED` and `DEMO_SEED_ENABLED` are only defaults: the equivalent toggles in
-**Settings → Administration** are stored in the database and take over from these values the first
-time either is used.
+`REGISTRATION_ENABLED` is only a default: the equivalent toggle in **Settings → Administration** is
+stored in the database and takes over from this value the first time it is used.
 
 Inside the container `PUBLIC_URL` is called `WEB_ORIGIN`: the compose file passes one on as the
 other, and an image run by hand, as in [Testing a backup](/administration/backup-drill/),
 expects `WEB_ORIGIN`. The compose file also sets `NODE_ENV`, `PORT` and `DATABASE_URL` itself, from
-the values above, so none of the three belongs in `.env`. Two more are read by the application and
-not passed by the compose file, both for working on the sources: `WEB_DIST`, where to find the
-compiled interface outside the image, and `DEMO_RESEED`, which wipes and seeds the demonstration
-account again on every boot.
+the values above, so none of the three belongs in `.env`. The application reads more that the
+compose file does not pass, all for working on the sources: `WEB_DIST`, where to find the compiled
+interface outside the image, and `DEMO_SEED_ENABLED`, `DEMO_SEED_LOCALE` and `DEMO_RESEED`, which
+seed the demonstration account the test suites and the [online demo](/start-here/demo/) open. The
+image's production mode ignores those three.
 
 ## Three settings filled in
 

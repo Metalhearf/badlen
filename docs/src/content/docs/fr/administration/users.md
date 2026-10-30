@@ -14,7 +14,7 @@ Chaque compte de l'instance a sa ligne, du plus ancien au plus récent :
 | Colonne            | Contenu                                                                                 |
 | ------------------ | --------------------------------------------------------------------------------------- |
 | Utilisateur        | le nom d'utilisateur, le nom complet et l'adresse e-mail, avec `(vous)` sur votre ligne |
-| Rôle               | `Admin`, `Utilisateur`, ou `Démo` pour le compte de démonstration en lecture seule      |
+| Rôle               | `Admin` ou `Utilisateur`                                                                |
 | Sécurité           | `2FA active` ou `2FA inactive`, avec un bouclier coché ou barré                         |
 | Créé le            | la date d'ouverture du compte                                                           |
 | Dernière connexion | la date de la session la plus récente, et le nombre de sessions encore ouvertes         |
@@ -33,14 +33,11 @@ admin** pour un utilisateur ordinaire, **Retirer admin** pour un administrateur.
 demande une confirmation qui rappelle le nom d'utilisateur. Un administrateur peut faire
 tout ce que vous faites dans cet onglet, y compris vous retirer le rôle.
 
-Trois changements sont refusés :
+Deux changements sont refusés :
 
 - **Votre propre rôle.** `Vous ne pouvez pas changer votre propre rôle.` Demandez à un
   autre administrateur de le faire.
 - **Le dernier administrateur.** `Le dernier administrateur ne peut pas redevenir simple utilisateur.`
-  Le décompte est le même que pour la suppression ci-dessous : le compte de démonstration
-  n'y entre pas.
-- **Le compte de démonstration.** `Le compte de démonstration ne change pas de rôle.`
 
 C'est aussi la marche à suivre pour un administrateur qui veut partir : nommez quelqu'un
 d'autre, puis supprimez votre propre compte depuis Réglages → Données.
@@ -56,13 +53,11 @@ Deux suppressions sont refusées d'emblée :
 
 - **La vôtre.** `Vous ne pouvez pas supprimer votre propre compte ici.` Pour supprimer
   votre compte, passez par Réglages → Données, qui vous demande votre mot de passe.
-- **Le dernier administrateur.** `Impossible de supprimer le dernier administrateur.` Le
-  décompte ignore le compte de démonstration, en lecture seule et qui n'administre rien :
-  même s'il porte un badge d'admin, il ne remplace jamais un vrai administrateur.
+- **Le dernier administrateur.** `Impossible de supprimer le dernier administrateur.`
 
 ## La promotion automatique au démarrage
 
-À chaque démarrage, l'application compte les administrateurs réels, hors démonstration.
+À chaque démarrage, l'application compte les administrateurs.
 S'il n'y en a aucun, elle promeut le plus ancien compte de l'instance et l'indique dans
 `docker compose logs app` :
 

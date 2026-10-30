@@ -11,7 +11,6 @@ import { LanguageSwitch } from './login/LanguageSwitch';
 import { CredentialsFields } from './login/CredentialsFields';
 import { SecondFactorFields, SecondFactorLinks } from './login/SecondFactorFields';
 import { ConfigUnreachableNotice, SessionExpiredNotice } from './login/Notices';
-import { DemoEntry } from './login/DemoEntry';
 import { ModeSwitch } from './login/ModeSwitch';
 
 /**
@@ -30,7 +29,7 @@ interface Challenge {
 
 export function Login() {
   const { t } = useTranslation('auth');
-  const { user, sessionExpired, login, register, demoLogin } = useAuth();
+  const { user, sessionExpired, login, register } = useAuth();
   const navigate = useNavigate();
   const config = useAuthConfig();
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -41,19 +40,6 @@ export function Login() {
 
   const onChallenge = <K extends keyof Challenge>(field: K, value: Challenge[K]) =>
     setChallenge((was) => (was ? { ...was, [field]: value } : was));
-
-  async function onDemo() {
-    setError(null);
-    setBusy(true);
-    try {
-      await demoLogin();
-      navigate('/', { replace: true });
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('common:actionError'));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -168,10 +154,6 @@ export function Login() {
                   : t('button.createAccount')}
             </Button>
           </form>
-
-          {!challenge && mode === 'login' && config.demoAvailable && (
-            <DemoEntry disabled={busy} onClick={onDemo} />
-          )}
 
           {challenge ? (
             <SecondFactorLinks

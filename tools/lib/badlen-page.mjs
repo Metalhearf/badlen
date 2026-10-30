@@ -161,37 +161,23 @@ export async function openRoute(
 }
 
 /**
- * Signs in once as the seeded demo visitor and returns the storage state. Not the rate
- * limiter's concern: these routes sit in the 300-a-minute global tier. A mute sign-in
- * screen means the demo button, which waits on `GET /auth/config`, or a dev server lost
- * mid-load.
- *
- * Every step asserts: the button is waited for, never counted (it appears only once the
- * config answered), and the session is proved against the API, not inferred from a URL
- * that changes before React commits.
+ * Signs in once, as the seeded demo account unless BADLEN_USER names another, and returns
+ * the storage state. The session is proved against the API, not inferred from a URL that
+ * changes before React commits.
  */
 export async function signInOnce(browser, base) {
   const context = await browser.newContext({ locale: 'fr-FR' });
   try {
     const page = await context.newPage();
     await page.goto(`${base}/connexion`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-    const demo = page.getByRole('button', { name: /d[ée]mo/i }).first();
-    const offered = await demo.waitFor({ state: 'visible', timeout: 15_000 }).then(
-      () => true,
-      () => false,
-    );
-    if (offered) {
-      await demo.click();
-    } else {
-      // No demo button: credentials, addressed by id, since `getByLabel` matches nothing
-      // here and the password field carries a reveal button with its own aria-label.
-      await page.locator('#identifier').fill(process.env.BADLEN_USER ?? 'demo');
-      await page.locator('#password').fill(process.env.BADLEN_PASSWORD ?? 'demo');
-      await page
-        .getByRole('button', { name: /se connecter/i })
-        .first()
-        .click();
-    }
+    // Addressed by id, since `getByLabel` matches nothing here and the password field
+    // carries a reveal button with its own aria-label.
+    await page.locator('#identifier').fill(process.env.BADLEN_USER ?? 'demo');
+    await page.locator('#password').fill(process.env.BADLEN_PASSWORD ?? 'demo');
+    await page
+      .getByRole('button', { name: /se connecter/i })
+      .first()
+      .click();
     await page
       .waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 30_000 })
       .catch(() => {});
@@ -199,7 +185,7 @@ export async function signInOnce(browser, base) {
     if (!me.ok()) {
       throw new SessionLost(
         `sign-in failed: GET /api/auth/me answered HTTP ${me.status()} after ` +
-          `${offered ? 'clicking the demo button' : 'submitting credentials'}, and the ` +
+          `submitting credentials, and the ` +
           `browser is on ${page.url()}. Refusing to measure: every page would be the ` +
           `login form, reported under another name.`,
       );

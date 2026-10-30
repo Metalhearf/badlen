@@ -354,7 +354,7 @@ covers, are in
 
 **Why it raises its own instance instead of reading yours.** The rule is only bearable if
 the diff holds the change and nothing else, and read off whatever instance was up these
-files held far more: the demonstration account re-anchors itself to today once a day
+files held far more: the demonstration account re-anchors itself to today at each start
 (`apps/api/src/demo/demo-seed.service.ts`), so a single day between two runs moved 728
 lines of prices and dates nobody had touched. So the instance is the script's own: a
 postgres container, a database that has never been seeded, and the compiled API booted
@@ -485,7 +485,7 @@ about half a minute; the whole app takes minutes.
 | `OUT_DIR`                        | `tools/contrast-out`     | Where `contrast.json` goes. Git ignores the default.                                     |
 | `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.                                          |
 | `CONTENT_TIMEOUT`                | `20000`                  | How long a page gets to show real content before it is filed as unmeasured.              |
-| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | Only used on an instance with no demo button.                                            |
+| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | The account the sweep signs in as.                                                       |
 
 ### Reading the report
 
@@ -1066,11 +1066,9 @@ docker run --rm --network host \
 ```
 
 One thing no run of any sweep sees: a control the demo account draws behind its read-only
-veil. That veil is `[inert]`, which is the right answer and is skipped everywhere here, and
-`signInOnce` clicks the demo button whenever the instance offers one. So a control only a
-real account reaches, and the import control above is one, is measured only by a run against
-an instance started without `DEMO_SEED_ENABLED`, signed in through `BADLEN_USER` and
-`BADLEN_PASSWORD`. A demo-seeded run is silent about it however broken it is.
+veil. That veil is `[inert]`, which is the right answer and is skipped everywhere here. So a
+control only a real account reaches, and the import control above is one, is measured only by
+a run signed in as one through `BADLEN_USER` and `BADLEN_PASSWORD`. A demo-seeded run is silent about it however broken it is.
 
 Without Docker, `BASE=http://localhost:5173 pnpm keyboard`. `BASE`, `ROUTES`, `WIDTH`,
 `HEIGHT`, `OUT_DIR`, `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and
@@ -1287,8 +1285,8 @@ above. It has no variables of its own.
 **The switch is armed in storage, not clicked.** `badlen:pref:hideAmounts` is written by an
 init script before the first paint, which is where the preferences module seeds itself from
 synchronously; the server's answer then only overwrites the keys it actually holds, so a
-reader who never set this one keeps it. Clicking the toggle instead would work on a reader's
-own account and not on the demonstration one, which refuses every write to itself.
+reader who never set this one keeps it. Clicking the toggle instead would write the choice to
+the account, where it would outlive the run.
 
 ### What counts as an amount
 
@@ -1337,15 +1335,14 @@ Its data is synthetic, so no real holding and no real balance reaches an image t
 on a public page. It covers sixteen years of history, which is what fills the curves these
 screens exist to draw. And it is steady: `apps/api/src/demo/demo-model.ts` derives every
 figure from the _age_ of a day rather than from the calendar, and the instance re-anchors
-the account to today once a day, so the same screen taken a week later carries the same
+the account to today at each start, so the same screen taken a week later carries the same
 amounts and the same shapes — only the dates written along the axes have moved.
 
 That is the honest extent of "reproducible" here. What the tool itself holds still is the
 framing (one viewport, one pixel density, one palette, one language, one set of stored
 preferences, `reducedMotion`, a stated time zone) and the moment: nothing is photographed
 until the page has stopped drawing. Preferences are seeded in `localStorage` and then
-_asserted_ on the page, never written to the account — the demonstration refuses every
-write, its own preferences included.
+_asserted_ on the page, never written to the account, where they would outlive the run.
 
 ### A blank image cannot be written
 
@@ -1449,20 +1446,20 @@ docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp \
 
 `--user` is what makes the images land owned by you rather than by root.
 
-| Variable                         | Default                   | What it is                                                                    |
-| -------------------------------- | ------------------------- | ----------------------------------------------------------------------------- |
-| `BASE`                           | `http://localhost:5173`   | The instance to photograph. Any address; there is none in the file.           |
-| `UI_LANG`                        | `fr`                      | The language of the interface. Not `LANG`, which the shell already sets.      |
-| `THEME`, `SKIN`                  | `dark`, `badlen`          | Appearance and palette, as `ThemeProvider` stores them.                       |
-| `WIDTH`, `HEIGHT`                | `1440`, `960`             | The desktop frame. Under 910 high the sidebar is cut across a word.           |
-| `SCALE`                          | `2`                       | Pixels per CSS pixel. One halves the weight and the definition.               |
-| `FRAME_WIDTH`, `FRAME_MAX_SCALE` | `1800`, `4`               | How wide a framed part is captured, and the density ceiling it may ask for.   |
-| `FORMAT`, `QUALITY`              | `webp`, `0.9`             | `png` writes the raw capture instead, and ignores the quality.                |
-| `OUT_DIR`                        | `docs/showcase/<UI_LANG>` | Where the images land.                                                        |
-| `MIN_COLOURS`, `MAX_DOMINANCE`   | `64`, `0.97`              | What tells an image of a screen from an image of nothing.                     |
-| `CONTENT_TIMEOUT`                | `20000`                   | How long a screen gets to show real content before it is refused.             |
-| `CHROMIUM_PATH`                  | Playwright's own browser  | A browser binary, when you need a specific one.                               |
-| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`            | Only used on an instance whose sign-in screen offers no demonstration button. |
+| Variable                         | Default                   | What it is                                                                  |
+| -------------------------------- | ------------------------- | --------------------------------------------------------------------------- |
+| `BASE`                           | `http://localhost:5173`   | The instance to photograph. Any address; there is none in the file.         |
+| `UI_LANG`                        | `fr`                      | The language of the interface. Not `LANG`, which the shell already sets.    |
+| `THEME`, `SKIN`                  | `dark`, `badlen`          | Appearance and palette, as `ThemeProvider` stores them.                     |
+| `WIDTH`, `HEIGHT`                | `1440`, `960`             | The desktop frame. Under 910 high the sidebar is cut across a word.         |
+| `SCALE`                          | `2`                       | Pixels per CSS pixel. One halves the weight and the definition.             |
+| `FRAME_WIDTH`, `FRAME_MAX_SCALE` | `1800`, `4`               | How wide a framed part is captured, and the density ceiling it may ask for. |
+| `FORMAT`, `QUALITY`              | `webp`, `0.9`             | `png` writes the raw capture instead, and ignores the quality.              |
+| `OUT_DIR`                        | `docs/showcase/<UI_LANG>` | Where the images land.                                                      |
+| `MIN_COLOURS`, `MAX_DOMINANCE`   | `64`, `0.97`              | What tells an image of a screen from an image of nothing.                   |
+| `CONTENT_TIMEOUT`                | `20000`                   | How long a screen gets to show real content before it is refused.           |
+| `CHROMIUM_PATH`                  | Playwright's own browser  | A browser binary, when you need a specific one.                             |
+| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`            | The account it signs in as.                                                 |
 
 ### What it cannot do
 

@@ -279,8 +279,6 @@ export class AuthService implements OnApplicationBootstrap {
         userId,
         revokedAt: null,
         expiresAt: { gt: new Date() },
-        // The demonstration account is shared by strangers: each sees their own session.
-        OR: [{ user: { isDemo: false } }, { tokenHash: currentHash ?? '' }],
       },
       orderBy: { createdAt: 'desc' },
       select: {
@@ -340,15 +338,11 @@ export class AuthService implements OnApplicationBootstrap {
    * token exactly one finds it unspent and the rest are refused rather than each opening
    * a session of its own. The pair that comes back continues the session rather than
    * starting one, which is why the day it was opened travels with it.
-   *
-   * `demoOpen` false ends a demonstration session instead: the operator closed the
-   * demonstration, and a visitor's kept cookie must not reopen it.
    */
-  async rotate(refreshToken: string, demoOpen = true): Promise<TokenPair> {
+  async rotate(refreshToken: string): Promise<TokenPair> {
     const now = new Date();
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: hashToken(refreshToken) },
-      include: { user: { select: { isDemo: true } } },
     });
     const spent = record
       ? await this.prisma.refreshToken.updateMany({
@@ -359,7 +353,6 @@ export class AuthService implements OnApplicationBootstrap {
     if (!record || spent.count === 0) {
       throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
-    if (record.user.isDemo && !demoOpen) throw new ForbiddenException(msg('auth.demoDisabled'));
     return this.issueTokens(
       record.userId,
       record.userAgent ?? undefined,
@@ -918,7 +911,7 @@ export class AuthService implements OnApplicationBootstrap {
     });
   }
 
-  /** The read-only demonstration user, if one has been seeded. */
+  /** The demonstration user, if one has been seeded. */
   async findDemoUser(): Promise<PublicUser | null> {
     const user = await this.prisma.user.findFirst({ where: { isDemo: true } });
     return user ? this.toPublic(user) : null;

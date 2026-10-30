@@ -5,7 +5,6 @@ import { TRANSACTIONS_MAX_PAGE_SIZE, windowStart, type TimeWindow } from '@badle
 import type { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
-import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { DemoSeedService } from '../demo/demo-seed.service';
 import { CategoriesService } from '../categories/categories.service';
@@ -35,18 +34,11 @@ let prisma: PrismaClient;
 let userId = '';
 
 function seeder(client: PrismaClient): DemoSeedService {
-  const flags = new Map<string, boolean>();
-  const settings = {
-    getBool: (key: string, fallback: boolean) => Promise.resolve(flags.get(key) ?? fallback),
-    setBool: (key: string, value: boolean) => {
-      flags.set(key, value);
-      return Promise.resolve();
-    },
-  } as unknown as SettingsService;
   const config = {
-    get: (key: keyof AppConfig) => (key === 'DEMO_SEED_LOCALE' ? 'fr' : false),
+    get: (key: keyof AppConfig) =>
+      key === 'DEMO_SEED_LOCALE' ? 'fr' : key === 'DEMO_SEED_ENABLED',
   } as unknown as ConfigService<AppConfig, true>;
-  return new DemoSeedService(client as unknown as PrismaService, config, settings);
+  return new DemoSeedService(client as unknown as PrismaService, config);
 }
 
 describe.skipIf(!LIVE_DB_URL)('a spending slice, opened on its operations', () => {
@@ -54,7 +46,7 @@ describe.skipIf(!LIVE_DB_URL)('a spending slice, opened on its operations', () =
     prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
     const stale = await prisma.user.findFirst({ where: { isDemo: true } });
     if (stale) await prisma.user.delete({ where: { id: stale.id } });
-    await seeder(prisma).setEnabled(true);
+    await seeder(prisma).onApplicationBootstrap();
     userId = (await prisma.user.findFirstOrThrow({ where: { isDemo: true } })).id;
   }, 1_800_000);
 

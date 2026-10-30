@@ -17,8 +17,6 @@ entry ends with a link to the thread.
 - Reading the statement your bank gives you from the interface, without going through the MCP
   server. [How it stays current](/how-it-works/limits/#not-yet) describes the gap.
 - A first tagged release.
-- A public demonstration that rebuilds itself at a regular interval, so anything a visitor
-  breaks there goes away on its own.
 
 ## Decided against, and why
 
@@ -83,8 +81,8 @@ does measure visits; the [privacy page](https://badlen.fr/privacy/) says what a 
 
 ### No official hosted Badlen
 
-There is no public Badlen to sign up to. The demonstration account the documentation describes
-runs on your own instance. The maintainer offers nothing official, so treat anything calling
+There is no public Badlen to sign up to. The [online demo](/start-here/demo/) runs in
+your browser and keeps nothing. The maintainer offers nothing official, so treat anything calling
 itself an official hosted Badlen with suspicion. This page will say so if that changes.
 
 ## Asking for something that is not on this page

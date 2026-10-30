@@ -113,15 +113,13 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   // The From: address. Falls back to SMTP_USER, which on most providers is the mailbox.
   SMTP_FROM: z.string().optional(),
-  // Seed a read-only demonstration account on boot; the admin AppSetting wins once set.
+  // Seed the demonstration account (login demo / demo) on boot, for the online demo
+  // (apps/demo), the e2e suite and the tools/ sweeps. Ignored in production: see below.
   DEMO_SEED_ENABLED: envBool(false),
   // Dev only: wipe and re-seed the demo account on boot so seed changes take effect.
   DEMO_RESEED: envBool(false),
   // The demo data's language, fixed at seeding. `tools/showcase.mjs` uses `en`.
   DEMO_SEED_LOCALE: z.enum(LOCALES).default('fr'),
-  // Set only by the in-browser demonstration (apps/demo), whose database is the visitor's
-  // own tab: the demo account may write there. Never on a server, where it is shared.
-  DEMO_LOCAL_COPY: envBool(false),
 });
 
 const SENDER_MESSAGE =
@@ -132,15 +130,21 @@ const SENDER_MESSAGE =
  * The one mail variable that cannot be defaulted: a server with no sender refuses every
  * message at RCPT time, which reads as a broken instance.
  */
-const withMailSender = envSchema.superRefine((env, ctx) => {
-  if (env.SMTP_HOST && !env.SMTP_FROM && !env.SMTP_USER) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['SMTP_FROM'],
-      message: SENDER_MESSAGE,
-    });
-  }
-});
+const withMailSender = envSchema
+  .superRefine((env, ctx) => {
+    if (env.SMTP_HOST && !env.SMTP_FROM && !env.SMTP_USER) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_FROM'],
+        message: SENDER_MESSAGE,
+      });
+    }
+  })
+  // A real instance never seeds an account whose password is published, whatever an old
+  // .env still says: dropped rather than refused, so that .env still boots.
+  .transform((env) =>
+    env.NODE_ENV === 'production' ? { ...env, DEMO_SEED_ENABLED: false, DEMO_RESEED: false } : env,
+  );
 
 export type AppConfig = z.infer<typeof envSchema>;
 

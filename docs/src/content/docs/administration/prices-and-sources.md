@@ -52,9 +52,3 @@ For a security with no source, **Correct** offers a date and a price in euros, f
 last net asset value the fund manager published. The price is recorded at that date on every copy,
 and each holder's history is computed again from that day. A security takes none as soon as one
 of its copies has a source: the next fetch would replace it.
-
-## The demonstration
-
-The demonstration account shows a security with no source: the _Fonds Multisupport Prudent_, whose
-price is entered by hand. None of its prices is late, since a late price would greet every visitor
-of the demonstration with a warning on the dashboard.

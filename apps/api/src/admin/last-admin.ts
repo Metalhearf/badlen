@@ -4,7 +4,7 @@ import type { Prisma } from '../generated/prisma/client';
 
 /**
  * Refuses when `targetId` is the last real administrator. Counted with `isDemo: false` like
- * the promotion at boot: the read-only demo account administers nothing. The rows are
+ * the promotion at boot: the demo account administers nothing. The rows are
  * locked so two administrators demoting each other at once cannot both see the other left.
  */
 export async function refuseLastAdmin(

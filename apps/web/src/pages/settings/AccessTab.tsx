@@ -274,10 +274,9 @@ function ApiKeysCard() {
         {!isDemo && newKeyButton}
       </div>
 
-      {/* Minting a key on the shared demonstration account would hand the next visitor a
-          live credential against it, and revoking one takes away a key somebody else is
-          holding. So the whole of the card under its heading goes behind the veil, the
-          button moving out of the heading row to join it. */}
+      {/* A key minted on the demonstration would open an API that lives in the visitor's
+          tab and nowhere else. So the whole of the card under its heading goes behind the
+          veil, the button moving out of the heading row to join it. */}
       <DemoLock className="mt-4">
         {isDemo && newKeyButton && <div className="mb-4 flex">{newKeyButton}</div>}
 
@@ -567,9 +566,9 @@ function CredentialCard({
         {!isDemo && removeButton}
       </div>
       {/* The field below takes a real provider key, typed by a real reader. On the
-          shared demonstration account it would be stored against an account anyone can
-          sign into, so this is the one lock here that is about the visitor's own secret
-          rather than about the demonstration's data. */}
+          demonstration it would be a real secret typed into a sample account, so this is
+          the one lock here that is about the visitor's own secret rather than about the
+          demonstration's data. */}
       <DemoLock className="mt-4">
         {isDemo && removeButton && <div className="mb-3 flex">{removeButton}</div>}
         <form

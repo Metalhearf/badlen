@@ -26,13 +26,6 @@ the override survives restarts, rebuilds and updates.
 
 Close them from the screen, or check the screen after editing the file.
 
-## Demonstration mode, the other switch on that tab
-
-**Demonstration mode** sits under it, and is stored the same way: the key `demo_enabled` in the
-database, with `DEMO_SEED_ENABLED` as its default. Turning it on seeds a read-only account filled
-with sample data, which takes a moment, and the screen says so while it works. Turning it off
-leaves the account in place on purpose, so turning it back on is instant.
-
 ## Why the tab may not be there
 
 The Administration tab is shown only to an account whose role is `admin`. A reader without that

@@ -31,7 +31,7 @@ Three cases need a line, and the CI job is what tells you:
 
 In the app, `apps/web/src/demo/staticDemo.ts` is the only module that reads
 `VITE_STATIC_DEMO`. A setting that only touches the account's own figures opens with
-`<DemoLock local>`; everything else stays veiled as on a hosted demo account.
+`<DemoLock local>`; everything else stays veiled.
 
 ## Publishing on Cloudflare
 

@@ -12,7 +12,6 @@ import { AnalyticsService } from '../analytics/analytics.service';
 import { ImportService } from '../import/import.service';
 import { CreateAccountDto, AddBalanceDto, AddHoldingDto } from '../accounts/dto';
 import { ApiKeyGuard } from './api-key.guard';
-import { ReadOnlyGuard } from '../auth/read-only.guard';
 import { KeyScopes, Scopes } from './scopes.decorator';
 import { V1ImportDto } from './dto';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
@@ -43,19 +42,11 @@ import { ymd } from '../common/date-utc';
  * ever consulted; ApiKeyGuard is the only authenticator, verifying the bearer key,
  * checking the `@Scopes` and setting `req.user` from the key's owner.
  *
- * ReadOnlyGuard is named again beside it, second, and that order is the point: Nest runs
- * every global guard before a controller-scoped one, so the global pass sees no
- * `req.user` on a `@Public()` route and concludes there is nothing to protect. Declared
- * here it runs after ApiKeyGuard, on the user that guard resolved, and refuses a
- * read-only account exactly what the session surface refuses it, `import/reconcile`
- * included, since that list is an allow list. An ordinary key holder pays one indexed
- * lookup on the POSTs and none on the reads.
- *
  * Full URL under the global prefix: /api/v1/... These are static bearer credentials, so
  * serve over HTTPS in production; the app defaults to cleartext localhost.
  */
 @Public()
-@UseGuards(ApiKeyGuard, ReadOnlyGuard)
+@UseGuards(ApiKeyGuard)
 @Controller('v1')
 export class PublicApiController {
   constructor(

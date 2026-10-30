@@ -10,9 +10,8 @@ import { IconLock } from './icons';
 /**
  * What a setting looks like when the demonstration account may not touch it.
  *
- * The read-only guard on the API already refuses every one of these writes, so nothing
- * here is a security boundary: it is the screen saying what the server has been doing all
- * along. The control stays where it is, legible through the veil, because a settings
+ * Not a security boundary: the online demo's database is the visitor's own tab. It keeps
+ * the visitor away from what a sample account cannot honestly show. The control stays where it is, legible through the veil, because a settings
  * screen with its controls removed is an argument against installing the app, and a banner
  * at the top of a long tab reaches none of the cards four screens below it.
  *

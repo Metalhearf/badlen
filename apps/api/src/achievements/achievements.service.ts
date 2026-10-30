@@ -106,8 +106,8 @@ export class AchievementsService {
     });
 
     // Date the unlocks we have just observed, and decide whether they are worth a card.
-    // The demo account is read-only, so nothing is written for it: its criteria are
-    // still evaluated against its real seeded data, they just carry no date.
+    // Nothing is written for the demo account, whose ticks the web app keeps in the
+    // browser: its criteria are still evaluated against its seeded data, undated.
     const fresh = user.isDemo
       ? []
       : states.filter((s) => s.done && !stored.has(s.key) && !unearned.has(s.key));

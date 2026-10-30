@@ -10,8 +10,8 @@ import { fromLocale, hasDevCredentials, login, pagesFr } from './helpers';
  * one, and each test removes what it created, which is what makes the file rejouable on a
  * database that already holds real operations.
  *
- * They write, so they need real credentials: the demo account is read-only server-side
- * and would answer 403.
+ * They write, so they run on real credentials and leave the demo account the reading
+ * suites count on untouched.
  */
 
 /**

@@ -88,42 +88,34 @@ que l'application perd l'accès à sa propre base.
 
 ## Le reste du fichier
 
-| Variable                                                           | Défaut                  | Rôle                                                                                                   |
-| ------------------------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `WEB_PORT`                                                         | `8080`                  | le port par lequel on accède                                                                           |
-| à toute l'application                                              |                         |                                                                                                        |
-| `BIND_ADDRESS`                                                     | `0.0.0.0`               | les interfaces de l'hôte sur                                                                           |
-| lesquelles ce port est publié ; `127.0.0.1` le limite à la machine |                         |                                                                                                        |
-| `PUBLIC_URL`                                                       | `http://localhost:8080` | l'adresse qui sert à construire les liens de réinitialisation, et l'origine du cookie                  |
-| `COOKIE_SECURE`                                                    | `false`                 | réserve le cookie de session à HTTPS ; à activer derrière un proxy qui termine TLS                     |
-| `TRUSTED_PROXY_HOPS`                                               | `0`                     | le nombre de vos reverse proxies placés devant (voir [Derrière un proxy](/fr/install/behind-a-proxy/)) |
-| `TRUSTED_PROXY_ADDRESSES`                                          | (vide)                  | avec deux proxies ou plus, ceux placés derrière le premier, par adresse ou plage CIDR                  |
-| `REGISTRATION_ENABLED`                                             | `true`                  | ouvre ou non l'inscription publique (valeur                                                            |
-| par défaut seulement)                                              |                         |                                                                                                        |
-| `DEMO_SEED_ENABLED`                                                | `false`                 | installe au démarrage le [compte de démonstration en lecture seule](/fr/administration/try-the-demo/)  |
-| `DEMO_SEED_LOCALE`                                                 | `fr`                    | la langue des données de ce compte, `en` ou `fr`, fixée à                                              |
-| son installation                                                   |                         |                                                                                                        |
-| `ACCESS_TOKEN_TTL`                                                 | `15m`                   | la durée de vie d'un jeton de session avant son                                                        |
-| renouvellement                                                     |                         |                                                                                                        |
-| `REFRESH_TOKEN_TTL_DAYS`                                           | `7`                     | la durée de vie d'une session inutilisée                                                               |
-| `POSTGRES_USER`, `POSTGRES_DB`                                     | `badlen`                | l'utilisateur et le nom de la base, lus une                                                            |
-| seule fois à sa création, comme le mot de passe                    |                         |                                                                                                        |
-| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY`                           | vide                    | clés gratuites et facultatives ; les deux sources fonctionnent sans                                    |
-| elles                                                              |                         |                                                                                                        |
+| Variable                                 | Défaut                  | Rôle                                                                                                   |
+| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `WEB_PORT`                               | `8080`                  | le port par lequel on accède à toute l'application                                                     |
+| `BIND_ADDRESS`                           | `0.0.0.0`               | les interfaces de l'hôte sur lesquelles ce port est publié ; `127.0.0.1` le limite à la machine        |
+| `PUBLIC_URL`                             | `http://localhost:8080` | l'adresse qui sert à construire les liens de réinitialisation, et l'origine du cookie                  |
+| `COOKIE_SECURE`                          | `false`                 | réserve le cookie de session à HTTPS ; à activer derrière un proxy qui termine TLS                     |
+| `TRUSTED_PROXY_HOPS`                     | `0`                     | le nombre de vos reverse proxies placés devant (voir [Derrière un proxy](/fr/install/behind-a-proxy/)) |
+| `TRUSTED_PROXY_ADDRESSES`                | (vide)                  | avec deux proxies ou plus, ceux placés derrière le premier, par adresse ou plage CIDR                  |
+| `REGISTRATION_ENABLED`                   | `true`                  | ouvre ou non l'inscription publique (valeur par défaut seulement)                                      |
+| `ACCESS_TOKEN_TTL`                       | `15m`                   | la durée de vie d'un jeton de session avant son renouvellement                                         |
+| `REFRESH_TOKEN_TTL_DAYS`                 | `7`                     | la durée de vie d'une session inutilisée                                                               |
+| `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                | l'utilisateur et le nom de la base, lus une seule fois à sa création, comme le mot de passe            |
+| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | vide                    | clés gratuites et facultatives ; les deux sources fonctionnent sans elles                              |
 
 Les deux dernières relèvent de l'exploitant et ne se règlent qu'ici : l'écran des réglages n'a de
-champ pour aucune des deux. `REGISTRATION_ENABLED` et `DEMO_SEED_ENABLED` ne servent que par
-défaut : les interrupteurs équivalents de **Réglages → Administration** sont enregistrés dans la
-base et prennent le dessus sur ces valeurs dès leur première utilisation.
+champ pour aucune des deux. `REGISTRATION_ENABLED` ne sert que par défaut : l'interrupteur
+équivalent de **Réglages → Administration** est enregistré dans la base et prend le dessus sur
+cette valeur dès sa première utilisation.
 
 Dans le conteneur, `PUBLIC_URL` s'appelle `WEB_ORIGIN` : le fichier compose transmet la première
 sous le nom de la seconde, et une image lancée à la main, comme dans [Tester une
 sauvegarde](/fr/administration/backup-drill/), attend le nom `WEB_ORIGIN`. Le fichier compose
 définit aussi lui-même `NODE_ENV`, `PORT` et `DATABASE_URL` à partir des valeurs ci-dessus : aucune
-des trois n'a donc sa place dans `.env`. L'application lit encore deux variables que le fichier
-compose ne transmet pas, toutes deux utiles pour travailler sur les sources : `WEB_DIST`,
-l'emplacement de l'interface compilée hors de l'image, et `DEMO_RESEED`, qui efface et réinstalle le
-compte de démonstration à chaque démarrage.
+des trois n'a donc sa place dans `.env`. L'application lit encore d'autres variables que le
+fichier compose ne transmet pas, toutes utiles pour travailler sur les sources : `WEB_DIST`,
+l'emplacement de l'interface compilée hors de l'image, et `DEMO_SEED_ENABLED`, `DEMO_SEED_LOCALE`
+et `DEMO_RESEED`, qui installent le compte de démonstration qu'ouvrent les suites de tests et la
+[démo en ligne](/fr/start-here/demo/). Le mode production de l'image ignore ces trois dernières.
 
 ## Trois réglages remplis
 

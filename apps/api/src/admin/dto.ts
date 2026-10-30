@@ -16,10 +16,6 @@ export class AdminSettingsDto {
   @IsOptional()
   @IsBoolean(says('admin.registrationEnabledNotBoolean'))
   registrationEnabled?: boolean;
-
-  @IsOptional()
-  @IsBoolean(says('admin.demoEnabledNotBoolean'))
-  demoEnabled?: boolean;
 }
 
 export class UserRoleDto {

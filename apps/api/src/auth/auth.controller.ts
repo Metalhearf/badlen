@@ -31,7 +31,7 @@ import {
 } from './dto';
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
-import { SettingsService, REGISTRATION_KEY, DEMO_KEY } from '../settings/settings.service';
+import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
 import { msg } from '../common/errors';
 import {
   ThrottleAccountRequests,
@@ -90,27 +90,22 @@ export class AuthController {
     );
   }
 
-  private demoEnabled() {
-    return this.settings.getBool(DEMO_KEY, this.config.get('DEMO_SEED_ENABLED', { infer: true }));
-  }
-
   // Public config the login screen reads (e.g. whether sign-up is open).
   @Public()
   @Get('config')
   async authConfig() {
     return {
       registrationEnabled: await this.registrationEnabled(),
-      // Only offered when demo mode is on AND the account is actually seeded:
-      // turning the mode off leaves the user row behind on purpose.
-      demoAvailable: (await this.demoEnabled()) && (await this.auth.findDemoUser()) !== null,
     };
   }
 
-  // One-click login into the read-only demonstration account, when seeded.
+  // The online demo's way in (apps/web/src/demo/staticDemo.ts), and the e2e suite's.
   @Public()
   @Post('demo')
   async demoLogin(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    if (!(await this.demoEnabled())) throw new ForbiddenException(msg('auth.demoDisabled'));
+    if (!this.config.get('DEMO_SEED_ENABLED', { infer: true })) {
+      throw new ForbiddenException(msg('auth.demoDisabled'));
+    }
     const user = await this.auth.findDemoUser();
     if (!user) throw new UnauthorizedException(msg('auth.noDemoAccount'));
     // Session cookie (not persistent): the demo should not linger across restarts.
@@ -156,12 +151,6 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const user = await this.auth.validateUser(dto);
-    // The same refusal `demoLogin` gives, since the demonstration account is reachable
-    // here too and its credentials are in the documentation: turning the mode off has to
-    // close both doors, not just the one-click one.
-    if (user.isDemo && !(await this.demoEnabled())) {
-      throw new ForbiddenException(msg('auth.demoDisabled'));
-    }
     const tokens = await this.auth.issueTokens(
       user.id,
       req.headers['user-agent'],
@@ -177,7 +166,7 @@ export class AuthController {
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = (req.cookies as Record<string, string>)?.[REFRESH_COOKIE];
     if (!token) throw new UnauthorizedException(msg('auth.missingRefreshToken'));
-    const tokens = await this.auth.rotate(token, await this.demoEnabled());
+    const tokens = await this.auth.rotate(token);
     this.setCookies(res, tokens);
     return { ok: true };
   }

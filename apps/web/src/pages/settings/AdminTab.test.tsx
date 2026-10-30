@@ -54,7 +54,6 @@ describe('the confirmation that deletes a user', () => {
           ? Promise.resolve([])
           : Promise.resolve({
               registrationEnabled: true,
-              demoEnabled: false,
               smtp: {
                 source: null,
                 settings: null,

@@ -18,7 +18,6 @@ premiers démarrages ratés.
 | `… est injoignable pour l'instant. Aucune valeur n'a été inventée`                    | Une source de cours extérieure n'a pas répondu ; rien n'a été inventé à sa place                   |
 | `La clé enregistrée est illisible`                                                    | Une clé de fournisseur chiffrée avec une `SECRET_ENCRYPTION_KEY` que cette instance n'utilise plus |
 | `Code requis`, avec un code correct                                                   | La même cause, pour votre secret de double authentification                                        |
-| `403` sur tout sauf la lecture                                                        | Vous êtes sur le [compte de démonstration](/fr/administration/try-the-demo/)                       |
 | `Ce fichier est trop volumineux pour être envoyé d'un seul tenant (25 Mo au maximum)` | Un export qui dépasse la taille maximale d'une requête                                             |
 
 ## La connexion vous ramène à la page de connexion

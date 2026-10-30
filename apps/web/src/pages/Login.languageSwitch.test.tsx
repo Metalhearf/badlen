@@ -9,7 +9,7 @@ import { installLocalStorage } from '../test/localStorage';
 installLocalStorage();
 
 const { stubSession } = await import('../test/doubles/auth');
-stubSession(() => ({ login: vi.fn(), register: vi.fn(), demoLogin: vi.fn() }));
+stubSession(() => ({ login: vi.fn(), register: vi.fn() }));
 
 /**
  * The switch above the sign-in form, where a language is a fetch.

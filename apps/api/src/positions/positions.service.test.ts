@@ -433,15 +433,11 @@ describe('the two fee figures of a position row', () => {
 
 /**
  * The one refresh this product performs while serving a GET, and the account it may not
- * perform it for.
- *
- * `ReadOnlyGuard` lets a safe method through on its verb alone, so nothing above this
- * method sees a demonstration visitor: `GET /positions/:id/composition`,
- * `GET /analysis/category/:key` and `GET /analysis/account/:id` all land here and, on a
- * cache older than a week, called the price provider and wrote `composition` on the
- * Asset row of the account the product says nothing can be changed on.
+ * perform it for: `GET /positions/:id/composition`, `GET /analysis/category/:key` and
+ * `GET /analysis/account/:id` all land here and, on a cache older than a week, would call
+ * the price provider from the online demo, which has no network.
  */
-describe('PositionsService.compositionForAsset, on the shared demonstration account', () => {
+describe('PositionsService.compositionForAsset, on the demonstration account', () => {
   const FETCHED = { sectors: [{ key: 'tech', pct: 40 }], holdings: [], source: 'yahoo' };
 
   function makeComposition(isDemo: boolean, cached?: { at: Date }) {

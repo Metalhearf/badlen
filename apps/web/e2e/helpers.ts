@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 
 /**
- * Two ways into the app: the seeded read-only demo account, for every test that only
- * reads, and a real account (E2E_USER, E2E_PASSWORD) for writes and password sign-in.
+ * Two ways into the app: the seeded demo account (DEMO_SEED_ENABLED), for every test that
+ * only reads, and a real account (E2E_USER, E2E_PASSWORD) for writes and password sign-in.
  * Those skip themselves without the password rather than failing on a 401.
  */
 const DEV_USER = {
@@ -22,10 +22,10 @@ export async function login(page: Page): Promise<void> {
   await expect(page.getByRole('link', { name: 'Synthèse' })).toBeVisible();
 }
 
-/** One-click sign-in as the seeded demo user (read-only, no credentials). */
+/** Sign-in as the seeded demo user, through the route the online demo opens itself with. */
 export async function loginDemo(page: Page): Promise<void> {
-  await page.goto('/connexion');
-  await page.getByRole('button', { name: 'Découvrir la démo' }).click();
+  expect((await page.request.post('/api/auth/demo')).ok()).toBe(true);
+  await page.goto('/');
   await expect(page.getByRole('link', { name: 'Synthèse' })).toBeVisible();
 }
 
