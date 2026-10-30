@@ -244,8 +244,8 @@ describe('an account funds one goal at most', () => {
       accountIds: ['acc-livret'],
     });
 
-    const vacances = after.goals.find((g) => g.id === first.goals[0]!.id);
-    expect(vacances?.accountIds).toEqual(['acc-courant']);
+    const holiday = after.goals.find((g) => g.id === first.goals[0]!.id);
+    expect(holiday?.accountIds).toEqual(['acc-courant']);
     expect(after.goals.find((g) => g.name === 'Voiture')?.accountIds).toEqual(['acc-livret']);
     expect(after.goals.reduce((s, g) => s + funded(g.accountIds), 0)).toBe(20000);
   });

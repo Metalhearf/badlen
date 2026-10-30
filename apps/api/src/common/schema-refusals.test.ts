@@ -307,7 +307,7 @@ describe('What a form reads when its body is refused', () => {
 });
 
 describe('The JSON number, refused family by family', () => {
-  it.each(AMOUNT_FAMILIES)('refuse un nombre sur $family', async ({ cls, valid, field }) => {
+  it.each(AMOUNT_FAMILIES)('refuses a number on $family', async ({ cls, valid, field }) => {
     // The valid body first, so a case that refused everything could not pass.
     expect(await fr(cls, valid)).toEqual([]);
 
@@ -320,7 +320,7 @@ describe('The JSON number, refused family by family', () => {
     );
   });
 
-  it.each(AMOUNT_FAMILIES)('le dit en anglais aussi sur $family', async ({ cls, valid, field }) => {
+  it.each(AMOUNT_FAMILIES)('says it in English too on $family', async ({ cls, valid, field }) => {
     const said = await en(cls, { ...valid, [field]: 12.34 });
     expect(said).toContain(
       'This value travels as text and not as a JSON number: "12.34" and not 12.34. A JSON ' +

@@ -20,7 +20,7 @@ import {
 type Range = 'life' | 'recent' | 'ahead';
 const RANGES: Range[] = ['life', 'recent', 'ahead'];
 const YEAR = 365.25 * 86_400_000;
-/** The track at the frise's 860px floor: less the 9rem of lane names, its mr-2 and its ml-5. */
+/** The track at the band's 860px floor: less the 9rem of lane names, its mr-2 and its ml-5. */
 const TRACK_FLOOR = 688;
 /** Two points closer than this share of the track (a point's 24px) merge. */
 const CLUSTER = (24 / TRACK_FLOOR) * 100;
@@ -63,7 +63,7 @@ function stack(periods: TimelineItem[], pct: (iso: string) => number, todayPct: 
  * them, today as a line and what lies ahead hatched. Below 860px it scrolls sideways inside
  * its card, opened on today; narrower still, its lanes keep only their icon.
  */
-export function Frise({
+export function TimelineBand({
   items,
   birthDate,
   today,
@@ -74,7 +74,7 @@ export function Frise({
 }) {
   const { t } = useTranslation('timeline');
   const [range, setRange] = useState<Range>('life');
-  const { shown, setShown } = useTimelineFilter('frise');
+  const { shown, setShown } = useTimelineFilter('band');
   const [filterOpen, setFilterOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const todayT = dayTime(today);
@@ -99,7 +99,7 @@ export function Frise({
   const pct = (iso: string) => pctT(dayTime(iso));
   const todayPct = pctT(todayT);
 
-  // A frise wider than its card opens with today in the middle, not on the reader's birth.
+  // A band wider than its card opens with today in the middle, not on the reader's birth.
   useLayoutEffect(() => {
     const el = scroller.current;
     const line = el?.querySelector<HTMLElement>('[data-today]');
@@ -138,8 +138,8 @@ export function Frise({
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SectionTitle title={t('frise.title')} />
-        <div role="group" aria-label={t('frise.range.label')} className="flex flex-wrap gap-1">
+        <SectionTitle title={t('band.title')} />
+        <div role="group" aria-label={t('band.range.label')} className="flex flex-wrap gap-1">
           {RANGES.map((r) => (
             <Chip
               key={r}
@@ -147,7 +147,7 @@ export function Frise({
               aria-pressed={range === r}
               onClick={() => setRange(r)}
             >
-              {t(`frise.range.${r}`)}
+              {t(`band.range.${r}`)}
             </Chip>
           ))}
         </div>
@@ -158,21 +158,21 @@ export function Frise({
           variant="outline"
           size="sm"
           aria-expanded={filterOpen}
-          aria-controls="frise-filter"
+          aria-controls="band-filter"
           onClick={() => setFilterOpen(!filterOpen)}
         >
-          {t('frise.categories')}
+          {t('band.categories')}
           <span className="tnum text-ink-faint">
             {[...counts.keys()].filter((c) => shown.includes(c)).length}/{counts.size}
           </span>
         </Button>
       </div>
-      <div id="frise-filter" className={clsx(!filterOpen && 'max-sm:hidden')}>
+      <div id="band-filter" className={clsx(!filterOpen && 'max-sm:hidden')}>
         <CategoryChecks counts={counts} shown={shown} setShown={setShown} />
       </div>
 
       {lanes.length === 0 ? (
-        <p className="text-sm text-ink-soft">{t('frise.none')}</p>
+        <p className="text-sm text-ink-soft">{t('band.none')}</p>
       ) : (
         <div ref={scroller} className="@container overflow-x-auto pb-1">
           <div className="relative min-w-[860px]">
@@ -208,9 +208,7 @@ export function Frise({
                 className="absolute -translate-x-1/2 whitespace-nowrap"
                 style={{ left: `${todayPct}%` }}
               >
-                {birthDate
-                  ? t('frise.todayAge', { age: ageOn(birthDate, today) })
-                  : t('frise.today')}
+                {birthDate ? t('band.todayAge', { age: ageOn(birthDate, today) }) : t('band.today')}
               </span>
             </p>
 
@@ -236,7 +234,7 @@ export function Frise({
                         className="absolute -translate-x-1/2 whitespace-nowrap"
                         style={{ left: `${pctT(Date.UTC(y, 0, 1))}%` }}
                       >
-                        {t('frise.age', { count: age })}
+                        {t('band.age', { count: age })}
                       </span>
                     );
                   })}
@@ -304,8 +302,8 @@ function Point({ group, left, today }: { group: TimelineItem[]; left: number; to
     group.length === 1
       ? `${whenText(t, first)}, ${itemLabel(t, first)}`
       : from === to
-        ? t('frise.cluster', { date: from, count: group.length })
-        : t('frise.clusterSpan', { from, to, count: group.length });
+        ? t('band.cluster', { date: from, count: group.length })
+        : t('band.clusterSpan', { from, to, count: group.length });
   return (
     <div className="absolute top-1 -translate-x-1/2" style={{ left: `${left}%` }}>
       <HoverCard body={<ItemSummary items={group} />} detached cardClassName="w-64">

@@ -55,29 +55,27 @@ describe("l'interrupteur", () => {
   it('keeps its floor on both tracks, in every palette', () => {
     // Held against the floor and never against today's figure: darkening an ink improves
     // the contrast, and an assertion on the exact ratio would call that a failure.
-    const pire = (track: string) =>
-      PALETTES.map((p) => [p.name, knobAgainst(p.tokens, track)] as const).reduce((bas, cur) =>
-        cur[1] < bas[1] ? cur : bas,
+    const worstOf = (track: string) =>
+      PALETTES.map((p) => [p.name, knobAgainst(p.tokens, track)] as const).reduce((lowest, cur) =>
+        cur[1] < lowest[1] ? cur : lowest,
       );
 
-    const arret = pire('--line-strong');
-    expect(arret[1], arret[0]).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+    const offState = worstOf('--line-strong');
+    expect(offState[1], offState[0]).toBeGreaterThanOrEqual(NON_TEXT_MIN);
 
-    const marche = pire('--brand');
-    expect(marche[1], marche[0]).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+    const onState = worstOf('--brand');
+    expect(onState[1], onState[0]).toBeGreaterThanOrEqual(NON_TEXT_MIN);
   });
 
   it('needs both of its edges: neither the knob nor its ring is enough alone', () => {
     // Why the knob carries two colours. Each falls under the floor in some palette, and
     // not the same one, so dropping either breaks the off state.
-    const disqueSeul = PALETTES.map((p) =>
+    const knobOnly = PALETTES.map((p) =>
       contrast(p.tokens['--surface']!, p.tokens['--line-strong']!),
     );
-    const anneauSeul = PALETTES.map((p) =>
-      contrast(p.tokens['--ink']!, p.tokens['--line-strong']!),
-    );
-    expect(Math.min(...disqueSeul)).toBeLessThan(NON_TEXT_MIN);
-    expect(Math.min(...anneauSeul)).toBeLessThan(NON_TEXT_MIN);
+    const ringOnly = PALETTES.map((p) => contrast(p.tokens['--ink']!, p.tokens['--line-strong']!));
+    expect(Math.min(...knobOnly)).toBeLessThan(NON_TEXT_MIN);
+    expect(Math.min(...ringOnly)).toBeLessThan(NON_TEXT_MIN);
   });
 
   it('does not rest the on state on the track colour alone', () => {

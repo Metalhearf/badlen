@@ -500,8 +500,8 @@ describe('TransactionsService.remove: the deletion and its gravestone', () => {
       line('2026-07-02', '2500.00', 'Salaire'),
     ];
     await imports.importCanonical('u1', 'acc-1', releve);
-    const boulangerie = txs.find((r) => r.label === 'Boulangerie')!;
-    await transactions.remove('u1', boulangerie.id);
+    const bakery = txs.find((r) => r.label === 'Boulangerie')!;
+    await transactions.remove('u1', bakery.id);
 
     const again = await imports.importCanonical('u1', 'acc-1', releve);
 

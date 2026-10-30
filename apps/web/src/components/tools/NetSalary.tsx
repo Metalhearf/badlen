@@ -87,22 +87,22 @@ export function NetSalary() {
   // for a monthly one and print a net four times too small. A reader coming back loses a
   // typed amount once, which is what a convenience is worth against a wrong figure.
   const [monthlyGross, setMonthlyGross] = usePersistentState(
-    'badlen:outils:salaire:brutMensuel',
+    'badlen:tools:salary:monthlyGross',
     3000,
   );
-  const [executive, setExecutive] = usePersistentState('badlen:outils:salaire:statut', false);
-  const [alsace, setAlsace] = usePersistentState('badlen:outils:salaire:alsace', false);
-  const [workingTime, setWorkingTime] = usePersistentState('badlen:outils:salaire:quotite', 100);
+  const [executive, setExecutive] = usePersistentState('badlen:tools:salary:status', false);
+  const [alsace, setAlsace] = usePersistentState('badlen:tools:salary:alsace', false);
+  const [workingTime, setWorkingTime] = usePersistentState('badlen:tools:salary:workingTime', 100);
   const [coverEmployee, setCoverEmployee] = usePersistentState<number | null>(
-    'badlen:outils:salaire:mutuelleSalarie',
+    'badlen:tools:salary:employeeCover',
     null,
   );
   const [coverEmployer, setCoverEmployer] = usePersistentState<number | null>(
-    'badlen:outils:salaire:mutuelleEmployeur',
+    'badlen:tools:salary:employerCover',
     null,
   );
   const [withholding, setWithholding] = usePersistentState<number | null>(
-    'badlen:outils:salaire:tauxPas',
+    'badlen:tools:salary:withholdingRate',
     null,
   );
   // Not persisted: a fold is where the reader is in this session, not a preference.

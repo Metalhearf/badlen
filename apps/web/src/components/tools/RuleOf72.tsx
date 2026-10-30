@@ -12,7 +12,7 @@ const oneDp = (n: number) => formatNumber(n, { decimals: 1 });
 
 export function RuleOf72() {
   const { t } = useTranslation('tools');
-  const [rate, setRate] = usePersistentState('badlen:outils:r72:rate', 7);
+  const [rate, setRate] = usePersistentState('badlen:tools:r72:rate', 7);
   const years = rate > 0 ? 72 / rate : 0;
   const closest = RATES.reduce((a, b) => (Math.abs(b - rate) < Math.abs(a - rate) ? b : a));
   const data = RATES.map((r) => ({

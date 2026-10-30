@@ -164,7 +164,7 @@ describe('which pocket a category falls in', () => {
   });
 
   it('files a category it does not know with the tied-up, which promises nothing', () => {
-    expect(pocketOf('un-truc-que-personne-na-encore-invente')).toBe('immobilise');
+    expect(pocketOf('un-truc-que-personne-na-encore-invente')).toBe('locked');
   });
 
   it('orders the pockets nearest to hand first, and the families inside by weight', () => {
@@ -174,7 +174,7 @@ describe('which pocket a category falls in', () => {
       account({ id: 'c', type: 'savings', assetClass: 'cash', valueEur: '500.00' }),
     ]);
     const pockets = splitIntoPockets(split.assets);
-    expect(pockets.map((p) => p.key)).toEqual(['disponible', 'investi']);
+    expect(pockets.map((p) => p.key)).toEqual(['available', 'invested']);
     // The crypto outweighs the PEA, so it leads its pocket even though the shared order
     // puts investments first everywhere else.
     expect(pockets[1]!.groups.map((g) => g.key)).toEqual(['crypto', 'investissement']);

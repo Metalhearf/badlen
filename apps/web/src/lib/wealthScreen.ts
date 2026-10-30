@@ -327,7 +327,7 @@ export function splitAccountsByCategory(accounts: AccountRow[]): CategorySplit {
  * @contract The set this module accepts; `splitIntoPockets` below walks it, and
  * `tools/demo-series.mjs` reads it through an import knip cannot follow.
  */
-export const WEALTH_POCKETS = ['disponible', 'investi', 'immobilise'] as const;
+export const WEALTH_POCKETS = ['available', 'invested', 'locked'] as const;
 
 export type WealthPocket = (typeof WEALTH_POCKETS)[number];
 
@@ -343,15 +343,15 @@ export type WealthPocket = (typeof WEALTH_POCKETS)[number];
  * does have one, slow as it is, so it stays with the invested.
  */
 export const POCKET_OF: Readonly<Record<string, WealthPocket>> = {
-  courant: 'disponible',
-  livret: 'disponible',
-  investissement: 'investi',
-  crypto: 'investi',
-  papier: 'investi',
-  immobilier: 'immobilise',
-  crowdlending: 'immobilise',
-  objets: 'immobilise',
-  autre: 'immobilise',
+  courant: 'available',
+  livret: 'available',
+  investissement: 'invested',
+  crypto: 'invested',
+  papier: 'invested',
+  immobilier: 'locked',
+  crowdlending: 'locked',
+  objets: 'locked',
+  autre: 'locked',
 };
 
 /**
@@ -360,11 +360,11 @@ export const POCKET_OF: Readonly<Record<string, WealthPocket>> = {
  * a category added to the shared package asks for the decision rather than inheriting it.
  */
 export function pocketOf(categoryKey: string): WealthPocket {
-  return POCKET_OF[categoryKey] ?? 'immobilise';
+  return POCKET_OF[categoryKey] ?? 'locked';
 }
 
 /** How much `--ink` a pocket's shade takes over the card, in liquidity order. */
-const POCKET_INK: Record<WealthPocket, number> = { disponible: 30, investi: 55, immobilise: 80 };
+const POCKET_INK: Record<WealthPocket, number> = { available: 30, invested: 55, locked: 80 };
 
 /**
  * The colour a pocket wears in the ring and the statement: a step of `--ink` over the card

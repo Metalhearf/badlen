@@ -11,9 +11,9 @@ import { ChartTooltip } from '../ChartTooltip';
 
 export function Inflation() {
   const { t } = useTranslation('tools');
-  const [capital, setCapital] = usePersistentState('badlen:outils:inflation:capital', 10000);
-  const [rate, setRate] = usePersistentState('badlen:outils:inflation:rate', INFLATION_PCT);
-  const [years, setYears] = usePersistentState('badlen:outils:inflation:years', 20);
+  const [capital, setCapital] = usePersistentState('badlen:tools:inflation:capital', 10000);
+  const [rate, setRate] = usePersistentState('badlen:tools:inflation:rate', INFLATION_PCT);
+  const [years, setYears] = usePersistentState('badlen:tools:inflation:years', 20);
 
   const { data, residual, lost } = useMemo(() => {
     const i = rate / 100;

@@ -110,7 +110,7 @@ describe('the cash inside an account', () => {
     // The row carries the same pencil as the others, named the same way: that is where a
     // balance is stated, and not on a card under the table.
     expect(screen.getByLabelText('Corriger la ligne Espèces')).toBeTruthy();
-    // Le formulaire n'est pas sur la page tant que personne ne l'a demandé.
+    // The form is not on the page until someone asks for it.
     expect(said).not.toContain('Saisir un solde espèces');
   });
 

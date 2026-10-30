@@ -31,21 +31,19 @@ function fv(principal: number, annual: number, ratePct: number, years: number) {
   return fvPrincipal + fvAnnuity;
 }
 
-// The badlen:outils:* storage keys keep their original French spelling: they hold
-// figures users already entered, and renaming a key would silently reset them.
 export function WealthSim() {
   const { t } = useTranslation('tools');
-  const [wealth, setWealth] = usePersistentState('badlen:outils:sim:wealth', 100000);
-  const [wealthSplit, setWealthSplit] = usePersistentState('badlen:outils:sim:wealthSplit', 50);
-  const [annual, setAnnual] = usePersistentState('badlen:outils:sim:annual', 6000);
-  const [investSplit, setInvestSplit] = usePersistentState('badlen:outils:sim:investSplit', 50);
-  const [years, setYears] = usePersistentState('badlen:outils:sim:years', 20);
+  const [wealth, setWealth] = usePersistentState('badlen:tools:sim:wealth', 100000);
+  const [wealthSplit, setWealthSplit] = usePersistentState('badlen:tools:sim:wealthSplit', 50);
+  const [annual, setAnnual] = usePersistentState('badlen:tools:sim:annual', 6000);
+  const [investSplit, setInvestSplit] = usePersistentState('badlen:tools:sim:investSplit', 50);
+  const [years, setYears] = usePersistentState('badlen:tools:sim:years', 20);
   // The equity field is nominal, the tool deflates it below, so its default is
   // derived from the real assumption rather than typed beside it: a nominal figure
   // written by hand is a second opinion on the same question, and three other screens
   // answer that question too.
   const [equityReturn, setEquityReturn] = usePersistentState(
-    'badlen:outils:sim:retBourse',
+    'badlen:tools:sim:stockReturn',
     realToNominalPct(EQUITY_REAL_RETURN_PCT),
   );
   // Everything that is not listed equity, property, bonds, passbooks, assumed to
@@ -54,28 +52,25 @@ export function WealthSim() {
   // is the only thing in the application that answers this question: there is no second
   // screen to agree with, so naming it elsewhere would move a figure away from its only
   // reader rather than settle a disagreement.
-  const [otherReturn, setOtherReturn] = usePersistentState('badlen:outils:sim:retAutre', 5);
+  const [otherReturn, setOtherReturn] = usePersistentState('badlen:tools:sim:otherReturn', 5);
   // The two rates this simulator starts from, read from the shared table rather than
   // typed here: the equity side is a PEA past its threshold, which keeps the social levies
   // alone, and the other side is the flat rate on everything with no threshold at all.
   // `31.4` sat here as a sum somebody had already done, 12.8 + 18.6, so a finance law
   // that moved either term left this field quoting a total of the two old ones.
   const [equityTax, setEquityTax] = usePersistentState(
-    'badlen:outils:sim:taxBourse',
+    'badlen:tools:sim:stockTax',
     taxRateOnGains(defaultTaxRates('pea'), true),
   );
   const [otherTax, setOtherTax] = usePersistentState(
-    'badlen:outils:sim:taxAutre',
+    'badlen:tools:sim:otherTax',
     taxRateOnGains(DEFAULT_TAX_RATES, false),
   );
   const [withdrawal, setWithdrawal] = usePersistentState(
-    'badlen:outils:sim:withdrawal',
+    'badlen:tools:sim:withdrawal',
     SAFE_WITHDRAWAL_RATE_PCT,
   );
-  const [inflation, setInflation] = usePersistentState(
-    'badlen:outils:sim:inflation',
-    INFLATION_PCT,
-  );
+  const [inflation, setInflation] = usePersistentState('badlen:tools:sim:inflation', INFLATION_PCT);
 
   const { data, future, gain, netValue, monthly } = useMemo(() => {
     const initEq = (wealth * wealthSplit) / 100;

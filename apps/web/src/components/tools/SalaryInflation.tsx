@@ -114,15 +114,12 @@ export function SalaryInflation() {
   const { t } = useTranslation('tools');
   const locale = activeLocale();
   const [history, setHistory] = usePersistentState<SalaryLine[]>(
-    'badlen:outils:salaire-inflation:historique',
+    'badlen:tools:salary-inflation:history',
     DEFAULT_HISTORY,
   );
-  const [basis, setBasis] = usePersistentState<Basis>(
-    'badlen:outils:salaire-inflation:base',
-    'net',
-  );
+  const [basis, setBasis] = usePersistentState<Basis>('badlen:tools:salary-inflation:base', 'net');
   const [period, setPeriod] = usePersistentState<Period>(
-    'badlen:outils:salaire-inflation:periode',
+    'badlen:tools:salary-inflation:period',
     'month',
   );
 

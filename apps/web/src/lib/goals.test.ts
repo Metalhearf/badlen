@@ -99,16 +99,16 @@ describe('an account linked twice does not count twice', () => {
   const accounts = [account('livret', '20000.00')];
 
   it('one account under two goals does not double its money', () => {
-    const vacances = goal({ id: 'g1', targetAmount: '3000.00', accountIds: ['livret'] });
-    const voiture = goal({ id: 'g2', targetAmount: '12000.00', accountIds: ['livret'] });
+    const holiday = goal({ id: 'g1', targetAmount: '3000.00', accountIds: ['livret'] });
+    const car = goal({ id: 'g2', targetAmount: '12000.00', accountIds: ['livret'] });
 
     // Each goal, read alone, sees the account it names. That is not the defect: it is
     // what the API has already made impossible to reach by making the link exclusive.
-    expect(fundingOf(vacances, accounts).funded).toBe('20000.00');
-    expect(fundingOf(voiture, accounts).funded).toBe('20000.00');
+    expect(fundingOf(holiday, accounts).funded).toBe('20000.00');
+    expect(fundingOf(car, accounts).funded).toBe('20000.00');
 
     // The total, which is the figure a reader adds up in their head, counts it once.
-    expect(sumFunded([vacances, voiture], accounts)).toBe('20000.00');
+    expect(sumFunded([holiday, car], accounts)).toBe('20000.00');
   });
 
   it('never exceeds what the reader really owns', () => {

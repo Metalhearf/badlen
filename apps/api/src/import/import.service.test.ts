@@ -187,8 +187,8 @@ describe('ImportService: the ingestion path', () => {
     // reads above the bank by exactly the amount of the dropped one.
     const debits = rows.filter((r) => Number(r.amount) < 0);
     expect(debits.reduce((t, r) => t + Number(r.amount), 0).toFixed(2)).toBe('-1149.90');
-    const solde = rows.reduce((total, r) => total + Number(r.amount), 18420);
-    expect(solde.toFixed(2)).toBe('20120.10');
+    const balance = rows.reduce((total, r) => total + Number(r.amount), 18420);
+    expect(balance.toFixed(2)).toBe('20120.10');
     // Two fingerprints, one per row: the first keeps the bare key, the second carries its
     // rank. None of it is written into the label, which stays the statement's.
     expect(rows.map((r) => r.dedupHash).filter((h) => h.includes('nuagebox'))).toEqual([

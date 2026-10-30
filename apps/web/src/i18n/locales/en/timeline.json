@@ -109,7 +109,7 @@
     "retirement": "Retirement",
     "dateIn": "{{date}} · {{delay}}"
   },
-  "frise": {
+  "band": {
     "title": "Timeline",
     "range": {
       "label": "Timeline period",
@@ -127,7 +127,7 @@
     "age_one": "{{count}}",
     "age_other": "{{count}}"
   },
-  "fil": {
+  "thread": {
     "reading": "Reading",
     "jump": "Go to a year",
     "age_one": "age {{count}}",

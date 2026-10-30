@@ -35,7 +35,7 @@ const CHIP_SHARE =
   ) / 100;
 
 /** The inner ring's three pocket greys, `POCKET_INK` shares of `--ink` over the card. */
-const POCKET_INK = /POCKET_INK[^=]*= \{ disponible: (\d+), investi: (\d+), immobilise: (\d+) \}/
+const POCKET_INK = /POCKET_INK[^=]*= \{ available: (\d+), invested: (\d+), locked: (\d+) \}/
   .exec(readSource('lib/wealthScreen.ts'))!
   .slice(1)
   .map(Number);

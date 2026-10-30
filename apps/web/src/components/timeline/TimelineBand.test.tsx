@@ -6,7 +6,7 @@ import { installMatchMedia } from '../../test/matchMedia';
 
 installLocalStorage();
 
-const { Frise } = await import('./Frise');
+const { TimelineBand } = await import('./TimelineBand');
 const i18n = (await import('../../i18n')).default;
 
 const moment = (key: string, type: string, date: string) =>
@@ -39,11 +39,11 @@ afterAll(() => {
   Object.defineProperty(globalThis, 'matchMedia', { value: before, configurable: true });
 });
 
-describe('Frise under a finger', () => {
+describe('TimelineBand under a finger', () => {
   it('merges two points whose 40px hit areas would overlap on the 688px track', () => {
     // 1988 to 2027 is 39 years, so 1.9 years apart is 4.8% of the track: 34px.
     render(
-      <Frise
+      <TimelineBand
         items={[
           moment('birth', 'family.birth', '1988-06-15'),
           moment('pacs', 'family.pacs', '1990-05-01'),
@@ -61,7 +61,7 @@ describe('Frise under a finger', () => {
   it('names a point merging one day by that day alone', () => {
     cleanup();
     render(
-      <Frise
+      <TimelineBand
         items={[
           moment('birth', 'family.birth', '1988-06-15'),
           moment('pacs', 'family.pacs', '1988-06-15'),

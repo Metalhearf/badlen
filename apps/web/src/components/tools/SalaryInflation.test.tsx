@@ -42,7 +42,7 @@ const renderTool = () =>
  * The figures themselves are pinned in `salaryInflation.test.ts`, which reads them without
  * rendering a chart.
  */
-describe('SalaryInflation : les quatre registres du résultat', () => {
+describe('SalaryInflation: the four registers of the result', () => {
   it('opens on a history, a headline, and a comparison that runs one way', () => {
     renderTool();
     // 2 000 € in April 2019, 2 200 € in January 2023: announced +10 %, really a loss.
@@ -204,7 +204,7 @@ describe('SalaryInflation : brut ou net, mensuel ou annuel', () => {
  * timeline gives that a form does not, and it is written in the column the form already
  * fits in.
  */
-describe('SalaryInflation : la chronologie des salaires', () => {
+describe('SalaryInflation: the salary chronology', () => {
   it('says how long a salary lasted and what the change was worth', () => {
     renderTool();
     expect(flat(document.body.textContent)).toContain(
@@ -230,7 +230,7 @@ describe('SalaryInflation : la chronologie des salaires', () => {
  * The result column of this card is wrapped whole, so the switch was half on: the note
  * between two typed salaries, which is derived prose and not a field, kept its euros.
  */
-describe('SalaryInflation avec le masquage armé', () => {
+describe('SalaryInflation with amount hiding on', () => {
   it('masks the step between two salaries, and keeps what it is a step of', () => {
     adoptServerPreferences({ amountsHidden: true });
     renderTool();

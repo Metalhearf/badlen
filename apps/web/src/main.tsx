@@ -13,6 +13,7 @@ import { i18nReady } from './i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { adoptLegacyKeys } from './lib/storage';
 import { startSessionCheck } from './auth/AuthProvider';
 import { preloadRoute } from './routeChunks';
 
@@ -37,6 +38,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWo
   });
 }
 
+adoptLegacyKeys();
 if (STATIC_DEMO) startStaticDemo();
 
 // Neither waits for the locale: both travel beside it.

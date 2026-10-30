@@ -318,12 +318,12 @@ describe('the export button takes the whole backup', () => {
 
     // And the chips keep one shape on both sides: only the ground and the glyph's ink
     // change, so taking the colour away leaves no two different drawings.
-    const forme = (el: Element) =>
+    const shape = (el: Element) =>
       el.className
         .split(/\s+/)
         .filter((c) => !/^(bg|text)-/.test(c))
         .join(' ');
-    expect(new Set([...plain, ...sealed].map(forme)).size).toBe(1);
+    expect(new Set([...plain, ...sealed].map(shape)).size).toBe(1);
   });
 
   /** The colour follows the box that is picked, not the plain one. */
@@ -425,7 +425,7 @@ describe('the export button takes the whole backup', () => {
    */
   it('is a named radio group, and not two clickable regions', () => {
     card();
-    const groupe = screen.getByRole('radiogroup', { name: i18n.t('settings:data.shapeLegend') });
+    const group = screen.getByRole('radiogroup', { name: i18n.t('settings:data.shapeLegend') });
     const options = [
       optionOf(i18n.t('settings:data.plainTitle')),
       optionOf(i18n.t('settings:data.sealedTitle')),
@@ -434,9 +434,9 @@ describe('the export button takes the whole backup', () => {
     // and without it there are two checkboxes side by side.
     expect(new Set(options.map((o) => o.name)).size).toBe(1);
     for (const option of options) {
-      expect(groupe.contains(option)).toBe(true);
-      // Masque a l'oeil et jamais a l'arbre: `hidden` ou l'absence emporteraient le
-      // clavier avec l'apparence.
+      expect(group.contains(option)).toBe(true);
+      // Hidden from the eye and never from the tree: `hidden` or absence would take the
+      // keyboard away with the appearance.
       expect(option.className).toContain('sr-only');
       // The box's detail follows the label as a description rather than being
       // annonce en entier avant « selectionne, 1 sur 2 ».
@@ -459,13 +459,13 @@ describe('the export button takes the whole backup', () => {
    */
   it('keeps the import input reachable rather than taking it out of the page', () => {
     card();
-    const fichier = screen.getByLabelText(i18n.t('settings:data.import'), {
+    const file = screen.getByLabelText(i18n.t('settings:data.import'), {
       selector: 'input[type=file]',
     });
-    expect(fichier.className).toContain('sr-only');
-    expect(fichier.className.split(/\s+/)).not.toContain('hidden');
+    expect(file.className).toContain('sr-only');
+    expect(file.className.split(/\s+/)).not.toContain('hidden');
     // The ring the one-pixel input cannot draw itself, worn by the label that wraps it.
-    expect(fichier.closest('label')?.className).toContain('has-[:focus-visible]:outline-2');
+    expect(file.closest('label')?.className).toContain('has-[:focus-visible]:outline-2');
   });
 
   it('reveals the field inside the sealed option, and not under both', async () => {
@@ -566,15 +566,15 @@ describe('the export button takes the whole backup', () => {
    */
   it('never restores a sealed file with an empty passphrase', async () => {
     card();
-    const fichier = screen.getByLabelText(i18n.t('settings:data.import'), {
+    const file = screen.getByLabelText(i18n.t('settings:data.import'), {
       selector: 'input[type=file]',
     }) as HTMLInputElement;
     await act(async () => {
-      Object.defineProperty(fichier, 'files', {
+      Object.defineProperty(file, 'files', {
         configurable: true,
         value: [new File([JSON.stringify({ badlenEncryptedBackup: 1 })], 'b.json')],
       });
-      fichier.dispatchEvent(new Event('change', { bubbles: true }));
+      file.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
     const ouvrir = screen.getByRole('button', { name: i18n.t('settings:data.openAndRestore') });
@@ -664,7 +664,7 @@ describe('the name of the backup file', () => {
     );
 
     await exportFrom(dataCard);
-    const depuisLaCarte = nameWritten();
+    const fromCard = nameWritten();
     cleanup();
 
     render(
@@ -703,8 +703,8 @@ describe('the name of the backup file', () => {
     // Same scope, same bytes, same name: only the stamp may differ between them.
     const sansHorodatage = (n: string) =>
       n.replace(/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/, '<stamp>');
-    expect(sansHorodatage(depuisLEffacement)).toBe(sansHorodatage(depuisLaCarte));
-    expect(sansHorodatage(depuisLaZoneRouge)).toBe(sansHorodatage(depuisLaCarte));
+    expect(sansHorodatage(depuisLEffacement)).toBe(sansHorodatage(fromCard));
+    expect(sansHorodatage(depuisLaZoneRouge)).toBe(sansHorodatage(fromCard));
     expect(depuisLaZoneRouge).not.toContain('badlen-backup');
   });
 

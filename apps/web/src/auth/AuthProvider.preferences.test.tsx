@@ -54,7 +54,7 @@ async function mount(seed: Record<string, string> = {}) {
         <span data-testid="settled">{loading ? 'no' : 'yes'}</span>
         {/* What a calculator reads in its first render under the signed-in reader. */}
         <span data-testid="salary">
-          {user ? String(localStorage.getItem('badlen:outils:salaire:brut')) : ''}
+          {user ? String(localStorage.getItem('badlen:tools:salary:gross')) : ''}
         </span>
         <button onClick={() => void logout()}>logout</button>
       </div>
@@ -121,7 +121,7 @@ describe('AuthProvider and the preferences', () => {
     get.mockResolvedValue({ ...OWNER, preferences: {} });
     const store = await mount({
       'badlen:owner': 'previous-reader',
-      'badlen:outils:salaire:brut': '"4321"',
+      'badlen:tools:salary:gross': '"4321"',
       'badlen-skin': 'gruvbox',
     });
 

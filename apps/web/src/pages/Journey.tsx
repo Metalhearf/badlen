@@ -26,9 +26,9 @@ import {
   IconTrash,
   TIMELINE_CATEGORY_ICON,
 } from '../components/icons';
-import { Frise } from '../components/timeline/Frise';
+import { TimelineBand } from '../components/timeline/TimelineBand';
 import { Chronology } from '../components/timeline/Chronology';
-import { Fil } from '../components/timeline/Fil';
+import { TimelineThread } from '../components/timeline/TimelineThread';
 import { EventDialog } from '../components/timeline/EventDialog';
 import { AddMarkerHere, draftEvent } from '../components/timeline/AddMarkerHere';
 import { formatEur } from '../lib/format';
@@ -48,14 +48,14 @@ import {
   whenText,
 } from '../lib/timeline';
 
-/** Below `sm`, where the frise and the chronology become one thread. */
+/** Below `sm`, where the band and the chronology become one thread. */
 const PHONE = '(max-width: 639.98px)';
 
 /**
- * The dates that shaped the reader's wealth and the ones ahead: tiles, frise, chronology,
+ * The dates that shaped the reader's wealth and the ones ahead: tiles, band, chronology,
  * and on a phone the one thread that stands for all three.
  */
-export function Parcours() {
+export function Journey() {
   const { t } = useTranslation('timeline');
   const qc = useQueryClient();
   const phone = useMediaQuery(PHONE);
@@ -178,7 +178,7 @@ export function Parcours() {
             onClick={() => setEditing(item)}
           >
             <IconEdit width={14} height={14} aria-hidden />
-            {t('fil.edit')}
+            {t('thread.edit')}
           </Button>
           <Button
             variant="danger"
@@ -187,7 +187,7 @@ export function Parcours() {
             onClick={() => setDeleting(item)}
           >
             <IconTrash width={14} height={14} aria-hidden />
-            {t('fil.delete')}
+            {t('thread.delete')}
           </Button>
         </>
       );
@@ -205,14 +205,14 @@ export function Parcours() {
           ) : (
             <IconEyeOff width={14} height={14} aria-hidden />
           )}
-          {t(item.hidden ? 'list.unhideTitle' : 'fil.hide')}
+          {t(item.hidden ? 'list.unhideTitle' : 'thread.hide')}
         </Button>
         {to && (
           <Link
             to={to}
             className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-medium text-ink-soft hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:min-h-9"
           >
-            {t(`fil.open.${item.source}`)}
+            {t(`thread.open.${item.source}`)}
             <IconArrowUpRight width={14} height={14} aria-hidden />
           </Link>
         )}
@@ -268,7 +268,7 @@ export function Parcours() {
         <>
           {phone ? (
             <>
-              <Fil
+              <TimelineThread
                 items={listed}
                 birthDate={data.birthDate}
                 today={today}
@@ -281,7 +281,7 @@ export function Parcours() {
           ) : (
             <>
               <Upcoming items={items} today={today} />
-              <Frise items={items} birthDate={data.birthDate} today={today} />
+              <TimelineBand items={items} birthDate={data.birthDate} today={today} />
               {suggestions}
               <Chronology
                 items={listed}

@@ -125,13 +125,13 @@ describe('the named colours of the flow diagrams', () => {
       '--c-liability',
       '--c-collectible',
     ];
-    const paires = new Map<string, number>();
+    const pairs = new Map<string, number>();
     for (const p of PALETTES) {
       for (let i = 0; i < SEMANTIQUES.length; i++) {
         for (let j = i + 1; j < SEMANTIQUES.length; j++) {
           const [a, b] = [SEMANTIQUES[i]!, SEMANTIQUES[j]!];
           if (p.tokens[a]!.toLowerCase() === p.tokens[b]!.toLowerCase())
-            paires.set(`${a} == ${b}`, (paires.get(`${a} == ${b}`) ?? 0) + 1);
+            pairs.set(`${a} == ${b}`, (pairs.get(`${a} == ${b}`) ?? 0) + 1);
         }
       }
     }
@@ -144,9 +144,9 @@ describe('the named colours of the flow diagrams', () => {
     //
     // The overlap is visible nowhere on screen. It is contrast that undoes it, and these
     // numbers are here to say by how much.
-    expect(paires.size).toBe(9);
-    expect(paires.get('--positive == --c-equities')).toBe(9);
-    expect(paires.get('--gold == --c-bonds')).toBe(7);
-    expect(paires.get('--brand == --positive')).toBe(4);
+    expect(pairs.size).toBe(9);
+    expect(pairs.get('--positive == --c-equities')).toBe(9);
+    expect(pairs.get('--gold == --c-bonds')).toBe(7);
+    expect(pairs.get('--brand == --positive')).toBe(4);
   });
 });

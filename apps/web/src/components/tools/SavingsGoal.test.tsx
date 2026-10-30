@@ -28,7 +28,7 @@ afterEach(() => {
  * The figure pinned below is the effective convention's. A convention changed in one of
  * the three tools alone reddens here.
  */
-describe('SavingsGoal : l epargne mensuelle requise', () => {
+describe('SavingsGoal: the monthly saving required', () => {
   const required = () => screen.getByText(/Épargne mensuelle requise/).parentElement!.textContent;
 
   it('compounds the typed rate as an effective annual rate', () => {

@@ -31,7 +31,7 @@ import { SIGNAL_KEYS } from './registry';
 
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 
-describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
+describe.skipIf(!LIVE_DB_URL)('the signals against a real database', () => {
   let prisma: PrismaClient;
   let service: AchievementsService;
   let userId: string;

@@ -680,7 +680,7 @@ const ROUTES_PROVED_ELSEWHERE = [
   'GET /analysis/category/:key',
 ];
 
-describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
+describe.skipIf(!LIVE_DB_URL)('tenant isolation against a real database', () => {
   beforeAll(() => {
     prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL! }) });
   });
@@ -860,7 +860,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
 });
 
 /**
- * DELETE /data/financial contre une vraie base.
+ * DELETE /data/financial against a real database.
  *
  * The route with no identifier in its path and the widest reach of any in this API: one
  * call, fifteen tables emptied. `tenant-isolation.test.ts` proves against the double that
@@ -882,7 +882,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
  * And the assertion this file exists for above all the others: erasing one reader's data
  * touches nothing of another's, compared row by row and not table count by table count.
  */
-describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', () => {
+describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', () => {
   const PASSWORD_ALICE = 'saumon-quai-1867-bd';
   const PASSWORD_BOB = 'chicoree-phare-2044-xz';
   let hashAlice: string;
@@ -910,12 +910,12 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
    * Both readers get the same shape, because a table where the neighbour owns nothing
    * cannot show a `deleteMany` that forgot its `where`.
    */
-  async function lecteur(nom: string, hash: string) {
+  async function reader(label: string, hash: string) {
     const n = ++seq;
     const user = await prisma.user.create({
       data: {
-        email: `wipe-${nom}${n}@example.test`,
-        username: `wipe${nom}${n}`,
+        email: `wipe-${label}${n}@example.test`,
+        username: `wipe${label}${n}`,
         passwordHash: hash,
         // Where the salary lives, which is why the erasure clears this column and no
         // other of this row.
@@ -927,13 +927,13 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
     createdUsers.push(user.id);
 
     const pea = await prisma.account.create({
-      data: { userId: user.id, name: `PEA ${nom}`, type: 'pea', currency: 'EUR' },
+      data: { userId: user.id, name: `PEA ${label}`, type: 'pea', currency: 'EUR' },
     });
     const livret = await prisma.account.create({
-      data: { userId: user.id, name: `Livret ${nom}`, type: 'savings', currency: 'EUR' },
+      data: { userId: user.id, name: `Livret ${label}`, type: 'savings', currency: 'EUR' },
     });
     const asset = await prisma.asset.create({
-      data: { userId: user.id, kind: 'etf', name: `MSCI World ${nom}`, isin: 'ZZWORLDETF13' },
+      data: { userId: user.id, kind: 'etf', name: `MSCI World ${label}`, isin: 'ZZWORLDETF13' },
     });
     const holding = await prisma.holding.create({
       data: { accountId: pea.id, assetId: asset.id, quantity: '10', costBasis: '4000' },
@@ -963,7 +963,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
         {
           userId: user.id,
           kind: 'project',
-          name: `Vacances ${nom}`,
+          name: `Vacances ${label}`,
           targetAmount: '3000.00',
           horizonMonths: 10,
           accountIds: [],
@@ -971,23 +971,23 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       ],
     });
     // A parent and a child, so the erasure has to walk the SetNull on Category.parent.
-    const parente = await prisma.category.create({ data: { userId: user.id, name: 'Courses' } });
-    const enfant = await prisma.category.create({
-      data: { userId: user.id, name: 'Alimentation', parentId: parente.id },
+    const parent = await prisma.category.create({ data: { userId: user.id, name: 'Courses' } });
+    const child = await prisma.category.create({
+      data: { userId: user.id, name: 'Alimentation', parentId: parent.id },
     });
     await prisma.categoryRule.create({
-      data: { userId: user.id, pattern: `FRANPRIX${n}`, categoryId: enfant.id, priority: 5 },
+      data: { userId: user.id, pattern: `FRANPRIX${n}`, categoryId: child.id, priority: 5 },
     });
     await prisma.transaction.create({
       data: {
         accountId: pea.id,
         date: new Date('2026-01-05'),
         amount: '-42.50',
-        label: `CB FRANPRIX ${nom}`,
-        searchText: transactionSearchText(`CB FRANPRIX ${nom}`),
-        categoryId: enfant.id,
+        label: `CB FRANPRIX ${label}`,
+        searchText: transactionSearchText(`CB FRANPRIX ${label}`),
+        categoryId: child.id,
         source: 'manual',
-        dedupHash: `manual:${nom}:${n}`,
+        dedupHash: `manual:${label}:${n}`,
       },
     });
     await prisma.transaction.create({
@@ -995,15 +995,15 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
         accountId: livret.id,
         date: new Date('2026-01-15'),
         amount: '250.00',
-        label: `Virement ${nom}`,
-        searchText: transactionSearchText(`Virement ${nom}`),
+        label: `Virement ${label}`,
+        searchText: transactionSearchText(`Virement ${label}`),
         source: 'import',
-        dedupHash: `import:${nom}:${n}`,
+        dedupHash: `import:${label}:${n}`,
       },
     });
     // The tombstone table: a register of what the reader once held, so it goes too.
     await prisma.deletedTransaction.create({
-      data: { accountId: pea.id, dedupHash: `import:${nom}:partie:${n}` },
+      data: { accountId: pea.id, dedupHash: `import:${label}:partie:${n}` },
     });
     await prisma.trade.create({
       data: {
@@ -1032,7 +1032,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       data: {
         userId: user.id,
         provider: 'moralis',
-        label: nom,
+        label,
         ciphertext: `c${n}`,
         iv: `i${n}`,
         authTag: `t${n}`,
@@ -1048,8 +1048,8 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
     await prisma.apiKey.create({
       data: {
         userId: user.id,
-        name: `MCP ${nom}`,
-        keyHash: `wipe-hash-${nom}-${n}`,
+        name: `MCP ${label}`,
+        keyHash: `wipe-hash-${label}-${n}`,
         prefix: `sk_${n}`,
         scopes: ['accounts:read'],
       },
@@ -1057,7 +1057,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
     await prisma.refreshToken.create({
       data: {
         userId: user.id,
-        tokenHash: `wipe-token-${nom}-${n}`,
+        tokenHash: `wipe-token-${label}-${n}`,
         expiresAt: new Date('2099-01-01'),
       },
     });
@@ -1164,14 +1164,14 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
 
   it("empties the reader's financial tables, cascades included, and leaves the neighbour's", async () => {
     const db = prisma as unknown as PrismaService;
-    const [alice, bob] = await Promise.all([lecteur('alice', hashAlice), lecteur('bob', hashBob)]);
+    const [alice, bob] = await Promise.all([reader('alice', hashAlice), reader('bob', hashBob)]);
 
-    const avantAlice = await etat(alice.id);
+    const aliceBefore = await etat(alice.id);
     const avantBob = await etat(bob.id);
     // The fingerprint is symmetric before the erasure: every table of both readers holds
     // something, so an emptied table below is a fact and not an empty table that always was.
-    expect(compteurs(avantAlice.financier)).toEqual(compteurs(avantBob.financier));
-    for (const [table, rows] of Object.entries(avantAlice.financier)) {
+    expect(compteurs(aliceBefore.financier)).toEqual(compteurs(avantBob.financier));
+    for (const [table, rows] of Object.entries(aliceBefore.financier)) {
       expect(rows.length, table).toBeGreaterThan(0);
     }
 
@@ -1200,16 +1200,16 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       goals: 0,
     });
     // The answer says the same thing the database does, which is what the reader is shown.
-    expect(report.deleted.accounts).toBe(avantAlice.financier.accounts.length);
-    expect(report.deleted.prices).toBe(avantAlice.financier.prices.length);
-    expect(report.deleted.credentials).toBe(avantAlice.financier.credentials.length);
+    expect(report.deleted.accounts).toBe(aliceBefore.financier.accounts.length);
+    expect(report.deleted.prices).toBe(aliceBefore.financier.prices.length);
+    expect(report.deleted.credentials).toBe(aliceBefore.financier.credentials.length);
     expect(report.deleted.investorProfile).toBe(1);
 
     // 2. What she keeps is intact and not merely present: the same hash, the same
     //    preferences, the same sessions and keys, byte for byte.
-    expect(apresAlice.garde).toEqual(avantAlice.garde);
+    expect(apresAlice.garde).toEqual(aliceBefore.garde);
     // And the one column of the row that had to go: a real NULL, not a sentinel.
-    expect(avantAlice.investorProfile).not.toBe(null);
+    expect(aliceBefore.investorProfile).not.toBe(null);
     expect(apresAlice.investorProfile).toBe(null);
 
     // 3. Everything of the neighbour, row for row. This is the assertion the whole file
@@ -1225,7 +1225,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
    */
   it('the erased reader can still sign in', async () => {
     const db = prisma as unknown as PrismaService;
-    const alice = await lecteur('login', hashAlice);
+    const alice = await reader('login', hashAlice);
     const auth = new AuthService(db, unreachable, unreachable, secrets, unreachable);
 
     await controller(db).wipeFinancial({ id: alice.id } as never, { password: PASSWORD_ALICE });
@@ -1249,7 +1249,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
    * real database refuses that, which is why it is asserted here and nowhere else.
    */
   it('refuses to delete an asset still held, which is why the order matters', async () => {
-    const alice = await lecteur('ordre', hashAlice);
+    const alice = await reader('ordre', hashAlice);
     await expect(prisma.asset.delete({ where: { id: alice.assetId } })).rejects.toThrow();
     // And once the account has taken the line away, the same delete goes through, which
     // is exactly the sequence the service writes.
@@ -1260,7 +1260,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
 
   it('refuses a wrong password and removes not one row', async () => {
     const db = prisma as unknown as PrismaService;
-    const alice = await lecteur('refus', hashAlice);
+    const alice = await reader('refus', hashAlice);
     const avant = await etat(alice.id);
     await expect(
       controller(db).wipeFinancial({ id: alice.id } as never, { password: 'not-the-right-one' }),

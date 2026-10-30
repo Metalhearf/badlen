@@ -83,7 +83,7 @@ describe('the sum under the net worth', () => {
 describe("a pocket's description", () => {
   it('sits behind a mark that opens on focus and closes on Escape', async () => {
     await renderWith([ACCOUNT]);
-    const hint = i18n.t('wealth:accounts.pocket.investiHint');
+    const hint = i18n.t('wealth:accounts.pocket.investedHint');
     expect(document.body.textContent).not.toContain(hint);
 
     const mark = screen.getAllByRole('img', { name: hint })[0]!;

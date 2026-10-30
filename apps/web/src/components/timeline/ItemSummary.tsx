@@ -4,7 +4,7 @@ import { timelineIcon } from '../icons';
 import { MoneyText } from '../../lib/privacy';
 import { itemDetail, itemLabel, sourceText, whenText } from '../../lib/timeline';
 
-/** What a point of the frise or a marker of a chart says when it is hovered or focused. */
+/** What a point of the band or a marker of a chart says when it is hovered or focused. */
 export function ItemSummary({ items }: { items: TimelineItem[] }) {
   const { t } = useTranslation('timeline');
   return (

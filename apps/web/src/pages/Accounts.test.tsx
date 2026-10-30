@@ -1795,7 +1795,7 @@ describe("a category's address", () => {
 /* -------------------------------------------------------------------------- */
 
 /** The ledger of every operation, one of the two readings crossing the envelopes. */
-describe('L adresse /operations', () => {
+describe('The /operations address', () => {
   beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });

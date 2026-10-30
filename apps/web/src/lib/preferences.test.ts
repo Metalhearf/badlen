@@ -185,8 +185,8 @@ describe('the preferences store: writing', () => {
    */
   it('forgets what the reader typed into the calculators and the tables', async () => {
     const store = await freshStore({
-      'badlen:outils:salaire:brutMensuel': '9999',
-      'badlen:outils:pret:amount': '250000',
+      'badlen:tools:salary:monthlyGross': '9999',
+      'badlen:tools:loan:amount': '250000',
       'badlen:accounts:assets:account:filter': '{"search":"secret-search"}',
       'badlen:nav:sections': '{"patrimoine":true}',
       'badlen:course:read': '{"les-bases":[0,1]}',
@@ -204,13 +204,13 @@ describe('the preferences store: writing', () => {
     // here. Anything not on that list goes, which is the direction of the default.
     const store = await freshStore({
       'badlen:update:dismissed': '1.4.0',
-      'badlen:outils:salaire:brutMensuel': '9999',
+      'badlen:tools:salary:monthlyGross': '9999',
     });
 
     store.clearPreferences();
 
     expect(localStorage.getItem('badlen:update:dismissed')).toBe('1.4.0');
-    expect(localStorage.getItem('badlen:outils:salaire:brutMensuel')).toBeNull();
+    expect(localStorage.getItem('badlen:tools:salary:monthlyGross')).toBeNull();
   });
 
   it('leaves alone what this application did not write', async () => {
@@ -261,7 +261,7 @@ describe('the preferences store: a browser another account left', () => {
     );
   const left = {
     'badlen:owner': 'reader-a',
-    'badlen:outils:salaire:brut': '"4321"',
+    'badlen:tools:salary:gross': '"4321"',
     'badlen:course:lessons': '{"done":["regle-des-72"]}',
     'badlen-skin': 'dracula',
     'badlen:pref:lang': 'en',

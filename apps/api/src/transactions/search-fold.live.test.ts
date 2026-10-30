@@ -69,7 +69,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe.skipIf(!LIVE_DB_URL)('Le repli des accents contre un vrai PostgreSQL', () => {
+describe.skipIf(!LIVE_DB_URL)('Accent folding against a real PostgreSQL', () => {
   it('finds every row with an unaccented term', async () => {
     for (const [i, [label, note]] of TEXTS.entries()) {
       await transactions.create(userId, {

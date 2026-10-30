@@ -71,10 +71,10 @@ describe('the twenty-four palettes', () => {
 
   it('say why #000 was illegible: it fails the floor on appearances of its own', () => {
     // A fixed black cannot be the default on a ground the reader picks.
-    const sombres = PALETTES.filter((p) => contrast('#000000', p.tokens[GROUND]!) < TEXT_MIN);
-    expect(sombres.map((p) => p.name).join(', ')).not.toBe('');
-    const pire = worst((t) => contrast('#000000', t[GROUND]!));
-    expect(pire[1], pire[0]).toBeLessThan(TEXT_MIN);
+    const dark = PALETTES.filter((p) => contrast('#000000', p.tokens[GROUND]!) < TEXT_MIN);
+    expect(dark.map((p) => p.name).join(', ')).not.toBe('');
+    const worstPalette = worst((t) => contrast('#000000', t[GROUND]!));
+    expect(worstPalette[1], worstPalette[0]).toBeLessThan(TEXT_MIN);
   });
 
   it('say why a series colour is not an ink, light appearances included', () => {

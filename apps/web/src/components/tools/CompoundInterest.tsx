@@ -34,15 +34,15 @@ function project(initial: number, monthly: number, years: number, ratePct: numbe
 
 export function CompoundInterest() {
   const { t } = useTranslation('tools');
-  const [initial, setInitial] = usePersistentState('badlen:outils:ci:initial', 10000);
-  const [monthly, setMonthly] = usePersistentState('badlen:outils:ci:monthly', 100);
-  const [years, setYears] = usePersistentState('badlen:outils:ci:years', 20);
+  const [initial, setInitial] = usePersistentState('badlen:tools:ci:initial', 10000);
+  const [monthly, setMonthly] = usePersistentState('badlen:tools:ci:monthly', 100);
+  const [years, setYears] = usePersistentState('badlen:tools:ci:years', 20);
   // This tool compounds the rate as typed and prints a future amount, so the field is a
   // nominal rate: the equity assumption is real, and the nominal that produces it is
   // derived rather than typed beside it, the same call the wealth simulator makes for
   // its equity column.
   const [rate, setRate] = usePersistentState(
-    'badlen:outils:ci:rate',
+    'badlen:tools:ci:rate',
     realToNominalPct(EQUITY_REAL_RETURN_PCT),
   );
 

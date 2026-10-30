@@ -85,7 +85,7 @@ async function loanRow() {
   return res.loans[0]!;
 }
 
-describe.skipIf(!LIVE_DB_URL)('les conditions d un pret isole', () => {
+describe.skipIf(!LIVE_DB_URL)('the terms of a loan on its own', () => {
   it('has no schedule while its terms are not entered', async () => {
     const loan = await loanRow();
     expect(loan.schedule).toBeNull();

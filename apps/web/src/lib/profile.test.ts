@@ -100,13 +100,13 @@ describe('deriveProfile: the derived target', () => {
    */
   it('names a missing status as missing, never as "autre"', () => {
     const dit = (key: string) => key;
-    const vide: Situation = {};
+    const empty: Situation = {};
 
-    expect(deriveProfile(data(), vide).derivedMonths).toBe(4);
-    expect(targetWhy(dit, vide, { age: null, targetIsCustom: false })).toContain(
+    expect(deriveProfile(data(), empty).derivedMonths).toBe(4);
+    expect(targetWhy(dit, empty, { age: null, targetIsCustom: false })).toContain(
       'emergencyFund.whyNoPro',
     );
-    expect(targetWhy(dit, vide, { age: null, targetIsCustom: false })).not.toContain(
+    expect(targetWhy(dit, empty, { age: null, targetIsCustom: false })).not.toContain(
       'situation.pro',
     );
     // And a stated 'autre' still says so: the two answers are not the same answer.

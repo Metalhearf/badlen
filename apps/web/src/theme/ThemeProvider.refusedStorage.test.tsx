@@ -25,7 +25,7 @@ const { DEFAULT_SKIN } = await import('./skins');
 
 function Readout() {
   const { theme, mode, skin, setMode } = useTheme();
-  const [note, setNote] = usePersistentState('badlen:outils:r72:rate', '4');
+  const [note, setNote] = usePersistentState('badlen:tools:r72:rate', '4');
   return (
     <div>
       <p data-testid="theme">{`${theme}/${mode}/${skin}`}</p>

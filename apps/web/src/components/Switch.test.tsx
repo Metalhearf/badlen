@@ -60,8 +60,8 @@ describe("l'interrupteur", () => {
     // the knob and the off state falls far under its floor. An inline style goes in
     // front, and the value stays the token, so the ring follows the palette.
     render(<Switch checked={false} onChange={() => {}} label="Inscriptions" />);
-    const rond = screen.getByRole('switch').firstElementChild as HTMLElement;
-    expect(rond.style.borderColor).toBe('var(--ink)');
+    const knob = screen.getByRole('switch').firstElementChild as HTMLElement;
+    expect(knob.style.borderColor).toBe('var(--ink)');
   });
 
   it("stays under the reader's finger while the request goes out", () => {

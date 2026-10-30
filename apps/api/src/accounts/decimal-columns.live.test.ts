@@ -78,7 +78,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe.skipIf(!LIVE_DB_URL)('Ce que la colonne garde vraiment', () => {
+describe.skipIf(!LIVE_DB_URL)('What the column really keeps', () => {
   it('keeps the eighteen decimals of a quantity written as a string', async () => {
     const asset = await prisma.asset.create({
       data: { userId, kind: 'crypto', name: 'BTC', ticker: 'BTC', currency: 'EUR' },

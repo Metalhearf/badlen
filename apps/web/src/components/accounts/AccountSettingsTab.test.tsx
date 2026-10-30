@@ -419,7 +419,7 @@ describe('the opening date of an account', () => {
   });
 
   /**
-   * La carte est offerte la ou cette date sert et ou aucun autre ecran ne l'ecrit.
+   * The card is offered where this date is used and where no other screen writes it.
    *
    * Two reasons and not one. On a PEA and an assurance-vie the date counts a tax
    * threshold. On a loan and an object it is the only record of the acquisition: a loan

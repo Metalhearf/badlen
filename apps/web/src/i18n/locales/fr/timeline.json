@@ -109,7 +109,7 @@
     "retirement": "Retraite",
     "dateIn": "{{date}} · {{delay}}"
   },
-  "frise": {
+  "band": {
     "title": "Frise",
     "range": {
       "label": "Période de la frise",
@@ -127,7 +127,7 @@
     "age_one": "{{count}} an",
     "age_other": "{{count}} ans"
   },
-  "fil": {
+  "thread": {
     "reading": "Vous lisez",
     "jump": "Aller à une année",
     "age_one": "{{count}} an",

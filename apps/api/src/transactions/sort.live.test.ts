@@ -86,7 +86,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe.skipIf(!LIVE_DB_URL)('Le tri du relevé contre un vrai PostgreSQL', () => {
+describe.skipIf(!LIVE_DB_URL)('Statement sorting against a real PostgreSQL', () => {
   it.each(['desc', 'asc'] as const)(
     'walks every operation once by size, %s, debit before credit at equal size',
     async (order) => {

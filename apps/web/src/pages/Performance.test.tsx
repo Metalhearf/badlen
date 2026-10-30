@@ -538,7 +538,7 @@ describe('Performance', () => {
    * asks the server again and tells it to remember, and the card names the fund whose
    * closes were read instead of leaving the index name to stand for it.
    */
-  describe('l indice de reference', () => {
+  describe('the reference index', () => {
     it('asks for the index already stored, without waiting for a first choice', async () => {
       prefs.setPreference('benchmark', 'sp500');
       get.mockResolvedValue({ ...COVERED, benchmark: { ...BENCHMARK, key: 'sp500' } });

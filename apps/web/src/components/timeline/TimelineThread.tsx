@@ -89,7 +89,7 @@ function Rails({
                 left,
                 top: own === 'start' ? NODE : 0,
                 ...(own === 'end' ? { height: NODE } : { bottom: 0 }),
-                // Solid where it is lived, dotted where it lies ahead, as on the frise.
+                // Solid where it is lived, dotted where it lies ahead, as on the band.
                 background:
                   t > today
                     ? 'repeating-linear-gradient(180deg, var(--ink-faint) 0 3px, transparent 3px 6px)'
@@ -110,13 +110,13 @@ function Rails({
 }
 
 /**
- * The frise and the chronology as one thread for a phone: time runs down the page, from the
+ * The band and the chronology as one thread for a phone: time runs down the page, from the
  * past folded at the top through today to the far future folded at the bottom, so what is
  * coming starts with the nearest, as the wide screen's list does. The periods are
  * rails in a gutter, the year stays pinned, and a strip above shows the whole life with the
  * years being read. Pressing a row unfolds what it can do, so no row carries a button.
  */
-export function Fil({
+export function TimelineThread({
   items,
   birthDate,
   today,
@@ -135,7 +135,7 @@ export function Fil({
 }) {
   const { t } = useTranslation('timeline');
   const reduced = useReducedMotion();
-  const { shown, setShown } = useTimelineFilter('frise');
+  const { shown, setShown } = useTimelineFilter('band');
   const [filterOpen, setFilterOpen] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [farOpen, setFarOpen] = useState(false);
@@ -249,7 +249,7 @@ export function Fil({
     const ahead = item.date > today;
     const Icon = timelineIcon(item.type);
     const detail = itemDetail(t, item);
-    const id = `fil-${item.key}`;
+    const id = `thread-${item.key}`;
     const expanded = open === item.key;
     const months =
       item.end && !item.ongoing ? monthsFromNow(item.end) - monthsFromNow(item.date) : 0;
@@ -373,7 +373,7 @@ export function Fil({
           <Rails rails={rails} t={todayT} today={todayT} />
           <span className="text-xs font-medium text-brand">
             {t('list.today', { date: formatPrecise(today, 'day') })}
-            {birthDate && ` · ${t('fil.age', { count: ageOn(birthDate, today) })}`}
+            {birthDate && ` · ${t('thread.age', { count: ageOn(birthDate, today) })}`}
           </span>
           <span aria-hidden className="h-0.5 flex-1 rounded-full bg-brand" />
         </li>
@@ -389,7 +389,7 @@ export function Fil({
           <Rails rails={rails} t={top} today={todayT} />
           <span className="font-mono text-[13px] font-semibold text-ink tnum">{s.year}</span>
           {a !== null && a >= 0 && (
-            <span className="text-ink-faint">{t('fil.age', { count: a })}</span>
+            <span className="text-ink-faint">{t('thread.age', { count: a })}</span>
           )}
         </h3>
         <ul>
@@ -410,16 +410,16 @@ export function Fil({
       >
         <p className="mb-1 flex justify-between gap-2 text-xs text-ink-soft">
           <span>
-            {t('fil.reading')} <b className="font-medium text-ink tnum">{readText}</b>
+            {t('thread.reading')} <b className="font-medium text-ink tnum">{readText}</b>
           </span>
           <span className="font-medium text-brand">
-            {birthDate ? t('frise.todayAge', { age: ageOn(birthDate, today) }) : t('frise.today')}
+            {birthDate ? t('band.todayAge', { age: ageOn(birthDate, today) }) : t('band.today')}
           </span>
         </p>
         <div
           role="slider"
           tabIndex={0}
-          aria-label={t('fil.jump')}
+          aria-label={t('thread.jump')}
           aria-valuemin={yearOf(from)}
           aria-valuemax={yearOf(to) - 1}
           aria-valuenow={yearOf(readHi)}
@@ -499,16 +499,16 @@ export function Fil({
           variant="outline"
           size="sm"
           aria-expanded={filterOpen}
-          aria-controls="fil-filter"
+          aria-controls="thread-filter"
           onClick={() => setFilterOpen(!filterOpen)}
         >
-          {t('frise.categories')}
+          {t('band.categories')}
           <span className="tnum text-ink-faint">
             {[...counts.keys()].filter((c) => shown.includes(c)).length}/{counts.size}
           </span>
         </Button>
       </div>
-      <div id="fil-filter" className={clsx('mt-3', !filterOpen && 'hidden')}>
+      <div id="thread-filter" className={clsx('mt-3', !filterOpen && 'hidden')}>
         <CategoryChecks counts={counts} shown={shown} setShown={setShown} />
       </div>
       <p className="mt-1 text-xs text-ink-faint">
@@ -516,7 +516,7 @@ export function Fil({
       </p>
 
       {kept.length === 0 ? (
-        <p className="mt-3 text-sm text-ink-soft">{t('frise.none')}</p>
+        <p className="mt-3 text-sm text-ink-soft">{t('band.none')}</p>
       ) : (
         <ol ref={list} className="mt-2">
           {pastLot.left > 0 && (
@@ -529,7 +529,7 @@ export function Fil({
               />
               <LoadMore
                 className="ml-10"
-                label={t('fil.earlier', { count: pastLot.left })}
+                label={t('thread.earlier', { count: pastLot.left })}
                 onClick={pastLot.more}
               />
             </li>
@@ -551,11 +551,11 @@ export function Fil({
                   flushSync(() => setFarOpen(true));
                   // The button goes; the focus lands on the nearest row it brought back.
                   const first = far.find((e) => e.kind === 'item');
-                  if (first) document.getElementById(`fil-${first.item.key}`)?.focus();
+                  if (first) document.getElementById(`thread-${first.item.key}`)?.focus();
                 }}
               >
                 <IconCaretUp width={14} height={14} aria-hidden className="rotate-180" />
-                {t('fil.further', { count: farCount, year: yearOf(far.at(-1)!.t) })}
+                {t('thread.further', { count: farCount, year: yearOf(far.at(-1)!.t) })}
               </Button>
             </li>
           )}

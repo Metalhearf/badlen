@@ -671,14 +671,14 @@ describe('DataIoService.export', () => {
     const { service } = makeService();
     const out = await service.export(MINE, 'personal');
 
-    const maison = out.accounts.find((a) => a.name === 'Maison')!;
-    expect(maison.realEstateKind).toBe('residence_principale');
-    expect(maison.areaSqm).toBe(92);
-    expect(maison.address).toBe('12 rue des Lilas');
-    expect(maison.builtYear).toBe(1974);
-    expect(maison.details).toEqual({ dpe: 'D' });
-    expect(maison.openedAt).toBe('2021-06-15');
-    expect(maison.costBasis).toBe('310000.00');
+    const house = out.accounts.find((a) => a.name === 'Maison')!;
+    expect(house.realEstateKind).toBe('residence_principale');
+    expect(house.areaSqm).toBe(92);
+    expect(house.address).toBe('12 rue des Lilas');
+    expect(house.builtYear).toBe(1974);
+    expect(house.details).toEqual({ dpe: 'D' });
+    expect(house.openedAt).toBe('2021-06-15');
+    expect(house.costBasis).toBe('310000.00');
 
     const pret = out.accounts.find((a) => a.name === 'Pret immobilier')!;
     // An id would mean nothing to a restore: the link travels as the account's name.
@@ -1293,7 +1293,7 @@ describe('the seed key across a backup', () => {
     // carrying a child's key would answer for itself everywhere, since nothing hangs
     // above it to be asked: `Mes retraits` would leave the reader's spending for good
     // and nothing would have decided that. And a child under a parent of another family
-    // is reachable without editing a file: merging two backups leaves `Ma maison`
+    // is reachable without editing a file: merging two backups leaves `Ma house`
     // keyless because the key is taken, while its child still asks for `logement/energie`.
     const { service, rows } = fakeDb();
     await restore(service, {
@@ -1407,9 +1407,9 @@ describe('DataIoService.import, the version', () => {
     expect(report.skipped.map((s) => s.what)).toContain('file');
     expect(report.skipped.find((s) => s.what === 'file')!.reason).toMatch(/version 1/i);
     // And the columns that format knows nothing about are left alone rather than blanked.
-    const maison = rows.account.find((a) => a.name === 'Maison')!;
-    expect(maison.realEstateKind).toBeUndefined();
-    expect(maison.areaSqm).toBeUndefined();
+    const house = rows.account.find((a) => a.name === 'Maison')!;
+    expect(house.realEstateKind).toBeUndefined();
+    expect(house.areaSqm).toBeUndefined();
   });
 });
 
@@ -1722,8 +1722,8 @@ describe('DataIoService.import, what it restores', () => {
     const { service, rows } = fakeDb();
     await restore(service, await exportedFile('personal'));
 
-    const maison = rows.account.find((a) => a.name === 'Maison')!;
-    expect(maison).toMatchObject({
+    const house = rows.account.find((a) => a.name === 'Maison')!;
+    expect(house).toMatchObject({
       realEstateKind: 'residence_principale',
       areaSqm: 92,
       address: '12 rue des Lilas',
@@ -1731,14 +1731,14 @@ describe('DataIoService.import, what it restores', () => {
       costBasis: '310000.00',
       details: { dpe: 'D' },
     });
-    expect((maison.openedAt as Date).toISOString()).toBe('2021-06-15T00:00:00.000Z');
+    expect((house.openedAt as Date).toISOString()).toBe('2021-06-15T00:00:00.000Z');
 
     const pret = rows.account.find((a) => a.name === 'Pret immobilier')!;
     expect(pret).toMatchObject({
       loanOriginalPrincipal: '240000.00',
       loanRatePct: '1.2500',
       loanTermMonths: 300,
-      linkedAccountId: maison.id,
+      linkedAccountId: house.id,
     });
     expect((pret.archivedAt as Date).toISOString()).toBe('2025-02-01T09:30:00.000Z');
   });

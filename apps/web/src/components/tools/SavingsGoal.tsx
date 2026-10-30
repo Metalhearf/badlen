@@ -12,17 +12,17 @@ import { InfoDot } from '../HoverCard';
 
 export function SavingsGoal() {
   const { t } = useTranslation('tools');
-  const [target, setTarget] = usePersistentState('badlen:outils:goal:target', 100000);
-  const [start, setStart] = usePersistentState('badlen:outils:goal:start', 5000);
+  const [target, setTarget] = usePersistentState('badlen:tools:goal:target', 100000);
+  const [start, setStart] = usePersistentState('badlen:tools:goal:start', 5000);
   // Nominal, like the amounts it produces: this tool deflates nothing, so the real equity
   // assumption is converted rather than shown as if it were a nominal rate. Read as an
   // effective annual rate, the way the compound-interest tool beside it reads the same
   // figure, one number, one meaning, or the two screens answer differently again.
   const [rate, setRate] = usePersistentState(
-    'badlen:outils:goal:rate',
+    'badlen:tools:goal:rate',
     realToNominalPct(EQUITY_REAL_RETURN_PCT),
   );
-  const [years, setYears] = usePersistentState('badlen:outils:goal:years', 10);
+  const [years, setYears] = usePersistentState('badlen:tools:goal:years', 10);
 
   const { data, monthly, totalContrib, reachable } = useMemo(() => {
     // The entered rate is read as an effective annual rate, and that is a deliberate

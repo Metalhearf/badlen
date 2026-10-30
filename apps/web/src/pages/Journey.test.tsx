@@ -11,7 +11,7 @@ installLocalStorage();
 const media = installMatchMedia(false);
 
 const { ApiError, get, patch } = await import('../test/doubles/api');
-const { Parcours } = await import('./Parcours');
+const { Journey } = await import('./Journey');
 const i18n = (await import('../i18n')).default;
 
 const item = (over: Partial<TimelineItem> & Pick<TimelineItem, 'key' | 'type' | 'date'>) =>
@@ -85,7 +85,7 @@ async function mount(first: object = TIMELINE) {
   render(
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <Parcours />
+        <Journey />
       </QueryClientProvider>
     </MemoryRouter>,
   );
@@ -97,7 +97,7 @@ beforeAll(async () => {
 });
 afterEach(cleanup);
 
-describe('Parcours', () => {
+describe('Journey', () => {
   it('lists what is ahead first, then the past latest first, hidden items left out', async () => {
     await mount();
     const rows = [...document.querySelectorAll('li')]

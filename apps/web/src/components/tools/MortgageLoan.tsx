@@ -61,10 +61,10 @@ function amortize(amount: number, years: number, ratePct: number, insPct: number
 
 export function MortgageLoan() {
   const { t } = useTranslation('tools');
-  const [amount, setAmount] = usePersistentState('badlen:outils:pret:amount', 100000);
-  const [years, setYears] = usePersistentState('badlen:outils:pret:years', 20);
-  const [rate, setRate] = usePersistentState('badlen:outils:pret:rate', 3.5);
-  const [insurance, setInsurance] = usePersistentState('badlen:outils:pret:insurance', 0.15);
+  const [amount, setAmount] = usePersistentState('badlen:tools:loan:amount', 100000);
+  const [years, setYears] = usePersistentState('badlen:tools:loan:years', 20);
+  const [rate, setRate] = usePersistentState('badlen:tools:loan:rate', 3.5);
+  const [insurance, setInsurance] = usePersistentState('badlen:tools:loan:insurance', 0.15);
 
   const r = useMemo(
     () => amortize(amount, years, rate, insurance),

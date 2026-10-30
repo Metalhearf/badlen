@@ -16,22 +16,22 @@ describe('the bundles of the Learn area', () => {
   });
 
   it('does not load the language that is not in use', () => {
-    const autre = i18n.language === 'en' ? 'fr' : 'en';
-    expect(i18n.hasResourceBundle(autre, 'course')).toBe(false);
+    const other = i18n.language === 'en' ? 'fr' : 'en';
+    expect(i18n.hasResourceBundle(other, 'course')).toBe(false);
   });
 
   it('fetches the second language on a switch, and answers a translated key', async () => {
     const depart = i18n.language;
-    const autre = depart === 'en' ? 'fr' : 'en';
+    const other = depart === 'en' ? 'fr' : 'en';
 
-    await i18n.changeLanguage(autre);
+    await i18n.changeLanguage(other);
     // Several ticks: wait on the condition, not a delay.
-    await vi.waitFor(() => expect(i18n.hasResourceBundle(autre, 'course')).toBe(true));
+    await vi.waitFor(() => expect(i18n.hasResourceBundle(other, 'course')).toBe(true));
 
     // A real key, so an empty bundle fails.
-    const titre = i18n.t('chapters.0.title', { ns: 'course', lng: autre });
-    expect(titre).not.toBe('chapters.0.title');
-    expect(titre.length).toBeGreaterThan(0);
+    const title = i18n.t('chapters.0.title', { ns: 'course', lng: other });
+    expect(title).not.toBe('chapters.0.title');
+    expect(title.length).toBeGreaterThan(0);
 
     await i18n.changeLanguage(depart);
   });

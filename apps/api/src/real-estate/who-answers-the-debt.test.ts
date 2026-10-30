@@ -165,7 +165,7 @@ async function through(payload: object) {
  * The one figure this whole file is about, read on BOTH screens that publish it.
  *
  * `immobilier` is `totals.debt`, which the /immobilier tile renders verbatim (see
- * `RealEstate.tsx`); `patrimoine` is what net worth subtracts, the sum of the loan
+ * `RealEstate.tsx`); `netWorth` is what net worth subtracts, the sum of the loan
  * accounts `ValuationService` values. Equal is the invariant; every assertion below is
  * some form of it.
  */
@@ -189,12 +189,12 @@ async function debtOnBothScreens(db: FakePrisma) {
     trade: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const v = await new ValuationService(prisma as never).computeForUser(USER);
-  const patrimoine = v.accounts
+  const netWorth = v.accounts
     .filter((a) => a.type === 'loan')
     .reduce((s, a) => s - Number(a.valueEur), 0);
   return {
     immobilier: re.totals.debt,
-    patrimoine: Math.round(patrimoine * 100) / 100,
+    netWorth: Math.round(netWorth * 100) / 100,
     totals: re.totals,
     home: re.properties.find((p) => p.accountId === 'home')!,
     loans: re.loans,
@@ -207,7 +207,7 @@ describe('what the real-estate route answers about the debt', () => {
 
     // The four stated balances, as the reader entered them.
     expect(seen.immobilier).toBe(246_000);
-    expect(seen.patrimoine).toBe(246_000);
+    expect(seen.netWorth).toBe(246_000);
     // The walls and only the walls: paper real estate is a category of its own, and
     // `accountCategoryOf` says so rather than this page.
     expect(seen.totals.propertyValue).toBe(300_000);
@@ -248,7 +248,7 @@ describe('what the real-estate route answers about the debt', () => {
     const unchanged = async (db: FakePrisma) => {
       const seen = await debtOnBothScreens(db);
       expect(seen.immobilier).toBe(246_000);
-      expect(seen.patrimoine).toBe(246_000);
+      expect(seen.netWorth).toBe(246_000);
       expect(seen.home.equity).toBe(120_000);
       expect(seen.home.ltv).toBe(60);
       return seen;
@@ -331,7 +331,7 @@ describe('what the real-estate route answers about the debt', () => {
 
       const seen = await debtOnBothScreens(db);
       expect(seen.immobilier).toBe(346_000);
-      expect(seen.patrimoine).toBe(346_000);
+      expect(seen.netWorth).toBe(346_000);
       const studio = seen.loans.find((l) => l.accountId === loan.id)!;
       expect(studio.schedule).toBeNull();
       expect(studio.remainingBalance).toBe(100_000);
@@ -354,7 +354,7 @@ describe('what the real-estate route answers about the debt', () => {
 
     const seen = await debtOnBothScreens(db);
     expect(seen.immobilier).toBe(246_000);
-    expect(seen.patrimoine).toBe(246_000);
+    expect(seen.netWorth).toBe(246_000);
     expect(seen.home.equity).toBe(120_000);
   });
 
@@ -374,12 +374,12 @@ describe('what the real-estate route answers about the debt', () => {
     await ctrl.patch(me, 'car', { archived: true });
     const archived = await debtOnBothScreens(db);
     expect(archived.immobilier).toBe(246_000);
-    expect(archived.patrimoine).toBe(246_000);
+    expect(archived.netWorth).toBe(246_000);
     expect(archived.loans.find((l) => l.accountId === 'car')!.archived).toBe(true);
 
     await ctrl.addBalance(me, 'car', { balance: '0' });
     const settled = await debtOnBothScreens(db);
     expect(settled.immobilier).toBe(234_000);
-    expect(settled.patrimoine).toBe(234_000);
+    expect(settled.netWorth).toBe(234_000);
   });
 });

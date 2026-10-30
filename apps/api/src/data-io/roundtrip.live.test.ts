@@ -424,11 +424,11 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
   // both come back as ordinary categories. `Transferts` is the sharper half: it is a
   // family the whole product treats as movement and not as spending, so losing its key
   // makes every euro the reader moved between their own accounts count as spending.
-  const logement = await prisma.category.create({
+  const housing = await prisma.category.create({
     data: { userId, name: 'Habitation', seedKey: 'logement' },
   });
   const elec = await prisma.category.create({
-    data: { userId, name: 'Electricite', parentId: logement.id },
+    data: { userId, name: 'Electricite', parentId: housing.id },
   });
   const alim = await prisma.category.create({ data: { userId, name: 'Alimentation' } });
   await prisma.category.create({

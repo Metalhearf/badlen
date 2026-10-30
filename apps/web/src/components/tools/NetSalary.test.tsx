@@ -50,7 +50,7 @@ const render = () =>
  * stays one amount. The first two are refusals, and a refusal nothing tests is a refusal
  * one careless render removes.
  */
-describe('NetSalary : pour qui le chiffre vaut', () => {
+describe('NetSalary: who the figure holds for', () => {
   /**
    * The scheme selector is gone and its reason is not: a reader of the public sector or a
    * self-employed reader must not hold their own payslip against this screen and find it
@@ -64,7 +64,7 @@ describe('NetSalary : pour qui le chiffre vaut', () => {
    * is in print is who the figure is for; what is behind the mark is the qualification,
    * which only somebody already inside the private sector is checking.
    */
-  it('dit a cote du montant pour qui il vaut, et pour qui il ne vaut pas', () => {
+  it('says beside the amount who it holds for, and who it does not', () => {
     render();
     const body = flat(document.body.textContent);
     expect(body).toContain('2 374,79 €');
@@ -79,7 +79,7 @@ describe('NetSalary : pour qui le chiffre vaut', () => {
   });
 
   /** And nothing asks the question any more, in either of the two shapes it had. */
-  it('ne demande plus le regime', () => {
+  it('no longer asks for the regime', () => {
     render();
     expect(screen.queryByRole('button', { name: /Votre régime/ })).toBeNull();
     expect(screen.queryByText(/Fonction publique/)).toBeNull();
@@ -93,13 +93,13 @@ describe('NetSalary : pour qui le chiffre vaut', () => {
  * the bridge: the legal week of 35 h is 151.67 h a month, the contractual share enters
  * that bridge once and not twice, and typing into any box moves the other two.
  */
-describe('NetSalary : le brut par heure, par mois et par an', () => {
+describe('NetSalary: gross per hour, per month and per year', () => {
   const box = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
   // A box out of focus shows its figure the way the page prints one, narrow space included.
   const shown = (label: RegExp) => box(label).value.replace(/\s/g, ' ');
   const open = () => fireEvent.click(screen.getByRole('button', { name: 'Cas particuliers' }));
 
-  it('montre le meme brut dans les trois unites', () => {
+  it('shows the same gross in the three units', () => {
     render();
     // 3 000 a month on a full time: 3 000 / 151.6667 = 19.78 an hour, 36 000 a year.
     expect(shown(/Brut par heure/)).toBe('19,78');
@@ -108,14 +108,14 @@ describe('NetSalary : le brut par heure, par mois et par an', () => {
     expect(behindMark(/durée légale/)).toContain('151,67 h par mois');
   });
 
-  it('fait suivre les deux autres quand le lecteur tape dans l annuel', () => {
+  it('updates the other two when the reader types the yearly figure', () => {
     render();
     fireEvent.change(box(/Brut par an/), { target: { value: '60000' } });
     expect(shown(/Brut par mois/)).toBe('5 000');
     expect(shown(/Brut par heure/)).toBe('32,97');
   });
 
-  it('fait suivre les deux autres quand le lecteur tape dans l horaire', () => {
+  it('updates the other two when the reader types the hourly figure', () => {
     render();
     fireEvent.change(box(/Brut par heure/), { target: { value: '20' } });
     // 20 x 151.6667 = 3 033.33 a month, and the year follows the month and not the hour.
@@ -129,7 +129,7 @@ describe('NetSalary : le brut par heure, par mois et par an', () => {
    * is applied once to the hours; `payrollBreakdown` applies it again, but to the ceiling,
    * which is a different rule on a different quantity.
    */
-  it('ne multiplie pas la quotite deux fois sur le montant', () => {
+  it('does not apply the working time twice to the amount', () => {
     render();
     open();
     fireEvent.change(screen.getByLabelText(/Quotité de travail/), { target: { value: '50' } });
@@ -146,7 +146,7 @@ describe('NetSalary : le brut par heure, par mois et par an', () => {
   });
 
   /** The net is read in the same three units as the gross it came from. */
-  it('donne le net dans les trois unites aussi', () => {
+  it('gives the net in the three units too', () => {
     render();
     const body = flat(document.body.textContent);
     expect(body).toContain('2 374,79 €');
@@ -155,10 +155,10 @@ describe('NetSalary : le brut par heure, par mois et par an', () => {
   });
 });
 
-describe('NetSalary : ce qui est inconnu', () => {
+describe('NetSalary: what is unknown', () => {
   const open = () => fireEvent.click(screen.getByRole('button', { name: 'Cas particuliers' }));
 
-  it('montre la mutuelle non renseignee plutot qu a zero', () => {
+  it('shows the health cover as unstated rather than zero', () => {
     render();
     open();
     const field = screen.getByLabelText(/Mutuelle, part salariale/) as HTMLInputElement;
@@ -175,7 +175,7 @@ describe('NetSalary : ce qui est inconnu', () => {
    * the reader does not pay, which lowers their net through the CSG all the same. The
    * 1.94 EUR below is the whole reason the screen asks for the employer's share.
    */
-  it('remplace l inconnu par le montant des que les deux parts sont saisies', () => {
+  it('replaces the unknown with the amount once both shares are typed', () => {
     render();
     open();
     fireEvent.change(screen.getByLabelText(/Mutuelle, part salariale/), {
@@ -192,7 +192,7 @@ describe('NetSalary : ce qui est inconnu', () => {
   });
 
   /** No withholding rate, no net after tax. Not the gross, not an estimate: nothing. */
-  it('n affiche pas de net apres impot tant que le taux n est pas donne', () => {
+  it('shows no net after tax until the rate is given', () => {
     render();
     expect(flat(document.body.textContent)).not.toContain('Net à payer après impôt');
     open();
@@ -215,8 +215,8 @@ describe('NetSalary : ce qui est inconnu', () => {
  * What is left on screen is the sum, said in words, and these tests are what keeps it
  * saying the four figures it is a sum of.
  */
-describe('NetSalary : la phrase qui reste', () => {
-  it('dit le brut, les cotisations, le net et la part, en une phrase', () => {
+describe('NetSalary: the sentence that remains', () => {
+  it('says the gross, the contributions, the net and the share, in one sentence', () => {
     render();
     expect(said()).toContain(
       'Sur 3 000,00 € brut par mois, 625,21 € partent en cotisations salariales et il ' +
@@ -227,7 +227,7 @@ describe('NetSalary : la phrase qui reste', () => {
   });
 
   /** And the table itself is gone, along with the thirteen labels it was built of. */
-  it('ne redessine plus le bulletin ligne a ligne', () => {
+  it('no longer redraws the payslip line by line', () => {
     render();
     expect(document.querySelector('table')).toBeNull();
     expect(screen.queryByText('CEG tranche 1')).toBeNull();
@@ -241,7 +241,7 @@ describe('NetSalary : la phrase qui reste', () => {
    * which the CSG is charged on all the same. The table used to list it; the sentence
    * under the status chips says it now, and the net is where it is proved.
    */
-  it('fait baisser le net d un cadre, prevoyance payee par l employeur comprise', () => {
+  it('lowers the net of an executive, employer-paid provident cover included', () => {
     render();
     expect(behindMark(/retraite complémentaire/)).toContain(
       'la prévoyance de 1,5 % sur la tranche A, payée par ',
@@ -264,10 +264,10 @@ describe('NetSalary : la phrase qui reste', () => {
  * name would pass the first half and have been deleted as far as a screen reader, or a
  * keyboard, is concerned.
  */
-describe('NetSalary : ce qui est replie derriere une marque', () => {
+describe('NetSalary: what is folded behind a mark', () => {
   const open = () => fireEvent.click(screen.getByRole('button', { name: 'Cas particuliers' }));
 
-  it('ne laisse plus les explications en clair sur la page', () => {
+  it('no longer leaves the explanations in the open on the page', () => {
     render();
     open();
     const body = said();
@@ -283,7 +283,7 @@ describe('NetSalary : ce qui est replie derriere une marque', () => {
     }
   });
 
-  it('les garde derriere une marque nommee et atteignable au clavier', () => {
+  it('keeps them behind a named mark reachable by keyboard', () => {
     render();
     open();
     for (const name of [

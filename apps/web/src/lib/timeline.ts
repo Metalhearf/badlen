@@ -26,16 +26,16 @@ const CHART_DEFAULT: TimelineCategory[] = TIMELINE_CATEGORIES.filter(
 );
 
 /**
- * The categories shown, one choice for the frise and every chart, kept in this browser:
+ * The categories shown, one choice for the band and every chart, kept in this browser:
  * this is a way of reading rather than a fact.
- * Null until the reader touches it, so the frise opens on everything and a chart on less.
+ * Null until the reader touches it, so the band opens on everything and a chart on less.
  */
-export function useTimelineFilter(scope: 'frise' | 'charts') {
+export function useTimelineFilter(scope: 'band' | 'charts') {
   const [stored, setStored] = usePersistentState<TimelineCategory[] | null>(
     'badlen:timeline:categories',
     null,
   );
-  const shown = stored ?? (scope === 'frise' ? [...TIMELINE_CATEGORIES] : CHART_DEFAULT);
+  const shown = stored ?? (scope === 'band' ? [...TIMELINE_CATEGORIES] : CHART_DEFAULT);
   const setShown = (next: TimelineCategory[]) =>
     setStored(TIMELINE_CATEGORIES.filter((c) => next.includes(c)));
   return { shown, setShown };

@@ -113,10 +113,10 @@ describe('the chosen box', () => {
    * here and by `test/inkOnGrounds.test.ts`.
    */
   it('keeps the chips of the box not taken above the text floor', () => {
-    const sous = PALETTES.map(
+    const below = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--ink']!, p.tokens['--surface-2']!)] as const,
     ).filter(([, r]) => r < TEXT_MIN);
-    expect(sous.map(([n, r]) => `${n} ${r.toFixed(2)}`)).toEqual([]);
+    expect(below.map(([n, r]) => `${n} ${r.toFixed(2)}`)).toEqual([]);
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink']!, p.tokens['--surface-2']!), p.name).toBeGreaterThanOrEqual(
         NON_TEXT_MIN,

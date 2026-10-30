@@ -41,7 +41,7 @@ export function useChartMarkers(accountId?: string | null) {
   // Off (null) on a perimeter that is not one account: nothing to fetch for it.
   const { data } = useTimeline(accountId !== null);
   // An account's own chart opens on everything linked to it, its opening included.
-  const { shown, setShown } = useTimelineFilter(accountId ? 'frise' : 'charts');
+  const { shown, setShown } = useTimelineFilter(accountId ? 'band' : 'charts');
   const [open, setOpen] = useState(false);
   const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -62,7 +62,7 @@ export function useChartMarkers(accountId?: string | null) {
 export type Markers = ReturnType<typeof useChartMarkers>;
 
 /** "Repères 6/8": opens the shared filter under the card's heading. */
-/** Parcours' signpost at every width, the word kept for screen readers and the tooltip. */
+/** The Journey's signpost at every width, the word kept for screen readers and the tooltip. */
 export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
   const { t } = useTranslation('timeline');
   if (m.counts.size === 0) return null;
@@ -210,9 +210,7 @@ export function ChartMarkers({
               detached
               cardClassName="w-72"
               title={
-                g.marks.length > 1
-                  ? t('frise.cluster', { date: when, count: g.marks.length })
-                  : when
+                g.marks.length > 1 ? t('band.cluster', { date: when, count: g.marks.length }) : when
               }
               body={
                 <span className="flex flex-col gap-2">
@@ -225,7 +223,7 @@ export function ChartMarkers({
                 type="button"
                 aria-label={
                   g.marks.length > 1
-                    ? t('frise.cluster', { date: when, count: g.marks.length })
+                    ? t('band.cluster', { date: when, count: g.marks.length })
                     : `${first.end ? when : whenText(t, first.item)}, ${label}`
                 }
                 className={clsx(

@@ -35,16 +35,16 @@ describe('copyText', () => {
 
   it('falls back on a selection when navigator.clipboard is absent', async () => {
     setClipboard(undefined);
-    let copie: string | null = null;
+    let copied: string | null = null;
     document.execCommand = vi.fn(() => {
       // The field is in the document at this point, which is what makes the
       // selection copyable; jsdom does not move focus on select(), so read it here.
-      copie = document.querySelector('textarea')?.value ?? null;
+      copied = document.querySelector('textarea')?.value ?? null;
       return true;
     });
 
     expect(await copyText('un-deux-trois')).toBe(true);
-    expect(copie).toBe('un-deux-trois');
+    expect(copied).toBe('un-deux-trois');
   });
 
   it('falls back as well when navigator.clipboard refuses', async () => {

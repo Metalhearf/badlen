@@ -38,7 +38,7 @@ const Performance = retryingLazy(() =>
 const Projections = retryingLazy(() =>
   pages.Projections().then((m) => ({ default: m.Projections })),
 );
-const Parcours = retryingLazy(() => pages.Parcours().then((m) => ({ default: m.Parcours })));
+const Journey = retryingLazy(() => pages.Journey().then((m) => ({ default: m.Journey })));
 const Advice = retryingLazy(() => pages.Advice().then((m) => ({ default: m.Advice })));
 const Goals = retryingLazy(() => pages.Goals().then((m) => ({ default: m.Goals })));
 const RealEstate = retryingLazy(() => pages.RealEstate().then((m) => ({ default: m.RealEstate })));
@@ -212,7 +212,7 @@ export function App() {
                     <Route path="evolution" element={<Evolution />} />
                     <Route path="performance" element={<Performance />} />
                     <Route path="projections" element={<Projections />} />
-                    <Route path="parcours" element={<Parcours />} />
+                    <Route path="parcours" element={<Journey />} />
                     <Route
                       path="outils"
                       element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />}

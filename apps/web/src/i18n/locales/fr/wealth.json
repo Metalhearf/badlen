@@ -84,12 +84,12 @@
       "debts": "Dettes"
     },
     "pocket": {
-      "disponible": "Disponible",
-      "disponibleHint": "mobilisable en quelques jours",
-      "investi": "Investi",
-      "investiHint": "placé sur un marché, vendable",
-      "immobilise": "Immobilisé",
-      "immobiliseHint": "ne se vend pas d'un geste"
+      "available": "Disponible",
+      "availableHint": "mobilisable en quelques jours",
+      "invested": "Investi",
+      "investedHint": "placé sur un marché, vendable",
+      "locked": "Immobilisé",
+      "lockedHint": "ne se vend pas d'un geste"
     },
     "ledger": {
       "total": "Total des actifs",

@@ -4,7 +4,7 @@ import { TIMELINE_CATEGORIES, type TimelineCategory } from '@badlen/shared';
 import { TIMELINE_CATEGORY_ICON } from '../icons';
 
 /**
- * One box per category the reader has something in: the filter the frise and every chart's
+ * One box per category the reader has something in: the filter the band and every chart's
  * markers share, so ticking one here ticks it there.
  */
 export function CategoryChecks({
@@ -18,7 +18,7 @@ export function CategoryChecks({
 }) {
   const { t } = useTranslation('timeline');
   return (
-    <div role="group" aria-label={t('frise.filter')} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={t('band.filter')} className="flex flex-wrap gap-2">
       {TIMELINE_CATEGORIES.filter((c) => counts.has(c)).map((c) => {
         const Icon = TIMELINE_CATEGORY_ICON[c]!;
         const on = shown.includes(c);

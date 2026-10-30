@@ -21,12 +21,12 @@ function maxLoan(monthly: number, years: number, ratePct: number): number {
 
 export function BorrowingCapacity() {
   const { t } = useTranslation('tools');
-  const [income1, setIncome1] = usePersistentState('badlen:outils:cap:income1', 2500);
-  const [income2, setIncome2] = usePersistentState('badlen:outils:cap:income2', 0);
-  const [debt, setDebt] = usePersistentState('badlen:outils:cap:debt', 0);
-  const [ratio, setRatio] = usePersistentState('badlen:outils:cap:ratio', HCSF_MAX_DEBT_RATIO_PCT);
-  const [rate, setRate] = usePersistentState('badlen:outils:cap:rate', 3.5);
-  const [years, setYears] = usePersistentState('badlen:outils:cap:years', 20);
+  const [income1, setIncome1] = usePersistentState('badlen:tools:cap:income1', 2500);
+  const [income2, setIncome2] = usePersistentState('badlen:tools:cap:income2', 0);
+  const [debt, setDebt] = usePersistentState('badlen:tools:cap:debt', 0);
+  const [ratio, setRatio] = usePersistentState('badlen:tools:cap:ratio', HCSF_MAX_DEBT_RATIO_PCT);
+  const [rate, setRate] = usePersistentState('badlen:tools:cap:rate', 3.5);
+  const [years, setYears] = usePersistentState('badlen:tools:cap:years', 20);
 
   const income = income1 + income2;
   // HCSF debt-service ratio: total monthly debt capped at `ratio` % of net income.

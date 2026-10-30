@@ -85,8 +85,6 @@ const COL_REMAINDER = 'var(--c-livret)';
 const NAMED_COLORS = [COL_INCOME, COL_BUDGET, COL_INVEST, COL_REMAINDER];
 const GROUP_PALETTE = PALETTE.filter((c) => !NAMED_COLORS.includes(c));
 
-// The badlen:outils:budget:* storage keys keep their original French spelling:
-// they hold a budget the user already entered, and renaming a key would lose it.
 export function BudgetSankey() {
   const { t } = useTranslation('tools');
   const seedsRef = useRef<{ income: Item[]; invest: Item[]; expenses: Group[] } | null>(null);
@@ -94,15 +92,15 @@ export function BudgetSankey() {
   const seeds = seedsRef.current;
   const [tab, setTab] = useState<Tab>('income');
   const [income, setIncome] = usePersistentState<Item[]>(
-    'badlen:outils:budget:revenus',
+    'badlen:tools:budget:income',
     seeds.income,
   );
   const [invest, setInvest] = usePersistentState<Item[]>(
-    'badlen:outils:budget:invest',
+    'badlen:tools:budget:invest',
     seeds.invest,
   );
   const [expenses, setExpenses] = usePersistentState<Group[]>(
-    'badlen:outils:budget:depenses',
+    'badlen:tools:budget:expenses',
     seeds.expenses,
   );
   const chartRef = useRef<HTMLDivElement>(null);

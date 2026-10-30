@@ -25,7 +25,7 @@ const familyHues = (tokens: Record<string, string>) =>
 
 describe("the wealth screen's pocket shades", () => {
   /** The `--ink` shares of `POCKET_INK`, nearest to hand first. */
-  const INK = /POCKET_INK[^=]*= \{ disponible: (\d+), investi: (\d+), immobilise: (\d+) \}/
+  const INK = /POCKET_INK[^=]*= \{ available: (\d+), invested: (\d+), locked: (\d+) \}/
     .exec(MODULE)!
     .slice(1)
     .map((share) => Number(share) / 100);

@@ -350,7 +350,7 @@ export const IconTick = make(Check);
 export const IconPhone = make(Smartphone);
 export const IconComputer = make(Laptop);
 
-/** Parcours, in the sidebar: a signpost, which no other entry draws. */
+/** Journey, in the sidebar: a signpost, which no other entry draws. */
 export const IconMilestone = make(Milestone);
 
 /**

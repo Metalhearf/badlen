@@ -594,7 +594,7 @@ describe('the tax rates of an account', () => {
     await settle();
 
     // Neither the matured row in the list nor its field in the form. And the rate
-    // d'impôt garde son libellé nu : sans « après », il n'y a pas d'« avant » à dater.
+    // tax keeps its bare label: without an "après" there is no "avant" to date.
     expect(text(container)).not.toContain('Impôt sur le revenu après');
     expect(text(container)).not.toContain('Impôt sur le revenu avant');
     expect(text(container)).toContain('Impôt sur le revenu12,8 %');

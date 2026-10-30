@@ -3,7 +3,7 @@
  * Chrome with site data blocked throws a `SecurityError` on reading `localStorage`
  * itself. Nothing propagates: a refused store means the default, not a blank page.
  *
- * Not only conveniences: the Outils calculators keep a typed salary or loan amount here,
+ * Not only conveniences: the Tools calculators keep a typed salary or loan amount here,
  * which is why `clearStored` sweeps the prefix.
  */
 
@@ -90,4 +90,54 @@ export function writeStoredJson(key: string, value: unknown, { session = false }
  */
 export function unquote(raw: string): string {
   return raw.length > 1 && raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
+}
+
+/** The French spellings the calculators' keys used to have, and what each is called now. */
+const LEGACY_KEYS: Record<string, string> = {
+  'salaire:brutMensuel': 'salary:monthlyGross',
+  'salaire:statut': 'salary:status',
+  'salaire:alsace': 'salary:alsace',
+  'salaire:quotite': 'salary:workingTime',
+  'salaire:mutuelleSalarie': 'salary:employeeCover',
+  'salaire:mutuelleEmployeur': 'salary:employerCover',
+  'salaire:tauxPas': 'salary:withholdingRate',
+  'salaire-inflation:historique': 'salary-inflation:history',
+  'salaire-inflation:base': 'salary-inflation:base',
+  'salaire-inflation:periode': 'salary-inflation:period',
+  'budget:revenus': 'budget:income',
+  'budget:invest': 'budget:invest',
+  'budget:depenses': 'budget:expenses',
+  'pret:amount': 'loan:amount',
+  'pret:years': 'loan:years',
+  'pret:rate': 'loan:rate',
+  'pret:insurance': 'loan:insurance',
+  'sim:retBourse': 'sim:stockReturn',
+  'sim:retAutre': 'sim:otherReturn',
+  'sim:taxBourse': 'sim:stockTax',
+  'sim:taxAutre': 'sim:otherTax',
+};
+
+/**
+ * Moves a value typed under the old `badlen:outils:` prefix to its new key, once: a key
+ * already holding a value wins, and the old one is dropped either way. The prefix alone
+ * covers the keys whose tail did not change.
+ */
+export function adoptLegacyKeys(): void {
+  const old: string[] = [];
+  try {
+    const target = store(false);
+    for (let i = 0; target && i < target.length; i++) {
+      const key = target.key(i);
+      if (key?.startsWith('badlen:outils:')) old.push(key);
+    }
+  } catch {
+    return;
+  }
+  for (const key of old) {
+    const tail = key.slice('badlen:outils:'.length);
+    const next = `badlen:tools:${LEGACY_KEYS[tail] ?? tail}`;
+    const value = readStored(key);
+    if (value !== null && readStored(next) === null) writeStored(next, value);
+    removeStored(key);
+  }
 }
