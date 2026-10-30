@@ -1,0 +1,17 @@
+{
+  "name": "@badlen/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./errorPages": "./errorPages.ts",
+    "./fonts": "./fonts.ts",
+    "./share": "./share.ts",
+    "./sitemapRoot": "./sitemapRoot.ts",
+    "./umami": "./umami.ts",
+    "./*": "./*"
+  },
+  "dependencies": {
+    "astro": "^7.4.2"
+  }
+}

@@ -1,0 +1,22 @@
+---
+/**
+ * The image half of a link preview; the rest of the card is written by whoever owns the
+ * `<head>` (`site/src/layouts/Site.astro`, or Starlight). The address is absolute: a
+ * crawler has nothing to resolve a relative one against.
+ */
+import { shareCard, type Lang } from './share';
+
+interface Props {
+  lang: Lang;
+}
+
+const card = shareCard(Astro.props.lang);
+---
+
+<meta property="og:image" content={card.src} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content={card.width} />
+<meta property="og:image:height" content={card.height} />
+<meta property="og:image:alt" content={card.alt} />
+<meta name="twitter:image" content={card.src} />
+<meta name="twitter:image:alt" content={card.alt} />

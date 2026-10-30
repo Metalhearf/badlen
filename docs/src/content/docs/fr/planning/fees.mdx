@@ -1,0 +1,90 @@
+---
+title: Frais
+description: "Ce que votre portefeuille vous coûte vraiment : les frais déjà payés, les frais courants des fonds et les tarifs de plateforme que vous saisissez vous-même, enregistrés sans aucun bouton."
+sidebar:
+  order: 7
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
+
+`/frais` fait le total de ce que vous coûte votre portefeuille : les frais déjà
+enregistrés sur vos lignes et vos opérations, les frais courants que vos fonds prélèvent
+chaque année, et ce que votre banque ou votre courtier facture en plus. Le chiffre
+principal projette ces coûts sur vingt ans, au taux de frais courants moyen de ce que
+vous détenez.
+
+<Aside type="danger" title="Cet écran n'a aucun bouton Enregistrer">
+  Chaque champ de cette page s'enregistre dès que vous **le quittez** : en cliquant
+  ailleurs, en appuyant sur Tab ou sur Entrée. Aucun bouton, aucune notification, aucune
+  surbrillance ne le confirme. Si vous tapez un chiffre puis cherchez *Enregistrer*, vous
+  ne trouverez rien et croirez votre saisie perdue, alors qu'elle est déjà enregistrée.
+
+  Vider un champ efface le chiffre, et la ligne redevient « non renseignée ».
+</Aside>
+
+## Frais déjà enregistrés
+
+**Frais payés** additionne tous les frais déjà enregistrés sur votre portefeuille
+investi, c'est-à-dire vos PEA, assurances-vie et comptes-titres : les montants saisis sur
+leurs lignes de titres, plus le courtage et les taxes de leurs opérations. Le **% du
+portefeuille investi**, à côté, divise ce total par la valeur investie d'aujourd'hui.
+C'est donc un cumul comparé à la valeur d'un seul jour, pas un taux annuel.
+
+Les deux chiffres portent sur les mêmes lignes, sans quoi le second ne serait pas une
+part du premier. La crypto, vos livrets et vos autres comptes n'entrent ni dans le total
+ni dans la valeur qui le divise, exactement comme sur
+[Performance](/fr/planning/performance/) et dans la carte *Coût de détention* de
+[Conseils](/fr/your-wealth/advice/).
+
+**Par compte** répartit les frais payés depuis l'origine entre vos comptes, chacun avec sa
+part du total.
+
+**Frais payés par an** ne trace que les frais datés. Les frais saisis sur une ligne
+forment un cumul sans date : ils comptent dans le total mais dans aucune barre. Quand les
+deux ne concordent pas, la carte explique pourquoi en dessous.
+
+## Frais courants des fonds, et frais de la plateforme
+
+**Frais courants des fonds** propose un champ modifiable par ligne de fonds : son taux
+annuel, en pourcentage, entre 0 et 100. Badlen le récupère à la synchronisation quand la
+source le publie ; sinon, vous le saisissez à la main. Un ETF large tourne autour de
+0,20 %. Le **Coût annuel**, à côté, applique ce taux à la valeur de la ligne. Vous pouvez
+aussi modifier ce taux depuis la ligne elle-même, sous **Corriger**, comme l'explique
+[Lignes](/fr/your-wealth/holdings/).
+
+<Screenshot
+  name="frais-fonds"
+  alt="Le tableau des frais courants des fonds : une rangée par ligne détenue, chacune avec une case de pourcentage modifiable et, à côté, le coût annuel correspondant ; la carte n'a pas de bouton Enregistrer."
+/>
+
+**Frais de la plateforme** propose un champ annuel pour chacun de vos comptes : les comptes
+ouverts d'abord, puis les comptes clôturés, à part sous **Comptes clôturés**. À côté,
+choisissez **€** pour un montant fixe, comme les droits de garde d'un compte-titres, ou
+**%** pour une part de l'encours, comme les frais de gestion d'une assurance-vie ou d'un
+PER. Un pourcentage s'applique à la valeur actuelle du compte. En bout de ligne, la carte
+indique ce que le frais coûte par an : un montant, **Sans frais** pour un zéro, ou **Non
+renseigné** tant que le champ est vide. Le champ affiche un tiret et
+reste vide tant que vous n'y avez pas reporté le tarif de votre relevé : Badlen n'embarque
+aucun barème et ne devine rien. La virgule sert de séparateur décimal. Le même champ se
+trouve dans l'[onglet Réglages](/fr/your-wealth/account-settings/) de chaque compte ;
+cette carte permet de tous les remplir d'un coup.
+
+Le montant annuel entre dans la projection sur vingt ans, maintenu constant comme les
+frais courants des fonds. Il n'entre pas dans *Frais payés*. Il n'existe pas de champ par
+opération : la commission réellement payée se saisit sur chaque ordre, dans son champ
+**Frais**.
+
+## Pourquoi tous les comptes sont listés
+
+Un compte sans aucune saisie affiche **Non renseigné** à côté de son nom, et le bas de la
+carte fait le compte : « 9 comptes ouverts sur 13 sans frais renseignés : ces totaux sont
+un plancher. » Si personne n'a renseigné les frais d'un compte, ils sont inconnus, pas
+nuls. Sans cette mention, un champ vide et un tiret laisseraient croire que le compte ne
+coûte rien.
+
+Si un chiffre est refusé, le message indique le format attendu : « Montant attendu : un
+nombre positif, avec deux décimales au plus. » pour un montant, « Pourcentage attendu :
+entre 0 et 100, avec quatre décimales au plus. » pour un pourcentage. Des frais courants
+hors de cet intervalle ne sont tout simplement pas enregistrés, et le champ garde ce que
+vous avez tapé.

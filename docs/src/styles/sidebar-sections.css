@@ -6,9 +6,9 @@
  * its HTML carries only a component hash that changes with every upgrade. Overriding the
  * component would cost a manual merge at every release.
  *
- * A section is recognised by its address, `/docs/<directory>/`, the same in both languages
+ * A section is recognised by its address, `/<directory>/`, the same in both languages
  * and untouched by renaming or reordering labels. A directory rename fails the build in
- * `astro.config.mjs`, which holds these addresses against `src/content/docs/docs/`.
+ * `astro.config.mjs`, which holds these addresses against `src/content/docs/`.
  *
  * The sub-group is told from its section by depth (child of `ul.top-level` or not); the
  * mark is a custom property inherited from the list item, so an unnamed sub-group wears
@@ -75,56 +75,56 @@
 
   /* The thirteen, in the column's order; none collapse into another at sixteen pixels. */
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/start-here/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/start-here/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/signpost.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/install/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/install/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/download.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/first-steps/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/first-steps/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/footprints.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/getting-data-in/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/getting-data-in/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/inbox.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/your-wealth/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/your-wealth/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/wallet.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/planning/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/planning/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/trending-up.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/settings-and-security/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/settings-and-security/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/shield.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/automation/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/automation/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/plug.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/administration/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/administration/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/server.svg');
   }
 
   /* Advanced procedures, inside Administration. */
-  .sidebar-content ul:not(.top-level) > li:has(a[href*='/docs/administration/']) {
+  .sidebar-content ul:not(.top-level) > li:has(a[href*='/administration/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/wrench.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/how-it-works/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/how-it-works/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/cog.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/help/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/help/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/life-buoy.svg');
   }
 
-  .sidebar-content ul.top-level > li:has(a[href*='/docs/contributing/']) {
+  .sidebar-content ul.top-level > li:has(a[href*='/contributing/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/heart.svg');
   }
 }

@@ -18,6 +18,7 @@ const SCANNED = [
   join(REPO, 'apps', 'web', 'src'),
   join(REPO, 'packages', 'shared', 'src'),
   join(REPO, 'docs'),
+  join(REPO, 'site'),
   REPO,
 ];
 

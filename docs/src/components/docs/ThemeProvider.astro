@@ -2,8 +2,7 @@
 /**
  * Starlight's `ThemeProvider`, overridden (https://starlight.astro.build/reference/overrides/,
  * wired in `astro.config.mjs`) so the documentation reads the front page's storage key
- * instead of `starlight-theme`. With two keys, a reader who turned the front page to
- * daylight walked into a documentation still at night.
+ * instead of `starlight-theme`, so both sites store the reader's choice under one name.
  *
  * `is:inline`, as upstream: a bundled script arrives after the first paint, which is a
  * white flash for a reader who chose night.
@@ -12,8 +11,8 @@
 
 <script is:inline>
   (() => {
-    /** The front page's key, which is now the site's. See `vitrine/Boot.astro`. */
-    const KEY = 'badlen-vitrine-theme';
+    /** The front page's key too (`site/src/components/Boot.astro`), on another origin. */
+    const KEY = 'badlen-site-theme';
     const root = document.documentElement;
 
     let stored = null;

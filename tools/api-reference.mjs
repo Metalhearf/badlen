@@ -58,7 +58,7 @@ const NBSP = '\u00a0';
  * a hand-translated copy would be overwritten by the next run anyway.
  *
  * Leaving the French side to Starlight was the other way, and it was measured before it
- * was refused. With the page present in the default locale only, `/fr/docs/...` is still
+ * was refused. With the page present in the default locale only, `/fr/...` is still
  * built and still answers: it serves the English page whole, with the English title in
  * the French sidebar and the English heading on the page, under `<html lang="fr">`, and
  * says nothing at all about why -- no banner, no note, not a word. (Starlight 0.42: the
@@ -78,7 +78,7 @@ const NBSP = '\u00a0';
  */
 const PAGES = [
   {
-    out: join(SITE, 'docs', 'automation', 'api-reference.md'),
+    out: join(SITE, 'automation', 'api-reference.md'),
     label: 'REST API',
     title: 'REST API reference',
     description:
@@ -88,7 +88,7 @@ const PAGES = [
 application's own routes are not here, because a key does not open them. Generated from
 \`apps/api/src/api-keys/public-api.controller.ts\`: its decorators for the verb, the path and
 the scope, its DTO classes for the body, the compiler's own return type for the answer.
-[API keys](/docs/automation/api-keys/) explains how a key is issued.
+[API keys](/automation/api-keys/) explains how a key is issued.
 
 A scope opens a route, and it also shapes the answer. A field reserved to another scope is
 served only to a key carrying that scope, which is why the shapes below mark such fields
@@ -103,7 +103,7 @@ worth over time, and \`GET /api/v1/accounts\` answers what each account is worth
     note: '',
   },
   {
-    out: join(SITE, 'fr', 'docs', 'automation', 'api-reference.md'),
+    out: join(SITE, 'fr', 'automation', 'api-reference.md'),
     label: 'API REST',
     title: "Référence de l'API REST",
     description:
@@ -114,7 +114,7 @@ d'autre. Les routes internes de l'application n'y figurent pas, puisqu'une clé 
 accès. La page est générée à partir de \`apps/api/src/api-keys/public-api.controller.ts\`${NBSP}:
 ses décorateurs donnent le verbe, le chemin et la portée, ses classes DTO le corps de la
 requête, et le type de retour calculé par le compilateur la réponse. La page [Clés
-API](/fr/docs/automation/api-keys/) explique comment créer une clé.
+API](/fr/automation/api-keys/) explique comment créer une clé.
 
 Une portée donne accès à une route, mais elle détermine aussi le contenu de la réponse. Un
 champ réservé à une autre portée n'est renvoyé qu'aux clés qui la possèdent, c'est pourquoi

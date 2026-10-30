@@ -6,9 +6,9 @@
  *
  * `<Font>` (Astro's fonts API, `astro.config.mjs`) declares `--font-plex-sans`, handed to
  * `--sl-font` by `styles/starlight.css`, and `--font-jetbrains-mono`, handed to `--mono` by
- * `styles/tokens.css`. Both are downloaded at build time and served from here: a product
+ * `@badlen/brand/tokens.css`. Both are downloaded at build time and served from here: a product
  * promising nothing leaves your machine asks no font service. `preload` on the reading face
- * only, the same call as `vitrine/Boot.astro`, so both halves share the cached files.
+ * only, the same call as the front page's `Boot.astro`.
  *
  * `<ShareCard>` fills the one tag Starlight's `summary_large_image` card lacks: one picture
  * for all pages, in the page's language. The JSON-LD claims only what
@@ -17,13 +17,13 @@
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
 
-import ShareCard from '../ShareCard.astro';
-import { shareCard } from '../../share';
+import ShareCard from '@badlen/brand/ShareCard.astro';
+import { shareCard } from '@badlen/brand/share';
 import { sidebarTrail, techArticle } from '../../structuredData';
 
 const route = Astro.locals.starlightRoute;
 const lang = route.locale === 'fr' ? 'fr' : 'en';
-const card = await shareCard(lang);
+const card = shareCard(lang);
 
 // The two documentation error pages stand in no section, so they get no breadcrumb.
 const trail = sidebarTrail(route.sidebar);
@@ -34,7 +34,7 @@ const article =
     url: new URL(Astro.url.pathname, Astro.site),
     title: route.entry.data.title,
     description: route.entry.data.description,
-    image: { url: new URL(card.src, Astro.site), alt: card.alt },
+    image: { url: new URL(card.src), alt: card.alt },
     trail: [{ label: route.siteTitle, href: route.siteTitleHref }, ...trail],
   });
 ---

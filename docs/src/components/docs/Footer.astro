@@ -1,42 +1,102 @@
 ---
 /**
- * The documentation's link to the privacy page, under Starlight's footer: readers arriving
- * from a search result never see the showcase's footer. An override that renders the
- * default above, so the edit link and pagination stay Starlight's.
+ * The documentation's way out to the other two sites and its privacy line, under
+ * Starlight's footer: readers arriving from a search result never see the front page's
+ * footer. An override that renders the default above, so the edit link and pagination stay
+ * Starlight's.
  *
- * The address carries the locale (`locale` is undefined on the English root) and stays
- * English (`docs/TRANSLATION.md`); the two words live here (see `src/content.config.ts`).
+ * The addresses carry the locale (`locale` is undefined on the English root) and stay
+ * English (`docs/TRANSLATION.md`); the words live here (see `src/content.config.ts`).
  */
 import Default from '@astrojs/starlight/components/Footer.astro';
+import OptOut from '@badlen/brand/OptOut.astro';
 
 const { locale } = Astro.locals.starlightRoute;
-const href = locale ? `/${locale}/privacy/` : '/privacy/';
-const label = locale === 'fr' ? 'Confidentialité' : 'Privacy';
+const fr = locale === 'fr';
+const site = fr ? 'https://badlen.fr/fr/' : 'https://badlen.fr/';
+const links = [
+  { href: site, label: 'badlen.fr' },
+  { href: 'https://demo.badlen.fr', label: fr ? 'Démo' : 'Demo', event: 'demo-click' },
+  { href: `${site}privacy/`, label: fr ? 'Confidentialité' : 'Privacy' },
+];
 ---
 
 <Default />
 
-<p class="privacy">
-  <a href={href}>{label}</a>
-</p>
+<div class="way-out">
+  <ul>
+    {
+      links.map((l) => (
+        <li>
+          <a href={l.href} data-umami-event={l.event}>
+            {l.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <OptOut
+    class="opt-out"
+    buttonClass="opt-out-button"
+    stop={fr ? 'Ne pas compter mes visites' : 'Don’t count my visits'}
+    stopped={fr ? 'Vos visites ne sont plus comptées.' : 'Your visits are no longer counted.'}
+    undo={fr ? 'Annuler' : 'Undo'}
+  />
+</div>
 
 <style>
   /* Like Starlight's credit line, in its grey: looked for, not met. In `starlight.core`, the
      default footer's own layer. */
   @layer starlight.core {
-    .privacy {
+    .way-out {
       margin: 1.5rem 0 0;
       text-align: center;
       font-size: var(--sl-text-xs);
+      color: var(--sl-color-gray-3);
     }
 
-    .privacy a {
+    .way-out ul {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 1.25rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .way-out a,
+    .way-out :global(.opt-out-button) {
       color: var(--sl-color-gray-3);
       text-decoration: none;
     }
 
-    .privacy a:hover {
+    .way-out a:hover,
+    .way-out :global(.opt-out-button:hover) {
       color: var(--sl-color-white);
+    }
+
+    .way-out :global(.opt-out) {
+      margin: 0.5rem 0 0;
+    }
+
+    .way-out :global(.opt-out-button) {
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    /* A row of short links is no sentence: each is a target of its own on a finger. */
+    @media (pointer: coarse) {
+      .way-out a,
+      .way-out :global(.opt-out-button) {
+        display: inline-block;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        line-height: 2.75rem;
+      }
     }
   }
 </style>

@@ -300,7 +300,7 @@ près, y compris dans une phrase française.
 **Les adresses de l'application.** `/patrimoine`, `/operations`, `/lignes` : les adresses
 que sert l'application web sont françaises dans les deux langues. Ne les confondez pas avec
 les adresses du site de documentation, qui restent anglaises. Une page qui cite les deux
-cite donc `/docs/your-wealth/holdings/` pour elle-même et `/lignes` pour l'écran dont
+cite donc `/your-wealth/holdings/` pour elle-même et `/lignes` pour l'écran dont
 elle parle.
 
 ## Termes sans équivalent dans le produit
@@ -311,7 +311,7 @@ la proposition.
 
 | Terme du site | Proposition        | Pourquoi                                                                                                                                                                                                         |
 | ------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| self-hosted   | auto-hébergé       | Déjà employé par la vitrine française (`docs/src/components/vitrine/copy.ts`), donc décidé de fait.                                                                                                              |
+| self-hosted   | auto-hébergé       | Déjà employé par la page d'accueil française (`site/src/components/copy.ts`), donc décidé de fait.                                                                                                               |
 | instance      | instance           | Le mot apparaît une fois dans l'interface, en français, dans `settings.json` `admin.usersDescription`. Déjà décidé.                                                                                              |
 | backup        | sauvegarde         | Le produit ne nomme jamais ses sauvegardes : elles sont une procédure d'exploitation, pas une fonctionnalité.                                                                                                    |
 | dump          | dump               | C'est la sortie de `pg_dump`, nommée par l'outil. Le traduire ferait perdre le lien avec la commande.                                                                                                            |
@@ -334,11 +334,11 @@ la proposition.
 
 ## Les règles de rédaction française
 
-**Les adresses restent anglaises.** `/fr/docs/your-wealth/holdings/` est l'adresse
+**Les adresses restent anglaises.** `/fr/your-wealth/holdings/` est l'adresse
 française de la page des lignes. Le segment `/fr/` est le seul ajout. C'est la structure
 du site, elle ne se traduit pas, et une adresse traduite casserait les liens entre les deux
 langues ainsi que les renvois écrits dans le code. Les noms de fichiers sous
-`docs/src/content/docs/fr/docs/` reprennent exactement ceux de leur original anglais :
+`docs/src/content/docs/fr/` reprennent exactement ceux de leur original anglais :
 `holdings.mdx` reste `holdings.mdx`.
 
 **La typographie française s'applique.** Espace insécable avant `:`, `;`, `?` et `!`, et
@@ -355,7 +355,7 @@ site, chacun à sa place.
 `apps/api/src/common/french-spacing.test.ts` tient la règle sur les deux moitiés : il
 refuse une espace ordinaire devant `:`, `;`, `?`, `!` et à l'intérieur des guillemets
 sur une page française, et il refuse aussi une espace insécable sur une page anglaise.
-La seule page française qu'il ne lit pas est `fr/docs/automation/api-reference.md`, qui
+La seule page française qu'il ne lit pas est `fr/automation/api-reference.md`, qui
 est engendrée et anglaise sous sa note d'ouverture.
 
 **Ce qui ne se traduit jamais.** Les noms de fichiers, les commandes, les variables
@@ -393,16 +393,17 @@ Il classe chaque page en **à jour**, **en retard**, **pas encore traduite** ou
 **orpheline**. Orpheline veut dire : une page française dont l'original anglais a été
 renommé ou supprimé, donc servie et parlant de rien.
 
-Il ne lit que `src/content/docs`, donc quatre pages du site lui échappent : les quatre
+Il ne lit que `src/content/docs`, donc quatre pages lui échappent : les quatre
 pages d'erreur, qui ont quitté la collection pour que deux routes cessent de se disputer
 `/404` (le fichier anglais dit pourquoi). Elles vont par paires, et chaque paire se relit
 d'un coup :
 
-- `src/pages/docs/404.astro` et `src/pages/fr/docs/404.astro`, celles de la documentation,
+- `docs/src/pages/404.astro` et `docs/src/pages/fr/404.astro`, celles de la documentation,
   dont le texte tient en trois phrases dans le fichier lui-même ;
-- `src/pages/404.astro` et `src/pages/fr/404.astro`, celles de la vitrine, dont les phrases
-  sont dans `src/components/vitrine/copy.ts` sous `notFound`, comme le reste de la vitrine
-  — et là une phrase française manquante est une erreur de type, pas une page à relire.
+- `site/src/pages/404.astro` et `site/src/pages/fr/404.astro`, celles de la page d'accueil,
+  dont les phrases sont dans `site/src/components/copy.ts` sous `notFound`, comme le reste de
+  la page d'accueil — et là une phrase française manquante est une erreur de type, pas une
+  page à relire.
 
 C'est un rapport et pas un test, délibérément. Un test deviendrait rouge sur le commit qui
 améliore une page anglaise, c'est-à-dire sur le commit qui n'a rien fait de mal, et il le

@@ -40,25 +40,24 @@ const SEARCH = process.env.SEARCH !== '0';
 const PREFERS = process.env.PREFERS === 'light' ? 'light' : 'dark';
 
 /**
- * The pages, named rather than discovered: one page of each shape (the front page, prose,
- * code, tables, asides, French, the 404), since the rest repeats the same findings.
- * `ROUTES` replaces the list; paths keep their leading slash, which picks the locale.
+ * The pages, named rather than discovered: one page of each shape (prose, code, tables,
+ * asides, French, the 404), since the rest repeats the same findings. `ROUTES` replaces
+ * the list; paths keep their leading slash, which picks the locale. The front page is
+ * another site (`site/`): point `BASE` at its preview with `ROUTES=/,/fr/,/press-kit/`.
  */
 const PAGES = process.env.ROUTES
   ? process.env.ROUTES.split(',').map((p) => p.trim())
   : [
-      // The front page, dressed by `verre.css` rather than Starlight.
-      '/',
       // Prose, a card grid and the two pickers in the header.
-      '/docs/introduction/',
+      '/introduction/',
       // Tables, numbered steps and code, one frame a long compose file.
-      '/docs/install/configuration/',
+      '/install/configuration/',
       // Asides, code and a table on one page.
-      '/docs/getting-data-in/with-your-assistant/',
+      '/getting-data-in/with-your-assistant/',
       // Asides and numbered steps.
-      '/docs/help/getting-help/',
+      '/help/getting-help/',
       // The same shape in the other language: a French page with two tables.
-      '/fr/docs/install/configuration/',
+      '/fr/install/configuration/',
       // What a wrong address lands on, drawn by the same layout.
       '/does-not-exist/',
     ];

@@ -51,10 +51,11 @@ jobs:
       - name: Check
         run: pnpm check
 
-  # The documentation site's touch floor, which only a browser can measure (the app's is
-  # `touchFloor.test.tsx`). Beside `check`, so it costs no wall clock.
+  # The touch floor of the two static sites, the documentation and the front page, which
+  # only a browser can measure (the app's is `touchFloor.test.tsx`). Beside `check`, so it
+  # costs no wall clock.
   docs-touch:
-    name: Documentation touch targets
+    name: Site and documentation touch targets
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-26.04
     steps:
@@ -66,16 +67,18 @@ jobs:
 
       - uses: ./.github/actions/chromium
 
-      - name: Build the site
-        run: pnpm --filter @badlen/docs build
+      - name: Build both sites
+        run: pnpm --filter @badlen/docs --filter @badlen/site build
 
-      - name: Every page of the sitemap, under a finger
+      - name: Every page of each sitemap, under a finger
         run: |
           pnpm --filter @badlen/docs preview --port 4321 --host 127.0.0.1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4321/ >/dev/null && break; sleep 1; done
-          pnpm docs:touch
-        env:
-          BASE: http://127.0.0.1:4321
+          pnpm --filter @badlen/site preview --port 4322 --host 127.0.0.1 &
+          for port in 4321 4322; do
+            for i in $(seq 1 30); do curl -sf http://127.0.0.1:$port/ >/dev/null && break; sleep 1; done
+          done
+          BASE=http://127.0.0.1:4321 pnpm docs:touch
+          BASE=http://127.0.0.1:4322 pnpm docs:touch
 
   # The in-browser demonstration published at demo.badlen.fr (apps/demo), built and then
   # started in a browser: a dependency a browser lacks, or a variable the API now requires,

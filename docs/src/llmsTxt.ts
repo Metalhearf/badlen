@@ -26,7 +26,7 @@ import { readFile, writeFile } from 'node:fs/promises';
  * is the same reasoning one level down: they are whatever the page actually ships, rather
  * than a second copy of a frontmatter field.
  *
- * It is as brittle as `errorPages.ts` beside it and for the same reason: a page in the
+ * It is as brittle as `@badlen/brand/errorPages.ts` and for the same reason: a page in the
  * sitemap whose file cannot be read, or that carries no title, fails the build. Skipping
  * it would publish a map of the site with a hole in it that nothing would ever report.
  */
@@ -79,14 +79,14 @@ export function llmsTxt(): AstroIntegration {
             throw new Error(`${pathname} is in the sitemap and its built page has no <title>.`);
           }
           const description = descriptionOf(html);
-          if (pathname === '/') summary = description;
+          if (pathname === '/introduction/') summary = description;
           halves[pathname.startsWith('/fr/') ? 'Français' : 'English']!.push(
             `- [${title}](${address})${description ? `: ${description}` : ''}`,
           );
         }
 
         if (!summary) {
-          throw new Error('The front page is not in the sitemap, or carries no description.');
+          throw new Error('The introduction is not in the sitemap, or carries no description.');
         }
 
         const file = [
@@ -94,7 +94,7 @@ export function llmsTxt(): AstroIntegration {
           '',
           `> ${summary}`,
           '',
-          'Every page of badlen.fr, in both languages it is published in. Generated from the',
+          'Every page of docs.badlen.fr, in both languages it is published in. Generated from the',
           "site's own sitemap at build time; each entry carries the page's own title and",
           'description.',
           '',

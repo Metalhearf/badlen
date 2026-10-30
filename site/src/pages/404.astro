@@ -1,0 +1,11 @@
+---
+/**
+ * The error page of the showcase, in English, written as `dist/404.html`: Cloudflare
+ * serves the nearest `404.html` file, and Astro writes `/404` alone as a file; its three
+ * siblings are moved into place by `src/errorPages.ts`. Also the last resort for any
+ * address under no locale or section. `NotFound.astro` draws it.
+ */
+import NotFound from '../components/NotFound.astro';
+---
+
+<NotFound lang="en" />

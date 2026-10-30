@@ -54,7 +54,7 @@ clear message if a variable is missing or invalid.
 
 ## Monorepo layout
 
-This is a pnpm workspace with five packages.
+This is a pnpm workspace with eight packages.
 
 - **`apps/api`**: the backend, built with NestJS, Prisma and PostgreSQL. It follows a ports and
   adapters structure, one module per domain (accounts, transactions, budget, analytics, insights,
@@ -69,12 +69,17 @@ This is a pnpm workspace with five packages.
   compiled output, `shared` must be built before the API or web typechecks or builds.
 - **`packages/mcp`**: a standalone MCP server bridging a Claude client to the scoped `/api/v1`
   surface. It is not part of the app runtime; see its own [README](https://github.com/Metalhearf/badlen/blob/main/packages/mcp/README.md).
-- **`docs`**: the documentation site, built with Astro and Starlight, in English and French. Its
-  pages are Markdown under `docs/src/content/docs/`, nested one level deeper than that path
-  suggests, and the product's front page sits beside them in `docs/src/pages`. It reads no database
-  and calls no API, so a checkout is all it needs (see below).
+- **`apps/demo`**: the in-browser demonstration published at demo.badlen.fr, the web app and the API
+  bundled to run in a page; see its own [README](https://github.com/Metalhearf/badlen/blob/main/apps/demo/README.md).
+- **`docs`**: the documentation site at docs.badlen.fr, built with Astro and Starlight, in English
+  and French. Its pages are Markdown under `docs/src/content/docs/`. It reads no database and calls
+  no API, so a checkout is all it needs (see below).
+- **`site`**: the front page at badlen.fr, in Astro alone: the home page, the privacy page, the
+  press kit and the error pages, in both languages.
+- **`packages/brand`**: what the two sites share so they look like one: the logo files, the colour
+  tokens, the fonts, the colour switch, the audience counter and its opt-out, the link preview.
 
-`tools/` sits beside those five and is not a package: it holds things you run against a live
+`tools/` sits beside those eight and is not a package: it holds things you run against a live
 instance when you want to know something. They need a server that is up and take minutes, so none
 of them is part of `pnpm test`, and each has a script at the root:
 
@@ -170,7 +175,7 @@ header also names a container and a command for running that one file alone.
 
 One more thing the five commands do cover, and that is worth knowing before it fails on you: the
 documentation site's REST API reference is generated, not written. Both language versions of it are
-pages of the site (`docs/src/content/docs/docs/automation/api-reference.md` and its French twin),
+pages of the site (`docs/src/content/docs/automation/api-reference.md` and its French twin),
 and `apps/api/src/api-keys/public-api-reference.test.ts` re-runs the generator on every `pnpm test`
 and fails on any difference, so a route added to `PublicApiController` (or a DTO field, a
 validator, a scope) reddens the API suite until they are rewritten:
@@ -407,18 +412,66 @@ dynamically, so a reader downloads the language they read and not the other one.
   `i18n/courseBundles.ts` fetches and registers them when the Learn area is opened. Keep them out of
   the initial bundle.
 
+## The three sites
+
+The project publishes three sites, each a Cloudflare project of its own built from this repository:
+
+| Address        | Directory   | Package        | Cloudflare project |
+| -------------- | ----------- | -------------- | ------------------ |
+| badlen.fr      | `site/`     | `@badlen/site` | `badlen`           |
+| docs.badlen.fr | `docs/`     | `@badlen/docs` | `badlen-docs`      |
+| demo.badlen.fr | `apps/demo` | `@badlen/demo` | `badlen-demo`      |
+
+The front page and the documentation look like one site because they share `packages/brand`
+(`@badlen/brand`) rather than copies of it: the logo files under `packages/brand/logo/` (the
+front page serves them at `/brand/` through a link in `site/public/`), the colour tokens, the two
+fonts, the colour switch, the opt-out of the audience counter and the link preview, which only the
+front page's build draws. Each site counts its visits under its own Umami site. The colour choice is
+stored under the same key on both, but two origins do not share storage, so each remembers its own.
+The old documentation addresses, `badlen.fr/docs/*` and `badlen.fr/fr/docs/*`, are sent on to
+docs.badlen.fr by `site/public/_redirects`.
+
+Each is published by Cloudflare's own build on a push to `main`. The settings, set once in the
+dashboard under **Settings → Build**:
+
+| Project       | Root directory | Build command         | Deploy command        |
+| ------------- | -------------- | --------------------- | --------------------- |
+| `badlen`      | `site`         | `pnpm run build`      | `npx wrangler deploy` |
+| `badlen-docs` | `docs`         | `pnpm run build`      | `npx wrangler deploy` |
+| `badlen-demo` | `apps/demo`    | `pnpm run build:demo` | `npx wrangler deploy` |
+
+and the build watch paths, so a push rebuilds only the sites whose inputs changed. They list what
+each build reads, outside its own directory included:
+
+- `badlen`: include `site/*`, `packages/brand/*`, `docs/showcase/*`, `docs/src/gallery.ts`,
+  `apps/web/src/index.css`, `apps/web/src/theme/skins.ts`, `package.json`, `pnpm-lock.yaml`,
+  `pnpm-workspace.yaml`; exclude nothing. The front page draws its panels in the application's
+  palettes, hangs two screenshots of the documentation's set, and its press kit offers four more
+  with the gallery's descriptions.
+- `badlen-docs`: include `docs/*`, `packages/brand/*`, `package.json`, `docker-compose.yml`,
+  `pnpm-lock.yaml`, `pnpm-workspace.yaml`; exclude `docs/screenshots/*` and `docs/TRANSLATION.md`,
+  which the build never reads. Two pages quote the Node and pnpm versions of the root
+  `package.json`, and one prints `docker-compose.yml` whole.
+- `badlen-demo`: include `apps/demo/*`, `apps/web/*`, `apps/api/*`, `packages/shared/*`,
+  `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `VERSION`; exclude
+  `apps/web/e2e/*`, `*.test.ts`, `*.test.tsx` and `*.md`.
+
+The rest of this section is about the documentation, the only part of the repository that is
+written as prose in two languages.
+
 ## The documentation site
 
-`docs/` is the fifth package of the workspace, `@badlen/docs`: the site a reader is sent to for
-everything the README does not answer, written in this repository beside the code it describes. It
-is an [Astro](https://astro.build) site built with [Starlight](https://starlight.astro.build), and
-the only part of the repository that ships in two languages.
+`docs/` is the package `@badlen/docs`: the site a reader is sent to for everything the README does
+not answer, written in this repository beside the code it describes. It is an
+[Astro](https://astro.build) site built with [Starlight](https://starlight.astro.build).
 
 ```bash
 pnpm --filter @badlen/docs dev       # the site on :4321, or the next free port if it is taken
 pnpm --filter @badlen/docs build     # the whole site into docs/dist, which is what CI builds
 pnpm --filter @badlen/docs preview   # serve what the build wrote, after a build
 ```
+
+The front page takes the same three commands with `@badlen/site`, into `site/dist`.
 
 Nothing has to be up for any of them: the site reads no database and calls no API, so `pnpm install`
 and a checkout are the whole setup. `pnpm dev` at the root brings it up too, beside the API and the
@@ -429,23 +482,16 @@ of `stop` says whether one is already running.
 
 ### Where the pages are
 
-The content is nested one level deeper than it looks, and this is the detail that costs an hour when
-you meet it alone. Starlight serves its collection from the site root, so the pages sit one level
-inside it to answer under a sub-path: `docs/src/content/docs/` is the collection, and the
-documentation itself is in `docs/src/content/docs/docs/`, which answers at `/docs/...`. The French
-half is `docs/src/content/docs/fr/docs/` and answers at `/fr/docs/...`, the locale segment first.
-
-The root belongs to neither: `docs/src/pages/index.astro` and `docs/src/pages/fr/` are the product's
-front page, in Astro alone, which is why the collection was nested rather than the whole deployment
-moved under a base path. The head of `docs/astro.config.mjs` carries that reasoning in full, with
-the upstream discussion it comes from.
+`docs/src/content/docs/` is the collection, served from the root of docs.badlen.fr: English at
+`/...`, French under `docs/src/content/docs/fr/` at `/fr/...`, the locale segment first. The two
+roots, `/` and `/fr/`, hold no page and lead to the introduction.
 
 ### Adding a page
 
 A page is one Markdown file carrying a `title` in its frontmatter, which Starlight requires, and a
 `description`, which every page here has; drop it into the section directory it belongs to. Use
 `.mdx` when it draws Starlight components such as `<Aside>` or `<Steps>`, `.md` otherwise. Its
-address is its path inside the collection, so `docs/help/faq.md` answers at `/docs/help/faq/`.
+address is its path inside the collection, so `help/faq.md` answers at `/help/faq/`.
 
 What happens then depends on the section, and the sidebar in `docs/astro.config.mjs` is where to
 look:
@@ -459,13 +505,14 @@ look:
 A slug in that sidebar naming a page that does not exist stops the build, which is the error you
 want. A link in the prose to an address that does not exist does not: nothing validates those, so
 links between pages are worth clicking once in `pnpm --filter @badlen/docs dev`. They are absolute
-and carry the language, `/docs/...` from an English page and `/fr/docs/...` from a French one.
+and carry the language, `/...` from an English page and `/fr/...` from a French one. A link to the
+front page or the demo is a full address, `https://badlen.fr/...` or `https://demo.badlen.fr`.
 
 ### The two languages
 
 English is the master and French derives from it: a page is written or corrected in English first,
 and its French counterpart is caught up afterwards. The twin lives at the same path under `fr/`, so
-`docs/help/faq.md` has `fr/docs/help/faq.md` beside it, and keeps the English address with the
+`help/faq.md` has `fr/help/faq.md` beside it, and keeps the English address with the
 locale segment in front.
 
 A translation does not invent its vocabulary. The product's interface is already French, and
@@ -487,8 +534,9 @@ says what it compares and which errors that proxy makes.
 ### Checking a change to the site
 
 `pnpm --filter @badlen/docs build` is the one that matters, and the gate already runs it: `pnpm -r`
-walks this package like the others, so `pnpm -r build` builds the site. The three other recursive
-commands pass it by, since the package carries no `lint`, `typecheck` or `test` script. Beside the
+walks this package like the others, so `pnpm -r build` builds the site, and the front page with it.
+The three other recursive commands pass both by, since neither carries a `lint`, `typecheck` or
+`test` script. Beside the
 build, `pnpm format:check` covers every page, the `.md` ones through Prettier and the `.mdx` ones
 through `tools/format-mdx.mjs`, and `pnpm translations` reports the French side.
 
@@ -553,7 +601,7 @@ A run with no arguments takes the five the README shows and no more; the script 
 view and takes it when it is named, which is the second line above. `docs/screenshots/` held
 seventeen pictures nothing cited for as long as the default was everything, and showing the rest of
 the application is the documentation site's job now: `tools/showcase.mjs` photographs it in both
-languages for `/docs/screens/`.
+languages for docs.badlen.fr/screens/.
 
 It signs in through the demo button, sets the language, theme and appearance in `localStorage`
 (`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots each page at a 1280x820 viewport

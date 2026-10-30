@@ -1,0 +1,75 @@
+/*
+ * The colour of "Glass", night and day, and nothing else. Both halves of the site point
+ * here: `glass.css` for the front page, `starlight.css` for the documentation pages.
+ *
+ * It carries no `@import 'tailwindcss'`, no utility and no rule, because a file a
+ * Starlight page imports must bring the colour and not a second reset on top of
+ * Starlight's own. The Tailwind side (`@source`, `@theme inline`, the type scale) stays in
+ * `glass.css`, the only file that asks for Tailwind.
+ *
+ * Every value below is copied from the group that declares it in `apps/web/src/index.css`,
+ * `:root, [data-skin='tokyo-night']` for the day values and `[data-theme='dark']` for the
+ * night ones, and each line says which application token it is. A hex invented here is a
+ * second palette, and the site would drift from the screenshots it hangs.
+ *
+ * `--ground`, `--ground-2` and `--ground-3` are the application's three surfaces; their
+ * order flips with the mode, and `starlight.css` says which job each one takes there.
+ *
+ * Night sits on `:root`, so a reader with no scripting gets it. `data-theme` is written
+ * before the first paint by `Boot.astro` and by
+ * `components/docs/ThemeProvider.astro`, from the same `localStorage` key.
+ *
+ * `--edge`, `--sheen`, `--shade-near` and `--shade-far` are not application tokens: they
+ * are the hairline round a pane, the light on its top edge, and the two depths of its
+ * shadow, stated as shares of the light or of the ink so they follow the palette.
+ *
+ * The typefaces are declared by Astro's fonts API from `astro.config.mjs`, so neither half
+ * can write them down. `--mono` below is the one stack both halves set code in.
+ */
+
+/* ---- Night, the drawing this site was made for ---------------------------------- */
+/* Tokyo Night, `[data-theme='dark']` in `apps/web/src/index.css`. */
+:root {
+  --ground: #1a1b26; /* --paper */
+  --ground-2: #1f2335; /* --surface */
+  --ground-3: #24283b; /* --surface-2 */
+  --ink: #c0caf5;
+  --ink-soft: #a9b1d6;
+  --ink-faint: #838dbb;
+  --accent: #7aa2f7; /* --brand */
+  /* The ink the accent carries, which the application states nowhere: it writes no text on
+     `--brand` at this size. The page itself is what a pale blue carries, at 6.8:1. */
+  --accent-ink: var(--ground);
+  --edge: rgb(255 255 255 / 9%);
+  --line: #292e42;
+
+  --glow-a: color-mix(in oklab, var(--accent) 44%, transparent);
+  --sheen: rgb(255 255 255 / 13%);
+  --shade-near: rgb(0 0 0 / 55%);
+  --shade-far: rgb(0 0 0 / 72%);
+}
+
+/* ---- Day, drawn rather than inverted -------------------------------------------- */
+/* Tokyo Night, `:root, [data-skin='tokyo-night']` in `apps/web/src/index.css`. */
+[data-theme='light'] {
+  --ground: #e1e2e7; /* --paper */
+  --ground-2: #e9e9ee; /* --surface */
+  --ground-3: #d5d8e3; /* --surface-2 */
+  --ink: #343b58;
+  --ink-soft: #535d86;
+  --ink-faint: #565d7e;
+  --accent: #005bc2; /* --brand */
+  --accent-ink: var(--ground-2); /* 5.3:1 on the accent; see the note at night */
+  --edge: rgb(52 59 88 / 11%); /* --ink */
+  --line: #cdd0dd;
+
+  --glow-a: color-mix(in oklab, var(--accent) 13%, transparent);
+  --sheen: rgb(255 255 255 / 85%);
+  --shade-near: rgb(52 59 88 / 7%); /* --ink */
+  --shade-far: rgb(52 59 88 / 15%); /* --ink */
+}
+
+/* ---- The one thing both halves set type in, and neither of them owns -------------- */
+:root {
+  --mono: var(--font-jetbrains-mono);
+}

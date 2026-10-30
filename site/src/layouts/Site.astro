@@ -1,0 +1,114 @@
+---
+/**
+ * The shell the front page sits in, the thinnest that can hold it: the document (doctype,
+ * charset, viewport, title, description, link preview, favicon), no colour, type or
+ * layout.
+ *
+ * Each half declares the address it is served at as canonical (never the one typed, so a
+ * query string cannot fork it), names both halves as `hreflang` alternates and the English
+ * one as `x-default`: one page in two languages, not duplicates. Nothing detects a language
+ * or redirects. Addresses come from `site` in `astro.config.mjs`, like the sitemap.
+ *
+ * A `head` slot for what the page must settle before the first paint (fonts, colour mode).
+ * The measurement tag is badlen.fr's own Umami site (`@badlen/brand/umami.ts`); the
+ * documentation counts under another.
+ */
+interface Props {
+  /** The browser-tab title. */
+  title: string;
+  /** The link-preview title, which can be a sentence where the tab names the site. */
+  shareTitle?: string;
+  /** The meta description. */
+  description: string;
+  /** The language this half is written in, for the document and for its `hreflang`. */
+  lang: 'en' | 'fr';
+  /**
+   * Where each half of THIS page is served: this one's is canonical, and the pair is what
+   * `hreflang` names, one statement, so a page never declares itself canonical without its
+   * twin. The error document, served at every missing address, has none, and gets
+   * `noindex` rather than the lie that it is the front page.
+   */
+  paths?: Record<'en' | 'fr', string>;
+}
+
+import ShareCard from '@badlen/brand/ShareCard.astro';
+import { umami } from '@badlen/brand/umami';
+import { SITE_SKIN } from '../components/skins';
+
+const { title, shareTitle = title, description, lang, paths } = Astro.props;
+
+/**
+ * The two halves and the fallback, absolute; `x-default` is the English half, where a
+ * visitor lands.
+ */
+const alternates = paths && [
+  { hreflang: 'en', href: new URL(paths.en, Astro.site) },
+  { hreflang: 'fr', href: new URL(paths.fr, Astro.site) },
+  { hreflang: 'x-default', href: new URL(paths.en, Astro.site) },
+];
+---
+
+{/*
+  The attributes the drawing hangs off, for a reader with no scripting (`Boot.astro`
+  overwrites them before the first paint): night, and the application's default palette.
+  The application's palettes key `data-theme` with the opposite polarity, so without them
+  the product panel stayed in daylight on a night page.
+*/}
+<!doctype html>
+<html lang={lang} data-theme="dark" data-skin={SITE_SKIN}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {
+      paths && alternates ? (
+        <Fragment>
+          <link rel="canonical" href={new URL(paths[lang], Astro.site)} />
+          {alternates.map((a) => (
+            <link rel="alternate" hreflang={a.hreflang} href={a.href} />
+          ))}
+        </Fragment>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
+    {/*
+      The link preview. The description is the one above, so card and search result agree;
+      the title may differ. The error document has no `og:url`, but the rest of the card
+      stands. `og:locale` names a language and no territory, as Starlight writes it.
+    */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Badlen" />
+    <meta property="og:title" content={shareTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content={lang} />
+    {paths && <meta property="og:url" content={new URL(paths[lang], Astro.site)} />}
+    {paths && <meta property="og:locale:alternate" content={lang === 'en' ? 'fr' : 'en'} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={shareTitle} />
+    <meta name="twitter:description" content={description} />
+    <ShareCard lang={lang} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/*
+      `is:inline`, or Astro drops `src` and the `data-*`; `data-domains` keeps it silent off
+      badlen.fr.
+    */}
+    <script is:inline defer {...umami('0d2b2b2d-1f0a-4182-bed0-2c0c28429b4c', 'badlen.fr')}></script>
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+</style>

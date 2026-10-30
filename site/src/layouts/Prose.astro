@@ -1,0 +1,115 @@
+---
+/**
+ * A page of prose written in Markdown under `src/pages/`, the press kit's two so far: the
+ * front page's bar, type and colour around one column, as the privacy page draws them.
+ * The language and the twin's address are read off the page's own address, `/fr/` first.
+ */
+import Site from './Site.astro';
+import Boot from '../components/Boot.astro';
+import TopBar from '../components/TopBar.astro';
+import '../styles/glass.css';
+
+interface Props {
+  frontmatter: { title: string; description: string };
+}
+
+const { title, description } = Astro.props.frontmatter;
+const english = Astro.url.pathname.replace(/^\/fr\//, '/');
+const paths = { en: english, fr: `/fr${english}` };
+const lang = Astro.url.pathname.startsWith('/fr/') ? 'fr' : 'en';
+---
+
+<Site title={`${title} | Badlen`} description={description} lang={lang} paths={paths}>
+  <Boot slot="head" fonts={['--font-plex-sans', '--font-jetbrains-mono']} />
+
+  <TopBar lang={lang} otherHref={paths[lang === 'en' ? 'fr' : 'en']} />
+
+  <main id="content" class="page mx-auto max-w-[52rem] px-6">
+    <h1 class="text-h2 font-semibold text-balance">{title}</h1>
+    <div class="prose"><slot /></div>
+  </main>
+</Site>
+
+<style>
+  /* Clear of the fixed bar, as `PrivacyPage.astro` is. */
+  .page {
+    padding-block: calc(var(--bar-h) + clamp(3rem, 7vh, 5rem)) clamp(4rem, 12vh, 8rem);
+  }
+
+  /* What Markdown writes carries no class, so the column is styled by element. */
+  .prose {
+    color: var(--ink-soft);
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  .prose :global(h2) {
+    margin: 4rem 0 0;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.018em;
+  }
+
+  .prose :global(:where(p, ul, blockquote, table)) {
+    margin: 1.25rem 0 0;
+  }
+
+  .prose :global(strong) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .prose :global(a) {
+    color: var(--accent);
+  }
+
+  /* In a sentence the accent alone is not enough to tell a link from the prose. */
+  .prose :global(:where(p, blockquote, td, ul:not([class]) li) > a) {
+    text-decoration: underline;
+  }
+
+  .prose :global(a strong) {
+    color: inherit;
+  }
+
+  .prose :global(code) {
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 0.9375rem;
+  }
+
+  .prose :global(ul:not([class])) {
+    padding-inline-start: 1.25rem;
+  }
+
+  .prose :global(blockquote) {
+    padding-inline-start: 1.25rem;
+    border-inline-start: 2px solid var(--line);
+    color: var(--ink);
+  }
+
+  /* A table wider than a phone scrolls on its own rather than widening the page. */
+  .prose :global(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  .prose :global(:where(th, td)) {
+    padding: 0.5rem 1rem 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .prose :global(th) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+</style>

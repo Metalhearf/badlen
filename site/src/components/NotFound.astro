@@ -1,0 +1,115 @@
+---
+/**
+ * The showcase's error page, in either language (`copy.ts`). The documentation's two are
+ * Starlight's (`src/pages/docs/404.astro` and its twin); Cloudflare picks by proximity
+ * (`src/errorPages.ts`). Both halves share one palette now, so the reader tells them apart
+ * by their furniture: this page's bar and buttons, or the documentation's search and
+ * sidebar.
+ *
+ * It reuses the front page's furniture (grounds, accent, type, `TopBar.astro`), not its
+ * argument: a lost reader needs to recognise where they are and leave, by two doors, the
+ * front page and the documentation, repeated as buttons under the sentence.
+ *
+ * The bar is `lifted`, since this window-tall page never scrolls (`TopBar.astro`). The
+ * light is overhead: nothing on the right needs lighting. No canonical or alternate: see
+ * `src/layouts/Site.astro`.
+ */
+import Site from '../layouts/Site.astro';
+import Boot from './Boot.astro';
+import TopBar from './TopBar.astro';
+import { copy, type Lang } from './copy';
+import '../styles/glass.css';
+import { bookOpen, house } from './icons';
+
+interface Props {
+  /** Which half of the site this is. It picks the words and nothing else. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = copy[lang].notFound;
+const [back, docs] = c.ways;
+---
+
+<Site title={c.meta.title} description={c.meta.description} lang={lang}>
+  <Boot slot="head" fonts={['--font-plex-sans', '--font-jetbrains-mono']} />
+
+  <TopBar lang={lang} lifted />
+
+  <main id="content" class="screen">
+    <div class="screen__halo" aria-hidden="true"></div>
+
+    <div class="screen__in mx-auto w-full max-w-[82rem] px-6">
+      <p class="font-mono text-micro uppercase text-ink-faint">{c.badge}</p>
+
+      <h1 class="mt-5 max-w-[32rem] text-h2 font-semibold text-balance">{c.title}</h1>
+
+      <p class="mt-6 max-w-[34rem] text-base text-ink-soft">{c.lead}</p>
+
+      {/*
+        The two doors, drawn as the first screen's two buttons. Their glyphs name the
+        destinations, hidden from assistive technology since they repeat the label, and
+        neither is one the front page uses.
+      */}
+      <div class="mt-9 flex flex-wrap items-center gap-3">
+        <a
+          class="inline-flex items-center gap-2.5 rounded-lg bg-accent px-6 py-3.5 text-label font-semibold tracking-wide text-accent-ink transition-transform duration-150 hover:-translate-y-px"
+          href={back.href}
+        >
+          <span class="ico" aria-hidden="true" set:html={house} />
+          {back.label}
+        </a>
+        <a
+          class="inline-flex items-center gap-2.5 rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-accent hover:ring-accent"
+          href={docs.href}
+        >
+          <span class="ico" aria-hidden="true" set:html={bookOpen} />
+          {docs.label}
+        </a>
+      </div>
+    </div>
+  </main>
+</Site>
+
+<style>
+  /* A whole window, the message centred in it; `svh` so a phone's address bar cannot push
+     it below the fold. The top padding clears the fixed bar. */
+  .screen {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 100svh;
+    padding-block: calc(var(--bar-h) + clamp(2rem, 10vh, 6rem)) clamp(2rem, 10vh, 6rem);
+    overflow: clip;
+  }
+
+  /*
+     Overhead, sized in `rem`, not percentages: a share of a 390-pixel phone draws a disc,
+     not a light. The centre sits above the top edge, so only its lower half shows.
+  */
+  .screen__halo {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(60rem 30rem at 50% -4rem, var(--glow-a), transparent 72%);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .screen__in {
+    position: relative;
+  }
+
+  /*
+     16px on a 24-unit grid beside a 13px label, as in `Hero.astro`; `flex: none`, so a
+     wrapping label never squeezes the glyph.
+  */
+  .ico {
+    flex: none;
+  }
+
+  .ico :global(svg) {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+</style>

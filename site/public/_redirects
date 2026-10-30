@@ -1,0 +1,9 @@
+# The documentation answered under /docs/ and /fr/docs/ before it moved to its own origin.
+# Cloudflare reads this file before it looks for an asset (developers.cloudflare.com/
+# workers/static-assets/redirects/).
+/docs https://docs.badlen.fr/ 301
+/docs/* https://docs.badlen.fr/:splat 301
+/en/docs https://docs.badlen.fr/ 301
+/en/docs/* https://docs.badlen.fr/:splat 301
+/fr/docs https://docs.badlen.fr/fr/ 301
+/fr/docs/* https://docs.badlen.fr/fr/:splat 301

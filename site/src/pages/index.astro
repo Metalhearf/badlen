@@ -1,0 +1,16 @@
+---
+/**
+ * The front page, in English, at `/`.
+ *
+ * It is one line because there is one page: `HomePage.astro` draws it and `copy.ts` holds
+ * every sentence of it in both languages. Its French twin at `src/pages/fr/index.astro` is
+ * the same line with the other language, and that is the whole difference between them.
+ *
+ * English is the half a reader lands on, and the maintainer settled that it stays that way:
+ * nothing reads the browser's languages and nothing redirects. A French reader arrives
+ * here, and the two-letter switch in the corner of the page is how they leave.
+ */
+import HomePage from '../components/HomePage.astro';
+---
+
+<HomePage lang="en" />

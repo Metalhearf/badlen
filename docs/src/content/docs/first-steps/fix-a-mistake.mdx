@@ -1,0 +1,69 @@
+---
+title: Fix a mistake
+description: Everything you type can be changed afterwards, but the control lives on a different tab and carries a different word depending on what you got wrong.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/docs/Screenshot.astro';
+
+Nothing you declare is final. The awkward part is finding the control: it is always the same small
+pencil at the end of a row, always on the tab where the thing lives, but the application calls it by
+a different word from one screen to the next.
+
+## Find it by what you got wrong
+
+| What is wrong                                                   | Open                            | Hover the pencil and it says | The panel is headed |
+| --------------------------------------------------------------- | ------------------------------- | ---------------------------- | ------------------- |
+| A held line: quantity, amount invested, fees, TER or entry date | the account's **Lines** tab     | **Correct**                  | *Repair this line*  |
+| A dated buy or sell order                                       | the account's **Movements** tab | **Correct**                  | *Correct this lot*  |
+| A cash operation: its label, amount or date                     | the account's **Movements** tab | **Edit**                     | *Edit operation*    |
+| A balance you stated                                            | the account's **Details** tab   | **Repair**                   | *Balance history*   |
+
+**A lot** is that dated order itself: one buy or one sell, with its quantity, its unit
+price and its fees. What a line holds, what it cost and the fees it paid are added up from
+its lots, so correcting one moves those three figures together.
+
+<Screenshot
+  name="ligne-crayon"
+  alt="Two rows of an account's Lines tab, a fund and the cash pocket, each carrying the same small pencil at its right end."
+/>
+
+<Aside type="note" title="Three words, one act">
+  Correct, Repair and Edit mean the same thing, and only the screen changes. The word is
+  the pencil's tooltip, so it is also what a screen reader announces. Expect the
+  inconsistency rather than reading meaning into it.
+</Aside>
+
+## The tabs on an account
+
+Open an account from the wealth screen, `/patrimoine`, and its tabs appear in the bar above it.
+Which ones appear depends on the account:
+
+- a PEA, a securities account, a life insurance or a crypto wallet opens on **Lines**;
+- every other account opens on **Details** instead;
+- both then have **Movements** and **Settings**, and **Tax** only where there is a latent
+  gain to estimate.
+
+Every line you hold, across every wrapper, is also listed together at `/lignes`, and the
+pencil there opens the same panel.
+
+## The cash of a PEA or a securities account
+
+A wrapper's cash is not on the Details tab, because those accounts have no Details tab. It
+is a row named **Cash** at the bottom of the **Lines** table, and its pencil opens the
+cash history: *"Every cash balance stated, with its date. The pencil corrects, the bin
+removes."*
+
+## Price history, past balances and deduced quantities
+
+- Deleting a line keeps its price history and its dated lots. Its orders stay on the
+  **Movements** tab, marked *"Line deleted, order kept"*, and each carries a bin of its own.
+- A balance is stored per day. Stating one on a new day adds a row and leaves the old
+  ones readable; stating one for a day that already has a balance replaces that day's.
+- A quantity deduced from dated orders cannot be typed over. The panel says so and sends
+  you to the Movements tab, which is where that number is made.
+
+Archiving or deleting the whole account happens elsewhere, on the account's own **Settings** tab,
+not in the application's settings.

@@ -1,0 +1,51 @@
+---
+/**
+ * The way into the online demonstration, drawn as the front page's first button is: the
+ * accent ground, a Lucide glyph before the words. Same tab, as every link of the site, and
+ * counted as the front page counts its own links there (`demo-click`).
+ */
+import play from '../../assets/icons/monitor-play.svg?raw';
+
+const label = Astro.locals.starlightRoute.locale === 'fr' ? 'Ouvrir la démo' : 'Open the demo';
+---
+
+<p class="not-content">
+  <a class="demo" href="https://demo.badlen.fr" data-umami-event="demo-click">
+    <span aria-hidden="true" set:html={play} />
+    {label}
+  </a>
+</p>
+
+<style>
+  .demo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.875rem 1.5rem;
+    border-radius: 0.5rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    text-decoration: none;
+    transition: transform 150ms;
+  }
+
+  .demo:hover {
+    transform: translateY(-1px);
+  }
+
+  .demo span,
+  .demo :global(svg) {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .demo {
+      transition: none;
+    }
+  }
+</style>

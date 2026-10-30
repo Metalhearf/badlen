@@ -1,0 +1,72 @@
+---
+title: Apparence et langue
+description: Les six préférences d'affichage, où elles sont enregistrées, et ce que chacune modifie dans l'application.
+sidebar:
+  order: 2
+---
+
+import Screenshot from '../../../../components/docs/Screenshot.astro';
+
+**Réglages → Apparence.** Six préférences, enregistrées sur votre compte et non dans le
+navigateur : vous les retrouvez sur tous les appareils où vous vous connectez.
+
+<Screenshot
+  name="apparence-preferences"
+  alt="La carte Apparence et ses cinq rangées de préférences (palette, apparence, langue, format de date et période par défaut), avec à côté de la liste un petit aperçu en couleurs de la palette choisie."
+/>
+
+## Palette
+
+Douze jeux de couleurs : Badlen, Minimal, Tokyo Night, Catppuccin, Dracula, Nord, Rosé
+Pine, Gruvbox, Solarized, GitHub, Ayu et High Contrast. À côté de la liste, un petit
+aperçu montre un montant, une hausse et une baisse aux couleurs de la palette survolée :
+la liste déroulante est affichée par le navigateur et ne peut pas reprendre ces couleurs
+elle-même.
+
+La palette ne dépend pas du mode clair ou sombre : les douze existent dans les deux
+versions, et en changer ne vous fait pas changer de mode.
+
+## Apparence
+
+**Clair**, **Sombre** ou **Système**. Avec Système, l'application suit le réglage de
+votre système d'exploitation, et change avec lui, même en cours de session.
+
+## Mode daltonien
+
+Pour les personnes qui distinguent mal certaines couleurs. Un interrupteur, désactivé par
+défaut ; une fois activé, il propose **Protanopie** (le rouge paraît terne),
+**Deutéranopie** (le rouge et le vert se confondent ; c'est le choix par défaut) ou
+**Tritanopie** (le bleu et le jaune se confondent), chacune avec un jeu de couleurs conçu
+pour cette vision. Il ne remplace que les couleurs des familles du patrimoine et des
+séries des graphiques : le fond, les cartes, le texte et la couleur d'accent restent
+ceux de la palette. Chaque jeu est vérifié pour que deux familles voisines dans l'anneau
+restent distinctes avec ce type de vision, sur les douze palettes, en clair comme en
+sombre. Une bande à côté de la liste montre les familles telles qu'elles s'afficheront.
+
+## Langue
+
+**Français** ou **Anglais** : toute l'interface change de langue d'un coup. Les textes
+d'une langue sont téléchargés quand vous la choisissez, si bien que le changement prend
+un instant la première fois, puis devient immédiat.
+
+Les adresses restent en français dans les deux langues : `/patrimoine` mène à l'écran du
+patrimoine, quelle que soit votre langue.
+
+## Format de date
+
+Trois façons d'écrire une date, chacune illustrée par un exemple réel plutôt que par un
+modèle :
+
+- celle de votre langue,
+- jour/mois/année,
+- année-mois-jour.
+
+Ce réglage ne concerne que l'**affichage** des dates. Pour la saisie, un champ de date
+accepte la notation que vous tapez et vous montre le jour qu'il a compris.
+
+## Période par défaut
+
+La période affichée à l'ouverture du tableau de bord et de la vue performance d'un compte,
+parmi dix : 1 jour, 7 jours, 1 mois, 3 mois, depuis le début de l'année, 1 an, 2 ans,
+3 ans, 5 ans, et tout. Ce n'est qu'un point de départ : changer de période sur une page
+ne modifie pas cette préférence.

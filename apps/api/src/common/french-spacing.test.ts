@@ -164,18 +164,18 @@ function errorStrings(): Phrase[] {
 }
 
 /**
- * The French half of the showcase's prose, which is the site's and not the application's:
- * four pages written in `docs/src/components/vitrine/`, held to the site's own space.
+ * The French half of the front page's prose, which is the site's and not the application's:
+ * four pages written in `site/src/components/`, held to the documentation's own space.
  */
 function showcaseStrings(): Phrase[] {
-  const VITRINE = join(REPO, 'docs', 'src', 'components', 'vitrine');
+  const SITE = join(REPO, 'site', 'src', 'components');
   const halves: [string, string, string][] = [
     ['copy.ts', 'const fr: Copy = {', 'export const copy'],
     ['privacy.ts', 'const fr: PrivacyCopy = {', 'export const privacy'],
   ];
   return halves.flatMap(([file, open, close]) => {
-    const [french, line] = between(readFileSync(join(VITRINE, file), 'utf8'), open, close);
-    return literals(`docs/vitrine/${file}`, french, line);
+    const [french, line] = between(readFileSync(join(SITE, file), 'utf8'), open, close);
+    return literals(`site/${file}`, french, line);
   });
 }
 
@@ -223,12 +223,13 @@ const prose = (page: string): string =>
  * does carry are written in the generator, with the space already in them, so the rule
  * they answer to is the one holding that file rather than this one.
  */
-const GENERATED = 'fr/docs/automation/api-reference.md';
+const GENERATED = 'fr/automation/api-reference.md';
 
-const pages = (half: string): { where: string; text: string }[] =>
-  tree(join(CONTENT, half), (file) => file.endsWith('.md') || file.endsWith('.mdx')).map(
-    ({ file, text }) => ({ where: `${half}/${file}`, text }),
-  );
+/** The pages of one language: French under `fr/`, English everywhere else. */
+const pages = (lang: 'en' | 'fr'): { where: string; text: string }[] =>
+  tree(CONTENT, (file) => file.endsWith('.md') || file.endsWith('.mdx'))
+    .filter(({ file }) => file.startsWith('fr/') === (lang === 'fr'))
+    .map(({ file, text }) => ({ where: file, text }));
 
 /** Every line of every French page, by its line number, code and addresses removed. */
 function docStrings(): Phrase[] {
@@ -299,7 +300,7 @@ describe('the space before a French double mark', () => {
     // The sweep that put it on the French pages had to stop at the language boundary, and
     // the cheapest way for it to cross is a later sweep run one directory too high.
     expect(
-      pages('docs')
+      pages('en')
         .filter(({ text }) => text.includes(NBSP) || text.includes(NNBSP))
         .map(({ where }) => where),
     ).toEqual([]);

@@ -174,7 +174,7 @@ describe('rate limiting the routes that check a secret', () => {
     const body = (await blocked.json()) as { message?: string };
     expect(body.message).toBe('Trop de requêtes. Réessayez dans 1 minute.');
 
-    // app.module.ts and docs/src/content/docs/docs/contributing/architecture.md both say
+    // app.module.ts and docs/src/content/docs/contributing/architecture.md both say
     // the 300 is per route per caller address rather than 300 across the API. Same
     // address, same second, a route that has spent nothing: it answers. If the counter
     // were keyed on the address alone, this request would be the 302nd and would come
@@ -296,7 +296,7 @@ describe('the real authentication routes carry the strict limits', () => {
 
   it('splits them seven and three, with no eleventh route on either', () => {
     // The counts app.module.ts and the architecture page of the documentation site
-    // (docs/src/content/docs/docs/contributing/architecture.md, and its French twin)
+    // (docs/src/content/docs/contributing/architecture.md, and its French twin)
     // quote. The list above names ten routes but would not notice an eleventh joining;
     // this reads every handler of the controller instead, so a new decorated route
     // fails here until the prose sites are corrected, and an undecorated one fails too.
@@ -493,7 +493,7 @@ describe('the address the count is charged to', () => {
     // The cost of the declaration, stated rather than hidden: a positive
     // TRUSTED_PROXY_HOPS says a proxy is in front AND that this process cannot be
     // reached around it. Reached directly, a request writes this value itself.
-    // docs/src/content/docs/docs/install/behind-a-proxy.mdx carries that condition next to the
+    // docs/src/content/docs/install/behind-a-proxy.mdx carries that condition next to the
     // variable, which is why
     // BIND_ADDRESS=127.0.0.1 belongs with it.
     expect(trustedForwardedIp('9.9.9.9', 1)).toBe('9.9.9.9');

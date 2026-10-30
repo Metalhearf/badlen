@@ -2,7 +2,7 @@
 /**
  * Every share card the product can draw, written into one directory to be looked at,
  * without building the site: the four `DESIGNS`, both languages, at 1200 (what a network
- * is served) and 400 (what a feed draws, the real test). It calls `docs/src/shareCard.ts`
+ * is served) and 400 (what a feed draws, the real test). It calls `site/src/shareCard.ts`
  * and holds no copy of it.
  *
  *   pnpm share-cards              # the whole series into tools/share-cards-out/
@@ -22,9 +22,9 @@ const LANGS = ['en', 'fr'];
 
 readTypeScriptSources();
 // A literal specifier: knip reads the string, and a computed one hides the import.
-const { DESIGNS, SHIPPED, drawShareCard } = await import('../docs/src/shareCard.ts');
+const { DESIGNS, SHIPPED, drawShareCard } = await import('../site/src/shareCard.ts');
 // sharp is the site's dependency, resolved through its package.json.
-const require = createRequire(join(HERE, '../docs/package.json'));
+const require = createRequire(join(HERE, '../site/package.json'));
 const sharp = (await import(require.resolve('sharp'))).default;
 
 await mkdir(OUT_DIR, { recursive: true });

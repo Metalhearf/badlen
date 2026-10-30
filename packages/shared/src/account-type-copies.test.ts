@@ -73,14 +73,14 @@ describe('the copies of ACCOUNT_TYPES elsewhere in the repo', () => {
   });
 
   it('names all eleven in the account paragraph of the architecture page', () => {
-    const doc = read(...SITE, 'docs', 'contributing', 'architecture.md');
+    const doc = read(...SITE, 'contributing', 'architecture.md');
     const paragraph = /\*\*Account\*\*: a financial account with a `type` \(([\s\S]*?)\)/.exec(doc);
     expect(paragraph, 'the Account bullet moved or was reworded').not.toBeNull();
     expect(quotedNames(paragraph![1]!)).toEqual([...ACCOUNT_TYPES]);
   });
 
   it('names all eleven in the French twin of that page', () => {
-    const doc = read(...SITE, 'fr', 'docs', 'contributing', 'architecture.md');
+    const doc = read(...SITE, 'fr', 'contributing', 'architecture.md');
     // The French bullet writes the non-breaking space the site's typography asks for
     // before its colon, which is why the separator is read as whitespace rather than
     // spelled out: nothing distinguishes it from an ordinary space by eye.

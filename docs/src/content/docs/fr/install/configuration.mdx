@@ -1,0 +1,234 @@
+---
+title: Configuration
+description: Les commandes qui lancent une instance Badlen, le seul fichier qu'elles lisent, chacune de ses variables, et trois exemples remplis pour les cas courants.
+sidebar:
+  order: 2
+---
+
+import { Aside, Code, Steps } from '@astrojs/starlight/components';
+import compose from '../../../../../../docker-compose.yml?raw';
+
+Tout se règle dans un seul fichier, `.env`, que vous copiez depuis le `.env.example` fourni par le
+dépôt et que lit le `docker-compose.yml` placé à côté.
+
+<Steps>
+  1. Récupérez les sources et copiez le fichier d'environnement.
+
+     ```bash
+     git clone https://github.com/Metalhearf/badlen.git
+     cd badlen
+     cp .env.example .env
+     ```
+
+  2. Renseignez [les trois secrets](#les-trois-secrets). La pile ne démarre pas tant qu'ils manquent
+      ; [le reste du fichier](#le-reste-du-fichier) peut rester tel quel.
+
+     ```bash
+     $EDITOR .env
+     ```
+
+  3. Construisez l'image et démarrez les deux conteneurs.
+
+     ```bash
+     docker compose up -d --build
+     ```
+
+     La première compilation prend quelques minutes. L'application applique ensuite elle-même ses
+     migrations en attente puis commence à répondre ; vous n'avez rien à lancer à la main sur la
+     base de données.
+
+  4. Ouvrez **`http://localhost:8080`**, ou le `WEB_PORT` que vous avez choisi. Le premier
+     écran est la page de connexion ; [Premier démarrage](/fr/install/first-start/) explique la
+     suite.
+</Steps>
+
+<details>
+  <summary>Le `docker-compose.yml` que cela démarre</summary>
+
+  <Code code={compose} lang="yaml" title="docker-compose.yml" />
+</details>
+
+## Les trois secrets
+
+Trois valeurs sont vides dans le fichier fourni et doivent être renseignées avant le premier
+démarrage. Tant que l'une d'elles manque, la pile refuse de démarrer et affiche d'un coup toutes les
+variables vides, avec pour chacune la commande qui la génère.
+
+Si elles ne sont pas générées d'avance, c'est volontaire. Des clés écrites dans un fichier d'exemple
+seraient publiques et identiques sur toutes les installations, et quiconque oublierait de les
+remplacer tournerait avec ces clés-là.
+
+```bash
+openssl rand -hex 24        # à coller après POSTGRES_PASSWORD=
+openssl rand -hex 32        # à coller après JWT_ACCESS_SECRET=
+openssl rand -base64 32     # à coller après SECRET_ENCRYPTION_KEY=
+```
+
+| Variable                | À quoi elle sert                                                      | Contrainte                              |
+| ----------------------- | --------------------------------------------------------------------- | --------------------------------------- |
+| `POSTGRES_PASSWORD`     | le mot de passe de la base de données                                 | lettres et chiffres seulement           |
+| `JWT_ACCESS_SECRET`     | signe le jeton de session                                             | au moins 16 caractères                  |
+| `SECRET_ENCRYPTION_KEY` | chiffre votre secret 2FA et les clés API de fournisseurs enregistrées | doit se décoder en exactement 32 octets |
+
+<Aside type="danger" title="SECRET_ENCRYPTION_KEY se génère une seule fois">
+  C'est la clé AES-256-GCM qui chiffre les colonnes de la base contenant votre secret 2FA et vos
+  clés API de fournisseurs, et l'application n'en garde aucune autre copie. La changer ne rechiffre
+  pas ces colonnes : elles restent scellées sous une clé qui n'existe plus. Sauvegardez-la au même
+  endroit que la sauvegarde de la base. [Restaurer sous une autre
+  clé](/fr/administration/encryption-key/) explique ce qu'une restauration récupère sans elle.
+</Aside>
+
+Un export JSON scellé par une phrase de passe ne dépend volontairement pas de cette clé : le fichier
+contient ses propres paramètres de dérivation, et reste donc lisible même si vous avez perdu la clé.
+
+Deux remarques sur le mot de passe de la base de données. Il est inséré tel quel dans l'URL de
+connexion : un `/`, un `?` ou un `#` la rend illisible, et l'application ne démarre jamais. Il n'est
+lu qu'une fois, à la création du répertoire de la base : le changer ensuite ne modifie rien, sinon
+que l'application perd l'accès à sa propre base.
+
+## Le reste du fichier
+
+| Variable                                                           | Défaut                  | Rôle                                                                                                   |
+| ------------------------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `WEB_PORT`                                                         | `8080`                  | le port par lequel on accède                                                                           |
+| à toute l'application                                              |                         |                                                                                                        |
+| `BIND_ADDRESS`                                                     | `0.0.0.0`               | les interfaces de l'hôte sur                                                                           |
+| lesquelles ce port est publié ; `127.0.0.1` le limite à la machine |                         |                                                                                                        |
+| `PUBLIC_URL`                                                       | `http://localhost:8080` | l'adresse qui sert à construire les liens de réinitialisation, et l'origine du cookie                  |
+| `COOKIE_SECURE`                                                    | `false`                 | réserve le cookie de session à HTTPS ; à activer derrière un proxy qui termine TLS                     |
+| `TRUSTED_PROXY_HOPS`                                               | `0`                     | le nombre de vos reverse proxies placés devant (voir [Derrière un proxy](/fr/install/behind-a-proxy/)) |
+| `TRUSTED_PROXY_ADDRESSES`                                          | (vide)                  | avec deux proxies ou plus, ceux placés derrière le premier, par adresse ou plage CIDR                  |
+| `REGISTRATION_ENABLED`                                             | `true`                  | ouvre ou non l'inscription publique (valeur                                                            |
+| par défaut seulement)                                              |                         |                                                                                                        |
+| `DEMO_SEED_ENABLED`                                                | `false`                 | installe au démarrage le [compte de démonstration en lecture seule](/fr/administration/try-the-demo/)  |
+| `DEMO_SEED_LOCALE`                                                 | `fr`                    | la langue des données de ce compte, `en` ou `fr`, fixée à                                              |
+| son installation                                                   |                         |                                                                                                        |
+| `ACCESS_TOKEN_TTL`                                                 | `15m`                   | la durée de vie d'un jeton de session avant son                                                        |
+| renouvellement                                                     |                         |                                                                                                        |
+| `REFRESH_TOKEN_TTL_DAYS`                                           | `7`                     | la durée de vie d'une session inutilisée                                                               |
+| `POSTGRES_USER`, `POSTGRES_DB`                                     | `badlen`                | l'utilisateur et le nom de la base, lus une                                                            |
+| seule fois à sa création, comme le mot de passe                    |                         |                                                                                                        |
+| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY`                           | vide                    | clés gratuites et facultatives ; les deux sources fonctionnent sans                                    |
+| elles                                                              |                         |                                                                                                        |
+
+Les deux dernières relèvent de l'exploitant et ne se règlent qu'ici : l'écran des réglages n'a de
+champ pour aucune des deux. `REGISTRATION_ENABLED` et `DEMO_SEED_ENABLED` ne servent que par
+défaut : les interrupteurs équivalents de **Réglages → Administration** sont enregistrés dans la
+base et prennent le dessus sur ces valeurs dès leur première utilisation.
+
+Dans le conteneur, `PUBLIC_URL` s'appelle `WEB_ORIGIN` : le fichier compose transmet la première
+sous le nom de la seconde, et une image lancée à la main, comme dans [Tester une
+sauvegarde](/fr/administration/backup-drill/), attend le nom `WEB_ORIGIN`. Le fichier compose
+définit aussi lui-même `NODE_ENV`, `PORT` et `DATABASE_URL` à partir des valeurs ci-dessus : aucune
+des trois n'a donc sa place dans `.env`. L'application lit encore deux variables que le fichier
+compose ne transmet pas, toutes deux utiles pour travailler sur les sources : `WEB_DIST`,
+l'emplacement de l'interface compilée hors de l'image, et `DEMO_RESEED`, qui efface et réinstalle le
+compte de démonstration à chaque démarrage.
+
+## Trois réglages remplis
+
+Les secrets n'y figurent pas : ce sont les trois mêmes lignes dans tous les cas.
+
+Accessible depuis cette machine seulement, et depuis aucune autre du réseau :
+
+```ini
+BIND_ADDRESS=127.0.0.1
+WEB_PORT=8080
+PUBLIC_URL=http://localhost:8080
+```
+
+Accessible sur le réseau de la maison, sur le port de votre choix, depuis un téléphone ou un autre
+ordinateur :
+
+```ini
+BIND_ADDRESS=0.0.0.0
+WEB_PORT=9000
+PUBLIC_URL=http://192.168.1.20:9000
+```
+
+Derrière un reverse proxy sur le même hôte, en HTTPS sous votre propre domaine :
+
+```ini
+BIND_ADDRESS=127.0.0.1
+WEB_PORT=8080
+PUBLIC_URL=https://money.example.org
+COOKIE_SECURE=true
+TRUSTED_PROXY_HOPS=1
+```
+
+Dans le deuxième exemple, remplacez l'adresse par celle de la machine sur votre réseau, et dans le
+troisième, le domaine par le vôtre. [Derrière un proxy](/fr/install/behind-a-proxy/) explique
+comment configurer le proxy lui-même.
+
+## Le serveur de messagerie
+
+Badlen envoie des courriels pour un mot de passe oublié, un changement d'adresse et le relais
+qui transmet une lettre au proche d'un utilisateur, et seulement si vous lui indiquez un serveur.
+Si `SMTP_HOST` reste vide, les liens sont écrits dans le journal de l'application, comme
+l'explique [Premier démarrage](/fr/install/first-start/), et le relais n'est pas proposé.
+
+| Variable        | Défaut  | Rôle                                                                                |
+| --------------- | ------- | ----------------------------------------------------------------------------------- |
+| `SMTP_HOST`     | vide    | le serveur d'envoi ; vide, l'instance n'envoie rien                                 |
+| `SMTP_PORT`     | `587`   | le port de ce serveur                                                               |
+| `SMTP_SECURE`   | `false` | TLS dès le premier octet, soit le port 465 ; `false` passe par STARTTLS             |
+| `SMTP_USER`     | vide    | le compte utilisé pour s'authentifier ; vide, l'envoi se fait sans authentification |
+| `SMTP_PASSWORD` | vide    | le mot de passe de ce compte                                                        |
+| `SMTP_FROM`     | vide    | l'adresse d'expédition ; à défaut, `SMTP_USER`                                      |
+
+Si vous renseignez `SMTP_HOST` sans `SMTP_FROM` ni `SMTP_USER`, l'application refuse de démarrer et
+nomme la variable manquante. Sans ce garde-fou, le serveur rejetterait les messages sans expéditeur,
+et vous croiriez l'instance cassée alors qu'il ne manque qu'une ligne.
+
+Le serveur ne suffit pas : il faut aussi `PUBLIC_URL`, du tableau précédent, car c'est à partir
+d'elle que le lien envoyé est construit. À sa valeur par défaut, elle vaut `localhost`, une adresse
+que seule la machine elle-même peut ouvrir. Dans ce cas, le courriel n'est pas envoyé du tout : le
+lien part dans le journal, avec une ligne qui nomme la variable. Donnez-lui l'adresse que vos
+utilisateurs saisissent.
+
+Le [relais](/fr/settings-and-security/hand-over/) en demande davantage à cette adresse : elle
+sera ouverte par quelqu'un hors de chez vous, peut-être des années plus tard. Il refuse une adresse
+en `localhost`. Une adresse du réseau de la maison, `192.168.1.20` par exemple, passe ce contrôle
+mais n'ouvre rien d'ailleurs : un relais utile demande une `PUBLIC_URL` joignable depuis internet.
+
+Comme les deux interrupteurs plus haut, ces variables ne servent que par défaut. **Réglages →
+Administration** propose les six mêmes champs, enregistre chiffré ce que vous y sauvegardez et prend
+le dessus sur l'environnement à partir de ce moment : vous pouvez ainsi corriger un port sans
+redémarrer le conteneur. L'écran indique d'où viennent les valeurs en vigueur, et permet d'effacer
+celles qui sont enregistrées pour revenir à l'environnement. **Envoyer un essai** envoie un message
+à votre propre adresse et affiche la réponse du serveur en cas de refus.
+
+Le mot de passe se saisit mais ne se relit jamais, ni dans l'écran ni par l'API : il est chiffré
+avec `SECRET_ENCRYPTION_KEY`, comme les clés de fournisseurs et votre secret 2FA. Si vous restaurez
+une base sous une autre clé, il faudra donc le saisir de nouveau. Un serveur injoignable, qui refuse
+la connexion ou présente un certificat inconnu n'empêche jamais l'application de démarrer et ne fait
+jamais échouer une demande de réinitialisation : le lien est alors écrit dans le journal.
+
+## Vérifier qu'elle est montée
+
+```bash
+docker compose ps
+docker compose logs app | tail -30
+```
+
+<Aside type="caution" title="Lisez le journal, pas le statut">
+  Même quand la pile ne démarre pas, l'application apparaît comme `Up`. [Échecs au
+  démarrage](/fr/administration/startup-failures/) explique pourquoi, présente les deux pannes
+  qui n'apparaissent jamais dans ce journal, et les cinq lignes qui expliquent la plupart des
+  premiers démarrages ratés.
+</Aside>
+
+Le fichier `.env` n'est lu qu'à la création des conteneurs : après une modification, relancez
+`docker compose up -d`. Un simple redémarrage garde les anciennes valeurs.
+
+## Arrêter et redémarrer
+
+```bash
+docker compose stop       # conteneurs arrêtés, rien de supprimé
+docker compose down       # conteneurs et réseau supprimés ; le volume reste intact
+docker compose up -d      # de retour, sans reconstruire l'image
+docker compose down -v    # le volume aussi : tout le contenu de la base est perdu
+```
+
+Étape suivante : [Premier démarrage](/fr/install/first-start/), où l'on crée le premier compte,
+qui devient propriétaire de l'instance.

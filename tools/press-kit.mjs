@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * The press kit's raster files and archive, drawn from the SVGs in `docs/public/brand/`,
- * which stay the masters: nothing here redraws the mark. Writes `docs/public/brand/png/`
- * and `docs/public/brand/badlen-press-kit.zip`, which the press kit page links to.
+ * The press kit's raster files and archive, drawn from the SVGs in `packages/brand/logo/`,
+ * which stay the masters: nothing here redraws the mark. Writes `packages/brand/logo/png/`
+ * and `packages/brand/logo/badlen-press-kit.zip`, which the press kit page on badlen.fr
+ * links to (`site/public/brand` is that directory).
  *
  *   pnpm press-kit
  */
@@ -13,11 +14,11 @@ import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const BRAND = join(HERE, '../docs/public/brand');
+const BRAND = join(HERE, '../packages/brand/logo');
 const PNG_DIR = join(BRAND, 'png');
 const ARCHIVE = 'badlen-press-kit';
 
-const require = createRequire(join(HERE, '../docs/package.json'));
+const require = createRequire(join(HERE, '../site/package.json'));
 const sharp = (await import(require.resolve('sharp'))).default;
 
 const SYMBOLS = ['colour', 'mono', 'mono-reversed'];

@@ -1,0 +1,30 @@
+{
+  // What Cloudflare needs to publish the front page at badlen.fr: files, no Worker code
+  // (`astro.config.mjs` carries no adapter). The documentation (`docs/wrangler.jsonc`) and
+  // the demonstration (`apps/demo/wrangler.jsonc`) are projects of their own.
+  //
+  // `wrangler` is pinned in `site/package.json`; the dashboard runs `npx wrangler deploy`
+  // from this directory, where `npx` finds that pin in `site/node_modules/.bin`.
+
+  // Has to match the project name created in the Cloudflare dashboard, the one badlen.fr
+  // was attached to before the documentation moved out.
+  "name": "badlen",
+
+  // Cloudflare asks every project to pin the day it starts; no Worker script runs, so nothing
+  // hangs on it.
+  "compatibility_date": "2026-10-06",
+
+  // The front page has one address, badlen.fr: no *.workers.dev copy, no preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "assets": {
+    // `pnpm run build` writes it; read relative to this file.
+    "directory": "./dist",
+
+    // A miss gets the NEAREST `404.html`: `dist/fr/404.html` under `/fr/`, the root one
+    // elsewhere (`@badlen/brand/errorPages.ts` names the French one). `public/_redirects`
+    // sends the old documentation addresses on to docs.badlen.fr first.
+    "not_found_handling": "404-page",
+  },
+}

@@ -1,5 +1,6 @@
 /**
- * Touch-target sweep for the documentation site: every page of its sitemap, on a finger.
+ * Touch-target sweep for the two static sites, the documentation and the front page: every
+ * page of the sitemap `BASE` serves, on a finger.
  *
  * The site's half of `tools/touch.mjs`, as `docs-contrast.mjs` is of `contrast.mjs`: no
  * session, no overlays, static pages. The measure itself is `lib/touch-measure.mjs`, the

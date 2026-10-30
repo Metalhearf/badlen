@@ -33,6 +33,7 @@ const REGISTRY = join(REPO, 'apps', 'web', 'src', 'components', 'tools', 'regist
 /** The trees the prose lives in, and the extensions worth reading in each. */
 const PROSE = [
   { root: join(REPO, 'docs', 'src'), keep: /\.(mdx?|ts|astro)$/ },
+  { root: join(REPO, 'site', 'src'), keep: /\.(mdx?|ts|astro)$/ },
   { root: join(REPO, 'apps', 'web', 'src'), keep: /\.tsx?$/ },
   { root: join(REPO, 'tools'), keep: /\.mjs$/ },
 ];

@@ -1,0 +1,8 @@
+# Everything on this site is public, so nothing is disallowed. The line below is where a
+# crawler looks for the sitemap without being told. `Sitemap:` takes an absolute address,
+# and a file served verbatim from `public/` passes through no build step, so it has to
+# agree with `site` in `astro.config.mjs` by hand.
+User-agent: *
+Allow: /
+
+Sitemap: https://badlen.fr/sitemap-index.xml

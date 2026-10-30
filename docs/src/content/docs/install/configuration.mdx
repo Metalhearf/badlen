@@ -1,0 +1,218 @@
+---
+title: Configuration
+description: The commands that put a Badlen instance up, the one file they read, every variable in it, and three settings filled in for the usual cases.
+sidebar:
+  order: 2
+---
+
+import { Aside, Code, Steps } from '@astrojs/starlight/components';
+import compose from '../../../../../docker-compose.yml?raw';
+
+Everything is set in one file, `.env`, which you copy from the `.env.example` the repository ships
+and which the `docker-compose.yml` beside it reads.
+
+<Steps>
+  1. Get the sources and copy the environment file.
+
+     ```bash
+     git clone https://github.com/Metalhearf/badlen.git
+     cd badlen
+     cp .env.example .env
+     ```
+
+  2. Fill in [the three secrets](#the-three-secrets). The stack will not start without them, and
+     [the rest of the file](#the-rest-of-the-file) can stay as it ships.
+
+     ```bash
+     $EDITOR .env
+     ```
+
+  3. Build the image and start both containers.
+
+     ```bash
+     docker compose up -d --build
+     ```
+
+     The first build takes minutes. The application then applies its pending migrations
+     itself and starts serving; nothing has to be run against the database by hand.
+
+  4. Open **`http://localhost:8080`**, or whatever `WEB_PORT` you chose. The first screen
+     is the login page; [First start](/install/first-start/) covers what happens next.
+</Steps>
+
+<details>
+  <summary>The `docker-compose.yml` this starts</summary>
+
+  <Code code={compose} lang="yaml" title="docker-compose.yml" />
+</details>
+
+## The three secrets
+
+Three values ship empty and have to be set before the first start. While any of them is empty, the
+stack refuses to start and lists every empty variable at once, each with the command that generates
+it.
+
+They are left empty on purpose. Keys written into an example file would be public and identical on
+every installation, and anyone who forgot to replace them would run on those.
+
+```bash
+openssl rand -hex 24        # paste after POSTGRES_PASSWORD=
+openssl rand -hex 32        # paste after JWT_ACCESS_SECRET=
+openssl rand -base64 32     # paste after SECRET_ENCRYPTION_KEY=
+```
+
+| Variable                | What it is for                                        | Constraint                      |
+| ----------------------- | ----------------------------------------------------- | ------------------------------- |
+| `POSTGRES_PASSWORD`     | the database password                                 | letters and digits only         |
+| `JWT_ACCESS_SECRET`     | signs the session token                               | at least 16 characters          |
+| `SECRET_ENCRYPTION_KEY` | encrypts your 2FA secret and stored provider API keys | must decode to exactly 32 bytes |
+
+<Aside type="danger" title="SECRET_ENCRYPTION_KEY is generated once and never again">
+  It is the AES-256-GCM key that encrypts the database columns holding your 2FA secret and your
+  provider API keys, and the application keeps no second copy. Changing it does not re-encrypt those
+  columns: they stay sealed under a key that no longer exists. Back the value up wherever you keep
+  the database backup. [Restoring under another key](/administration/encryption-key/) explains
+  what a restore recovers without it.
+</Aside>
+
+A passphrase-sealed JSON export is deliberately not tied to that key: the file carries its own
+derivation parameters, so you can still read it after losing the key.
+
+Two things about the database password. It is interpolated into the connection URL as written, so a
+`/`, a `?` or a `#` in it makes that URL unparsable and the application never starts. And it is read
+only once, when the database directory is created: changing it later changes nothing except that the
+application loses access to its own database.
+
+## The rest of the file
+
+| Variable                                 | Default                 | What it decides                                                                                   |
+| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `WEB_PORT`                               | `8080`                  | the port the whole app is reached on                                                              |
+| `BIND_ADDRESS`                           | `0.0.0.0`               | which host interfaces that port is published on; `127.0.0.1` keeps it on the machine              |
+| `PUBLIC_URL`                             | `http://localhost:8080` | the address password-reset links are built from, and the cookie origin                            |
+| `COOKIE_SECURE`                          | `false`                 | marks the session cookie HTTPS-only; set it behind a proxy terminating TLS                        |
+| `TRUSTED_PROXY_HOPS`                     | `0`                     | how many reverse proxies of yours stand in front (see [Behind a proxy](/install/behind-a-proxy/)) |
+| `TRUSTED_PROXY_ADDRESSES`                | (empty)                 | with two proxies or more, the ones behind the first, by address or CIDR range                     |
+| `REGISTRATION_ENABLED`                   | `true`                  | whether public sign-up is open, as a fallback only                                                |
+| `DEMO_SEED_ENABLED`                      | `false`                 | seeds the [read-only demonstration account](/administration/try-the-demo/) on boot                |
+| `DEMO_SEED_LOCALE`                       | `fr`                    | the language of that account's data, `en` or `fr`, fixed when it is seeded                        |
+| `ACCESS_TOKEN_TTL`                       | `15m`                   | how long a session token lives before it is refreshed                                             |
+| `REFRESH_TOKEN_TTL_DAYS`                 | `7`                     | how long a session survives without being used                                                    |
+| `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                | the database's user and name, read once when it is created, like its password                     |
+| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | empty                   | optional free integration keys; both sources work without one                                     |
+
+The last two are the operator's and are set here only: the settings screen has no field for either.
+`REGISTRATION_ENABLED` and `DEMO_SEED_ENABLED` are only defaults: the equivalent toggles in
+**Settings → Administration** are stored in the database and take over from these values the first
+time either is used.
+
+Inside the container `PUBLIC_URL` is called `WEB_ORIGIN`: the compose file passes one on as the
+other, and an image run by hand, as in [Testing a backup](/administration/backup-drill/),
+expects `WEB_ORIGIN`. The compose file also sets `NODE_ENV`, `PORT` and `DATABASE_URL` itself, from
+the values above, so none of the three belongs in `.env`. Two more are read by the application and
+not passed by the compose file, both for working on the sources: `WEB_DIST`, where to find the
+compiled interface outside the image, and `DEMO_RESEED`, which wipes and seeds the demonstration
+account again on every boot.
+
+## Three settings filled in
+
+The secrets are left out: they are the same three lines in every case.
+
+Reachable from this machine only, and from nothing else on the network:
+
+```ini
+BIND_ADDRESS=127.0.0.1
+WEB_PORT=8080
+PUBLIC_URL=http://localhost:8080
+```
+
+Reachable on the home network, at a port of your choosing, from a phone or another computer:
+
+```ini
+BIND_ADDRESS=0.0.0.0
+WEB_PORT=9000
+PUBLIC_URL=http://192.168.1.20:9000
+```
+
+Behind a reverse proxy on the same host, serving HTTPS under your own domain:
+
+```ini
+BIND_ADDRESS=127.0.0.1
+WEB_PORT=8080
+PUBLIC_URL=https://money.example.org
+COOKIE_SECURE=true
+TRUSTED_PROXY_HOPS=1
+```
+
+In the second, use the machine's own address on your network; in the third, your own domain. [Behind
+a proxy](/install/behind-a-proxy/) covers what the proxy itself needs.
+
+## The mail server
+
+Badlen sends email for a forgotten password, a change of address, and the relay that passes a
+letter to a reader's relative, and only if you give it a server. Leave `SMTP_HOST` empty and the
+links go to the application log instead, as [First start](/install/first-start/) describes;
+the relay is then not offered at all.
+
+| Variable        | Default | What it decides                                                            |
+| --------------- | ------- | -------------------------------------------------------------------------- |
+| `SMTP_HOST`     | empty   | the server to send through; empty means this instance sends nothing        |
+| `SMTP_PORT`     | `587`   | the port to reach it on                                                    |
+| `SMTP_SECURE`   | `false` | TLS from the first byte, which is port 465; `false` upgrades with STARTTLS |
+| `SMTP_USER`     | empty   | the account to authenticate as; empty sends without authenticating         |
+| `SMTP_PASSWORD` | empty   | that account's password                                                    |
+| `SMTP_FROM`     | empty   | the address messages leave from; falls back to `SMTP_USER`                 |
+
+If you set `SMTP_HOST` with neither `SMTP_FROM` nor `SMTP_USER`, the application refuses to start
+and names the missing variable. Otherwise the server would reject every message for having no
+sender, and the instance would look broken when only a line is missing.
+
+The server is not enough on its own: the emailed link is built on `PUBLIC_URL`, from the table
+above. Left at its default it is `localhost`, an address only the machine itself can open, and the
+reset is then not emailed at all: the link goes to the log, with a line naming the variable. Set it
+to the address your users type.
+
+The [relay](/settings-and-security/hand-over/) asks more of that address: it is opened by
+someone outside your home, perhaps years later. It refuses a `localhost` address. An address of
+your home network, `192.168.1.20` say, passes that check but opens nothing from anywhere else, so a
+relay worth having needs a `PUBLIC_URL` reachable from the internet.
+
+Like the two toggles above, these are only defaults. **Settings → Administration** has the same six
+fields, stores what you save there encrypted, and takes over from the environment from then on, so
+you can correct a port without restarting the container. The screen shows where the active values
+come from, and lets you drop the saved ones to go back to the environment. **Send a trial** posts
+one message to your own address and shows the server's refusal when it fails.
+
+The password can be written but never read back, by the screen or by the API: it is encrypted with
+`SECRET_ENCRYPTION_KEY`, like a provider key and your 2FA secret, so restoring a database under a
+different key means typing it again. A server that is unreachable, refuses the login or presents a
+certificate nothing trusts never stops the application from starting and never fails a reset
+request; the link falls back to the log.
+
+## Checking it came up
+
+```bash
+docker compose ps
+docker compose logs app | tail -30
+```
+
+<Aside type="caution" title="Read the log, not the status">
+  A stack that will not start still reports the app as `Up`. [Startup
+  failures](/administration/startup-failures/) explains why, describes the two failures that
+  never reach that log, and lists the five lines behind most failed first starts.
+</Aside>
+
+`.env` is read only when the containers are created, so after a change, run `docker compose up -d`
+again. A plain restart keeps the old values.
+
+## Stopping and restarting
+
+```bash
+docker compose stop       # containers stopped, nothing removed
+docker compose down       # containers and network removed; the volume is untouched
+docker compose up -d      # back up, without rebuilding the image
+docker compose down -v    # the volume too: everything the database holds, gone
+```
+
+Next: [First start](/install/first-start/), where the first account is created and takes
+ownership of the instance.

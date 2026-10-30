@@ -1,11 +1,9 @@
 {
-  // What Cloudflare needs to publish this site, and nothing more. The site is entirely
-  // pre-rendered -- a build leaves 132 HTML files in `dist/` and `astro.config.mjs`
-  // carries no adapter -- so there is no Worker code to run and this file declares no
-  // `main`. The build prints three other counts and each measures something else:
-  // Astro's "120 page(s) built" is the routes it rendered, leaving out the twelve
-  // `redirects` it writes as stubs; Pagefind's "Found 132 HTML files" is the files
-  // themselves; llms.txt's 116 is the pages worth reading.
+  // What Cloudflare needs to publish the documentation at docs.badlen.fr, and nothing
+  // more. The site is entirely pre-rendered -- `astro.config.mjs` carries no adapter -- so
+  // there is no Worker code to run and this file declares no `main`. The front page is a
+  // project of its own (`site/wrangler.jsonc`), and so is the demonstration
+  // (`apps/demo/wrangler.jsonc`).
   //
   // `wrangler` is pinned in `docs/package.json` rather than left to `npx`, which fetched
   // whatever was newest on the day of each build. The pin holds for a command run from
@@ -21,19 +19,19 @@
   // project to use, the only one that takes the comments above and below, and the one the
   // repository already writes its other tool configuration in (`knip.jsonc`).
 
-  // The Worker the site is published as. This is the one line that may need adjusting: it
-  // has to match the project name created in the Cloudflare dashboard. `badlen` is the
-  // obvious one -- it names the product, and what this directory builds is the whole of
-  // the site, the front page at `/` as much as the documentation under `/docs/`. Letters,
-  // digits and dashes only, never an underscore.
-  "name": "badlen",
+  // Has to match the project name created in the Cloudflare dashboard. Letters, digits and
+  // dashes only, never an underscore.
+  "name": "badlen-docs",
 
   // The runtime version the deployment pins, which Cloudflare asks every project to set to
   // the day it starts. It decides nothing here -- no Worker script runs, so no runtime
   // behaviour hangs on it -- but wrangler wants it, and a date moved later is a runtime
-  // change nobody asked for. The value is the one Cloudflare's own Astro example carried
-  // the day this file was written.
+  // change nobody asked for. The front page's date, kept in step.
   "compatibility_date": "2026-10-06",
+
+  // The documentation has one address, docs.badlen.fr: no *.workers.dev copy, no preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
 
   "assets": {
     // Read relative to this file, so `wrangler deploy` is run from this directory -- which
@@ -41,23 +39,19 @@
     // of the whole monorepo.
     "directory": "./dist",
 
-    // The one setting the whole arrangement of error pages hangs on, and the reason it is
-    // four pages rather than one. With `404-page`, Cloudflare answers a miss with the
-    // NEAREST `404.html`: it rewrites the address to `../404.html`, serves that file if it
-    // exists, and otherwise climbs a directory and tries again, up to the root. So
-    // `dist/docs/404.html` answers everything missing under `/docs/`, `dist/fr/404.html`
-    // everything under `/fr/`, `dist/fr/docs/404.html` the French documentation, and the
-    // one at the root the rest -- each in the furniture and the language of the half it
-    // belongs to: the documentation's two keep Starlight's search, sidebar and pickers,
-    // the showcase's two keep its bar. `docs/src/errorPages.ts` is what puts the four
-    // files at those names, which is not what Astro builds on its own.
+    // With `404-page`, Cloudflare answers a miss with the NEAREST `404.html`: it rewrites
+    // the address to `../404.html`, serves that file if it exists, and otherwise climbs a
+    // directory and tries again, up to the root. So `dist/fr/404.html` answers everything
+    // missing under `/fr/`, and the one at the root the rest, each in its own language with
+    // Starlight's search, sidebar and pickers. `@badlen/brand/errorPages.ts` is what puts
+    // the French file at that name, which is not what Astro builds on its own.
     //
     // The default for this option is to serve no page at all, and a reader who mistypes an
     // address would meet Cloudflare's bare 404 instead of the site's own.
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
 
     // `html_handling` is left out: its default, `auto-trailing-slash`, is already what
-    // Astro's directory output wants -- `/docs/install/` and `/docs/install` both reach
-    // `docs/install/index.html`.
-  }
+    // Astro's directory output wants -- `/install/` and `/install` both reach
+    // `install/index.html`.
+  },
 }

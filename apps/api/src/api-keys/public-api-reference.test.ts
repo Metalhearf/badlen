@@ -37,7 +37,7 @@ import { readSource } from '../common/sources';
  */
 
 const REPO = join(__dirname, '..', '..', '..', '..');
-const DOC = join(REPO, 'docs', 'src', 'content', 'docs', 'docs', 'automation', 'api-reference.md');
+const DOC = join(REPO, 'docs', 'src', 'content', 'docs', 'automation', 'api-reference.md');
 
 /** The prefix the whole API answers under, from where it is installed. */
 function globalPrefix(): string {

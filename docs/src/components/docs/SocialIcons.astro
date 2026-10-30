@@ -1,16 +1,15 @@
 ---
 /**
- * The documentation's way back to the product's front page, beside Starlight's social
- * links: `SiteTitle` leads to the documentation's front (src/routeData.ts), and nothing
- * else leaves the section. An override rendering the default, which stays Starlight's.
- * `window`, a browser frame: `external` would promise another site.
+ * The documentation's way to the product's front page, badlen.fr, beside Starlight's
+ * social links: `SiteTitle` leads to the documentation's own first page (src/routeData.ts).
+ * An override rendering the default, which stays Starlight's. `window`, a browser frame.
  */
 import Default from '@astrojs/starlight/components/SocialIcons.astro';
 import { Icon } from '@astrojs/starlight/components';
 
 // `locale` is undefined on the English root.
 const { locale } = Astro.locals.starlightRoute;
-const home = locale ? `/${locale}/` : '/';
+const home = locale ? `https://badlen.fr/${locale}/` : 'https://badlen.fr/';
 const label = locale === 'fr' ? 'Accueil du site' : 'Site home';
 ---
 

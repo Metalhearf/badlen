@@ -1,0 +1,3 @@
+# Astro's generated types, written into the package on every dev and build. The
+# repository root already ignores dist/ and node_modules/.
+.astro/

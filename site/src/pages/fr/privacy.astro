@@ -1,0 +1,17 @@
+---
+/**
+ * La page de confidentialité, en français, à `/fr/privacy/`.
+ *
+ * Elle est courte pour la raison que dit sa jumelle anglaise : la page est dessinée une
+ * fois. `PrivacyPage.astro` la dessine, `src/components/privacy.ts` en porte
+ * chaque phrase dans les deux langues, et la seule chose que ce fichier décide est la
+ * langue.
+ *
+ * L'adresse garde son segment `/fr/` et le mot anglais `privacy`, comme les 54 pages de
+ * documentation françaises : `docs/TRANSLATION.md` dit que les adresses ne se traduisent
+ * pas, et une adresse traduite casserait le lien entre les deux moitiés de cette page.
+ */
+import PrivacyPage from '../../components/PrivacyPage.astro';
+---
+
+<PrivacyPage lang="fr" />

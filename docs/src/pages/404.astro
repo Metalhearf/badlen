@@ -1,11 +1,26 @@
 ---
 /**
- * The error page of the showcase, in English, written as `dist/404.html`: Cloudflare
- * serves the nearest `404.html` file, and Astro writes `/404` alone as a file; its three
- * siblings are moved into place by `src/errorPages.ts`. Also the last resort for any
- * address under no locale or section. `NotFound.astro` draws it.
+ * The documentation's error page, in English, for any miss outside `/fr/`.
+ *
+ * A page, not `src/content/docs/404.md`: that entry is also claimed by `[...slug]`, which
+ * warned on every build, and `draft: true` would print "This content is a draft" on it.
+ * `StarlightPage` keeps it Starlight's: header, search, picker, head tags. The picker's
+ * `/fr/404/` is a miss that lands on the French twin, as asked.
  */
-import NotFound from '../components/vitrine/NotFound.astro';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 ---
 
-<NotFound lang="en" />
+<StarlightPage
+  frontmatter={{
+    title: 'Page not found',
+    description: 'This address does not exist on the Badlen documentation site.',
+    template: 'splash',
+    // Kept out of the search index, as Starlight's own 404 is.
+    pagefind: false,
+    hero: {
+      tagline:
+        'This address does not exist. The documentation home is a good place to start again.',
+      actions: [{ text: 'Badlen documentation', link: '/introduction/', icon: 'right-arrow' }],
+    },
+  }}
+/>

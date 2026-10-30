@@ -646,22 +646,22 @@ describe('the import surface, against the prose that describes it', () => {
       // The architecture page: its import section, and the tables that stood behind it.
       // It is the denial aimed at a contributor rather than at a reader, which is why it
       // is the one that names what the pipeline does instead.
-      'docs/src/content/docs/docs/contributing/architecture.md',
+      'docs/src/content/docs/contributing/architecture.md',
+      // The French half of the three denials. The denial is the first thing a francophone
+      // reader looks for too, so it is carried in both languages rather than left to the
+      // English page: a translation that dropped it would leave the reader of the French
+      // documentation looking for a file drop this inventory says does not exist.
+      'docs/src/content/docs/fr/contributing/architecture.md',
+      'docs/src/content/docs/fr/getting-data-in/ways-in.md',
+      'docs/src/content/docs/fr/help/faq.md',
       // The site's page on the ways data gets in, which denies the parser to the reader
       // rather than to a contributor: the first thing somebody looks for is the file drop,
       // and the page has to say in its own words that there is none.
-      'docs/src/content/docs/docs/getting-data-in/ways-in.md',
+      'docs/src/content/docs/getting-data-in/ways-in.md',
       // The site's FAQ, where "Where do I upload my CSV?" is the first question a
       // reader arrives with. It is the denial in the shortest form there is, and it
       // belongs in the inventory for the same reason the page it links to does.
-      'docs/src/content/docs/docs/help/faq.md',
-      // The French half of the three denials above. The denial is the first thing a
-      // francophone reader looks for too, so it is carried in both languages rather than
-      // left to the English page: a translation that dropped it would leave the reader of
-      // /fr/docs/ looking for a file drop this inventory says does not exist.
-      'docs/src/content/docs/fr/docs/contributing/architecture.md',
-      'docs/src/content/docs/fr/docs/getting-data-in/ways-in.md',
-      'docs/src/content/docs/fr/docs/help/faq.md',
+      'docs/src/content/docs/help/faq.md',
       'packages/shared/src/canonical.ts', // whose job the normalising is
     ]);
   });

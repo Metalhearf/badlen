@@ -58,9 +58,9 @@
       // needs a second-factor code to sign in as a reader who turned 2FA on, and the code
       // has to come from the same library the API verifies with, never from a second one.
       //
-      // `sharp` is docs's dependency and stays there: `tools/share-cards.mjs` renders the
+      // `sharp` is site's dependency and stays there: `tools/share-cards.mjs` renders the
       // site's own share card without building the site, and resizes it to the width a
-      // feed draws it at, through a `createRequire` on docs's package.json.
+      // feed draws it at, through a `createRequire` on site's package.json.
       "ignoreDependencies": ["@typescript/native", "@prisma/adapter-pg", "otplib", "sharp"],
     },
     "apps/api": {
@@ -82,12 +82,17 @@
       // carries the very copies the API runs on: a second Nest would break its class checks.
       "ignoreDependencies": ["reflect-metadata", "@nestjs/core", "@nestjs/common", "pg"],
     },
-    "docs": {
+    "site": {
       // The two font families, reached the way a file has to be reached rather than
       // imported: `src/shareFonts.ts` resolves one `.woff` out of each package and
       // unwraps it for the renderer that draws the share card. Knip reads imports, and
       // there is none to read.
       "ignoreDependencies": ["@fontsource/ibm-plex-sans", "@fontsource/jetbrains-mono"],
+      // The press kit's layout, named by path in the `layout` field of its two MDX pages'
+      // frontmatter, which no import reaches.
+      "entry": ["src/layouts/Prose.astro"],
+    },
+    "docs": {
       // Starlight's route middleware, which nothing imports: `routeMiddleware` in
       // astro.config.mjs names it by path and Starlight loads it from there, the same
       // way the compilers above are reached by a path rather than an import. The astro

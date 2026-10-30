@@ -1,0 +1,73 @@
+---
+title: Performance
+description: 'How the invested portfolio did: IRR, TWR, volatility, an index comparison and a drawdown, plus the one place the page switches to the whole net worth.'
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/docs/Screenshot.astro';
+
+`/performance` measures one thing: your **invested portfolio**, meaning the lines held in
+a PEA, a life-insurance contract or a securities account. Crypto is a category of its own
+and counts in none of these figures. Neither does a passbook, a property or a loan.
+
+That is the difference from [Evolution](/planning/evolution/) and from the
+[dashboard](/your-wealth/dashboard/), which read your whole net worth. Here, money moving
+in and out is neutralised, so what is left is the market's doing.
+
+## The six metrics
+
+| Metric                                | What it answers                                                                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Invested**                          | What you put in, buys less sells, gains excluded.                                                                                                                         |
+| **Invested value**                    | What those lines are worth today.                                                                                                                                         |
+| **Unrealized gain on your envelopes** | The second less the first, as long as you have not sold. Idle cash inside an envelope is part of its value, so it counts here; **Your lines** counts only the lines held. |
+| **IRR**                               | Money-weighted return: what *your* money earned, each contribution counted from the month it was paid in.                                                                 |
+| **TWR**                               | Time-weighted return: the portfolio's own performance, neutral to contributions. The one to compare against an index.                                                     |
+| **Volatility** and **Sharpe**         | How much it moves, and whether the return made up for that movement.                                                                                                      |
+
+<Aside type="caution" title="These figures need dated lots">
+  IRR, TWR, volatility and the index comparison all need to know what you paid and when.
+  Lines entered with a cost price but no dated lot leave those cells blank, and the card
+  says how many: *"N invested lines of M carry no dated lot."* An unpriced line
+  counts as zero and is left out of the amounts entirely. Orders are entered from an
+  account's Movements tab, as [Holdings](/your-wealth/holdings/) describes.
+</Aside>
+
+## Against an index, and against its own peak
+
+**Performance vs index** rebases your portfolio and a reference index to 100 at your first
+invested month. You pick the index, and the choice is kept with your preferences. The note
+under it says that the comparison runs against the *price of a tracker* quoted in euros,
+which bears that fund's ongoing charges; the bare index does not.
+
+**Decline from the peak** gives two numbers: **Today**, the current gap to your high
+water mark, and **Worst drawdown**, the deepest fall so far. Both are measured on performance,
+so a withdrawal never shows up as a drop.
+
+## Monthly performance, in euros and in percent
+
+The **Monthly performance** grid is the one card on this page that can leave the invested
+portfolio, and it opens on the wider of the two:
+
+<Screenshot
+  name="performance-mensuelle"
+  alt="The monthly performance grid: one row per year and one cell per month, green where the month gained and red where it lost, with the switch between its two readings above it."
+/>
+
+- **Whole net worth (€)**: the month-over-month change of everything you hold, savings
+  and contributions included. This is "did my wealth grow in March".
+- **Invested portfolio (%)**: the chained return of the invested lines, contributions
+  excluded. This is "did my investments do well in March".
+
+A month where you paid in €2,000 and the market fell will be green in euros and red in
+percent. Both are correct; they answer different questions. The grid starts at your first
+invested month either way. On a phone each year folds to a band of its twelve months and its
+total, newest first; tap a year to open it.
+
+The **Annual summary** at the foot takes the euro view one step further and splits each
+year into **Market gain** and **Savings / added**, which add up to the net worth change.
+Only the first column measures your investments. Fees are not here: they are on
+[Fees](/planning/fees/). On a phone it shows the last three years, and **Show** brings
+back the older ones.

@@ -3,7 +3,7 @@
 @layer starlight, verre;
 
 /*
- * The documentation, dressed in "Verre".
+ * The documentation, dressed in "Glass".
  *
  * Every colour below resolves to a token of `tokens.css`, the front page's own palette,
  * imported here rather than copied. Nothing here writes a hex value. Starlight keeps its
@@ -24,7 +24,7 @@
  * property that disappears upstream leaves a dead declaration here rather than a broken
  * one.
  *
- * Starlight's palette is an ordered ramp and "Verre" is three grounds and three inks, so
+ * Starlight's palette is an ordered ramp and "Glass" is three grounds and three inks, so
  * the two are matched job by job and the missing steps are mixed from the tokens that
  * exist: move `--ink` and every border below moves with it. The three grounds keep their
  * order in both modes, reversed as the mode is.
@@ -37,7 +37,7 @@
 
 /* The palette itself, shared with the front page. Outside the layer: nothing else
    declares the `--ground`/`--ink`/`--accent` family, so there is nothing to win against. */
-@import './tokens.css';
+@import '@badlen/brand/tokens.css';
 
 /*
  * The width of the fade marking a table with a column off the side of the screen; the rule
@@ -376,8 +376,7 @@
    * line, which keeps the API reference as dense as it is read.
    */
   @media (pointer: coarse) {
-    .sl-markdown-content td > a,
-    .privacy a {
+    .sl-markdown-content td > a {
       padding-block: 0.625rem;
     }
 

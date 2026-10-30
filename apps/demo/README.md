@@ -35,8 +35,8 @@ In the app, `apps/web/src/demo/staticDemo.ts` is the only module that reads
 
 ## Publishing on Cloudflare
 
-Done once in the Cloudflare dashboard, the way the site's own project (`docs/wrangler.jsonc`)
-was. Nothing in the repository deploys.
+Done once in the Cloudflare dashboard, the way the front page's project (`site/wrangler.jsonc`)
+and the documentation's (`docs/wrangler.jsonc`) were. Nothing in the repository deploys.
 
 1. **Workers & Pages → Create → Import a repository**, and pick `Metalhearf/badlen`.
 2. Project name: `badlen-demo`, the `name` in `wrangler.jsonc`.

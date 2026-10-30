@@ -1,0 +1,77 @@
+---
+title: Holdings
+description: The two places your securities and coins are listed, how a stale price is refreshed, the use of the cash pocket, and how a line is corrected.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/docs/Screenshot.astro';
+
+A **line** is one security or one coin held inside an account: an ETF, a fund, a share, a
+token. Four account types hold lines (PEA, securities account, life insurance and crypto
+wallet), and their value is the sum of their lines rather than a balance you typed.
+
+## Your lines, and an account's Lines tab
+
+**Your lines** (`/lignes`), on the tab bar of the wealth screen, lists every line across
+every account, under three figures: **Unrealized gain**, **Realized gain** and **Total
+gain**. The realized figure comes from dated sells only; with no dated lot on file it says
+so rather than showing zero.
+
+The **Lines** tab of one account lists that account's own, with the account's breakdown
+and its ongoing charges above the table.
+
+Clicking a line opens a panel with nothing to type, showing two things no other screen gives: what
+the line has been worth over time, with its orders marked on the curve, and what it is made of in
+sectors and top holdings.
+
+## The cash pocket
+
+A PEA, a securities account and a crypto wallet carry a **Cash** pocket beside their
+securities. It appears in the lines table as a row of its own, with no gain: it is money,
+not a holding that grew.
+
+<Screenshot
+  name="compte-lignes"
+  alt="An account's holdings table: a header row, a Total row, a fund line with its ticker, its share, its value and its gain, and under it a Cash row that carries no gain at all."
+/>
+
+**State a cash balance** records the balance, and each figure is dated: the pencil corrects one, the
+bin removes it. An empty pocket says so: *this envelope's cash account is empty*.
+
+A life insurance contract has no cash pocket. It carries a hand-stated balance instead,
+added to its lines, and the account says so under the table.
+
+## When a price is old
+
+Badlen prices lines from outside sources, and tells you when it could not. Under a total you may
+read that a line has no known price and is left out, or that the oldest price used is from such a
+day. Two controls deal with it:
+
+- **Refresh this price**, on the line itself, next to the date that says the price is old.
+  It is rate-limited: refreshing twice in a row answers *Just refreshed: try again in n
+  seconds*. A quote that comes back in another currency is stored but not converted, and no
+  total uses it.
+- **Rebuild the missing history**, where history points were recorded while a line had no
+  price. Those points are drawn dashed and hollow, and they understate the total.
+
+## Correcting a line
+
+**Correct** on a row opens what was declared by hand: quantity, amount invested, fees
+paid, ongoing charges, and the day the line entered your wealth. An empty field means
+unknown, not zero.
+
+<Aside type="note" title="Dated orders win over typed figures">
+  Once a line carries dated orders, its quantity and cost are deduced from them and the form
+  says so. Fees need more: they are deduced from the orders only once every one of them
+  states its own, and while some state a fee and some do not the total paid is unknown and
+  the line says so rather than show a wrong figure. Correct the order itself from the
+  account's **Movements** tab; what you typed by hand applies again the day every
+  lot is deleted.
+</Aside>
+
+A line that is worth nothing (a delisted share, a wound-up fund, a dead token) is declared here too:
+it is valued at zero and the loss keeps counting.
+
+{/* Held by apps/web/src/lib/accounts.ts and packages/shared/src/domain.ts. */}

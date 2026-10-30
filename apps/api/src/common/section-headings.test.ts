@@ -40,17 +40,17 @@ const REFUSED: { opening: RegExp }[] = [
  */
 const KEPT: { where: string; heading: string; why: string }[] = [
   {
-    where: 'docs/introduction.mdx',
+    where: 'introduction.mdx',
     heading: 'Where to go from here',
     why: 'the universal closing heading of a documentation page, and read as a signpost rather than as a question',
   },
   {
-    where: 'fr/docs/introduction.mdx',
+    where: 'fr/introduction.mdx',
     heading: 'Où aller ensuite',
     why: 'the French twin of the same signpost',
   },
   {
-    where: 'fr/docs/administration/backups.md',
+    where: 'fr/administration/backups.md',
     heading: 'À quelle fréquence',
     why: 'a cadence, readable on its own; its English twin is "How often", which this rule keeps',
   },

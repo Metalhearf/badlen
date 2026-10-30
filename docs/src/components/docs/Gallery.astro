@@ -17,7 +17,7 @@
  *
  * `src/gallery.ts` holds the walk and every sentence of it in both languages.
  */
-import Screen from '../Screen.astro';
+import Screen from '@badlen/brand/Screen.astro';
 import { GALLERY, gallery } from '../../gallery';
 import { WINDOWS, widthOf } from '../../screens';
 
@@ -26,7 +26,7 @@ const lang = Astro.locals.starlightRoute.locale === 'fr' ? 'fr' : 'en';
 const c = gallery[lang];
 
 /** The documentation of this half. Addresses do not translate -- `docs/TRANSLATION.md`. */
-const docs = lang === 'fr' ? '/fr/docs/' : '/docs/';
+const docs = lang === 'fr' ? '/fr/' : '/';
 
 const groups = GALLERY.map((group) => ({
   title: group.title[lang],

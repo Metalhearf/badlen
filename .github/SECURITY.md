@@ -63,7 +63,7 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
   and with two or more name the ones behind the first in `TRUSTED_PROXY_ADDRESSES`: a count that
   reaches past the proxies named lands in the part of the header a client writes, which the app
   refuses, falling back to the connecting address and saying so in the log.
-  `docs/src/content/docs/docs/install/behind-a-proxy.mdx` has the rest;
+  `docs/src/content/docs/install/behind-a-proxy.mdx` has the rest;
 - set `REGISTRATION_ENABLED=false` once your account exists;
 - name administrators with care: any of them can name another, and "Prices and sources" shows every
   security held on the instance (its name, its ISIN, how many readers hold it) and lets them rewrite

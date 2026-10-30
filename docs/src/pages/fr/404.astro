@@ -1,20 +1,25 @@
 ---
 /**
- * La page d'erreur de la vitrine, en français.
- *
- * Elle sert `/fr/nexiste-pas` et tout ce qui manque sous `/fr/`, sauf la documentation,
- * qui a la sienne. C'est la proximité qui choisit : Cloudflare remonte l'arborescence
- * depuis l'adresse manquée et sert le premier `404.html` qu'il rencontre.
- *
- * Astro n'écrit ce nom de fichier que pour `/404`, et cette page est à `/fr/404` : elle
- * sort de la construction comme `fr/404/index.html`, un répertoire, que Cloudflare ne
- * regarde pas. `src/errorPages.ts` la remet à `fr/404.html` après la construction, et dit
- * pourquoi aucun réglage d'Astro ne peut le faire à sa place.
- *
- * C'est le défaut qu'elle corrige : une page d'erreur française existait déjà, sous ce
- * nom-là, et n'a donc jamais été servie à personne.
+ * The French twin of `src/pages/404.astro`, answering any miss under `/fr/`
+ * (`@badlen/brand/errorPages.ts` gives the built file its name).
  */
-import NotFound from '../../components/vitrine/NotFound.astro';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+
+const tagline =
+  "Cette adresse n'existe pas. L'accueil de la documentation est un bon endroit pour reprendre.";
 ---
 
-<NotFound lang="fr" />
+<StarlightPage
+  frontmatter={{
+    title: 'Page introuvable',
+    description: "Cette adresse n'existe pas sur le site de documentation de Badlen.",
+    template: 'splash',
+    pagefind: false,
+    hero: {
+      tagline,
+      actions: [
+        { text: 'Documentation Badlen', link: '/fr/introduction/', icon: 'right-arrow' },
+      ],
+    },
+  }}
+/>

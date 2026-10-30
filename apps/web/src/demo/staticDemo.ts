@@ -32,7 +32,7 @@ interface Reply {
   body: ArrayBuffer;
 }
 
-// Umami's own switch: its script reads this key before every send (docs/src/umami.ts is the site's twin).
+// Umami's own switch: its script reads this key before every send (packages/brand/umami.ts is the sites' twin).
 const COUNT_OFF_KEY = 'umami.disabled';
 export const isCountingOff = () => readStored(COUNT_OFF_KEY) !== null;
 export function setCountingOff(off: boolean): void {

@@ -2,8 +2,8 @@
 
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/public/brand/badlen-lockup-colour-on-dark-horizontal.svg" />
-    <img src="docs/public/brand/badlen-lockup-colour-on-light-horizontal.svg" alt="Badlen" width="260" />
+    <source media="(prefers-color-scheme: dark)" srcset="packages/brand/logo/badlen-lockup-colour-on-dark-horizontal.svg" />
+    <img src="packages/brand/logo/badlen-lockup-colour-on-light-horizontal.svg" alt="Badlen" width="260" />
   </picture>
 </h1>
 
@@ -14,8 +14,8 @@ it measures.
 
 _Badlen_ comes from the French _bas-de-laine_, the wool sock where you stash your savings.
 
-[**Documentation**](https://badlen.fr/docs/introduction/) ·
-[**Install it**](https://badlen.fr/docs/install/requirements/) ·
+[**Documentation**](https://docs.badlen.fr/introduction/) ·
+[**Install it**](https://docs.badlen.fr/install/requirements/) ·
 [**See the screens**](https://badlen.fr/#tour) ·
 [**Try the demo**](https://demo.badlen.fr) ·
 [**Report a bug**](https://github.com/Metalhearf/badlen/issues) ·
@@ -62,9 +62,9 @@ dark.
   </tr>
 </table>
 
-The [gallery](https://badlen.fr/docs/screens/) shows every screen the menu opens, in
+The [gallery](https://docs.badlen.fr/screens/) shows every screen the menu opens, in
 the menu's own order and in both languages, and the
-[introduction](https://badlen.fr/docs/introduction/) walks them one section at a time.
+[introduction](https://docs.badlen.fr/introduction/) walks them one section at a time.
 
 ## Your data stays yours
 
@@ -73,12 +73,12 @@ anywhere is the price and on-chain lookups you trigger. It has no key for a lang
 talks to one: an [MCP client](packages/mcp) of yours reads your statements and pushes the result
 back through the MCP tools, so what leaves your machine is what you handed that client. Everything
 is scoped per user, [exportable and importable as
-JSON](https://badlen.fr/docs/settings-and-security/export-your-data/), and one toggle masks every
+JSON](https://docs.badlen.fr/settings-and-security/export-your-data/), and one toggle masks every
 amount on screen.
 
 The outside sources it reads answer a self-hosted instance with no account and no key; the two free
-keys [Configuration](https://badlen.fr/docs/install/configuration/) lists are optional and only
-raise the rate limits. [Limitations](https://badlen.fr/docs/how-it-works/limits/) names each source
+keys [Configuration](https://docs.badlen.fr/install/configuration/) lists are optional and only
+raise the rate limits. [Limitations](https://docs.badlen.fr/how-it-works/limits/) names each source
 and what it answers; some are unofficial endpoints, fine for personal self-hosting, worth a look at
 their terms before any other use. Badlen computes and displays, it does not advise, and the tax
 figures it estimates follow French rules and are indicative.
@@ -88,7 +88,7 @@ figures it estimates follow French rules and are indicative.
 Badlen claims no WCAG conformance level, whether A, AA or AAA. It has four tools in `tools/` that
 walk all 54 pages of a running instance and state facts, and one page carrying what they measured,
 on which day, and everything none of it covers:
-[Accessibility](https://badlen.fr/docs/help/accessibility/).
+[Accessibility](https://docs.badlen.fr/help/accessibility/).
 
 ## Run it
 
@@ -110,15 +110,15 @@ docker compose up -d --build
 Those three lines are empty on purpose, and nothing generates them for you: a secret shipped in an
 example file is a secret every installation shares. The stack refuses to start while any of them is
 empty, and says which one and which command fills it. Back `SECRET_ENCRYPTION_KEY` up with the
-database and keep it: [restoring under another key](https://badlen.fr/docs/administration/encryption-key/)
+database and keep it: [restoring under another key](https://docs.badlen.fr/administration/encryption-key/)
 is what a lost one costs.
 
 Then open **`http://localhost:8080`** and create your account: the first one created becomes the
 administrator.
 
 The documentation site has the rest of it.
-[Install](https://badlen.fr/docs/install/requirements/) is what the other variables do and running
-behind a reverse proxy; [Administration](https://badlen.fr/docs/administration/users/) is reading
+[Install](https://docs.badlen.fr/install/requirements/) is what the other variables do and running
+behind a reverse proxy; [Administration](https://docs.badlen.fr/administration/users/) is reading
 the log when the stack does not come up, backups and restores, and updating an instance.
 
 ## Tech stack
@@ -135,7 +135,7 @@ It deploys as a single application container: the API serves the compiled interf
 is one image, one process and one origin to put behind your reverse proxy. Values are always in
 `Decimal`, EUR-based, never floats; auth is an HttpOnly access cookie plus a rotating, hashed
 refresh token; secrets are encrypted at rest. The
-[architecture page](https://badlen.fr/docs/contributing/architecture/) has the module map, the data
+[architecture page](https://docs.badlen.fr/contributing/architecture/) has the module map, the data
 model and the request flow.
 
 ## Contributing
@@ -145,8 +145,11 @@ repository layout, the quality gate and the conventions, and please read the
 [code of conduct](.github/CODE_OF_CONDUCT.md). Vulnerabilities go through [SECURITY.md](.github/SECURITY.md), not
 through a public issue.
 
-The documentation site is in this repository too, under `docs/`: an Astro and Starlight site whose
-pages are the Markdown files in both languages under `docs/src/content/docs/`.
+The three sites the project publishes are in this repository too: the front page of
+[badlen.fr](https://badlen.fr) under `site/`, the documentation at
+[docs.badlen.fr](https://docs.badlen.fr) under `docs/` (Astro and Starlight, its pages the Markdown
+files in both languages under `docs/src/content/docs/`), and the demo at
+[demo.badlen.fr](https://demo.badlen.fr) under `apps/demo/`.
 
 ## License
 

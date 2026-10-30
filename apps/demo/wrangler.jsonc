@@ -1,7 +1,8 @@
 {
   // What Cloudflare needs to publish the in-browser demonstration at demo.badlen.fr: files,
-  // no Worker code. A project of its own beside the site's (`docs/wrangler.jsonc`), built
-  // and deployed as apps/demo/README.md says.
+  // no Worker code. A project of its own beside the front page's (`site/wrangler.jsonc`) and
+  // the documentation's (`docs/wrangler.jsonc`), built and deployed as apps/demo/README.md
+  // says.
 
   // Has to match the project name created in the Cloudflare dashboard.
   "name": "badlen-demo",

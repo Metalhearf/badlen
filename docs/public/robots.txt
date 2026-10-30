@@ -1,7 +1,7 @@
 # Everything on this site is public documentation, so nothing is disallowed. The one
 # thing this file is here for is the line below: it is where a crawler looks for the
 # sitemap without being told, and the sitemap is what declares every address of the site
-# and the pair each English documentation page forms with its French twin.
+# and the pair each English page forms with its French twin.
 #
 # `Sitemap:` takes an absolute address by specification, and it is the one place on the
 # site where the origin is written out rather than derived from `site` in
@@ -10,4 +10,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://badlen.fr/sitemap-index.xml
+Sitemap: https://docs.badlen.fr/sitemap-index.xml

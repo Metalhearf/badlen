@@ -1,0 +1,87 @@
+---
+title: Portefeuilles crypto
+description: Les deux types de portefeuille, l'adresse suivie qui récupère son solde sur la blockchain, ce qu'enregistre Synchroniser, et la clé Moralis nécessaire aux jetons Ethereum.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Un **portefeuille crypto** est un compte de la catégorie **Crypto** (`/crypto`), qui contient des
+lignes comme un compte-titres. Il en existe deux types, à choisir à la création, qui diffèrent par
+la source des quantités détenues.
+
+- Un portefeuille **manuel** se remplit à la main, ligne par ligne : une plateforme d'échange, un
+  portefeuille matériel, tout ce dont vous consultez le solde ailleurs pour le reporter ici.
+- Une **adresse suivie** se déclare avec une chaîne et une adresse publique, et Badlen récupère
+  le solde directement sur la blockchain. C'est la seule façon d'alimenter
+  votre patrimoine sans saisir un seul chiffre.
+
+## En créer un
+
+La vignette **Portefeuille crypto** de l'écran d'ajout (`/ajouter/crypto-wallet`), dont [Votre
+premier compte](/fr/first-steps/your-first-account/) explique l'accès, ouvre un formulaire
+unique, avec en haut une puce pour choisir le type. Les deux demandent un nom et, en option, le
+support concerné.
+
+**Manuel** s'arrête là et vous emmène directement ajouter une ligne : un ticker et une quantité, le
+prix de revient et la date d'entrée dans votre patrimoine étant facultatifs. Le cours vient de Yahoo
+Finance, qui cote un ticker sous la forme `<SYMBOLE>-EUR` : une crypto que Yahoo ne cote pas est
+donc refusée, avec son nom, plutôt qu'enregistrée sans cours.
+[Lignes](/fr/your-wealth/holdings/) décrit les lignes et la façon de les corriger.
+
+**Adresse suivie** ajoute deux cases : la chaîne, **Bitcoin** ou **Ethereum**, et l'adresse
+publique. Avant tout enregistrement, l'application vérifie que l'adresse a le format de cette
+chaîne, et le portefeuille récupère son solde une première fois à la création. Si une source est en
+panne à ce moment-là, la création réussit quand même : le portefeuille existe, vide, et la
+synchronisation suivante indique quelle source manquait.
+
+<Aside type="caution" title="Une adresse publique, et rien d'autre">
+  Badlen interroge une blockchain sur ce que détient une adresse. Il ne demande jamais de clé
+  privée, de phrase de récupération ni de fichier de portefeuille, et n'offre d'ailleurs aucun
+  endroit
+  où les saisir. Une adresse suivie est consultée, jamais pilotée : rien dans Badlen ne peut
+  déplacer les fonds qu'elle détient.
+</Aside>
+
+## Synchroniser, et ce qui est enregistré
+
+**Synchroniser**, dans l'onglet **Réglages** du portefeuille, interroge de nouveau la blockchain. Le
+bouton enregistre les quantités reçues, retire les lignes que l'adresse ne détient plus et valorise
+ce qu'il peut ; les lignes qu'il n'a pas pu valoriser gardent leur cours précédent. Si la chaîne est
+en panne, le message nomme l'explorateur concerné et rien n'est enregistré : mieux vaut des
+quantités vieilles d'un jour que des quantités douteuses.
+
+Il en découle deux conséquences :
+
+- une ligne ajoutée à la main dans un portefeuille suivi disparaît à la
+  synchronisation suivante, puisqu'elle n'existe pas sur la chaîne. Les lignes
+  saisies à la main vont dans un portefeuille manuel ;
+- les quantités et les cours peuvent échouer séparément. Une ligne sans cours garde sa quantité
+  et reste affichée ; elle est comptée parmi les lignes sans cours connu au lieu d'être
+  valorisée à zéro.
+
+Le bouton apparaît sur tous les portefeuilles crypto, mais seul un portefeuille déclaré par une
+adresse a une chaîne à interroger : sur un portefeuille manuel, il répond *Ce compte n'est pas un
+portefeuille crypto synchronisable*. Pour mettre à jour un portefeuille manuel, utilisez
+**Rafraîchir ce cours** sur la ligne elle-même.
+
+## Les jetons Ethereum et leur clé
+
+Pour une adresse Bitcoin suivie, Badlen récupère le solde en BTC, calculé comme la somme des sorties
+reçues moins celles qui ont été dépensées.
+
+Pour une adresse Ethereum suivie, l'ether est récupéré auprès d'un RPC public qui n'exige aucune
+clé. Les **jetons ERC-20**, eux, en exigent une : une clé Moralis, à coller dans **Réglages →
+Accès**, sous *Ce que Badlen atteint*. Sans elle, seul l'ether est récupéré ; avec elle, les jetons
+arrivent avec leur symbole et leur quantité, et ceux signalés comme indésirables sont ignorés.
+
+Ces jetons arrivent sans cours. Seul l'ether est coté ici : pour les jetons, l'adresse fournit la
+quantité, et ils sont comptés parmi les lignes sans cours connu. La clé est stockée chiffrée, comme
+toutes celles que vous collez ; [Chiffrement](/fr/settings-and-security/encryption/) explique
+comment.
+
+[D'où viennent les données](/fr/how-it-works/data-sources/) liste chaque serveur contacté et ce
+qui est demandé à chacun.
+
+{/* Tenu par apps/web/src/components/add/AddCryptoWalletCard.tsx et apps/api/src/integrations/. */}

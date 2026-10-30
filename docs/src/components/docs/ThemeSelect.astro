@@ -5,7 +5,7 @@
  * so both halves share one control. `auto` was never stored: with nothing pressed, the
  * system decides (`ThemeProvider.astro`).
  */
-import ThemeToggle from '../ThemeToggle.astro';
+import ThemeToggle from '@badlen/brand/ThemeToggle.astro';
 
 // `locale` is undefined on the English root; two words, kept here.
 const { locale } = Astro.locals.starlightRoute;
@@ -32,7 +32,7 @@ const label = locale === 'fr' ? 'Dessin de nuit de cette page' : 'Night drawing 
     color: var(--sl-color-white);
   }
 
-  /* The 44 px floor, asked of the pointer, not the window (`vitrine/TopBar.astro`). */
+  /* The 44 px floor, asked of the pointer, not the window (`TopBar.astro`). */
   @media (pointer: coarse) {
     .theme-toggle {
       width: 2.75rem;

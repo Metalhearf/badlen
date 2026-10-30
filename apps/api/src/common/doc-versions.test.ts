@@ -88,9 +88,7 @@ describe('the versions the documentation states', () => {
     // A walk over a path that moved returns an empty list rather than throwing, and an
     // empty sweep passes every assertion below.
     expect(swept.length).toBeGreaterThan(100);
-    expect(swept.map((s) => s.file)).toContain(
-      'docs/src/content/docs/fr/docs/install/requirements.md',
-    );
+    expect(swept.map((s) => s.file)).toContain('docs/src/content/docs/fr/install/requirements.md');
   });
 
   it.each(RULES)('writes $what as its source pins it', ({ re, expected }) => {
@@ -115,8 +113,8 @@ describe('the versions the documentation states', () => {
     const generated = swept.filter((s) => s.text.includes('NODE_MIN')).map((s) => s.file);
     expect(generated).toEqual(
       expect.arrayContaining([
-        'docs/src/content/docs/docs/getting-data-in/with-your-assistant.mdx',
-        'docs/src/content/docs/fr/docs/getting-data-in/with-your-assistant.mdx',
+        'docs/src/content/docs/getting-data-in/with-your-assistant.mdx',
+        'docs/src/content/docs/fr/getting-data-in/with-your-assistant.mdx',
       ]),
     );
   });

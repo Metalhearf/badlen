@@ -1,7 +1,7 @@
 /**
  * The wealth curve the front page draws, frozen into a file.
  *
- * `docs/` is a static site and the panel in its first screen is a product shot that has to
+ * `site/` is a static site and the panel in its first screen is a product shot that has to
  * be true. Two ways of getting there were weighed: calling `buildDemoModel()` from the
  * Astro frontmatter, which re-anchors the figures to the day of each build, and this one.
  * The maintainer picked this one, and the reason is the matching: the live demonstration
@@ -70,8 +70,8 @@ import { readTypeScriptSources } from './lib/typescript-sources.mjs';
 readTypeScriptSources();
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const OUT = join(ROOT, 'docs/src/components/vitrine/demo-series.json');
-const OUT_PANELS = join(ROOT, 'docs/src/components/vitrine/demo-panels.json');
+const OUT = join(ROOT, 'site/src/components/demo-series.json');
+const OUT_PANELS = join(ROOT, 'site/src/components/demo-panels.json');
 
 const { buildDemoModel } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
 const { categoriesHoldingAssets } = await import(

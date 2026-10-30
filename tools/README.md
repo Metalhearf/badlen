@@ -134,10 +134,10 @@ pnpm api:reference:check    # fail if either no longer matches the code
 
 Writes the documentation site's REST API reference -- every route an API key reaches, each with the
 scope it requires, the body it accepts and the shape it answers (the page counts them, so this does
-not). Two files, `docs/src/content/docs/docs/automation/api-reference.md` and its French twin under
+not). Two files, `docs/src/content/docs/automation/api-reference.md` and its French twin under
 `docs/src/content/docs/fr/`: the body is the same English the controller is written in and is not
 translatable, so the French page is generated too, carrying a Starlight header and a note of its own
-saying why the rest is in English. Left to Starlight, `/fr/docs/automation/api-reference/` would
+saying why the rest is in English. Left to Starlight, `/fr/automation/api-reference/` would
 serve the English page whole under `<html lang="fr">`, with the English title in the French sidebar
 and no notice of any kind -- measured on the built site rather than assumed. Needs no server and no
 database; it builds the TypeScript program of `apps/api` and reads it.
@@ -375,11 +375,11 @@ answers of the code in the tree rather than of a `dist/` from last week.
 ## `demo-series.mjs` — the curve the front page draws
 
 The first screen of `docs/` shows the application's wealth card rather than a photograph of
-it (`docs/src/components/vitrine/NetWorthPanel.astro`), and this writes the figures it
+it (`site/src/components/NetWorthPanel.astro`), and this writes the figures it
 draws: one year of daily points out of `apps/api/src/demo/demo-model.ts`, what each asset
 category was worth on each of them, the three figures the card's header prints and the words
 around them, formatted in both languages by `@badlen/shared`. It lands in
-`docs/src/components/vitrine/demo-series.json`, through Prettier and under this repository's
+`site/src/components/demo-series.json`, through Prettier and under this repository's
 own configuration, because `pnpm format:check` reads that file like any other.
 
 Frozen, and that is the decision rather than a shortcut. Calling the model from the Astro
@@ -402,7 +402,7 @@ its own gross wealth, and prints what it wrote.
 
 ## `share-cards.mjs` — every card a network could draw
 
-Renders the picture a network draws beside this site's address — `docs/src/shareCard.ts`,
+Renders the picture a network draws beside this site's address — `site/src/shareCard.ts`,
 the product's own drawing — without building the site: the four drawings that file holds,
 in both languages, at both sizes, into one directory.
 
@@ -426,8 +426,8 @@ measurement, and refuses to write an image whose width is not the one it was ask
 
 ## `press-kit.mjs` — the logo's PNG files and the kit's archive
 
-Renders the PNG files the press kit page offers (`docs/public/brand/png/`) from the SVG
-files beside them, and packs both into `docs/public/brand/badlen-press-kit.zip`.
+Renders the PNG files the press kit page offers (`packages/brand/logo/png/`) from the SVG
+files beside them, and packs both into `packages/brand/logo/badlen-press-kit.zip`.
 
 ```sh
 pnpm press-kit
@@ -644,12 +644,13 @@ have the same answer.
 It measures one page of each shape rather than all 110: a documentation site is the same
 six layouts a hundred times over, and measuring every page would be the same finding a
 hundred times. The default list is a home, a page that is mostly code, a page of tables, a
-page of asides, a page of numbered steps, the same shape in French, the address a reader
-mistypes, and the front page, which is the only one of them dressed by `verre.css` and the
-only one carrying the room. Then it presses the search control and measures what opens,
+page of asides, a page of numbered steps, the same shape in French and the address a reader
+mistypes. The front page is a site of its own, dressed by `site/src/styles/glass.css` and the
+only one carrying the room: run it again against that site's preview with
+`ROUTES=/,/fr/,/press-kit/`. Then it presses the search control and measures what opens,
 which is the one thing on the site that is not in the document until somebody asks for it.
 
-Before it reads a page it lands every scroll appearance (`verre.css` holds a `[data-reveal]`
+Before it reads a page it lands every scroll appearance (`glass.css` holds a `[data-reveal]`
 at `opacity: 0` until a reader arrives, and a target at zero opacity is refused). Without
 that it measured **24 of the front page's 369 targets** and called the page clean, which is
 how 94 texts under the floor sat behind a green sweep. Each line now also reports how many
@@ -658,7 +659,8 @@ targets nothing painted, so the next time this shrinks it says so instead of goi
 ### Running it
 
 Against a built site being served — `pnpm --filter @badlen/docs build` then
-`pnpm --filter @badlen/docs preview` — in the Playwright image:
+`pnpm --filter @badlen/docs preview`, or the same two with `@badlen/site` — in the Playwright
+image:
 
 ```sh
 docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp \
@@ -719,17 +721,18 @@ grey button reported on a night ground, at 2.06:1, which is a colour nobody ever
 `installMeasure` kills every transition on the page before it reads anything, which is why
 the sweep is right and the hand-written probe that found that "defect" was wrong.
 
-## `docs-touch.mjs` — the documentation site, under a finger
+## `docs-touch.mjs` — the two static sites, under a finger
 
 [`touch.mjs`](#touchmjs--how-big-every-target-is-under-a-finger)'s question asked of every
-page in the site's sitemap, at 390, 360 and 320 pixels with a coarse pointer, against the
+page in the sitemap of the site `BASE` serves, the documentation or the front page, at 390,
+360 and 320 pixels with a coarse pointer, against the
 same 36px floor and through the same in-page measure, `tools/lib/touch-measure.mjs`. A link
 inside a sentence is exempt there, as WCAG 2.5.8 allows; every other target counts. The
 floor itself is the `@media (pointer: coarse)` block at the end of `docs/src/styles/starlight.css`
-and the `pointer-coarse:` utilities of the front page.
+and the `pointer-coarse:` utilities of the front page (`site/`).
 
 It exits 1 on any target under the floor, and the `docs-touch` job of `.github/workflows/ci.yml`
-runs it on every push against a fresh build: the site had no guard at all until 2026-10-23, and
+runs it on every push against a fresh build of each site: the site had no guard at all until 2026-10-23, and
 4 134 of its 6 874 targets had drifted under the floor by then. The whole sitemap took 4 to 5 minutes
 on the two shared cores this was written on.
 
