@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,6 @@ import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useScrollFade } from '../lib/useScrollFade';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { useEscapeLayer } from '../lib/useDialogFocus';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
@@ -33,7 +32,8 @@ import {
   IconTrophy,
 } from './icons';
 import { HoverCard, RailTip } from './HoverCard';
-import { ProgressBlock } from './progress/ProgressBlock';
+import { Dropdown } from './Dropdown';
+import { ProgressMenu } from './progress/ProgressMenu';
 import { AchievementToasts } from './progress/AchievementToasts';
 import { SECTIONS } from './navigation';
 import type { NavEntry } from './navigation';
@@ -121,7 +121,7 @@ function NavList({
         // in both states of the bar. Nothing moves sideways when the bar appears; only the
         // bar does, outwards, onto the panel's edge where a panel's scrollbar belongs.
         collapsed ? '-mr-2 pr-2' : '-mr-4 pr-4',
-        collapsed ? 'mt-6 gap-2' : 'gap-4',
+        collapsed ? 'gap-2' : 'gap-4',
       )}
     >
       {SECTIONS.map((section) => {
@@ -237,109 +237,59 @@ function NavItem({
   return link;
 }
 
-/**
- * A button that opens a panel under it: the account's menu in the top bar.
- *
- * A disclosure rather than an ARIA menu, since what it holds are links and buttons: the
- * button says whether it is open, `Tab` walks into the panel in reading order, and the
- * arrows move from row to row as well. `Escape` hands the focus back to the button; a
- * press outside, or the focus leaving, closes it.
- */
-function Dropdown({
-  label,
-  ariaLabel,
-  buttonClassName,
-  children,
-}: {
-  label: (open: boolean) => ReactNode;
-  ariaLabel?: string;
-  buttonClassName: (open: boolean) => string;
-  children: (close: () => void) => ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  // Which row an arrow opening the panel asked for, focused once the rows exist.
-  const landOn = useRef<'first' | 'last' | null>(null);
-  // A row hidden at this width (`md:hidden`) is not one to land on. jsdom lacks the check.
-  const rows = () =>
-    [...(panel.current?.querySelectorAll<HTMLElement>('a, button') ?? [])].filter(
-      (row) => row.checkVisibility?.() ?? true,
-    );
-  const close = () => setOpen(false);
-
-  useEscapeLayer(open, () => {
-    close();
-    trigger.current?.focus();
-  });
-  useEffect(() => {
-    if (!open) return;
-    if (landOn.current) rows()[landOn.current === 'first' ? 0 : rows().length - 1]?.focus();
-    landOn.current = null;
-    const outside = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) close();
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [open]);
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const list = rows();
-    const at = list.indexOf(document.activeElement as HTMLElement);
-    let next: number;
-    if (e.key === 'ArrowDown') next = at + 1;
-    else if (e.key === 'ArrowUp') next = at < 0 ? -1 : at - 1;
-    else if (e.key === 'Home' && open) next = 0;
-    else if (e.key === 'End' && open) next = -1;
-    else return;
-    e.preventDefault();
-    if (!open) {
-      landOn.current = e.key === 'ArrowUp' ? 'last' : 'first';
-      setOpen(true);
-      return;
-    }
-    list[(next + list.length) % list.length]?.focus();
-  };
-
-  return (
-    <div
-      ref={wrap}
-      className="relative"
-      onKeyDown={onKeyDown}
-      onBlur={(e) => {
-        if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) close();
-      }}
-    >
-      <button
-        ref={trigger}
-        type="button"
-        aria-expanded={open}
-        aria-label={ariaLabel}
-        onClick={() => setOpen((v) => !v)}
-        className={buttonClassName(open)}
-      >
-        {label(open)}
-      </button>
-      {open && (
-        <div
-          ref={panel}
-          className="absolute right-0 top-full z-40 mt-1.5 w-56 rounded-card border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
-        >
-          {children(close)}
-        </div>
-      )}
-    </div>
-  );
-}
-
 const menuRow =
   'flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9';
+
+/**
+ * A menu row that flips a setting and shows where it stands, drawn as the `Switch` of `ui.tsx`
+ * at a smaller scale: the row is the control, and a switch inside a button is not allowed.
+ */
+function MenuSwitch({
+  checked,
+  onChange,
+  icon,
+  label,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  icon: ReactNode;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={onChange}
+      className={clsx(menuRow, 'md:hidden')}
+    >
+      {icon}
+      <span className="flex-1 text-left">{label}</span>
+      <span
+        aria-hidden
+        className={clsx(
+          'flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors',
+          checked ? 'bg-brand' : 'bg-line-strong',
+        )}
+      >
+        <span
+          // Inline for the reason the `Switch` gives: `border-ink` never lands.
+          style={{ borderColor: 'var(--ink)' }}
+          className={clsx(
+            'block h-3.5 w-3.5 rounded-full border bg-surface transition-transform',
+            checked ? 'translate-x-4' : 'translate-x-0.5',
+          )}
+        />
+      </span>
+    </button>
+  );
+}
 
 /** The account in the top bar: the avatar, and from `md` its name, and its menu. */
 function UserMenu() {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
+  const { hidden: amountsHidden, toggle: togglePrivacy } = usePrivacyToggle();
   const { t } = useTranslation();
   const name = user?.firstName || user?.username || '';
 
@@ -347,6 +297,8 @@ function UserMenu() {
     <Dropdown
       // The name is not drawn on a phone, so it is given here rather than read off the text.
       ariaLabel={name}
+      // Wider on a phone, where its two switches need a line each.
+      panelClassName="absolute right-0 top-full mt-1.5 w-56 max-md:w-64"
       buttonClassName={(open) =>
         clsx(
           'flex items-center gap-2 rounded-[var(--radius-sm)] p-1 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 md:pr-1.5',
@@ -376,15 +328,19 @@ function UserMenu() {
               {user.email || user.username}
             </p>
           )}
-          {/* On a phone only: from `md`, the theme has its own button in the bar. */}
-          <button type="button" onClick={toggle} className={clsx(menuRow, 'md:hidden')}>
-            {theme === 'dark' ? (
-              <IconSun width={16} height={16} />
-            ) : (
-              <IconMoon width={16} height={16} />
-            )}
-            {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
-          </button>
+          {/* On a phone only: from `md`, the eye and the theme have their own buttons in the bar. */}
+          <MenuSwitch
+            checked={amountsHidden}
+            onChange={togglePrivacy}
+            icon={<IconEyeOff width={16} height={16} />}
+            label={t('menu.hideAmounts')}
+          />
+          <MenuSwitch
+            checked={theme === 'dark'}
+            onChange={toggle}
+            icon={<IconMoon width={16} height={16} />}
+            label={t('menu.themeDark')}
+          />
           <div className="my-1 border-t border-line" />
           <NavLink to="/progression" onClick={close} className={menuRow}>
             <IconTrophy width={16} height={16} /> {t('title', { ns: 'progress' })}
@@ -481,10 +437,10 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* The bar across the window: the mark, the static demo's notice, the eye, the theme
-          and the account. Below md it also carries the button of the drawer, and the theme
-          moves into the account's menu; from md it is 56px tall, which the sidebar's offset
-          assumes. */}
+      {/* The bar across the window: the mark, the static demo's notice, the progress ring, the
+          eye, the theme and the account. Below md it also carries the button of the drawer,
+          and the eye and the theme move into the account's menu; from md it is 56px tall,
+          which the sidebar's offset assumes. */}
       <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:h-14 md:gap-1 md:px-5 md:py-0">
         {/* Hamburger on the left, where the drawer slides in from. */}
         <button
@@ -505,21 +461,22 @@ export function AppLayout() {
         <div className="@container flex min-w-0 flex-1 justify-center">
           {STATIC_DEMO && <StaticDemoNotice />}
         </div>
-        <BarTip label={privacyLabel}>
-          <button
-            type="button"
-            onClick={togglePrivacy}
-            aria-label={privacyLabel}
-            className={barIcon}
-          >
-            {amountsHidden ? (
-              <IconEye width={18} height={18} />
-            ) : (
-              <IconEyeOff width={18} height={18} />
-            )}
-          </button>
-        </BarTip>
-        <div className="hidden md:flex">
+        <ProgressMenu buttonClassName={barIcon} />
+        <div className="hidden gap-1 md:flex">
+          <BarTip label={privacyLabel}>
+            <button
+              type="button"
+              onClick={togglePrivacy}
+              aria-label={privacyLabel}
+              className={barIcon}
+            >
+              {amountsHidden ? (
+                <IconEye width={18} height={18} />
+              ) : (
+                <IconEyeOff width={18} height={18} />
+              )}
+            </button>
+          </BarTip>
           <BarTip label={themeLabel}>
             <button type="button" onClick={toggleTheme} aria-label={themeLabel} className={barIcon}>
               {theme === 'dark' ? (
@@ -563,8 +520,6 @@ export function AppLayout() {
               className={clsx('transition-transform', collapsed && 'rotate-180')}
             />
           </button>
-
-          <ProgressBlock collapsed={collapsed} className={collapsed ? undefined : 'mx-2 mb-6'} />
 
           <NavList collapsed={collapsed} />
         </aside>
@@ -610,8 +565,9 @@ export function AppLayout() {
               </button>
             </div>
             {/* The one place left for the tagline: under the wordmark the drawer repeats. */}
-            <p className="mb-4 text-xs text-ink-faint">{t('app.tagline')}</p>
-            <ProgressBlock onNavigate={() => setDrawerOpen(false)} className="mb-6" />
+            <p className="text-xs text-ink-faint">{t('app.tagline')}</p>
+            {/* Edge to edge, as the bar's own border sets the mark apart on a wider screen. */}
+            <div className="-mx-4 my-4 border-t border-line" />
             <NavList onNavigate={() => setDrawerOpen(false)} />
           </aside>
         </div>

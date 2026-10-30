@@ -9,7 +9,7 @@ import { achievementsFixture } from '../test/achievements';
 import { reloadModuleGraph } from '../test/modules';
 
 /**
- * The top bar: the mark, the eye, the theme and the account with its menu. What a reader
+ * The top bar: the mark, the progress ring, the eye, the theme and the account with its menu. What a reader
  * without a mouse needs of that menu is held here, since no sweep of a page at rest opens
  * it. Widths are not: jsdom applies no stylesheet, so what `md` shows or hides is all in
  * the document.
@@ -104,6 +104,7 @@ describe('the controls reduced to their icon', () => {
     expect(bar.getByRole('button', { name: i18n.t('menu.hideAmounts') })).toBeTruthy();
     expect(bar.getByRole('button', { name: i18n.t('menu.themeDark') })).toBeTruthy();
     expect(bar.getByRole('button', { name: 'lecteur' })).toBeTruthy();
+    expect(bar.getByRole('button', { name: 'Progression, Découverte, 0\u202f%' })).toBeTruthy();
     const header = bar.getByRole('link', { name: 'Badlen' }).closest('header')!;
     expect([...header.querySelectorAll('[title]')]).toEqual([]);
   });
@@ -144,7 +145,7 @@ describe('the account menu', () => {
     return bar;
   };
 
-  it('holds the address, Progression, Réglages and the way out, and not the eye', async () => {
+  it('holds the address, Progression, Réglages and the way out', async () => {
     const bar = await open();
 
     expect(bar.getByText('lecteur@exemple.fr')).toBeTruthy();
@@ -153,7 +154,6 @@ describe('the account menu', () => {
     );
     expect(bar.getByRole('link', { name: 'Réglages' }).getAttribute('href')).toBe('/reglages');
     expect(bar.getByRole('button', { name: 'Se déconnecter' })).toBeTruthy();
-    expect(bar.getAllByRole('button', { name: i18n.t('menu.hideAmounts') })).toHaveLength(1);
     expect(bar.queryByRole('link', { name: 'Administration' })).toBeNull();
   });
 
@@ -179,13 +179,27 @@ describe('the account menu', () => {
     );
   });
 
-  /** On a phone the theme has no button of its own in the bar, so the menu carries it. */
-  it('carries the theme for the widths where the bar does not', async () => {
+  /** On a phone the eye and the theme have no button of their own in the bar, so the menu
+   * carries them first, as switches that say where they stand. */
+  it('carries the eye and the theme for the widths where the bar does not', async () => {
     const bar = await open();
 
-    const rows = bar.getAllByRole('button', { name: i18n.t('menu.themeDark') });
-    expect(rows).toHaveLength(2);
-    expect(rows[1]!.className).toContain('md:hidden');
+    const [eye, theme] = bar.getAllByRole('switch');
+    expect(eye!.textContent).toBe(i18n.t('menu.hideAmounts'));
+    expect(theme!.textContent).toBe(i18n.t('menu.themeDark'));
+    for (const row of [eye!, theme!]) {
+      expect(row.getAttribute('aria-checked')).toBe('false');
+      expect(row.className).toContain('md:hidden');
+    }
+    expect(
+      bar.getByRole('button', { name: i18n.t('menu.hideAmounts') }).closest('.md\\:flex'),
+    ).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(eye!);
+    });
+    expect(eye!.getAttribute('aria-checked')).toBe('true');
+    expect(bar.getByRole('button', { name: i18n.t('menu.showAmounts') })).toBeTruthy();
   });
 
   it('opens from the keyboard, walks with the arrows and gives the focus back on Escape', async () => {
@@ -195,11 +209,11 @@ describe('the account menu', () => {
 
     await press('ArrowDown');
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement?.textContent).toBe(i18n.t('menu.themeDark'));
+    expect(document.activeElement?.textContent).toBe(i18n.t('menu.hideAmounts'));
     await press('End');
     expect(document.activeElement?.textContent).toContain('Se déconnecter');
     await press('ArrowDown');
-    expect(document.activeElement?.textContent).toBe(i18n.t('menu.themeDark'));
+    expect(document.activeElement?.textContent).toBe(i18n.t('menu.hideAmounts'));
     await press('ArrowUp');
     expect(document.activeElement?.textContent).toContain('Se déconnecter');
 
