@@ -2,7 +2,10 @@
 # crawler looks for the sitemap without being told. `Sitemap:` takes an absolute address,
 # and a file served verbatim from `public/` passes through no build step, so it has to
 # agree with `site` in `astro.config.mjs` by hand.
+# Open to being searched, quoted by an assistant and learned from: the owner's call,
+# since a page this public has no reason to hide from any of the three.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 Sitemap: https://badlen.fr/sitemap-index.xml

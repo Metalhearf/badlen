@@ -56,9 +56,6 @@ const groups = GALLERY.map((group) => ({
         <ol>
           {group.shots.map((shot) => (
             <li style={`width:min(100%,${shot.width}px)`}>
-              <div class="shot">
-                <Screen src={shot.image} alt={shot.alt} ratio={shot.ratio} width={shot.width} />
-              </div>
               <h3>{shot.screen}</h3>
               <p>{shot.says}</p>
               {shot.href && (
@@ -68,6 +65,9 @@ const groups = GALLERY.map((group) => ({
                   </a>
                 </p>
               )}
+              <div class="shot">
+                <Screen src={shot.image} alt={shot.alt} ratio={shot.ratio} width={shot.width} />
+              </div>
             </li>
           ))}
         </ol>
@@ -96,15 +96,19 @@ const groups = GALLERY.map((group) => ({
   ol {
     display: flex;
     flex-wrap: wrap;
-    gap: 3.5rem 2.5rem;
-    margin: 2.5rem 0 0;
+    gap: 0 2.5rem;
+    margin: 1.5rem 0 0;
     padding: 0;
     list-style: none;
   }
 
+  /* The hairline Starlight draws under a heading (`--sl-color-hairline`), above every entry
+     rather than between two: the phone screens sit side by side and must start level. */
   li {
     margin: 0;
     counter-increment: shot;
+    padding: 2.5rem 0 1rem;
+    border-top: 1px solid var(--sl-color-hairline);
   }
 
   /* `Screenshot.astro`'s frame, on the element around the image rather than on the image:
@@ -115,8 +119,12 @@ const groups = GALLERY.map((group) => ({
     border-radius: 0.5rem;
   }
 
+  .shot {
+    margin-top: 1.25rem;
+  }
+
   h3 {
-    margin-top: 1rem;
+    margin-top: 0;
   }
 
   h3::before {

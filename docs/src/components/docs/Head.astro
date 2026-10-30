@@ -43,4 +43,6 @@ const article =
 <Font cssVariable="--font-plex-sans" preload />
 <Font cssVariable="--font-jetbrains-mono" />
 <ShareCard lang={lang} />
+{article && <link rel="alternate" type="text/markdown" href={new URL('index.md', new URL(Astro.url.pathname, Astro.site))} />}
+<link rel="describedby" href="/llms.txt" />
 {article && <script type="application/ld+json" is:inline set:html={JSON.stringify(article)} />}
