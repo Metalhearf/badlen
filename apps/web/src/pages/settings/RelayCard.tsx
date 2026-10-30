@@ -136,50 +136,53 @@ export function RelayCard() {
         </dl>
       )}
 
-      <DemoLock className="mt-4">
-        {form ? (
-          <RelayForm
-            mode={form}
-            relay={relay}
-            onDone={(drawn) => {
-              setTried(form === 'trial' && drawn !== undefined);
-              setForm(null);
-              setCode(drawn ?? null);
-            }}
-          />
-        ) : (
-          <div className="mt-4 flex flex-wrap justify-end gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&>button:last-child:nth-of-type(odd)]:col-span-2">
-            {tried && (
-              <p
-                role="status"
-                className="mr-auto self-center text-sm text-ink-soft max-sm:col-span-2"
-              >
-                {t('relay.trialSent')}
-              </p>
-            )}
-            {relay && (
-              <Button variant="danger" onClick={() => setForm('stop')}>
-                {t('relay.stop')}
-              </Button>
-            )}
-            {relay && ready && (
-              <Button variant="outline" onClick={() => setForm('trial')}>
-                {t('relay.trial')}
-              </Button>
-            )}
-            {relay?.withCode && (
-              <Button variant="outline" onClick={() => setForm('paper')}>
-                {t('relay.paper')}
-              </Button>
-            )}
-            {ready && (
-              <Button variant={relay ? 'outline' : 'primary'} onClick={() => setForm('setup')}>
-                {relay ? t('relay.change') : t('relay.setUp')}
-              </Button>
-            )}
-          </div>
-        )}
-      </DemoLock>
+      {/* Nothing to lock while no mail server is set and no relay exists: the veil would hang over empty space. */}
+      {(relay || ready) && (
+        <DemoLock className="mt-4">
+          {form ? (
+            <RelayForm
+              mode={form}
+              relay={relay}
+              onDone={(drawn) => {
+                setTried(form === 'trial' && drawn !== undefined);
+                setForm(null);
+                setCode(drawn ?? null);
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap justify-end gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&>button:last-child:nth-of-type(odd)]:col-span-2">
+              {tried && (
+                <p
+                  role="status"
+                  className="mr-auto self-center text-sm text-ink-soft max-sm:col-span-2"
+                >
+                  {t('relay.trialSent')}
+                </p>
+              )}
+              {relay && (
+                <Button variant="danger" onClick={() => setForm('stop')}>
+                  {t('relay.stop')}
+                </Button>
+              )}
+              {relay && ready && (
+                <Button variant="outline" onClick={() => setForm('trial')}>
+                  {t('relay.trial')}
+                </Button>
+              )}
+              {relay?.withCode && (
+                <Button variant="outline" onClick={() => setForm('paper')}>
+                  {t('relay.paper')}
+                </Button>
+              )}
+              {ready && (
+                <Button variant={relay ? 'outline' : 'primary'} onClick={() => setForm('setup')}>
+                  {relay ? t('relay.change') : t('relay.setUp')}
+                </Button>
+              )}
+            </div>
+          )}
+        </DemoLock>
+      )}
 
       {events.length > 0 && (
         <div className="mt-5 border-t border-line pt-4">

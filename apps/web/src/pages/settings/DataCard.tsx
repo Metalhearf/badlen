@@ -9,7 +9,6 @@ import { backupFileName } from '../../lib/backup';
 import { rememberDemoAchievement } from '../../lib/achievements';
 import { Button, Card, TextField } from '../../components/ui';
 import { DemoLock } from '../../components/DemoLock';
-import { STATIC_DEMO } from '../../demo/staticDemo';
 
 /**
  * What POST /data/import answers with: what it wrote, table by table, and everything it
@@ -483,9 +482,9 @@ export function DataCard() {
               actually bought for: the secrets travel decrypted inside the envelope, so
               they depend on the passphrase and never on this instance's
               SECRET_ENCRYPTION_KEY. A plain copy of those columns would only ever open
-              on the machine that wrote them. Not in the static demonstration, whose
-              argon2 is a stand-in that derives no real key. */}
-          {!STATIC_DEMO && (
+              on the machine that wrote them. Veiled on the demonstration account, and in
+              the static one its argon2 is a stand-in that derives no real key. */}
+          <DemoLock className="h-full">
             <BackupChoice
               id="backup-sealed"
               title={t('data.sealedTitle')}
@@ -531,7 +530,7 @@ export function DataCard() {
                 </div>
               )}
             </BackupChoice>
-          )}
+          </DemoLock>
         </div>
       </fieldset>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
