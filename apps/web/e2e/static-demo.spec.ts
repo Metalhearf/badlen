@@ -28,7 +28,11 @@ test('opens on the sample figures, takes a write, and forgets it on reload', asy
   test.setTimeout(120_000);
   const outside: string[] = [];
   await context.route('**/*', (route) => {
-    if (new URL(route.request().url()).origin === new URL(baseURL!).origin) return route.continue();
+    const { origin, hostname } = new URL(route.request().url());
+    if (origin === new URL(baseURL!).origin) return route.continue();
+    // The audience counter's script: `data-domains` keeps it from sending anything from here.
+    if (hostname === 'umami.metalhearf.fr' && route.request().method() === 'GET')
+      return route.continue();
     outside.push(route.request().url());
     return route.abort();
   });
@@ -53,5 +57,12 @@ test('opens on the sample figures, takes a write, and forgets it on reload', asy
 
   await page.reload();
   await expect(count).toHaveText(before!, { timeout: 60_000 });
+
+  // Opting out of the audience count is a key Umami reads before it sends, and can be undone.
+  await page.getByRole('button', { name: 'Ne pas compter mes visites' }).click();
+  await expect(page.getByText('Vos visites ne sont plus comptées.')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('umami.disabled'))).toBe('1');
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('umami.disabled'))).toBeNull();
   expect(outside).toEqual([]);
 });

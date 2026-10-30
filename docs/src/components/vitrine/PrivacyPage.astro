@@ -34,6 +34,7 @@
  */
 import Site from '../../layouts/Site.astro';
 import Boot from './Boot.astro';
+import OptOut from './OptOut.astro';
 import TopBar from './TopBar.astro';
 import { type Lang, type Piece } from './copy';
 import { privacy, privacyPaths } from './privacy';
@@ -142,6 +143,8 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
               ))}
             </ul>
           )}
+
+          {s.optOut && <OptOut {...s.optOut} />}
 
           {s.link && (
             <p class="mt-8 text-label font-semibold">

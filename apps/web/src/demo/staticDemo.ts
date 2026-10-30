@@ -6,7 +6,7 @@
  */
 import { toLocale } from '@badlen/shared';
 import { PREF_LANG_KEY, readLangPref } from '../lib/preferences';
-import { readStored, writeStored } from '../lib/storage';
+import { readStored, removeStored, writeStored } from '../lib/storage';
 
 export const STATIC_DEMO = Boolean(import.meta.env.VITE_STATIC_DEMO);
 
@@ -32,7 +32,30 @@ interface Reply {
   body: ArrayBuffer;
 }
 
+// Umami's own switch: its script reads this key before every send (docs/src/umami.ts is the site's twin).
+const COUNT_OFF_KEY = 'umami.disabled';
+export const isCountingOff = () => readStored(COUNT_OFF_KEY) !== null;
+export function setCountingOff(off: boolean): void {
+  if (off) writeStored(COUNT_OFF_KEY, '1');
+  else removeStored(COUNT_OFF_KEY);
+}
+
+/**
+ * The audience counter, for page views only: Umami follows the router's `pushState` itself and
+ * sends no figure or label. `data-domains` keeps localhost and any copy silent.
+ */
+function countVisits(): void {
+  const tag = document.createElement('script');
+  tag.defer = true;
+  tag.src = 'https://umami.metalhearf.fr/stats.js';
+  tag.dataset.websiteId = '8e2fcc79-8dda-48f7-b539-15785b246c81';
+  tag.dataset.domains = 'demo.badlen.fr';
+  tag.dataset.doNotTrack = 'true';
+  document.head.append(tag);
+}
+
 export function startStaticDemo(): void {
+  countVisits();
   const worker = new Worker(`/demo-api/worker.js?lang=${readLangPref()}`, {
     type: 'module',
   });

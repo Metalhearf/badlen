@@ -8,12 +8,18 @@ portfolio: sixteen years of history, a dozen accounts, eighteen months of operat
 budget and goals. There is nothing to install and no account to create: the page opens on the
 overview, in the language of your browser.
 
-## Nothing leaves your browser
+## Your data stays in your browser
 
 The whole application runs inside the page, the part an installed instance runs on its server
 included, along with its database. The sample data is generated when the page opens, dated
 today. What you read and what you type stays in that tab: the page sends nothing anywhere, not
 even a request for quotes.
+
+The one thing that leaves is a visit count. The demo loads the project's own Umami counter,
+which receives the page address, the language and the screen size, with no cookie and no figure
+from the portfolio. Nothing is sold or shared, and the counts are kept for a limited time. A
+link at the top of the page, **Don't count my visits**, stops it, and so does your browser's
+Do Not Track setting.
 
 The first visit downloads about 8 MB, and preparing the demo then takes a few seconds; a ring
 shows how far along it is.

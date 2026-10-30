@@ -438,6 +438,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
                     <a
                       class="text-accent hover:underline pointer-coarse:inline-block pointer-coarse:min-w-9 pointer-coarse:py-2.5"
                       href={l.href}
+                      data-umami-event={l.href.startsWith('https://demo.badlen.fr') ? 'demo-click' : undefined}
                     >
                       {l.label}
                     </a>

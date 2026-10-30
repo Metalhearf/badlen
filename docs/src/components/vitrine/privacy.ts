@@ -63,6 +63,8 @@ interface Section {
   bullets?: string[];
   /** The one link it leads out to. */
   link?: Jump;
+  /** The switch that stops this browser being counted, drawn by `OptOut.astro`. */
+  optOut?: { stop: string; stopped: string; undo: string };
 }
 
 export interface PrivacyCopy {
@@ -116,7 +118,8 @@ const en: PrivacyCopy = {
             'read what it holds. Your accounts, your amounts and your history have never ' +
             'passed through this site and will not. The online demo at demo.badlen.fr is ' +
             'no instance either: the whole application runs in your browser, and nothing ' +
-            'typed there leaves it.',
+            'typed there leaves it. Only the same anonymous visit counter, on a site of its ' +
+            'own, counts its visits.',
         ],
       ],
     },
@@ -170,9 +173,16 @@ const en: PrivacyCopy = {
           { code: 'umami.disabled' },
           ' to ',
           { code: '1' },
-          ' in this site’s local storage, which the script reads before sending anything.',
+          ' in this site’s local storage, which the script reads before sending anything. ' +
+            'The script also honours your browser’s Do Not Track setting, and the button ' +
+            'below sets that key for you.',
         ],
       ],
+      optOut: {
+        stop: 'Don’t count my visits',
+        stopped: 'Your visits are no longer counted.',
+        undo: 'Undo',
+      },
     },
     {
       title: 'What Cloudflare sees, and what it adds',
@@ -330,7 +340,8 @@ const fr: PrivacyCopy = {
             'votre historique n’ont jamais traversé ce site et ne le traverseront pas. La ' +
             'démo en ligne, demo.badlen.fr, n’est pas une instance non plus : toute ' +
             'l’application tourne dans votre navigateur, et rien de ce que vous y saisissez ' +
-            'n’en sort.',
+            'n’en sort. Seul le même compteur de visites anonyme, sur un site à lui, en ' +
+            'compte les visites.',
         ],
       ],
     },
@@ -386,9 +397,15 @@ const fr: PrivacyCopy = {
           ' à ',
           { code: '1' },
           ' dans le stockage local de ce site, que le script lit avant d’envoyer quoi que ' +
-            'ce soit.',
+            'ce soit. Le script respecte aussi le réglage « Ne pas me suivre » de votre ' +
+            'navigateur, et le bouton ci-dessous pose cette clé à votre place.',
         ],
       ],
+      optOut: {
+        stop: 'Ne pas compter mes visites',
+        stopped: 'Vos visites ne sont plus comptées.',
+        undo: 'Annuler',
+      },
     },
     {
       title: 'Ce que Cloudflare voit, et ce qu’il ajoute',
