@@ -15,12 +15,6 @@
   "nextUp": "Next up: {{label}}",
   "allDone": "Everything is unlocked. All that is left is using it.",
   "unlockedOn": "Earned on {{date}}",
-  "onboarding": {
-    "title": "Discover Badlen",
-    "body": "Seven small steps to give Badlen something to work with.",
-    "cta": "See my progress",
-    "dismiss": "Hide this card"
-  },
   "toast": {
     "title_one": "Achievement unlocked",
     "title_other": "Achievements unlocked",

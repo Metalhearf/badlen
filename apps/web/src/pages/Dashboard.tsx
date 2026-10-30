@@ -15,7 +15,6 @@ import { OverviewSplit, THREE_COLUMNS } from '../components/OverviewSplit';
 import { ExpensesDonutCard, usePrefetchExpenses } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
 import { InsightsGrid, usePrefetchInsightsGrid } from '../components/InsightsGrid';
-import { OnboardingCard } from '../components/progress/OnboardingCard';
 import { GhostFixtureProvider, GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
 
@@ -84,7 +83,6 @@ export function Dashboard() {
     return (
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h1>
-        <OnboardingCard />
         {/* Straight to the forms, not to /patrimoine: the button under the first sentence
             a new reader is shown must not land on a page that is itself empty. */}
         <EmptyState
@@ -109,9 +107,6 @@ export function Dashboard() {
           figure rather than a title, so without this the populated dashboard has no
           heading at all. The key is the one the empty-state branch above displays. */}
         <h1 className="sr-only">{t('dashboard.title')}</h1>
-        {/* First-run guide, gone on its own once the first tier is complete */}
-        <OnboardingCard />
-
         {/* Top row: net-worth chart beside allocation, equal height, 70/30 until the
           reader moves the rule between them, and the spending beside them from a 1600px
           window. */}

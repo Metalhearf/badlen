@@ -18,7 +18,6 @@ let actual = await load();
 
 export const ACHIEVEMENTS_KEY = actual.ACHIEVEMENTS_KEY;
 export const ACHIEVEMENT_LINKS = actual.ACHIEVEMENT_LINKS;
-export const ONBOARDING_DISMISSED_KEY = actual.ONBOARDING_DISMISSED_KEY;
 
 export const markAchievementsSeen: typeof actual.markAchievementsSeen = (...args) =>
   actual.markAchievementsSeen(...args);

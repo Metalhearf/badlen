@@ -15,12 +15,6 @@
   "nextUp": "Prochaine étape : {{label}}",
   "allDone": "Tout est débloqué. Il ne reste plus qu'à vous en servir.",
   "unlockedOn": "Obtenu le {{date}}",
-  "onboarding": {
-    "title": "Découvrez Badlen",
-    "body": "Sept petites étapes pour que Badlen ait de quoi travailler.",
-    "cta": "Voir ma progression",
-    "dismiss": "Masquer cette carte"
-  },
   "toast": {
     "title_one": "Succès débloqué",
     "title_other": "Succès débloqués",

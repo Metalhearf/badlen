@@ -48,9 +48,6 @@ export const ACHIEVEMENTS_KEY = qk.achievements();
 // without inventing anything about the seeded data itself.
 const DEMO_SIGNALS_KEY = 'badlen:demo:signals';
 
-/** Set once the first-run card is dismissed by hand. Lives here so resetting the
- * path can bring the card back. */
-export const ONBOARDING_DISMISSED_KEY = 'badlen:onboarding:dismissed';
 const OPEN_TIERS_KEY = 'badlen:progress:openTiers';
 
 /**
@@ -242,7 +239,7 @@ export async function resetAchievements(): Promise<void> {
   // back, and a card congratulating the reader for one of them on the very next read
   // would be the reset announcing itself as an unlock.
   demoUnseen.clear();
-  for (const key of [DEMO_SIGNALS_KEY, ONBOARDING_DISMISSED_KEY, OPEN_TIERS_KEY]) {
+  for (const key of [DEMO_SIGNALS_KEY, OPEN_TIERS_KEY]) {
     removeStored(key);
   }
   await queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
