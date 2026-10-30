@@ -180,6 +180,7 @@ export default defineConfig({
           },
         },
         { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '48x48' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
       ],
       // The full mark reads from 24 px up, on every ground.
       logo: { src: '../packages/brand/logo/badlen-symbol-colour.svg', alt: 'Badlen' },

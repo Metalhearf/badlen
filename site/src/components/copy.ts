@@ -276,9 +276,10 @@ const en: Copy = {
     ...TAGLINE.en,
     lead:
       'Current and savings accounts, equity plans and securities accounts, life insurance, ' +
-      'crypto, crowdlending, property and the loans against it. Badlen values what it can, ' +
-      'keeps the history of the whole, and runs on a machine of your own with nothing else ' +
-      'to install.',
+      'crypto, crowdlending, property and the loans against it. Badlen is a self-hosted ' +
+      'personal wealth manager: it values what it can, keeps the history of the whole estate ' +
+      'and lays it out at a single glance, on a machine of your own with nothing else to ' +
+      'install.',
     install: { label: 'Get started', href: 'https://docs.badlen.fr/introduction/' },
     screens: { label: 'See the screens', href: '#tour' },
   },
@@ -568,9 +569,10 @@ const fr: Copy = {
     ...TAGLINE.fr,
     lead:
       'Comptes courants et comptes d’épargne, PEA et compte-titres, assurance-vie, crypto, ' +
-      'crowdlending, immobilier et les emprunts qui le financent. Badlen valorise ce qu’il ' +
-      'peut, garde l’historique de l’ensemble, et tourne sur votre machine sans rien ' +
-      'd’autre à installer.',
+      'crowdlending, immobilier et les emprunts qui le financent. Badlen est un gestionnaire ' +
+      'de patrimoine auto-hébergé : il valorise ce qu’il peut, garde l’historique de ' +
+      'l’ensemble et l’offre d’un seul regard, sur votre machine, sans rien d’autre à ' +
+      'installer.',
     install: { label: 'Commencer', href: 'https://docs.badlen.fr/fr/introduction/' },
     screens: { label: 'Voir les écrans', href: '#tour' },
   },

@@ -1,7 +1,7 @@
 // `pnpm build:demo`: the in-browser demonstration in dist/, ready for a static host. The app
 // built with VITE_STATIC_DEMO, the API bundled for a worker of the page, PGlite's own files.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,6 +116,35 @@ for (const file of ['pglite.wasm', 'initdb.wasm', 'pglite.data']) {
   copyFileSync(join(PGLITE, file), join(OUT, 'demo-api', file));
 }
 copyFileSync(join(HERE, '_headers'), join(OUT, '_headers'));
+
+// Every address of the app answers with this one page, so each one names the root as canonical
+// rather than count as a duplicate. The self-hosted app's own index.html stays as it is.
+const DEMO_ORIGIN = 'https://demo.badlen.fr/';
+const INDEX = join(OUT, 'index.html');
+const swap = (html, from, to) => {
+  if (!html.includes(from)) throw new Error(`demo index.html lost ${from.slice(0, 40)}`);
+  return html.replace(from, () => to);
+};
+let index = readFileSync(INDEX, 'utf8');
+index = swap(
+  index,
+  '<title>Badlen · Gestion de patrimoine</title>',
+  `<title>Démo de Badlen : gestionnaire de patrimoine auto-hébergé</title>\n    <link rel="canonical" href="${DEMO_ORIGIN}" />`,
+);
+index = index.replace(
+  /(name="description"\s+content=")[^"]*"/,
+  '$1Essayez Badlen dans votre navigateur, sur un compte de démonstration : comptes, ' +
+    'investissements, budget et projections d’un gestionnaire de patrimoine auto-hébergé. ' +
+    'Rien ne quitte l’onglet."',
+);
+writeFileSync(INDEX, index);
+writeFileSync(
+  join(OUT, 'robots.txt'),
+  `# The demonstration is open to being found; the project and its documentation are at\n` +
+    `# https://badlen.fr/\n` +
+    `User-agent: *\n` +
+    `Allow: /\n`,
+);
 
 const files = readdirSync(OUT, { recursive: true })
   .map((f) => join(OUT, f))
