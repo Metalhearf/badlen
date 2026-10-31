@@ -34,8 +34,8 @@ cryptographically on every call. A program that a thousand people install on a t
 machines has no such entity behind it.
 
 Comparable projects take another route: they ask for the credentials of an aggregator you
-signed up with yourself. Badlen refuses that for a different reason. It would put a copy of
-your accounts on a company's servers, and keeping them off those servers is why you install
+signed up with yourself. Badlen refuses that for a different reason. It would route your
+accounts through a company's servers, and keeping them off those servers is why you install
 the software on your own machine.
 
 [Why no bank sync](/how-it-works/why-no-bank-sync/) makes the whole argument, with the

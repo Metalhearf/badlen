@@ -16,7 +16,7 @@ This absence is a choice, not a prohibition. Four facts shed light on it:
   made this practical in Europe stopped taking new sign-ups;
 - and the one thing this product is built not to do is ask you to put your bank access
   in the hands of a company you have never heard of: your credentials with some
-  providers, and in every case a copy of your accounts on their servers.
+  providers, and in every case the contents of your accounts, passing through their servers.
 
 The one exception is a crypto wallet. It is declared by its chain and its public address,
 and the **Sync** button on that account's **Settings** tab asks the chain what the
@@ -138,9 +138,11 @@ What is left is narrow. Enable Banking, the European aggregator those projects
 now point at, activates a production application "once you have signed a contract with
 Enable Banking and completed the KYB process for your company", and prices by volume with
 a monthly minimum ([enablebanking.com](https://enablebanking.com/docs/faq)). A restricted
-mode exists for linking your own accounts only, and it does not explicitly rule out
-individuals, but its terms are unclear for them: it is built for a personal tool or a
-prototype rather than for a product thousands of people install.
+mode exists for linking your own accounts only. The provider's terms, last updated on
+9 January 2026, name personal use by private individuals and say it is free
+([terms](https://enablebanking.com/terms/)). The route is still narrow: payment accounts
+only, one holder per application, no guarantee of how long it lasts, and a mode built for a
+personal tool or a prototype rather than for a product thousands of people install.
 
 For the people Badlen is written for, households rather than businesses, that route is
 therefore narrow rather than closed: it goes through a contract with a provider, or
@@ -160,8 +162,8 @@ aggregator serves that.
 Badlen sells something else: that what you record stays on the machine you installed it
 on. A screen asking for an aggregator's key would ask you to authorise a company whose
 name you learned on that screen to reach your bank for you, read every account and pass
-the contents along. Every figure in this product would then exist twice: once on your
-server, and once in a database you have no claim on.
+the contents along. Every figure in this product would then pass through the servers of a third party you did
+not choose and cannot hold to account.
 
 **This is a deliberate choice, not a prohibition.** Shipping a connector would mean giving up what this
 product is for, so it is on no list of work waiting to be done. If that ever changes, it

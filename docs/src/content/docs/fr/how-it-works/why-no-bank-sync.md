@@ -18,8 +18,8 @@ Cette absence est un choix, pas une interdiction. Quatre faits l'éclairent :
   gratuite qui rendait cela possible en Europe n'accepte plus d'inscriptions ;
 - enfin, ce produit est précisément conçu pour ne jamais demander à quelqu'un de confier
   l'accès à ses comptes à une société dont il découvre le nom à l'écran : ses identifiants
-  chez certains fournisseurs, et dans tous les cas une copie de ses comptes sur leurs
-  serveurs.
+  chez certains fournisseurs, et dans tous les cas le contenu de ses comptes, qui passe par
+  leurs serveurs.
 
 Seule exception : le portefeuille crypto. Il se déclare avec sa chaîne et son adresse
 publique, et le bouton **Synchroniser**, dans l'onglet **Réglages** du compte, interroge la
@@ -152,9 +152,12 @@ projets pointent désormais, active une application de production « _once you 
 contract with Enable Banking and completed the KYB process for your company_ », et
 facture au volume avec un minimum mensuel
 ([enablebanking.com](https://enablebanking.com/docs/faq)). Un mode restreint permet de
-ne relier que ses propres comptes, et il n'écarte pas explicitement les particuliers, mais
-ses conditions sont peu claires pour eux : il est prévu pour un outil personnel ou un
-prototype, pas pour un produit installé par des milliers de personnes.
+ne relier que ses propres comptes. Les conditions du fournisseur, mises à jour le 9 janvier
+2026, nomment l'usage personnel des particuliers et le disent gratuit
+([conditions](https://enablebanking.com/terms/)). La voie reste étroite : comptes de
+paiement seulement, un seul titulaire par application, aucune garantie de durée, et un mode
+prévu pour un outil personnel ou un prototype, pas pour un produit installé par des milliers
+de personnes.
 
 Pour le public de Badlen, des foyers et non des entreprises, cette voie est donc étroite,
 sans être fermée : elle passe par un contrat avec un fournisseur, ou par un mode réservé à
@@ -176,8 +179,8 @@ La promesse de Badlen est différente : ce que vous enregistrez reste sur la ma
 l'avez installé. Un écran demandant la clé d'un agrégateur vous demanderait d'autoriser une
 société dont vous découvrez le nom à cet instant à contacter votre banque à votre place, à
 lire chacun de vos comptes et à en transmettre le contenu. Chaque chiffre de ce produit
-existerait alors en double : sur votre serveur, et dans une base sur laquelle vous n'avez
-aucun droit.
+passerait alors par les serveurs d'un tiers, que vous n'avez ni choisi ni les moyens de
+contrôler.
 
 **C'est un choix délibéré, pas une interdiction.** Livrer un connecteur reviendrait à renoncer à la raison d'être
 de ce produit : il ne figure donc sur aucune liste de travaux en attente. Si cela change un

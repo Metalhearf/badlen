@@ -36,7 +36,7 @@ mille personnes installent sur mille machines, il n'y a aucune entité de ce gen
 
 Les projets comparables passent par un autre chemin : ils vous demandent les identifiants d'un
 agrégateur auquel vous vous êtes inscrit vous-même. Badlen le refuse pour une autre raison :
-une copie de vos comptes se retrouverait sur les serveurs d'une société, alors qu'on installe
+vos comptes passeraient par les serveurs d'une société, alors qu'on installe
 ce logiciel chez soi précisément pour les en tenir à l'écart.
 
 [Sans synchronisation bancaire](/fr/how-it-works/why-no-bank-sync/) détaille
