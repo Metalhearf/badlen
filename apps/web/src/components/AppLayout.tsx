@@ -32,7 +32,7 @@ import {
   IconTrophy,
   IconFileText,
   IconGlobe,
-  IconArrowUpRight,
+  IconCode,
 } from './icons';
 import { HoverCard, RailTip } from './HoverCard';
 import { Dropdown } from './Dropdown';
@@ -182,9 +182,11 @@ function NavList({
           ) : (
             <div className="my-1 h-px bg-line" />
           )}
-          {OFFSITE_LINKS.map((link) => (
-            <OffsiteItem key={link.href} {...link} collapsed={collapsed} />
-          ))}
+          <div className={clsx('flex gap-0.5', collapsed && 'flex-col')}>
+            {OFFSITE_LINKS.map((link) => (
+              <OffsiteItem key={link.href} {...link} collapsed={collapsed} />
+            ))}
+          </div>
         </div>
       )}
     </nav>
@@ -193,40 +195,42 @@ function NavList({
 
 /** Where the demo sends a reader who wants more than the sample data. */
 const OFFSITE_LINKS = [
+  { href: 'https://badlen.fr', label: 'badlen.fr', icon: IconGlobe },
   { href: 'https://docs.badlen.fr', labelKey: 'nav.docs', icon: IconFileText },
-  { href: 'https://badlen.fr', labelKey: 'nav.site', icon: IconGlobe },
-];
+  { href: 'https://github.com/Metalhearf/badlen', labelKey: 'nav.code', icon: IconCode },
+] as const;
 
-/** A NavItem's shape for an address outside the app. */
+/** An icon-only link to an address outside the app; the name is its label and its card. */
 function OffsiteItem({
   href,
-  labelKey,
   icon: Icon,
   collapsed,
+  ...name
 }: (typeof OFFSITE_LINKS)[number] & { collapsed: boolean }) {
   const { t } = useTranslation();
-  const text = t(labelKey);
+  const text = 'label' in name ? name.label : t(name.labelKey);
   const link = (
     <a
       href={href}
       target="_blank"
       rel="noopener"
-      aria-label={collapsed ? text : undefined}
+      aria-label={text}
       className={clsx(
-        'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9',
-        collapsed && 'w-full justify-center px-0',
+        'flex items-center justify-center rounded-[var(--radius-sm)] px-3 py-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9',
+        collapsed && 'w-full px-0',
       )}
     >
       <Icon />
-      {!collapsed && (
-        <>
-          <span className="flex-1">{text}</span>
-          <IconArrowUpRight aria-hidden width={12} height={12} className="text-ink-faint" />
-        </>
-      )}
     </a>
   );
-  return collapsed ? <RailTip label={text}>{link}</RailTip> : link;
+  // Stacked in the rail the card goes beside the icon; in a row it would cover the next one.
+  return collapsed ? (
+    <RailTip label={text}>{link}</RailTip>
+  ) : (
+    <HoverCard body={text} detached cardClassName="w-auto">
+      {link}
+    </HoverCard>
+  );
 }
 
 /** Up when what it governs is open, down when shut: the sidebar's folds and the account's menu. */

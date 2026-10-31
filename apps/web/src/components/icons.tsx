@@ -50,6 +50,7 @@ import {
   Circle,
   ArrowUpRight,
   Globe,
+  Code,
   FileText,
   GitFork,
   ShieldCheck,
@@ -216,6 +217,7 @@ export const IconCoins = make(Coins);
 export const IconCircle = make(Circle);
 export const IconArrowUpRight = make(ArrowUpRight);
 export const IconGlobe = make(Globe);
+export const IconCode = make(Code);
 export const IconFileText = make(FileText);
 
 /**

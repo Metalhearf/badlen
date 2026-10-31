@@ -8,7 +8,7 @@ import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
 import { reloadModuleGraph } from '../test/modules';
 
-// The sidebar's two links to the documentation and the official site exist in the static demo only.
+// The sidebar's three icon links to the site, the documentation and the source exist in the static demo only.
 
 installLocalStorage();
 
@@ -67,21 +67,21 @@ const offsite = (c: HTMLElement) =>
   ]);
 
 describe('sidebar links out of the demo', () => {
-  it('lists the documentation and the official site in the static demo', async () => {
+  it('lists the site, the documentation and the source in the static demo', async () => {
     const c = await mount(true);
     expect(offsite(c)).toEqual([
-      ['https://docs.badlen.fr', 'noopener'],
       ['https://badlen.fr', 'noopener'],
+      ['https://docs.badlen.fr', 'noopener'],
+      ['https://github.com/Metalhearf/badlen', 'noopener'],
     ]);
-    expect(c.querySelector('aside.group')!.textContent).toContain('Official site');
   });
 
-  it('names them by label when the rail is folded', async () => {
-    const c = await mount(true, true);
+  it.each([false, true])('names each icon, folded %s', async (folded) => {
+    const c = await mount(true, folded);
     const names = [...c.querySelectorAll('aside.group a[target="_blank"]')].map((a) =>
       a.getAttribute('aria-label'),
     );
-    expect(names).toEqual(['Documentation', 'Official site']);
+    expect(names).toEqual(['badlen.fr', 'Documentation', 'Source code (GitHub)']);
   });
 
   it('draws nothing of the kind on a self-hosted instance', async () => {

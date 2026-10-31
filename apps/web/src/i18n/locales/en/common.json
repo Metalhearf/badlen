@@ -62,7 +62,7 @@
   "language.switchFailed": "The language could not be changed. Check your connection, then try again.",
   "nav.fees": "Fees",
   "nav.docs": "Documentation",
-  "nav.site": "Official site",
+  "nav.code": "Source code (GitHub)",
   "nav.tools": "Simulators",
   "nav.concepts": "Concepts",
   "nav.learn": "Learn",
