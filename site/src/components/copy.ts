@@ -570,7 +570,7 @@ const fr: Copy = {
     lead:
       'Comptes courants et comptes d’épargne, PEA et compte-titres, assurance-vie, crypto, ' +
       'crowdlending, immobilier et les emprunts qui le financent. Badlen est un gestionnaire ' +
-      'de patrimoine auto-hébergé : il valorise ce qu’il peut, garde l’historique de ' +
+      'de patrimoine auto-hébergé : il valorise ce qu’il peut, garde l’historique de ' +
       'l’ensemble et l’offre d’un seul regard, sur votre machine, sans rien d’autre à ' +
       'installer.',
     install: { label: 'Commencer', href: 'https://docs.badlen.fr/fr/introduction/' },
