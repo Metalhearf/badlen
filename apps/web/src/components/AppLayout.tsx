@@ -30,6 +30,9 @@ import {
   IconEyeOff,
   IconShieldCheck,
   IconTrophy,
+  IconFileText,
+  IconGlobe,
+  IconArrowUpRight,
 } from './icons';
 import { HoverCard, RailTip } from './HoverCard';
 import { Dropdown } from './Dropdown';
@@ -172,8 +175,58 @@ function NavList({
           </div>
         );
       })}
+      {STATIC_DEMO && (
+        <div className={clsx('flex flex-col gap-0.5', collapsed && 'items-stretch')}>
+          {collapsed ? (
+            <div className="mx-auto my-1 h-px w-6 bg-line" />
+          ) : (
+            <div className="my-1 h-px bg-line" />
+          )}
+          {OFFSITE_LINKS.map((link) => (
+            <OffsiteItem key={link.href} {...link} collapsed={collapsed} />
+          ))}
+        </div>
+      )}
     </nav>
   );
+}
+
+/** Where the demo sends a reader who wants more than the sample data. */
+const OFFSITE_LINKS = [
+  { href: 'https://docs.badlen.fr', labelKey: 'nav.docs', icon: IconFileText },
+  { href: 'https://badlen.fr', labelKey: 'nav.site', icon: IconGlobe },
+];
+
+/** A NavItem's shape for an address outside the app. */
+function OffsiteItem({
+  href,
+  labelKey,
+  icon: Icon,
+  collapsed,
+}: (typeof OFFSITE_LINKS)[number] & { collapsed: boolean }) {
+  const { t } = useTranslation();
+  const text = t(labelKey);
+  const link = (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener"
+      aria-label={collapsed ? text : undefined}
+      className={clsx(
+        'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9',
+        collapsed && 'w-full justify-center px-0',
+      )}
+    >
+      <Icon />
+      {!collapsed && (
+        <>
+          <span className="flex-1">{text}</span>
+          <IconArrowUpRight aria-hidden width={12} height={12} className="text-ink-faint" />
+        </>
+      )}
+    </a>
+  );
+  return collapsed ? <RailTip label={text}>{link}</RailTip> : link;
 }
 
 /** Up when what it governs is open, down when shut: the sidebar's folds and the account's menu. */

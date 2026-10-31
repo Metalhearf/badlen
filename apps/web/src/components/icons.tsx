@@ -49,6 +49,8 @@ import {
   Coins,
   Circle,
   ArrowUpRight,
+  Globe,
+  FileText,
   GitFork,
   ShieldCheck,
   ShieldOff,
@@ -213,6 +215,8 @@ export const IconWallet = make(Wallet);
 export const IconCoins = make(Coins);
 export const IconCircle = make(Circle);
 export const IconArrowUpRight = make(ArrowUpRight);
+export const IconGlobe = make(Globe);
+export const IconFileText = make(FileText);
 
 /**
  * The second reading of the wealth curve. A closed, filled outline against the open
