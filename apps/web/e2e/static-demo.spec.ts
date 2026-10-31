@@ -67,3 +67,16 @@ test('opens on the sample figures, takes a write, and forgets it on reload', asy
   expect(await page.evaluate(() => localStorage.getItem('umami.disabled'))).toBeNull();
   expect(outside).toEqual([]);
 });
+
+// A text[] column read back through the PGlite shim once came out empty, which unlinked every goal.
+test('keeps the account the safety cushion is linked to', async ({ page }) => {
+  test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await expect(page.getByText('Matelas de sécurité').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/Liez un compte à votre matelas/)).toHaveCount(0);
+  const cushion = await page.evaluate(
+    async () => (await (await fetch('/api/goals')).json()).cushion,
+  );
+  expect(cushion.accountIds).toHaveLength(1);
+});

@@ -33,7 +33,11 @@ async function run(cfg, values) {
   const fields = res.fields.map((f) => ({ name: f.name, dataTypeID: f.dataTypeID }));
   const rows = parse
     ? res.rows.map((row) =>
-        row.map((v, i) => (v === null ? null : parse(fields[i].dataTypeID, 'text')(v))),
+        row.map((v, i) =>
+          // PGlite has no raw entry for array types and already returns text[] as an array,
+          // which pg-types would read as a malformed string and turn into [].
+          v === null || typeof v !== 'string' ? v : parse(fields[i].dataTypeID, 'text')(v),
+        ),
       )
     : res.rows;
   return { fields, rows, rowCount: res.affectedRows ?? rows.length, command: '' };

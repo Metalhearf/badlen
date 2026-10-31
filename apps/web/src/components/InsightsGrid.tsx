@@ -16,7 +16,7 @@ import { useUiLocale } from '../lib/useUiLocale';
 import { usePreference } from '../lib/preferences';
 import { HintText, InfoDot } from './HoverCard';
 import { Card } from './ui';
-import { FAMILY_ICON, IconFamily, IconUncategorized } from './icons';
+import { FAMILY_ICON, IconArrowRight, IconFamily, IconUncategorized } from './icons';
 import { GhostBlock, useGhostBlock } from './ghost/GhostPage';
 import { formatEur, formatNumber, formatPercent } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
@@ -242,8 +242,12 @@ function useProfileItems(): {
     title: t('emergencyFund.title'),
     body:
       coverage === null || covered === null || status === null ? (
-        <Link to="/objectifs#matelas" className="text-sm text-brand hover:underline">
+        <Link
+          to="/objectifs#matelas"
+          className="inline-flex items-baseline gap-1.5 text-sm text-brand hover:underline"
+        >
           {t(cushionPrompt(coverage))}
+          <IconArrowRight aria-hidden width={12} height={12} className="shrink-0 self-center" />
         </Link>
       ) : (
         <>

@@ -168,10 +168,11 @@ describe('the cushion coverage, on both screens', () => {
 
     mount(<InsightsGrid />);
     await settled();
-    expect(
-      screen.getByText(
-        'Liez un compte à votre matelas de sécurité pour connaître votre couverture.',
-      ),
-    ).toBeTruthy();
+    const link = screen.getByText(
+      'Liez un compte à votre matelas de sécurité pour connaître votre couverture.',
+    );
+    expect(link).toBeTruthy();
+    // The arrow is what says the sentence leads to another page.
+    expect(link.querySelector('svg')).not.toBeNull();
   });
 });
