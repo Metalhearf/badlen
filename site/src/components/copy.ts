@@ -463,14 +463,15 @@ const en: Copy = {
       [
         'Badlen connects to no bank, and ',
         {
-          link: 'that is the law',
+          link: 'that is a choice, not a prohibition',
           href: 'https://docs.badlen.fr/how-it-works/why-no-bank-sync/',
-          name: 'That is the law, on the page that says why there is no bank sync',
+          name: 'That is a choice, not a prohibition, on the page that says why there is no bank sync',
         },
-        ': reading a payment account in the European Union is reserved to registered ' +
-          'entities, identified to the bank by a certificate carrying their registration ' +
-          'number, and no free program you install on your own machine holds one. The ' +
-          'figures get in the four ways above instead.',
+        ': the official interface of a bank in the European Union answers only registered ' +
+          'entities, identified by a certificate carrying their registration number, and ' +
+          'no free program you install on your own machine holds one. Keeping everything ' +
+          'on your machine is what Badlen picked. The figures get in the four ways above ' +
+          'instead.',
       ],
       [
         'What follows from it is that ',
@@ -764,17 +765,17 @@ const fr: Copy = {
       [
         'Badlen ne se connecte à aucune banque, et ',
         {
-          link: 'c’est le droit qui le dit',
+          link: 'c’est un choix, pas une interdiction',
           href: 'https://docs.badlen.fr/fr/how-it-works/why-no-bank-sync/',
           name:
-            'C’est le droit qui le dit, sur la page qui explique l’absence de ' +
+            'C’est un choix, pas une interdiction, sur la page qui explique l’absence de ' +
             'synchronisation bancaire',
         },
-        ' : lire un compte de paiement dans l’Union ' +
-          'européenne est réservé aux entités enregistrées, identifiées auprès de la banque ' +
-          'par un certificat qui porte leur numéro d’enregistrement, et aucun programme ' +
-          'libre que vous installez chez vous n’en détient. Les chiffres entrent par les ' +
-          'quatre voies ci-dessus.',
+        ' : l’interface officielle d’une banque de l’Union européenne ne répond qu’aux ' +
+          'entités enregistrées, identifiées par un certificat qui porte leur numéro ' +
+          'd’enregistrement, et aucun programme libre que vous installez chez vous n’en ' +
+          'détient. Tout garder sur votre machine, c’est ce que Badlen a choisi. Les ' +
+          'chiffres entrent par les quatre voies ci-dessus.',
       ],
       [
         'Il en découle que ',

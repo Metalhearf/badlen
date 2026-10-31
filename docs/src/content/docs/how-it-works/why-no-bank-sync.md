@@ -7,11 +7,10 @@ Nothing in Badlen synchronises with a bank, because nothing in it signs in to on
 is no aggregator, no screen-scraper and no open-banking connector, so no balance and no
 operation ever arrives on its own from an account you hold elsewhere.
 
-The reason is structural, and it applies to every self-hosted project as much as to this
-one. Four facts explain it:
+This absence is a choice, not a prohibition. Four facts shed light on it:
 
 - a European bank's interface **answers only a registered entity**. No piece of software
-  reaches an account on its own, whatever it is willing to pay;
+  reaches that official interface on its own, whatever it is willing to pay;
 - **no self-hosted open-source project holds that registration**;
 - the projects that do synchronise **hand the compliance to you**, and the free tier that
   made this practical in Europe stopped taking new sign-ups;
@@ -61,8 +60,8 @@ The seal goes further than the live calls. Article 30(3) requires a bank to hand
 technical documentation of its interface over "upon request by authorised payment
 initiation service providers, account information service providers … or payment service
 providers that have applied to their competent authorities for the relevant
-authorisation". Even reading how the interface works is reserved to those who are
-registered or in the process of becoming so.
+authorisation". That duty of the bank is owed only to them, but it is not the only source:
+some authorised providers publish their own documentation.
 
 Banks say the same thing in their own words. OP Financial Group, publishing its PSD2
 interface, tells a developer that going to production means applying "for an AISP/PISP
@@ -135,15 +134,21 @@ Firefly III's documentation says "GoCardless is sunsetting this free service and
 registration is unfortunately closed", and Actual's provider list carries GoCardless
 marked "not accepting new accounts".
 
-What is left asks for a company. Enable Banking, the European aggregator those projects
+What is left is narrow. Enable Banking, the European aggregator those projects
 now point at, activates a production application "once you have signed a contract with
 Enable Banking and completed the KYB process for your company", and prices by volume with
 a monthly minimum ([enablebanking.com](https://enablebanking.com/docs/faq)). A restricted
-mode exists for linking your own accounts only, and it is built for a personal tool or a
+mode exists for linking your own accounts only, and it does not explicitly rule out
+individuals, but its terms are unclear for them: it is built for a personal tool or a
 prototype rather than for a product thousands of people install.
 
 For the people Badlen is written for, households rather than businesses, that route is
-now closed.
+therefore narrow rather than closed: it goes through a contract with a provider, or
+through a mode reserved for your own accounts.
+
+One last way involves no official interface at all: signing in to the bank's website with
+your own credentials, as you would yourself. It works for as long as the bank does not
+change its site, and the user then hands their access to a program. Badlen does not do it.
 
 ## Why Badlen chose differently
 
@@ -158,7 +163,7 @@ name you learned on that screen to reach your bank for you, read every account a
 the contents along. Every figure in this product would then exist twice: once on your
 server, and once in a database you have no claim on.
 
-**This is a deliberate choice.** Shipping a connector would mean giving up what this
+**This is a deliberate choice, not a prohibition.** Shipping a connector would mean giving up what this
 product is for, so it is on no list of work waiting to be done. If that ever changes, it
 will change in a legal text, and this page will say so.
 

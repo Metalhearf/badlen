@@ -8,11 +8,11 @@ ni agrégateur, ni robot qui aspire vos pages bancaires, ni connecteur open bank
 solde, aucune opération n'arrive jamais tout seul depuis un compte que vous détenez
 ailleurs.
 
-Cette absence tient à la structure même du projet, et elle vaut pour tout logiciel
-auto-hébergé, pas seulement pour celui-ci. Quatre faits l'expliquent :
+Cette absence est un choix, pas une interdiction. Quatre faits l'éclairent :
 
 - l'interface d'une banque européenne **ne répond qu'à une entité enregistrée**. Aucun
-  logiciel n'accède seul à un compte, quel que soit le prix qu'il serait prêt à payer ;
+  logiciel n'accède seul à cette interface officielle, quel que soit le prix qu'il serait
+  prêt à payer ;
 - **aucun logiciel libre auto-hébergé ne détient cet enregistrement** ;
 - ceux qui synchronisent **reportent la conformité sur leurs utilisateurs**, et l'offre
   gratuite qui rendait cela possible en Europe n'accepte plus d'inscriptions ;
@@ -66,8 +66,8 @@ l'Union ne répond, quelle que soit la qualité du logiciel qui l'interroge.
 Le verrou ne s'arrête pas aux appels eux-mêmes. L'article 30, § 3 oblige la banque à
 fournir gratuitement, sur demande, la documentation technique de son interface aux
 prestataires agréés et à ceux qui ont déposé une demande d'agrément auprès de leurs
-autorités compétentes. Même savoir comment fonctionne l'interface est réservé à qui est
-enregistré, ou en passe de l'être.
+autorités compétentes. Cette obligation de la banque ne s'adresse qu'à eux, mais ce n'est pas
+la seule source : des prestataires agréés publient leur propre documentation.
 
 Les banques le formulent elles-mêmes. OP Financial Group, qui publie son
 interface DSP2, prévient un développeur que passer en production suppose de demander « _an
@@ -147,16 +147,23 @@ La documentation de Firefly III écrit « _GoCardless is sunsetting this free s
 registration is unfortunately closed_ », et la liste des fournisseurs d'Actual indique
 pour GoCardless « _not accepting new accounts_ ».
 
-Ce qui reste exige d'être une entreprise. Enable Banking, l'agrégateur européen vers lequel ces
+Ce qui reste est étroit. Enable Banking, l'agrégateur européen vers lequel ces
 projets pointent désormais, active une application de production « _once you have signed a
 contract with Enable Banking and completed the KYB process for your company_ », et
 facture au volume avec un minimum mensuel
 ([enablebanking.com](https://enablebanking.com/docs/faq)). Un mode restreint permet de
-ne relier que ses propres comptes, mais il est prévu pour un outil personnel ou un
+ne relier que ses propres comptes, et il n'écarte pas explicitement les particuliers, mais
+ses conditions sont peu claires pour eux : il est prévu pour un outil personnel ou un
 prototype, pas pour un produit installé par des milliers de personnes.
 
-Pour le public de Badlen, des foyers et non des entreprises, cette voie est aujourd'hui
-fermée.
+Pour le public de Badlen, des foyers et non des entreprises, cette voie est donc étroite,
+sans être fermée : elle passe par un contrat avec un fournisseur, ou par un mode réservé à
+ses propres comptes.
+
+Reste une dernière façon, qui ne passe par aucune interface officielle : se connecter au
+site de la banque avec ses identifiants, comme vous le feriez vous-même. Elle fonctionne
+tant que la banque ne change pas son site, et l'utilisateur confie alors ses accès à un
+programme. Badlen ne le fait pas.
 
 ## Pourquoi Badlen a choisi autrement
 
@@ -172,7 +179,7 @@ lire chacun de vos comptes et à en transmettre le contenu. Chaque chiffre de ce
 existerait alors en double : sur votre serveur, et dans une base sur laquelle vous n'avez
 aucun droit.
 
-**C'est un choix délibéré.** Livrer un connecteur reviendrait à renoncer à la raison d'être
+**C'est un choix délibéré, pas une interdiction.** Livrer un connecteur reviendrait à renoncer à la raison d'être
 de ce produit : il ne figure donc sur aucune liste de travaux en attente. Si cela change un
 jour, ce sera à cause d'un texte de loi, et cette page le dira.
 
