@@ -99,7 +99,7 @@ removes the container. About a minute. `KEEP=1` leaves the container up.
 Why it exists: those suites open `LIVE_DB_URL` themselves and call `describe.skipIf` when
 it is unset, so `pnpm test` reports them as skipped and says nothing further. A red one
 therefore stays green on this machine until CI says otherwise, and the arrangement that
-runs them exists only in `.github/workflows/ci.yml`.
+runs them exists only in `.github/workflows/live.yml`.
 
 It mirrors that job rather than approximating it: one server and three databases, the
 file list found on disk instead of written down, `--no-file-parallelism` because two of
@@ -746,8 +746,8 @@ inside a sentence is exempt there, as WCAG 2.5.8 allows; every other target coun
 floor itself is the `@media (pointer: coarse)` block at the end of `docs/src/styles/starlight.css`
 and the `pointer-coarse:` utilities of the front page (`site/`).
 
-It exits 1 on any target under the floor, and the `docs-touch` job of `.github/workflows/ci.yml`
-runs it on every push against a fresh build of each site: the site had no guard at all until 2026-10-23, and
+It exits 1 on any target under the floor, and `.github/workflows/docs-touch.yml`
+runs it on every push that touches the sites against a fresh build of each site: the site had no guard at all until 2026-10-23, and
 4 134 of its 6 874 targets had drifted under the floor by then. The whole sitemap took 4 to 5 minutes
 on the two shared cores this was written on.
 

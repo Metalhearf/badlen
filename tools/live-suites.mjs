@@ -5,7 +5,7 @@
  * These suites are the half of the gate `pnpm test` cannot reach: without `LIVE_DB_URL`
  * each one calls `describe.skipIf` on itself, reports as skipped and says nothing
  * further, so a red one stays green locally until CI says otherwise. The arrangement that
- * runs them lives in ci.yml, and reconstructing it by hand costs more than pushing and
+ * runs them lives in live.yml, and reconstructing it by hand costs more than pushing and
  * waiting.
  *
  * So this is that arrangement, executable:
@@ -111,7 +111,7 @@ function main() {
     die('the container never became ready');
   }
 
-  // The three databases ci.yml uses. `migrate deploy` creates the one it is pointed at.
+  // The three databases live.yml uses. `migrate deploy` creates the one it is pointed at.
   const url = (name) => `postgresql://live:live@127.0.0.1:${PG_PORT}/${name}?schema=public`;
   const SUITES_DB = url('live_suites');
   const SEED_DB = url('live_roundtrip_seed');

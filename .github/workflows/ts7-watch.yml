@@ -13,13 +13,19 @@ on:
     - cron: '17 6 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   blockers:
     name: Does typescript-eslint accept a 7 yet
     # Named rather than `ubuntu-latest`; ci.yml says why.
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:

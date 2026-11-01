@@ -13,14 +13,19 @@ on:
     - cron: '41 6 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   freshness:
     name: Is any capture older than its screen
     # Named rather than `ubuntu-latest`; ci.yml says why.
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # Files are dated from their last commit; a shallow clone dates them all today.
           fetch-depth: 0
 

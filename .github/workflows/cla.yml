@@ -18,8 +18,12 @@ permissions:
 jobs:
   cla:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    # Dependabot is on the allowlist, so its pull requests would only spend a minute each
+    # saying nothing. `closed` stays: the action uses it to lock a merged pull request, so
+    # that a signature comment cannot be edited away afterwards.
     if: >-
-      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'pull_request_target' && github.actor != 'dependabot[bot]') ||
       github.event.comment.body == 'recheck' ||
       github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'
     steps:

@@ -218,9 +218,9 @@ it matters instead:
   The other three each need somebody to act, and `main` needs none of them, which is how this suite
   came to rot unseen on the branch every change lands on.
 
-What a week costs, and why `check` and the live-database job sit the schedule out, is written
-beside those jobs in `.github/workflows/ci.yml`, where you would go to change either. The figures
-are not repeated here.
+What a week costs, and why `check` and the live-database workflow sit the schedule out, is
+written beside those jobs in `.github/workflows/ci.yml` and `live.yml`, where you would go to
+change either. The figures are not repeated here.
 
 No test in this suite is switched off, and none should be. One that has become wrong is
 rewritten to walk what replaced the screen it walked; it is never made to pass again by
