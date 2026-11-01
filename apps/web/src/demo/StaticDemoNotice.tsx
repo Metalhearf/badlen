@@ -54,12 +54,12 @@ export function StaticDemoNotice() {
           setPeek(false);
         }}
         className={clsx(
-          'flex h-9 max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink',
+          'flex h-9 max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-xs text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink',
           open && 'bg-surface-2',
         )}
       >
-        <IconInfo width={16} height={16} className="shrink-0" />
-        <span className="font-medium text-ink">{t('demo.chip')}</span>
+        <IconInfo width={14} height={14} className="shrink-0" />
+        <span>{t('demo.chip')}</span>
         <span className="hidden truncate @md:inline">· {t('demo.localLine')}</span>
       </button>
       {/* Padded rather than offset, so a pointer crossing to the panel never leaves `wrap`. */}

@@ -32,7 +32,7 @@ import {
   IconTrophy,
   IconFileText,
   IconGlobe,
-  IconCode,
+  IconGitHub,
 } from './icons';
 import { HoverCard, RailTip } from './HoverCard';
 import { Dropdown } from './Dropdown';
@@ -197,7 +197,7 @@ function NavList({
 const OFFSITE_LINKS = [
   { href: 'https://badlen.fr', label: 'badlen.fr', icon: IconGlobe },
   { href: 'https://docs.badlen.fr', labelKey: 'nav.docs', icon: IconFileText },
-  { href: 'https://github.com/Metalhearf/badlen', labelKey: 'nav.code', icon: IconCode },
+  { href: 'https://github.com/Metalhearf/badlen', labelKey: 'nav.code', icon: IconGitHub },
 ] as const;
 
 /** An icon-only link to an address outside the app; the name is its label and its card. */
@@ -374,7 +374,7 @@ function UserMenu() {
           <span className="flex min-w-0 items-center gap-2">
             <span className="max-w-40 truncate text-sm font-medium max-md:sr-only">{name}</span>
             <span className="flex items-center gap-2 max-md:hidden">
-              {user?.isDemo && <DemoBadge />}
+              {user?.isDemo && !STATIC_DEMO && <DemoBadge />}
               <FoldCaret folded={!open} size={14} />
             </span>
           </span>

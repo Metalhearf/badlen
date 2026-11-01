@@ -81,7 +81,7 @@ describe('sidebar links out of the demo', () => {
     const names = [...c.querySelectorAll('aside.group a[target="_blank"]')].map((a) =>
       a.getAttribute('aria-label'),
     );
-    expect(names).toEqual(['badlen.fr', 'Documentation', 'Source code (GitHub)']);
+    expect(names).toEqual(['badlen.fr', 'Documentation', 'GitHub']);
   });
 
   it('draws nothing of the kind on a self-hosted instance', async () => {

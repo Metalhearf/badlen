@@ -162,6 +162,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:accounts.savingsProduct.pel',
     'wealth:accounts.savingsProduct.cel',
     'common:nav.budget',
+    'common:nav.code',
     'common:nav.performance',
     'common:nav.projections',
     'common:nav.concepts',
