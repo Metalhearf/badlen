@@ -233,11 +233,11 @@ const en: PrivacyCopy = {
       body: [
         [
           'European law gives you access, correction, erasure and objection. These counters ' +
-            'hold nothing that designates you, so a request would find nothing to show. To ' +
-            'ask anyway, the channel is the project’s public repository.',
+            'hold nothing that designates you. For any question or request, write to ',
+          { link: 'privacy@badlen.fr', href: 'mailto:privacy@badlen.fr' },
+          '.',
         ],
       ],
-      link: { label: 'Ask on GitHub', href: 'https://github.com/Metalhearf/badlen/discussions' },
     },
     {
       title: 'What these sites do not do',
@@ -398,15 +398,12 @@ const fr: PrivacyCopy = {
       body: [
         [
           'Le droit européen vous donne l’accès, la rectification, l’effacement et ' +
-            'l’opposition. Ces compteurs ne contiennent rien qui vous désigne, donc une ' +
-            'demande ne trouverait rien à vous montrer. Pour demander quand même, le canal ' +
-            'est le dépôt public du projet.',
+            'l’opposition. Ces compteurs ne contiennent rien qui vous désigne. Pour toute ' +
+            'question ou demande, écrivez à ',
+          { link: 'privacy@badlen.fr', href: 'mailto:privacy@badlen.fr' },
+          '.',
         ],
       ],
-      link: {
-        label: 'Demander sur GitHub',
-        href: 'https://github.com/Metalhearf/badlen/discussions',
-      },
     },
     {
       title: 'Ce que ces sites ne font pas',
