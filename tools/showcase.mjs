@@ -447,10 +447,10 @@ const SHOTS = [
   {
     name: 'apprendre-chapitres',
     route: 'apprendre',
-    about: 'four chapters of the course, close enough to read their summaries',
+    about: 'the first four chapters of the course, close enough to read their summaries',
     frame: {
-      find: (page) => [page.locator(CARD).nth(1), page.locator(CARD).nth(5)],
-      is: 758,
+      find: (page) => [page.locator(CARD).nth(1), page.locator(CARD).nth(4)],
+      is: 1144,
       pad: 6,
     },
   },
@@ -516,16 +516,16 @@ const SHOTS = [
   {
     name: 'anneau-sidebar',
     route: '',
-    about: 'the progress ring above the menu, which is the way into the achievements',
-    // Two `aside` elements answer here, the column and the drawer the phone layout holds,
-    // so each half of the union is taken first rather than matched across both.
+    about: 'the progress ring in the top bar, which is the way into the achievements',
+    // The ring is the first menu of the bar; the account's menu is the last, so the frame
+    // takes the whole group of controls between them.
     frame: {
       find: (page) => [
-        page.locator('aside a[aria-label="Badlen"]').first(),
-        page.locator('aside nav a').first(),
+        page.locator('header button[aria-expanded]').first(),
+        page.locator('header button[aria-expanded]').last(),
       ],
-      is: 223,
-      pad: 10,
+      is: 294,
+      pad: 0,
     },
   },
   {
