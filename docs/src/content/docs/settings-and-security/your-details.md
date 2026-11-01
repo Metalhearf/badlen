@@ -17,6 +17,11 @@ rename changes both.
 Both have to be free on the instance. A name or an address another account already uses is
 refused, and nothing is saved.
 
+Above them, the card shows the round badge that stands for you at the right of the top bar. By
+default it holds your initial; you can pick one of 24 icons instead, and one of the theme's four
+accents to draw it in. The badge changes as you choose, and the choice is saved with the rest of
+the card, travels in your exports and comes back with a restore.
+
 The email is where a password reset link goes, so changing it is guarded like the password: the
 card asks for your **current password** as soon as the address differs, and for a code from your
 authenticator when two-factor authentication is on. The new address then receives a link, valid

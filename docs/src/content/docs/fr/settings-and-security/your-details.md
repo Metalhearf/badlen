@@ -17,6 +17,12 @@ retaper pour supprimer le compte : si vous le changez, les deux changent.
 Ni l'un ni l'autre ne peut être déjà pris sur l'instance. Si un autre compte utilise déjà
 ce nom ou cette adresse, la modification est refusée et rien n'est enregistré.
 
+Au-dessus, la carte montre la pastille ronde qui vous représente à droite de la barre du
+haut. Elle porte d'abord votre initiale ; vous pouvez la remplacer par l'une de 24 icônes,
+dessinée dans l'une des quatre couleurs d'accent du thème. La pastille change à mesure que
+vous choisissez, et ce choix s'enregistre avec le reste de la carte, part dans vos exports et
+revient avec une restauration.
+
 C'est à l'adresse email que part le lien de réinitialisation du mot de passe : la changer
 est donc protégé comme le mot de passe. Dès que l'adresse diffère, la carte demande votre
 **mot de passe actuel**, et un code de votre application d'authentification si la double
