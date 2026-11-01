@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { installLocalStorage } from '../test/localStorage';
 import { setDemoSession } from './demoSession';
+import { resetCourseProgress } from './courseProgress';
 import { queryClient } from './queryClient';
 import {
   markAchievementsSeen,
@@ -96,6 +97,9 @@ describe('useAchievements', () => {
     // owed a card. Starting the path over is what this module offers to clear both,
     // and a test inheriting either from the one before it proves nothing.
     await resetAchievements();
+    // Whether the course sample is still ahead is read off the progress this worker's
+    // earlier files left in memory, which clearing localStorage does not touch.
+    await resetCourseProgress();
   });
 
   afterEach(() => {

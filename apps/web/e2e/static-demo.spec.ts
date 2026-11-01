@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
  * of the page, so a dependency a browser lacks or a newly required variable fails here
  * rather than on demo.badlen.fr. Skips unless the origin serves that build:
  *
- *   pnpm --filter @badlen/web exec vite preview --outDir ../demo/dist --port 4173
+ *   pnpm --filter @badlen/web exec vite preview --outDir ../demo/dist --host 127.0.0.1 --port 4173
  *   E2E_BASE_URL=http://127.0.0.1:4173 pnpm --filter @badlen/web test:e2e static-demo.spec.ts
  */
 let served = false;
