@@ -387,6 +387,8 @@
     .site-title,
     .meta > a,
     .isMobile a,
+    .sl-markdown-content summary,
+    .sl-markdown-content .sl-anchor-link,
     starlight-tabs [role='tab'] {
       min-height: 2.25rem;
     }
