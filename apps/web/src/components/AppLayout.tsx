@@ -182,7 +182,7 @@ function NavList({
           ) : (
             <div className="my-1 h-px bg-line" />
           )}
-          <div className={clsx('flex gap-0.5', collapsed && 'flex-col')}>
+          <div className={clsx('flex justify-center gap-0.5', collapsed && 'flex-col')}>
             {OFFSITE_LINKS.map((link) => (
               <OffsiteItem key={link.href} {...link} collapsed={collapsed} />
             ))}
