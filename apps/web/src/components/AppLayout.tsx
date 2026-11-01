@@ -352,8 +352,6 @@ function UserMenu() {
 
   return (
     <Dropdown
-      // The name is not drawn on a phone, so it is given here rather than read off the text.
-      ariaLabel={name}
       // Wider on a phone, where its two switches need a line each.
       panelClassName="absolute right-0 top-full mt-1.5 w-56 max-md:w-64"
       buttonClassName={(open) =>
@@ -364,15 +362,21 @@ function UserMenu() {
       }
       label={(open) => (
         <>
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand">
+          <span
+            aria-hidden="true"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand"
+          >
             {(name || '?').charAt(0).toUpperCase()}
           </span>
           {/* Neither the chip nor the caret shrinks, so a long name ellipsises rather
-              than squashing them. */}
-          <span className="hidden min-w-0 items-center gap-2 md:flex">
-            <span className="max-w-40 truncate text-sm font-medium">{name}</span>
-            {user?.isDemo && <DemoBadge />}
-            <FoldCaret folded={!open} size={14} />
+              than squashing them. The name is the button's own text, never an aria-label that
+              could disagree with it; on a phone only it is hidden from sight, not from readers. */}
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="max-w-40 truncate text-sm font-medium max-md:sr-only">{name}</span>
+            <span className="flex items-center gap-2 max-md:hidden">
+              {user?.isDemo && <DemoBadge />}
+              <FoldCaret folded={!open} size={14} />
+            </span>
           </span>
         </>
       )}
