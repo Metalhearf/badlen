@@ -15,8 +15,9 @@ Pour valoriser un titre, une cryptomonnaie ou un portefeuille, le serveur envoie
 ticker ou son adresse publique à quelques services publics, que liste [D'où viennent les
 données](/fr/how-it-works/data-sources/).
 
-**C'est gratuit ? Sous quelle licence ?** Gratuit, sous AGPL-3.0 : vous pouvez le faire tourner,
-le lire, le modifier, et publier vos modifications si vous servez une copie modifiée à d'autres.
+**C'est gratuit ? Sous quelle licence ?** Gratuit pour un usage personnel, sous Apache License 2.0 avec la Commons Clause : vous pouvez le faire tourner,
+le lire et le modifier, pour vous, votre famille, votre entreprise ou votre association. Le vendre, l'héberger contre rémunération
+ou en tirer un service payant demande l'accord écrit de l'auteur. Le code source est ouvert, sans être libre.
 Le texte complet est dans [la licence](https://github.com/Metalhearf/badlen/blob/main/LICENSE).
 
 **Est-ce que ça marche hors de France ?** Badlen tourne partout, mais tous les totaux sont en

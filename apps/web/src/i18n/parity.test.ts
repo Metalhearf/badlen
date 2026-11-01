@@ -343,7 +343,7 @@ describe('the English file is not a copy of the French one', () => {
 const NOT_TRANSLATABLE = new Set([
   'Badlen',
   'BTC, ETH, SOL, ADA…',
-  'AGPL-3.0',
+  'Apache 2.0 + Commons Clause',
   'github.com/Metalhearf/badlen',
   'xxxx-xxxx',
   // An example BIC in the account sheet's field, spelled the way ISO 9362 spells one:

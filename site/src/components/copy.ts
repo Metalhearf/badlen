@@ -272,7 +272,7 @@ const en: Copy = {
     ],
   },
   hero: {
-    badge: 'Self-hosted · AGPL-3.0',
+    badge: 'Self-hosted · Source available',
     ...TAGLINE.en,
     lead:
       'Current and savings accounts, equity plans and securities accounts, life insurance, ' +
@@ -520,9 +520,9 @@ const en: Copy = {
       },
     ],
     note: [
-      'Free under ',
+      'Source available, free for personal use, under ',
       {
-        link: 'AGPL-3.0',
+        link: 'Apache 2.0 + Commons Clause',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
       },
       '. Your figures stay with you.',
@@ -566,7 +566,7 @@ const fr: Copy = {
     ],
   },
   hero: {
-    badge: 'Auto-hébergé · AGPL-3.0',
+    badge: 'Auto-hébergé · Code source ouvert',
     ...TAGLINE.fr,
     lead:
       'Comptes courants et comptes d’épargne, PEA et compte-titres, assurance-vie, crypto, ' +
@@ -827,9 +827,9 @@ const fr: Copy = {
       },
     ],
     note: [
-      'Libre sous ',
+      'Code source ouvert, gratuit pour un usage personnel, sous ',
       {
-        link: 'AGPL-3.0',
+        link: 'Apache 2.0 + Commons Clause',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
       },
       '. Vos chiffres restent chez vous.',

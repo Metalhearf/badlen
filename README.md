@@ -7,7 +7,7 @@
   </picture>
 </h1>
 
-**Your whole estate, at a single glance.** A self-hosted, open-source personal wealth manager.
+**Your whole estate, at a single glance.** A self-hosted, source-available personal wealth manager, free for personal use.
 
 Every figure stays on the machine you installed it on, and the product teaches as much as
 it measures.
@@ -21,7 +21,7 @@ _Badlen_ comes from the French _bas-de-laine_, the wool sock where you stash you
 [**Report a bug**](https://github.com/Metalhearf/badlen/issues) ·
 [**Ask a question**](https://github.com/Metalhearf/badlen/discussions)
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-005bc2.svg)](LICENSE)
+[![License: Apache 2.0 + Commons Clause](https://img.shields.io/badge/License-Apache_2.0_%2B_Commons_Clause-005bc2.svg)](LICENSE)
 [![CI](https://github.com/Metalhearf/badlen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Metalhearf/badlen/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/Metalhearf/badlen)](https://github.com/Metalhearf/badlen/releases)
 
@@ -140,7 +140,8 @@ model and the request flow.
 
 ## Contributing
 
-Issues and pull requests are welcome. [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the local setup, the
+Issues and pull requests are welcome, under a [contributor licence agreement](CLA.md) you sign
+once, on your first pull request. [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the local setup, the
 repository layout, the quality gate and the conventions, and please read the
 [code of conduct](.github/CODE_OF_CONDUCT.md). Vulnerabilities go through [SECURITY.md](.github/SECURITY.md), not
 through a public issue.
@@ -158,4 +159,24 @@ The documentation is Astro and Starlight, its pages the Markdown files in both l
 
 ## License
 
-[AGPL-3.0](LICENSE). If you run a modified version as a network service, you must share your source.
+[Apache License 2.0 with the Commons Clause](LICENSE): the source is open to read and free to use,
+but this is not an open-source licence, because selling Badlen is excluded.
+
+### What you can do
+
+This section explains the licence in plain words. It is only an explanation: the [LICENSE](LICENSE)
+file is what binds.
+
+- **Allowed:** personal and family use; use inside a company, for example a small business
+  tracking its own treasury; associations, schools and libraries; paid content about Badlen
+  (courses, books, monetised videos); third-party plugins; free forks under another name.
+- **Not allowed without the author's written permission:** selling Badlen, hosting it for a fee,
+  or using it to deliver a paid service, for example a financial adviser tracking paying clients
+  with it.
+
+To ask for that permission, write in [Discussions](https://github.com/Metalhearf/badlen/discussions).
+The author alone may run a commercial hosted service some day.
+
+### Name
+
+Forks are welcome under another name. Only the author's project is called Badlen.

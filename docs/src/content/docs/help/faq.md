@@ -14,8 +14,9 @@ linked page answers it in full.
 coin or a wallet, the server sends its ISIN, ticker or public address to a few public services.
 [Where the data comes from](/how-it-works/data-sources/) names each one.
 
-**Is it free, and under what licence?** Free, under the AGPL-3.0: run it, read it, change it,
-and publish your changes if you serve a modified copy to others.
+**Is it free, and under what licence?** Free for personal use, under Apache License 2.0 with the Commons Clause: run it, read it and change it,
+for yourself, your family, your own company or your association. Selling it, hosting it for a fee or
+running a paid service on it needs the author's written permission. It is source available, not open source.
 [The licence](https://github.com/Metalhearf/badlen/blob/main/LICENSE) has the full text.
 
 **Does it work outside France?** It runs anywhere, but every total is in euros, and the course

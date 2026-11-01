@@ -7,17 +7,16 @@ import pkg from '../../package.json';
  *
  * Nothing is asserted that the repository does not carry: programs read structured data
  * unchecked, so no rating, review, download count, author or publication date. The licence
- * and repository come from `package.json`; title and description from the page. Only the
+ * is the repository's own LICENSE file, whose address comes from `package.json`; title and description from the page. Only the
  * category and `Linux` (`docs/src/content/docs/install/requirements.md`) are written out.
  */
 /** `git+https://github.com/…​.git` as `package.json` spells it, as an address to open. */
 const repository = pkg.repository?.url?.replace(/^git\+/, '').replace(/\.git$/, '');
 
-if (!pkg.license || !repository) {
+if (!repository) {
   throw new Error(
-    'The repository package.json no longer carries both `license` and `repository.url`; ' +
-      'the front page describes the software from those two fields and would ship silently ' +
-      'without them.',
+    'The repository package.json no longer carries `repository.url`; ' +
+      'the front page describes the software from it and would ship silently without it.',
   );
 }
 
@@ -46,7 +45,7 @@ export function softwareApplication(page: {
     inLanguage: page.lang,
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'Linux',
-    license: `https://spdx.org/licenses/${pkg.license}.html`,
+    license: `${repository}/blob/main/LICENSE`, // SPDX has no id for Apache 2.0 + Commons Clause
     // `sameAs`, not `codeRepository`, which belongs to `SoftwareSourceCode` and warns here.
     sameAs: repository,
     isAccessibleForFree: true,

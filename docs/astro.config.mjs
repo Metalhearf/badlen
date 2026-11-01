@@ -138,7 +138,7 @@ export default defineConfig({
         SocialIcons: './src/components/docs/SocialIcons.astro',
         Footer: './src/components/docs/Footer.astro',
       },
-      description: 'Self-hosted open-source personal wealth manager',
+      description: 'Self-hosted, source-available personal wealth manager',
       // `Edit page`: Starlight appends `entry.filePath` (`getEditUrl`,
       // `utils/routing/data.js`), relative to the Astro project, which is the repository's
       // `docs/` directory, hence the trailing `docs/` here. The repository is private, so
