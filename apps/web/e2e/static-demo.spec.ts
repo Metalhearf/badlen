@@ -18,7 +18,7 @@ test.beforeAll(async ({ request }) => {
   served = res.ok() && (res.headers()['content-type'] ?? '').includes('javascript');
 });
 
-test('opens on the sample figures, takes a write, and forgets it on reload', async ({
+test('opens on the sample figures, keeps a write over a reload, and forgets it on reset', async ({
   page,
   context,
   baseURL,
@@ -54,8 +54,22 @@ test('opens on the sample figures, takes a write, and forgets it on reload', asy
     .getByRole('button', { name: /^Supprimer/ })
     .click();
   await expect(count).not.toHaveText(before!);
+  const after = await count.textContent();
 
+  // The tab's database survives a reload, the browser's own included.
   await page.reload();
+  await expect(count).toHaveText(after!, { timeout: 60_000 });
+
+  // A tab of its own starts from the pristine copy, not from this one's changes.
+  const other = await context.newPage();
+  await other.goto('/operations');
+  await expect(other.getByText(/^\d+\ssur\s\d+$/).filter({ visible: true })).toHaveText(before!, {
+    timeout: 60_000,
+  });
+  await other.close();
+
+  await page.getByRole('button', { name: /^Démo/ }).click();
+  await page.getByRole('button', { name: 'Remettre la démo à zéro' }).click();
   await expect(count).toHaveText(before!, { timeout: 60_000 });
 
   // Opting out of the audience count is a key Umami reads before it sends, and can be undone.

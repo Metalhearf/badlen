@@ -2,9 +2,12 @@
 
 What [demo.badlen.fr](https://demo.badlen.fr) serves: the web app built with
 `VITE_STATIC_DEMO=1`, and the real API in a worker of the page, on PGlite (PostgreSQL compiled
-to WebAssembly) in memory. The repository's migrations build the schema and `DemoSeedService`
-seeds the demo account at every page load, dated that day. Nothing typed leaves the tab, and a reload
-starts over. The one request out is the project's Umami page-view counter (`countVisits` in
+to WebAssembly). The repository's migrations build the schema and `DemoSeedService` seeds the
+demo account, dated that day. The result is kept in the browser's IndexedDB as a snapshot, one
+per build, day and language, that every new tab starts from. A tab's own copy is named by an id
+in its `sessionStorage` (`apps/web/src/demo/demoDatabase.ts`): a reload finds its changes,
+closing the tab loses them, and the next start purges copies untouched for a day. **Reset the
+demo**, in the top bar's notice, drops the tab's copy. Nothing typed leaves the browser. The one request out is the project's Umami page-view counter (`countVisits` in
 `apps/web/src/demo/staticDemo.ts`): `data-domains` keeps it silent anywhere but demo.badlen.fr,
 and the visitor can switch it off from the notice in the top bar.
 

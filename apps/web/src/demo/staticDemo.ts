@@ -7,14 +7,22 @@
 import { toLocale } from '@badlen/shared';
 import { PREF_LANG_KEY, readLangPref } from '../lib/preferences';
 import { readStored, removeStored, writeStored } from '../lib/storage';
+import { claimTab, dropIdb, forgetTab, idbStore, TAB_KEY } from './demoDatabase';
+import type { Progress } from './demoDownload';
 
 export const STATIC_DEMO = Boolean(import.meta.env.VITE_STATIC_DEMO);
 
-/** How far the worker has got: `started` once its code is in, `database` once the schema is. */
-export type DemoStage = 'loading' | 'started' | 'database' | 'ready' | 'failed';
+/**
+ * How far the worker has got: `started` once its code is in and it fetches PGlite, `preparing`
+ * once those are down, `database` once the schema and data are there.
+ */
+export type DemoStage = 'loading' | 'started' | 'preparing' | 'database' | 'ready' | 'failed';
 let stage: DemoStage = 'loading';
+let downloaded: Progress | null = null;
 const listeners = new Set<() => void>();
 export const demoStage = () => stage;
+/** Bytes of PGlite fetched so far, null before the worker reports any; one object per change. */
+export const demoDownload = () => downloaded;
 export function onDemoStage(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -54,24 +62,54 @@ function countVisits(): void {
   document.head.append(tag);
 }
 
+let current: { worker: Promise<Worker>; tab: string } | null = null;
+
+/**
+ * Starts over from the pristine snapshot: this tab's database goes, and the reload that follows
+ * finds none. The worker is stopped first, since a database cannot be deleted while open.
+ */
+export async function resetDemo(): Promise<void> {
+  if (current) {
+    (await current.worker).terminate();
+    await forgetTab(idbStore, dropIdb, current.tab).catch(() => {
+      // Still held: purged with the other abandoned ones, and this tab leaves it behind.
+    });
+  }
+  removeStored(TAB_KEY, { session: true });
+  location.reload();
+}
+
 export function startStaticDemo(): void {
   countVisits();
-  const worker = new Worker(`/demo-api/worker.js?lang=${readLangPref()}`, {
-    type: 'module',
-  });
+  const tab = claimTab(
+    {
+      getItem: (k) => readStored(k, { session: true }),
+      setItem: (k, v) => void writeStored(k, v, { session: true }),
+    },
+    navigator.locks,
+  );
+  const worker = tab.then(
+    (id) => new Worker(`/demo-api/worker.js?lang=${readLangPref()}&tab=${id}`, { type: 'module' }),
+  );
+  void tab.then((id) => (current = { worker, tab: id }));
   const pending = new Map<number, (reply: Reply) => void>();
   const jar = new Map<string, string>();
   let seq = 0;
 
-  worker.onmessage = ({ data }: MessageEvent<Reply | { stage: DemoStage }>) => {
-    if ('stage' in data) {
-      stage = data.stage;
+  void worker.then((w) => {
+    w.onmessage = ({
+      data,
+    }: MessageEvent<Reply | { stage: DemoStage } | { progress: Progress }>) => {
+      if ('stage' in data) stage = data.stage;
+      else if ('progress' in data) downloaded = data.progress;
+      else {
+        pending.get(data.id)?.(data);
+        pending.delete(data.id);
+        return;
+      }
       listeners.forEach((fn) => fn());
-      return;
-    }
-    pending.get(data.id)?.(data);
-    pending.delete(data.id);
-  };
+    };
+  });
 
   async function answer(url: URL, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
@@ -79,13 +117,15 @@ export function startStaticDemo(): void {
     const id = ++seq;
     const reply = await new Promise<Reply>((resolve) => {
       pending.set(id, resolve);
-      worker.postMessage({
-        id,
-        url: url.href,
-        method: init.method ?? 'GET',
-        headers: [...headers],
-        body: typeof init.body === 'string' ? init.body : undefined,
-      });
+      void worker.then((w) =>
+        w.postMessage({
+          id,
+          url: url.href,
+          method: init.method ?? 'GET',
+          headers: [...headers],
+          body: typeof init.body === 'string' ? init.body : undefined,
+        }),
+      );
     });
     // A Response built here drops Set-Cookie, so the jar reads it off the raw list.
     for (const [k, v] of reply.headers) {

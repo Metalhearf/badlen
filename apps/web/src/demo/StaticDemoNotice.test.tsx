@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
@@ -41,5 +41,26 @@ describe('the static demo notice in the top bar', () => {
     });
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(panel.hidden).toBe(true);
+  });
+
+  it('starts over on the reset control: the tab forgets its id and the page reloads', async () => {
+    const reload = vi.fn();
+    const real = window.location;
+    Object.defineProperty(window, 'location', { value: { ...real, reload }, configurable: true });
+    sessionStorage.setItem('badlen-demo-tab', 'mine');
+    try {
+      render(<StaticDemoNotice />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /^Démo/ }));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('demo.reset') }));
+      });
+      expect(sessionStorage.getItem('badlen-demo-tab')).toBeNull();
+      expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      Object.defineProperty(window, 'location', { value: real, configurable: true });
+      sessionStorage.clear();
+    }
   });
 });

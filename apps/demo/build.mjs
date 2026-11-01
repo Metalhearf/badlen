@@ -1,7 +1,14 @@
 // `pnpm build:demo`: the in-browser demonstration in dist/, ready for a static host. The app
 // built with VITE_STATIC_DEMO, the API bundled for a worker of the page, PGlite's own files.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +66,24 @@ const BUILTINS = new Set(
 );
 const MIGRATIONS = join(API, 'prisma', 'migrations');
 
+// Names what a stored database was made by: any commit can change the schema or the seed.
+const BUILD = (() => {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim();
+  } catch {
+    return String(Date.now());
+  }
+})();
+
+// Copied before the worker is bundled: the loading screen's total is these files' own sizes
+// whenever the host does not announce them.
+mkdirSync(join(OUT, 'demo-api'), { recursive: true });
+const ASSET_BYTES = {};
+for (const file of ['pglite.wasm', 'initdb.wasm', 'pglite.data']) {
+  copyFileSync(join(PGLITE, file), join(OUT, 'demo-api', file));
+  ASSET_BYTES[file] = statSync(join(PGLITE, file)).size;
+}
+
 await build({
   entryPoints: [join(HERE, 'src', 'worker.mjs')],
   outfile: join(OUT, 'demo-api', 'worker.js'),
@@ -75,6 +100,8 @@ await build({
     __filename: '"/worker.js"',
     __dirname: '"/"',
     'require.resolve': 'String',
+    DEMO_ASSET_BYTES: JSON.stringify(ASSET_BYTES),
+    DEMO_BUILD: JSON.stringify(BUILD),
   },
   inject: [join(SHIMS, 'globals.mjs')],
   logLevel: 'warning',
@@ -112,9 +139,6 @@ await build({
     },
   ],
 });
-for (const file of ['pglite.wasm', 'initdb.wasm', 'pglite.data']) {
-  copyFileSync(join(PGLITE, file), join(OUT, 'demo-api', file));
-}
 copyFileSync(join(HERE, '_headers'), join(OUT, '_headers'));
 
 // Every address of the app answers with this one page, so each one names the root as canonical

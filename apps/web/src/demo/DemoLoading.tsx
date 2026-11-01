@@ -3,22 +3,25 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui';
 import { IconAlert } from '../components/icons';
 import { formatPercent } from '../lib/format';
-import { demoStage, onDemoStage, type DemoStage } from './staticDemo';
+import { formatMegabytes } from './demoDownload';
+import { demoDownload, demoStage, onDemoStage, type DemoStage } from './staticDemo';
 
 /** Where each stage puts the ring, and the stage after it, which the ring creeps toward until it lands. */
 const AT: Record<Exclude<DemoStage, 'failed'>, [number, number]> = {
-  loading: [0.03, 0.35],
-  started: [0.35, 0.7],
-  database: [0.7, 0.92],
-  ready: [0.92, 1],
+  loading: [0.03, 0.15],
+  started: [0.15, 0.6],
+  preparing: [0.6, 0.8],
+  database: [0.8, 0.95],
+  ready: [0.95, 1],
 };
 const R = 44;
 const C = 2 * Math.PI * R;
 
 /** What the static demonstration shows while its API starts in the tab: several seconds, not one. */
 export function DemoLoading() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const stage = useSyncExternalStore(onDemoStage, demoStage);
+  const download = useSyncExternalStore(onDemoStage, demoDownload);
   const [shown, setShown] = useState(0);
 
   useEffect(() => {
@@ -29,6 +32,13 @@ export function DemoLoading() {
     const timer = setInterval(() => setShown((s) => s + (to - 0.02 - s) * 0.05), 150);
     return () => clearInterval(timer);
   }, [stage]);
+
+  // While the files come down the ring follows the bytes, not a guess.
+  useEffect(() => {
+    if (stage !== 'started' || !download?.total) return;
+    const [from, to] = AT.started;
+    setShown((s) => Math.max(s, from + (to - from) * (download.loaded / download.total)));
+  }, [stage, download]);
 
   if (stage === 'failed') {
     return (
@@ -90,6 +100,14 @@ export function DemoLoading() {
             {t(`demo.step.${stage}`)}{' '}
             <span className="tnum text-ink-faint">{formatPercent(percent, 0)}</span>
           </p>
+          {stage === 'started' && download?.total ? (
+            <p className="tnum text-sm text-ink-faint">
+              {t('demo.downloaded', {
+                loaded: formatMegabytes(download.loaded, i18n.language),
+                total: formatMegabytes(download.total, i18n.language),
+              })}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>

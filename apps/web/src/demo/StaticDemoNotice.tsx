@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { IconInfo } from '../components/icons';
 import { useEscapeLayer } from '../lib/useDialogFocus';
-import { isCountingOff, setCountingOff } from './staticDemo';
+import { isCountingOff, resetDemo, setCountingOff } from './staticDemo';
 
 /**
  * Said before anyone types into the static demonstration, in the middle of the top bar:
- * what they change lives in the tab. Hover or keyboard focus shows the full sentence, and
+ * what they change lives in the tab until it is closed, with a way to start over. Hover or keyboard focus shows the full sentence, and
  * a press toggles it, since a touch screen has neither.
  */
 export function StaticDemoNotice() {
@@ -72,6 +72,15 @@ export function StaticDemoNotice() {
           <p>
             <span className="font-medium text-ink">{t('demo.localTitle')}</span>{' '}
             <span className="text-ink-soft">{t('demo.localBody')}</span>
+          </p>
+          <p>
+            <button
+              type="button"
+              onClick={() => void resetDemo()}
+              className="text-accent underline pointer-coarse:min-h-11"
+            >
+              {t('demo.reset')}
+            </button>
           </p>
           <p className="text-ink-soft">
             {countOff ? `${t('demo.countStopped')} ` : null}
