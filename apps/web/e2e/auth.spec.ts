@@ -1,13 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { commonFr, fromLocale, hasDevCredentials, login, loginDemo, settingsFr } from './helpers';
 
+// What the top bar calls the seeded account: its first name, not its login.
+const DEMO_FIRST_NAME = 'Bill';
+
 test.describe('authentication', () => {
   test('signs in as the demo account', async ({ page }) => {
     await loginDemo(page);
     await expect(page).toHaveURL('/');
-    // The demo marker is a chip right-aligned in the account footer, left of the caret.
+    // The demo marker is a chip beside the name in the top bar's account button.
     await expect(
-      page.getByRole('button', { name: 'demo' }).first().getByText('Démo', { exact: true }),
+      page
+        .getByRole('button', { name: DEMO_FIRST_NAME })
+        .first()
+        .getByText('Démo', { exact: true }),
     ).toBeVisible();
   });
 
@@ -52,10 +58,10 @@ test.describe('authentication', () => {
     await profile.locator('#p-username').focus();
     await expect(profile.locator('#p-username')).not.toBeFocused();
 
-    // The bar still names the account it seeded.
-    await expect(page.getByRole('button', { name: 'demo' }).first()).toBeVisible();
+    // The bar still names the account it seeded, by its first name.
+    await expect(page.getByRole('button', { name: DEMO_FIRST_NAME }).first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'demo' }).click();
+    await page.getByRole('button', { name: DEMO_FIRST_NAME }).click();
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion/);
   });
@@ -63,7 +69,7 @@ test.describe('authentication', () => {
   // Signing out does not depend on how you signed in, so the demo does the job.
   test('logs out back to the sign-in page', async ({ page }) => {
     await loginDemo(page);
-    await page.getByRole('button', { name: 'demo' }).click();
+    await page.getByRole('button', { name: DEMO_FIRST_NAME }).click();
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion/);
     await expect(page.locator('#identifier')).toBeVisible();

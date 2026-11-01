@@ -18,14 +18,14 @@ function parseEur(text: string): number {
   return first ? Number(first[0].replace(/[^\d,-]/g, '').replace(',', '.')) : NaN;
 }
 
-/**
- * The Synthèse headline: the first paragraph after the row holding the gross/net picker,
- * found by the selected mode's label.
- */
+/** The gross/net picker, named by the selected mode's label and what the curve shows. */
+function picker(page: Page, mode: 'net' | 'gross'): Locator {
+  return page.getByRole('button', { name: new RegExp(`^${wealthFr.netWorth[mode]}, `) });
+}
+
+/** The Synthèse headline: the first paragraph after the row holding the picker. */
 function headline(page: Page, mode: 'net' | 'gross'): Locator {
-  return page
-    .getByRole('button', { name: wealthFr.netWorth[mode], exact: true })
-    .locator('xpath=../../following-sibling::p[1]');
+  return picker(page, mode).locator('xpath=../../following-sibling::p[1]');
 }
 
 /**
@@ -34,7 +34,7 @@ function headline(page: Page, mode: 'net' | 'gross'): Locator {
  * `components/ui.tsx`).
  */
 async function switchMode(page: Page, from: 'net' | 'gross', to: 'net' | 'gross'): Promise<void> {
-  await page.getByRole('button', { name: wealthFr.netWorth[from], exact: true }).click();
+  await picker(page, from).click();
   await page.getByRole('listbox').getByRole('option', { name: wealthFr.netWorth[to] }).click();
   await expect(headline(page, to)).toBeVisible();
 }

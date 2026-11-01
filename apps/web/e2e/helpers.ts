@@ -47,6 +47,8 @@ export const progressFr = JSON.parse(
   readFileSync(new URL('../src/i18n/locales/fr/progress.json', import.meta.url), 'utf8'),
 ) as {
   capability: string;
+  title: string;
+  seeAllTiers: string;
   tiers: Record<string, { name: string; blurb: string; capability: string }>;
   items: Record<string, { label: string }>;
 };

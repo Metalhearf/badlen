@@ -125,23 +125,12 @@ test('opens a course chapter and walks to the next one', async ({ page }) => {
 // Progress is local: a chapter the demo sample does not touch starts from zero.
 const FRESH_CHAPTER = '/apprendre/cours/immobilier-et-credit';
 
-/**
- * The demo announces its course achievements on every load, bottom right, where a lesson
- * ends on Continue; a pointer resting on a toast holds it, so they are closed first.
- */
-async function closeToasts(page: import('@playwright/test').Page) {
-  const close = page.getByRole('button', { name: 'Fermer', exact: true });
-  await expect(close.first()).toBeVisible();
-  while ((await close.count()) > 0) await close.first().click();
-}
-
 test('Continue counts a lesson and opens the next one', async ({ page }) => {
   await page.goto(FRESH_CHAPTER);
   await expect(page.getByText(/^0\/\d+$/)).toBeVisible();
 
   await page.getByRole('link', { name: 'Commencer' }).click();
   await expect(page).toHaveURL(/\/immobilier-et-credit\/residence-principale$/);
-  await closeToasts(page);
   await page.getByRole('button', { name: 'Continuer' }).click();
   await expect(page).toHaveURL(/\/immobilier-et-credit\/frais-d-entree$/);
 
@@ -208,23 +197,16 @@ test('the progression page lists the four tiers', async ({ page }) => {
   await expect(page.getByText(fromLocale(progressFr.items, 'account_created').label)).toBeVisible();
 });
 
-test('the sidebar shows the tier being worked on', async ({ page }) => {
-  // The chip sits under the brand and is the only way in: no menu entry doubles
-  // for it, in either shell. Counting is scoped to the desktop sidebar (the first
-  // aside; the second is the mobile drawer, which carries its own copy of the same
-  // chip) and matches on the destination, so it stays honest whatever the chip says.
-  await expect(page.getByRole('link', { name: 'Progression', exact: true })).toHaveCount(0);
-  const sidebar = page.locator('aside').first();
-  const chip = sidebar.locator('a[href="/progression"]');
-  await expect(chip).toHaveCount(1);
-
-  // It names the tier being worked on, or the last one once everything is earned.
-  // The fraction came off (the ring around the mark already draws it); the ring and
-  // the name stayed.
+test('the top bar shows the tier being worked on', async ({ page }) => {
+  // The ring in the top bar is the only way in: no menu entry doubles for it, and it
+  // names the tier being worked on, or the last one once everything is earned.
+  await expect(page.getByRole('link', { name: progressFr.title, exact: true })).toHaveCount(0);
+  const ring = page.getByRole('button', { name: new RegExp(`^${progressFr.title}, `) });
   const names = TIER_KEYS.map((key) => fromLocale(progressFr.tiers, key).name);
-  await expect(chip).toHaveAccessibleName(new RegExp(names.join('|')));
+  await expect(ring).toHaveAccessibleName(new RegExp(names.join('|')));
 
-  await chip.click();
+  await ring.click();
+  await page.getByRole('link', { name: progressFr.seeAllTiers }).click();
   await expect(page).toHaveURL(/\/progression$/);
 });
 

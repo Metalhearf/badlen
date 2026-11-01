@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { loginDemo, APP_ROUTES, PUBLIC_ROUTES } from './helpers';
+import { login, APP_ROUTES, PUBLIC_ROUTES } from './helpers';
 
 /**
  * The content security policy, walked in a real browser.
@@ -9,12 +9,14 @@ import { loginDemo, APP_ROUTES, PUBLIC_ROUTES } from './helpers';
  * simply comes up blank, in production, for everybody. So every route is visited and
  * every violation the browser reports is collected.
  *
- * It skips unless the app is served with the policy, which the Vite dev server is not:
- * the header comes from the API process that also serves the compiled app. To run it
- * for real, build the web app, start the API with WEB_DIST pointing at that build,
- * then:
+ * It signs in as a real account, since the image seeds no demonstration account. It skips
+ * unless the app is served with the policy, which the Vite dev server is not: the header
+ * comes from the API process that also serves the compiled app. To run it for real, build
+ * the web app, start the API with WEB_DIST pointing at that build, make the account with
+ * `seed-user.mjs` (E2E_API_URL at that API), then:
  *
- *   E2E_BASE_URL=http://localhost:3001 pnpm --filter @badlen/web test:e2e csp.spec.ts
+ *   E2E_USER=… E2E_PASSWORD=… E2E_BASE_URL=http://localhost:3001 \
+ *     pnpm --filter @badlen/web test:e2e csp.spec.ts
  */
 /**
  * The budget of the walk below, which visits every route of the app while the three
@@ -73,12 +75,13 @@ test.describe('content security policy', () => {
 
     for (const route of PUBLIC_ROUTES) await visit(page, route);
 
-    await loginDemo(page);
+    await login(page);
     for (const route of APP_ROUTES) await visit(page, route);
 
     // The charts are the heaviest thing on the page and the likeliest to need something
     // the policy refuses, so one of them has to be really drawn, not merely mounted.
-    await visit(page, '/evolution');
+    // Not /evolution: a new account has no history there, hence no chart.
+    await visit(page, '/projections');
     await expect(page.locator('.recharts-wrapper').first()).toBeVisible();
 
     expect(violations, violations.join('\n')).toEqual([]);
@@ -90,7 +93,7 @@ test.describe('content security policy', () => {
     test.skip(!served, 'no policy on this origin: run against the API serving the built app');
     const violations = await collectViolations(page);
 
-    await loginDemo(page);
+    await login(page);
     await visit(page, '/evolution');
     // The worker installs on the first load and takes control from the next one.
     await expect
@@ -151,10 +154,10 @@ test.describe('content security policy', () => {
     test.skip(!served, 'no policy on this origin: run against the API serving the built app');
     const violations = await collectViolations(page);
 
-    await loginDemo(page);
+    await login(page);
     await visit(page, '/reglages/securite');
     // The same mechanism the enrolment QR uses (a PNG data URL loaded into an Image),
-    // exercised without asking the API to mint a real secret for the demo account.
+    // exercised without asking the API to mint a real secret.
     const width = await page.evaluate(async () => {
       const img = new Image();
       img.src =
