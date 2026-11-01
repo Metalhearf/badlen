@@ -32,9 +32,8 @@ const TILE =
   'grid size-8 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-sm)] shadow-[inset_0_0_0_1px_var(--line)] select-none';
 
 /**
- * The mark in front of a held line or a cash pocket: the coin's logo, straight on the
- * theme's ground, when the app ships one; otherwise a neutral tile saying what kind of line
- * it is. Decorative, since the name beside it is what a screen reader reads.
+ * The tile in front of a held line or a cash pocket: the coin's logo when the app ships
+ * one, otherwise what kind of line it is. One frame for both, so the list lines up. Decorative, since the name beside it is what a screen reader reads.
  */
 export function AssetMark({
   kind,
@@ -50,21 +49,21 @@ export function AssetMark({
   const [failed, setFailed] = useState(false);
   if (kind === 'crypto' && CRYPTO_LOGOS.has(symbol) && !failed) {
     return (
-      <img
-        src={`/logos/crypto/${symbol}.svg`}
-        alt=""
-        aria-hidden
-        width={32}
-        height={32}
-        loading="lazy"
-        onError={() => setFailed(true)}
-        className={clsx(
-          'size-8 shrink-0 select-none',
-          DARK_ONLY.has(symbol) &&
-            '[[data-theme=dark]_&]:brightness-0 [[data-theme=dark]_&]:invert',
-          WHITE_ONLY.has(symbol) && 'brightness-0 [[data-theme=dark]_&]:invert',
-        )}
-      />
+      <span aria-hidden className={clsx(TILE, 'bg-surface-2')}>
+        <img
+          src={`/logos/crypto/${symbol}.svg`}
+          alt=""
+          width={20}
+          height={20}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className={clsx(
+            DARK_ONLY.has(symbol) &&
+              '[[data-theme=dark]_&]:brightness-0 [[data-theme=dark]_&]:invert',
+            WHITE_ONLY.has(symbol) && 'brightness-0 [[data-theme=dark]_&]:invert',
+          )}
+        />
+      </span>
     );
   }
   return (
