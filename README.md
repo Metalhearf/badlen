@@ -7,7 +7,7 @@
   </picture>
 </h1>
 
-**Your whole estate, at a single glance.** A self-hosted, source-available personal wealth manager, free for personal use.
+**Your whole estate, at a single glance.** A self-hosted, source-available personal wealth manager, free to use, not to resell.
 
 Every figure stays on the machine you installed it on, and the product teaches as much as
 it measures.
@@ -141,7 +141,7 @@ model and the request flow.
 ## Contributing
 
 Issues and pull requests are welcome, under a [contributor licence agreement](CLA.md) you sign
-once, on your first pull request. [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the local setup, the
+once, with a comment on your first pull request. [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the local setup, the
 repository layout, the quality gate and the conventions, and please read the
 [code of conduct](.github/CODE_OF_CONDUCT.md). Vulnerabilities go through [SECURITY.md](.github/SECURITY.md), not
 through a public issue.
@@ -174,7 +174,7 @@ file is what binds.
   or using it to deliver a paid service, for example a financial adviser tracking paying clients
   with it.
 
-To ask for that permission, write in [Discussions](https://github.com/Metalhearf/badlen/discussions).
+To ask for that permission, write to [license@badlen.fr](mailto:license@badlen.fr).
 The author alone may run a commercial hosted service some day.
 
 ### Name

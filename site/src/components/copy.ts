@@ -520,7 +520,7 @@ const en: Copy = {
       },
     ],
     note: [
-      'Source available, free for personal use, under ',
+      'Source available, free to use, not to resell, under ',
       {
         link: 'Apache 2.0 + Commons Clause',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
@@ -827,7 +827,7 @@ const fr: Copy = {
       },
     ],
     note: [
-      'Code source ouvert, gratuit pour un usage personnel, sous ',
+      'Code source ouvert, gratuit mais pas à revendre, sous ',
       {
         link: 'Apache 2.0 + Commons Clause',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
