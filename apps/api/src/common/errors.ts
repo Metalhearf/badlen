@@ -237,7 +237,7 @@ const FR = {
   'restore.noProfile': 'Le fichier ne porte aucun profil investisseur.',
   'restore.noPreferences': "Le fichier ne porte aucune préférence d'affichage.",
   'restore.unknownAvatar':
-    "L'avatar du fichier n'est pas l'un de ceux proposés, celui du compte reste en place.",
+    "L'icône ou la couleur d'avatar du fichier n'est plus proposée\u202f: elle revient à l'initiale ou à la couleur principale.",
   'restore.namelessAccount': 'Compte sans nom ou sans type\u202f: rien ne permet de le restaurer.',
   'restore.orphanParent':
     'Catégorie parente absente du fichier comme de la base\u202f: restaurées à la racine.',
@@ -758,7 +758,7 @@ const EN: Record<keyof typeof FR, string> = {
   'restore.noProfile': 'The file carries no investor profile.',
   'restore.noPreferences': 'The file carries no display preferences.',
   'restore.unknownAvatar':
-    "The file's avatar is not one of those on offer, so the account keeps its own.",
+    "The file's avatar icon or colour is no longer on offer, so it goes back to the initial or the main colour.",
   'restore.namelessAccount':
     'An account with no name or no type: there is nothing to restore it as.',
   'restore.orphanParent':

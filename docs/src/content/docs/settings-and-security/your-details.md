@@ -18,8 +18,8 @@ Both have to be free on the instance. A name or an address another account alrea
 refused, and nothing is saved.
 
 Above them, the card shows the round badge that stands for you at the right of the top bar. By
-default it holds your initial; you can pick one of 24 icons instead, and one of eight colours of
-the theme: its four accents, which draw the icon, or four colours of its charts, which tint the
+default it holds your initial; you can pick one of 24 icons instead, and one of seven colours of
+the theme: its four accents, which draw the icon, or three colours of its charts, which tint the
 badge under it. The badge changes as you choose, and the choice is saved with the rest of
 the card, travels in your exports and comes back with a restore.
 

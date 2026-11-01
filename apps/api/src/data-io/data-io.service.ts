@@ -852,14 +852,15 @@ export class DataIoService {
   ): Promise<void> {
     const investorProfile = jsonColumn(file.investorProfile);
     const preferences = jsonColumn(file.preferences);
-    // Absent (an older file) leaves the account's own; a value off the lists does too, said.
-    const known = (list: readonly string[], v: unknown): v is string | null | undefined =>
-      v === undefined || v === null || list.includes(v as string);
-    let avatar: { avatarIcon?: string | null; avatarColor?: string | null } = {};
-    if (known(AVATAR_ICONS, file.avatarIcon) && known(AVATAR_COLORS, file.avatarColor))
-      avatar = { avatarIcon: file.avatarIcon, avatarColor: file.avatarColor };
-    else note('avatar', 0, msg('restore.unknownAvatar'));
-    const data = present({ investorProfile, preferences, ...avatar });
+    // Absent (an older file) leaves the account's own; a value no longer offered falls back
+    // to the default, the initial or the main colour, and says so.
+    const offered = (list: readonly string[], v: unknown) =>
+      v === undefined || v === null || list.includes(v as string) ? v : null;
+    const avatarIcon = offered(AVATAR_ICONS, file.avatarIcon) as string | null | undefined;
+    const avatarColor = offered(AVATAR_COLORS, file.avatarColor) as string | null | undefined;
+    if (avatarIcon !== file.avatarIcon || avatarColor !== file.avatarColor)
+      note('avatar', 0, msg('restore.unknownAvatar'));
+    const data = present({ investorProfile, preferences, avatarIcon, avatarColor });
     if (Object.keys(data).length) await this.prisma.user.update({ where: { id: userId }, data });
 
     if (file.investorProfile) report.restored.profile = 1;

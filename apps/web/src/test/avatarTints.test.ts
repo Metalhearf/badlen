@@ -4,13 +4,17 @@ import { AVATAR_COLORS } from '@badlen/shared';
 import { AVATAR_TINT_SHARE, avatarGround } from '../components/Avatar';
 import { contrast, PALETTES, tintOver } from './paletteContrast';
 
-// A chart hue misses 3:1 as ink on some palette whatever the ground, so the four the avatar
+// A chart hue misses 3:1 as ink on some palette whatever the ground, so the three the avatar
 // offers tint the chip instead, and the glyph or initial on it is `--ink`, held as text.
 describe('the avatar colours taken from the charts', () => {
   const tinted = AVATAR_COLORS.filter((color) => avatarGround(color));
 
-  it('are the four hues the accents do not already cover', () => {
-    expect(tinted).toEqual(['crypto', 'real-estate', 'collectible', 'livret']);
+  it('are the three hues the accents do not already cover', () => {
+    expect(tinted).toEqual(['crypto', 'real-estate', 'collectible']);
+  });
+
+  it('give a colour no longer offered no ground, so the chip falls back to the main one', () => {
+    expect(avatarGround('livret')).toBeUndefined();
   });
 
   it('hold 4.5:1 for --ink on their tint, on all twenty-four palettes', () => {

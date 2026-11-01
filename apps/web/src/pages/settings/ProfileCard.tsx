@@ -24,13 +24,19 @@ const SWATCH_INK = {
   livret: 'bg-[var(--c-livret)]',
 } as const;
 
+const offered = <T extends string>(list: readonly T[], value?: string | null): T | null =>
+  list.find((item) => item === value) ?? null;
+
 export function ProfileCard() {
   const { t } = useTranslation('settings');
   const { user, refresh } = useAuth();
   const [username, setUsername] = useState(user?.username ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
-  const [icon, setIcon] = useState(user?.avatarIcon ?? null);
-  const [color, setColor] = useState(user?.avatarColor ?? null);
+  // A value this build no longer offers reads as the default, and is only replaced on a pick.
+  const savedIcon = offered(AVATAR_ICONS, user?.avatarIcon);
+  const savedColor = offered(AVATAR_COLORS, user?.avatarColor);
+  const [icon, setIcon] = useState(savedIcon);
+  const [color, setColor] = useState(savedColor);
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -69,8 +75,7 @@ export function ProfileCard() {
     },
   });
 
-  const avatarChanged =
-    icon !== (user?.avatarIcon ?? null) || color !== (user?.avatarColor ?? null);
+  const avatarChanged = icon !== savedIcon || color !== savedColor;
   const dirty = username !== user?.username || emailChanged || avatarChanged;
   const ready = dirty && (!emailChanged || (password.length > 0 && factor.ready));
 

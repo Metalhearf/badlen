@@ -1697,6 +1697,15 @@ describe('DataIoService.import, what it restores', () => {
     });
   });
 
+  it('puts an avatar value no longer offered back to the default, and says so', async () => {
+    const { service, rows } = fakeDb();
+    const file = { ...(await exportedFile('personal')), avatarIcon: 'Cat', avatarColor: 'livret' };
+    const report = await restore(service, file);
+
+    expect(rows.user[0]).toMatchObject({ avatarIcon: 'Cat', avatarColor: null });
+    expect(report.skipped.map((s) => s.what)).toContain('avatar');
+  });
+
   it('restores the category tree rather than flattening it', async () => {
     const { service, rows } = fakeDb();
     await restore(service, await exportedFile('personal'));

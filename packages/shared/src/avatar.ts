@@ -30,7 +30,7 @@ export const AVATAR_ICONS = [
 ] as const;
 export type AvatarIcon = (typeof AVATAR_ICONS)[number];
 
-// The four accents, drawn on `--brand-soft`, then four chart hues, which hold no ink and so
+// The four accents, drawn on `--brand-soft`, then three chart hues, which hold no ink and so
 // tint the ground under an `--ink` glyph instead (avatarTints.test.ts).
 export const AVATAR_COLORS = [
   'brand',
@@ -40,6 +40,5 @@ export const AVATAR_COLORS = [
   'crypto',
   'real-estate',
   'collectible',
-  'livret',
 ] as const;
 export type AvatarColor = (typeof AVATAR_COLORS)[number];

@@ -26,7 +26,7 @@ import {
   Zap,
   type LucideProps,
 } from 'lucide-react';
-import type { AvatarColor, AvatarIcon } from '@badlen/shared';
+import { AVATAR_COLORS, type AvatarColor, type AvatarIcon } from '@badlen/shared';
 
 export const AVATAR_GLYPHS: Record<AvatarIcon, React.ComponentType<LucideProps>> = {
   Cat,
@@ -67,7 +67,7 @@ export const AVATAR_TINT_SHARE = 0.15;
 
 /** The ground a chart hue gives the chip, or nothing for an accent, which keeps `--brand-soft`. */
 export function avatarGround(color?: string | null): string | undefined {
-  return color && !(color in AVATAR_INK)
+  return color && AVATAR_COLORS.includes(color as AvatarColor) && !(color in AVATAR_INK)
     ? `color-mix(in srgb, var(--c-${color}) ${AVATAR_TINT_SHARE * 100}%, var(--surface))`
     : undefined;
 }

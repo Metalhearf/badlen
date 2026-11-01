@@ -19,8 +19,8 @@ ce nom ou cette adresse, la modification est refusée et rien n'est enregistré.
 
 Au-dessus, la carte montre la pastille ronde qui vous représente à droite de la barre du
 haut. Elle porte d'abord votre initiale ; vous pouvez la remplacer par l'une de 24 icônes,
-et choisir l'une des huit couleurs du thème : ses quatre couleurs d'accent, qui dessinent
-l'icône, ou quatre couleurs de ses graphiques, qui teintent la pastille derrière elle. La
+et choisir l'une des sept couleurs du thème : ses quatre couleurs d'accent, qui dessinent
+l'icône, ou trois couleurs de ses graphiques, qui teintent la pastille derrière elle. La
 pastille change à mesure que vous choisissez, et ce choix s'enregistre avec le reste de la
 carte, part dans vos exports et revient avec une restauration.
 

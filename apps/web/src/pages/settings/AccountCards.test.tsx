@@ -41,7 +41,11 @@ const reading = (value: boolean) => {
 };
 
 const { stubSession } = await import('../../test/doubles/auth');
-stubSession(() => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo }, refresh }));
+let avatarColor: string | undefined;
+stubSession(() => ({
+  user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo, avatarColor },
+  refresh,
+}));
 const { ProfileCard } = await import('./ProfileCard');
 const { PasswordCard } = await import('./PasswordCard');
 const { DataCard } = await import('./DataCard');
@@ -142,6 +146,23 @@ describe('the avatar on the profile card', () => {
       avatarIcon: 'Rocket',
       avatarColor: 'gold',
     });
+  });
+
+  it('reads a colour no longer offered as the main one, and leaves it alone on a rename', async () => {
+    avatarColor = 'livret';
+    try {
+      patch.mockResolvedValue({ email: 'ada@exemple.fr', pendingEmail: null });
+      mount();
+      const main = screen.getByLabelText(i18n.t('settings:profile.avatar.colors.brand'));
+      expect((main as HTMLInputElement).checked).toBe(true);
+      typeInto(screen.getByLabelText(i18n.t('settings:profile.username')), 'ada2');
+      await act(async () => {
+        screen.getByRole('button', { name: i18n.t('settings:profile.save') }).click();
+      });
+      expect(patch).toHaveBeenCalledWith('/auth/me', { username: 'ada2', email: 'ada@exemple.fr' });
+    } finally {
+      avatarColor = undefined;
+    }
   });
 });
 
