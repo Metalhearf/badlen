@@ -159,8 +159,8 @@ The documentation is Astro and Starlight, its pages the Markdown files in both l
 
 ## License
 
-[Apache License 2.0 with the Commons Clause](LICENSE): the source is open to read and free to use,
-but this is not an open-source licence, because selling Badlen is excluded.
+[Apache License 2.0 with the Commons Clause](LICENSE): the code is public, free to read, use and modify;
+only selling Badlen is excluded.
 
 ### What you can do
 
