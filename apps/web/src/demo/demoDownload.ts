@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+
 /**
  * The demonstration's heavy files, read as a stream so the loading screen can say how much
  * is left. Shared with the worker that downloads them (apps/demo/src/worker.mjs).
@@ -72,4 +74,39 @@ export function formatMegabytes(bytes: number, lang: string): string {
 /** True while the files come down and their size is known: the megabytes then stand alone. */
 export function isDownloading(stage: string, download: Progress | null): download is Progress {
   return stage === 'started' && Boolean(download?.total);
+}
+
+/** A cached visit still spends ~0.9 s reading and decoding the files; a cold one takes far longer. */
+export const REVEAL_AFTER_MS = 1200;
+
+/** `active` held for `ms` without a break; drops back as soon as it stops. */
+export function useHeldFor(active: boolean, ms: number): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setHeld(false);
+      return;
+    }
+    const timer = setTimeout(() => setHeld(true), ms);
+    return () => clearTimeout(timer);
+  }, [active, ms]);
+  return held;
+}
+
+/** A text must be readable: `value` shows for at least `ms` before the latest one replaces it, skipping any between. */
+export function useMinShown<T>(value: T, ms: number): T {
+  const [shown, setShown] = useState(value);
+  const since = useRef(Date.now());
+  useEffect(() => {
+    if (value === shown) return;
+    const timer = setTimeout(
+      () => {
+        since.current = Date.now();
+        setShown(value);
+      },
+      Math.max(0, since.current + ms - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [value, shown, ms]);
+  return shown;
 }

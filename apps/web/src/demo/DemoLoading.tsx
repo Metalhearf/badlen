@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui';
 import { IconAlert } from '../components/icons';
 import { formatPercent } from '../lib/format';
-import { formatMegabytes, isDownloading } from './demoDownload';
+import {
+  formatMegabytes,
+  isDownloading,
+  REVEAL_AFTER_MS,
+  useHeldFor,
+  useMinShown,
+} from './demoDownload';
 import { demoDownload, demoStage, onDemoStage, type DemoStage } from './staticDemo';
 
 /** Where each stage puts the ring, and the stage after it, which the ring creeps toward until it lands. */
@@ -14,6 +20,7 @@ const AT: Record<Exclude<DemoStage, 'failed'>, [number, number]> = {
   database: [0.8, 0.95],
   ready: [0.95, 1],
 };
+const MIN_LABEL_MS = 1000;
 const R = 44;
 const C = 2 * Math.PI * R;
 
@@ -23,6 +30,7 @@ export function DemoLoading() {
   const stage = useSyncExternalStore(onDemoStage, demoStage);
   const download = useSyncExternalStore(onDemoStage, demoDownload);
   const [shown, setShown] = useState(0);
+  const label = useMinShown(stage, MIN_LABEL_MS);
 
   useEffect(() => {
     if (stage === 'failed') return;
@@ -53,7 +61,8 @@ export function DemoLoading() {
   }
 
   const percent = Math.round(shown * 100);
-  const downloading = isDownloading(stage, download);
+  const downloading =
+    useHeldFor(isDownloading(label, download), REVEAL_AFTER_MS) && isDownloading(label, download);
   return (
     <div className="grid min-h-screen place-items-center p-4">
       <div className="flex flex-col items-center gap-5 text-center">
@@ -98,20 +107,21 @@ export function DemoLoading() {
         <div className="flex flex-col items-center gap-1">
           <p className="font-display text-lg tracking-tight text-ink">{t('demo.preparing')}</p>
           <p className="text-sm text-ink-soft">
-            {t(`demo.step.${stage}`)}
+            {t(`demo.step.${label}`)}
             {/* The ring covers more than the download, so beside the bytes a percentage would be a second, different figure. */}
             {downloading ? null : (
               <span className="tnum text-ink-faint"> {formatPercent(percent, 0)}</span>
             )}
           </p>
-          {downloading ? (
-            <p className="tnum text-sm text-ink-faint">
-              {t('demo.downloaded', {
-                loaded: formatMegabytes(download.loaded, i18n.language),
-                total: formatMegabytes(download.total, i18n.language),
-              })}
-            </p>
-          ) : null}
+          {/* The line's height is kept while it is hidden, so nothing below it moves when it appears. */}
+          <p className="tnum min-h-5 text-sm text-ink-faint">
+            {downloading
+              ? t('demo.downloaded', {
+                  loaded: formatMegabytes(download.loaded, i18n.language),
+                  total: formatMegabytes(download.total, i18n.language),
+                })
+              : null}
+          </p>
         </div>
       </div>
     </div>
