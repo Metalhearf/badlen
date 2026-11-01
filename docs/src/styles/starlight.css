@@ -52,6 +52,12 @@
 }
 
 @layer verre {
+  /* The home's three buttons, 28px high upstream: the 36px touch floor. */
+  .hero .sl-link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+  }
 
   /* ---- Night ---------------------------------------------------------------------
    *
@@ -110,10 +116,8 @@
     /* The drawing's own two depths. They do little at night, by the note above, and do
        the work in daylight. */
     --sl-shadow-sm: 0 1px 2px var(--shade-near);
-    --sl-shadow-md:
-      0 2px 6px var(--shade-near), 0 8px 24px var(--shade-far);
-    --sl-shadow-lg:
-      0 4px 12px var(--shade-near), 0 24px 56px var(--shade-far);
+    --sl-shadow-md: 0 2px 6px var(--shade-near), 0 8px 24px var(--shade-far);
+    --sl-shadow-lg: 0 4px 12px var(--shade-near), 0 24px 56px var(--shade-far);
   }
 
   /* ---- Day, the same jobs in the other order --------------------------------------- */
@@ -183,15 +187,35 @@
      */
     --aside-ink: 55%;
     --sl-color-blue-low: color-mix(in oklab, var(--sl-color-blue) 13%, var(--sl-color-bg));
-    --sl-color-blue-high: color-mix(in oklab, var(--sl-color-blue), var(--sl-color-white) var(--aside-ink));
+    --sl-color-blue-high: color-mix(
+      in oklab,
+      var(--sl-color-blue),
+      var(--sl-color-white) var(--aside-ink)
+    );
     --sl-color-purple-low: color-mix(in oklab, var(--sl-color-purple) 13%, var(--sl-color-bg));
-    --sl-color-purple-high: color-mix(in oklab, var(--sl-color-purple), var(--sl-color-white) var(--aside-ink));
+    --sl-color-purple-high: color-mix(
+      in oklab,
+      var(--sl-color-purple),
+      var(--sl-color-white) var(--aside-ink)
+    );
     --sl-color-orange-low: color-mix(in oklab, var(--sl-color-orange) 13%, var(--sl-color-bg));
-    --sl-color-orange-high: color-mix(in oklab, var(--sl-color-orange), var(--sl-color-white) var(--aside-ink));
+    --sl-color-orange-high: color-mix(
+      in oklab,
+      var(--sl-color-orange),
+      var(--sl-color-white) var(--aside-ink)
+    );
     --sl-color-red-low: color-mix(in oklab, var(--sl-color-red) 13%, var(--sl-color-bg));
-    --sl-color-red-high: color-mix(in oklab, var(--sl-color-red), var(--sl-color-white) var(--aside-ink));
+    --sl-color-red-high: color-mix(
+      in oklab,
+      var(--sl-color-red),
+      var(--sl-color-white) var(--aside-ink)
+    );
     --sl-color-green-low: color-mix(in oklab, var(--sl-color-green) 13%, var(--sl-color-bg));
-    --sl-color-green-high: color-mix(in oklab, var(--sl-color-green), var(--sl-color-white) var(--aside-ink));
+    --sl-color-green-high: color-mix(
+      in oklab,
+      var(--sl-color-green),
+      var(--sl-color-white) var(--aside-ink)
+    );
 
     /*
      * The application's two families, downloaded at build time by Astro's fonts API and

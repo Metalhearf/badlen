@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { builtPages } from '@badlen/brand/builtPages';
 
+import { sections } from './sections';
 import { NODE_MIN, PNPM_VERSION } from './versions';
 
 const SOURCES = new URL('./content/docs/', import.meta.url);
@@ -48,7 +49,10 @@ const SOURCES = new URL('./content/docs/', import.meta.url);
 /** The page's source file, found from its address; the build fails when there is none. */
 async function sourceOf(pathname: string): Promise<{ text: string; url: URL }> {
   const stem = pathname.replace(/^\/|\/$/g, '');
-  for (const name of [`${stem}.mdx`, `${stem}.md`, `${stem}/index.mdx`, `${stem}/index.md`]) {
+  const names = stem
+    ? [`${stem}.mdx`, `${stem}.md`, `${stem}/index.mdx`, `${stem}/index.md`]
+    : ['index.mdx'];
+  for (const name of names) {
     const url = new URL(name, SOURCES);
     const text = await readFile(url, 'utf8').catch(() => undefined);
     if (text !== undefined) return { text, url };
@@ -91,6 +95,14 @@ async function markdownOf(pathname: string, origin: string): Promise<string> {
     if (/^\s*```/.test(line)) fenced = !fenced;
     if (fenced || /^\s*```/.test(line)) {
       lines.push(line);
+      continue;
+    }
+    if (line.trim() === '<SectionGrid />') {
+      const prefix = pathname.startsWith('/fr/') ? '/fr' : '';
+      for (const { href, en, fr } of sections) {
+        const [title, text] = prefix ? fr : en;
+        lines.push(`- [${title}](${prefix}${href}): ${text}`);
+      }
       continue;
     }
     const aside = /^(\s*)<Aside(?: type="(\w+)")?(?: title="([^"]*)")?>$/.exec(line);

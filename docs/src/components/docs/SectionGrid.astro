@@ -1,0 +1,84 @@
+---
+/**
+ * The documentation home's grid (`sections.ts`). Marks are the sidebar's own Lucide files,
+ * drawn as masks over the text ink so both colour modes work.
+ */
+import { sections } from '../../sections';
+
+const icons = import.meta.glob<string>('../../assets/icons/sidebar/*.svg', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+
+const fr = Astro.locals.starlightRoute.locale === 'fr';
+const prefix = fr ? '/fr' : '';
+---
+
+<ul class="section-grid">
+  {
+    sections.map(({ icon, href, en, fr: french }) => {
+      const [title, line] = fr ? french : en;
+      return (
+        <li>
+          <a
+            href={prefix + href}
+            style={`--mark: url("${icons[`../../assets/icons/sidebar/${icon}.svg`]}")`}
+          >
+            <strong>{title}</strong>
+            <span>{line}</span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  @layer starlight.content {
+    .section-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+      gap: 1rem;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .section-grid li {
+      margin: 0;
+    }
+    .section-grid a {
+      display: grid;
+      grid-template-columns: 1.25rem 1fr;
+      gap: 0.25rem 0.75rem;
+      align-content: start;
+      height: 100%;
+      min-height: 2.25rem;
+      padding: 1rem;
+      border: 1px solid var(--sl-color-hairline);
+      border-radius: 0.5rem;
+      background: var(--sl-color-bg-nav);
+      color: var(--sl-color-gray-2);
+      text-decoration: none;
+    }
+    .section-grid a::before {
+      content: '';
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-top: 0.2rem;
+      grid-row: 1 / span 2;
+      background-color: currentColor;
+      mask: var(--mark) center / contain no-repeat;
+    }
+    .section-grid strong {
+      color: var(--sl-color-white);
+      font-size: var(--sl-text-lg);
+    }
+    .section-grid span {
+      grid-column: 2;
+    }
+    .section-grid a:hover {
+      border-color: var(--sl-color-accent);
+    }
+  }
+</style>

@@ -56,14 +56,11 @@ export default defineConfig({
   // page (`utils/head.ts`) and the `hreflang` pair joining each page to its twin.
   site: 'https://docs.badlen.fr',
 
-  // Addresses that still have to lead somewhere: the two locale roots, which hold no page
-  // and lead to the introduction, and renamed, moved or merged pages still in bookmarks. With
-  // no adapter Astro writes each as an HTML meta refresh with `noindex` and a canonical
-  // link, which this asset-only Cloudflare deployment needs (docs.astro.build,
+  // Addresses that still have to lead somewhere: renamed, moved or merged pages still in
+  // bookmarks. With no adapter Astro writes each as an HTML meta refresh with `noindex` and a
+  // canonical link, which this asset-only Cloudflare deployment needs (docs.astro.build,
   // configuration reference, `redirects`).
   redirects: {
-    '/': '/introduction/',
-    '/fr': '/fr/introduction/',
     '/start-here/what-it-does': '/introduction/',
     '/fr/start-here/what-it-does': '/fr/introduction/',
     '/start-here/limitations': '/how-it-works/limits/',
@@ -112,8 +109,6 @@ export default defineConfig({
       // Off: Starlight's own builds one page, in English. The error pages are
       // `src/pages/404.astro` and its French twin, through `StarlightPage`.
       disable404Route: true,
-      // The one route datum the nesting leaves wrong: see src/routeData.ts.
-      routeMiddleware: './src/routeData.ts',
       // The front page's drawing on the documentation, through `customCss`
       // (https://starlight.astro.build/guides/css-and-tailwind/), from the shared
       // `@badlen/brand/tokens.css`. Read `starlight.css` before changing a colour here. The
@@ -203,8 +198,7 @@ export default defineConfig({
       // batch adding files to a directory edits nothing here.
       sidebar: [
         {
-          // Written out so the section keeps its shape. The introduction first, where
-          // `/` and `/fr/` land; then the screens, so a visitor sees the product before
+          // Written out so the section keeps its shape. The introduction first; then the screens, so a visitor sees the product before
           // anything else, and the demo, to try it; then `Roadmap`, which
           // sorts what will never be built from what is only missing. No `Changelog` until a
           // version is cut. The order below is the order: pages carry no `sidebar.order`.

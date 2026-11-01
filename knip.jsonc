@@ -93,15 +93,9 @@
       "entry": ["src/layouts/Prose.astro"],
     },
     "docs": {
-      // Starlight's route middleware, which nothing imports: `routeMiddleware` in
-      // astro.config.mjs names it by path and Starlight loads it from there, the same
-      // way the compilers above are reached by a path rather than an import. The astro
-      // plugin finds the config file and the pages; it does not read a string out of the
-      // Starlight options, so without this line the file reads as dead.
-      //
-      // The sidebar's section marks are in the same position: `customCss` names the
-      // stylesheet by path in the Starlight options, and no file imports it.
-      "entry": ["src/routeData.ts", "src/styles/sidebar-sections.css"],
+      // The sidebar's section marks: `customCss` names the stylesheet by path in the
+      // Starlight options, and no file imports it.
+      "entry": ["src/styles/sidebar-sections.css"],
     },
   },
 }
