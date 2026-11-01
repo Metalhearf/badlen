@@ -12,6 +12,7 @@ const refused = (payload: Record<string, unknown>) =>
 describe('the avatar is a closed list', () => {
   it('takes an offered icon and accent, and null for the initial', () => {
     expect(refused({ avatarIcon: 'Rocket', avatarColor: 'gold' })).toEqual([]);
+    expect(refused({ avatarIcon: 'Cat', avatarColor: 'real-estate' })).toEqual([]);
     expect(refused({ avatarIcon: null, avatarColor: null })).toEqual([]);
   });
 

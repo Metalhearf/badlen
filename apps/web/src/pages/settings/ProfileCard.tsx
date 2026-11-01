@@ -18,6 +18,10 @@ const SWATCH_INK = {
   positive: 'bg-positive',
   negative: 'bg-negative',
   gold: 'bg-gold',
+  crypto: 'bg-[var(--c-crypto)]',
+  'real-estate': 'bg-[var(--c-real-estate)]',
+  collectible: 'bg-[var(--c-collectible)]',
+  livret: 'bg-[var(--c-livret)]',
 } as const;
 
 export function ProfileCard() {
