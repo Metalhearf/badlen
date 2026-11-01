@@ -60,7 +60,10 @@ export function StaticDemoNotice() {
       >
         <IconInfo width={14} height={14} className="shrink-0" />
         <span>{t('demo.chip')}</span>
-        <span className="hidden truncate @md:inline">· {t('demo.localLine')}</span>
+        <span aria-hidden="true" className="hidden @md:inline">
+          ·
+        </span>
+        <span className="hidden truncate @md:inline">{t('demo.localLine')}</span>
       </button>
       {/* Padded rather than offset, so a pointer crossing to the panel never leaves `wrap`. */}
       <div
