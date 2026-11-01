@@ -15,8 +15,8 @@
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/starlight": "^0.42.7",
     "@badlen/brand": "workspace:*",
-    "astro": "^7.4.2",
+    "astro": "^7.4.4",
     "sharp": "^0.35.3",
-    "wrangler": "4.152.0"
+    "wrangler": "4.155.0"
   }
 }

@@ -10,13 +10,13 @@
     "lint": "eslint ."
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.4.3",
-    "@noble/hashes": "^2.2.0",
+    "@electric-sql/pglite": "0.5.13",
+    "@noble/hashes": "^2.4.0",
     "cookie": "^1.1.1",
     "esbuild": "^0.28.2",
     "path-to-regexp": "^8.4.2",
     "pg-types": "^2.2.0",
     "unenv": "2.0.0-rc.24",
-    "wrangler": "4.152.0"
+    "wrangler": "4.155.0"
   }
 }
