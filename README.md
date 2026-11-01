@@ -140,7 +140,7 @@ model and the request flow.
 
 ## Contributing
 
-Issues and pull requests are welcome, under a [contributor licence agreement](CLA.md) you sign
+Issues and pull requests are welcome, under a [contributor licence agreement](.github/CLA.md) you sign
 once, with a comment on your first pull request. [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the local setup, the
 repository layout, the quality gate and the conventions, and please read the
 [code of conduct](.github/CODE_OF_CONDUCT.md). Vulnerabilities go through [SECURITY.md](.github/SECURITY.md), not
@@ -175,8 +175,5 @@ file is what binds.
   with it.
 
 To ask for that permission, write to [license@badlen.fr](mailto:license@badlen.fr).
-The author alone may run a commercial hosted service some day.
 
-### Name
-
-Forks are welcome under another name. Only the author's project is called Badlen.
+Every version released under this licence stays under it: a later licence change cannot take back what was already released.

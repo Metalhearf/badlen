@@ -1,4 +1,4 @@
-# Asks a first-time contributor to sign CLA.md by comment and keeps the signatures on their own
+# Asks a first-time contributor to sign .github/CLA.md by comment and keeps the signatures on their own
 # branch. pull_request_target runs from main with a write token and never checks out or runs the
 # pull request's code, which is why the action may be given those permissions.
 name: CLA
@@ -27,7 +27,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          path-to-document: https://github.com/Metalhearf/badlen/blob/main/CLA.md
+          path-to-document: https://github.com/Metalhearf/badlen/blob/main/.github/CLA.md
           path-to-signatures: signatures/cla.json
           branch: cla-signatures
-          allowlist: Metalhearf,dependabot[bot],bot*
+          allowlist: Metalhearf,dependabot[bot],*[bot]

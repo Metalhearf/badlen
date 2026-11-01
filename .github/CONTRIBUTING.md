@@ -654,9 +654,9 @@ says what it starts and why.
 ## License
 
 Badlen is under [Apache License 2.0 with the Commons Clause](https://github.com/Metalhearf/badlen/blob/main/LICENSE).
-Contributions are accepted under the [Contributor License Agreement](https://github.com/Metalhearf/badlen/blob/main/CLA.md):
+Contributions are accepted under the [Contributor License Agreement](https://github.com/Metalhearf/badlen/blob/main/.github/CLA.md):
 you keep the copyright on what you write, and you grant the author a perpetual copyright and patent
-licence, with the right to sublicense and relicense, so that the author can change the licence and
-run a hosted service of their own. You sign it once, by posting the comment `I have read the CLA Document and I hereby sign the CLA`
+licence, with the right to sublicense and relicense. A version already released keeps the licence it
+was released under. You sign it once, by posting the comment `I have read the CLA Document and I hereby sign the CLA`
 on your first pull request: a workflow (`.github/workflows/cla.yml`) asks for it, blocks the merge
 until it is posted and records the signature on the `cla-signatures` branch.

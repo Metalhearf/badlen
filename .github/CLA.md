@@ -12,7 +12,6 @@ a pull request. You sign once, and it applies to every Contribution You submit a
    reproduce, prepare derivative works of, publicly display, publicly perform, sublicense and
    distribute Your Contributions and derivative works of them, under any licence terms, including
    proprietary and commercial terms and including a licence other than the one Badlen uses today.
-   This is what lets the Author relicense Badlen and run a hosted service of their own.
 
 3. **Patent licence.** You grant the Author and the people who receive Badlen a perpetual,
    worldwide, non-exclusive, no-charge, royalty-free, irrevocable patent licence to make, have made,
