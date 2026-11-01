@@ -4,7 +4,7 @@ import { AbstractHttpAdapter } from '@nestjs/core';
 import { RouterMethodFactory } from '@nestjs/core/internal';
 import { StreamableFile } from '@nestjs/common';
 import { match } from 'path-to-regexp';
-import { serialize } from 'cookie';
+import { stringifySetCookie } from 'cookie';
 
 class MiniApp {
   stack = [];
@@ -92,7 +92,7 @@ function makeResponse(resolve) {
         o.expires = new Date(Date.now() + o.maxAge);
         o.maxAge = Math.floor(o.maxAge / 1000);
       }
-      headers.append('Set-Cookie', serialize(name, String(value), o));
+      headers.append('Set-Cookie', stringifySetCookie({ name, value: String(value), ...o }));
       return res;
     },
     clearCookie: (name, opts = {}) =>
