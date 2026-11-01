@@ -59,7 +59,8 @@ configuration tient en deux variables d'environnement que le client lui transmet
   5. Déclarez le serveur dans votre client. Tous les clients MCP demandent les trois mêmes éléments,
      chacun avec sa syntaxe : la commande `node`, le chemin absolu vers `server.mjs` et les deux
      variables. Le chemin doit être absolu, car le client ne lance pas le serveur depuis le dépôt.
-     Voici deux exemples :
+     Badlen fonctionne avec tout client MCP capable de lancer un serveur local (stdio). Quatre
+     exemples : Claude, Codex, Cursor et VS Code, et Mistral Vibe.
 
      <Tabs>
        <TabItem label="Claude Code">
@@ -85,6 +86,68 @@ configuration tient en deux variables d'environnement que le client lui transmet
              }
            }
          }
+         ```
+       </TabItem>
+
+       <TabItem label="Codex">
+         ```toml title="~/.codex/config.toml"
+         [mcp_servers.badlen]
+         command = "node"
+         args = ["/absolute/path/to/packages/mcp/src/server.mjs"]
+
+         [mcp_servers.badlen.env]
+         BADLEN_URL = "https://badlen.example.com"
+         BADLEN_API_KEY = "sk_your_key"
+         ```
+       </TabItem>
+
+       <TabItem label="Cursor">
+         ```json title=".cursor/mcp.json"
+         {
+           "mcpServers": {
+             "badlen": {
+               "type": "stdio",
+               "command": "node",
+               "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
+               "env": {
+                 "BADLEN_URL": "https://badlen.example.com",
+                 "BADLEN_API_KEY": "sk_your_key"
+               }
+             }
+           }
+         }
+         ```
+       </TabItem>
+
+       <TabItem label="VS Code">
+         ```json title=".vscode/mcp.json"
+         {
+           "servers": {
+             "badlen": {
+               "type": "stdio",
+               "command": "node",
+               "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
+               "env": {
+                 "BADLEN_URL": "https://badlen.example.com",
+                 "BADLEN_API_KEY": "sk_your_key"
+               }
+             }
+           }
+         }
+         ```
+       </TabItem>
+
+       <TabItem label="Mistral Vibe">
+         ```toml title="~/.vibe/config.toml"
+         [[mcp_servers]]
+         name = "badlen"
+         transport = "stdio"
+         command = "node"
+         args = ["/absolute/path/to/packages/mcp/src/server.mjs"]
+
+         [mcp_servers.env]
+         BADLEN_URL = "https://badlen.example.com"
+         BADLEN_API_KEY = "sk_your_key"
          ```
        </TabItem>
      </Tabs>
