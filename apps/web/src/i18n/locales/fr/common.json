@@ -11,7 +11,7 @@
   "demo.badgeTitle": "Version de démonstration",
   "demo.badgeLocal": "Données d'exemple · vos modifications restent dans ce navigateur",
   "demo.localTitle": "Démonstration.",
-  "demo.localBody": "Tout se passe dans votre navigateur, sur des données d'exemple : vos modifications disparaissent quand vous rechargez la page, et rien de ce que vous saisissez n'en sort. Seule une mesure d'audience anonyme, sans cookie, sur l'instance Umami du projet, compte les visites. Rien n'est revendu ni partagé, et ces visites ne sont conservées que pour une durée limitée.",
+  "demo.localBody": "Tout se passe dans votre navigateur, sur des données d'exemple : vos modifications disparaissent quand vous rechargez la page, et rien de ce que vous saisissez n'en sort. Seule une mesure d'audience anonyme, sans cookie, sur l'instance Umami du projet, compte les visites. Rien n'est revendu ni partagé, et ces visites sont conservées sans durée fixée, et peuvent être effacées à tout moment.",
   "demo.countStop": "Ne pas compter mes visites",
   "demo.countStopped": "Vos visites ne sont plus comptées.",
   "demo.countUndo": "Annuler",
