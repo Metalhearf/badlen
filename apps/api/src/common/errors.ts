@@ -236,6 +236,8 @@ const FR = {
     "succès n'y figurent pas. Ils se recalculent, un export « full » les porte.",
   'restore.noProfile': 'Le fichier ne porte aucun profil investisseur.',
   'restore.noPreferences': "Le fichier ne porte aucune préférence d'affichage.",
+  'restore.unknownAvatar':
+    "L'avatar du fichier n'est pas l'un de ceux proposés, celui du compte reste en place.",
   'restore.namelessAccount': 'Compte sans nom ou sans type\u202f: rien ne permet de le restaurer.',
   'restore.orphanParent':
     'Catégorie parente absente du fichier comme de la base\u202f: restaurées à la racine.',
@@ -755,6 +757,8 @@ const EN: Record<keyof typeof FR, string> = {
     'it. They recompute on their own, and a "full" export carries them.',
   'restore.noProfile': 'The file carries no investor profile.',
   'restore.noPreferences': 'The file carries no display preferences.',
+  'restore.unknownAvatar':
+    "The file's avatar is not one of those on offer, so the account keeps its own.",
   'restore.namelessAccount':
     'An account with no name or no type: there is nothing to restore it as.',
   'restore.orphanParent':
@@ -1331,6 +1335,14 @@ const PARAMETERIZED = {
   'preferences.skinTooLong': {
     fr: (n: string) => `L'identifiant de palette fait ${frChars(n)} au maximum.`,
     en: (n: string) => `A palette id is ${enChars(n)} at the longest.`,
+  },
+  'auth.avatarIconUnknown': {
+    fr: (icons: string) => `L'icône d'avatar se choisit parmi\u202f: ${icons}.`,
+    en: (icons: string) => `The avatar icon is one of: ${icons}.`,
+  },
+  'auth.avatarColorUnknown': {
+    fr: (colors: string) => `La couleur d'avatar se choisit parmi\u202f: ${colors}.`,
+    en: (colors: string) => `The avatar colour is one of: ${colors}.`,
   },
   'preferences.themeModeUnknown': {
     fr: (modes: string) => `Le thème se choisit parmi\u202f: ${modes}.`,

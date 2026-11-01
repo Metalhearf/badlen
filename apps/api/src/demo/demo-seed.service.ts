@@ -214,6 +214,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await this.prisma.user.update({
       where: { id: userId },
       data: {
+        avatarIcon: 'Rocket',
+        avatarColor: 'gold',
         investorProfile: {
           // Counted back from the anchor like every other date here, so "bought his house
           // at 27" stays true on every regeneration.

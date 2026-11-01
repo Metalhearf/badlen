@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
+import { Avatar } from './Avatar';
 import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePrivacyToggle } from './PrivacyToggle';
@@ -362,12 +363,7 @@ function UserMenu() {
       }
       label={(open) => (
         <>
-          <span
-            aria-hidden="true"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand"
-          >
-            {(name || '?').charAt(0).toUpperCase()}
-          </span>
+          <Avatar name={name} icon={user?.avatarIcon} color={user?.avatarColor} />
           {/* Neither the chip nor the caret shrinks, so a long name ellipsises rather
               than squashing them. The name is the button's own text, never an aria-label that
               could disagree with it; on a phone only it is hidden from sight, not from readers. */}

@@ -15,6 +15,8 @@ interface User {
   username: string;
   firstName: string | null;
   lastName: string | null;
+  avatarIcon?: string | null;
+  avatarColor?: string | null;
   role: string; // 'user' | 'admin'
   isDemo: boolean;
   // A new address waiting for its link to be opened; `email` stays the old one until then.

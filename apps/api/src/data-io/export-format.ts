@@ -35,6 +35,9 @@ export interface DataExport {
   investorProfile: unknown;
   /** Palette, theme, language, default window, hidden tiles... Unrecoverable. */
   preferences: unknown;
+  /** The avatar picked in Settings, a name of AVATAR_ICONS and one of AVATAR_COLORS. */
+  avatarIcon: string | null;
+  avatarColor: string | null;
   categories: Array<{
     name: string;
     parentName: string | null;
@@ -269,6 +272,8 @@ export interface ImportableExport {
   assets?: DataExport['assets'];
   investorProfile?: unknown;
   preferences?: unknown;
+  avatarIcon?: unknown;
+  avatarColor?: unknown;
   courseProgress?: DataExport['courseProgress'];
   handOver?: DataExport['handOver'];
   categories?: DataExport['categories'];

@@ -24,6 +24,9 @@ model User {
   role         String   @default("user")
   firstName    String?
   lastName     String?
+  // An icon of AVATAR_ICONS and an accent of AVATAR_COLORS (@badlen/shared); null is the initial.
+  avatarIcon   String?
+  avatarColor  String?
   // The demonstration account (apps/api/src/demo), which production never seeds.
   isDemo       Boolean  @default(false)
   // Investor-profile questionnaire. Personal, not financial.

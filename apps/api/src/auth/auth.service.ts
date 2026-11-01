@@ -75,6 +75,8 @@ export interface PublicUser {
   username: string;
   firstName: string | null;
   lastName: string | null;
+  avatarIcon: string | null;
+  avatarColor: string | null;
   role: string;
   isDemo: boolean;
   /** An address asked for and not yet confirmed from its own mailbox. */
@@ -652,6 +654,8 @@ export class AuthService implements OnApplicationBootstrap {
       username?: string;
       firstName?: string;
       lastName?: string;
+      avatarIcon?: string | null;
+      avatarColor?: string | null;
       currentPassword?: string;
     } & SecondFactorProof,
   ): Promise<PublicUser> {
@@ -676,6 +680,8 @@ export class AuthService implements OnApplicationBootstrap {
         // Empty string clears the name.
         ...(dto.firstName !== undefined ? { firstName: dto.firstName || null } : {}),
         ...(dto.lastName !== undefined ? { lastName: dto.lastName || null } : {}),
+        avatarIcon: dto.avatarIcon,
+        avatarColor: dto.avatarColor,
         ...(token
           ? {
               pendingEmail: email,
@@ -923,6 +929,8 @@ export class AuthService implements OnApplicationBootstrap {
     username: string;
     firstName: string | null;
     lastName: string | null;
+    avatarIcon: string | null;
+    avatarColor: string | null;
     role: string;
     isDemo: boolean;
     pendingEmail?: string | null;
@@ -934,6 +942,8 @@ export class AuthService implements OnApplicationBootstrap {
       username: user.username,
       firstName: user.firstName,
       lastName: user.lastName,
+      avatarIcon: user.avatarIcon,
+      avatarColor: user.avatarColor,
       role: user.role,
       isDemo: user.isDemo,
       pendingEmail: user.pendingEmail ?? null,

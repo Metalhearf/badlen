@@ -35,7 +35,7 @@ const RELAY =
 
 export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
   User: {
-    carried: { investorProfile: '', preferences: '' },
+    carried: { investorProfile: '', preferences: '', avatarIcon: '', avatarColor: '' },
     leftOut: {
       id: SURROGATE,
       email: IDENTITY,

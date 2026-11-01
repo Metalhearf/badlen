@@ -20,6 +20,8 @@ import {
   TIME_WINDOWS,
   PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
+  AVATAR_ICONS,
+  AVATAR_COLORS,
 } from '@badlen/shared';
 import { says, saysAbout, saysLimit } from '../common/dto-message';
 import { ClearableDecimalString, POSITIVE_AMOUNT } from '../common/decimal-input';
@@ -199,6 +201,15 @@ export class UpdateProfileDto extends SecondFactorDto {
   @IsString(says('auth.lastNameNotText'))
   @MaxLength(60, saysLimit('auth.lastNameTooLong'))
   lastName?: string;
+
+  // null puts the initial back.
+  @IsOptional()
+  @IsIn(AVATAR_ICONS, saysLimit('auth.avatarIconUnknown'))
+  avatarIcon?: string | null;
+
+  @IsOptional()
+  @IsIn(AVATAR_COLORS, saysLimit('auth.avatarColorUnknown'))
+  avatarColor?: string | null;
 }
 
 export class ChangePasswordDto {

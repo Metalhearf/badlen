@@ -120,6 +120,8 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
     user: {
       investorProfile: user?.investorProfile ?? null,
       preferences: user?.preferences ?? null,
+      avatarIcon: user?.avatarIcon ?? null,
+      avatarColor: user?.avatarColor ?? null,
     },
     courseProgress: course
       ? { read: course.read, quiz: course.quiz, lessons: course.lessons }
@@ -412,6 +414,8 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       passwordHash: 'not-a-real-hash',
       investorProfile: { birthDate: '1984-04-02', employment: 'salarie', salary: 52000 },
       preferences: { theme: 'dark', language: 'fr', palette: 'ocean', hiddenTiles: ['fees'] },
+      avatarIcon: 'Rabbit',
+      avatarColor: 'gold',
     },
   });
 

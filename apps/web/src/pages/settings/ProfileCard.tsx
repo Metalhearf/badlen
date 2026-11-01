@@ -1,18 +1,32 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
+import { AVATAR_COLORS, AVATAR_ICONS } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button, Card, Refusal, TextField } from '../../components/ui';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { DemoLock } from '../../components/DemoLock';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
+import { Avatar, AVATAR_GLYPHS } from '../../components/Avatar';
+
+const CELL =
+  'grid h-10 w-10 cursor-pointer place-items-center rounded-full transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand';
+const SWATCH_INK = {
+  brand: 'bg-brand',
+  positive: 'bg-positive',
+  negative: 'bg-negative',
+  gold: 'bg-gold',
+} as const;
 
 export function ProfileCard() {
   const { t } = useTranslation('settings');
   const { user, refresh } = useAuth();
   const [username, setUsername] = useState(user?.username ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
+  const [icon, setIcon] = useState(user?.avatarIcon ?? null);
+  const [color, setColor] = useState(user?.avatarColor ?? null);
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -26,6 +40,7 @@ export function ProfileCard() {
       api.patch<{ email: string; pendingEmail: string | null }>('/auth/me', {
         username,
         email,
+        ...(avatarChanged ? { avatarIcon: icon, avatarColor: color } : {}),
         ...(emailChanged ? { currentPassword: password, ...factor.proof } : {}),
       }),
     onSuccess: async (saved) => {
@@ -50,7 +65,9 @@ export function ProfileCard() {
     },
   });
 
-  const dirty = username !== user?.username || emailChanged;
+  const avatarChanged =
+    icon !== (user?.avatarIcon ?? null) || color !== (user?.avatarColor ?? null);
+  const dirty = username !== user?.username || emailChanged || avatarChanged;
   const ready = dirty && (!emailChanged || (password.length > 0 && factor.ready));
 
   return (
@@ -67,6 +84,89 @@ export function ProfileCard() {
             if (ready && !mut.isPending) mut.mutate();
           }}
         >
+          <div className="mb-5 flex items-start gap-4 max-sm:flex-col">
+            <Avatar
+              name={user?.firstName || username}
+              icon={icon}
+              color={color}
+              className="h-14 w-14 text-xl"
+            />
+            <div className="flex min-w-0 flex-col gap-3">
+              <fieldset>
+                <legend className="mb-1.5 text-xs font-medium uppercase tracking-wider text-ink-faint">
+                  {t('profile.avatar.icon')}
+                </legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {[null, ...AVATAR_ICONS].map((name) => {
+                    const Glyph = name && AVATAR_GLYPHS[name];
+                    const label = name
+                      ? t(`profile.avatar.icons.${name}`)
+                      : t('profile.avatar.initial');
+                    return (
+                      <label
+                        key={name ?? 'initial'}
+                        title={label}
+                        className={clsx(
+                          CELL,
+                          icon === name
+                            ? 'bg-brand-soft text-brand shadow-[inset_0_0_0_2px_var(--brand)]'
+                            : 'text-ink-soft shadow-[inset_0_0_0_1px_var(--line)] hover:bg-surface-2',
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="avatar-icon"
+                          className="sr-only"
+                          checked={icon === name}
+                          onChange={() => setIcon(name)}
+                          aria-label={label}
+                        />
+                        {Glyph ? (
+                          <Glyph aria-hidden="true" size={18} />
+                        ) : (
+                          <span aria-hidden="true" className="text-sm font-semibold">
+                            {(user?.firstName || username || '?').charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1.5 text-xs font-medium uppercase tracking-wider text-ink-faint">
+                  {t('profile.avatar.color')}
+                </legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {AVATAR_COLORS.map((name) => (
+                    <label
+                      key={name}
+                      title={t(`profile.avatar.colors.${name}`)}
+                      className={clsx(
+                        CELL,
+                        (color ?? 'brand') === name
+                          ? 'shadow-[inset_0_0_0_2px_var(--ink)]'
+                          : 'hover:bg-surface-2',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="avatar-color"
+                        className="sr-only"
+                        checked={(color ?? 'brand') === name}
+                        onChange={() => setColor(name)}
+                        aria-label={t(`profile.avatar.colors.${name}`)}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={clsx('h-6 w-6 rounded-full', SWATCH_INK[name])}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <TextField
               id="p-username"

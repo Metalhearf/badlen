@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { Prisma, type Account } from '../generated/prisma/client';
 import {
+  AVATAR_COLORS,
+  AVATAR_ICONS,
   DATE_PRECISIONS,
   dedupKey,
   isRealDay,
@@ -309,7 +311,7 @@ export class DataIoService {
   ): Promise<DataExport> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { investorProfile: true, preferences: true },
+      select: { investorProfile: true, preferences: true, avatarIcon: true, avatarColor: true },
     });
 
     // Ordered by a natural key rather than left to the table's physical order, here and
@@ -396,6 +398,8 @@ export class DataIoService {
       scope,
       investorProfile: user?.investorProfile ?? null,
       preferences: user?.preferences ?? null,
+      avatarIcon: user?.avatarIcon ?? null,
+      avatarColor: user?.avatarColor ?? null,
       courseProgress: courseProgress
         ? { read: courseProgress.read, quiz: courseProgress.quiz, lessons: courseProgress.lessons }
         : null,
@@ -848,7 +852,14 @@ export class DataIoService {
   ): Promise<void> {
     const investorProfile = jsonColumn(file.investorProfile);
     const preferences = jsonColumn(file.preferences);
-    const data = present({ investorProfile, preferences });
+    // Absent (an older file) leaves the account's own; a value off the lists does too, said.
+    const known = (list: readonly string[], v: unknown): v is string | null | undefined =>
+      v === undefined || v === null || list.includes(v as string);
+    let avatar: { avatarIcon?: string | null; avatarColor?: string | null } = {};
+    if (known(AVATAR_ICONS, file.avatarIcon) && known(AVATAR_COLORS, file.avatarColor))
+      avatar = { avatarIcon: file.avatarIcon, avatarColor: file.avatarColor };
+    else note('avatar', 0, msg('restore.unknownAvatar'));
+    const data = present({ investorProfile, preferences, ...avatar });
     if (Object.keys(data).length) await this.prisma.user.update({ where: { id: userId }, data });
 
     if (file.investorProfile) report.restored.profile = 1;

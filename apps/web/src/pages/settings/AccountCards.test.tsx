@@ -125,6 +125,26 @@ describe('changing the address on the profile card', () => {
   });
 });
 
+describe('the avatar on the profile card', () => {
+  it('sends the icon and the colour picked, and nothing else changes', async () => {
+    patch.mockResolvedValue({ email: 'ada@exemple.fr', pendingEmail: null });
+    mount();
+    await act(async () => {
+      screen.getByLabelText(i18n.t('settings:profile.avatar.icons.Rocket')).click();
+      screen.getByLabelText(i18n.t('settings:profile.avatar.colors.gold')).click();
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:profile.save') }).click();
+    });
+    expect(patch).toHaveBeenCalledWith('/auth/me', {
+      username: 'ada',
+      email: 'ada@exemple.fr',
+      avatarIcon: 'Rocket',
+      avatarColor: 'gold',
+    });
+  });
+});
+
 /**
  * The same card says both things, in two voices: a refusal interrupts, a save
  * confirms politely. Getting the voices the wrong way round is as bad as having
