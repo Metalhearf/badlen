@@ -6,7 +6,8 @@ on:
     # Release tags run everything, the two heavy jobs included.
     tags: ['v*']
   # `labeled` is not a default pull-request event type; without it, adding the `e2e`
-  # label to an open pull request fires no run.
+  # label to an open pull request fires no run. Every job refuses a `labeled` event whose
+  # label is not `e2e`, so Dependabot's own labels start nothing.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   # The heavy jobs on demand, from the Actions tab, against any branch.
@@ -22,7 +23,7 @@ jobs:
   # Not at night: the schedule exists for the two heavy jobs, and this already runs on
   # every push.
   check:
-    if: ${{ github.event_name != 'schedule' }}
+    if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -56,7 +57,7 @@ jobs:
   # costs no wall clock.
   docs-touch:
     name: Site and documentation touch targets
-    if: ${{ github.event_name != 'schedule' }}
+    if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -85,7 +86,7 @@ jobs:
   # breaks it at boot, and only a boot shows it. Beside `check`, so it costs no wall clock.
   demo:
     name: Static demonstration
-    if: ${{ github.event_name != 'schedule' }}
+    if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -115,7 +116,7 @@ jobs:
   # clock. Every commit; only the nightly schedule is excluded.
   live:
     name: Against a real database
-    if: ${{ github.event_name != 'schedule' }}
+    if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
     runs-on: ubuntu-26.04
     services:
       # The same major the self-hosted stack ships. Spelled out in each job: `services`
@@ -231,10 +232,11 @@ jobs:
   e2e:
     name: End-to-end
     if: >-
-      ${{ github.event_name == 'workflow_dispatch'
+      ${{ (github.event_name == 'workflow_dispatch'
         || github.event_name == 'schedule'
         || startsWith(github.ref, 'refs/tags/v')
-        || contains(github.event.pull_request.labels.*.name, 'e2e') }}
+        || contains(github.event.pull_request.labels.*.name, 'e2e'))
+        && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
     runs-on: ubuntu-26.04
     services:
       # The same major the self-hosted stack ships (docker-compose.yml).
@@ -329,10 +331,11 @@ jobs:
     name: Production image
     # Same four doors as the end-to-end job; the CSP tests run here and nowhere else.
     if: >-
-      ${{ github.event_name == 'workflow_dispatch'
+      ${{ (github.event_name == 'workflow_dispatch'
         || github.event_name == 'schedule'
         || startsWith(github.ref, 'refs/tags/v')
-        || contains(github.event.pull_request.labels.*.name, 'e2e') }}
+        || contains(github.event.pull_request.labels.*.name, 'e2e'))
+        && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
     runs-on: ubuntu-26.04
     services:
       db:
@@ -352,6 +355,9 @@ jobs:
       # Throwaway, as above.
       DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
       APP_URL: http://localhost:3001
+      # The image seeds no demonstration account, so the CSP walk signs in as this one.
+      E2E_USER: e2e
+      E2E_PASSWORD: e2e-password-not-a-secret
     steps:
       # First: a local composite action does not exist until the checkout has run.
       - uses: actions/checkout@v7
@@ -410,6 +416,11 @@ jobs:
       - uses: ./.github/actions/workspace-install
 
       - uses: ./.github/actions/chromium
+
+      - name: Sign up the account the walk signs in as
+        run: node apps/web/e2e/seed-user.mjs
+        env:
+          E2E_API_URL: ${{ env.APP_URL }}
 
       - name: The security policy, walked in a browser
         # The four tests the dev server cannot run, against the image that serves the
