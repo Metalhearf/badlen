@@ -120,7 +120,7 @@ function routes() {
   const text = readFileSync(join(WEB, 'App.tsx'), 'utf8');
   const modules = new Map();
   for (const [, name, spec] of text.matchAll(
-    /const (\w+) = lazy\(\s*\(\) =>\s*import\('([^']+)'/g,
+    /const (\w+) = (?:retryingLazy|lazy)\(\s*\(\) =>\s*import\('([^']+)'/g,
   )) {
     modules.set(name, spec);
   }
@@ -130,7 +130,9 @@ function routes() {
       .matchAll(/(\w+): \(\) => import\('([^']+)'\)/g)
       .map(([, page, spec]) => [page, spec]),
   );
-  for (const [, name, page] of text.matchAll(/const (\w+) = lazy\(\(\) => pages\.(\w+)\(\)/g)) {
+  for (const [, name, page] of text.matchAll(
+    /const (\w+) = (?:retryingLazy|lazy)\(\s*\(\) =>\s*pages\.(\w+)\(\)/g,
+  )) {
     if (chunks.has(page)) modules.set(name, chunks.get(page));
   }
   for (const [, names, spec] of text.matchAll(/import \{([^}]+)\} from '(\.[^']+)'/g)) {

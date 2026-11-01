@@ -198,7 +198,7 @@ End-to-end tests (Playwright) are not part of the gate, because they need a runn
 data. Their sources are: `apps/web/e2e` is linted by `pnpm -r lint` and typed by `pnpm -r typecheck`
 like any other directory, the latter through `apps/web/tsconfig.e2e.json`, which is a project of its
 own because this runner's ambient types are not vite's or vitest's; the reason is written in the
-file. Whether the suite passes is a nightly question; whether it is still sound is answered on every
+file. Whether the suite passes is a weekly question; whether it is still sound is answered on every
 push.
 
 They drive a local dev server against the seeded demonstration account:
@@ -214,11 +214,11 @@ it matters instead:
 - from the Actions tab (`workflow_dispatch`), against any branch;
 - on a pull request labelled `e2e`, which is the one to reach for when a change touches the
   interface and you want the proof before it lands;
-- every night at 03:17 UTC on `main`, which is the only one of the four nobody has to remember.
+- every Monday at 03:17 UTC on `main`, which is the only one of the four nobody has to remember.
   The other three each need somebody to act, and `main` needs none of them, which is how this suite
   came to rot unseen on the branch every change lands on.
 
-What a night costs, and why `check` and the live-database job sit the schedule out, is written
+What a week costs, and why `check` and the live-database job sit the schedule out, is written
 beside those jobs in `.github/workflows/ci.yml`, where you would go to change either. The figures
 are not repeated here.
 

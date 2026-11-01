@@ -12,10 +12,10 @@ on:
     types: [opened, synchronize, reopened, labeled]
   # The heavy jobs on demand, from the Actions tab, against any branch.
   workflow_dispatch:
-  # Nightly on `main`: the one door to the two heavy jobs nobody has to open; they once
+  # Weekly (Monday night) on `main`: the one door to the two heavy jobs nobody has to open; they once
   # rotted three weeks behind a label. Not on the hour, when GitHub queues every cron.
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 3 * * 1'
 
 # The image is named rather than `ubuntu-latest`, which GitHub moves to 26.04 between
 # 19 October and 19 November 2026; the move was made and proven here first.
@@ -113,7 +113,7 @@ jobs:
   # themselves without LIVE_DB_URL, and a skipped test says nothing: one was red for 81
   # commits unseen. A job of its own because one of them needs two invocations on two
   # databases, which `-r test` cannot express, and beside `check` so it costs no wall
-  # clock. Every commit; only the nightly schedule is excluded.
+  # clock. Every commit; only the weekly schedule is excluded.
   live:
     name: Against a real database
     if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
@@ -226,7 +226,7 @@ jobs:
 
   # The two jobs below show whether the app still works when it runs, as separate jobs
   # so a lint error still fails fast. Four doors open them: a `v*` tag, the Actions tab,
-  # an `e2e` label on a pull request, and the nightly schedule, the one nobody has to
+  # an `e2e` label on a pull request, and the weekly schedule, the one nobody has to
   # remember. Locally: `pnpm --filter @badlen/web test:e2e` against a dev stack
   # (CONTRIBUTING.md). The condition is repeated: there is nowhere to declare an anchor.
   e2e:
