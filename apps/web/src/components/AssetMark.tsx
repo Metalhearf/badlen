@@ -3,8 +3,21 @@ import { useState } from 'react';
 import { CRYPTO_LOGOS } from '../lib/cryptoLogos';
 import { IconCoins, IconLayers, IconPie } from './icons';
 
-/** Drawn entirely in white, so it needs a dark tile. `pnpm logos` names any newcomer. */
-const ON_DARK: ReadonlySet<string> = new Set(['XRP']);
+/*
+ * Logos drawn in one flat colour that a theme's ground would swallow: they take the ink of
+ * the theme instead, white on a dark one, black on a light one. `pnpm logos` names newcomers.
+ */
+const DARK_ONLY: ReadonlySet<string> = new Set([
+  'ALGO',
+  'AR',
+  'ATOM',
+  'FET',
+  'GLM',
+  'IOTA',
+  'QNT',
+  'XLM',
+]);
+const WHITE_ONLY: ReadonlySet<string> = new Set(['XRP']);
 
 const COMPANY_WORDS = /\b(inc|corp|co|se|sa|nv|ag|plc|ltd|holding|holdings|group|the|de|of)\b/gi;
 
@@ -19,12 +32,9 @@ const TILE =
   'grid size-8 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-sm)] shadow-[inset_0_0_0_1px_var(--line)] select-none';
 
 /**
- * The tile in front of a held line or a cash pocket: the coin's logo when the app ships
- * one, otherwise a neutral tile saying what kind of line it is. Decorative, since the name
- * beside it is what a screen reader reads.
- *
- * The logo tile is white in both themes: several logos are drawn in near-black and would
- * vanish on a dark card.
+ * The mark in front of a held line or a cash pocket: the coin's logo, straight on the
+ * theme's ground, when the app ships one; otherwise a neutral tile saying what kind of line
+ * it is. Decorative, since the name beside it is what a screen reader reads.
  */
 export function AssetMark({
   kind,
@@ -40,16 +50,21 @@ export function AssetMark({
   const [failed, setFailed] = useState(false);
   if (kind === 'crypto' && CRYPTO_LOGOS.has(symbol) && !failed) {
     return (
-      <span aria-hidden className={clsx(TILE, ON_DARK.has(symbol) ? 'bg-[#23292f]' : 'bg-white')}>
-        <img
-          src={`/logos/crypto/${symbol}.svg`}
-          alt=""
-          width={24}
-          height={24}
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
-      </span>
+      <img
+        src={`/logos/crypto/${symbol}.svg`}
+        alt=""
+        aria-hidden
+        width={32}
+        height={32}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className={clsx(
+          'size-8 shrink-0 select-none',
+          DARK_ONLY.has(symbol) &&
+            '[[data-theme=dark]_&]:brightness-0 [[data-theme=dark]_&]:invert',
+          WHITE_ONLY.has(symbol) && 'brightness-0 [[data-theme=dark]_&]:invert',
+        )}
+      />
     );
   }
   return (

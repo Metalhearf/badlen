@@ -11,19 +11,27 @@ const tile = (props: Parameters<typeof AssetMark>[0]) =>
   render(<AssetMark {...props} />).container.firstElementChild as HTMLElement;
 
 describe('AssetMark', () => {
-  it('draws a shipped coin logo, decorative, from the app itself', () => {
-    const el = tile({ kind: 'crypto', ticker: 'btc', name: 'Bitcoin' });
-    const img = el.querySelector('img')!;
+  it('draws a shipped coin logo, decorative, from the app itself, on no tile', () => {
+    const img = tile({ kind: 'crypto', ticker: 'btc', name: 'Bitcoin' });
+    expect(img.tagName).toBe('IMG');
     expect(img.getAttribute('src')).toBe('/logos/crypto/BTC.svg');
     expect(img.getAttribute('alt')).toBe('');
-    expect(el.getAttribute('aria-hidden')).toBe('true');
+    expect(img.getAttribute('aria-hidden')).toBe('true');
+    expect(img.className).not.toMatch(/invert/);
+  });
+
+  it('gives a logo drawn only in black or only in white the ink of the theme', () => {
+    expect(tile({ kind: 'crypto', ticker: 'XLM', name: 'Stellar' }).className).toMatch(
+      /\[\[data-theme=dark\]_&\]:invert/,
+    );
+    expect(tile({ kind: 'crypto', ticker: 'XRP', name: 'XRP' }).className).toMatch(/brightness-0/);
   });
 
   it('falls back to the ticker when the logo does not load, or does not exist', () => {
-    const el = tile({ kind: 'crypto', ticker: 'ETH', name: 'Ethereum' });
-    fireEvent.error(el.querySelector('img')!);
-    expect(el.querySelector('img')).toBeNull();
-    expect(el.textContent).toBe('ETH');
+    const { container } = render(<AssetMark kind="crypto" ticker="ETH" name="Ethereum" />);
+    fireEvent.error(container.querySelector('img')!);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.textContent).toBe('ETH');
     expect(tile({ kind: 'crypto', ticker: 'PIMGXX', name: 'Pièce' }).textContent).toBe('PIMG');
   });
 

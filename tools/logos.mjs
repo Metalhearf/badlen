@@ -82,6 +82,16 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const OUT = join(ROOT, 'apps/web/public/logos/crypto');
 const LIST = join(ROOT, 'apps/web/src/lib/cryptoLogos.ts');
 
+/** Relative luminance of a #rgb or #rrggbb colour (WCAG). */
+function luminance(hex) {
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 const work = mkdtempSync(join(tmpdir(), 'badlen-logos-'));
 try {
   execFileSync('npm', ['pack', CORE, COMMON, '--silent'], { cwd: work, stdio: 'ignore' });
@@ -118,11 +128,13 @@ try {
       .replace(/\\(['\\])/g, '$1')
       .replace(' class="web3icons"', '');
     writeFileSync(join(raw, `${ticker}.svg`), svg);
-    // The tile is white (AssetMark); a logo drawn only in white needs ON_DARK there instead.
-    const fills = [...svg.matchAll(/fill="([^"]+)"/g)].map((m) => m[1].toLowerCase());
-    if (fills.filter((f) => f !== 'none').every((f) => /^#f{3}(f{3})?$|^white$/.test(f))) {
-      console.warn(`${ticker} is drawn in white only: list it in ON_DARK (AssetMark.tsx)`);
-    }
+    // Logos are drawn straight on the theme's ground (AssetMark): one flat colour that a
+    // ground would swallow has to take the theme's ink there instead.
+    const colours = [...svg.matchAll(/(?:fill|stop-color)="#([0-9a-f]{3}|[0-9a-f]{6})"/gi)].map(
+      (m) => luminance(m[1]),
+    );
+    if (colours.every((l) => l > 0.9)) console.warn(`${ticker}: white only, add it to WHITE_ONLY`);
+    if (colours.every((l) => l < 0.07)) console.warn(`${ticker}: dark only, add it to DARK_ONLY`);
   }
 
   mkdirSync(OUT, { recursive: true });

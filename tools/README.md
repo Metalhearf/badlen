@@ -209,9 +209,10 @@ Rewrites `apps/web/public/logos/crypto/<TICKER>.svg` and `apps/web/src/lib/crypt
 set `AssetMark` reads before asking for a file. Run by hand when a coin is added or every few
 months: it is the only step that reaches the network (`npm pack`, then `npx svgo`), and the app
 never fetches a logo. The coins are `COINS` in the script, the ones Yahoo quotes in euros, joined
-to the package on their CoinGecko id because symbols collide. It names any logo drawn in white
-only, which needs `ON_DARK` in `AssetMark.tsx`. The licence and the trademark notice sit beside
-the files, in `LICENSE`.
+to the package on their CoinGecko id because symbols collide. Logos are drawn straight on the
+theme's ground, so it names any logo drawn only in near-black or only in white: those go in
+`DARK_ONLY` or `WHITE_ONLY` in `AssetMark.tsx` and take the theme's ink. The licence and the
+trademark notice sit beside the files, in `LICENSE`.
 
 ## `format-mdx.mjs` — the formatter the documentation site's pages go through
 
