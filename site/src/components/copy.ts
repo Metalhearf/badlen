@@ -88,6 +88,7 @@ export interface Copy {
     home: string;
     /** What the pair of links is called, for a reader listing the page's navigations. */
     nav: string;
+    demo: Jump;
     docs: Jump;
     source: Jump;
     /**
@@ -129,8 +130,9 @@ export interface Copy {
     title: string;
     lead: string;
     install: Jump;
-    /** The second button: where the screens are, on this same page. */
-    screens: Jump;
+    /** The second button, and the sentence under the buttons that says what the demo is. */
+    demo: Jump;
+    demoNote: string;
   };
   /**
    * The panel of the product in the first screen, which is the application's wealth card
@@ -251,6 +253,7 @@ const en: Copy = {
     skip: 'Skip to content',
     home: 'Badlen, home',
     nav: 'Site links',
+    demo: { label: 'Demo', href: 'https://demo.badlen.fr' },
     docs: { label: 'Docs', href: 'https://docs.badlen.fr/introduction/' },
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Night drawing of this page',
@@ -281,7 +284,9 @@ const en: Copy = {
       'and lays it out at a single glance, on a machine of your own with nothing else to ' +
       'install.',
     install: { label: 'Get started', href: 'https://docs.badlen.fr/introduction/' },
-    screens: { label: 'See the screens', href: '#tour' },
+    demo: { label: 'Try the demo', href: 'https://demo.badlen.fr' },
+    demoNote:
+      'The demo is the whole application in your browser, on sample data. Nothing leaves your device.',
   },
   panel: {
     reading: 'Net worth',
@@ -496,7 +501,7 @@ const en: Copy = {
         links: [
           { label: 'Get started', href: 'https://docs.badlen.fr/introduction/' },
           { label: 'Install', href: 'https://docs.badlen.fr/install/requirements/' },
-          { label: 'Online demo', href: 'https://demo.badlen.fr' },
+          { label: 'Demo', href: 'https://demo.badlen.fr' },
         ],
       },
       {
@@ -546,6 +551,7 @@ const fr: Copy = {
     skip: 'Aller au contenu',
     home: 'Badlen, accueil',
     nav: 'Liens du site',
+    demo: { label: 'Démo', href: 'https://demo.badlen.fr' },
     docs: { label: 'Docs', href: 'https://docs.badlen.fr/fr/introduction/' },
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Dessin de nuit de cette page',
@@ -576,7 +582,9 @@ const fr: Copy = {
       'l’ensemble et l’offre d’un seul regard, sur votre machine, sans rien d’autre à ' +
       'installer.',
     install: { label: 'Commencer', href: 'https://docs.badlen.fr/fr/introduction/' },
-    screens: { label: 'Voir les écrans', href: '#tour' },
+    demo: { label: 'Essayer la démo', href: 'https://demo.badlen.fr' },
+    demoNote:
+      'La démo, c’est l’application complète dans votre navigateur, sur des données d’exemple. Rien ne quitte votre appareil.',
   },
   panel: {
     reading: 'Patrimoine net',
@@ -804,7 +812,7 @@ const fr: Copy = {
         links: [
           { label: 'Commencer', href: 'https://docs.badlen.fr/fr/introduction/' },
           { label: 'Installer', href: 'https://docs.badlen.fr/fr/install/requirements/' },
-          { label: 'Démo en ligne', href: 'https://demo.badlen.fr' },
+          { label: 'Démo', href: 'https://demo.badlen.fr' },
         ],
       },
       {

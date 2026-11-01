@@ -60,7 +60,7 @@ This is a pnpm workspace with eight packages.
   adapters structure, one module per domain (accounts, transactions, budget, analytics, insights,
   positions, categories, real-estate, fees, recommendations, credentials, api-keys, import, data-io,
   admin, auth and so on). External data providers live under `apps/api/src/integrations` (see below).
-  `demo/` seeds the demonstration account, for the online demo and the e2e suite.
+  `demo/` seeds the demonstration account, for the demo and the e2e suite.
 - **`apps/web`**: the frontend, built with React, Vite and Tailwind v4, with Recharts for charts and
   lucide for icons. It is a PWA. Translations live under `apps/web/src/i18n`.
 - **`packages/shared`**: domain enums, the canonical import schema (zod) and Decimal-based money,

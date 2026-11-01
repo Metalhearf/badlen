@@ -81,7 +81,7 @@ does measure visits; the [privacy page](https://badlen.fr/privacy/) says what a 
 
 ### No official hosted Badlen
 
-There is no public Badlen to sign up to. The [online demo](/start-here/demo/) runs in
+There is no public Badlen to sign up to. The [demo](/start-here/demo/) runs in
 your browser and keeps nothing. The maintainer offers nothing official, so treat anything calling
 itself an official hosted Badlen with suspicion. This page will say so if that changes.
 

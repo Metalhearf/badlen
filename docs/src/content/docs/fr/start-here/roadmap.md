@@ -83,7 +83,7 @@ explique ce qu'une visite y laisse.
 
 ### Aucun Badlen hébergé officiel
 
-Il n'existe pas de Badlen public où s'inscrire. La [démo en ligne](/fr/start-here/demo/)
+Il n'existe pas de Badlen public où s'inscrire. La [démo](/fr/start-here/demo/)
 tourne dans votre navigateur et ne garde rien. Le mainteneur ne propose rien d'officiel :
 méfiez-vous de tout ce qui se présente comme un Badlen hébergé officiel. Cette page le dira si
 cela change.

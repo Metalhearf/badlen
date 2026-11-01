@@ -1,4 +1,4 @@
-`terminal.svg`, `gallery-thumbnails.svg`, `house.svg`, `book-open.svg`, `chart-area.svg`,
+`terminal.svg`, `monitor-play.svg`, `house.svg`, `book-open.svg`, `chart-area.svg`,
 `chart-line.svg`, `palette.svg`, `arrow-right.svg`, `credit-card.svg`, `notebook.svg`,
 `chart-candlestick.svg` and `building-complex.svg` are icons from Lucide, copied by hand
 from the `lucide-react` package this repository already depends on (apps/web), so that the
@@ -10,7 +10,7 @@ caps and joins), which are the ones `shared/src/build/defaultAttributes.mjs` app
 runtime. `terminal`, `house`, `book-open`, `arrow-right` and `credit-card` are among the
 Lucide icons derived from Feather, which ships all five under those names bar one --
 Feather's is `home` -- so both the ISC and the MIT notice below apply to them;
-`gallery-thumbnails`, `chart-area`, `chart-line`, `palette`, `notebook`,
+`monitor-play`, `chart-area`, `chart-line`, `palette`, `notebook`,
 `chart-candlestick` and `building-complex` are Lucide's own, under the ISC notice alone.
 The two chart glyphs are the product's own pair of chart views, and the last four are the
 glyphs it files a current account, a passbook, a securities account and a building under:

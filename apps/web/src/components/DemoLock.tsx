@@ -10,7 +10,7 @@ import { IconLock } from './icons';
 /**
  * What a setting looks like when the demonstration account may not touch it.
  *
- * Not a security boundary: the online demo's database is the visitor's own tab. It keeps
+ * Not a security boundary: the demo's database is the visitor's own tab. It keeps
  * the visitor away from what a sample account cannot honestly show. The control stays where it is, legible through the veil, because a settings
  * screen with its controls removed is an argument against installing the app, and a banner
  * at the top of a long tab reaches none of the cards four screens below it.

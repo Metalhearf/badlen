@@ -187,7 +187,7 @@ which takes precedence over `REGISTRATION_ENABLED`.
 
 The demonstration account is a normal user flagged `isDemo`, seeded on boot under
 `DEMO_SEED_ENABLED` with a synthetic multi-asset portfolio, and re-anchored to today at each start.
-Production ignores that variable: the account exists in the [online demo](/start-here/demo/),
+Production ignores that variable: the account exists in the [demo](/start-here/demo/),
 whose server runs in the visitor's tab, and on the stacks the e2e suite and the `tools/` sweeps
 run against. `POST /auth/demo` signs it in where it is seeded and is refused everywhere else. The
 screenshots in the README come from that account.

@@ -1,4 +1,4 @@
-# The online demo
+# The demo
 
 What [demo.badlen.fr](https://demo.badlen.fr) serves: the web app built with
 `VITE_STATIC_DEMO=1`, and the real API in a worker of the page, on PGlite (PostgreSQL compiled

@@ -203,7 +203,7 @@ active ou désactive les inscriptions via `AppSetting`, qui l'emporte sur
 Le compte de démonstration est un utilisateur ordinaire marqué `isDemo`, créé au démarrage
 sous `DEMO_SEED_ENABLED` avec un portefeuille multi-actifs fictif, et recalé sur le jour
 présent à chaque démarrage. La production ignore cette variable : le compte existe dans la
-[démo en ligne](/fr/start-here/demo/), dont le serveur tourne dans l'onglet du
+[démo](/fr/start-here/demo/), dont le serveur tourne dans l'onglet du
 visiteur, et sur les instances où tournent la suite e2e et les balayages de `tools/`.
 `POST /auth/demo` ouvre sa session là où il est installé, et elle est refusée partout ailleurs.
 Les captures d'écran du README viennent de ce compte.

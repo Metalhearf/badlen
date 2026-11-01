@@ -115,7 +115,7 @@ const en: PrivacyCopy = {
           { strong: 'docs.badlen.fr' },
           ', the documentation, not Badlen the software. Badlen runs on your machine and ' +
             'contacts no server of this project: your accounts, amounts and history never ' +
-            'pass through these sites. The online demo is no instance either: it runs in ' +
+            'pass through these sites. The demo is no instance either: it runs in ' +
             'your browser and nothing typed there leaves it.',
         ],
       ],
@@ -275,7 +275,7 @@ const fr: PrivacyCopy = {
           { strong: 'docs.badlen.fr' },
           ', la documentation, pas Badlen le logiciel. Badlen tourne sur votre machine et ' +
             'ne contacte aucun serveur de ce projet : vos comptes, vos montants et votre ' +
-            'historique ne passent jamais par ces sites. La démo en ligne n’est pas non ' +
+            'historique ne passent jamais par ces sites. La démo n’est pas non ' +
             'plus une instance : elle tourne dans votre navigateur et rien de ce qui y est ' +
             'saisi n’en sort.',
         ],

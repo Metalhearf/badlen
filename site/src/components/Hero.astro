@@ -10,7 +10,7 @@
  * fragments of interface: they are drawings, and this page refuses invented things.
  *
  * Nothing above the title: `TopBar.astro` carries the mark. Two buttons, "Get started" for
- * the decided reader and a jump to the walk for the rest; the repository link is in the
+ * the decided reader and the demo for the rest; the repository link is in the
  * bar. Glyphs inlined at build time from the icon set `apps/web` draws
  * (`src/assets/icons/LICENSE.txt`), before their labels.
  *
@@ -21,7 +21,7 @@ import GlassFrame from './GlassFrame.astro';
 import NetWorthPanel from './NetWorthPanel.astro';
 import type { ImageMetadata } from 'astro';
 import { copy, type Lang } from './copy';
-import { galleryThumbnails as screens, terminal } from './icons';
+import { monitorPlay, terminal } from './icons';
 
 /*
   Three panes, each showing one thing nameable at a third of the page's width. The front
@@ -75,12 +75,14 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
         </a>
         <a
           class="inline-flex items-center gap-2.5 rounded-lg bg-ground-3 px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-accent hover:ring-accent"
-          href={c.screens.href}
+          href={c.demo.href}
+          data-umami-event="demo-click"
         >
-          <span class="ico" aria-hidden="true" set:html={screens} />
-          {c.screens.label}
+          <span class="ico" aria-hidden="true" set:html={monitorPlay} />
+          {c.demo.label}
         </a>
       </div>
+      <p class="mt-4 max-w-[34rem] text-label text-ink-soft">{c.demoNote}</p>
     </div>
 
     <div class="split__deck">

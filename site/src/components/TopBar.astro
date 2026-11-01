@@ -132,6 +132,7 @@ const b = c.bar;
         what says which site this is, and `astro.config.mjs` already titles the pages this
         link leads to `Badlen Docs`.
       */}
+      <a class="bar__link" href={b.demo.href} data-umami-event="demo-click">{b.demo.label}</a>
       <a class="bar__link bar__link--docs" href={b.docs.href}>{b.docs.label}</a>
       {/*
         The repository is its mark alone, at every width. The word beside it was saying
@@ -510,7 +511,7 @@ const b = c.bar;
     }
 
     .bar__link {
-      padding-inline: 0.35rem;
+      padding-inline: 0.25rem;
     }
 
     .bar__rule {
@@ -531,6 +532,18 @@ const b = c.bar;
   @media (pointer: coarse) and (width < 23rem) {
     .bar__link--mark {
       display: none;
+    }
+
+    /* Demo is a third word on the bar, so the discs come down to the 36-pixel floor and
+       the gaps and gutters tighten with them. */
+    .bar__in {
+      gap: 0.25rem;
+      padding-inline: 0.75rem;
+    }
+
+    .bar__ctl {
+      width: 2.25rem;
+      height: 2.25rem;
     }
   }
 </style>
