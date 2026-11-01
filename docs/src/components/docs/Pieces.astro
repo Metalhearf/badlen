@@ -1,0 +1,22 @@
+---
+/** A sentence of `@badlen/brand/privacy.ts`: plain words, code spans, emphasis and links. */
+import type { Piece } from '@badlen/brand/privacy';
+
+const { pieces } = Astro.props as { pieces: Piece[] };
+---
+
+{
+  pieces.map((piece) =>
+    typeof piece === 'string' ? (
+      piece
+    ) : 'strong' in piece ? (
+      <strong>{piece.strong}</strong>
+    ) : 'code' in piece ? (
+      <code>{piece.code}</code>
+    ) : (
+      <a href={piece.href} aria-label={piece.name}>
+        {piece.link}
+      </a>
+    ),
+  )
+}

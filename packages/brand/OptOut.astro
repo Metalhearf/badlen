@@ -1,5 +1,8 @@
 ---
-/** The opt-out of the audience counter: Umami reads this key before every send. */
+/**
+ * The opt-out of the audience counter: Umami reads this key before every send. The one
+ * button of the privacy page, which is for an action; every way to somewhere else is a link.
+ */
 interface Props {
   stop: string;
   stopped: string;
@@ -13,7 +16,7 @@ const {
   stopped,
   undo,
   class: className = 'mt-6 text-base text-ink-soft',
-  buttonClass = 'text-accent underline pointer-coarse:inline-block pointer-coarse:min-h-11',
+  buttonClass = 'inline-flex min-h-9 items-center rounded-full border border-line px-5 text-ink hover:border-accent pointer-coarse:min-h-11',
 } = Astro.props;
 ---
 

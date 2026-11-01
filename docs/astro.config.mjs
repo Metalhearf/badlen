@@ -123,7 +123,7 @@ export default defineConfig({
       //  - `ThemeSelect` draws the front page's two-position button;
       //  - `SocialIcons` adds the link to the front page, badlen.fr;
       //  - `Footer` adds the links to the front page, the demonstration and the privacy
-      //    page, and the opt-out of the audience counter.
+      //    page.
       //
       // Search, sidebar, language picker, asides, tabs and code frames are only recoloured.
       components: {

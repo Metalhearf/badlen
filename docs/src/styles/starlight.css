@@ -52,8 +52,8 @@
 }
 
 @layer verre {
-  /* The home's three buttons, 28px high upstream: the 36px touch floor. */
-  .hero .sl-link-button {
+  /* The home's three buttons and the privacy page's one, under 36px upstream: the touch floor. */
+  .sl-link-button {
     display: inline-flex;
     align-items: center;
     min-height: 2.25rem;

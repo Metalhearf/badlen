@@ -168,14 +168,13 @@ function errorStrings(): Phrase[] {
  * four pages written in `site/src/components/`, held to the documentation's own space.
  */
 function showcaseStrings(): Phrase[] {
-  const SITE = join(REPO, 'site', 'src', 'components');
   const halves: [string, string, string][] = [
-    ['copy.ts', 'const fr: Copy = {', 'export const copy'],
-    ['privacy.ts', 'const fr: PrivacyCopy = {', 'export const privacy'],
+    ['site/src/components/copy.ts', 'const fr: Copy = {', 'export const copy'],
+    ['packages/brand/privacy.ts', 'const fr: PrivacyCopy = {', 'export const privacy'],
   ];
   return halves.flatMap(([file, open, close]) => {
-    const [french, line] = between(readFileSync(join(SITE, file), 'utf8'), open, close);
-    return literals(`site/${file}`, french, line);
+    const [french, line] = between(readFileSync(join(REPO, file), 'utf8'), open, close);
+    return literals(file, french, line);
   });
 }
 

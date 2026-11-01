@@ -17,14 +17,16 @@ const prefix = fr ? '/fr' : '';
 
 <ul class="section-grid">
   {
-    sections.map(({ icon, href, en, fr: french }) => {
+    sections.map(({ icon, hue, href, en, fr: french }) => {
       const [title, line] = fr ? french : en;
       return (
-        <li>
-          <a
-            href={prefix + href}
-            style={`--mark: url("${icons[`../../assets/icons/sidebar/${icon}.svg`]}")`}
-          >
+        <li style={`--hue: var(--sl-color-${hue}-high); --hue-low: var(--sl-color-${hue}-low)`}>
+          <a href={prefix + href}>
+            <span
+              class="mark"
+              style={`--mark: url("${icons[`../../assets/icons/sidebar/${icon}.svg`]}")`}
+              aria-hidden="true"
+            />
             <strong>{title}</strong>
             <span>{line}</span>
           </a>
@@ -38,7 +40,7 @@ const prefix = fr ? '/fr' : '';
   @layer starlight.content {
     .section-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
       gap: 1rem;
       list-style: none;
       padding: 0;
@@ -49,37 +51,43 @@ const prefix = fr ? '/fr' : '';
       margin: 0 !important;
     }
     .section-grid a {
-      display: grid;
-      grid-template-columns: 1.25rem 1fr;
-      gap: 0.25rem 0.75rem;
-      align-content: start;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
       height: 100%;
       min-height: 2.25rem;
       padding: 1rem;
       border: 1px solid var(--sl-color-hairline);
-      border-radius: 0.5rem;
+      border-radius: 0.75rem;
       background: var(--sl-color-bg-nav);
       color: var(--sl-color-gray-2);
+      font-size: var(--sl-text-sm);
+      line-height: 1.4;
       text-decoration: none;
+      transition: border-color 0.15s;
     }
-    .section-grid a::before {
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      margin-bottom: 0.5rem;
+      border-radius: 0.5rem;
+      background: var(--hue-low);
+    }
+    .mark::before {
       content: '';
       width: 1.25rem;
       height: 1.25rem;
-      margin-top: 0.2rem;
-      grid-row: 1 / span 2;
-      background-color: currentColor;
+      background-color: var(--hue);
       mask: var(--mark) center / contain no-repeat;
     }
     .section-grid strong {
       color: var(--sl-color-white);
-      font-size: var(--sl-text-lg);
-    }
-    .section-grid span {
-      grid-column: 2;
+      font-size: var(--sl-text-base);
     }
     .section-grid a:hover {
-      border-color: var(--sl-color-accent);
+      border-color: var(--hue);
     }
   }
 </style>

@@ -1,0 +1,66 @@
+---
+/**
+ * The privacy page's text, the one `badlen.fr` shows, from `@badlen/brand/privacy.ts`, so
+ * the two sites cannot say different things. The opt-out button is the only part that
+ * differs: it sets a key in this origin's own local storage, and its note says so.
+ */
+import OptOut from '@badlen/brand/OptOut.astro';
+import { optOutNotes, privacy } from '@badlen/brand/privacy';
+import Pieces from './Pieces.astro';
+
+const lang = Astro.locals.starlightRoute.locale === 'fr' ? 'fr' : 'en';
+const c = privacy[lang];
+---
+
+<p>{c.lead}</p>
+<p><small>{c.measured}</small></p>
+
+{
+  c.sections.map((s) => (
+    <>
+      <h2>{s.title}</h2>
+      {s.body.map((line) => (
+        <p>
+          <Pieces pieces={line} />
+        </p>
+      ))}
+      {s.items && (
+        <dl>
+          {s.items.map((item) => (
+            <>
+              <dt>
+                <code>{item.key}</code> · {item.life}
+              </dt>
+              <dd>{item.what}</dd>
+            </>
+          ))}
+        </dl>
+      )}
+      {s.tail && (
+        <p>
+          <Pieces pieces={s.tail} />
+        </p>
+      )}
+      {s.bullets && (
+        <ul>
+          {s.bullets.map((line) => (
+            <li>{line}</li>
+          ))}
+        </ul>
+      )}
+      {s.optOut && (
+        <>
+          <p>
+            <Pieces pieces={optOutNotes.docs[lang]} />
+          </p>
+          <OptOut {...s.optOut} class="opt-out" buttonClass="sl-link-button secondary" />
+        </>
+      )}
+      {s.link && (
+        <p>
+          <a href={s.link.href}>{s.link.label}</a>
+        </p>
+      )}
+    </>
+  ))
+}

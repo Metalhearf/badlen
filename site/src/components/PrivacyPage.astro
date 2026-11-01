@@ -11,12 +11,12 @@
  * It is the third page to use `Site.astro`, and it is what made that layout stop
  * hard-coding `/` and `/fr/` as the pair of addresses it declares: a page that named the
  * front page as its own canonical address would tell a crawler something false about
- * itself. The pair is a prop now, `privacy.ts` holds this page's, and the same pair goes
+ * itself. The pair is a prop now, `packages/brand/privacy.ts` holds this page's, and the same pair goes
  * to the bar so the language switch keeps a reader on this page instead of sending them
  * home. The error document, which has no address of its own, still passes none.
  *
  * Not a sentence is written here, for the reason the front page writes none either:
- * `privacy.ts` holds both languages behind one interface, so a missing French string is a
+ * `packages/brand/privacy.ts` holds both languages behind one interface, so a missing French string is a
  * type error rather than an English sentence a French reader meets. What that file says
  * about its own contents is worth reading before editing either -- every fact in it was
  * measured on the published site rather than read out of this repository, because the two
@@ -37,7 +37,7 @@ import Boot from './Boot.astro';
 import OptOut from '@badlen/brand/OptOut.astro';
 import TopBar from './TopBar.astro';
 import { type Lang, type Piece } from './copy';
-import { privacy, privacyPaths } from './privacy';
+import { optOutNotes, privacy, privacyPaths } from '@badlen/brand/privacy';
 import '../styles/glass.css';
 
 interface Props {
@@ -144,12 +144,29 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
             </ul>
           )}
 
-          {s.optOut && <OptOut {...s.optOut} />}
+          {
+            s.optOut && (
+              <>
+                <p class="mt-5 text-base text-ink-soft">
+                  {optOutNotes.site[lang].map((piece) =>
+                    typeof piece === 'string' ? (
+                      piece
+                    ) : 'link' in piece ? (
+                      <a class="text-accent underline" href={piece.href}>
+                        {piece.link}
+                      </a>
+                    ) : null,
+                  )}
+                </p>
+                <OptOut {...s.optOut} />
+              </>
+            )
+          }
 
           {s.link && (
-            <p class="mt-8 text-label font-semibold">
-              <a class="text-accent hover:underline pointer-coarse:py-2.5" href={s.link.href}>
-                {s.link.label} &rarr;
+            <p class="mt-6 text-base">
+              <a class="text-accent underline pointer-coarse:inline-block pointer-coarse:py-2.5" href={s.link.href}>
+                {s.link.label}
               </a>
             </p>
           )}

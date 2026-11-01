@@ -2,6 +2,7 @@ import type { AstroIntegration } from 'astro';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { builtPages } from '@badlen/brand/builtPages';
+import { optOutNotes, privacy, type Piece } from '@badlen/brand/privacy';
 
 import { sections } from './sections';
 import { NODE_MIN, PNPM_VERSION } from './versions';
@@ -60,6 +61,37 @@ async function sourceOf(pathname: string): Promise<{ text: string; url: URL }> {
   throw new Error(`${pathname} is in the sitemap and has no source file under src/content/docs.`);
 }
 
+const pieceText = (pieces: Piece[]): string =>
+  pieces
+    .map((p) =>
+      typeof p === 'string'
+        ? p
+        : 'strong' in p
+          ? `**${p.strong}**`
+          : 'code' in p
+            ? `\`${p.code}\``
+            : `[${p.link}](${p.href})`,
+    )
+    .join('');
+
+/** The privacy page's text as Markdown, the way `PrivacyBody.astro` draws it. */
+function privacyMarkdown(lang: 'en' | 'fr'): string[] {
+  const c = privacy[lang];
+  const out = [c.lead, '', c.measured, ''];
+  for (const s of c.sections) {
+    out.push(`## ${s.title}`, '');
+    for (const line of s.body) out.push(pieceText(line), '');
+    for (const i of s.items ?? []) out.push(`- \`${i.key}\` (${i.life}): ${i.what}`);
+    if (s.items) out.push('');
+    if (s.tail) out.push(pieceText(s.tail), '');
+    for (const b of s.bullets ?? []) out.push(`- ${b}`);
+    if (s.bullets) out.push('');
+    if (s.optOut) out.push(pieceText(optOutNotes.docs[lang]), '');
+    if (s.link) out.push(`[${s.link.label}](${s.link.href})`, '');
+  }
+  return out;
+}
+
 const NOTE_LABELS: Record<string, string> = {
   note: 'Note',
   tip: 'Tip',
@@ -95,6 +127,10 @@ async function markdownOf(pathname: string, origin: string): Promise<string> {
     if (/^\s*```/.test(line)) fenced = !fenced;
     if (fenced || /^\s*```/.test(line)) {
       lines.push(line);
+      continue;
+    }
+    if (line.trim() === '<PrivacyBody />') {
+      lines.push(...privacyMarkdown(pathname.startsWith('/fr/') ? 'fr' : 'en'));
       continue;
     }
     if (line.trim() === '<SectionGrid />') {
