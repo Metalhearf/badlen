@@ -68,3 +68,8 @@ export function formatMegabytes(bytes: number, lang: string): string {
   const n = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return `${n.format(bytes / 1e6)}\u00a0${unit}`;
 }
+
+/** True while the files come down and their size is known: the megabytes then stand alone. */
+export function isDownloading(stage: string, download: Progress | null): download is Progress {
+  return stage === 'started' && Boolean(download?.total);
+}

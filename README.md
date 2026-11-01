@@ -145,11 +145,16 @@ repository layout, the quality gate and the conventions, and please read the
 [code of conduct](.github/CODE_OF_CONDUCT.md). Vulnerabilities go through [SECURITY.md](.github/SECURITY.md), not
 through a public issue.
 
-The three sites the project publishes are in this repository too: the front page of
-[badlen.fr](https://badlen.fr) under `site/`, the documentation at
-[docs.badlen.fr](https://docs.badlen.fr) under `docs/` (Astro and Starlight, its pages the Markdown
-files in both languages under `docs/src/content/docs/`), and the demo at
-[demo.badlen.fr](https://demo.badlen.fr) under `apps/demo/`.
+The project publishes three sites, all in this repository:
+
+| Site          | Address                                  | Directory    |
+| ------------- | ---------------------------------------- | ------------ |
+| Front page    | [badlen.fr](https://badlen.fr)           | `site/`      |
+| Documentation | [docs.badlen.fr](https://docs.badlen.fr) | `docs/`      |
+| Demo          | [demo.badlen.fr](https://demo.badlen.fr) | `apps/demo/` |
+
+The documentation is Astro and Starlight, its pages the Markdown files in both languages under
+`docs/src/content/docs/`.
 
 ## License
 

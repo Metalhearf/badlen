@@ -21,7 +21,7 @@
   "demo.step.loading": "Chargement de l'application…",
   "demo.step.started": "Téléchargement du moteur de données…",
   "demo.step.preparing": "Préparation des données…",
-  "demo.downloaded": "{{loaded}} sur {{total}}",
+  "demo.downloaded": "{{loaded}} sur {{total}} décompressés",
   "demo.step.database": "Préparation des comptes d'exemple…",
   "demo.step.ready": "Presque prêt…",
   "demo.failed": "La démo n'a pas pu démarrer. Rechargez la page pour réessayer.",

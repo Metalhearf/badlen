@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { expectedBytes, formatMegabytes, readCounting, sumProgress } from './demoDownload';
+import {
+  expectedBytes,
+  formatMegabytes,
+  isDownloading,
+  readCounting,
+  sumProgress,
+} from './demoDownload';
 
 const body = (parts: string[], headers: Record<string, string> = {}) =>
   new Response(
@@ -44,5 +50,14 @@ describe('the demonstration download', () => {
   it('writes megabytes with one decimal and a no-break space, in the reader’s decimal mark', () => {
     expect(formatMegabytes(3_240_000, 'fr')).toBe('3,2\u00a0Mo');
     expect(formatMegabytes(13_400_000, 'en')).toBe('13.4\u00a0MB');
+  });
+});
+
+describe('isDownloading', () => {
+  it('is true only in the download stage once the total is known', () => {
+    expect(isDownloading('started', { loaded: 9, total: 14 })).toBe(true);
+    expect(isDownloading('started', { loaded: 0, total: 0 })).toBe(false);
+    expect(isDownloading('started', null)).toBe(false);
+    expect(isDownloading('preparing', { loaded: 14, total: 14 })).toBe(false);
   });
 });

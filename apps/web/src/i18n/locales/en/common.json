@@ -21,7 +21,7 @@
   "demo.step.loading": "Loading the app…",
   "demo.step.started": "Downloading the data engine…",
   "demo.step.preparing": "Preparing the data…",
-  "demo.downloaded": "{{loaded}} of {{total}}",
+  "demo.downloaded": "{{loaded}} of {{total}} decompressed",
   "demo.step.database": "Preparing the sample accounts…",
   "demo.step.ready": "Almost ready…",
   "demo.failed": "The demo could not start. Reload the page to try again.",
