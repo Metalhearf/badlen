@@ -18,6 +18,8 @@ export interface AssetRow {
   name: string;
   /** Under the name: where an account is held, or what a line is called on the market. */
   subtitle: string | null;
+  /** What the tile in front of a held line or a cash pocket is drawn from. Absent on an account. */
+  mark?: { kind: string; ticker: string | null };
   /** The chip, and the key the grouping folds on. */
   typeKey: string;
   typeLabel: string;
@@ -320,6 +322,7 @@ export function linesAsAssets(
     ]
       .filter(Boolean)
       .join(' · '),
+    mark: { kind: line.kind, ticker: line.ticker },
     typeKey: line.kind,
     typeLabel: labelOfKind(line.kind),
     color: color(line),

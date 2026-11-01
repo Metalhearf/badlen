@@ -143,6 +143,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
         id: CASH_ROW,
         name: t('accounts.cash.title'),
         subtitle: null,
+        mark: { kind: CASH_ROW, ticker: null },
         typeKey: CASH_ROW,
         typeLabel: t('accounts.cash.title'),
         /* The account's own hue, like every other row of this table, and not the cash

@@ -9,11 +9,12 @@ import { Money } from '../../lib/privacy';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { Card, Switch } from '../ui';
-import { ColumnHead, RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
+import { ColumnHead, RecordFact, RecordList, SortMenu } from '../recordList';
 import type { ListedThing } from '../../lib/wealthScreen';
 import { CategoryRing } from './CategoryRing';
 import { Sparkline } from './Sparkline';
 import { IconCaretUp, IconEdit } from '../icons';
+import { AssetMark } from '../AssetMark';
 import { RowIconButton } from '../RowIconButton';
 import { AssetSearch, FilterChip } from './AssetFilters';
 import {
@@ -500,18 +501,19 @@ function TotalRow({
 function TotalRecord({ totals, holds }: { totals: AssetTotals; holds: ListedThing }) {
   const { t } = useTranslation('wealth');
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line bg-surface-2 px-5 py-3">
+    <div className="border-b border-line bg-surface-2 px-5 py-3">
       <p className="text-sm font-medium">
         {t('accounts.assets.total')}
         <CountBadge count={totals.count} holds={holds} />
       </p>
-      <p className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
-        <span className="tnum text-sm font-medium">
-          <Money>{formatEur(totals.value)}</Money>
-        </span>
-        <MoveFact label={t('accounts.assets.colGain')} abs={totals.gainAbs} pct={totals.gainPct} />
-        <MoveFact label={t('accounts.assets.colYtd')} abs={totals.ytdAbs} pct={totals.ytdPct} />
-      </p>
+      <Stats>
+        <Stat caption={null}>
+          <span className="tnum font-medium">
+            <Money>{formatEur(totals.value)}</Money>
+          </span>
+        </Stat>
+        <MoveStats of={totals} />
+      </Stats>
     </div>
   );
 }
@@ -746,9 +748,8 @@ function AssetTableRow({
 /**
  * One asset, turned on its side for a box too narrow to be a table.
  *
- * The name and the value share the first line and nothing else does: they are what the
- * tab is opened for, and the rule this whole shape keeps is that the amount is readable
- * in full. Everything the columns said drops underneath in the order they had.
+ * The name, what identifies it and the pencil make the head; under it the figures, each
+ * under its own caption, so a phone gets two full lines instead of a squeezed column.
  */
 function AssetRecord({
   row,
@@ -768,52 +769,53 @@ function AssetRecord({
   const { t } = useTranslation('wealth');
   const ratio = row.value === null ? null : progressRatio(row.value, total);
   return (
-    <RecordCard
-      indented={indented}
-      muted={row.archived}
-      title={<AssetName row={row} onOpen={onOpen} onRepair={onRepair} />}
-      amount={
-        <RecordFact
-          label={t('accounts.assets.colValue')}
-          className={clsx(
-            'tnum text-sm font-medium',
-            row.value !== null && compareAmounts(row.value, '0') < 0 && 'text-negative',
-          )}
-        >
-          {row.value === null ? (
-            <span className="text-ink-faint">{t('accounts.assets.unvalued')}</span>
-          ) : (
-            <Money>{formatEur(row.value)}</Money>
-          )}
-          {note}
-        </RecordFact>
-      }
-      meta={
-        <>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <TypeChip label={row.typeLabel} />
-            {ratio !== null && ratio > 0 && (
-              <RecordFact
-                label={t('accounts.assets.colShare')}
-                className="flex items-center gap-1.5"
-              >
-                <CategoryRing pct={ratio * 100} color={row.color} size={14} bare />
-                <span className="tnum">{sharePercent(ratio)}</span>
-              </RecordFact>
-            )}
-          </span>
-          <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-            <MoveFact label={t('accounts.assets.colGain')} abs={row.gainAbs} pct={row.gainPct} />
-            <MoveFact label={t('accounts.assets.colYtd')} abs={row.ytdAbs} pct={row.ytdPct} />
-          </span>
-        </>
-      }
+    <li
+      className={clsx(
+        'border-b border-line px-5 py-3 last:border-0',
+        indented && 'pl-9',
+        row.archived && 'opacity-55',
+      )}
     >
+      <AssetName row={row} onOpen={onOpen} onRepair={onRepair} oneLine />
+      <Stats>
+        <Stat
+          caption={
+            <>
+              <TypeChip label={row.typeLabel} />
+              {ratio !== null && ratio > 0 && (
+                <RecordFact
+                  label={t('accounts.assets.colShare')}
+                  className="flex items-center gap-1.5"
+                >
+                  <CategoryRing pct={ratio * 100} color={row.color} size={14} bare />
+                  <span className="tnum">{sharePercent(ratio)}</span>
+                </RecordFact>
+              )}
+            </>
+          }
+        >
+          <RecordFact
+            label={t('accounts.assets.colValue')}
+            className={clsx(
+              'tnum font-medium',
+              row.value !== null && compareAmounts(row.value, '0') < 0 && 'text-negative',
+            )}
+          >
+            {row.value === null ? (
+              <span className="text-ink-faint">{t('accounts.assets.unvalued')}</span>
+            ) : (
+              <Money>{formatEur(row.value)}</Money>
+            )}
+            {note}
+          </RecordFact>
+        </Stat>
+        <MoveStats of={row} />
+      </Stats>
       {/* The trend, at the full width of the record rather than in a 96px column: ten
           columns do not fit on a phone, and the curve is the one of them a reader can
           still read when it is the only thing on its line. */}
       {row.spark && (
-        <div className="mt-1.5 h-7 w-full">
+        <div className="mt-2 h-7 w-full">
           <Sparkline
             data={row.spark}
             up={row.gainAbs === null || compareAmounts(row.gainAbs, '0') >= 0}
@@ -821,7 +823,58 @@ function AssetRecord({
           />
         </div>
       )}
-    </RecordCard>
+    </li>
+  );
+}
+
+/** The figures of a record, spread across its width and wrapping whole, never mid-figure. */
+function Stats({ children }: { children: ReactNode }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">{children}</div>
+  );
+}
+
+/** One figure under its caption; the last of a row sits flush right. */
+function Stat({ caption, children }: { caption: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 last:ml-auto last:items-end last:text-right">
+      <span className="flex min-h-5 items-center gap-2 text-xs text-ink-faint">{caption}</span>
+      <span className="whitespace-nowrap text-sm">{children}</span>
+    </div>
+  );
+}
+
+/**
+ * The gain and the variation since January, each under the name of its column, written
+ * out rather than left to a screen reader: two green figures of the same shape that
+ * position alone does not tell apart. Both together take a line of their own, so neither
+ * is left alone on a line by the width of the figure before it. A move with nothing to
+ * say is absent, so a card never names a figure and then falls silent under it.
+ */
+function MoveStats({ of }: { of: Pick<AssetTotals, 'gainAbs' | 'gainPct' | 'ytdAbs' | 'ytdPct'> }) {
+  const { t } = useTranslation('wealth');
+  const shown = [
+    [t('accounts.assets.colGain'), of.gainAbs, of.gainPct] as const,
+    [t('accounts.assets.colYtd'), of.ytdAbs, of.ytdPct] as const,
+  ].filter(([, abs]) => abs !== null);
+  // Two of them stack each pill under its euros, which is what keeps them side by side.
+  const moves = shown.map(([label, abs, pct]) => (
+    <Stat key={label} caption={label}>
+      {shown.length === 1 ? (
+        <MoveCell abs={abs} pct={pct} inline />
+      ) : (
+        <>
+          <SignedEur value={abs!} className="text-sm" />
+          <br />
+          <SignedPct value={pct} caret={false} dense />
+        </>
+      )}
+    </Stat>
+  ));
+  return shown.length > 1 ? (
+    <div className="flex w-full justify-between gap-4">{moves}</div>
+  ) : (
+    moves
   );
 }
 
@@ -854,25 +907,35 @@ function AssetName({
   row,
   onOpen,
   onRepair,
+  oneLine,
 }: {
   row: AssetRow;
   onOpen?: (row: AssetRow) => void;
   onRepair?: (row: AssetRow) => void;
+  /** The subtitle on one line, cut with an ellipsis: a record has no column to grow into. */
+  oneLine?: boolean;
 }) {
   const { t } = useTranslation('wealth');
   const body = (
     <>
       <span className="font-medium break-words">{row.name}</span>
       {row.archived && <ArchivedBadge />}
-      {row.subtitle && <span className="block text-xs text-ink-faint">{row.subtitle}</span>}
+      {row.subtitle && (
+        <span className={clsx('block text-xs text-ink-faint', oneLine && 'truncate')}>
+          {row.subtitle}
+        </span>
+      )}
     </>
   );
   // 36px tall under a coarse pointer, which is what a thumb is given everywhere else on
   // this screen. `flex-col` and not padding: the padding would move the name away from
-  // the amount it shares a line with in the record shape. The three layout utilities are
-  // what centres the name in that taller box, so they ride with the floor, not beside it.
-  const reach =
-    'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:flex pointer-coarse:min-h-9 pointer-coarse:flex-col pointer-coarse:justify-center';
+  // the tile beside it. The three layout utilities are what centres the name in that
+  // taller box, so they ride with the floor, not beside it. `w-full` on one line: a button
+  // is as wide as its unbreakable text, and the ellipsis would never come.
+  const reach = clsx(
+    'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:flex pointer-coarse:min-h-9 pointer-coarse:flex-col pointer-coarse:justify-center',
+    oneLine && 'w-full',
+  );
 
   // An account is a place and is led to; a held line is a thing to act on and is opened
   // where it is read. Same box either way, so a reader learns one target.
@@ -891,20 +954,28 @@ function AssetName({
   );
 
   // A closed account is read and not written, so its rows keep the name and lose the pencil.
-  if (!onRepair || row.archived) return name;
+  const pencil = onRepair && !row.archived;
+  if (!pencil && !row.mark) return name;
   return (
     // `items-start`, so the pencil sits on the first line of a name that wrapped onto three
     // rather than in the middle of the block. `min-w-0` on the name, or a long name would
     // push the pencil out of the cell instead of wrapping inside it.
     <span className="flex items-start gap-1">
+      {row.mark && (
+        <span className="mr-2 pointer-coarse:py-0.5">
+          <AssetMark kind={row.mark.kind} ticker={row.mark.ticker} name={row.name} />
+        </span>
+      )}
       <span className="min-w-0 flex-1">{name}</span>
-      <RowIconButton
-        label={t('accounts.assets.repairOf', { name: row.name })}
-        title={t('accounts.assets.repair')}
-        onClick={() => onRepair(row)}
-      >
-        <IconEdit width={16} height={16} />
-      </RowIconButton>
+      {pencil && (
+        <RowIconButton
+          label={t('accounts.assets.repairOf', { name: row.name })}
+          title={t('accounts.assets.repair')}
+          onClick={() => onRepair(row)}
+        >
+          <IconEdit width={16} height={16} />
+        </RowIconButton>
+      )}
     </span>
   );
 }

@@ -47,6 +47,7 @@
     "ts7:check": "node tools/check-ts7-blockers.mjs",
     "api:reference": "node tools/api-reference.mjs",
     "api:reference:check": "node tools/api-reference.mjs --check",
+    "logos": "node tools/logos.mjs",
     "price-index": "node tools/price-index.mjs",
     "price-index:check": "node tools/price-index.mjs --check",
     "translations": "node tools/translation-status.mjs",

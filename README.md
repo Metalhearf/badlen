@@ -177,3 +177,7 @@ file is what binds.
 To ask for that permission, write to [license@badlen.fr](mailto:license@badlen.fr).
 
 Every version released under this licence stays under it: a later licence change cannot take back what was already released.
+
+The coin logos in `apps/web/public/logos/crypto/` come from
+[web3icons](https://github.com/0xa3k5/web3icons) under the MIT licence, kept beside them. They are
+the trademarks of their owners, and Badlen's licence does not apply to them.
