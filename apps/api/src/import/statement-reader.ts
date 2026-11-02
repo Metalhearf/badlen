@@ -1,4 +1,7 @@
+import { Decimal } from 'decimal.js';
 import { isRealDay, type StatementFormat, type StatementTemplate } from '@badlen/shared';
+
+type DateOrder = StatementTemplate['dateOrder'];
 
 /**
  * Bank statement files turned into operations: OFX (and QFX, the same thing), QIF, and CSV
@@ -18,8 +21,11 @@ export interface ReadLine {
 /** A row that carries no operation the reader could make out, and what is missing from it. */
 export interface Unread {
   row: number;
-  /** `reach` and `tooLarge`: read, but past what the canonical schema takes. */
-  reason: 'date' | 'amount' | 'label' | 'reach' | 'tooLarge';
+  /**
+   * `reach` and `tooLarge`: read, but past what the canonical schema takes. `state`: a row
+   * the bank marks as reverted, declined or pending, which moved no money.
+   */
+  reason: 'date' | 'amount' | 'label' | 'reach' | 'tooLarge' | 'state';
   value: string;
 }
 
@@ -30,10 +36,17 @@ export interface StatementRead {
   /** CSV only: the cells of the first row of the table, to name the columns by. */
   columns: string[] | null;
   template: StatementTemplate | null;
+  /** QIF and CSV: the order the dates were read in, and whether a value in the file settles it. */
+  dateOrder: DateOrder | null;
+  dateOrderSettled: boolean;
+  /** OFX: the accounts the file holds a statement for, by their ACCTID. */
+  accounts: string[];
 }
 
-/** UTF-8 when the bytes are valid UTF-8 (its BOM dropped), Windows-1252 otherwise. */
+/** UTF-16 by its BOM, UTF-8 when the bytes are valid UTF-8 (its BOM dropped), Windows-1252 otherwise. */
 export function decodeStatement(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
@@ -41,10 +54,15 @@ export function decodeStatement(bytes: Uint8Array): string {
   }
 }
 
-export function readStatement(text: string, template?: StatementTemplate | null): StatementRead {
+/** `dateOrder` is the reader's word on a QIF; a CSV carries its own in the template. */
+export function readStatement(
+  text: string,
+  template?: StatementTemplate | null,
+  dateOrder?: DateOrder,
+): StatementRead {
   const head = text.slice(0, 4096);
   if (/^\s*OFXHEADER/i.test(head) || /<OFX>/i.test(head)) return readOfx(text);
-  if (/^\s*!(Type|Account|Option)/i.test(head)) return readQif(text);
+  if (/^\s*!(Type|Account|Option)/i.test(head)) return readQif(text, dateOrder);
   return readCsv(text, template ?? null);
 }
 
@@ -70,8 +88,8 @@ export function toDecimal(raw: string, decimal: ',' | '.'): string | null {
 }
 
 /** A day as a statement writes it, read in the given order, to YYYY-MM-DD, or null. */
-export function toDay(raw: string, order: StatementTemplate['dateOrder']): string | null {
-  const v = raw.trim();
+export function toDay(raw: string, order: DateOrder): string | null {
+  const v = tight(raw);
   // OFX writes 20260115 and often a time and a zone straight after it.
   const compact = /^(\d{4})(\d{2})(\d{2})/.exec(v);
   const parts = /^(\d{1,4})[/.\-'](\d{1,2})[/.\-'](\d{2,4})(?!\d)/.exec(v);
@@ -90,16 +108,25 @@ export function toDay(raw: string, order: StatementTemplate['dateOrder']): strin
   return isRealDay(day) ? day : null;
 }
 
-/** Day first unless a value proves otherwise; a French bank writes 05/03 for the fifth of March. */
-function guessDateOrder(values: string[]): StatementTemplate['dateOrder'] {
+/** `10/ 1'26` as an older program pads it: no space around a date's separators. */
+const tight = (raw: string) => raw.trim().replace(/\s*([/.\-'])\s*/g, '$1');
+
+/**
+ * Day first unless a value proves otherwise; a French bank writes 05/03 for the fifth of
+ * March. `settled` is false when no value could tell, every day being 12 or under.
+ */
+function guessDateOrder(values: string[]): { order: DateOrder; settled: boolean } {
   for (const v of values) {
-    const p = /^\s*(\d{1,4})[/.\-'](\d{1,2})[/.\-']/.exec(v);
+    const p = /^(\d{1,4})[/.\-'](\d{1,2})[/.\-']/.exec(tight(v));
     if (!p) continue;
-    if (p[1]!.length === 4) return 'ymd';
-    if (Number(p[1]) > 12) return 'dmy';
-    if (Number(p[2]) > 12) return 'mdy';
+    if (p[1]!.length === 4) return { order: 'ymd', settled: true };
+    if (Number(p[1]) > 12) return { order: 'dmy', settled: true };
+    if (Number(p[2]) > 12) return { order: 'mdy', settled: true };
   }
-  return 'dmy';
+  return {
+    order: 'dmy',
+    settled: !values.some((v) => /^\d{1,2}[/.\-']\d{1,2}[/.\-']/.test(tight(v))),
+  };
 }
 
 function lineMaker(lines: ReadLine[], unread: Unread[]) {
@@ -124,7 +151,11 @@ const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const unescape = (s: string) =>
-  s.replace(/&(amp|lt|gt|quot|apos);/g, (_, e: string) => ENTITIES[e]!);
+  s.replace(/&(amp|lt|gt|quot|apos|#\d{1,7}|#x[\da-f]{1,6});/gi, (_, e: string) => {
+    if (e[0] !== '#') return ENTITIES[e.toLowerCase()]!;
+    const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+  });
 
 function readOfx(text: string): StatementRead {
   const lines: ReadLine[] = [];
@@ -134,6 +165,14 @@ function readOfx(text: string): StatementRead {
   // SGML OFX closes no leaf tag, so a value runs to the next tag or the end of its line.
   const field = (body: string, tag: string) =>
     clean(unescape(new RegExp(`<${tag}>([^<\\r\\n]*)`, 'i').exec(body)?.[1] ?? ''));
+  // One statement per BANKACCTFROM or CCACCTFROM; a transfer's own BANKACCTTO is not one.
+  const accounts = [
+    ...new Set(
+      [...text.matchAll(/<(?:BANK|CC)ACCTFROM>[\s\S]{0,500}?<ACCTID>\s*([^<\r\n]+)/gi)].map((m) =>
+        m[1]!.trim(),
+      ),
+    ),
+  ];
   const starts = [...text.matchAll(/<STMTTRN>/gi)].map((m) => m.index);
   let row = 1;
   let counted = 0;
@@ -156,10 +195,19 @@ function readOfx(text: string): StatementRead {
       currency,
     );
   });
-  return { format: 'ofx', lines, unread, columns: null, template: null };
+  return {
+    format: 'ofx',
+    lines,
+    unread,
+    columns: null,
+    template: null,
+    dateOrder: null,
+    dateOrderSettled: true,
+    accounts,
+  };
 }
 
-function readQif(text: string): StatementRead {
+function readQif(text: string, given?: DateOrder): StatementRead {
   const records: { row: number; fields: Map<string, string> }[] = [];
   let current: { row: number; fields: Map<string, string> } | null = null;
   text.split(/\r\n|\r|\n/).forEach((line, i) => {
@@ -175,7 +223,8 @@ function readQif(text: string): StatementRead {
   });
   if (current) records.push(current);
 
-  const order = guessDateOrder(records.map((r) => r.fields.get('D') ?? ''));
+  const guess = guessDateOrder(records.map((r) => r.fields.get('D') ?? ''));
+  const order = given ?? guess.order;
   const lines: ReadLine[] = [];
   const unread: Unread[] = [];
   const push = lineMaker(lines, unread);
@@ -188,7 +237,16 @@ function readQif(text: string): StatementRead {
     const decimal = /,\d{1,2}$/.test(rawAmount) ? ',' : '.';
     push(row, toDay(rawDate, order), rawDate, toDecimal(rawAmount, decimal), rawAmount, label);
   }
-  return { format: 'qif', lines, unread, columns: null, template: null };
+  return {
+    format: 'qif',
+    lines,
+    unread,
+    columns: null,
+    template: null,
+    dateOrder: order,
+    dateOrderSettled: guess.settled,
+    accounts: [],
+  };
 }
 
 /** RFC 4180 rows: quoted cells may hold the delimiter, doubled quotes and line breaks. */
@@ -267,6 +325,10 @@ function tableOf(rows: { row: number; cells: string[] }[]) {
   return rows.slice(Math.max(0, start));
 }
 
+const IBAN = /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/;
+/** A cancelled, declined or pending card payment: listed by the bank, but no money moved. */
+const NO_MONEY = /revert|declin|cancel|annul|fail|pending|attente|refus|reject|rejet/i;
+
 function guessTemplate(
   table: { cells: string[] }[],
   delimiter: StatementTemplate['delimiter'],
@@ -291,14 +353,30 @@ function guessTemplate(
   const numeric = (v: string) => toDecimal(v, ',') !== null;
   if (amount < 0 && debit < 0 && credit < 0)
     amount = columns.find((c) => c !== date && share(c, numeric) > 0.5) ?? -1;
-  const taken = new Set([date, amount, debit, credit]);
-  let label = named(
-    /libel|label|descri|intitul|detail|memo|beneficiaire|tiers|payee|nom|operation/,
-    /date/,
-  );
-  if (label < 0 || taken.has(label)) {
+  const fee = named(/^(fees?|frais|commission)\b/);
+  const state = named(/^(state|status|statut|etat)$/);
+  const taken = new Set([date, amount, debit, credit, fee, state]);
+  // Most telling first: a "Name" column may be the account's own, a reference a code.
+  const notText = /date|iban|bic|montant|amount|solde|balance/;
+  let label = -1;
+  for (const re of [
+    /libel|label|descri|intitul|detail|memo|beneficiaire|tiers|payee|objet/,
+    /partner|contrepartie|counterpart/,
+    /name|nom/,
+    /reference|operation/,
+  ]) {
+    label = names.findIndex(
+      (n, c) => re.test(n) && !notText.test(n) && !/account|compte/.test(n) && !taken.has(c),
+    );
+    if (label >= 0) break;
+  }
+  if (label < 0) {
+    // The widest text column, never one of account numbers.
     const width = (c: number) => body.reduce((sum, r) => sum + (r[c]?.length ?? 0), 0);
-    label = columns.filter((c) => !taken.has(c)).sort((a, b) => width(b) - width(a))[0] ?? 0;
+    const code = (c: number) =>
+      share(c, (v) => IBAN.test(v.replace(/\s/g, '')) || numeric(v)) > 0.5;
+    label =
+      columns.filter((c) => !taken.has(c) && !code(c)).sort((a, b) => width(b) - width(a))[0] ?? 0;
   }
   const amounts = body.flatMap((r) =>
     [amount, debit, credit].map((c) => (c >= 0 ? (r[c] ?? '') : '')),
@@ -313,7 +391,9 @@ function guessTemplate(
     amount: amount >= 0 ? amount : null,
     debit: amount < 0 && debit >= 0 ? debit : null,
     credit: amount < 0 && credit >= 0 ? credit : null,
-    dateOrder: guessDateOrder(body.map((r) => r[date] ?? '')),
+    fee: fee >= 0 ? fee : null,
+    state: state >= 0 ? state : null,
+    dateOrder: guessDateOrder(body.map((r) => r[date] ?? '')).order,
     decimal: point && !comma ? '.' : ',',
   };
 }
@@ -322,11 +402,21 @@ function readCsv(text: string, given: StatementTemplate | null): StatementRead {
   const delimiter = given?.delimiter ?? guessDelimiter(text);
   const table = tableOf(csvRows(text, delimiter));
   const template = given ?? guessTemplate(table, delimiter);
+  const rows = template.header ? table.slice(1) : table;
+  const heads = template.header ? (table[0]?.cells ?? []) : [];
   const lines: ReadLine[] = [];
   const unread: Unread[] = [];
   const push = lineMaker(lines, unread);
-  const cell = (cells: string[], col: number | null) => (col === null ? '' : (cells[col] ?? ''));
-  for (const { row, cells } of template.header ? table.slice(1) : table) {
+  const cell = (cells: string[], col: number | null | undefined) =>
+    col === null || col === undefined ? '' : (cells[col] ?? '');
+  const { date, label, amount, debit, credit, fee, state } = template;
+  const used = new Set<number | null | undefined>([date, label, amount, debit, credit, fee, state]);
+  for (const { row, cells } of rows) {
+    const state = cell(cells, template.state);
+    if (NO_MONEY.test(state)) {
+      unread.push({ row, reason: 'state', value: state });
+      continue;
+    }
     const rawDate = cell(cells, template.date);
     let rawAmount = cell(cells, template.amount);
     let amount: string | null = null;
@@ -339,14 +429,30 @@ function readCsv(text: string, given: StatementTemplate | null): StatementRead {
       if (credit !== null && !isZero(credit)) amount = credit.replace(/^-/, '');
       else if (debit !== null) amount = isZero(debit) ? debit : `-${debit.replace(/^-/, '')}`;
     }
-    push(
-      row,
-      toDay(rawDate, template.dateOrder),
-      rawDate,
-      amount,
-      rawAmount,
-      clean(cell(cells, template.label)),
-    );
+    // What the bank charged on top of the amount moved with it.
+    const fee = toDecimal(cell(cells, template.fee), template.decimal);
+    if (amount !== null && fee !== null && !isZero(fee))
+      amount = new Decimal(amount).minus(new Decimal(fee).abs()).toString();
+    let label = clean(cell(cells, template.label));
+    if (!label) {
+      // A cheque often carries only its number: the next filled cell, named by its column.
+      const c = cells.findIndex(
+        (v, i) =>
+          v !== '' && !used.has(i) && !/solde|balance|devise|currency/i.test(heads[i] ?? ''),
+      );
+      if (c >= 0) label = clean(heads[c] ? `${heads[c]} ${cells[c]}` : cells[c]!);
+    }
+    push(row, toDay(rawDate, template.dateOrder), rawDate, amount, rawAmount, label);
   }
-  return { format: 'csv', lines, unread, columns: table[0]?.cells ?? [], template };
+  return {
+    format: 'csv',
+    lines,
+    unread,
+    columns: table[0]?.cells ?? [],
+    template,
+    dateOrder: template.dateOrder,
+    dateOrderSettled: guessDateOrder(rows.slice(0, 200).map((r) => cell(r.cells, template.date)))
+      .settled,
+    accounts: [],
+  };
 }

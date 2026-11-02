@@ -56,6 +56,10 @@ const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
     'Which column of a CSV statement holds the signed amount: a position, not a figure.',
   'import/dto.ts:StatementTemplateDto.debit':
     'Which column of a CSV statement holds the money out: a position, not a figure.',
+  'import/dto.ts:StatementTemplateDto.fee':
+    'Which column of a CSV statement holds the fee: a position, not a figure.',
+  'import/dto.ts:StatementTemplateDto.state':
+    'Which column of a CSV statement holds the state of a row: a position, not a figure.',
   'import/dto.ts:StatementTemplateDto.credit':
     'Which column of a CSV statement holds the money in: a position, not a figure.',
   'accounts/dto.ts:AddHoldingDto.occurrence':

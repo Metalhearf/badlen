@@ -38,6 +38,8 @@ const preview = {
   duplicates: 1,
   deleted: 0,
   range: { from: '2026-01-02', to: '2026-01-05' },
+  dateOrder: 'dmy',
+  dateOrderSettled: true,
   overlap: true,
   relabeled: 0,
   lines: [
@@ -128,6 +130,25 @@ describe('ImportStatementCard', () => {
     fireEvent.click(screen.getByRole('switch'));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     expect(post.mock.calls[1]![1]).toMatchObject({ template: { ...template, header: false } });
+  });
+
+  it('warns when no date settles the order of a QIF, and reads it again in the order chosen', async () => {
+    post.mockResolvedValue({
+      ...preview,
+      format: 'qif',
+      columns: null,
+      template: null,
+      dateOrderSettled: false,
+      overlap: false,
+    });
+    wrap();
+    await drop('releve.qif', '!Type:Bank\nD10/01/2026\nT-1.00\nPX\n^\n');
+    await screen.findByText(/^Aucune date de ce fichier ne dit si le jour vient avant le mois/);
+
+    fireEvent.click(screen.getByRole('button', { name: /^jour, mois, année/ }));
+    fireEvent.click(screen.getByRole('option', { name: /^mois, jour, année/ }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls[1]![1]).toMatchObject({ dateOrder: 'mdy' });
   });
 
   it('writes nothing when cancelled', async () => {

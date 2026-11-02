@@ -58,6 +58,14 @@ export class StatementTemplateDto implements StatementTemplate {
   @IsInt(says('statement.columnNotIndex'))
   credit!: number | null;
 
+  @IsOptional()
+  @IsInt(says('statement.columnNotIndex'))
+  fee?: number | null;
+
+  @IsOptional()
+  @IsInt(says('statement.columnNotIndex'))
+  state?: number | null;
+
   @IsIn(STATEMENT_DATE_ORDERS, saysLimit('statement.dateOrderUnknown'))
   dateOrder!: StatementTemplate['dateOrder'];
 
@@ -77,4 +85,9 @@ export class StatementDto {
   @ValidateNested(says('statement.templateNotObject'))
   @Type(() => StatementTemplateDto)
   template?: StatementTemplateDto;
+
+  /** A QIF's date order, when the reader settles what the file leaves open. */
+  @IsOptional()
+  @IsIn(STATEMENT_DATE_ORDERS, saysLimit('statement.dateOrderUnknown'))
+  dateOrder?: StatementTemplate['dateOrder'];
 }

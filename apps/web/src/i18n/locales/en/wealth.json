@@ -984,11 +984,14 @@
       },
       "header": "The first row names the columns",
       "column": "Column {{n}}",
-      "columnSample": "Column {{n}} ({{sample}})"
+      "columnSample": "Column {{n}} ({{sample}})",
+      "fee": "Fee",
+      "none": "None"
     },
     "overlap": "This statement starts on {{from}}, before the account's newest operation: an operation typed by hand over that period may be counted twice.",
     "relabeled_one": "{{count}} operation has the date and amount of an operation of the account under another label: a possible duplicate.",
     "relabeled_other": "{{count}} operations have the date and amount of an operation of the account under another label: possible duplicates.",
-    "nothingNew": "Nothing new to import"
+    "nothingNew": "Nothing new to import",
+    "dateOrderOpen": "No date in this file says whether the day comes before the month: check how the date is written, and the dates read below."
   }
 }

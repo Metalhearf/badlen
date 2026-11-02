@@ -60,7 +60,7 @@ describe('StatementService', () => {
     expect(res.unreadNamed[1]).toBe('Ligne 5 : « Total » ne se lit pas comme une date.');
   });
 
-  it('reads with the template the account remembers when the screen sends none', async () => {
+  it('reads with the template the account remembers, only for a file of the same header', async () => {
     const stored: StatementTemplate = {
       delimiter: ';',
       header: true,
@@ -72,9 +72,27 @@ describe('StatementService', () => {
       dateOrder: 'dmy',
       decimal: ',',
     };
-    const { svc } = makeService(stored);
-    const res = await svc.preview('u1', { accountId: 'a1', file: b64(CSV) });
-    expect(res.template).toEqual(stored);
+    const same = makeService({ ...stored, columns: ['Date', 'Libellé', 'Montant'] } as never);
+    expect((await same.svc.preview('u1', { accountId: 'a1', file: b64(CSV) })).template).toEqual(
+      stored,
+    );
+    // Another shape in the same account is guessed afresh rather than read in the old columns.
+    const other = makeService({ ...stored, columns: ['Date', 'Montant', 'Libellé'] } as never);
+    const res = await other.svc.preview('u1', { accountId: 'a1', file: b64(CSV) });
+    expect(res.template).toMatchObject({ label: 1, amount: 2 });
+  });
+
+  it('refuses a file of several accounts, naming them, and writes nothing', async () => {
+    const statement = (id: string) =>
+      `<STMTRS><BANKACCTFROM><ACCTID>${id}</BANKACCTFROM><STMTTRN><DTPOSTED>20261003<TRNAMT>-1.00<NAME>X</STMTTRN></STMTRS>`;
+    const { svc, imports } = makeService();
+    const file = b64(
+      `OFXHEADER:100\n<OFX>${statement('00012345678')}${statement('00087654321')}</OFX>`,
+    );
+    await expect(svc.commit('u1', { accountId: 'a1', file })).rejects.toThrow(
+      /00012345678, 00087654321/,
+    );
+    expect(imports.importCanonical).not.toHaveBeenCalled();
   });
 
   it('remembers the template of a CSV once imported, and nothing for an OFX', async () => {
@@ -83,7 +101,13 @@ describe('StatementService', () => {
     expect(res).toMatchObject({ imported: 2, unread: 2 });
     expect(csv.prisma.account.updateMany).toHaveBeenCalledWith({
       where: { id: 'a1', userId: 'u1' },
-      data: { statementTemplate: expect.objectContaining({ delimiter: ';', amount: 2 }) },
+      data: {
+        statementTemplate: expect.objectContaining({
+          delimiter: ';',
+          amount: 2,
+          columns: ['Date', 'Libellé', 'Montant'],
+        }),
+      },
     });
 
     const ofx = makeService();

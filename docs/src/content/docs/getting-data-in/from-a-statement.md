@@ -13,14 +13,15 @@ browser to your own Badlen server, which reads it and keeps the operations, not 
 
 ## The formats it reads
 
-| Format      | What Badlen takes from it                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| OFX and QFX | each operation's posted date, amount and name, the memo after the name, the statement's currency  |
-| QIF         | each record's date, amount and payee, the memo after the payee                                    |
-| CSV         | the columns you map: a date, a label, and either one signed amount or a debit and a credit column |
+| Format      | What Badlen takes from it                                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| OFX and QFX | each operation's posted date, amount and name, the memo after the name, the statement's currency                                       |
+| QIF         | each record's date, amount and payee, the memo after the payee                                                                         |
+| CSV         | the columns you map: a date, a label, either one signed amount or a debit and a credit column, and a fee column if the bank writes one |
 
-The file may be in UTF-8, with or without its byte order mark, or in Latin-1 (Windows-1252),
-which is what many French banks still write; lines may end the Windows way or the Unix way.
+The file may be in UTF-8, with or without its byte order mark, in Latin-1 (Windows-1252),
+which is what many French banks still write, or in UTF-16, which is what a spreadsheet saves
+as Unicode text; lines may end the Windows way or the Unix way.
 Amounts are read with a comma or a point for decimals, with spaces or points between the
 thousands (`1 234,56`, `1.234,56`), and with the minus sign in front, behind or as
 brackets. Dates are read day first (`31/01/2026`), month first (`01/31/2026`) or year first
@@ -35,10 +36,13 @@ for that one.
    read straight away and nothing is written yet.
 2. **Check the columns, for a CSV.** Badlen guesses the separator, whether the first row
    names the columns, which column holds the date, the label and the amounts, how dates are
-   written and which decimal mark is used. Lines written above the table, an account number
-   or a period, are skipped. If a guess is wrong, change it under **Preview before
-   importing** and the preview is read again. The mapping you import with is kept for that
-   account, so its next statement is read the same way without asking.
+   written, which decimal mark is used and whether a column holds a fee. Lines written above
+   the table, an account number or a period, are skipped. If a guess is wrong, change it
+   under **Preview before importing** and the preview is read again. The mapping you import
+   with is kept for that account, and its next statement is read the same way when it has the
+   same columns; a file of another shape is guessed afresh. A QIF has no columns, but when
+   none of its dates says whether the day comes before the month, the preview says so and
+   offers the order to pick.
 3. **Read the preview.** Four counts: the operations **To import**, those **Already in the
    account**, those **Deleted earlier**, and the **Unreadable lines**, each named with its
    line number and what could not be read. The first hundred operations are listed with
@@ -72,3 +76,9 @@ assistant](/getting-data-in/with-your-assistant/#the-import-route) describes it.
   category a bank or another program wrote is not read: filing is your rules' work.
 - **Dates.** A day the calendar does not have, or one before 1900 or after today, is listed
   among the unreadable lines rather than written.
+- **One account per file.** An OFX file holding the statements of several accounts is
+  refused, with their numbers named: export them one at a time and import each into its
+  own account.
+- **Payments that never happened.** A row a CSV's state column marks as reverted, declined,
+  cancelled or pending is listed among the unreadable lines rather than written. A fee
+  column is taken off the amount it sits beside.

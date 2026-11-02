@@ -1558,6 +1558,18 @@ const PARAMETERIZED = {
     fr: (row: string) => `Ligne ${row}\u202f: le montant manque.`,
     en: (row: string) => `Line ${row}: the amount is missing.`,
   },
+  'statement.rowState': {
+    fr: (row: string, state: string) =>
+      `Ligne ${row}\u202f: opération marquée « ${state} » par la banque, sans mouvement d'argent, non importée.`,
+    en: (row: string, state: string) =>
+      `Line ${row}: an operation the bank marks "${state}", which moved no money, not imported.`,
+  },
+  'statement.manyAccounts': {
+    fr: (ids: string) =>
+      `Ce fichier porte les relevés de plusieurs comptes (${ids})\u202f: exportez-les un par un depuis votre banque, puis importez chacun dans son compte. Rien n'a été écrit.`,
+    en: (ids: string) =>
+      `This file holds the statements of several accounts (${ids}): export them one at a time from your bank, then import each into its own account. Nothing was written.`,
+  },
   'statement.rowLabel': {
     fr: (row: string) => `Ligne ${row}\u202f: le libellé est vide.`,
     en: (row: string) => `Line ${row}: the label is empty.`,

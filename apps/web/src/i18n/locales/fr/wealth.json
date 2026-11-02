@@ -984,11 +984,14 @@
       },
       "header": "La première ligne nomme les colonnes",
       "column": "Colonne {{n}}",
-      "columnSample": "Colonne {{n}} ({{sample}})"
+      "columnSample": "Colonne {{n}} ({{sample}})",
+      "fee": "Frais",
+      "none": "Aucune"
     },
     "overlap": "Ce relevé commence le {{from}}, avant la dernière opération du compte : une opération saisie à la main sur cette période peut faire double emploi.",
     "relabeled_one": "{{count}} opération a la date et le montant d'une opération du compte sous un autre libellé : doublon possible.",
     "relabeled_other": "{{count}} opérations ont la date et le montant d'une opération du compte sous un autre libellé : doublons possibles.",
-    "nothingNew": "Rien de nouveau à importer"
+    "nothingNew": "Rien de nouveau à importer",
+    "dateOrderOpen": "Aucune date de ce fichier ne dit si le jour vient avant le mois : vérifiez l'écriture de la date, et les dates lues ci-dessous."
   }
 }

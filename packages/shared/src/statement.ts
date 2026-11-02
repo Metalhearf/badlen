@@ -20,6 +20,10 @@ export interface StatementTemplate {
   amount: number | null;
   debit: number | null;
   credit: number | null;
+  /** What the bank charged on top of the amount, subtracted from it. */
+  fee?: number | null;
+  /** A row this column marks as reverted, declined or pending moved no money and is skipped. */
+  state?: number | null;
   dateOrder: (typeof STATEMENT_DATE_ORDERS)[number];
   decimal: (typeof STATEMENT_DECIMALS)[number];
 }

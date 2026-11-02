@@ -81,6 +81,8 @@ describe('readStatement: CSV', () => {
       amount: null,
       debit: 3,
       credit: 4,
+      fee: null,
+      state: null,
       dateOrder: 'dmy',
       decimal: ',',
     });
@@ -176,5 +178,94 @@ describe('readStatement: QIF', () => {
   it('takes the month first when a day past twelve says so', () => {
     const read = readStatement("!Type:Bank\nD1/15'26\nT-3.00\nPCafe\n^\n");
     expect(read.lines[0]?.date).toBe('2026-01-15');
+  });
+});
+
+// Shapes an independent check sent through the import, each once read wrong.
+describe('readStatement: the shapes an independent check caught', () => {
+  it('subtracts a fee column and skips a row the bank marks reverted', () => {
+    const read = readStatement(
+      [
+        'Type,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance',
+        'ATM,2026-10-21 11:00:00,2026-10-21 11:00:02,Cash at Guichet Mairie,-60.00,1.20,EUR,COMPLETED,2879.57',
+        'CARD_PAYMENT,2026-10-25 10:00:00,,Boutique Annulée,-45.00,0.00,EUR,REVERTED,',
+        'CARD_PAYMENT,2026-10-28 18:30:00,2026-10-29 06:00:00,"Brico, Jardin",-129.99,0.00,EUR,COMPLETED,2749.58',
+      ].join('\n'),
+    );
+    expect(read.template).toMatchObject({ date: 1, label: 3, amount: 4, fee: 5, state: 7 });
+    expect(read.lines.map(({ date, amount, label }) => [date, amount, label])).toEqual([
+      ['2026-10-21', '-61.2', 'Cash at Guichet Mairie'],
+      ['2026-10-28', '-129.99', 'Brico, Jardin'],
+    ]);
+    expect(read.unread).toEqual([{ row: 3, reason: 'state', value: 'REVERTED' }]);
+  });
+
+  it('takes the counterparty for the label, never a column of IBANs', () => {
+    const read = readStatement(
+      [
+        '"Booking Date","Value Date","Partner Name","Partner Iban","Type","Payment Reference","Account Name","Amount (EUR)"',
+        '"2026-10-01","2026-10-01","SCI Tilia","FR7612345000010000000000101","Debit Transfer","Loyer","Main Account","-850.00"',
+        '"2026-10-20","2026-10-20","Bakery","","Presentment","","Main Account","-4.80"',
+      ].join('\n'),
+    );
+    expect(read.template).toMatchObject({ label: 2, amount: 7 });
+    expect(read.lines.map((l) => l.label)).toEqual(['SCI Tilia', 'Bakery']);
+  });
+
+  it('names a row with no label after the next filled cell and its column', () => {
+    const read = readStatement(
+      'Date;Libellé;Montant;N° chèque\n05/10/26;CARTE BOULANGERIE;-4,80 €;\n09/10/26;;-120,00 €;0001234\n',
+    );
+    expect(read.lines.map((l) => l.label)).toEqual(['CARTE BOULANGERIE', 'N° chèque 0001234']);
+  });
+
+  it('names the accounts of a file that holds several', () => {
+    const statement = (id: string, amount: string) =>
+      `<STMTTRNRS><STMTRS><CURDEF>EUR<BANKACCTFROM><BANKID>99999<ACCTID>${id}<ACCTTYPE>CHECKING</BANKACCTFROM>` +
+      `<BANKTRANLIST><STMTTRN><DTPOSTED>20261003<TRNAMT>${amount}<NAME>CARTE</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS>`;
+    const one = readStatement(
+      `OFXHEADER:100\n<OFX><BANKMSGSRSV1>${statement('00012345678', '-4.80')}</BANKMSGSRSV1></OFX>`,
+    );
+    expect(one.accounts).toEqual(['00012345678']);
+    const two = readStatement(
+      `OFXHEADER:100\n<OFX><BANKMSGSRSV1>${statement('00012345678', '-4.80')}${statement('00087654321', '-212.40')}</BANKMSGSRSV1></OFX>`,
+    );
+    expect(two.accounts).toEqual(['00012345678', '00087654321']);
+  });
+
+  it('says when no date settles the order of a QIF, and reads it in the order it is told', () => {
+    const qif = '!Type:Bank\nD10/01/2026\nT-850.00\nPLOYER\n^\nD10/03/2026\nT-4.80\nPCARTE\n^\n';
+    const guessed = readStatement(qif);
+    expect(guessed).toMatchObject({ dateOrder: 'dmy', dateOrderSettled: false });
+    const told = readStatement(qif, null, 'mdy');
+    expect(told.lines.map((l) => l.date)).toEqual(['2026-10-01', '2026-10-03']);
+    expect(readStatement('!Type:Bank\nD31/10/2026\nT-1\nPX\n^\n').dateOrderSettled).toBe(true);
+  });
+
+  it('reads a date padded with spaces around its separators', () => {
+    expect(toDay("10/ 1'26", 'mdy')).toBe('2026-10-01');
+    const read = readStatement(
+      "!Type:Bank\nD10/ 1'26\nT-850.00\nPLOYER\n^\nD10/15'26\nT-1.00\nPX\n^\n",
+    );
+    expect(read.lines.map((l) => l.date)).toEqual(['2026-10-01', '2026-10-15']);
+  });
+
+  it('decodes numeric character references in an OFX', () => {
+    const read = readStatement(
+      '<?xml version="1.0"?><OFX><STMTTRN><DTPOSTED>20261005</DTPOSTED><TRNAMT>-12.30</TRNAMT><NAME>CAF&#201; DE LA GARE &#x26; FILS</NAME></STMTTRN></OFX>',
+    );
+    expect(read.lines[0]?.label).toBe('CAFÉ DE LA GARE & FILS');
+  });
+
+  it('reads a UTF-16 file saved by a spreadsheet, tabs between its cells', () => {
+    const text = 'Date\tLibellé\tMontant\r\n05/10/2026\tÉPICERIE\t-4,80\r\n';
+    const le = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]);
+    const be = Buffer.from(le).swap16();
+    for (const bytes of [le, be]) {
+      const read = readStatement(decodeStatement(bytes));
+      expect(read.lines).toEqual([
+        { row: 2, date: '2026-10-05', amount: '-4.80', label: 'ÉPICERIE' },
+      ]);
+    }
   });
 });

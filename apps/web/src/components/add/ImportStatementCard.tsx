@@ -34,6 +34,9 @@ interface Preview {
   format: StatementFormat;
   columns: string[] | null;
   template: StatementTemplate | null;
+  dateOrder: DateOrder | null;
+  /** False when no date in the file says whether the day comes before the month. */
+  dateOrderSettled: boolean;
   unread: number;
   unreadNamed: string[];
   total: number;
@@ -58,6 +61,7 @@ interface Imported {
 const MAX_MB = STATEMENT_MAX_BYTES / 1024 / 1024;
 const DELIMITERS = { ';': 'semicolon', ',': 'comma', '\t': 'tab', '|': 'bar' } as const;
 const ORDERS = ['dmy', 'mdy', 'ymd'] as const;
+type DateOrder = StatementTemplate['dateOrder'];
 
 function readAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -93,12 +97,17 @@ export function ImportStatementCard({
   const [file, setFile] = useState<{ id: number; name: string; data: string } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [template, setTemplate] = useState<StatementTemplate | null>(null);
+  // A QIF has no template; the date order is the one thing the reader may settle on it.
+  const [qifOrder, setQifOrder] = useState<DateOrder | null>(null);
   const [dragging, setDragging] = useState(false);
   const [done, setDone] = useState<{ res: Imported; account: AccountRow } | null>(null);
 
-  const body = acctId && file ? { accountId: acctId, file: file.data, template } : null;
+  const body =
+    acctId && file
+      ? { accountId: acctId, file: file.data, dateOrder: qifOrder ?? undefined }
+      : null;
   const preview = useQuery({
-    queryKey: qk.statementPreview(acctId, file?.id ?? 0, template),
+    queryKey: qk.statementPreview(acctId, file?.id ?? 0, [template, qifOrder]),
     queryFn: () =>
       api.post<Preview>('/import/statement/preview', { ...body, template: template ?? undefined }),
     enabled: body !== null,
@@ -126,6 +135,7 @@ export function ImportStatementCard({
   function cancel() {
     setFile(null);
     setTemplate(null);
+    setQifOrder(null);
     commit.reset();
   }
 
@@ -255,6 +265,26 @@ export function ImportStatementCard({
               {data.format === 'csv' && shape && data.columns && (
                 <Mapping columns={data.columns} shape={shape} onChange={remap} />
               )}
+              {data.format === 'qif' && data.dateOrder && (
+                <div className="flex max-w-sm flex-col gap-1.5">
+                  <span
+                    aria-hidden
+                    className="text-xs font-medium uppercase tracking-wider text-ink-faint"
+                  >
+                    {t('statement.map.order')}
+                  </span>
+                  <Select
+                    fullWidth
+                    value={data.dateOrder}
+                    onChange={setQifOrder}
+                    options={ORDERS.map((o) => ({
+                      value: o,
+                      label: t(`statement.map.orders.${o}`),
+                    }))}
+                    ariaLabel={t('statement.map.order')}
+                  />
+                </div>
+              )}
 
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {(
@@ -272,8 +302,14 @@ export function ImportStatementCard({
                 ))}
               </dl>
 
-              {(overlap || data.relabeled > 0 || data.unreadNamed.length > 0) && (
+              {(overlap ||
+                !data.dateOrderSettled ||
+                data.relabeled > 0 ||
+                data.unreadNamed.length > 0) && (
                 <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
+                  {!data.dateOrderSettled && data.total > 0 && (
+                    <li>{t('statement.dateOrderOpen')}</li>
+                  )}
                   {overlap && <li>{t('statement.overlap', { from: formatDate(overlap) })}</li>}
                   {data.relabeled > 0 && (
                     <li>{t('statement.relabeled', { count: data.relabeled })}</li>
@@ -380,14 +416,19 @@ function Mapping({
       {control}
     </div>
   );
-  const column = (key: 'date' | 'label' | 'amount' | 'debit' | 'credit') =>
+  const column = (
+    key: 'date' | 'label' | 'amount' | 'debit' | 'credit' | 'fee',
+    optional = false,
+  ) =>
     field(
       t(`statement.map.${key}`),
       <Select
         fullWidth
-        value={String(shape[key] ?? '')}
-        onChange={(v) => onChange({ [key]: Number(v) })}
-        options={options}
+        value={optional && shape[key] == null ? 'none' : String(shape[key] ?? '')}
+        onChange={(v) => onChange({ [key]: v === 'none' ? null : Number(v) })}
+        options={
+          optional ? [{ value: 'none', label: t('statement.map.none') }, ...options] : options
+        }
         placeholder={t('common:field.choose')}
         ariaLabel={t(`statement.map.${key}`)}
       />,
@@ -440,6 +481,7 @@ function Mapping({
         ) : (
           column('amount')
         )}
+        {column('fee', true)}
         {field(
           t('statement.map.decimal'),
           <Select

@@ -10,7 +10,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { msg, msgWith } from '../common/errors';
 import { ImportService } from './import.service';
-import { decodeStatement, readStatement, type ReadLine, type Unread } from './statement-reader';
+import {
+  decodeStatement,
+  readStatement,
+  type ReadLine,
+  type StatementRead,
+  type Unread,
+} from './statement-reader';
 import type { StatementDto } from './dto';
 
 /** The most operations one statement carries, the bound `POST /v1/import` holds a batch to. */
@@ -43,6 +49,8 @@ export class StatementService {
       format: read.format,
       columns: read.columns,
       template: read.template,
+      dateOrder: read.dateOrder,
+      dateOrderSettled: read.dateOrderSettled,
       unread: read.unread.length,
       unreadNamed: read.unread.slice(0, NAMED_UNREAD).map(unreadSentence),
       ...report,
@@ -57,7 +65,8 @@ export class StatementService {
     if (read.template) {
       await this.prisma.account.updateMany({
         where: { id: dto.accountId, userId },
-        data: { statementTemplate: { ...read.template } },
+        // With the header it was made for, so a file of another shape is guessed afresh.
+        data: { statementTemplate: { ...read.template, columns: read.columns } },
       });
     }
     return { ...res, unread: read.unread.length };
@@ -75,8 +84,15 @@ export class StatementService {
       throw new BadRequestException(msgWith('statement.fileTooLarge', mb));
     }
     const text = decodeStatement(bytes);
-    const stored = account.statementTemplate as StatementTemplate | null;
-    const read = readStatement(text, dto.template ?? stored);
+    let read = readStatement(text, dto.template, dto.dateOrder);
+    const stored = account.statementTemplate as Stored | null;
+    if (!dto.template && stored && read.format === 'csv' && fits(stored, read)) {
+      const { columns: _, ...template } = stored;
+      read = readStatement(text, template);
+    }
+    if (read.accounts.length > 1) {
+      throw new BadRequestException(msgWith('statement.manyAccounts', read.accounts.join(', ')));
+    }
     if (read.format === 'csv' && (read.columns?.length ?? 0) < 3) {
       throw new BadRequestException(msg('statement.unreadable'));
     }
@@ -97,6 +113,18 @@ export class StatementService {
     unread.sort((a, b) => a.row - b.row);
     return { ...read, lines: lines.map(({ row: _, ...l }) => l), unread };
   }
+}
+
+/** A template as an account keeps it: the mapping, and the first row of the table it was made on. */
+type Stored = StatementTemplate & { columns?: string[] | null };
+
+/** Same delimiter and same header; a file without one, the same number of columns. */
+function fits(stored: Stored, read: StatementRead): boolean {
+  const columns = read.columns ?? [];
+  if (stored.delimiter !== read.template?.delimiter || !stored.columns) return false;
+  return stored.header
+    ? stored.columns.length === columns.length && stored.columns.every((c, i) => c === columns[i])
+    : stored.columns.length === columns.length;
 }
 
 function unreadSentence(unread: Unread): string {
@@ -124,6 +152,8 @@ function unreadSentence(unread: Unread): string {
         EARLIEST_STATED_DAY,
         latestStatableDay(),
       ]);
+    case 'state':
+      return msgWith('statement.rowState', [row, u.value]);
     case 'tooLarge':
       return msgWith('import.lineAmountTooLarge', [row, u.value, MONEY_CEILING.toFixed(2)]);
   }
