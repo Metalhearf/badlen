@@ -14,7 +14,7 @@ linked page answers it in full.
 coin or a wallet, the server sends its ISIN, ticker or public address to a few public services.
 [Where the data comes from](/how-it-works/data-sources/) names each one.
 
-**Is it free, and under what licence?** Free to use, not to resell, under Apache License 2.0 with the Commons Clause: run it, read it and change it,
+**Is it free, and under what licence?** Free, with public code, under Apache License 2.0 with the Commons Clause: run it, read it and change it,
 for yourself, your family, your own company or your association. Selling it, hosting it for a fee or
 running a paid service on it needs the author's written permission, asked at license@badlen.fr.
 [The licence](https://github.com/Metalhearf/badlen/blob/main/LICENSE) has the full text.

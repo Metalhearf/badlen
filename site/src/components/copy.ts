@@ -278,7 +278,7 @@ const en: Copy = {
     ],
   },
   hero: {
-    badge: 'Self-hosted · Source available',
+    badge: 'Self-hosted · Public code',
     ...TAGLINE.en,
     lead:
       'Current and savings accounts, equity plans and securities accounts, life insurance, ' +
@@ -529,7 +529,7 @@ const en: Copy = {
       },
     ],
     note: [
-      'Source available, free to use, not to resell, under ',
+      'Public code, free to read, use and modify, under ',
       {
         link: 'Apache 2.0 + Commons Clause',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
@@ -577,7 +577,7 @@ const fr: Copy = {
     ],
   },
   hero: {
-    badge: 'Auto-hébergé · Code source ouvert',
+    badge: 'Auto-hébergé · Code public',
     ...TAGLINE.fr,
     lead:
       'Comptes courants et comptes d’épargne, PEA et compte-titres, assurance-vie, crypto, ' +
@@ -841,7 +841,7 @@ const fr: Copy = {
       },
     ],
     note: [
-      'Code source ouvert, gratuit mais pas à revendre, sous ',
+      'Code public, gratuit à lire, à utiliser et à modifier, sous ',
       {
         link: 'Apache 2.0 + Commons Clause',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',

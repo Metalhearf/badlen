@@ -7,7 +7,7 @@
   </picture>
 </h1>
 
-**Your whole estate, at a single glance.** A self-hosted, source-available personal wealth manager, free to use, not to resell.
+**Your whole estate, at a single glance.** A self-hosted personal wealth manager with public code, free to read, use and modify.
 
 Every figure stays on the machine you installed it on, and the product teaches as much as
 it measures.

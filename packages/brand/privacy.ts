@@ -124,9 +124,10 @@ const en: PrivacyCopy = {
       title: 'Who runs these sites',
       body: [
         [
-          'Both are published by the Badlen project. The pages are served by Cloudflare on ' +
-            'a free plan, and the audience counter runs on a server the project operates. ' +
-            'Nothing is handed to a third party.',
+          'Both are published by the Badlen project. The pages are hosted on Cloudflare ' +
+            'Pages, on a free plan, and the audience counter runs on a server the project ' +
+            'operates, where its data stays. Cloudflare, as the host, is the only other ' +
+            'party that sees a visit.',
         ],
       ],
       link: { label: 'The project on GitHub', href: 'https://github.com/Metalhearf/badlen' },
@@ -172,6 +173,14 @@ const en: PrivacyCopy = {
           { code: 'cf_clearance' },
           ' and cannot be turned off on the free plan, and prefetching rules, so your ' +
             'browser may fetch a page you have not opened.',
+        ],
+        [
+          'Cloudflare, Inc. is a United States company, so serving you a page, which means ' +
+            'processing your IP address and your request, is a transfer outside the EU. It ' +
+            'is made under the EU-US Data Privacy Framework, under which Cloudflare is ' +
+            'certified (European Commission adequacy decision of 10 July 2023). Its own ',
+          { link: 'privacy policy', href: 'https://www.cloudflare.com/privacypolicy/' },
+          ' says the rest.',
         ],
       ],
     },
@@ -247,7 +256,7 @@ const en: PrivacyCopy = {
         'No form: nothing asks for your name or address.',
         'No newsletter, so no list to be on.',
         'No advertising and no advertiser’s pixel.',
-        'Nothing is sold, rented or shared.',
+        'Nothing is sold or rented.',
       ],
     },
   ],
@@ -285,9 +294,10 @@ const fr: PrivacyCopy = {
       title: 'Qui tient ces sites',
       body: [
         [
-          'Les deux sont publiés par le projet Badlen. Les pages sont servies par ' +
-            'Cloudflare, en offre gratuite, et le compteur d’audience tourne sur un ' +
-            'serveur que le projet exploite. Rien n’est confié à un tiers.',
+          'Les deux sont publiés par le projet Badlen. Les pages sont hébergées sur ' +
+            'Cloudflare Pages, en offre gratuite, et le compteur d’audience tourne sur un ' +
+            'serveur que le projet exploite, où ses données restent. Cloudflare, en tant ' +
+            'qu’hébergeur, est la seule autre partie qui voit une visite.',
         ],
       ],
       link: { label: 'Le projet sur GitHub', href: 'https://github.com/Metalhearf/badlen' },
@@ -334,6 +344,18 @@ const fr: PrivacyCopy = {
           { code: 'cf_clearance' },
           ' et ne se désactive pas en offre gratuite, et des règles de préchargement, si ' +
             'bien que votre navigateur peut récupérer une page que vous n’avez pas ouverte.',
+        ],
+        [
+          'Cloudflare, Inc. est une société des États-Unis : vous servir une page, ce qui ' +
+            'revient à traiter votre adresse IP et votre requête, est donc un transfert hors ' +
+            'de l’Union européenne. Il se fait dans le cadre du Data Privacy Framework ' +
+            'UE-États-Unis, auquel Cloudflare est certifié (décision d’adéquation de la ' +
+            'Commission européenne du 10 juillet 2023). Sa ',
+          {
+            link: 'politique de confidentialité',
+            href: 'https://www.cloudflare.com/privacypolicy/',
+          },
+          ' dit le reste.',
         ],
       ],
     },
@@ -413,7 +435,7 @@ const fr: PrivacyCopy = {
         'Aucun formulaire : rien ne vous demande votre nom ou votre adresse.',
         'Pas de lettre d’information, donc aucune liste où figurer.',
         'Aucune publicité et aucun pixel d’annonceur.',
-        'Rien n’est vendu, loué ni partagé.',
+        'Rien n’est vendu ni loué.',
       ],
     },
   ],
