@@ -21,6 +21,8 @@ import { conceptCrossRefs, glossaryCrossRefs, termSlug } from '../components/lea
 import { conceptOfTermSlug, conceptVocabulary } from '../components/learn/lexicon';
 import { CrossRefs } from '../components/learn/CrossRefs';
 import { ToolBridge } from '../components/learn/ToolBridge';
+import { useQuietToasts } from '../components/progress/AchievementToasts';
+import { useAuth } from '../auth/AuthProvider';
 // Registers the `learn` and `course` locale bundles this page reads.
 import '../components/learn/bundles';
 
@@ -41,6 +43,8 @@ export function Learn() {
   const { t } = useTranslation('learn');
   const { pathname } = useLocation();
   const { slug, lesson } = useParams();
+  // The demonstration's sample progress unlocks a stack of cards that would sit on the course.
+  useQuietToasts(useAuth().user?.isDemo ?? false);
 
   // The path segments stay French (they are bookmarked URLs); the view ids they
   // map to are English. Do not "fix" one side to match the other.

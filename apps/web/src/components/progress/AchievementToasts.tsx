@@ -20,15 +20,16 @@ const subscribe = (on: () => void) => (listeners.add(on), () => listeners.delete
  * Keeps the cards back while the caller is mounted: the recovery codes of a second factor
  * are read and copied once, and a card raised by that very gesture sat on their buttons.
  */
-export function useQuietToasts() {
+export function useQuietToasts(active = true) {
   useEffect(() => {
+    if (!active) return;
     quieting++;
     listeners.forEach((on) => on());
     return () => {
       quieting--;
       listeners.forEach((on) => on());
     };
-  }, []);
+  }, [active]);
 }
 
 /** What one card announces: everything a single tier gained in the same read. */

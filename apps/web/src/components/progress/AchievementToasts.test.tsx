@@ -65,6 +65,23 @@ describe('AchievementToasts', () => {
     expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy();
   });
 
+  // L3: only the demonstration's course asks for quiet; a reader's own course does not.
+  it('shows the card beside a screen that asks for quiet only on some readers', async () => {
+    function Course() {
+      useQuietToasts(false);
+      return null;
+    }
+    payload = withUnseen(['account_created']);
+    render(
+      <MemoryRouter>
+        <Course />
+        <AchievementToasts />
+      </MemoryRouter>,
+    );
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy();
+  });
+
   // A completed tier arrives as one answer holding all seven criteria. One card per
   // criterion stacked seven of them down the corner and covered the page.
   it('groups a whole tier into a single card', async () => {
