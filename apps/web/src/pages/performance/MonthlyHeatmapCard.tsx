@@ -67,11 +67,15 @@ export function MonthlyHeatmapCard({
         )
       : 1;
   const tint = (v: number | null) => (mode === 'net' ? tintEuro(v, maxAbs) : monthTint(v));
-  const swatch = (v: number | null) =>
-    swatchCell(
-      v == null ? null : Math.min(Math.abs(v) / (mode === 'net' ? maxAbs : 8), 1),
-      v != null && v >= 0,
-    );
+  // A band against its own year's biggest month: against the whole history, the early years
+  // of a growing net worth were blank on a dark ground. The total beside it keeps the common scale.
+  const swatch = (v: number | null, values: (number | null)[]) => {
+    const scale =
+      mode === 'net'
+        ? Math.max(...values.filter((x): x is number => x != null).map(Math.abs), 1)
+        : 8;
+    return swatchCell(v == null ? null : Math.min(Math.abs(v) / scale, 1), v != null && v >= 0);
+  };
   const fmt = (v: number | null) =>
     v == null
       ? ''
@@ -136,7 +140,7 @@ export function MonthlyHeatmapCard({
                     <span className="w-10 shrink-0 text-sm font-medium">{row.year}</span>
                     <span className="grid flex-1 grid-cols-12 gap-0.5" aria-hidden>
                       {row.values.map((v, i) => (
-                        <span key={i} className="h-4 rounded-[2px]" style={swatch(v)} />
+                        <span key={i} className="h-4 rounded-[2px]" style={swatch(v, row.values)} />
                       ))}
                     </span>
                     <span
