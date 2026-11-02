@@ -637,7 +637,7 @@ describe("the demonstration's card", () => {
         'Box internet',
         'Cantine et périscolaire',
         "Facture d'eau",
-        'Facture volt de france',
+        "Facture d'électricité",
         'Forfait mobile',
         'Mutuelle santé',
         'Prêt immobilier',

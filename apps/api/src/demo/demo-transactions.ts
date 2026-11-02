@@ -46,7 +46,7 @@ const LABEL = {
   livretATransfer: { fr: 'Virement Livret A', en: 'Livret A transfer' },
   lddsTransfer: { fr: 'Virement LDDS', en: 'LDDS transfer' },
   pharmacy: { fr: 'Pharmacie', en: 'Pharmacy' },
-  energy: { fr: 'Facture Volt de France', en: 'Volt de France bill' },
+  energy: { fr: "Facture d'électricité", en: 'Electricity bill' },
   mobile: { fr: 'Forfait mobile', en: 'Mobile plan' },
   internet: { fr: 'Box internet', en: 'Internet subscription' },
   homeInsurance: { fr: 'Assurance habitation', en: 'Home insurance' },
