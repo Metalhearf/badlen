@@ -159,7 +159,9 @@ The documentation is Astro and Starlight, its pages the Markdown files in both l
 
 ## License
 
-[GNU AGPL-3.0](LICENSE): Badlen is open source, free to use, study, modify and share. Anyone who
+Badlen, Copyright (C) 2026 Metalhearf.
+
+[GNU AGPL-3.0-only](LICENSE) (SPDX: `AGPL-3.0-only`): Badlen is open source, free to use, study, modify and share. Anyone who
 distributes Badlen or offers it as an online service must publish their changes under the same
 licence. For a different arrangement, write to [license@badlen.fr](mailto:license@badlen.fr).
 
