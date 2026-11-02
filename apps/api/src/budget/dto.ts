@@ -90,8 +90,8 @@ export interface IncomeSourceRow {
  * One commitment, as `recurring.ts` decided it was one.
  *
  * `amount` is what the last charge cost: after a price change, the price the reader pays
- * now. `cycle` is how many months pass between two charges: 1, 2, 3, 4, 6 or 12.
- * `perYear` is how many charges a year really makes, fewer than `12 / cycle` when the
+ * now. `cycle` is how many months pass between two charges: 1, 2, 3, 4, 6 or 12, or 0 for a week.
+ * `perYear` is how many charges a year really makes, fewer than `12 / cycle` (52 a week) when the
  * commitment pauses over the same months every year. `previous` is the price before a
  * change less than a year old.
  */

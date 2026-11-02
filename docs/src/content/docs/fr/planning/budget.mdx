@@ -70,10 +70,11 @@ titre, et sa part des sorties en pourcentage.
 ## Dépenses récurrentes détectées
 
 Cette carte ignore la période choisie plus haut. Elle remonte sur les **trois dernières
-années** et cherche le même commerçant prélevé à rythme fixe (chaque mois, ou tous les 2,
-3, 4, 6 ou 12 mois), pour des montants proches, avec un dernier prélèvement assez récent
-pour que la dépense coure encore. Il lui faut trois prélèvements de suite : une dépense
-annuelle apparaît donc à sa troisième année. Une échéance manquée n'interrompt pas la
+années** et cherche le même commerçant prélevé à rythme fixe (chaque semaine, chaque mois,
+ou tous les 2, 3, 4, 6 ou 12 mois), pour des montants proches, avec un dernier prélèvement
+assez récent pour que la dépense coure encore. Il lui faut trois prélèvements de suite, deux
+pour une dépense annuelle, qui apparaît donc dès sa deuxième année, et huit pour une
+dépense hebdomadaire. Une échéance manquée n'interrompt pas la
 série ; deux de suite l'interrompent, sauf si autant de mois manquaient déjà l'année
 précédente, même décalés d'un mois : un impôt mensualisé sur dix mois reste sur la carte
 pendant sa pause d'hiver et compte dix prélèvements par an, pas douze. Deux contrats chez
@@ -87,9 +88,9 @@ mois et par an, avec sa part du total. Le rythme le plus courant est dit une foi
 titre ; une ligne qui suit un autre rythme le précise, avec le montant d'un prélèvement.
 
 <Aside type="note" title="Ce qui n'est pas compté comme récurrent">
-  Un commerçant prélevé deux fois dans le même mois n'est pas un abonnement, pas plus
-  qu'une dépense qui revient sans rythme régulier. Les factures au compteur qui s'écartent
-  de plus d'un quart de leur montant habituel sont exclues. Dans le doute, la carte
+  Un commerçant prélevé plusieurs fois dans le mois sans rythme hebdomadaire n'est pas un
+  abonnement, pas plus qu'une dépense qui revient sans rythme régulier. Les factures qui
+  s'écartent de plus de 40 % de leur montant habituel sont exclues. Dans le doute, la carte
   s'abstient.
 </Aside>
 

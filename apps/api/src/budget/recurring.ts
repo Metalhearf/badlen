@@ -17,7 +17,7 @@ import type { RecurringRow } from './dto';
  *   whatever period the reader is looking at, because a cadence needs more months than a
  *   chart window is obliged to hold;
  * - the gap between one charge and the next has to be the same cycle every time, one of
- *   `CYCLES` months give or take `SLIP_DAYS`. Measuring in days rather than bucketing into
+ *   `CYCLES` months give or take `SLIP_DAYS`, or a week give or take `WEEK_SLIP_DAYS`. Measuring in days rather than bucketing into
  *   calendar months lets a debit slip from the 1st to the previous 31st without losing
  *   its month. A second charge in the same month falls outside every band. One missed
  *   charge does not end the run, two in a row do, unless as many months were skipped a
@@ -33,10 +33,10 @@ import type { RecurringRow } from './dto';
  *
  * What it refuses to call recurring, because a card that invents a subscription makes the
  * reader doubt every other figure on the page: a merchant charged more than once in a
- * month, since keeping one charge per month is how a supermarket comes to look like a
- * subscription; a merchant whose amounts move by more than the tolerance, which knowingly
- * costs the metered bills that really do swing; and fewer than `MIN_OCCURRENCES` charges,
- * since one interval is a coincidence.
+ * month off a weekly beat, since keeping one charge per month is how a supermarket comes to
+ * look like a subscription; a merchant whose amounts move by more than the tolerance, which
+ * knowingly costs the metered bills that swing furthest; and a run shorter than `minRun`,
+ * since one interval is a coincidence, unless it is a year long.
  *
  * `normalizeRecurringKey` drops the dates, card numbers and transaction-type words that
  * make a bank label vary from month to month. Merging further, on a shared first word say,
@@ -46,20 +46,25 @@ import type { RecurringRow } from './dto';
  * creditor apart.
  */
 
-/** The cadences a charge may keep, in months from one charge to the next. */
-const CYCLES = [1, 2, 3, 4, 6, 12];
 const YEAR_DAYS = 365.25;
 const MONTH_DAYS = YEAR_DAYS / 12;
+/** A week, in the months every cycle is counted in. */
+const WEEK = 7 / MONTH_DAYS;
+/** The cadences a charge may keep, in months from one charge to the next. */
+const CYCLES = [1, 2, 3, 4, 6, 12, WEEK];
 const SLIP_DAYS = 7.5;
+const WEEK_SLIP_DAYS = 1;
 const STALE_GRACE_DAYS = 15;
 const MIN_OCCURRENCES = 3;
+/** Two charges a year apart already make a yearly bill; a few weeks of one price do not make a weekly one. */
+const minRun = (cycle: number) => (cycle === 12 ? 2 : cycle === WEEK ? 8 : MIN_OCCURRENCES);
 
 /**
  * How far back a cadence is looked for, whatever period the page is showing: room for
  * three charges of the longest cycle, the last of them as old as `STALE_GRACE_DAYS` allows.
  */
 export const LOOKBACK_MONTHS = 38;
-const AMOUNT_TOLERANCE_RATIO = new Decimal('0.25');
+const AMOUNT_TOLERANCE_RATIO = new Decimal('0.4');
 const AMOUNT_TOLERANCE_FLOOR = new Decimal('2');
 
 /** How many rows the card shows at most, biggest monthly cost first. */
@@ -207,7 +212,8 @@ function priced(amounts: Decimal[]): boolean {
 /** How many `cycle`s a gap of `days` spans, when it is a whole number of them. */
 function spans(days: number, cycle: number): number | undefined {
   const n = Math.round(days / (cycle * MONTH_DAYS));
-  return n >= 1 && Math.abs(days - n * cycle * MONTH_DAYS) <= SLIP_DAYS ? n : undefined;
+  const slip = cycle === WEEK ? WEEK_SLIP_DAYS : SLIP_DAYS;
+  return n >= 1 && Math.abs(days - n * cycle * MONTH_DAYS) <= slip ? n : undefined;
 }
 
 /** The index of the date a year before `date`, give or take `SLIP_DAYS`, or -1. */
@@ -283,11 +289,11 @@ function inYearlyPause(dates: Date[], age: number): boolean {
 
 /** The commitment one merchant's (or one contract's) charges make, if they make one. */
 function detectOne(key: string, charges: RecurringCharge[], end: Date): RecurringRow | undefined {
-  if (charges.length < MIN_OCCURRENCES) return undefined;
+  if (charges.length < 2) return undefined;
   const sorted = [...charges].sort((a, b) => a.date.getTime() - b.date.getTime());
   const dates = sorted.map((c) => c.date);
   const found = CYCLES.map((cycle) => ({ cycle, ...cycleTail(dates, cycle) })).find(
-    (t) => sorted.length - t.start >= MIN_OCCURRENCES,
+    (t) => sorted.length - t.start >= minRun(t.cycle),
   );
   if (!found) return undefined;
   const last = sorted[sorted.length - 1]!;
@@ -307,12 +313,15 @@ function detectOne(key: string, charges: RecurringCharge[], end: Date): Recurrin
   return {
     label: cleanRecurringLabel(key),
     amount: last.amount.toFixed(2),
-    cycle: found.cycle,
-    perYear: 12 / found.cycle - found.skipped,
+    cycle: found.cycle === WEEK ? 0 : found.cycle,
+    perYear: Math.round(12 / found.cycle) - found.skipped,
     ...(held && fresh && { previous: before.amount.toFixed(2) }),
     kind: 'expense',
   };
 }
+
+/** How many charges a year a cycle makes when it never pauses, 0 being a week. */
+const perYearOf = (cycle: number) => (cycle ? 12 / cycle : 52);
 
 function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
   const groups = new Map<string, T[]>();
@@ -337,7 +346,7 @@ export function detectRecurring(charges: RecurringCharge[], end: Date): Recurrin
   for (const [key, list] of groupBy(charges, (c) => normalizeRecurringKey(c.label))) {
     if (!key) continue;
     const row = detectOne(key, list, end);
-    if (row && row.perYear === 12 / row.cycle) {
+    if (row && row.perYear === perYearOf(row.cycle)) {
       rows.push(row);
       continue;
     }

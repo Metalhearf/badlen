@@ -175,6 +175,13 @@ describe('what the detector must see', () => {
 });
 
 describe('the cycles longer than a month', () => {
+  it('reports an annual tax seen twice: a year between two charges is no coincidence', () => {
+    const charges = monthly('PRLV DGFIP TAXE FONCIERE', 15, 1210, 2, { everyMonths: 12 });
+    expect(detectRecurring(charges, END)).toEqual([
+      { label: 'Dgfip taxe fonciere', amount: '1210.00', cycle: 12, perYear: 1, kind: 'expense' },
+    ]);
+  });
+
   it.each([
     [2, 'CARTE UGC CINEMA', 'Ugc cinema'],
     [3, 'PRLV SEPA SUEZ EAU', 'Suez eau'],
@@ -197,11 +204,6 @@ describe('the cycles longer than a month', () => {
 describe('what the detector must refuse', () => {
   it('refuses two charges: one interval is a coincidence', () => {
     expect(detectRecurring(monthly('PRLV SEPA NETFLIX', 7, 13.49, 2), END)).toEqual([]);
-  });
-
-  it('refuses an annual tax seen twice: one interval is a coincidence', () => {
-    const charges = monthly('PRLV DGFIP TAXE FONCIERE', 15, 1210, 2, { everyMonths: 12 });
-    expect(detectRecurring(charges, END)).toEqual([]);
   });
 
   it('refuses a charge every 5 months, which is no cycle a bill keeps', () => {
@@ -246,6 +248,22 @@ describe('what the detector must refuse', () => {
     expect(detectRecurring(charges, END)).toEqual([]);
   });
 
+  it('refuses a few weeks of one price, too short to be a weekly habit', () => {
+    const charges = Array.from({ length: 7 }, (_, i) => ({
+      date: new Date(END.getTime() - i * 7 * 86_400_000),
+      amount: new Decimal('4.50'),
+      label: 'CB PANIER BIO',
+    }));
+    expect(detectRecurring(charges, END)).toEqual([]);
+    const longer = [
+      ...charges,
+      { ...charges[6]!, date: new Date(END.getTime() - 49 * 86_400_000) },
+    ];
+    expect(detectRecurring(longer, END)).toEqual([
+      expect.objectContaining({ cycle: 0, perYear: 52 }),
+    ]);
+  });
+
   it('refuses a merchant charged twice a month for the same amount', () => {
     const charges = [
       ...monthly('PRLV SALLE DE SPORT', 5, 32, 8),
@@ -255,7 +273,7 @@ describe('what the detector must refuse', () => {
   });
 
   it('refuses a petrol station: monthly, but never the same amount', () => {
-    const spread = [42, 89, 55, 78, 61, 90, 47, 83];
+    const spread = [25, 89, 55, 78, 31, 90, 47, 83];
     expect(detectRecurring(monthly('CARTE TOTALENERGIES', 13, spread, 8), END)).toEqual([]);
   });
 
@@ -284,6 +302,13 @@ describe('how far the amount may move', () => {
     const charges = monthly('PRLV SEPA ENGIE GAZ', 10, [88, 84, 86, 89, 83, 86], 6);
     expect(detectRecurring(charges, END)).toEqual([
       { label: 'Engie gaz', amount: '88.00', cycle: 1, perYear: 12, kind: 'expense' },
+    ]);
+  });
+
+  it('accepts a utility bill moving by a third, at its last amount', () => {
+    const charges = monthly('PRLV SEPA EDF', 10, [64, 70, 92, 99, 75, 66], 6);
+    expect(detectRecurring(charges, END)).toEqual([
+      { label: 'Edf', amount: '64.00', cycle: 1, perYear: 12, kind: 'expense' },
     ]);
   });
 
@@ -360,7 +385,7 @@ describe('the cases of the quality pass', () => {
     [
       'an annual tax seen twice only',
       [charge(on(2024, 10, 16), '900', 'PRLV CFE'), charge(on(2025, 10, 15), '920', 'PRLV CFE')],
-      [],
+      [row('Cfe', '920.00', 12, 1)],
     ],
     [
       'a bill every two months',
@@ -377,7 +402,7 @@ describe('the cases of the quality pass', () => {
       series('PRLV ELEC FOURNISSEUR', on(2025, 1, 8), 1, 22, (i) =>
         (100 + 40 * Math.sin(i)).toFixed(2),
       ),
-      [],
+      [row('Elec fournisseur', (100 + 40 * Math.sin(21)).toFixed(2), 1, 12)],
     ],
     [
       'a missed charge two months ago',
@@ -399,7 +424,7 @@ describe('the cases of the quality pass', () => {
       Array.from({ length: 100 }, (_, i) =>
         charge(new Date(on(2024, 12, 2).getTime() + i * 7 * 86_400_000), '4.50', 'CB PANIER BIO'),
       ),
-      [],
+      [row('Panier bio', '4.50', 0, 52)],
     ],
     [
       'a quarterly charge whose day moves by ten days',
@@ -612,11 +637,13 @@ describe("the demonstration's card", () => {
         'Box internet',
         'Cantine et périscolaire',
         "Facture d'eau",
+        'Facture volt de france',
         'Forfait mobile',
         'Mutuelle santé',
         'Prêt immobilier',
         'Prêt studio',
         'Salle de sport',
+        'Taxe foncière',
       ]);
     },
   );

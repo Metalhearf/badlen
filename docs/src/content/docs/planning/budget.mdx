@@ -67,9 +67,10 @@ and its share of the outflows in percent.
 ## Detected recurring expenses
 
 This card ignores the period above it. It looks over the **last three years** for the same
-counterparty charged on a steady cycle (every month, or every 2, 3, 4, 6 or 12 months), for
-amounts that agree, with a charge recent enough to still be running. It needs three charges
-in a row, so an annual one shows from its third year. One missed charge does not end a
+counterparty charged on a steady cycle (every week, every month, or every 2, 3, 4, 6 or 12
+months), for amounts that agree, with a charge recent enough to still be running. It needs
+three charges in a row, two for an annual one, so a yearly bill shows from its second year,
+and eight for a weekly one. One missed charge does not end a
 series; two in a row do, unless as many months were skipped the year before, even a month
 earlier or later: a tax paid in ten instalments stays on the card through its winter pause
 and counts ten charges a year, not twelve. Two contracts with the same creditor, told apart
@@ -82,9 +83,9 @@ total. The cycle most rows share is said once under the title; a row on another 
 it, with what one charge costs.
 
 <Aside type="note" title="What it will not call recurring">
-  A merchant charged twice in a month is not a subscription, a charge that comes back on no
-  steady cycle is not one either, and metered bills that swing by more than a quarter of
-  their usual amount drop out. When a charge is in doubt, the card leaves it out.
+  A merchant charged several times a month off a weekly beat is not a subscription, a charge
+  that comes back on no steady cycle is not one either, and bills that swing by more than
+  40 % of their usual amount drop out. When a charge is in doubt, the card leaves it out.
 </Aside>
 
 ## Trends

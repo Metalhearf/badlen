@@ -87,7 +87,7 @@ const TX_MONTHS = 18;
 
 /**
  * How far an ordinary expense moves from one month to the next, as a share of itself.
- * Times `MONTH_PRESSURE` it must stay under the quarter at which the budget screen stops
+ * Times `MONTH_PRESSURE` it must stay under the share at which the budget screen stops
  * recognising a recurring charge (`AMOUNT_TOLERANCE_RATIO`): 1,15 x 1,05 is 1,2075.
  */
 const ORDINARY_REACH = 0.15;
@@ -99,9 +99,8 @@ const MONTH_PRESSURE = 0.05;
  */
 const DAY_SLIDE = 2;
 /**
- * How much more the heating costs in January than in an average month: past the
- * detector's quarter on purpose, so this metered bill falls off the recurring card as a
- * real one would.
+ * How much more the heating costs in January than in an average month: inside the
+ * detector's tolerance, so this metered bill stays on the recurring card as a real one does.
  */
 const ENERGY_SEASON = 0.3;
 /**

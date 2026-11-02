@@ -169,6 +169,7 @@
   "budget.recurring.span": "Read over the last three years, independently of the selected period.",
   "budget.recurring.usualAll": "All recur {{every}}.",
   "budget.recurring.usual": "All recur {{every}}, unless noted.",
+  "budget.recurring.weekly": "every week",
   "budget.recurring.monthly": "every month",
   "budget.recurring.yearly": "every year",
   "budget.recurring.every": "every {{n}} months",

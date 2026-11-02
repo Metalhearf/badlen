@@ -169,6 +169,7 @@
   "budget.recurring.span": "Lu sur les trois dernières années, indépendamment de la période choisie.",
   "budget.recurring.usualAll": "Toutes reviennent {{every}}.",
   "budget.recurring.usual": "Toutes reviennent {{every}}, sauf mention.",
+  "budget.recurring.weekly": "chaque semaine",
   "budget.recurring.monthly": "chaque mois",
   "budget.recurring.yearly": "chaque année",
   "budget.recurring.every": "tous les {{n}} mois",

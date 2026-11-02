@@ -623,17 +623,20 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
   const allUsual = items.every((it) => it.cycle === usual);
   const every = (n: number) =>
     t(
-      n === 1
-        ? 'budget.recurring.monthly'
-        : n === 12
-          ? 'budget.recurring.yearly'
-          : 'budget.recurring.every',
+      n === 0
+        ? 'budget.recurring.weekly'
+        : n === 1
+          ? 'budget.recurring.monthly'
+          : n === 12
+            ? 'budget.recurring.yearly'
+            : 'budget.recurring.every',
       { n },
     );
   // Under a row's name: one charge and its cadence when that is not the usual one, and
   // the price before a recent change.
   const notes = items.map((it) => {
-    const plain = it.perYear === 12 / it.cycle;
+    // A cycle of 0 is a week.
+    const plain = it.perYear === (it.cycle ? 12 / it.cycle : 52);
     return [
       (it.cycle !== usual || !plain) &&
         `${formatEur(it.amount)} ${plain ? every(it.cycle) : t('budget.recurring.times', { count: it.perYear })}`,

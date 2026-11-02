@@ -272,6 +272,27 @@ describe('Budget: the recurring expenses', () => {
     expect(screen.getByText(/auparavant/).textContent).toMatch(/^9,99\s€ auparavant$/);
   });
 
+  it('brings a weekly charge to fifty-two a year', async () => {
+    serving({
+      ...BUDGET,
+      recurring: [
+        {
+          label: 'Prêt immobilier',
+          amount: '865.00',
+          cycle: 1,
+          perYear: 12,
+          kind: 'expense' as const,
+        },
+        { label: 'Panier', amount: '4.50', cycle: 0, perYear: 52, kind: 'expense' as const },
+      ],
+    });
+    renderPage();
+    await screen.findByText('Panier');
+    expect(screen.getByText('234,00 €')).toBeTruthy();
+    expect(screen.getByText('19,50 €')).toBeTruthy();
+    expect(screen.getByText(/chaque semaine/).textContent).toMatch(/^4,50\s€ chaque semaine$/);
+  });
+
   it('adds the rows up to the cent they are written in', async () => {
     const quarterly = { amount: '100.00', cycle: 3, perYear: 4, kind: 'expense' as const };
     serving({
