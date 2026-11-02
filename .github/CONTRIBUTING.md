@@ -1,6 +1,6 @@
 # Contributing to Badlen
 
-Thanks for your interest in Badlen, a self-hosted, source-available personal wealth manager. This guide
+Thanks for your interest in Badlen, a self-hosted, open-source personal wealth manager. This guide
 covers how to set up the project locally, the repository layout, the quality gate and the
 conventions we follow. The interface ships in French and English; all code, comments and
 documentation are written in English, and French is the source language for the interface strings.
@@ -653,7 +653,7 @@ says what it starts and why.
 
 ## License
 
-Badlen is under [Apache License 2.0 with the Commons Clause](https://github.com/Metalhearf/badlen/blob/main/LICENSE).
+Badlen is open source under the [GNU AGPL-3.0](https://github.com/Metalhearf/badlen/blob/main/LICENSE).
 Contributions are accepted under the [Contributor License Agreement](https://github.com/Metalhearf/badlen/blob/main/.github/CLA.md):
 you keep the copyright on what you write, and you grant the author a perpetual copyright and patent
 licence, with the right to sublicense and relicense. A version already released keeps the licence it

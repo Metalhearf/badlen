@@ -7,7 +7,7 @@
   </picture>
 </h1>
 
-**Your whole estate, at a single glance.** A self-hosted personal wealth manager with public code, free to read, use and modify; only selling Badlen is excluded.
+**Your whole estate, at a single glance.** A self-hosted, open-source personal wealth manager.
 
 Every figure stays on the machine you installed it on, and the product teaches as much as
 it measures.
@@ -21,7 +21,7 @@ _Badlen_ comes from the French _bas-de-laine_, the wool sock where you stash you
 [**Report a bug**](https://github.com/Metalhearf/badlen/issues) ·
 [**Ask a question**](https://github.com/Metalhearf/badlen/discussions)
 
-[![License: Apache 2.0 + Commons Clause](https://img.shields.io/badge/License-Apache_2.0_%2B_Commons_Clause-005bc2.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-005bc2.svg)](LICENSE)
 [![CI](https://github.com/Metalhearf/badlen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Metalhearf/badlen/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/Metalhearf/badlen)](https://github.com/Metalhearf/badlen/releases)
 
@@ -159,22 +159,9 @@ The documentation is Astro and Starlight, its pages the Markdown files in both l
 
 ## License
 
-[Apache License 2.0 with the Commons Clause](LICENSE): the code is public, free to read, use and modify;
-only selling Badlen is excluded.
-
-### What you can do
-
-This section explains the licence in plain words. It is only an explanation: the [LICENSE](LICENSE)
-file is what binds.
-
-- **Allowed:** personal and family use; use inside a company, for example a small business
-  tracking its own treasury; associations, schools and libraries; paid content about Badlen
-  (courses, books, monetised videos); third-party plugins; free forks under another name.
-- **Not allowed without the author's written permission:** selling Badlen, hosting it for a fee,
-  or using it to deliver a paid service, for example a financial adviser tracking paying clients
-  with it.
-
-To ask for that permission, write to [license@badlen.fr](mailto:license@badlen.fr).
+[GNU AGPL-3.0](LICENSE): Badlen is open source, free to use, study, modify and share. Anyone who
+distributes Badlen or offers it as an online service must publish their changes under the same
+licence. For a different arrangement, write to [license@badlen.fr](mailto:license@badlen.fr).
 
 Every version released under this licence stays under it: a later licence change cannot take back what was already released.
 

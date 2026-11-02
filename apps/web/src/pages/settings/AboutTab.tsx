@@ -25,7 +25,7 @@ export function AboutCard() {
             built without a history to ask for. See apps/web/src/lib/version.ts. */}
         <dd className="tnum font-medium">{APP_VERSION}</dd>
         <dt className="text-ink-faint">{t('about.license')}</dt>
-        <dd className="font-medium">Apache 2.0 + Commons Clause</dd>
+        <dd className="font-medium">AGPL-3.0</dd>
         <dt className="text-ink-faint">{t('about.source')}</dt>
         <dd>
           {/* The icon is decorative: the link already reads out its own address, and

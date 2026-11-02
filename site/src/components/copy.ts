@@ -278,7 +278,7 @@ const en: Copy = {
     ],
   },
   hero: {
-    badge: 'Self-hosted · Public code',
+    badge: 'Self-hosted · Open source',
     ...TAGLINE.en,
     lead:
       'Current and savings accounts, equity plans and securities accounts, life insurance, ' +
@@ -529,12 +529,12 @@ const en: Copy = {
       },
     ],
     note: [
-      'Public code under ',
+      'Open source under the ',
       {
-        link: 'Apache 2.0 + Commons Clause',
+        link: 'GNU AGPL-3.0',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
       },
-      '; free to read, use and modify, only selling Badlen is excluded. Your figures stay with you.',
+      '. Your figures stay with you.',
     ],
   },
 };
@@ -577,7 +577,7 @@ const fr: Copy = {
     ],
   },
   hero: {
-    badge: 'Auto-hébergé · Code public',
+    badge: 'Auto-hébergé · Open source',
     ...TAGLINE.fr,
     lead:
       'Comptes courants et comptes d’épargne, PEA et compte-titres, assurance-vie, crypto, ' +
@@ -841,12 +841,12 @@ const fr: Copy = {
       },
     ],
     note: [
-      'Code public sous ',
+      'Open source, sous la ',
       {
-        link: 'Apache 2.0 + Commons Clause',
+        link: 'GNU AGPL-3.0',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
       },
-      ' ; gratuit à lire, à utiliser et à modifier, seule la vente de Badlen est exclue. Vos chiffres restent chez vous.',
+      '. Vos chiffres restent chez vous.',
     ],
   },
 };

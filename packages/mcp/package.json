@@ -2,7 +2,7 @@
   "name": "@badlen/mcp",
   "version": "0.0.0",
   "private": true,
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "MCP server exposing Badlen read + import tools (drive it from Claude Code / Claude Desktop).",
   "bin": {

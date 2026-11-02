@@ -45,7 +45,7 @@ export function softwareApplication(page: {
     inLanguage: page.lang,
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'Linux',
-    license: `${repository}/blob/main/LICENSE`, // SPDX has no id for Apache 2.0 + Commons Clause
+    license: `${repository}/blob/main/LICENSE`, // The licence file is AGPL-3.0-only.
     // `sameAs`, not `codeRepository`, which belongs to `SoftwareSourceCode` and warns here.
     sameAs: repository,
     isAccessibleForFree: true,

@@ -17,8 +17,8 @@ import { fileURLToPath } from 'node:url';
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const NAME = 'THIRD_PARTY_LICENSES.txt';
 
-// Permissive licences that ask for a notice and nothing that conflicts with Apache 2.0 plus the
-// Commons Clause. A new identifier is a decision, so it is added here by hand.
+// Permissive licences that ask for a notice and nothing that conflicts with the
+// GNU AGPL-3.0. A new identifier is a decision, so it is added here by hand.
 const ALLOWED = new Set([
   'MIT',
   'MIT-0',
@@ -119,7 +119,7 @@ for (const [id, p] of [...packages].sort(([a], [b]) => (a < b ? -1 : 1))) {
 const out = [
   'Third-party licences',
   '',
-  'Badlen is released under the Apache License 2.0 with the Commons Clause (LICENSE). It ships',
+  'Badlen is released under the GNU Affero General Public License 3.0 (LICENSE). It ships',
   'the packages below, each under its own licence, reproduced in full after the list. Fonts are',
   'IBM Plex Sans and JetBrains Mono (SIL Open Font License 1.1); the coin logos are kept with',
   'their MIT licence in logos/crypto/LICENSE and remain the trademarks of their owners.',

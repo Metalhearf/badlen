@@ -36,7 +36,7 @@ export function llmsTxt(): AstroIntegration {
           '',
           '- [Documentation](https://docs.badlen.fr/llms.txt): every page of the documentation, in English and French, as Markdown',
           '- [Demo](https://demo.badlen.fr): the application in a browser, on sample data',
-          '- [Source code](https://github.com/Metalhearf/badlen): the repository, under Apache 2.0 with the Commons Clause (public code, free to read, use and modify; only selling Badlen is excluded)',
+          '- [Source code](https://github.com/Metalhearf/badlen): the repository, open source under the GNU AGPL-3.0',
           '',
         ].join('\n');
 

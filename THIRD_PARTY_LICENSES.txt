@@ -1,6 +1,6 @@
 Third-party licences
 
-Badlen is released under the Apache License 2.0 with the Commons Clause (LICENSE). It ships
+Badlen is released under the GNU Affero General Public License 3.0 (LICENSE). It ships
 the packages below, each under its own licence, reproduced in full after the list. Fonts are
 IBM Plex Sans and JetBrains Mono (SIL Open Font License 1.1); the coin logos are kept with
 their MIT licence in logos/crypto/LICENSE and remain the trademarks of their owners.
