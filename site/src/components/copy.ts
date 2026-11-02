@@ -529,12 +529,12 @@ const en: Copy = {
       },
     ],
     note: [
-      'Public code, free to read, use and modify, under ',
+      'Public code under ',
       {
         link: 'Apache 2.0 + Commons Clause',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
       },
-      '. Your figures stay with you.',
+      '; free to read, use and modify, only selling Badlen is excluded. Your figures stay with you.',
     ],
   },
 };
@@ -841,12 +841,12 @@ const fr: Copy = {
       },
     ],
     note: [
-      'Code public, gratuit à lire, à utiliser et à modifier, sous ',
+      'Code public sous ',
       {
         link: 'Apache 2.0 + Commons Clause',
         href: 'https://github.com/Metalhearf/badlen/blob/main/LICENSE',
       },
-      '. Vos chiffres restent chez vous.',
+      ' ; gratuit à lire, à utiliser et à modifier, seule la vente de Badlen est exclue. Vos chiffres restent chez vous.',
     ],
   },
 };
