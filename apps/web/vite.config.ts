@@ -62,6 +62,19 @@ self.addEventListener('activate', (event) => {
  * (apps/api/src/static/spa.ts). At quality 11, 12 % under gzip on the first screen; that
  * quality costs a second of CPU for the entry alone, so it is paid here and not per request.
  */
+/** The licences of the packages and fonts this build carries, from the one committed file. */
+function thirdPartyLicenses(): Plugin {
+  return {
+    name: 'badlen:third-party-licenses',
+    generateBundle() {
+      const source = readFileSync(
+        fileURLToPath(new URL('../../THIRD_PARTY_LICENSES.txt', import.meta.url)),
+      );
+      this.emitFile({ type: 'asset', fileName: 'THIRD_PARTY_LICENSES.txt', source });
+    },
+  };
+}
+
 function precompressAssets(): Plugin {
   return {
     name: 'badlen:precompress-assets',
@@ -111,6 +124,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     retireStaleServiceWorker(),
+    thirdPartyLicenses(),
     // The static demonstration (`pnpm build:demo`) answers /api inside the tab and its host
     // compresses for itself: neither an offline worker nor the Brotli copies have a use there.
     !process.env.VITE_STATIC_DEMO && precompressAssets(),

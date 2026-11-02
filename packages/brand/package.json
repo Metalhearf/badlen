@@ -10,6 +10,7 @@
     "./fonts": "./fonts.ts",
     "./share": "./share.ts",
     "./sitemapRoot": "./sitemapRoot.ts",
+    "./thirdPartyLicenses": "./thirdPartyLicenses.ts",
     "./umami": "./umami.ts",
     "./*": "./*"
   },

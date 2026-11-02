@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { errorPages } from '@badlen/brand/errorPages';
 import { fonts } from '@badlen/brand/fonts';
 import { sitemapRoot } from '@badlen/brand/sitemapRoot';
+import { thirdPartyLicenses } from '@badlen/brand/thirdPartyLicenses';
 import { llmsTxt } from './src/llmsTxt';
 import { shareCards } from './src/share';
 
@@ -32,6 +33,7 @@ export default defineConfig({
     errorPages(),
     // After the sitemap it copies.
     sitemapRoot(),
+    thirdPartyLicenses(),
     // The link preview of both sites, drawn into the output the tags already point at.
     shareCards(),
     // After the sitemap it is written from (`src/llmsTxt.ts`).

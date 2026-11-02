@@ -7,6 +7,7 @@ import sitemap from '@astrojs/sitemap';
 import { errorPages } from '@badlen/brand/errorPages';
 import { fonts } from '@badlen/brand/fonts';
 import { sitemapRoot } from '@badlen/brand/sitemapRoot';
+import { thirdPartyLicenses } from '@badlen/brand/thirdPartyLicenses';
 import { umami } from '@badlen/brand/umami';
 import { llmsTxt } from './src/llmsTxt';
 
@@ -302,6 +303,7 @@ export default defineConfig({
     errorPages(),
     // After the sitemap it copies (`@badlen/brand/sitemapRoot.ts`).
     sitemapRoot(),
+    thirdPartyLicenses(),
     // After the sitemap it is written from (`src/llmsTxt.ts`).
     llmsTxt(),
   ],

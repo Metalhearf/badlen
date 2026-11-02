@@ -214,6 +214,18 @@ theme's ground, so it names any logo drawn only in near-black or only in white: 
 `DARK_ONLY` or `WHITE_ONLY` in `AssetMark.tsx` and take the theme's ink. The licence and the
 trademark notice sit beside the files, in `LICENSE`.
 
+## `third-party-licenses.mjs` — the licences of what Badlen ships
+
+```sh
+pnpm licenses:write   # rewrite THIRD_PARTY_LICENSES.txt at the root
+pnpm licenses:check   # CI: the committed file is current, every licence is on the list
+```
+
+Reads the production closure of the API and of the web app from `node_modules`, plus the few
+packages the demonstration and the documentation bundle, and reproduces each licence text once.
+The web build (so the image and the demonstration) and the two sites copy it into their output. A package under a licence outside `ALLOWED` fails the check: that is
+a decision to take, not to wave through. Run it after any dependency change; no network.
+
 ## `format-mdx.mjs` — the formatter the documentation site's pages go through
 
 ```sh

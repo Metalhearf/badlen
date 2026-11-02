@@ -59,7 +59,7 @@ COPY apps/web apps/web
 # Compiled into the app shell by vite.config.ts, so the page in a reader's browser knows
 # which build it is. Copied here rather than into `deps`, where it would cost the install
 # layer every time a release is cut.
-COPY VERSION ./
+COPY VERSION THIRD_PARTY_LICENSES.txt ./
 RUN pnpm --filter @badlen/web build
 
 FROM node:24-alpine AS runtime
@@ -73,6 +73,8 @@ COPY --from=apibuild /app /app
 # API reads it from beside its `dist` (see src/version/version.ts); the `webbuild` stage
 # compiled the same file's contents into the app shell.
 COPY VERSION /app/VERSION
+# The licence of Badlen itself. The third-party licences travel inside the SPA below.
+COPY LICENSE /app/LICENSE
 # The compiled SPA, served by the API from /app/public. `resolveWebRoot` looks for it
 # one directory up from the compiled entry point (/app/dist/main.js), so the layout
 # here is what switches static serving on; nothing else needs configuring.

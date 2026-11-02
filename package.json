@@ -15,7 +15,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "check": "for step in format:check lint typecheck test build knip; do echo \"--- pnpm $step\"; pnpm \"$step\" || { echo \"check failed at: pnpm $step\"; exit 1; }; done",
+    "check": "for step in format:check lint typecheck test build knip licenses:check; do echo \"--- pnpm $step\"; pnpm \"$step\" || { echo \"check failed at: pnpm $step\"; exit 1; }; done",
     "build": "pnpm -r build",
     "build:demo": "pnpm --filter @badlen/demo build:demo",
     "dev": "pnpm -r --parallel dev",
@@ -41,6 +41,8 @@
     "press-kit": "node tools/press-kit.mjs",
     "roundtrip": "node tools/roundtrip.mjs",
     "edge-fixtures": "node tools/edge-fixtures.mjs",
+    "licenses:write": "node tools/third-party-licenses.mjs",
+    "licenses:check": "node tools/third-party-licenses.mjs --check",
     "prune-runtime-image": "node tools/prune-runtime-image.mjs",
     "ghost-fixtures": "node tools/ghost-fixtures.mjs",
     "demo-series": "node tools/demo-series.mjs",
