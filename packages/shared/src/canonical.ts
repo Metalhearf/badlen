@@ -5,8 +5,8 @@ import { fitsMoneyColumn } from './money.js';
 
 /**
  * Canonical import schema: the shape a batch of transactions must have before the API
- * takes it, and all an MCP client or script targets. Turning a CSV or broker file into it
- * is the caller's work; no parser stands behind the routes.
+ * takes it, and all an MCP client or script targets. The statement screen's OFX, QIF and
+ * CSV files are turned into it by `apps/api/src/import/statement-reader.ts`.
  *
  * Server-only: imported by the web app, zod probes `Function('')` and trips the CSP on
  * every page load. If the web ever needs it, call `z.config({ jitless: true })` first.

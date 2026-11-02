@@ -982,11 +982,12 @@ describe('an account of the wealth screen', () => {
     // An order is corrected where it is read: the row's control is a button opening the
     // five fields of its lot here, and no longer a link to another page.
     expect(screen.getByLabelText(/^Corriger l'ordre du .* sur Mappemonde/).tagName).toBe('BUTTON');
-    // The one link the tab draws is the way out to the ledger of operations, narrowed to
-    // this account. Its own suite holds the address; here it is what says the row above is
-    // not that link.
+    // The two links the tab draws are the way out to the ledger of operations, narrowed to
+    // this account, and the statement import with the account chosen. Their own suites hold
+    // the addresses; here they are what says the row above is neither.
     expect([...panel.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
       '/operations?compte=acc-1',
+      '/ajouter/releve?account=acc-1',
     ]);
   });
 

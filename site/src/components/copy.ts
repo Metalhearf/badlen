@@ -202,7 +202,7 @@ export interface Copy {
    *
    * `jump` leads to that page whole and not to an anchor inside it. An anchor answers the
    * paragraph above it and closes the subject; a reader deciding whether to install needs
-   * the page that also tells them about the one currency and the statement nobody imports,
+   * the page that also tells them about the one currency and the four ways operations get in,
    * and those are decisions about their every month. The bank reason keeps its anchor, in
    * the flow of the sentence that names it.
    */

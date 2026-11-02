@@ -1,0 +1,130 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  canonicalTransactionSchema,
+  EARLIEST_STATED_DAY,
+  latestStatableDay,
+  MONEY_CEILING,
+  STATEMENT_MAX_BYTES,
+  type StatementTemplate,
+} from '@badlen/shared';
+import { PrismaService } from '../prisma/prisma.service';
+import { msg, msgWith } from '../common/errors';
+import { ImportService } from './import.service';
+import { decodeStatement, readStatement, type ReadLine, type Unread } from './statement-reader';
+import type { StatementDto } from './dto';
+
+/** The most operations one statement carries, the bound `POST /v1/import` holds a batch to. */
+const MAX_LINES = 20_000;
+/** How many lines the preview lists, and how many unreadable rows it names. */
+const PREVIEW_LINES = 100;
+const NAMED_UNREAD = 5;
+
+/**
+ * A statement file through the import that already exists: read here, then handed to
+ * `ImportService.reconcile` for the preview and `importCanonical` for the write, so the
+ * duplicates, the gravestones and the filing are the ones every other batch meets.
+ */
+@Injectable()
+export class StatementService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly imports: ImportService,
+  ) {}
+
+  async preview(userId: string, dto: StatementDto) {
+    const read = await this.read(userId, dto);
+    const report = await this.imports.reconcileLines(
+      userId,
+      dto.accountId,
+      read.lines,
+      PREVIEW_LINES,
+    );
+    return {
+      format: read.format,
+      columns: read.columns,
+      template: read.template,
+      unread: read.unread.length,
+      unreadNamed: read.unread.slice(0, NAMED_UNREAD).map(unreadSentence),
+      ...report,
+    };
+  }
+
+  async commit(userId: string, dto: StatementDto) {
+    const read = await this.read(userId, dto);
+    if (!read.lines.length) throw new BadRequestException(msg('statement.nothingToImport'));
+    const res = await this.imports.importCanonical(userId, dto.accountId, read.lines);
+    // Remembered once the reader has seen what it reads and confirmed it.
+    if (read.template) {
+      await this.prisma.account.updateMany({
+        where: { id: dto.accountId, userId },
+        data: { statementTemplate: { ...read.template } },
+      });
+    }
+    return { ...res, unread: read.unread.length };
+  }
+
+  private async read(userId: string, dto: StatementDto) {
+    const account = await this.prisma.account.findFirst({
+      where: { id: dto.accountId, userId },
+      select: { statementTemplate: true },
+    });
+    if (!account) throw new NotFoundException(msg('account.notFound'));
+    const bytes = Buffer.from(dto.file, 'base64');
+    if (bytes.length > STATEMENT_MAX_BYTES) {
+      const mb = String(STATEMENT_MAX_BYTES / 1024 / 1024);
+      throw new BadRequestException(msgWith('statement.fileTooLarge', mb));
+    }
+    const text = decodeStatement(bytes);
+    const stored = account.statementTemplate as StatementTemplate | null;
+    const read = readStatement(text, dto.template ?? stored);
+    if (read.format === 'csv' && (read.columns?.length ?? 0) < 3) {
+      throw new BadRequestException(msg('statement.unreadable'));
+    }
+    if (read.lines.length > MAX_LINES) {
+      throw new BadRequestException(msgWith('import.transactionsTooMany', String(MAX_LINES)));
+    }
+    // The canonical schema has the last word, so what it would refuse is named per row
+    // here instead of turning the whole file down.
+    const lines: ReadLine[] = [];
+    const unread: Unread[] = [...read.unread];
+    for (const line of read.lines) {
+      const issue = canonicalTransactionSchema.safeParse(line).error?.issues[0]?.message;
+      if (!issue) lines.push(line);
+      else if (issue === 'date.outOfReach')
+        unread.push({ row: line.row, reason: 'reach', value: line.date });
+      else unread.push({ row: line.row, reason: 'tooLarge', value: line.amount });
+    }
+    unread.sort((a, b) => a.row - b.row);
+    return { ...read, lines: lines.map(({ row: _, ...l }) => l), unread };
+  }
+}
+
+function unreadSentence(unread: Unread): string {
+  const row = String(unread.row);
+  // A cell is free text: quoted in part, as `canonicalRefusal` quotes a value.
+  const u = {
+    ...unread,
+    value: unread.value.length > 60 ? `${unread.value.slice(0, 60)}…` : unread.value,
+  };
+  switch (u.reason) {
+    case 'date':
+      return u.value
+        ? msgWith('statement.rowDate', [row, u.value])
+        : msgWith('statement.rowDateMissing', row);
+    case 'amount':
+      return u.value
+        ? msgWith('statement.rowAmount', [row, u.value])
+        : msgWith('statement.rowAmountMissing', row);
+    case 'label':
+      return msgWith('statement.rowLabel', row);
+    case 'reach':
+      return msgWith('import.lineDateOutOfReach', [
+        row,
+        u.value,
+        EARLIEST_STATED_DAY,
+        latestStatableDay(),
+      ]);
+    case 'tooLarge':
+      return msgWith('import.lineAmountTooLarge', [row, u.value, MONEY_CEILING.toFixed(2)]);
+  }
+}

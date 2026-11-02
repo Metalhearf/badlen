@@ -162,6 +162,10 @@ export default tseslint.config(
               takes: 'nothing to take: it flags which accounts the letter lists, not a figure',
             },
             {
+              file: 'import/statement.service.ts',
+              takes: 'nothing to take: it keeps a CSV column mapping, not a figure',
+            },
+            {
               file: 'positions/lots.service.ts',
               takes: 'the three lot routes, which rewrite the past as well',
             },

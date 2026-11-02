@@ -1,6 +1,6 @@
 ---
 title: Comment tout reste à jour
-description: "Ce que Badlen met à jour tout seul chaque nuit, ce qui reste à votre charge et les trois façons d'y faire entrer les opérations, pourquoi aucune banque ne voit jamais vos comptes, et les deux fonctions qui n'existent pas encore."
+description: "Ce que Badlen met à jour tout seul chaque nuit, ce qui reste à votre charge et les quatre façons d'y faire entrer les opérations, pourquoi aucune banque ne voit jamais vos comptes, et la fonction qui n'existe pas encore."
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -55,7 +55,7 @@ Pour un livret, il suffit d'un solde par compte, saisi quand il change. Un compt
 pendant six mois affiche un solde vieux de six mois, clairement signalé comme tel.
 
 Les opérations sont l'autre moitié du travail, pour les comptes dont vous voulez suivre chaque
-paiement. Elles entrent de trois façons, qui demandent chacune autre chose.
+paiement. Elles entrent de quatre façons, qui demandent chacune autre chose.
 
 ### À la main
 
@@ -70,6 +70,16 @@ quoi.
   name="operations-filtres"
   alt="La carte des filtres de Vos opérations : une recherche qui contient Loyer, un choix de compte, un choix de catégorie, un interrupteur Sans catégorie, deux dates et un sens, et la recherche active en pastille dessous."
 />
+
+### Depuis un relevé
+
+**Il faut :** le fichier OFX, QIF ou CSV que votre banque vous laisse télécharger.
+
+**Relevé de compte**, sur l'écran d'ajout, ou **Importer un relevé**, dans l'onglet
+**Mouvements** d'un compte, lit le fichier dans ce compte. Un aperçu montre ce qui est nouveau et
+ce que le compte contient déjà avant que rien ne soit écrit, et la correspondance des colonnes d'un
+CSV est retenue pour le relevé suivant du compte. [Depuis un
+relevé](/fr/getting-data-in/from-a-statement/) le décrit.
 
 ### Avec votre assistant
 
@@ -116,7 +126,7 @@ développe l'argument complet, textes et sources à l'appui.
 
 ## Pas encore
 
-<Aside type="note" title="Deux fonctions qui n'existent pas encore">
+<Aside type="note" title="Une fonction qui n'existe pas encore">
   **Une autre devise.** Tous les totaux sont en euros et aucun montant n'est converti : il n'y a
   aucune source de taux de change. Un cours reçu dans une autre devise est enregistré avec sa devise
   mais exclu de tous les chiffres : la ligne est comptée parmi celles sans cours, avec sa devise
@@ -125,13 +135,7 @@ développe l'argument complet, textes et sources à l'appui.
   chaque chiffre converti de l'historique devrait indiquer le taux utilisé, et ce chantier n'a pas
   commencé.
 
-  **Les relevés bancaires en fichier.** Il n'y a ni dépôt de CSV, ni lecteur de relevé bancaire, ni
-  écran d'import dans l'application web : rien ne lit le fichier CSV, OFX ou QIF fourni par votre
-  banque. La route qui enregistre un envoi existe déjà, et [Avec votre
-  assistant](/fr/getting-data-in/with-your-assistant/#la-route-dimport) la documente ; c'est la
-  partie qui lirait le fichier en amont qui manque.
-
-  Aucune version ni aucune date n'a été annoncée pour l'une ou l'autre.
+  Aucune version ni aucune date n'a été annoncée.
 </Aside>
 
 ## Chaque mois

@@ -2,7 +2,7 @@
 title: From a file
 description: The restore button takes any file in Badlen's JSON format, a backup or one you wrote yourself, and merges it row by row without ever writing a row twice.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 **Settings → Data → Your data → Import a file** is the restore button, and it is also the

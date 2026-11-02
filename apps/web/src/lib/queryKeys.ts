@@ -77,6 +77,9 @@ export const qk = {
   recommendations: (...rest: [] | [lang: Locale]) => ['recommendations', ...rest] as const,
   scopeAnalysis: (...rest: [] | [path: string]) => ['scopeAnalysis', ...rest] as const,
   sessions: () => ['sessions'] as const,
+  // Which file is told apart by a number the screen hands out on each pick, not by its bytes.
+  statementPreview: (...rest: [] | [accountId: string, file: number, template: unknown]) =>
+    ['statement-preview', ...rest] as const,
   timeline: () => ['timeline'] as const,
   timelineSuggestions: (cursor: { skip: number; floor: number } | null) =>
     ['timeline', 'suggestions', cursor?.skip, cursor?.floor] as const,

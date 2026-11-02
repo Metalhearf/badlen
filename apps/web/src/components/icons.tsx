@@ -125,6 +125,7 @@ import {
   type LucideProps,
   Printer,
   Scissors,
+  FileUp,
 } from 'lucide-react';
 
 /**
@@ -232,6 +233,7 @@ export function IconGitHub({ size = 16, ...props }: LucideProps) {
   );
 }
 export const IconFileText = make(FileText);
+export const IconFileUp = make(FileUp);
 
 /**
  * The second reading of the wealth curve. A closed, filled outline against the open

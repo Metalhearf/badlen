@@ -11,6 +11,7 @@ import { AddCryptoCard } from '../components/add/AddCryptoCard';
 import { AddCryptoWalletCard } from '../components/add/AddCryptoWalletCard';
 import { AddEtfCard } from '../components/add/AddEtfCard';
 import { AddObjectCard } from '../components/add/AddObjectCard';
+import { ImportStatementCard } from '../components/add/ImportStatementCard';
 import { PropertyEditDialog } from './realEstate/PropertyEditDialog';
 import { Card } from '../components/ui';
 import {
@@ -29,6 +30,7 @@ import {
   IconTimer,
   IconWallet,
   IconCoins,
+  IconFileUp,
 } from '../components/icons';
 
 type IconType = ComponentType<{ width?: number; height?: number }>;
@@ -76,6 +78,7 @@ const GROUPS: Group[] = [
     items: [
       { id: 'securities', slug: 'titres', icon: IconGrid },
       { id: 'crypto', slug: 'crypto', icon: IconCoins },
+      { id: 'statement', slug: 'releve', icon: IconFileUp },
     ],
   },
   {
@@ -131,6 +134,8 @@ export function Add() {
         // shown the same thing while the answer is still on the wire.
         <AddEtfCard accounts={accounts} onDone={invalidate} presetAccountId={presetAccountId} />
       );
+    else if (tile?.id === 'statement')
+      form = <ImportStatementCard accounts={accounts} presetAccountId={presetAccountId} />;
     else if (tile?.id === 'cryptoWallet') form = <AddCryptoWalletCard onDone={invalidate} />;
     else if (tile?.id === 'crypto')
       form = (

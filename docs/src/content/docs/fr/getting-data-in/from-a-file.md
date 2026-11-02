@@ -2,7 +2,7 @@
 title: Depuis un fichier
 description: Le bouton de restauration accepte tout fichier au format JSON de Badlen, sauvegarde ou fichier écrit par vous, et le fusionne ligne par ligne sans jamais écrire deux fois la même.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 **Réglages → Données → Vos données → Importer un fichier** sert à restaurer une sauvegarde,

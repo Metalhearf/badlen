@@ -48,6 +48,16 @@ const DECIMAL_SHAPES = ['AMOUNT', 'POSITIVE_AMOUNT', 'QUANTITY', 'PERCENT', 'LOT
  * an exemption nobody re-examines.
  */
 const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
+  'import/dto.ts:StatementTemplateDto.date':
+    'Which column of a CSV statement holds the date: a position, not a figure.',
+  'import/dto.ts:StatementTemplateDto.label':
+    'Which column of a CSV statement holds the label: a position, not a figure.',
+  'import/dto.ts:StatementTemplateDto.amount':
+    'Which column of a CSV statement holds the signed amount: a position, not a figure.',
+  'import/dto.ts:StatementTemplateDto.debit':
+    'Which column of a CSV statement holds the money out: a position, not a figure.',
+  'import/dto.ts:StatementTemplateDto.credit':
+    'Which column of a CSV statement holds the money in: a position, not a figure.',
   'accounts/dto.ts:AddHoldingDto.occurrence':
     'Which purchase of a day this call is, a rank starting at 1. A count the key surface uses to tell a second real purchase from the same call arriving twice; nothing computes money from it.',
   'accounts/dto.ts:PatchAccountDto.areaSqm':

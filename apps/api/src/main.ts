@@ -30,7 +30,7 @@ async function bootstrap(): Promise<void> {
   // and 400 would go out bare.
   app.use(securityHeaders());
 
-  // The JSON restore and the batches POST /v1/import takes; no CSV is parsed here. No
+  // The JSON restore, the batches POST /v1/import takes, and a statement file in base64. No
   // client of ours compresses a body, and 25 KB of gzip inflated to 25 MB before any guard.
   app.useBodyParser('json', { limit: '25mb', inflate: false });
   app.useBodyParser('urlencoded', { limit: '25mb', extended: true, inflate: false });

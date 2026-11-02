@@ -263,6 +263,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // The label on the net of a month of movements. Same word in both languages, like
     // the column header of the rules table above.
     'wealth:accounts.movements.net',
+    'wealth:statement.map.date',
     'wealth:positions.lotDate',
     'wealth:positions.lotType',
     'wealth:positions.lotEdit.actions',

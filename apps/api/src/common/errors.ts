@@ -422,6 +422,14 @@ const FR = {
   'import.feeNotText': 'Les frais se transmettent en texte.',
   'import.taxNotText': 'La taxe se transmet en texte.',
   'import.isDuplicateNotBoolean': 'Le marqueur de doublon se transmet en booléen.',
+  'statement.fileNotBase64': 'Le fichier se transmet encodé en base64.',
+  'statement.templateNotObject': 'La correspondance des colonnes se transmet en objet.',
+  'statement.headerNotBoolean': "La présence d'une ligne d'en-tête se transmet en booléen.",
+  'statement.columnNotIndex': 'Une colonne se désigne par son rang, un nombre entier.',
+  'statement.unreadable':
+    "Ce fichier ne se lit ni comme un relevé OFX ou QIF, ni comme un tableau CSV d'au moins trois colonnes.",
+  'statement.nothingToImport':
+    "Aucune opération lisible dans ce fichier\u202f: rien n'a été écrit.",
 
   // Achievements (POST /achievements/signal, /achievements/seen)
   'achievement.keyNotText': 'La clé du succès se transmet en texte.',
@@ -898,6 +906,13 @@ const EN: Record<keyof typeof FR, string> = {
   'import.feeNotText': 'The fee travels as text.',
   'import.taxNotText': 'The tax travels as text.',
   'import.isDuplicateNotBoolean': 'The duplicate marker travels as a boolean.',
+  'statement.fileNotBase64': 'The file travels encoded in base64.',
+  'statement.templateNotObject': 'The column mapping travels as an object.',
+  'statement.headerNotBoolean': 'Whether there is a header row travels as a boolean.',
+  'statement.columnNotIndex': 'A column is named by its position, a whole number.',
+  'statement.unreadable':
+    'This file reads neither as an OFX or QIF statement nor as a CSV table of at least three columns.',
+  'statement.nothingToImport': 'No readable operation in this file: nothing was written.',
 
   'achievement.keyNotText': 'The achievement key travels as text.',
   'achievement.keysNotArray': 'The keys travel as a list.',
@@ -1508,6 +1523,44 @@ const PARAMETERIZED = {
       `Un lot porte ${n} opérations au maximum\u202f; envoyez le relevé en plusieurs fois.`,
     en: (n: string) =>
       `One batch holds ${n} operations at the most; send the statement in several calls.`,
+  },
+  'statement.fileTooLarge': {
+    fr: (mb: string) => `Un relevé pèse ${mb}\u202fMo au plus.`,
+    en: (mb: string) => `A statement weighs ${mb} MB at most.`,
+  },
+  'statement.delimiterUnknown': {
+    fr: (set: string) => `Le séparateur se choisit parmi\u202f: ${set}.`,
+    en: (set: string) => `The delimiter is one of: ${set}.`,
+  },
+  'statement.dateOrderUnknown': {
+    fr: (set: string) => `L'ordre de la date se choisit parmi\u202f: ${set}.`,
+    en: (set: string) => `The order of the date is one of: ${set}.`,
+  },
+  'statement.decimalUnknown': {
+    fr: (set: string) => `Le séparateur décimal se choisit parmi\u202f: ${set}.`,
+    en: (set: string) => `The decimal separator is one of: ${set}.`,
+  },
+  'statement.rowDate': {
+    fr: (row: string, value: string) =>
+      `Ligne ${row}\u202f: « ${value} » ne se lit pas comme une date.`,
+    en: (row: string, value: string) => `Line ${row}: "${value}" does not read as a date.`,
+  },
+  'statement.rowAmount': {
+    fr: (row: string, value: string) =>
+      `Ligne ${row}\u202f: « ${value} » ne se lit pas comme un montant.`,
+    en: (row: string, value: string) => `Line ${row}: "${value}" does not read as an amount.`,
+  },
+  'statement.rowDateMissing': {
+    fr: (row: string) => `Ligne ${row}\u202f: la date manque.`,
+    en: (row: string) => `Line ${row}: the date is missing.`,
+  },
+  'statement.rowAmountMissing': {
+    fr: (row: string) => `Ligne ${row}\u202f: le montant manque.`,
+    en: (row: string) => `Line ${row}: the amount is missing.`,
+  },
+  'statement.rowLabel': {
+    fr: (row: string) => `Ligne ${row}\u202f: le libellé est vide.`,
+    en: (row: string) => `Line ${row}: the label is empty.`,
   },
   'restore.listTooLong': {
     fr: (path: string, n: string) =>

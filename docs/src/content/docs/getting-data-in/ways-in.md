@@ -1,17 +1,16 @@
 ---
-title: The five ways in
-description: What you have in hand, the way it gets into Badlen, and the five ways there are.
+title: The six ways in
+description: What you have in hand, the way it gets into Badlen, and the six ways there are.
 sidebar:
   order: 1
 ---
 
-Badlen connects to no bank, so everything you own reaches it one of five ways. Which one
+Badlen connects to no bank, so everything you own reaches it one of six ways. Which one
 depends on what you have in front of you, not on the account it belongs to.
 
-Badlen reads no CSV, OFX or QIF file, and has no screen to drop a bank statement on. A
-statement gets in through an assistant that reads it for you, or through a file you shape
-into Badlen's own format. [How it stays current](/how-it-works/limits/#not-yet)
-covers what is missing.
+A statement your bank lets you download as an OFX, QIF or CSV file goes in through the
+statement screen; one that only exists as a PDF goes in through an assistant that reads it
+for you.
 
 ## Pick by what you have
 
@@ -21,20 +20,27 @@ covers what is missing.
 | Funds, ETFs or shares in a PEA, a securities account or a contract | [By hand](/getting-data-in/by-hand/): one line per ISIN, then its dated orders if any |
 | A property, with its loan                                          | [By hand](/getting-data-in/by-hand/): the property sheet                              |
 | A public crypto address                                            | [By hand](/getting-data-in/by-hand/) once; the chain fills it from then on            |
-| Statements, in whatever form your bank or broker hands them out    | [With your assistant](/getting-data-in/with-your-assistant/)                          |
+| A statement file your bank lets you download: OFX, QIF or CSV      | [From a statement](/getting-data-in/from-a-statement/)                                |
+| Statements in PDF, or in a form the statement screen does not read | [With your assistant](/getting-data-in/with-your-assistant/)                          |
 | A Badlen export, or data you can write in Badlen's JSON format     | [From a file](/getting-data-in/from-a-file/)                                          |
 | A program of your own that should write on a schedule              | The [REST API](/automation/api-reference/), with an [API key](/automation/api-keys/)  |
 
 Start with the forms to create the accounts and state their balances, then bring in the
-assistant for the history of the accounts that move.
+statements, or the assistant, for the history of the accounts that move.
 
-## The five ways in short
+## The six ways in short
 
 **By hand.** The add screen, `/ajouter`, opens a form per kind of account: a dated
 balance, a cash pocket, a line per ISIN, a property sheet, a wallet address. Operations
 are typed one at a time on an account, and a dated buy or sell on a line. There is nothing
 to set up: it is the only way that needs nothing outside the browser.
 [By hand](/getting-data-in/by-hand/) says which form takes what.
+
+**From a statement.** The **Account statement** tile, `/ajouter/releve`, and every
+account's **Movements** tab read the OFX, QIF or CSV file your bank hands out. A CSV's
+columns are mapped once per account. A preview shows what is new, what the account already
+holds and what could not be read, and nothing is written until you confirm.
+[From a statement](/getting-data-in/from-a-statement/) describes it.
 
 **With your assistant.** An MCP client you already use reads your statements on your
 machine, under your own model, and hands Badlen operations that are already extracted. It

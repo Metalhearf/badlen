@@ -151,6 +151,7 @@ Response:
   builtYear: number | null
   details: json
   inLetter: boolean
+  statementTemplate: json
   createdAt: string (ISO 8601)
   updatedAt: string (ISO 8601)
   userId: string

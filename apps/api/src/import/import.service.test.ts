@@ -8,9 +8,9 @@ import { collectRoutes } from '../common/controller-routes';
 /**
  * What this file covers, and what covers the rest.
  *
- * This module has no controller: nothing in the browser reaches it directly. The manual
- * form is `apps/web/src/components/TransactionDialog.tsx`, opened from the transactions
- * page, and it calls `POST /transactions`.
+ * The browser reaches this service through the statement screen, whose routes
+ * (`statement.controller.ts`) are tested in `statement.service.test.ts`. The manual form is
+ * `apps/web/src/components/TransactionDialog.tsx`, and it calls `POST /transactions`.
  *
  * Three routes put an operation in the store today, and one pair of them reaches the
  * service below. `POST /transactions` takes a single operation behind the reader's
@@ -561,27 +561,14 @@ describe('ImportService: what a refused batch is told', () => {
 });
 
 /**
- * What this module is, held against what the repository says it is.
+ * What this service is, held against what the repository says it is.
  *
- * There is no bank-CSV parser here, and no extractor that reads statements with the
- * reader's own Claude API key. Prose does not follow a deletion on its own, and a
- * sentence describing a two-stage pipeline with delimiter detection and an AI path can
- * sit in a dozen places at once: the architecture doc's import section, the README's
- * feature table and its promise about what leaves the machine, SECURITY.md's in-scope
- * list (which would send a researcher looking for a parser that is not there),
- * CONTRIBUTING's adapter list, the canonical schema's own docblock in the shared
- * package, the body-limit comment in main.ts, the operations ledger's pointer to an
- * Import page with no route, and the bug template's area picker.
+ * ImportService reads no file and calls no model. A statement file is read beside it, by
+ * `statement-reader.ts`, and no extractor reads statements with the reader's own Claude API
+ * key: that reading is the MCP client's. Prose does not follow a deletion on its own, so the
+ * names of the deleted extractor and its dependency are held as an exact list.
  *
- * A deletion is exactly the change that leaves this kind of wreckage, because nothing
- * it removed is left to contradict the sentence. So the guard is on the absence: the
- * names of the deleted pieces, and every remaining mention of a CSV, held as an exact
- * list rather than a count. A new claim joins the list and fails; a denial that is
- * dropped leaves it and fails too, which is the direction a plain grep never covers.
- *
- * This file is excluded from both scans, since it has to spell the words it hunts for.
- * A false sentence written here escapes, and that is the one hole, stated rather than
- * hidden.
+ * This file is excluded from the scan, since it has to spell the words it hunts for.
  */
 describe('the import surface, against the prose that describes it', () => {
   const REPO = join(__dirname, '..', '..', '..', '..');
@@ -600,15 +587,16 @@ describe('the import surface, against the prose that describes it', () => {
   const matching = (re: RegExp) =>
     scanned.filter((f) => re.test(readFileSync(join(REPO, f), 'utf8'))).sort();
 
-  it('reads no file, takes no extractor, and offers the three methods the /v1 routes call', () => {
-    // The code half of the claim. A parser coming back would land here first, as a fourth
-    // public method or as a third constructor argument; the two it takes are the store
-    // and the categorizer, neither of which reads anything.
+  it('reads no file and takes no extractor', () => {
+    // An extractor coming back would land here first, as a third constructor argument; the
+    // two it takes are the store and the categorizer, neither of which reads anything.
     expect(Object.getOwnPropertyNames(ImportService.prototype)).toEqual([
       'constructor',
       'commit',
       'importCanonical',
       'reconcile',
+      'reconcileLines',
+      'review',
       'file',
       'buildItems',
       'buriedHashes',
@@ -631,38 +619,6 @@ describe('the import surface, against the prose that describes it', () => {
       // The adapter list, where the file name is now spelled out as deleted rather than
       // offered as somewhere to put provider logic.
       '.github/CONTRIBUTING.md',
-    ]);
-  });
-
-  it('mentions a CSV nowhere but where it is denied, inventoried or a fixture name', () => {
-    expect(matching(/\bcsv\b/i)).toEqual([
-      '.github/SECURITY.md', // what a researcher may report: the JSON restore, no parser
-      'apps/api/prisma/schema.prisma', // Transaction.source, and no table behind an import
-      'apps/api/src/import/dto.ts', // the one DTO there is, and the ones there are not
-      'apps/api/src/import/import.module.ts', // the routes it does not expose
-      'apps/api/src/main.ts', // what the 25 MB body limit is really for
-      'apps/web/src/i18n/locales/en/wealth.json', // the hub note: through MCP, not the web
-      'apps/web/src/i18n/locales/fr/wealth.json',
-      // The architecture page: its import section, and the tables that stood behind it.
-      // It is the denial aimed at a contributor rather than at a reader, which is why it
-      // is the one that names what the pipeline does instead.
-      'docs/src/content/docs/contributing/architecture.md',
-      // The French half of the three denials. The denial is the first thing a francophone
-      // reader looks for too, so it is carried in both languages rather than left to the
-      // English page: a translation that dropped it would leave the reader of the French
-      // documentation looking for a file drop this inventory says does not exist.
-      'docs/src/content/docs/fr/contributing/architecture.md',
-      'docs/src/content/docs/fr/getting-data-in/ways-in.md',
-      'docs/src/content/docs/fr/help/faq.md',
-      // The site's page on the ways data gets in, which denies the parser to the reader
-      // rather than to a contributor: the first thing somebody looks for is the file drop,
-      // and the page has to say in its own words that there is none.
-      'docs/src/content/docs/getting-data-in/ways-in.md',
-      // The site's FAQ, where "Where do I upload my CSV?" is the first question a
-      // reader arrives with. It is the denial in the shortest form there is, and it
-      // belongs in the inventory for the same reason the page it links to does.
-      'docs/src/content/docs/help/faq.md',
-      'packages/shared/src/canonical.ts', // whose job the normalising is
     ]);
   });
 });
@@ -712,6 +668,8 @@ describe('the routes an operation arrives by', () => {
     expect(routes).toContain('POST /transactions');
     expect(routes.filter((r) => r.includes('/import')).sort()).toEqual([
       'POST /data/import', // the restore, which writes its rows without this service
+      'POST /import/statement', // a statement file, read by statement-reader.ts
+      'POST /import/statement/preview', // its dry run, through `reconcile`
       'POST /v1/import', // the batch the MCP tools push
       'POST /v1/import/reconcile', // its dry run
     ]);

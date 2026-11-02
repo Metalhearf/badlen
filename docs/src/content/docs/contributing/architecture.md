@@ -262,11 +262,11 @@ entity through cascading relations.
 - **AppSetting**: a tiny key/value table for instance-wide settings an admin can change at runtime
   (currently whether registration is open), which is why each setting overrides its env default.
 
-:::note[No staging area, and no column mapping]
-Nothing stages a file to be reviewed row by row before it is committed, and nothing maps the
-columns of a bank CSV. The import that exists writes in one step, `POST /v1/import` taking
-canonical transactions and storing them straight away, with `POST /v1/import/reconcile` as a dry
-run that reports what would happen and keeps nothing.
+:::note[No staging table]
+Nothing stores a file between its review and its import. The statement screen sends the same
+file twice, to `POST /import/statement/preview` and then to `POST /import/statement`, and the
+server reads it again each time. A CSV's column mapping is the one thing kept, on
+`Account.statementTemplate`, once an import has used it.
 :::
 
 ## The figures, and where each one is computed
@@ -437,10 +437,13 @@ is the reader's ledger. The dry run and the commit call that one function on the
 caller that reviews a batch before writing it reads back exactly what will be written. Callers do
 not get to supply a fingerprint of their own.
 
-Nothing here parses a CSV or extracts anything from a statement: the reading is the MCP client's
-job. Your MCP client parses the statements under whatever model you already pay for or run, and
-calls the two routes above, so no key for it is configured in Badlen, and `ImportService` injects
-nothing but Prisma.
+`ImportService` itself reads no file. Statement files reach it two ways. The statement screen
+sends an OFX, QIF or CSV file to `StatementService`, which reads it with
+`apps/api/src/import/statement-reader.ts` (pattern matching over text, no XML parser, nothing
+fetched) and hands the operations to `reconcileLines` for the preview and to `importCanonical` for
+the write. Any other statement, a PDF for one, is read by your MCP client under whatever model you
+already pay for or run, which calls the two `/v1` routes above, so no model key is configured in
+Badlen.
 
 ### The /v1 API
 

@@ -34,9 +34,10 @@ two containers of Docker Compose, and no other way is tested.
 
 ## Getting data in
 
-**Where do I upload my CSV?** Nowhere: no CSV, OFX or QIF reader, and no upload screen. Operations
-are typed one at a time, or pushed in batches. [The five ways in](/getting-data-in/ways-in/)
-shows how.
+**Where do I upload my CSV?** On the **Account statement** tile of the add screen, or with
+**Import a statement** on an account's **Movements** tab. It reads OFX, QFX, QIF and CSV files and
+shows what it found before writing anything. [From a statement](/getting-data-in/from-a-statement/)
+describes it, and [The six ways in](/getting-data-in/ways-in/) the other ways.
 
 **Does Badlen sync with my bank?** No: it uses no aggregator, screen-scraper or open banking.
 The only thing that updates on its own is a crypto wallet, from its public address.

@@ -320,6 +320,9 @@ model Account {
   details               Json?
   // Whether the letter to the reader's relatives (HandOver) lists this account.
   inLetter              Boolean  @default(true)
+  // How this account's CSV statements map onto operations (StatementTemplate in
+  // packages/shared), written by the statement import once the reader confirms one.
+  statementTemplate     Json?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

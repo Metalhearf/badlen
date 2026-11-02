@@ -156,6 +156,24 @@ export class ImportService {
    * written, skipped or questioned, and that is the whole of what comes back.
    */
   async reconcile(userId: string, accountId: string, transactions: unknown) {
+    return (await this.review(userId, accountId, transactions)).report;
+  }
+
+  /** The same report, with the verdict on each of the first `count` lines, which the statement screen lists. */
+  async reconcileLines(userId: string, accountId: string, transactions: unknown, count: number) {
+    const { report, items, overlap } = await this.review(userId, accountId, transactions);
+    const lines = items.slice(0, count).map(({ date, amount, label, isDuplicate, isDeleted }) => ({
+      date,
+      amount,
+      label,
+      isDuplicate,
+      isDeleted,
+    }));
+    // The screen words its own warnings: `questions` are written for an assistant to relay.
+    return { ...report, lines, overlap };
+  }
+
+  private async review(userId: string, accountId: string, transactions: unknown) {
     await this.ownedAccount(userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
     // The same refusal the real import answers, from the same schema: a batch the dry run
@@ -222,11 +240,10 @@ export class ImportService {
     if (duplicates) questions.push(msgWith('reconcile.duplicatesAsk', String(duplicates)));
     if (deleted) questions.push(msgWith('reconcile.deletedSkipped', String(deleted)));
     if (fuzzy.length) questions.push(msgWith('reconcile.relabeledAsk', String(fuzzy.length)));
-    if (last && from && new Date(from) <= last.date) {
-      questions.push(msgWith('reconcile.overlap', from));
-    }
+    const overlap = Boolean(last && from && new Date(from) <= last.date);
+    if (overlap) questions.push(msgWith('reconcile.overlap', from!));
 
-    return {
+    const report = {
       accountId,
       total: items.length,
       new: fresh,
@@ -255,6 +272,7 @@ export class ImportService {
           isDeleted,
         })),
     };
+    return { report, items, overlap };
   }
 
   /**

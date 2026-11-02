@@ -8,6 +8,7 @@ export * from './money.js';
 export * from './money-format.js';
 export * from './loan.js';
 export * from './canonical.js';
+export * from './statement.js';
 export * from './perf.js';
 export * from './benchmark.js';
 export * from './valuation.js';

@@ -406,7 +406,8 @@
         "saved_other": "Order recorded: the line now holds {{quantity}} units.",
         "noLine": "No line here, and an order is dated onto a line. Create it first.",
         "addLineTo": "Add a line to {{account}}"
-      }
+      },
+      "importStatement": "Import a statement"
     },
     "lineCount_one": "{{count}} line",
     "lineCount_other": "{{count}} lines",
@@ -745,7 +746,7 @@
       },
       "lines": {
         "title": "2. Fill an account",
-        "subtitle": "The contents: a line (fund, coin) placed inside an existing account."
+        "subtitle": "The contents: a line (fund, coin) or the operations of a statement, inside an existing account."
       },
       "assets": {
         "title": "Directly held assets",
@@ -753,7 +754,7 @@
       }
     },
     "backToHub": "← All categories",
-    "importNote": "Importing bank statements (CSV, PDF) does not happen on this screen: it goes through Badlen's MCP (Model Context Protocol) server, driven from an assistant such as Claude.",
+    "importNote": "A statement in PDF, or in a format the import does not read, goes through Badlen's MCP (Model Context Protocol) server, driven from an assistant such as Claude.",
     "tiles": {
       "checking": {
         "title": "Current accounts",
@@ -818,6 +819,10 @@
       "exotic": {
         "title": "Exotic assets",
         "subtitle": "Watches, cars, bikes and other alternatives."
+      },
+      "statement": {
+        "title": "Account statement",
+        "subtitle": "The operations of an OFX, QIF or CSV file from your bank."
       }
     },
     "todo": "Soon",
@@ -917,5 +922,73 @@
   "expenses.over_one": "{{window}} · {{count}} operation",
   "expenses.over_other": "{{window}} · {{count}} operations",
   "expenses.fewOperations_one": "{{count}} operation over this period: that share describes one purchase, not your habits.",
-  "expenses.fewOperations_other": "{{count}} operations: those shares describe a handful of purchases, not your habits."
+  "expenses.fewOperations_other": "{{count}} operations: those shares describe a handful of purchases, not your habits.",
+  "statement": {
+    "noTarget": "A statement goes into an existing account. Open the account it is the statement of first.",
+    "drop": "Drop the statement here, or choose the file",
+    "dropHint": "OFX, QFX, QIF or CSV, {{mb}} MB at most. Your Badlen server reads it and does not keep it.",
+    "tooLarge": "This file is over {{mb}} MB: export a shorter period.",
+    "unreadableFile": "The browser could not read this file.",
+    "chooseAccount": "Choose the account this file is the statement of.",
+    "previewTitle": "Preview before importing",
+    "reading": "Reading the statement…",
+    "read_one": "{{count}} operation read in this {{format}} file, from {{from}} to {{to}}.",
+    "read_other": "{{count}} operations read in this {{format}} file, from {{from}} to {{to}}.",
+    "readNone": "No operation read in this {{format}} file.",
+    "counts": {
+      "new": "To import",
+      "duplicates": "Already in the account",
+      "deleted": "Deleted earlier",
+      "unread": "Unreadable lines"
+    },
+    "moreUnread_one": "… and {{count}} more unreadable line.",
+    "moreUnread_other": "… and {{count}} more unreadable lines.",
+    "lineDuplicate": "already in the account",
+    "lineDeleted": "deleted earlier, will not be written again",
+    "firstLines": "The first {{shown}} lines of {{total}}.",
+    "import_one": "Import {{count}} operation",
+    "import_other": "Import {{count}} operations",
+    "cancel": "Cancel",
+    "done": "Operations imported: {{count}}. Filed by your rules: {{categorized}}.",
+    "doneSkipped": "Already there or deleted earlier, not written again: {{count}}.",
+    "seeMovements": "See the movements of {{name}}",
+    "map": {
+      "legend": "Say which column of the table carries what. The choice is kept for this account's next statements.",
+      "date": "Date",
+      "order": "How the date is written",
+      "orders": {
+        "dmy": "day, month, year (31/01/2026)",
+        "mdy": "month, day, year (01/31/2026)",
+        "ymd": "year, month, day (2026-01-31)"
+      },
+      "label": "Label",
+      "amounts": "Amounts",
+      "amountsKind": {
+        "signed": "One signed column",
+        "split": "Separate debit and credit"
+      },
+      "amount": "Amount",
+      "debit": "Debit",
+      "credit": "Credit",
+      "decimal": "Decimal separator",
+      "decimals": {
+        "comma": "a comma (1 234,56)",
+        "point": "a point (1,234.56)"
+      },
+      "delimiter": "Column separator",
+      "delimiters": {
+        "semicolon": "semicolon",
+        "comma": "comma",
+        "tab": "tab",
+        "bar": "vertical bar"
+      },
+      "header": "The first row names the columns",
+      "column": "Column {{n}}",
+      "columnSample": "Column {{n}} ({{sample}})"
+    },
+    "overlap": "This statement starts on {{from}}, before the account's newest operation: an operation typed by hand over that period may be counted twice.",
+    "relabeled_one": "{{count}} operation has the date and amount of an operation of the account under another label: a possible duplicate.",
+    "relabeled_other": "{{count}} operations have the date and amount of an operation of the account under another label: possible duplicates.",
+    "nothingNew": "Nothing new to import"
+  }
 }

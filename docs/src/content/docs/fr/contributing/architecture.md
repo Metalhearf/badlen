@@ -295,12 +295,11 @@ appartiennent toutes les autres entités, par des relations en cascade.
   administrateur peut modifier à chaud (pour l'instant, l'ouverture des inscriptions) ; c'est pourquoi chaque réglage l'emporte sur
   sa valeur par défaut définie dans l'environnement.
 
-:::note[Pas de zone d'attente, pas d'association de colonnes]
-Rien ne met un fichier en attente pour le relire ligne à ligne avant validation, et rien
-n'associe les colonnes d'un CSV bancaire aux champs de Badlen. L'import existant écrit en
-une seule fois : `POST /v1/import` prend des opérations canoniques et les enregistre
-aussitôt, et `POST /v1/import/reconcile` sert de passage à blanc, qui indique ce qui se
-passerait sans rien enregistrer.
+:::note[Pas de table d'attente]
+Rien ne conserve un fichier entre son aperçu et son import. L'écran de relevé envoie deux fois
+le même fichier, à `POST /import/statement/preview` puis à `POST /import/statement`, et le
+serveur le relit à chaque fois. La seule chose retenue est la correspondance des colonnes d'un
+CSV, dans `Account.statementTemplate`, une fois qu'un import s'en est servi.
 :::
 
 ## Les chiffres, et où chacun est calculé
@@ -500,10 +499,13 @@ appartient au lecteur. Le passage à blanc et l'enregistrement appellent cette m
 fonction sur le même envoi : un appelant qui vérifie un envoi avant de l'écrire vérifie
 exactement ce qui sera écrit. Un appelant ne peut pas fournir sa propre empreinte.
 
-Rien ici n'analyse de CSV ni n'extrait quoi que ce soit d'un relevé : la lecture revient
-au client MCP. Votre client MCP analyse les relevés avec le modèle que vous payez ou
-faites déjà tourner, puis appelle les deux routes ci-dessus ; aucune clé n'est donc à
-configurer pour cela dans Badlen, et `ImportService` ne dépend de rien d'autre que Prisma.
+`ImportService` ne lit lui-même aucun fichier. Les relevés lui parviennent par deux chemins.
+L'écran de relevé envoie un fichier OFX, QIF ou CSV à `StatementService`, qui le lit avec
+`apps/api/src/import/statement-reader.ts` (des motifs appliqués au texte, aucun analyseur XML,
+rien de téléchargé) et passe les opérations à `reconcileLines` pour l'aperçu et à
+`importCanonical` pour l'écriture. Tout autre relevé, un PDF par exemple, est lu par votre
+client MCP avec le modèle que vous payez ou faites déjà tourner, qui appelle les deux routes
+`/v1` ci-dessus ; aucune clé de modèle n'est donc à configurer dans Badlen.
 
 ### L'API /v1
 

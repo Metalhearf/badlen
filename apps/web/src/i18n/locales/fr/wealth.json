@@ -406,7 +406,8 @@
         "saved_other": "Ordre enregistré : la ligne compte désormais {{quantity}} parts.",
         "noLine": "Aucune ligne ici, et un ordre se date sur une ligne. Créez-la d'abord.",
         "addLineTo": "Ajouter une ligne dans {{account}}"
-      }
+      },
+      "importStatement": "Importer un relevé"
     },
     "lineCount_one": "{{count}} ligne",
     "lineCount_other": "{{count}} lignes",
@@ -745,7 +746,7 @@
       },
       "lines": {
         "title": "2. Garnir un compte",
-        "subtitle": "Le contenu : une ligne (fonds, crypto) placée dans un compte existant."
+        "subtitle": "Le contenu : une ligne (fonds, crypto) ou les opérations d'un relevé, dans un compte existant."
       },
       "assets": {
         "title": "Biens détenus en direct",
@@ -753,7 +754,7 @@
       }
     },
     "backToHub": "← Toutes les catégories",
-    "importNote": "L'import de relevés bancaires (CSV, PDF) ne se fait pas sur cet écran : il passe par le serveur MCP (Model Context Protocol) de Badlen, piloté depuis un assistant comme Claude.",
+    "importNote": "Un relevé en PDF, ou dans un format que l'import ne lit pas, passe par le serveur MCP (Model Context Protocol) de Badlen, piloté depuis un assistant comme Claude.",
     "tiles": {
       "checking": {
         "title": "Comptes courants",
@@ -818,6 +819,10 @@
       "exotic": {
         "title": "Actifs exotiques",
         "subtitle": "Montres, voitures, vélos et autres alternatifs."
+      },
+      "statement": {
+        "title": "Relevé de compte",
+        "subtitle": "Les opérations d'un fichier OFX, QIF ou CSV de votre banque."
       }
     },
     "todo": "Bientôt",
@@ -917,5 +922,73 @@
   "expenses.over_one": "{{window}} · {{count}} opération",
   "expenses.over_other": "{{window}} · {{count}} opérations",
   "expenses.fewOperations_one": "{{count}} opération sur cette période : cette part décrit un achat, pas vos habitudes.",
-  "expenses.fewOperations_other": "{{count}} opérations : ces parts décrivent quelques achats, pas vos habitudes."
+  "expenses.fewOperations_other": "{{count}} opérations : ces parts décrivent quelques achats, pas vos habitudes.",
+  "statement": {
+    "noTarget": "Un relevé s'importe dans un compte existant. Ouvrez d'abord le compte dont il est le relevé.",
+    "drop": "Déposez le relevé ici, ou choisissez le fichier",
+    "dropHint": "OFX, QFX, QIF ou CSV, {{mb}} Mo au plus. Votre serveur Badlen le lit et ne le conserve pas.",
+    "tooLarge": "Ce fichier dépasse {{mb}} Mo : exportez une période plus courte.",
+    "unreadableFile": "Le navigateur n'a pas pu lire ce fichier.",
+    "chooseAccount": "Choisissez le compte dont ce fichier est le relevé.",
+    "previewTitle": "Aperçu avant import",
+    "reading": "Lecture du relevé…",
+    "read_one": "{{count}} opération lue dans ce fichier {{format}}, du {{from}} au {{to}}.",
+    "read_other": "{{count}} opérations lues dans ce fichier {{format}}, du {{from}} au {{to}}.",
+    "readNone": "Aucune opération lue dans ce fichier {{format}}.",
+    "counts": {
+      "new": "À importer",
+      "duplicates": "Déjà dans le compte",
+      "deleted": "Supprimées auparavant",
+      "unread": "Lignes illisibles"
+    },
+    "moreUnread_one": "… et {{count}} autre ligne illisible.",
+    "moreUnread_other": "… et {{count}} autres lignes illisibles.",
+    "lineDuplicate": "déjà dans le compte",
+    "lineDeleted": "supprimée auparavant, ne sera pas réécrite",
+    "firstLines": "Les {{shown}} premières lignes sur {{total}}.",
+    "import_one": "Importer {{count}} opération",
+    "import_other": "Importer {{count}} opérations",
+    "cancel": "Annuler",
+    "done": "Opérations importées : {{count}}. Classées par vos règles : {{categorized}}.",
+    "doneSkipped": "Déjà présentes ou supprimées auparavant, non réécrites : {{count}}.",
+    "seeMovements": "Voir les mouvements de {{name}}",
+    "map": {
+      "legend": "Dites quelle colonne du tableau porte quoi. Ce choix est retenu pour les prochains relevés de ce compte.",
+      "date": "Date",
+      "order": "Écriture de la date",
+      "orders": {
+        "dmy": "jour, mois, année (31/01/2026)",
+        "mdy": "mois, jour, année (01/31/2026)",
+        "ymd": "année, mois, jour (2026-01-31)"
+      },
+      "label": "Libellé",
+      "amounts": "Montants",
+      "amountsKind": {
+        "signed": "Une colonne, signée",
+        "split": "Débit et crédit séparés"
+      },
+      "amount": "Montant",
+      "debit": "Débit",
+      "credit": "Crédit",
+      "decimal": "Séparateur décimal",
+      "decimals": {
+        "comma": "une virgule (1 234,56)",
+        "point": "un point (1,234.56)"
+      },
+      "delimiter": "Séparateur de colonnes",
+      "delimiters": {
+        "semicolon": "point-virgule",
+        "comma": "virgule",
+        "tab": "tabulation",
+        "bar": "barre verticale"
+      },
+      "header": "La première ligne nomme les colonnes",
+      "column": "Colonne {{n}}",
+      "columnSample": "Colonne {{n}} ({{sample}})"
+    },
+    "overlap": "Ce relevé commence le {{from}}, avant la dernière opération du compte : une opération saisie à la main sur cette période peut faire double emploi.",
+    "relabeled_one": "{{count}} opération a la date et le montant d'une opération du compte sous un autre libellé : doublon possible.",
+    "relabeled_other": "{{count}} opérations ont la date et le montant d'une opération du compte sous un autre libellé : doublons possibles.",
+    "nothingNew": "Rien de nouveau à importer"
+  }
 }

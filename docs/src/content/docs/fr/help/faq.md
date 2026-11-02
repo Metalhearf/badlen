@@ -36,9 +36,11 @@ testée. [Prérequis](/fr/install/requirements/) liste ce dont la machine a beso
 
 ## Faire entrer les données
 
-**Où est-ce que je dépose mon CSV ?** Nulle part : Badlen ne lit ni CSV, ni OFX, ni QIF, et
-n'a pas d'écran de dépôt. Les opérations se saisissent une à une, ou s'envoient par lots ;
-[Les cinq voies d'entrée](/fr/getting-data-in/ways-in/) expliquent comment.
+**Où est-ce que je dépose mon CSV ?** Sur la tuile **Relevé de compte** de l'écran d'ajout, ou
+par **Importer un relevé** dans l'onglet **Mouvements** d'un compte. Il lit les fichiers OFX, QFX,
+QIF et CSV et montre ce qu'il a trouvé avant de rien écrire. [Depuis un
+relevé](/fr/getting-data-in/from-a-statement/) le décrit, et [Les six voies
+d'entrée](/fr/getting-data-in/ways-in/) les autres voies.
 
 **Est-ce que Badlen se synchronise avec ma banque ?** Non : il n'utilise ni agrégateur, ni
 robot qui aspire vos pages bancaires, ni open banking. Seul un portefeuille crypto se met à

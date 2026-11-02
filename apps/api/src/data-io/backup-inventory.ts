@@ -212,6 +212,8 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
     leftOut: {
       id: SURROGATE,
       userId: IDENTITY,
+      statementTemplate:
+        'A column mapping the next statement import guesses again for the reader to confirm.',
       createdAt: CLOCK,
       updatedAt: CLOCK,
     },
