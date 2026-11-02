@@ -54,9 +54,10 @@
  *    would be the same button twice, sixty pixels apart, on the screen where the real one
  *    is biggest. This is the one refusal worth revisiting if the bar ever has to sell
  *    something;
- *  - a hamburger on the phone. 9 of 9 fold their links into one, and all nine carry five
- *    to eight links. This bar carries two, and a tap that hides two words is worse than
- *    the two words. What gives instead is the furniture: see the narrow rules below.
+ *  - a hamburger on the phone. 9 of 9 fold their links into one. This bar did not, while it
+ *    carried two links; it carries three now and four small controls, and on a phone the
+ *    controls crowded the words. So the four controls fold behind one button below 34rem and
+ *    the mark, the name, Demo and Docs stay out, which is what a reader came for.
  *
  * Pure CSS in the style block below rather than Tailwind utilities, which is why this file
  * is in no `@source` line of `src/styles/glass.css`: a file that is in none builds with its
@@ -67,7 +68,7 @@ import { copy, type Lang } from './copy';
 import LangToggle from './LangToggle.astro';
 import SkinPicker from './SkinPicker.astro';
 import ThemeToggle from '@badlen/brand/ThemeToggle.astro';
-import { github } from './icons';
+import { ellipsis, github } from './icons';
 
 interface Props {
   /** Which half of the site this is. It picks the words and the two addresses. */
@@ -160,7 +161,23 @@ const b = c.bar;
          says so without a word, which is the cheapest way to say it. */}
     <span class="bar__rule" aria-hidden="true"></span>
 
-    <div class="bar__ctls">
+    <button
+      type="button"
+      class="bar__menu"
+      aria-label={b.menu}
+      aria-expanded="false"
+      aria-controls="bar-ctls"
+      data-bar-menu
+    >
+      <span class="bar__ico" aria-hidden="true" set:html={ellipsis} />
+    </button>
+
+    <div class="bar__ctls" id="bar-ctls">
+      {/* The repository again, for the phone, where the bar's own copy is hidden and this
+          one sits in the menu with the three switches. */}
+      <a class="bar__ctl bar__ctl--repo" href={b.source.href} aria-label={b.source.label}>
+        <span class="bar__ico" aria-hidden="true" set:html={github} />
+      </a>
       <LangToggle lang={lang} href={otherHref} class="bar__ctl" />
       <ThemeToggle class="bar__ctl" label={b.theme} />
       {/*
@@ -179,6 +196,30 @@ const b = c.bar;
   so this finds nothing and returns: the state is the markup's, and no listener is attached
   to a page that cannot scroll.
 */}
+<script is:inline>
+  (() => {
+    const head = document.querySelector('.bar');
+    const btn = document.querySelector('[data-bar-menu]');
+    if (!head || !btn) return;
+
+    const set = (open) => {
+      head.toggleAttribute('data-menu-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    };
+
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || btn.getAttribute('aria-expanded') !== 'true') return;
+      set(false);
+      btn.focus();
+    });
+    // A tap anywhere outside the button and the panel closes it.
+    document.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('[data-bar-menu], #bar-ctls')) set(false);
+    });
+  })();
+</script>
+
 <script is:inline>
   (() => {
     const bar = document.querySelector('[data-bar]');
@@ -487,63 +528,78 @@ const b = c.bar;
     }
   }
 
-  /*
-     The phone, where the nine pages measured all fold their links behind a tap and this one
-     does not: two links do not need a menu, they need less furniture around them. So the
-     gutters come in to match the page's own, the links lose a little of their padding, the
-     hairline goes, and the name stays -- it is the one word on this bar that says what the
-     page is, and the first screen no longer writes it anywhere. The repository drops
-     nothing here any more; it is a mark at every width, up in the markup.
+  /* The repository's second copy and the menu button exist for the phone only. */
+  .bar__menu,
+  .bar__ctl--repo {
+    display: none;
+  }
 
-     Measured with a coarse pointer at 390, the width of the phone most readers hold: mark,
-     name, Docs, the repository's mark and the three controls come to 348 of the 390
-     pixels, gutters counted. The 42 left over are what keeps the step after this one,
-     which says what gives below, where it is.
-  */
-  @media (width < 34rem) {
-    .bar__in {
-      gap: 0.4rem;
-      padding-inline: 1rem;
-    }
+  .bar__menu {
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
 
-    .bar__name {
-      font-size: 1rem;
-    }
-
-    .bar__link {
-      padding-inline: 0.25rem;
-    }
-
-    .bar__rule {
-      display: none;
-    }
+  .bar__menu:hover,
+  .bar[data-menu-open] .bar__menu {
+    color: var(--accent);
+    background: var(--ground-2);
   }
 
   /*
-     And under 368 pixels, with a finger, one link too many. That is a 320- or a 360-wide
-     phone, not a width no device has: measured at 320, the mark, the name, Docs, the
-     repository and three 44-pixel discs come to 338 of the 288 pixels between the gutters,
-     and at 360 they clear 328 by two. The repository is what goes:
-     it is the one element of the bar that leaves the page altogether, and the footer
-     carries it in words at every width. The two switches and the picker change this page
-     for this reader, Docs is where the rest of the site is, and the mark is what says what
-     the page is -- none of those is written anywhere else above the fold.
+     The phone. The bar was carrying the mark, the name, three links and three discs, and
+     the discs' gaps made the two words that matter, Demo and Docs, look as crowded as the
+     furniture. So below 34rem the bar keeps the mark, the name and those two words at their
+     usual spacing, and the repository, the language, the night switch and the palette go
+     into one button that opens them as a row under the bar. The one `.bar__ctls` is both
+     the end of the bar on a wide screen and that row here, so nothing is drawn twice but
+     the repository, whose copy in the nav is the one hidden.
   */
-  @media (pointer: coarse) and (width < 23rem) {
-    .bar__link--mark {
+  @media (width < 34rem) {
+    .bar__in {
+      padding-inline: 1rem 0.5rem;
+    }
+
+    .bar__home {
+      margin-inline-end: 0;
+    }
+
+    .bar__nav {
+      margin-inline-end: auto;
+    }
+
+    .bar__link--mark,
+    .bar__rule {
       display: none;
     }
 
-    /* Demo is a third word on the bar, so the discs come down to the 36-pixel floor and
-       the gaps and gutters tighten with them. */
-    .bar__in {
-      gap: 0.25rem;
-      padding-inline: 0.75rem;
+    .bar__menu,
+    .bar__ctl--repo {
+      display: grid;
     }
 
-    .bar__ctl {
-      width: 2.25rem;
-      height: 2.25rem;
+    .bar__ctls {
+      position: absolute;
+      top: calc(var(--bar-h) - 0.25rem);
+      right: 0.5rem;
+      display: none;
+      padding: 0.25rem;
+      border: 1px solid var(--line);
+      border-radius: 0.7rem;
+      background: var(--ground-2);
+      box-shadow:
+        0 1px 2px var(--shade-near),
+        0 18px 44px -22px var(--shade-far);
+    }
+
+    .bar[data-menu-open] .bar__ctls {
+      display: flex;
     }
   }
 </style>
