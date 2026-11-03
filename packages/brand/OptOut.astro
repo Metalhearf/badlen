@@ -7,20 +7,20 @@ interface Props {
   stop: string;
   stopped: string;
   undo: string;
-  /** Each site's own classes: the front page's are Tailwind, the documentation's are not. */
-  class?: string;
+  /** Each site's own classes: the front page's are Tailwind, the documentation's are not. Not `class`: Astro fills that one with the parent's scope class, which replaced the default. */
+  wrapperClass?: string;
   buttonClass?: string;
 }
 const {
   stop,
   stopped,
   undo,
-  class: className = 'mt-6 text-base text-ink-soft',
+  wrapperClass = 'mt-6 text-base text-ink-soft',
   buttonClass = 'inline-flex min-h-9 items-center rounded-full border border-line px-5 text-ink hover:border-accent pointer-coarse:min-h-11',
 } = Astro.props;
 ---
 
-<p class={className} data-opt-out data-stop={stop} data-stopped={stopped} data-undo={undo}>
+<p class={wrapperClass} data-opt-out data-stop={stop} data-stopped={stopped} data-undo={undo}>
   <span data-state></span>
   <button
     type="button"
