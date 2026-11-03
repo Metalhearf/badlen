@@ -65,7 +65,8 @@ import ToolsPanel from './ToolsPanel.astro';
 import WealthPanel from './WealthPanel.astro';
 import { SKIN_CSS } from './skins';
 import { deckPreloads } from './deck';
-import { copy, type Lang, type Piece } from './copy';
+import Sentence from './Sentence.astro';
+import { copy, type Lang } from './copy';
 import { shareCard } from '@badlen/brand/share';
 import { softwareApplication } from '../structuredData';
 import { github, terminal } from './icons';
@@ -107,20 +108,6 @@ const panels = [
   { draw: ToolsPanel, props: {} },
 ];
 const tour = c.tour.stops.map((stop, i) => ({ ...stop, panel: panels[i]! }));
-
-/**
- * A sentence made of plain words, code spans, emphasised words and linked words.
- *
- * It exists because the two languages do not put the same punctuation in the same places
- * around the same code span: English writes "the /api/v1 surface." and French writes "la
- * surface /api/v1.", and a template that glued the parts together with a space of its own
- * could spell one or the other, never both. So each piece carries the spaces it needs and
- * this adds none. See `Piece` in `copy.ts`.
- */
-const isCode = (p: Piece): p is { code: string } => typeof p !== 'string' && 'code' in p;
-const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' && 'strong' in p;
-const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
-  typeof p !== 'string' && 'link' in p;
 ---
 
 <Site
@@ -221,21 +208,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
         `tour` why they are a sentence and not four more rows.
       */}
       <p class="mt-16 max-w-[44rem] text-base text-ink-soft sm:mt-20" data-reveal>
-        {
-          c.tour.tail.map((piece) =>
-            isStrong(piece) ? (
-              <strong class="font-semibold text-ink">{piece.strong}</strong>
-            ) : isCode(piece) ? (
-              <code class="font-mono text-sm text-ink">{piece.code}</code>
-            ) : isLink(piece) ? (
-              <a class="text-accent underline" href={piece.href} aria-label={piece.name}>
-                {piece.link}
-              </a>
-            ) : (
-              piece
-            ),
-          )
-        }
+        <Sentence pieces={c.tour.tail} />
       </p>
     </section>
 
@@ -249,19 +222,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
         {
           c.aside.body.map((line, i) => (
             <p class:list={[i === 0 ? 'mt-7' : 'mt-6', 'text-base text-ink-soft']}>
-              {line.map((piece) =>
-                isStrong(piece) ? (
-                  <strong class="font-semibold text-ink">{piece.strong}</strong>
-                ) : isCode(piece) ? (
-                  <code class="font-mono text-sm text-ink">{piece.code}</code>
-                ) : isLink(piece) ? (
-                  <a class="text-accent underline" href={piece.href} aria-label={piece.name}>
-                    {piece.link}
-                  </a>
-                ) : (
-                  piece
-                ),
-              )}
+              <Sentence pieces={line} />
             </p>
           ))
         }
@@ -291,19 +252,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
               <h3 class="mt-4 text-h3 font-semibold">{w.head}</h3>
               {w.body.map((line) => (
                 <p class="mt-4 text-base text-ink-soft">
-                  {line.map((piece) =>
-                    isStrong(piece) ? (
-                      <strong class="font-semibold text-ink">{piece.strong}</strong>
-                    ) : isCode(piece) ? (
-                      <code class="font-mono text-sm text-ink">{piece.code}</code>
-                    ) : isLink(piece) ? (
-                      <a class="text-accent underline" href={piece.href} aria-label={piece.name}>
-                        {piece.link}
-                      </a>
-                    ) : (
-                      piece
-                    ),
-                  )}
+                  <Sentence pieces={line} />
                 </p>
               ))}
             </li>
@@ -356,19 +305,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
                 class:list={[i === 0 ? undefined : 'mt-6', 'max-w-[42rem] text-base text-ink-soft']}
                 data-reveal
               >
-                {line.map((piece) =>
-                  isCode(piece) ? (
-                    <code class="font-mono text-sm text-ink">{piece.code}</code>
-                  ) : isStrong(piece) ? (
-                    <strong class="font-semibold text-ink">{piece.strong}</strong>
-                  ) : isLink(piece) ? (
-                    <a class="text-accent underline" href={piece.href} aria-label={piece.name}>
-                      {piece.link}
-                    </a>
-                  ) : (
-                    piece
-                  ),
-                )}
+                <Sentence pieces={line} />
               </p>
             ))
           }
@@ -450,21 +387,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
         }
       </div>
       <p class="mt-12 border-t border-line pt-6 text-label text-ink-faint">
-        {
-          c.footer.note.map((piece) =>
-            isCode(piece) ? (
-              <code class="font-mono text-ink">{piece.code}</code>
-            ) : isStrong(piece) ? (
-              <strong class="font-semibold text-ink">{piece.strong}</strong>
-            ) : isLink(piece) ? (
-              <a class="text-accent underline" href={piece.href} aria-label={piece.name}>
-                {piece.link}
-              </a>
-            ) : (
-              piece
-            ),
-          )
-        }
+        <Sentence pieces={c.footer.note} />
       </p>
     </div>
   </footer>

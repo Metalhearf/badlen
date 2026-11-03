@@ -1,0 +1,36 @@
+---
+/**
+ * A sentence made of plain words, code spans, emphasised words, key terms and linked
+ * words. Each piece carries the spaces it needs and this adds none: see `Piece` in
+ * `copy.ts`.
+ *
+ * A linked word is underlined where the links drawn as a line of their own are not. In the
+ * middle of a paragraph the accent is the only thing that separates it from the prose
+ * around it, and a reader who does not see that accent has nothing left to go on.
+ */
+import type { Piece } from './copy';
+
+interface Props {
+  pieces: Piece[];
+}
+
+const { pieces } = Astro.props;
+---
+
+{
+  pieces.map((piece) =>
+    typeof piece === 'string' ? (
+      piece
+    ) : 'strong' in piece ? (
+      <strong class="font-semibold text-ink">{piece.strong}</strong>
+    ) : 'key' in piece ? (
+      <span class="font-medium text-ink">{piece.key}</span>
+    ) : 'code' in piece ? (
+      <code class="font-mono text-sm text-ink">{piece.code}</code>
+    ) : (
+      <a class="text-accent underline" href={piece.href} aria-label={piece.name}>
+        {piece.link}
+      </a>
+    ),
+  )
+}

@@ -23,7 +23,7 @@ export function llmsTxt(): AstroIntegration {
           '',
           `> ${meta.description}`,
           '',
-          hero.lead,
+          hero.lead.map((p) => (typeof p === 'string' ? p : Object.values(p)[0])).join(''),
           '',
           '## Pages',
           '',

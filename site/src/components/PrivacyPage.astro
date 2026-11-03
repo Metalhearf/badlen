@@ -36,7 +36,8 @@ import Site from '../layouts/Site.astro';
 import Boot from './Boot.astro';
 import OptOut from '@badlen/brand/OptOut.astro';
 import TopBar from './TopBar.astro';
-import { type Lang, type Piece } from './copy';
+import Sentence from './Sentence.astro';
+import { type Lang } from './copy';
 import { optOutNotes, privacy, privacyPaths } from '@badlen/brand/privacy';
 import '../styles/glass.css';
 
@@ -48,19 +49,6 @@ interface Props {
 const { lang } = Astro.props;
 const c = privacy[lang];
 const other: Lang = lang === 'en' ? 'fr' : 'en';
-
-// The same sentence of pieces the front page draws, and for the same reason: the two
-// languages do not put their punctuation in the same places around the same code span, so
-// each piece carries the spaces it needs and nothing is glued on here. See `Piece` in
-// `copy.ts`.
-//
-// A linked word is underlined where the links drawn as a line of their own are not. In the
-// middle of a paragraph the accent is the only thing that separates it from the prose
-// around it, and a reader who does not see that accent has nothing left to go on.
-const isCode = (p: Piece): p is { code: string } => typeof p !== 'string' && 'code' in p;
-const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' && 'strong' in p;
-const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
-  typeof p !== 'string' && 'link' in p;
 ---
 
 <Site title={c.meta.title} description={c.meta.description} lang={lang} paths={privacyPaths}>
@@ -80,19 +68,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 
           {s.body.map((line, i) => (
             <p class:list={[i === 0 ? 'mt-6' : 'mt-5', 'text-base text-ink-soft']}>
-              {line.map((piece) =>
-                isStrong(piece) ? (
-                  <strong class="font-semibold text-ink">{piece.strong}</strong>
-                ) : isCode(piece) ? (
-                  <code class="font-mono text-sm text-ink">{piece.code}</code>
-                ) : isLink(piece) ? (
-                  <a class="text-accent underline" href={piece.href} aria-label={piece.name}>
-                    {piece.link}
-                  </a>
-                ) : (
-                  piece
-                ),
-              )}
+              <Sentence pieces={line} />
             </p>
           ))}
 
@@ -120,19 +96,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 
           {s.tail && (
             <p class="mt-9 text-base text-ink-soft">
-              {s.tail.map((piece) =>
-                isStrong(piece) ? (
-                  <strong class="font-semibold text-ink">{piece.strong}</strong>
-                ) : isCode(piece) ? (
-                  <code class="font-mono text-sm text-ink">{piece.code}</code>
-                ) : isLink(piece) ? (
-                  <a class="text-accent underline" href={piece.href} aria-label={piece.name}>
-                    {piece.link}
-                  </a>
-                ) : (
-                  piece
-                ),
-              )}
+              <Sentence pieces={s.tail} />
             </p>
           )}
 

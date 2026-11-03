@@ -24,7 +24,7 @@
  * the whole difference between a French page and its English twin.
  *
  * `Piece` is what a sentence is made of when it carries a word the page draws differently:
- * a plain string, a `code` run, a `strong` run, or a `link` run. The strings carry their
+ * a plain string, a `code` run, a `strong` run, a `key` run, or a `link` run. The strings carry their
  * own spaces, so a language that puts no space before its full stop can leave one out --
  * French writes "la surface /api/v1." and English "the /api/v1 surface.", and a template
  * that injected the space between the parts could not spell both.
@@ -34,11 +34,14 @@ import { TAGLINE } from '@badlen/brand/share';
 
 export type Lang = 'en' | 'fr';
 
-/** A run of a sentence: plain words, a code span, an emphasised word, or a linked word. */
+/** A run of a sentence: plain words, a code span, an emphasised word, a key term, or a linked word. */
 export type Piece =
   | string
   | { code: string }
   | { strong: string }
+  /** A word the eye should catch while skimming: one step brighter, never bold. A paragraph
+   *  that reads fine without one gets none, and none gets more than three. */
+  | { key: string }
   /**
    * A word in the flow of a sentence that leads somewhere, rather than a `Jump` drawn as a
    * line of its own. `name` is what a reader listing the page's links hears in place of
@@ -130,7 +133,7 @@ export interface Copy {
     /** What the product is, under the name on the share card. */
     category: string;
     title: string;
-    lead: string;
+    lead: Piece[];
     install: Jump;
     /** The second button, and the sentence under the buttons that says what the demo is. */
     demo: Jump;
@@ -280,12 +283,17 @@ const en: Copy = {
   hero: {
     badge: 'Self-hosted · Open source',
     ...TAGLINE.en,
-    lead:
-      'Current and savings accounts, equity plans and securities accounts, life insurance, ' +
-      'crypto, crowdlending, property and the loans against it. Badlen is a self-hosted ' +
-      'personal wealth manager: it values what it can, keeps the history of the whole estate ' +
-      'and lays it out at a single glance, on a machine of your own with nothing else to ' +
-      'install.',
+    lead: [
+      'Current and savings accounts, ',
+      { key: 'equity plans' },
+      ' and securities accounts, ',
+      { key: 'life insurance' },
+      ', crypto, crowdlending, property and the loans against it. ',
+      { key: 'Badlen' },
+      ' is a self-hosted personal wealth manager: it values what it can, keeps the history ' +
+        'of the whole estate and lays it out at a single glance, on a machine of your own ' +
+        'with nothing else to install.',
+    ],
     install: { label: 'Get started', href: 'https://docs.badlen.fr/introduction/' },
     demo: { label: 'Try the demo', href: 'https://demo.badlen.fr' },
     demoNote:
@@ -390,14 +398,18 @@ const en: Copy = {
         head: 'Ask, instead of typing',
         body: [
           [
-            'Badlen ships an MCP server, and any MCP client registers it: Claude Code and ' +
+            'Badlen ships an ',
+            { key: 'MCP server' },
+            ', and any MCP client registers it: Claude Code and ' +
               'Claude Desktop are two. Point your client at the statement your bank gave you ' +
               'and ask for it to go in: it reads the file where it already sits, pulls the ' +
               'operations out, shows you what is new against what the account already holds, ' +
               'then writes the batch. A statement sent twice lands once.',
           ],
           [
-            'Badlen calls no model and stores no model key. The reading happens on your machine, ' +
+            'Badlen ',
+            { key: 'calls no model' },
+            ' and stores no model key. The reading happens on your machine, ' +
               'under the model you already pay for or run, and nothing of the file reaches the ' +
               'database except the operations. A client driving a model you run yourself, ' +
               'through Ollama for instance, reaches the same tools, though teaching it to read ' +
@@ -436,7 +448,9 @@ const en: Copy = {
               'nothing installed and no key issued.',
           ],
           [
-            'For a savings book, a life insurance contract or a flat this is not a fallback: no ' +
+            'For a savings book, a life insurance contract or a flat this is ',
+            { key: 'not a fallback' },
+            ': no ' +
               'quote and no chain values those, so the figure you state is the only one there is.',
           ],
         ],
@@ -446,12 +460,16 @@ const en: Copy = {
         head: 'The part that fills itself',
         body: [
           [
-            'A security entered by its ISIN is quoted from outside sources, and a nightly run ' +
+            'A security entered by its ISIN is quoted from outside sources, and a ',
+            { key: 'nightly run' },
+            ' ' +
               "refreshes every quote and records the day's net worth. The value of a portfolio " +
               'is not a figure anybody has to restate each month.',
           ],
           [
-            'A crypto wallet declared by its public address asks the chain what it holds. It ' +
+            'A crypto wallet declared by its ',
+            { key: 'public address' },
+            ' asks the chain what it holds. It ' +
               'asks you for no credential, because a public address is not one.',
           ],
         ],
@@ -579,12 +597,17 @@ const fr: Copy = {
   hero: {
     badge: 'Auto-hébergé · Open source',
     ...TAGLINE.fr,
-    lead:
-      'Comptes courants et comptes d’épargne, PEA et compte-titres, assurance-vie, crypto, ' +
-      'crowdlending, immobilier et les emprunts qui le financent. Badlen est un gestionnaire ' +
-      'de patrimoine auto-hébergé : il valorise ce qu’il peut, garde l’historique de ' +
-      'l’ensemble et l’offre d’un seul regard, sur votre machine, sans rien d’autre à ' +
-      'installer.',
+    lead: [
+      'Comptes courants et comptes d’épargne, ',
+      { key: 'PEA' },
+      ' et compte-titres, ',
+      { key: 'assurance-vie' },
+      ', crypto, crowdlending, immobilier et les emprunts qui le financent. ',
+      { key: 'Badlen' },
+      ' est un gestionnaire de patrimoine auto-hébergé : il valorise ce qu’il peut, garde ' +
+        'l’historique de l’ensemble et l’offre d’un seul regard, sur votre machine, sans ' +
+        'rien d’autre à installer.',
+    ],
     install: { label: 'Commencer', href: 'https://docs.badlen.fr/fr/introduction/' },
     demo: { label: 'Essayer la démo', href: 'https://demo.badlen.fr' },
     demoNote:
@@ -692,7 +715,9 @@ const fr: Copy = {
         head: 'Demander, plutôt que saisir',
         body: [
           [
-            'Badlen fournit un serveur MCP, et n’importe quel client MCP le déclare : Claude ' +
+            'Badlen fournit un ',
+            { key: 'serveur MCP' },
+            ', et n’importe quel client MCP le déclare : Claude ' +
               'Code et Claude Desktop en sont deux. Pointez votre client sur le relevé que ' +
               'votre banque vous a donné et demandez-lui de le faire entrer : il lit le ' +
               'fichier là où il se trouve déjà, en extrait les opérations, vous montre ce qui ' +
@@ -700,7 +725,9 @@ const fr: Copy = {
               'Un relevé envoyé deux fois n’entre qu’une.',
           ],
           [
-            'Badlen n’appelle aucun modèle et ne stocke aucune clé de modèle. La lecture se ' +
+            'Badlen ',
+            { key: 'n’appelle aucun modèle' },
+            ' et ne stocke aucune clé de modèle. La lecture se ' +
               'fait sur votre machine, avec le modèle que vous payez ou faites déjà tourner, ' +
               'et rien du fichier n’atteint la base de données en dehors des opérations. Un ' +
               'client qui pilote un modèle que vous faites tourner vous-même, par Ollama par ' +
@@ -740,8 +767,9 @@ const fr: Copy = {
               'ne demande rien à installer ni aucune clé à émettre.',
           ],
           [
-            'Pour un livret, un contrat d’assurance-vie ou un appartement, ce n’est pas un ' +
-              'pis-aller : aucun cours et aucune chaîne ne les valorise, donc le chiffre que ' +
+            'Pour un livret, un contrat d’assurance-vie ou un appartement, ce n’est ',
+            { key: 'pas un pis-aller' },
+            ' : aucun cours et aucune chaîne ne les valorise, donc le chiffre que ' +
               'vous énoncez est le seul qui existe.',
           ],
         ],
@@ -751,13 +779,16 @@ const fr: Copy = {
         head: 'La part qui se remplit seule',
         body: [
           [
-            'Un titre saisi par son ISIN est coté depuis des sources extérieures, et un passage ' +
-              'nocturne rafraîchit tous les cours et enregistre le patrimoine net du jour. La ' +
+            'Un titre saisi par son ISIN est coté depuis des sources extérieures, et un ',
+            { key: 'passage nocturne' },
+            ' rafraîchit tous les cours et enregistre le patrimoine net du jour. La ' +
               'valeur d’un portefeuille n’est pas un chiffre que quelqu’un doive réénoncer ' +
               'chaque mois.',
           ],
           [
-            'Un portefeuille crypto déclaré par son adresse publique demande à la chaîne ce ' +
+            'Un portefeuille crypto déclaré par son ',
+            { key: 'adresse publique' },
+            ' demande à la chaîne ce ' +
               'qu’il contient. Il ne vous demande aucun identifiant, parce qu’une adresse ' +
               'publique n’en est pas un.',
           ],

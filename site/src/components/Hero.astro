@@ -19,6 +19,7 @@
  */
 import GlassFrame from './GlassFrame.astro';
 import NetWorthPanel from './NetWorthPanel.astro';
+import Sentence from './Sentence.astro';
 import type { ImageMetadata } from 'astro';
 import { copy, type Lang } from './copy';
 import { monitorPlay, terminal } from './icons';
@@ -59,7 +60,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     <div class="split__say">
       <h1 class="text-split font-semibold text-balance">{c.title}</h1>
 
-      <p class="mt-6 max-w-[34rem] text-base text-ink-soft">{c.lead}</p>
+      <p class="mt-6 max-w-[34rem] text-base text-ink-soft"><Sentence pieces={c.lead} /></p>
 
       {/*
         Glyphs before their words, hidden from assistive technology since each repeats its
