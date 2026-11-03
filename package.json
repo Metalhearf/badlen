@@ -40,6 +40,7 @@
     "share-cards": "node tools/share-cards.mjs",
     "press-kit": "node tools/press-kit.mjs",
     "roundtrip": "node tools/roundtrip.mjs",
+    "bank-sync": "node tools/bank-sync.mjs",
     "edge-fixtures": "node tools/edge-fixtures.mjs",
     "licenses:write": "node tools/third-party-licenses.mjs",
     "licenses:check": "node tools/third-party-licenses.mjs --check",

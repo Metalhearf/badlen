@@ -1,0 +1,340 @@
+// @vitest-environment node
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
+import { accountCategoryOf } from '@badlen/shared';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { FakePrisma } from '../common/fake-prisma';
+import type { ImportService } from '../import/import.service';
+import { ymd } from '../common/date-utc';
+import { BankSyncService, toCanonical } from './bank-sync.service';
+import type { EbTransaction } from './enable-banking.client';
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+const WEB = 'http://badlen.test';
+const CURRENT = {
+  uid: randomUUID(),
+  identification_hash: 'hash-current',
+  cash_account_type: 'CACC',
+};
+const CARD = { uid: randomUUID(), identification_hash: 'hash-card', cash_account_type: 'CARD' };
+const SAVINGS = {
+  uid: randomUUID(),
+  identification_hash: 'hash-savings',
+  cash_account_type: 'SVGS',
+};
+const SESSION = randomUUID();
+
+function line(over: Partial<EbTransaction> = {}): EbTransaction {
+  return {
+    transaction_amount: { amount: '12.50', currency: 'EUR' },
+    credit_debit_indicator: 'DBIT',
+    status: 'BOOK',
+    booking_date: '2026-10-02',
+    remittance_information: ['CARTE SYNTHETIQUE'],
+    ...over,
+  };
+}
+
+const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+
+/** The provider, faked at `fetch`: each call is kept, and answered by its method and path. */
+function bank(answers: Record<string, () => Response> = {}) {
+  const calls: { method: string; path: string; body: unknown; headers: Record<string, string> }[] =
+    [];
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const u = new URL(String(url));
+    const method = init?.method ?? 'GET';
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, path: u.pathname + u.search, body, headers: init?.headers as never });
+    const answer = answers[`${method} ${u.pathname}`];
+    if (answer) return answer();
+    if (u.pathname === '/aspsps')
+      return reply(200, {
+        aspsps: [{ name: 'Banque Fictive', maximum_consent_validity: 15_552_000 }],
+      });
+    if (u.pathname === '/auth') return reply(200, { url: 'https://bank.test/authorize' });
+    if (u.pathname === '/sessions')
+      return reply(200, {
+        session_id: SESSION,
+        accounts: [CURRENT, CARD],
+        access: { valid_until: '2027-05-01T00:00:00Z' },
+      });
+    if (u.pathname.startsWith('/sessions/'))
+      return reply(200, { status: 'AUTHORIZED', accounts: [CURRENT.uid] });
+    if (u.pathname.endsWith('/transactions'))
+      return reply(200, { transactions: [line(), line({ status: 'PDNG' })] });
+    return reply(404, {});
+  });
+  return { calls, fetch };
+}
+
+function setup({
+  enabled = true,
+  connectorMeta = undefined as object | undefined,
+  accounts = [] as Record<string, unknown>[],
+} = {}) {
+  const key = randomBytes(32).toString('base64');
+  const secrets = new SecretCryptoService({ get: () => key, getOrThrow: () => key } as never);
+  const db = new FakePrisma();
+  db.seed('account', [
+    { id: 'acc', userId: 'u1', name: 'Courant', type: 'checking', currency: 'EUR', connectorMeta },
+    ...accounts,
+  ]);
+  db.seed('transaction', []);
+  db.seed('credential', [
+    { id: 'c1', userId: 'u1', provider: 'enablebanking', label: 'app-id', ...secrets.encrypt(PEM) },
+  ]);
+  const imports = {
+    importCanonical: vi.fn(async (_u: string, _a: string, l: unknown[]) => ({
+      received: l.length,
+    })),
+  };
+  const values: Record<string, unknown> = {
+    BANK_SYNC_ENABLED: enabled,
+    BANK_SYNC_RELAY_URL: 'https://relay.test/retour-banque/',
+    WEB_ORIGIN: WEB,
+    JWT_ACCESS_SECRET: 'a-test-secret-of-some-length',
+  };
+  const service = new BankSyncService(
+    db.client() as never,
+    secrets,
+    imports as unknown as ImportService,
+    { get: (k: string) => values[k] } as never,
+  );
+  return { service, imports, db };
+}
+
+const meta = (db: FakePrisma, id = 'acc') =>
+  db.rows('account').find((a) => a.id === id)!.connectorMeta as Record<string, string>;
+const page = (id = 'acc', outcome = 'reliee') =>
+  `${WEB}/${accountCategoryOf({ type: 'checking' })}/compte/${id}?banque=${outcome}`;
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('toCanonical', () => {
+  it('signs a debit, keeps a credit positive and replaces an unnamed currency', () => {
+    expect(toCanonical(line(), 'EUR')).toEqual({
+      date: '2026-10-02',
+      amount: '-12.50',
+      currency: 'EUR',
+      label: 'CARTE SYNTHETIQUE',
+    });
+    const credit = line({
+      credit_debit_indicator: 'CRDT',
+      transaction_amount: { amount: '3', currency: 'XXX' },
+      remittance_information: null,
+      debtor: { name: 'PAYEUR FICTIF' },
+    });
+    expect(toCanonical(credit, 'EUR')).toMatchObject({
+      amount: '3',
+      currency: 'EUR',
+      label: 'PAYEUR FICTIF',
+    });
+  });
+});
+
+describe('the authorisation round trip', () => {
+  it('sends the reader to the bank, then links the current account and reads its whole history on the way back', async () => {
+    const { service, imports, db } = setup();
+    const { calls } = bank();
+    const psu = { ip: '203.0.113.9', userAgent: 'test' };
+
+    expect(
+      await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, psu),
+    ).toEqual({
+      url: 'https://bank.test/authorize',
+    });
+    const auth = calls.find((c) => c.path === '/auth')!.body as Record<string, never>;
+    expect(auth).toMatchObject({
+      aspsp: { name: 'Banque Fictive', country: 'FR' },
+      redirect_url: 'https://relay.test/retour-banque/',
+      psu_type: 'personal',
+    });
+    // What the relay page reads to find this instance.
+    const state: string = auth.state;
+    expect(JSON.parse(Buffer.from(state.split('.')[0]!, 'base64url').toString()).o).toBe(WEB);
+
+    const back = await service.finish({ code: 'code-1', state }, psu);
+
+    expect(back).toBe(page());
+    expect(calls.find((c) => c.path === '/sessions')!.body).toEqual({ code: 'code-1' });
+    expect(meta(db)).toMatchObject({
+      sessionId: SESSION,
+      accountUid: CURRENT.uid,
+      identificationHash: 'hash-current',
+      from: '2000-01-01',
+    });
+    const read = calls.find((c) => c.path.includes('/transactions'))!;
+    expect(read.path).toBe(`/accounts/${CURRENT.uid}/transactions?date_from=2000-01-01`);
+    expect(read.headers).toMatchObject({
+      'Psu-Ip-Address': '203.0.113.9',
+      'Psu-User-Agent': 'test',
+    });
+    // The pending line stays out.
+    expect(imports.importCanonical.mock.calls[0]![2]).toHaveLength(1);
+  });
+
+  it('renews every account the bank still knows by its hash, under the new identifiers', async () => {
+    const old = { provider: 'enablebanking', sessionId: randomUUID(), accountUid: randomUUID() };
+    const { service, db } = setup({
+      connectorMeta: { ...old, identificationHash: 'hash-current', from: '2026-01-01' },
+      accounts: [
+        {
+          id: 'savings',
+          userId: 'u1',
+          name: 'Livret',
+          type: 'savings',
+          currency: 'EUR',
+          connectorMeta: { ...old, identificationHash: 'hash-savings', from: '2026-01-05' },
+        },
+      ],
+    });
+    const { calls } = bank({
+      'POST /sessions': () =>
+        reply(200, {
+          session_id: SESSION,
+          accounts: [
+            {
+              ...CURRENT,
+              identification_hash: 'hash-new',
+              identification_hashes: ['hash-new', 'hash-current'],
+            },
+            SAVINGS,
+            CARD,
+          ],
+        }),
+    });
+    const { url } = await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
+    const state = (calls.find((c) => c.path === '/auth')!.body as { state: string }).state;
+    expect(url).toBeTruthy();
+
+    expect(await service.finish({ code: 'code-2', state }, {})).toBe(page());
+
+    expect(meta(db)).toMatchObject({
+      sessionId: SESSION,
+      accountUid: CURRENT.uid,
+      from: '2026-01-01',
+    });
+    expect(meta(db, 'savings')).toMatchObject({
+      sessionId: SESSION,
+      accountUid: SAVINGS.uid,
+      from: '2026-01-05',
+    });
+    expect(calls.filter((c) => c.path.includes('/transactions')).map((c) => c.path)).toEqual([
+      `/accounts/${CURRENT.uid}/transactions?date_from=2026-01-01`,
+      `/accounts/${SAVINGS.uid}/transactions?date_from=2026-01-05`,
+    ]);
+  });
+
+  it('turns back a forged, stale or refused return without a call, and a bad session without a write', async () => {
+    const { service, db, imports } = setup();
+    const { calls } = bank({
+      'POST /sessions': () => reply(200, { session_id: '../x', accounts: [CURRENT] }),
+    });
+    await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
+    const state = (calls.find((c) => c.path === '/auth')!.body as { state: string }).state;
+    const [body, sig] = state.split('.');
+    const forged = Buffer.from(
+      JSON.stringify({ ...JSON.parse(Buffer.from(body!, 'base64url').toString()), u: 'u2' }),
+    ).toString('base64url');
+    calls.length = 0;
+
+    expect(await service.finish({ code: 'c', state: `${forged}.${sig}` }, {})).toBe(
+      `${WEB}/patrimoine?banque=echec`,
+    );
+    expect(await service.finish({ code: 'c', state: ['a', 'b'] }, {})).toBe(
+      `${WEB}/patrimoine?banque=echec`,
+    );
+    vi.useFakeTimers({ now: Date.now() + 2 * 3_600_000, toFake: ['Date'] });
+    expect(await service.finish({ code: 'c', state }, {})).toBe(`${WEB}/patrimoine?banque=echec`);
+    vi.useRealTimers();
+    expect(await service.finish({ error: 'access_denied', state }, {})).toBe(
+      page('acc', 'refusee'),
+    );
+    expect(await service.finish({ code: 'c/../x', state }, {})).toBe(page('acc', 'echec'));
+    expect(calls).toEqual([]);
+
+    // The session identifier goes into a path of the provider's API: only a UUID passes.
+    expect(await service.finish({ code: 'c', state }, {})).toBe(page('acc', 'echec'));
+    expect(meta(db) ?? null).toBeNull();
+    expect(imports.importCanonical).not.toHaveBeenCalled();
+  });
+
+  it('links nothing when two current accounts leave a choice, or when only a card is offered', async () => {
+    for (const [accounts, outcome] of [
+      [[CURRENT, { ...CURRENT, uid: randomUUID(), identification_hash: 'h2' }], 'plusieurs'],
+      [[CARD], 'aucun'],
+    ] as const) {
+      const { service, db } = setup();
+      const { calls } = bank({
+        'POST /sessions': () => reply(200, { session_id: SESSION, accounts }),
+      });
+      await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
+      const state = (calls.find((c) => c.path === '/auth')!.body as { state: string }).state;
+      expect(await service.finish({ code: 'c', state }, {})).toBe(page('acc', outcome));
+      expect(meta(db) ?? null).toBeNull();
+      expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('starts nothing for an unknown bank, or while the option is off', async () => {
+    const { calls } = bank();
+    await expect(
+      setup().service.start('u1', 'acc', { name: 'Autre', country: 'FR' }, {}),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(calls.some((c) => c.path === '/auth')).toBe(false);
+    calls.length = 0;
+    await expect(
+      setup({ enabled: false }).service.start(
+        'u1',
+        'acc',
+        { name: 'Banque Fictive', country: 'FR' },
+        {},
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('the history within the hour', () => {
+  const linked = (authorizedAt: Date) => ({
+    provider: 'enablebanking',
+    sessionId: SESSION,
+    accountUid: CURRENT.uid,
+    identificationHash: 'hash-current',
+    authorizedAt: authorizedAt.toISOString(),
+    from: '2000-01-01',
+  });
+
+  it('reads from the first day while the hour lasts, and no further back than 90 days after it', async () => {
+    for (const [ago, from] of [
+      [10 * 60_000, '2000-01-01'],
+      [2 * 3_600_000, ymd(new Date(Date.now() - 89 * 86_400_000))],
+    ] as const) {
+      const { service } = setup({ connectorMeta: linked(new Date(Date.now() - ago)) });
+      const { calls } = bank();
+      await expect(service.sync('u1', 'acc', {})).resolves.toMatchObject({ from, received: 1 });
+      expect(calls.find((c) => c.path.includes('/transactions'))!.path).toContain(
+        `date_from=${from}`,
+      );
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('maps the refusals to what the reader can do, and writes nothing', async () => {
+    const { service, imports } = setup({ connectorMeta: linked(new Date()) });
+    for (const [answer, status] of [
+      [reply(200, { status: 'EXPIRED', accounts: [] }), 409],
+      [reply(422, { error: 'EXPIRED_SESSION' }), 409],
+      [reply(401, { message: 'Wrong signature' }), 400],
+      [reply(429, { error: 'ASPSP_RATE_LIMIT_EXCEEDED' }), 429],
+    ] as const) {
+      bank({ [`GET /sessions/${SESSION}`]: () => answer });
+      await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status });
+      vi.restoreAllMocks();
+    }
+    expect(imports.importCanonical).not.toHaveBeenCalled();
+  });
+});

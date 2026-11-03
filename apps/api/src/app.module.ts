@@ -15,6 +15,7 @@ import { VersionController } from './version/version.controller';
 import { AccountsModule } from './accounts/accounts.module';
 import { ImportModule } from './import/import.module';
 import { CredentialsModule } from './credentials/credentials.module';
+import { BankSyncModule } from './bank-sync/bank-sync.module';
 import { CategoriesModule } from './categories/categories.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { MovementsModule } from './movements/movements.module';
@@ -59,6 +60,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     AccountsModule,
     ImportModule,
     CredentialsModule,
+    BankSyncModule,
     CategoriesModule,
     TransactionsModule,
     MovementsModule,

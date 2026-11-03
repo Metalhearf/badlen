@@ -19,6 +19,8 @@ import { ApiKeysController } from '../api-keys/api-keys.controller';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { CredentialsController } from '../credentials/credentials.controller';
 import { CredentialsService } from '../credentials/credentials.service';
+import { BankSyncController } from '../bank-sync/bank-sync.controller';
+import { BankSyncService } from '../bank-sync/bank-sync.service';
 import { AuthController } from '../auth/auth.controller';
 import { AuthService } from '../auth/auth.service';
 import { DataIoController } from '../data-io/data-io.controller';
@@ -436,6 +438,28 @@ describe('Tenant isolation: /accounts', () => {
   proves('POST /accounts/:id/sync', 'refuses before any network call', async () => {
     const db = world();
     await expect(accountsController(db).sync(bob, 'acc-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  // The account is looked up before the key or the bank: Bob's request ends there.
+  const bankSync = (db: FakePrisma) =>
+    new BankSyncController(
+      new BankSyncService(db.client(), secrets as never, unreachable, unreachable),
+      { get: () => undefined } as never,
+    );
+  const req = { headers: {} } as never;
+
+  proves('POST /bank-sync/:accountId/auth', 'refuses before any network call', async () => {
+    const db = world();
+    await expect(
+      bankSync(db).start(bob, 'acc-alice', { name: 'b', country: 'FR' }, req),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  proves('POST /bank-sync/:accountId/sync', 'refuses before any network call', async () => {
+    const db = world();
+    await expect(bankSync(db).sync(bob, 'acc-alice', req)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });

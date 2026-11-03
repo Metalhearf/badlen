@@ -129,7 +129,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     expect(db.rows('credential')).toEqual([]);
   });
 
-  it('is reached by six services and no seventh', () => {
+  it('is reached by seven services and no eighth', () => {
     const users = sources(
       (file) => file !== 'crypto/secret-crypto.service.ts' && file !== 'crypto/crypto.module.ts',
     )
@@ -140,6 +140,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     expect(users).toEqual([
       'accounts/accounts.service.ts',
       'auth/auth.service.ts',
+      'bank-sync/bank-sync.service.ts',
       'credentials/credentials.service.ts',
       'data-io/data-io.service.ts',
       'hand-over/relay.service.ts',
@@ -156,7 +157,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       ...(/CREDENTIAL_PROVIDERS = \[([^\]]+)\]/.exec(source)?.[1] ?? '').matchAll(/'([^']+)'/g),
     ].map((m) => m[1]);
 
-    expect(declared).toEqual(['moralis']);
+    expect(declared).toEqual(['moralis', 'enablebanking']);
     expect(cited).toEqual(declared);
     // Three names the schema must not offer as examples: they are not providers this
     // build accepts, and two of them stand for a secret it never stores.

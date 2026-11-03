@@ -272,6 +272,20 @@ const FR = {
   // variable, and the one who can knows which key the instance runs on.
   'credential.unreadable':
     'La clé enregistrée est illisible\u202f: elle a été chiffrée avec une autre clé de chiffrement que celle de cette instance. Saisissez-la à nouveau dans Réglages > Accès.',
+  'bankSync.bankNotText': 'Le nom de la banque doit être du texte.',
+  'bankSync.countryFormat': "Le pays de la banque s'écrit en deux lettres majuscules, comme FR.",
+  'bankSync.disabled': 'La lecture des comptes bancaires est désactivée sur cette instance.',
+  'bankSync.noKey': 'Aucune clé de lecture bancaire enregistrée.',
+  'bankSync.keyRefused':
+    "Le service de lecture bancaire refuse la clé enregistrée\u202f: vérifiez l'identifiant d'application et la clé privée.",
+  'bankSync.unknownBank':
+    'Le service de lecture bancaire ne connaît pas cette banque dans ce pays.',
+  'bankSync.notLinked': "Ce compte n'est relié à aucune banque.",
+  'bankSync.reconnect':
+    "L'autorisation donnée à la banque a expiré ou a été retirée\u202f: reconnectez le compte.",
+  'bankSync.rateLimited':
+    'La banque refuse de nouvelles lectures pour le moment. Réessayez plus tard.',
+  'bankSync.unavailable': "Le service de lecture bancaire n'a pas répondu correctement.",
 
   // The mail server, configured in Settings > Administration or in the environment, and
   // what it says when it refuses. Each sentence names the kind of failure only: the
@@ -797,6 +811,18 @@ const EN: Record<keyof typeof FR, string> = {
   'credential.notFound': 'No key stored for this provider',
   'credential.unreadable':
     'The stored key is unreadable: it was encrypted with an encryption key other than the one this instance runs on. Enter it again under Settings > Access.',
+  'bankSync.bankNotText': 'The name of the bank must be text.',
+  'bankSync.countryFormat': "The bank's country is written in two capital letters, such as FR.",
+  'bankSync.disabled': 'Reading bank accounts is turned off on this instance.',
+  'bankSync.noKey': 'No bank reading key is stored.',
+  'bankSync.keyRefused':
+    'The bank reading service refuses the stored key: check the application id and the private key.',
+  'bankSync.unknownBank': 'The bank reading service does not know this bank in this country.',
+  'bankSync.notLinked': 'This account is not linked to a bank.',
+  'bankSync.reconnect':
+    'The authorisation given to the bank has expired or was withdrawn: reconnect the account.',
+  'bankSync.rateLimited': 'The bank refuses further reads for now. Try again later.',
+  'bankSync.unavailable': 'The bank reading service did not answer properly.',
 
   'mail.notConfigured':
     'No mail server is configured on this instance: set one under Settings > Administration.',
@@ -2000,6 +2026,10 @@ const PARAMETERIZED = {
   'credential.valueTooLong': {
     fr: (n: string) => `La clé fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The key is ${enChars(n)} at the longest.`,
+  },
+  'bankSync.bankTooLong': {
+    fr: (n: string) => `Le nom de la banque fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The name of the bank is ${enChars(n)} at the longest.`,
   },
   'quotes.keyTooLong': {
     fr: (n: string) => `La clé d'un titre fait ${frChars(n)} au maximum.`,

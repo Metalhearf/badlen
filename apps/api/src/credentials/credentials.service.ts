@@ -10,14 +10,15 @@ import { msg, msgWith } from '../common/errors';
 //
 // A provider nobody reads is an invitation to paste a key for nothing, so it does not
 // belong on this list. `moralis` is on it because `AccountsService.userKey` opens that row
-// on a wallet sync. `coingecko` and `openfigi` were on it and were opened by nobody: the
+// on a wallet sync, and `enablebanking` (a PEM, its label the application id) because
+// `BankSyncService` opens it on a bank read. `coingecko` and `openfigi` were on it and were opened by nobody: the
 // keys those two APIs receive come from COINGECKO_DEMO_KEY and OPENFIGI_API_KEY in the
 // environment, and no method of either service takes a per-user key. An operator who has
 // one still sets those variables; a reader is no longer asked for a key that goes nowhere.
 //
 // `list` and `remove` take any name on purpose, so a row an older build stored, or a
 // restore carried in, is still shown and can still be deleted.
-export const CREDENTIAL_PROVIDERS = ['moralis'] as const;
+export const CREDENTIAL_PROVIDERS = ['moralis', 'enablebanking'] as const;
 type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
 
 export interface CredentialInfo {
@@ -79,7 +80,13 @@ export class CredentialsService {
     if (!trimmed) throw new BadRequestException(msg('credential.emptyValue'));
 
     const enc = this.secrets.encrypt(trimmed);
-    const meta = toJson({ hint: trimmed.slice(-4) });
+    // A PEM ends on its armour line, so the hint is taken from the key body before it.
+    const meta = toJson({
+      hint: trimmed
+        .replace(/-----[^-]+-----/g, '')
+        .trim()
+        .slice(-4),
+    });
     const existing = await this.prisma.credential.findFirst({ where: { userId, provider } });
 
     if (existing) {

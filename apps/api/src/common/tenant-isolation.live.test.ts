@@ -21,6 +21,8 @@ import { ApiKeysController } from '../api-keys/api-keys.controller';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { CredentialsController } from '../credentials/credentials.controller';
 import { CredentialsService } from '../credentials/credentials.service';
+import { BankSyncController } from '../bank-sync/bank-sync.controller';
+import { BankSyncService } from '../bank-sync/bank-sync.service';
 import { AuthController } from '../auth/auth.controller';
 import { AuthService } from '../auth/auth.service';
 import { AdminService } from '../admin/admin.service';
@@ -349,6 +351,9 @@ async function world() {
     timeline: new TimelineController(new TimelineService(db)),
     apiKeys: new ApiKeysController(new ApiKeysService(db)),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
+    bankSync: new BankSyncController(new BankSyncService(db, secrets, unreachable, unreachable), {
+      get: () => undefined,
+    } as never),
     auth: new AuthController(
       new AuthService(db, unreachable, unreachable, secrets, unreachable),
       unreachable,
@@ -385,6 +390,19 @@ const CASES: {
   {
     route: 'POST /accounts/:id/sync',
     act: (w) => w.accounts.sync(w.bob, w.ids.accAlice),
+    intact: async () => undefined,
+  },
+  {
+    route: 'POST /bank-sync/:accountId/auth',
+    act: (w) =>
+      w.bankSync.start(w.bob, w.ids.accAlice, { name: 'b', country: 'FR' }, {
+        headers: {},
+      } as never),
+    intact: async () => undefined,
+  },
+  {
+    route: 'POST /bank-sync/:accountId/sync',
+    act: (w) => w.bankSync.sync(w.bob, w.ids.accAlice, { headers: {} } as never),
     intact: async () => undefined,
   },
   {

@@ -4,7 +4,8 @@ import { says, saysLimit } from '../common/dto-message';
 export class SetCredentialDto {
   @IsString(says('credential.valueNotText'))
   @MinLength(1, saysLimit('credential.valueTooShort'))
-  @MaxLength(500, saysLimit('credential.valueTooLong'))
+  // A 4096-bit RSA key in PEM is some 3 300 characters.
+  @MaxLength(4096, saysLimit('credential.valueTooLong'))
   value!: string;
 
   @IsOptional()

@@ -141,6 +141,10 @@ export default tseslint.config(
               takes: 'the ten write routes of accounts.controller.ts, each of them',
             },
             {
+              file: 'bank-sync/bank-sync.service.ts',
+              takes: 'nothing to take: it stores which bank account to read, not a figure',
+            },
+            {
               file: 'accounts/snapshots.service.ts',
               takes: 'the backfill itself: it stores prices and rebuilds the points',
             },

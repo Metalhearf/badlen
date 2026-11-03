@@ -116,10 +116,10 @@ describe('the provider keys this service stores, against the ones something read
 
     await makeAccounts(db, secrets, eth).sync('u1', 'acc-eth');
 
-    // Three rows are there for the taking, two of them left over from a build that
+    // A row per provider is there for the taking, two of them left over from a build that
     // offered a field for them, and exactly one is opened. Without the twin case above
     // this could pass on a sync that opened nothing at all.
-    expect(db.rows('credential')).toHaveLength(3);
+    expect(db.rows('credential')).toHaveLength(4);
     expect(decrypt).toHaveBeenCalledTimes(1);
     expect(decrypt.mock.results[0]!.value).toBe('secret-for-moralis');
   });
@@ -187,14 +187,23 @@ describe('the provider keys this service stores, against the ones something read
     // Refusing a write is not deleting a row: the reader's own data is theirs to remove,
     // and `list` still shows it so they can.
     const listed = (await service.list('u1')).map((c) => c.provider).sort();
-    expect(listed).toEqual(['coingecko', 'moralis', 'openfigi']);
+    expect(listed).toEqual(['coingecko', 'enablebanking', 'moralis', 'openfigi']);
     await service.remove('u1', 'coingecko');
     expect(
       db
         .rows('credential')
         .map((c) => c.provider)
         .sort(),
-    ).toEqual(['moralis', 'openfigi']);
+    ).toEqual(['enablebanking', 'moralis', 'openfigi']);
+  });
+
+  it('hints a PEM key by its body, not by the dashes of its armour', async () => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
+    const service = new CredentialsService(db.client(), makeSecrets());
+    const pem = '-----BEGIN PRIVATE KEY-----\nMIIEvQ\nAbCd==\n-----END PRIVATE KEY-----\n';
+    await service.set('u1', 'enablebanking', pem, 'app-id');
+    expect((await service.list('u1'))[0]).toMatchObject({ hint: 'Cd==', readable: true });
   });
 
   it('sends CoinGecko the environment key, and has no field that could send a stored one', async () => {

@@ -99,6 +99,12 @@ const envSchema = z.object({
     }),
   // Self-host toggle: set to false to close public sign-ups once your account exists.
   REGISTRATION_ENABLED: envBool(true),
+  // Reading a current account through the reader's own Enable Banking application. Off
+  // unless the operator turns it on.
+  BANK_SYNC_ENABLED: envBool(false),
+  // The https page the bank sends the reader back to, registered in that application; it
+  // forwards to this instance (site/relay/retour-banque/index.html).
+  BANK_SYNC_RELAY_URL: z.url().default('https://badlen.fr/retour-banque/'),
   // Optional free CoinGecko Demo key; raises rate limits for price lookups.
   COINGECKO_DEMO_KEY: z.string().optional(),
   // Optional free OpenFIGI key; raises ISIN->ticker mapping rate limits.
