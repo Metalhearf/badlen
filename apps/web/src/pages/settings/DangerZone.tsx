@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -19,6 +19,7 @@ import { Button, Card, Refusal, Spinner, TextField } from '../../components/ui';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { TierRing } from '../../components/progress/TierRing';
 import { DemoLock } from '../../components/DemoLock';
+import { STATIC_DEMO } from '../../demo/staticDemo';
 import { SecondFactorFields, useSecondFactor, useTotpEnabled } from './SecondFactor';
 
 /**
@@ -390,6 +391,9 @@ function Demands({ demands }: { demands: Demand[] }) {
  * it. There is no component to write, and the demands it declares are the demands the
  * confirmation asks for, so the two cannot drift apart.
  */
+/** The one the seed hashes (apps/api demo-seed.service.ts); the API still checks it. */
+const DEMO_PASSWORD = 'demo';
+
 export function DangerZoneCard() {
   const { t } = useTranslation('settings');
   const { user, logout } = useAuth();
@@ -404,6 +408,9 @@ export function DangerZoneCard() {
   // Announced on the rows that will ask for it, before anything opens: a row promising a
   // code to an account that carries none would be describing somebody else's dialog.
   const hasTotp = useTotpEnabled(!isDemo);
+  // The tab's own database holds the visitor's figures and nobody else's, so its resets
+  // are theirs; the visitor was never given the demonstration's password, so none is asked.
+  const ownTab = isDemo && STATIC_DEMO;
 
   // Asked here rather than discovered on submit: whether this account may go is a
   // question about the whole instance, which the session alone cannot answer.
@@ -456,12 +463,15 @@ export function DangerZoneCard() {
       action: t('danger.list.financial.action'),
       loses: t('danger.list.financial.loses'),
       keeps: t('danger.list.financial.keeps'),
-      demands: asked(['password', 'secondFactor']),
+      demands: ownTab ? [] : asked(['password', 'secondFactor']),
       notes: [t('danger.list.financial.note'), t('danger.list.financial.notePrices')],
       offersBackup: true,
       confirmAction: t('danger.list.financial.confirmAction'),
       run: async (proof) => {
-        const report = await api.del<WipeReport>('/data/financial', proof);
+        const report = await api.del<WipeReport>(
+          '/data/financial',
+          ownTab ? { password: DEMO_PASSWORD } : proof,
+        );
         // Every screen of the app is now looking at figures that are gone.
         void qc.invalidateQueries();
         return t('danger.list.financial.done', report.deleted);
@@ -518,73 +528,78 @@ export function DangerZoneCard() {
           the same words as every other locked setting. The four action buttons stay
           drawn under it: a list of four gestures with an empty right-hand column shows
           nothing of what this card is for. */}
-      <DemoLock className="mt-4">
+      <DemoLock className="mt-4" local>
         <ul>
           {actions.map((a) => {
             const panelId = `${baseId}-${a.id}`;
             const open = openId === a.id;
+            // Only the account's row stays veiled in the static demonstration; elsewhere the
+            // card-wide veil above already covers it, and a second would stack on it.
+            const Row = STATIC_DEMO && a.id === 'account' ? DemoLock : Fragment;
             return (
               <li
                 key={a.id}
                 data-action={a.id}
                 className="border-t border-line py-4 first:border-t-0 first:pt-0"
               >
-                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-                  <div className="min-w-0 flex-1 basis-72">
-                    <h3 className="font-medium text-ink">{a.title}</h3>
-                    <p className="mt-1 text-sm text-ink-soft">{a.loses}</p>
-                    <p className="mt-1 text-sm text-ink-soft">
-                      <span className="text-ink-faint">{t('danger.kept')}</span> {a.keeps}
+                <Row>
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                    <div className="min-w-0 flex-1 basis-72">
+                      <h3 className="font-medium text-ink">{a.title}</h3>
+                      <p className="mt-1 text-sm text-ink-soft">{a.loses}</p>
+                      <p className="mt-1 text-sm text-ink-soft">
+                        <span className="text-ink-faint">{t('danger.kept')}</span> {a.keeps}
+                      </p>
+                      <Demands demands={a.demands} />
+                    </div>
+                    <div className="shrink-0">
+                      {a.blocked ? (
+                        <p className="max-w-xs text-sm text-ink-faint">{a.blocked}</p>
+                      ) : (
+                        <Button
+                          variant="danger"
+                          // The ink of a refusal, on the house control boundary. `danger`
+                          // draws no fill and no line of its own, which is right beside two
+                          // other buttons and wrong here: four bare labels down the right of
+                          // a list read as links, and the thing a reader must not press by
+                          // accident is the last one to leave looking unpressable. The ring
+                          // is an inset shadow and not a border because `* { border-color }`
+                          // in the stylesheet outranks every border colour utility, so a
+                          // bordered spelling would silently paint `--line` instead.
+                          className="shadow-[inset_0_0_0_1px_var(--line-strong)]"
+                          ref={(el) => {
+                            triggers.current[a.id] = el;
+                          }}
+                          aria-expanded={open}
+                          aria-controls={open ? panelId : undefined}
+                          disabled={a.pending}
+                          onClick={() => toggle(a.id)}
+                        >
+                          {a.action}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {open && (
+                    <DangerConfirm
+                      action={a}
+                      panelId={panelId}
+                      onClose={close}
+                      onDone={(message) => {
+                        setOpenId(null);
+                        triggers.current[a.id]?.focus();
+                        if (message) setDone({ id: a.id, message });
+                      }}
+                    />
+                  )}
+
+                  {done?.id === a.id && (
+                    <p role="status" className="mt-3 text-sm text-positive">
+                      {done.message}
                     </p>
-                    <Demands demands={a.demands} />
-                  </div>
-                  <div className="shrink-0">
-                    {a.blocked ? (
-                      <p className="max-w-xs text-sm text-ink-faint">{a.blocked}</p>
-                    ) : (
-                      <Button
-                        variant="danger"
-                        // The ink of a refusal, on the house control boundary. `danger`
-                        // draws no fill and no line of its own, which is right beside two
-                        // other buttons and wrong here: four bare labels down the right of
-                        // a list read as links, and the thing a reader must not press by
-                        // accident is the last one to leave looking unpressable. The ring
-                        // is an inset shadow and not a border because `* { border-color }`
-                        // in the stylesheet outranks every border colour utility, so a
-                        // bordered spelling would silently paint `--line` instead.
-                        className="shadow-[inset_0_0_0_1px_var(--line-strong)]"
-                        ref={(el) => {
-                          triggers.current[a.id] = el;
-                        }}
-                        aria-expanded={open}
-                        aria-controls={open ? panelId : undefined}
-                        disabled={a.pending}
-                        onClick={() => toggle(a.id)}
-                      >
-                        {a.action}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                {open && (
-                  <DangerConfirm
-                    action={a}
-                    panelId={panelId}
-                    onClose={close}
-                    onDone={(message) => {
-                      setOpenId(null);
-                      triggers.current[a.id]?.focus();
-                      if (message) setDone({ id: a.id, message });
-                    }}
-                  />
-                )}
-
-                {done?.id === a.id && (
-                  <p role="status" className="mt-3 text-sm text-positive">
-                    {done.message}
-                  </p>
-                )}
+                  )}
+                </Row>
               </li>
             );
           })}
