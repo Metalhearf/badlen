@@ -1107,8 +1107,9 @@ describe('the account and the password on the demonstration', () => {
     expect(
       (screen.getByLabelText(i18n.t('settings:profile.username')) as HTMLInputElement).value,
     ).toBe('ada');
-    // One marker each, and not a single Tab stop between them.
-    expect(screen.getAllByText(i18n.t('demoLock.note'))).toHaveLength(2);
+    // One marker per veiled part (avatar, identity fields, save row) and one for the password
+    // card, and not a single Tab stop between them.
+    expect(screen.getAllByText(i18n.t('demoLock.note'))).toHaveLength(4);
     expect(reachable(container)).toEqual([]);
     expect(patch).not.toHaveBeenCalled();
   });
