@@ -1,4 +1,4 @@
-import { IsString, Matches, MaxLength } from 'class-validator';
+import { IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { says, saysLimit } from '../common/dto-message';
 
 export class StartBankAuthDto {
@@ -8,4 +8,9 @@ export class StartBankAuthDto {
 
   @Matches(/^[A-Z]{2}$/, says('bankSync.countryFormat'))
   country!: string;
+}
+
+export class ChooseBankAccountDto {
+  @IsUUID('all', says('bankSync.choiceFormat'))
+  uid!: string;
 }

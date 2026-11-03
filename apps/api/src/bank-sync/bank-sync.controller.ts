@@ -5,7 +5,7 @@ import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
 import type { AppConfig } from '../config/configuration';
 import { ThrottleCredentials, trustedRequestIp } from '../common/throttling';
 import { BankSyncService } from './bank-sync.service';
-import { StartBankAuthDto } from './dto';
+import { ChooseBankAccountDto, StartBankAuthDto } from './dto';
 import type { Psu } from './enable-banking.client';
 
 @Controller('bank-sync')
@@ -14,6 +14,26 @@ export class BankSyncController {
     private readonly bankSync: BankSyncService,
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
+
+  @Get()
+  status(@CurrentUser() user: AuthUser) {
+    return this.bankSync.status(user.id);
+  }
+
+  @Get('banks')
+  banks(@CurrentUser() user: AuthUser, @Query('country') country: unknown, @Req() req: Request) {
+    return this.bankSync.banks(user.id, country, this.psu(req));
+  }
+
+  @Post(':accountId/link')
+  choose(
+    @CurrentUser() user: AuthUser,
+    @Param('accountId') id: string,
+    @Body() dto: ChooseBankAccountDto,
+    @Req() req: Request,
+  ) {
+    return this.bankSync.choose(user.id, id, dto.uid, this.psu(req));
+  }
 
   @Post(':accountId/auth')
   start(

@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
@@ -117,11 +117,13 @@ export function Accounts({
 
   const split = useMemo(() => splitAccountsByCategory(accounts ?? []), [accounts]);
   const inGhost = useInGhost();
+  const { search } = useLocation();
   /* A redirect is an effect, and a skeleton is a picture: drawn against the sample
      accounts, an address naming the reader's own account finds nothing and would send
      the real page somewhere the reader never asked to go. Inside the skeleton that
      screen is simply not drawn. */
-  const redirect = (to: string) => (inGhost ? null : <Navigate to={to} replace />);
+  // The query travels on: the bank's answer (`?banque=`) lands on an account's bare address.
+  const redirect = (to: string) => (inGhost ? null : <Navigate to={to + search} replace />);
 
   // The screen itself, rendered against the accounts the app already holds when the
   // sidebar has asked for them, and against the demonstration's otherwise. Nothing is

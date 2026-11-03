@@ -256,9 +256,10 @@ const BALANCES = [{ id: 'bal-1', date: '2026-07-31', balance: '5000.00', currenc
  * writes no segment. Read by the assertions about the address itself.
  */
 let landedOn = '';
+let landedQuery = '';
 
 function LocationProbe() {
-  landedOn = useLocation().pathname;
+  ({ pathname: landedOn, search: landedQuery } = useLocation());
   return null;
 }
 
@@ -1031,6 +1032,13 @@ describe('an account of the wealth screen', () => {
 
     const add = screen.getByRole('link', { name: 'Ajouter une ligne' });
     expect(add.getAttribute('href')).toBe('/ajouter/titres?account=acc-1');
+  });
+
+  it("keeps the bank's answer on the way from an account's bare address to its first tab", async () => {
+    renderAt(`${LIVRET}?banque=reliee`);
+    await settle();
+    expect(landedOn).toBe(`${LIVRET}/details`);
+    expect(landedQuery).toBe('?banque=reliee');
   });
 
   it('calls the first tab Détails on an account with a stated balance, and hides two rows', async () => {

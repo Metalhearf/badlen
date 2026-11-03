@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
@@ -7,7 +7,7 @@ import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
-const { get, post, del } = await import('../../test/doubles/api');
+const { get, post, put, del } = await import('../../test/doubles/api');
 
 // Which account is reading. Mutable, because the demonstration suite below asks the
 // same components to answer the other way.
@@ -249,6 +249,36 @@ describe('the access tab', () => {
     expect(del).toHaveBeenCalledWith('/credentials/moralis');
     expect(document.querySelector('[role=dialog]')).toBeNull();
     expect(says(label('credential.notConfigured'))).toBe(true);
+  });
+
+  it('takes the bank key as a file beside its application, and only once bank sync is offered', async () => {
+    mount();
+    await settle();
+    expect(says(label('providers.enablebanking.name'))).toBe(false);
+    cleanup();
+
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path === '/bank-sync' ? { enabled: true, accounts: [] } : []),
+    );
+    put.mockReset();
+    mount();
+    await settle();
+    expect(says(label('providers.enablebanking.name'))).toBe(true);
+    await type(root.querySelector('#cred-enablebanking-app')!, 'app-id-0001');
+    const file = root.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(file, 'files', {
+      value: [new File(['-----BEGIN PRIVATE KEY-----'], 'key.pem')],
+    });
+    await act(async () => file.dispatchEvent(new Event('change', { bubbles: true })));
+    await settle();
+    expect(says(label('credential.pemChosen'))).toBe(true);
+    // jsdom checks `required` against its own file list, which a test cannot fill.
+    await act(async () => fireEvent.submit(file.closest('form')!));
+    await settle();
+    expect(put).toHaveBeenCalledWith('/credentials/enablebanking', {
+      value: '-----BEGIN PRIVATE KEY-----',
+      label: 'app-id-0001',
+    });
   });
 });
 

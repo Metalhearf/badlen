@@ -6,6 +6,7 @@ import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 import type { ImportService } from '../import/import.service';
 import { ymd } from '../common/date-utc';
+import { SettingsService } from '../settings/settings.service';
 import { BankSyncService, toCanonical } from './bank-sync.service';
 import type { EbTransaction } from './enable-banking.client';
 
@@ -59,6 +60,7 @@ function bank(answers: Record<string, () => Response> = {}) {
         session_id: SESSION,
         accounts: [CURRENT, CARD],
         access: { valid_until: '2027-05-01T00:00:00Z' },
+        aspsp: { name: 'Banque Fictive', country: 'FR' },
       });
     if (u.pathname.startsWith('/sessions/'))
       return reply(200, { status: 'AUTHORIZED', accounts: [CURRENT.uid] });
@@ -82,6 +84,7 @@ function setup({
     ...accounts,
   ]);
   db.seed('transaction', []);
+  db.seed('appSetting', []);
   db.seed('credential', [
     { id: 'c1', userId: 'u1', provider: 'enablebanking', label: 'app-id', ...secrets.encrypt(PEM) },
   ]);
@@ -101,8 +104,15 @@ function setup({
     secrets,
     imports as unknown as ImportService,
     { get: (k: string) => values[k] } as never,
+    new SettingsService(db.client() as never),
   );
   return { service, imports, db };
+}
+
+/** Starts an authorisation and answers the state the bank would carry back. */
+async function stateOf(service: BankSyncService, calls: { path: string; body: unknown }[]) {
+  await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
+  return (calls.find((c) => c.path === '/auth')!.body as { state: string }).state;
 }
 
 const meta = (db: FakePrisma, id = 'acc') =>
@@ -261,22 +271,74 @@ describe('the authorisation round trip', () => {
     expect(imports.importCanonical).not.toHaveBeenCalled();
   });
 
-  it('links nothing when two current accounts leave a choice, or when only a card is offered', async () => {
-    for (const [accounts, outcome] of [
-      [[CURRENT, { ...CURRENT, uid: randomUUID(), identification_hash: 'h2' }], 'plusieurs'],
-      [[CARD], 'aucun'],
-    ] as const) {
-      const { service, db } = setup();
-      const { calls } = bank({
-        'POST /sessions': () => reply(200, { session_id: SESSION, accounts }),
-      });
-      await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
-      const state = (calls.find((c) => c.path === '/auth')!.body as { state: string }).state;
-      expect(await service.finish({ code: 'c', state }, {})).toBe(page('acc', outcome));
-      expect(meta(db) ?? null).toBeNull();
-      expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
-      vi.restoreAllMocks();
-    }
+  it('links nothing when only a card is offered', async () => {
+    const { service, db } = setup();
+    const { calls } = bank({
+      'POST /sessions': () => reply(200, { session_id: SESSION, accounts: [CARD] }),
+    });
+    expect(await service.finish({ code: 'c', state: await stateOf(service, calls) }, {})).toBe(
+      page('acc', 'aucun'),
+    );
+    expect(meta(db) ?? null).toBeNull();
+    expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
+  });
+
+  it('keeps the offered accounts for the hour when two current ones leave a choice, and links the one picked', async () => {
+    const other = { ...CURRENT, uid: randomUUID(), identification_hash: 'h2', name: 'Joint' };
+    const { service, db, imports } = setup();
+    const { calls } = bank({
+      'POST /sessions': () =>
+        reply(200, {
+          session_id: SESSION,
+          accounts: [CURRENT, other, CARD],
+          aspsp: { name: 'Banque Fictive', country: 'FR' },
+        }),
+    });
+    const state = await stateOf(service, calls);
+    expect(await service.finish({ code: 'c', state }, {})).toBe(page('acc', 'plusieurs'));
+    expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
+    expect((await service.status('u1')).accounts).toEqual([
+      {
+        id: 'acc',
+        linked: false,
+        bank: { name: 'Banque Fictive', country: 'FR' },
+        validUntil: null,
+        choices: [
+          { uid: CURRENT.uid, name: null },
+          { uid: other.uid, name: 'Joint' },
+        ],
+      },
+    ]);
+
+    await expect(service.choose('u1', 'acc', CARD.uid, {})).rejects.toMatchObject({ status: 409 });
+    await service.choose('u1', 'acc', other.uid, {});
+    expect(meta(db)).toMatchObject({
+      sessionId: SESSION,
+      accountUid: other.uid,
+      from: '2000-01-01',
+    });
+    expect(meta(db)).not.toHaveProperty('pending');
+    expect(imports.importCanonical).toHaveBeenCalledOnce();
+    expect((await service.status('u1')).accounts[0]).toMatchObject({ linked: true, choices: [] });
+  });
+
+  it('refuses a choice once the hour is over', async () => {
+    const { service } = setup({
+      connectorMeta: {
+        provider: 'enablebanking',
+        pending: {
+          sessionId: SESSION,
+          authorizedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+          accounts: [{ uid: CURRENT.uid, identification_hash: 'hash-current', name: null }],
+        },
+      },
+    });
+    const { calls } = bank();
+    expect((await service.status('u1')).accounts[0]!.choices).toEqual([]);
+    await expect(service.choose('u1', 'acc', CURRENT.uid, {})).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(calls).toEqual([]);
   });
 
   it('starts nothing for an unknown bank, or while the option is off', async () => {
@@ -294,6 +356,30 @@ describe('the authorisation round trip', () => {
         {},
       ),
     ).rejects.toMatchObject({ status: 403 });
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('what the screens read', () => {
+  it('lists the banks of a country, and starts nothing on an account that is not a current one', async () => {
+    const { service } = setup({
+      accounts: [{ id: 'pea', userId: 'u1', name: 'PEA', type: 'pea', currency: 'EUR' }],
+    });
+    const { calls } = bank();
+    expect(await service.banks('u1', 'FR', {})).toEqual(['Banque Fictive']);
+    expect(calls[0]!.path).toBe('/aspsps?country=FR&psu_type=personal');
+    await expect(service.banks('u1', 'fr&x=1', {})).rejects.toMatchObject({ status: 400 });
+    await expect(
+      service.start('u1', 'pea', { name: 'Banque Fictive', country: 'FR' }, {}),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('answers disabled, and refuses every call, once an administrator turns the option off', async () => {
+    const { service, db } = setup({ connectorMeta: { provider: 'enablebanking' } });
+    db.seed('appSetting', [{ key: 'bank_sync_enabled', value: 'false' }]);
+    const { calls } = bank();
+    expect(await service.status('u1')).toEqual({ enabled: false, accounts: [] });
+    await expect(service.banks('u1', 'FR', {})).rejects.toMatchObject({ status: 403 });
     expect(calls).toEqual([]);
   });
 });

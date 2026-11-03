@@ -445,7 +445,7 @@ describe('Tenant isolation: /accounts', () => {
   // The account is looked up before the key or the bank: Bob's request ends there.
   const bankSync = (db: FakePrisma) =>
     new BankSyncController(
-      new BankSyncService(db.client(), secrets as never, unreachable, unreachable),
+      new BankSyncService(db.client(), secrets as never, unreachable, unreachable, unreachable),
       { get: () => undefined } as never,
     );
   const req = { headers: {} } as never;
@@ -455,6 +455,13 @@ describe('Tenant isolation: /accounts', () => {
     await expect(
       bankSync(db).start(bob, 'acc-alice', { name: 'b', country: 'FR' }, req),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  proves('POST /bank-sync/:accountId/link', 'refuses before any network call', async () => {
+    const db = world();
+    await expect(bankSync(db).choose(bob, 'acc-alice', { uid: '' }, req)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   proves('POST /bank-sync/:accountId/sync', 'refuses before any network call', async () => {

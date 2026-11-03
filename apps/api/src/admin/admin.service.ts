@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
-import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
+import { SettingsService, REGISTRATION_KEY, BANK_SYNC_KEY } from '../settings/settings.service';
 import { MailService } from '../mail/mail.service';
 import type { SmtpSettingsDto } from '../mail/dto';
 import type { AppConfig } from '../config/configuration';
@@ -163,6 +163,10 @@ export class AdminService implements OnApplicationBootstrap {
         REGISTRATION_KEY,
         this.config.get('REGISTRATION_ENABLED', { infer: true }),
       ),
+      // Null while the operator has not offered bank sync at all: there is nothing to switch.
+      bankSyncEnabled: this.config.get('BANK_SYNC_ENABLED', { infer: true })
+        ? await this.settings.getBool(BANK_SYNC_KEY, true)
+        : null,
       smtp: await this.mail.status(),
     };
   }
@@ -194,9 +198,12 @@ export class AdminService implements OnApplicationBootstrap {
   }
 
   /** Applies the toggle the admin sent, then answers with the full state. */
-  async setSettings(patch: { registrationEnabled?: boolean }) {
+  async setSettings(patch: { registrationEnabled?: boolean; bankSyncEnabled?: boolean }) {
     if (patch.registrationEnabled !== undefined) {
       await this.settings.setBool(REGISTRATION_KEY, patch.registrationEnabled);
+    }
+    if (patch.bankSyncEnabled !== undefined) {
+      await this.settings.setBool(BANK_SYNC_KEY, patch.bankSyncEnabled);
     }
     return this.getSettings();
   }

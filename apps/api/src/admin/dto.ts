@@ -16,6 +16,10 @@ export class AdminSettingsDto {
   @IsOptional()
   @IsBoolean(says('admin.registrationEnabledNotBoolean'))
   registrationEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean(says('admin.bankSyncEnabledNotBoolean'))
+  bankSyncEnabled?: boolean;
 }
 
 export class UserRoleDto {

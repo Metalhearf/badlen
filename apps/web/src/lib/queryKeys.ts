@@ -55,6 +55,7 @@ export const qk = {
     ['categories', ...rest] as const,
   contributionsEstimate: (...rest: [] | [accountId: string]) =>
     ['contributions-estimate', ...rest] as const,
+  bankSync: (...rest: [] | ['banks', country: string]) => ['bank-sync', ...rest] as const,
   credentials: () => ['credentials'] as const,
   dashboard: (
     ...rest: [] | [period: string, category: string, composition: boolean] | [window: '7d', 'all']

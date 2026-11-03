@@ -286,6 +286,14 @@ const FR = {
   'bankSync.rateLimited':
     'La banque refuse de nouvelles lectures pour le moment. Réessayez plus tard.',
   'bankSync.unavailable': "Le service de lecture bancaire n'a pas répondu correctement.",
+  'bankSync.notCurrent': 'Seul un compte courant se relie à sa banque.',
+  'bankSync.choiceExpired':
+    "Ce choix n'est plus possible\u202f: reconnectez le compte à sa banque.",
+  'bankSync.choiceFormat': "Le compte choisi se désigne par l'identifiant que la banque lui donne.",
+  'credential.appIdFormat':
+    "L'identifiant d'application s'écrit en lettres, chiffres et tirets, sans espace.",
+  'credential.notPrivateKey': "Ce fichier n'est pas une clé privée au format PEM.",
+  'admin.bankSyncEnabledNotBoolean': "L'ouverture de la connexion bancaire se transmet en booléen.",
 
   // The mail server, configured in Settings > Administration or in the environment, and
   // what it says when it refuses. Each sentence names the kind of failure only: the
@@ -823,6 +831,14 @@ const EN: Record<keyof typeof FR, string> = {
     'The authorisation given to the bank has expired or was withdrawn: reconnect the account.',
   'bankSync.rateLimited': 'The bank refuses further reads for now. Try again later.',
   'bankSync.unavailable': 'The bank reading service did not answer properly.',
+  'bankSync.notCurrent': 'Only a current account is linked to its bank.',
+  'bankSync.choiceExpired':
+    'This choice is no longer available: connect the account to its bank again.',
+  'bankSync.choiceFormat': 'The chosen account is named by the identifier its bank gives it.',
+  'credential.appIdFormat':
+    'The application identifier is letters, digits and dashes, with no space.',
+  'credential.notPrivateKey': 'This file is not a private key in PEM format.',
+  'admin.bankSyncEnabledNotBoolean': 'Opening the bank connection travels as a boolean.',
 
   'mail.notConfigured':
     'No mail server is configured on this instance: set one under Settings > Administration.',

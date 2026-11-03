@@ -546,5 +546,12 @@
   "relayPage.code": "Code d'ouverture",
   "relayPage.download": "Télécharger la lettre (PDF)",
   "relayPage.filename": "lettre-a-mes-proches.pdf",
-  "relayPage.logged": "Chaque ouverture est signalée à {{holder}}. Cinq codes faux ferment la page pour vingt-quatre heures."
+  "relayPage.logged": "Chaque ouverture est signalée à {{holder}}. Cinq codes faux ferment la page pour vingt-quatre heures.",
+  "providers.enablebanking.name": "Clé de lecture bancaire",
+  "providers.enablebanking.help": "La clé privée (.pem) de votre propre application chez le service de lecture bancaire, et son identifiant. Elle permet de relier un compte courant à sa banque, depuis les réglages de ce compte.",
+  "credential.appId": "Identifiant d'application",
+  "credential.pemChoose": "Choisir le fichier .pem",
+  "credential.pemChosen": "Fichier .pem choisi",
+  "admin.bankSyncTitle": "Connexion bancaire",
+  "admin.bankSyncDescription": "Tant que ceci est actif, chaque lecteur peut relier ses comptes courants à sa banque, avec la clé de sa propre application."
 }

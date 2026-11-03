@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { CREDENTIAL_PROVIDERS, CredentialsService } from './credentials.service';
 import { AccountsService } from '../accounts/accounts.service';
@@ -201,9 +201,31 @@ describe('the provider keys this service stores, against the ones something read
     const db = new FakePrisma();
     db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
     const service = new CredentialsService(db.client(), makeSecrets());
-    const pem = '-----BEGIN PRIVATE KEY-----\nMIIEvQ\nAbCd==\n-----END PRIVATE KEY-----\n';
-    await service.set('u1', 'enablebanking', pem, 'app-id');
-    expect((await service.list('u1'))[0]).toMatchObject({ hint: 'Cd==', readable: true });
+    const pem = generateKeyPairSync('rsa', { modulusLength: 2048 })
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .toString();
+    const body = pem.replace(/-----[^-]+-----/g, '').trim();
+    await service.set('u1', 'enablebanking', pem, 'app-id-0001');
+    expect((await service.list('u1'))[0]).toMatchObject({ hint: body.slice(-4), readable: true });
+  });
+
+  it('refuses a bank key that is not a private key, or that names no application', async () => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
+    const service = new CredentialsService(db.client(), makeSecrets());
+    const pem = generateKeyPairSync('rsa', { modulusLength: 2048 })
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .toString();
+    for (const [value, label] of [
+      ['-----BEGIN PRIVATE KEY-----\nAbCd==\n-----END PRIVATE KEY-----', 'app-id-0001'],
+      [pem, undefined],
+      [pem, 'app id'],
+    ] as const) {
+      await expect(service.set('u1', 'enablebanking', value, label)).rejects.toMatchObject({
+        status: 400,
+      });
+    }
+    expect(db.rows('credential')).toEqual([]);
   });
 
   it('sends CoinGecko the environment key, and has no field that could send a stored one', async () => {

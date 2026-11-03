@@ -20,6 +20,8 @@ export interface EbSessionAccount {
   identification_hash: string;
   identification_hashes?: string[];
   cash_account_type?: string;
+  name?: string | null;
+  product?: string | null;
 }
 
 /** Sent on every call so the bank counts it as one the account holder is present for. */
@@ -102,6 +104,7 @@ export class EnableBankingClient {
       session_id: string;
       accounts: EbSessionAccount[];
       access?: { valid_until?: string };
+      aspsp?: { name: string; country: string };
     }>('/sessions', { code });
   }
 

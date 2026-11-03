@@ -69,13 +69,19 @@ export function AdminTab() {
   });
   const { data: settings } = useQuery({
     queryKey: qk.adminSettings(),
-    queryFn: () => api.get<{ registrationEnabled: boolean; smtp: SmtpStatus }>('/admin/settings'),
+    queryFn: () =>
+      api.get<{ registrationEnabled: boolean; bankSyncEnabled: boolean | null; smtp: SmtpStatus }>(
+        '/admin/settings',
+      ),
   });
 
-  const toggleReg = useMutation({
-    mutationFn: (registrationEnabled: boolean) =>
-      api.put('/admin/settings', { registrationEnabled }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.adminSettings() }),
+  const toggle = useMutation({
+    mutationFn: (patch: { registrationEnabled: boolean } | { bankSyncEnabled: boolean }) =>
+      api.put('/admin/settings', patch),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.adminSettings() });
+      void qc.invalidateQueries({ queryKey: qk.bankSync() });
+    },
   });
 
   const apply = useMutation({
@@ -94,37 +100,25 @@ export function AdminTab() {
   const regOn = settings?.registrationEnabled ?? false;
   return (
     <div className="flex flex-col gap-4">
-      {/* Registration control */}
-      <Card className="animate-rise">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          {/* The text shrinks rather than pushing the control onto its own line.
-
-              The title names the thing and stops there. A verb in it ("Allow anyone to
-              create an account") is how a checkbox gets read at all, but a switch already
-              says whether it is true, so the title would say the same thing twice. The
-              sentence under it carries the consequence and does the explaining. */}
-          <div className="min-w-0 flex-1">
-            <h2 id="admin-registration" className="font-display text-lg tracking-tight">
-              {t('admin.registrationTitle')}
-            </h2>
-            <p className="mt-1 text-sm text-ink-soft">{t('admin.registrationDescription')}</p>
-          </div>
-          {/* The switch is named by the heading, so the word beside it is free to be
-              the state and nothing else. It stays for the eye and hides from the
-              reader, which hears the same thing from aria-checked. */}
-          <div className="flex shrink-0 items-center gap-2 text-sm">
-            <Switch
-              checked={regOn}
-              disabled={toggleReg.isPending}
-              onChange={(next) => toggleReg.mutate(next)}
-              labelledBy="admin-registration"
-            />
-            <span aria-hidden className={regOn ? 'font-medium text-brand' : 'text-ink-soft'}>
-              {regOn ? t('admin.registrationOn') : t('admin.registrationOff')}
-            </span>
-          </div>
-        </div>
-      </Card>
+      <SettingSwitch
+        id="admin-registration"
+        title={t('admin.registrationTitle')}
+        description={t('admin.registrationDescription')}
+        on={regOn}
+        pending={toggle.isPending}
+        onChange={(registrationEnabled) => toggle.mutate({ registrationEnabled })}
+      />
+      {/* Only once the operator offers it: BANK_SYNC_ENABLED is the gate, this the tap. */}
+      {settings?.bankSyncEnabled != null && (
+        <SettingSwitch
+          id="admin-bank-sync"
+          title={t('admin.bankSyncTitle')}
+          description={t('admin.bankSyncDescription')}
+          on={settings.bankSyncEnabled}
+          pending={toggle.isPending}
+          onChange={(bankSyncEnabled) => toggle.mutate({ bankSyncEnabled })}
+        />
+      )}
 
       {/* Mail server. Keyed on what the server answered, so reverting to the
           environment redraws the fields while an ordinary edit keeps what is typed. */}
@@ -340,5 +334,50 @@ export function AdminTab() {
         </DialogShell>
       )}
     </div>
+  );
+}
+
+function SettingSwitch({
+  id,
+  title,
+  description,
+  on,
+  pending,
+  onChange,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  on: boolean;
+  pending: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const { t } = useTranslation('settings');
+  return (
+    <Card className="animate-rise">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        {/* The text shrinks rather than pushing the control onto its own line.
+
+            The title names the thing and stops there. A verb in it ("Allow anyone to
+            create an account") is how a checkbox gets read at all, but a switch already
+            says whether it is true, so the title would say the same thing twice. The
+            sentence under it carries the consequence and does the explaining. */}
+        <div className="min-w-0 flex-1">
+          <h2 id={id} className="font-display text-lg tracking-tight">
+            {title}
+          </h2>
+          <p className="mt-1 text-sm text-ink-soft">{description}</p>
+        </div>
+        {/* The switch is named by the heading, so the word beside it is free to be
+            the state and nothing else. It stays for the eye and hides from the
+            reader, which hears the same thing from aria-checked. */}
+        <div className="flex shrink-0 items-center gap-2 text-sm">
+          <Switch checked={on} disabled={pending} onChange={onChange} labelledBy={id} />
+          <span aria-hidden className={on ? 'font-medium text-brand' : 'text-ink-soft'}>
+            {on ? t('admin.registrationOn') : t('admin.registrationOff')}
+          </span>
+        </div>
+      </div>
+    </Card>
   );
 }

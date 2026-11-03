@@ -14,6 +14,7 @@ import { getPreferences, setPreference, subscribeToPreferences } from '../lib/pr
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
 import { LifeSignBanner } from './LifeSignBanner';
+import { BankNotices } from './BankSync';
 import { StaticDemoNotice } from '../demo/StaticDemoNotice';
 import { STATIC_DEMO } from '../demo/staticDemo';
 import { UpdateNotice } from './UpdateNotice';
@@ -636,6 +637,7 @@ export function AppLayout() {
               server survives a route change and a thrown render alike. */}
             <ServerOutageBanner />
             <LifeSignBanner />
+            <BankNotices />
             <RouteErrorBoundary resetKey={location.pathname}>
               {/* Nothing drawn while a page's code is on the wire: what is known before the
                 code arrives is not the page's shape, so nothing claims one. The page's own

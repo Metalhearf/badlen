@@ -20,6 +20,7 @@ import { ImportService } from '../import/import.service';
 import { msg } from '../common/errors';
 import { toJson } from '../common/json';
 import { ymd } from '../common/date-utc';
+import { SettingsService, BANK_SYNC_KEY } from '../settings/settings.service';
 import {
   EnableBankingClient,
   EnableBankingError,
@@ -34,17 +35,38 @@ const CODE = /^[\w-]{1,256}$/;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
-interface BankMeta {
-  provider: typeof PROVIDER;
+interface Grant {
   sessionId: string;
+  authorizedAt: string;
+  validUntil?: string;
+  /** The bank the reader chose, so a renewal goes straight back to it. */
+  bank?: { name: string; country: string };
+}
+
+interface BankMeta extends Grant {
+  provider: typeof PROVIDER;
   accountUid: string;
   /** The bank's own name for the account, which a renewed authorisation keeps. */
   identificationHash: string;
-  authorizedAt: string;
-  validUntil?: string;
   /** The first day read, fixed by the first read; later reads start from it and dedup. */
   from?: string;
 }
+
+interface Offer {
+  uid: string;
+  identification_hash: string;
+  name: string | null;
+}
+
+/** A session that offered several accounts, kept on the target for the hour a choice can use it. */
+interface Pending extends Grant {
+  accounts: Offer[];
+}
+
+const pendingOf = (json: unknown) => {
+  const p = (json as { provider?: string; pending?: Pending } | null)?.pending;
+  return p && Date.now() - Date.parse(p.authorizedAt) <= HOUR ? p : null;
+};
 
 /** Where the return sends the browser, read by the account's page: `?banque=<outcome>`. */
 type Outcome = 'reliee' | 'refusee' | 'plusieurs' | 'aucun' | 'echec';
@@ -83,7 +105,60 @@ export class BankSyncService {
     private readonly secrets: SecretCryptoService,
     private readonly imports: ImportService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly settings: SettingsService,
   ) {}
+
+  /** The operator's switch, then the administrator's. */
+  async enabled() {
+    return (
+      this.config.get('BANK_SYNC_ENABLED', { infer: true }) &&
+      this.settings.getBool(BANK_SYNC_KEY, true)
+    );
+  }
+
+  /** What the screens draw: each account a bank reads or offers, and its consent's end. */
+  async status(userId: string) {
+    if (!(await this.enabled())) return { enabled: false, accounts: [] };
+    const owned = await this.prisma.account.findMany({ where: { userId } });
+    return {
+      enabled: true,
+      accounts: owned.flatMap((a) => {
+        const m = a.connectorMeta as Partial<BankMeta> | null;
+        if (m?.provider !== PROVIDER) return [];
+        const linked = readMeta(m) !== null;
+        const pending = pendingOf(m);
+        return [
+          {
+            id: a.id,
+            linked,
+            bank: m.bank ?? pending?.bank ?? null,
+            validUntil: (linked && m.validUntil) || null,
+            choices: pending?.accounts.map(({ uid, name }) => ({ uid, name })) ?? [],
+          },
+        ];
+      }),
+    };
+  }
+
+  /** The banks of a country, by the name `start` takes. */
+  async banks(userId: string, country: unknown, psu: Psu) {
+    if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) {
+      throw new BadRequestException(msg('bankSync.countryFormat'));
+    }
+    const client = await this.client(userId, psu);
+    const { aspsps } = await this.call(() => client.aspsps(country));
+    return aspsps.map((a) => a.name);
+  }
+
+  /** The reader's pick among the accounts a session offered, within the hour it allows. */
+  async choose(userId: string, accountId: string, uid: string, psu: Psu) {
+    const account = await this.ownedAccount(userId, accountId);
+    const pending = pendingOf(account.connectorMeta);
+    const offer = pending?.accounts.find((a) => a.uid === uid);
+    if (!pending || !offer) throw new ConflictException(msg('bankSync.choiceExpired'));
+    const client = await this.client(userId, psu);
+    await this.bind(userId, new Map([[account, offer]]), pending, client);
+  }
 
   /** The bank's page the reader's browser opens to authorise reading this account. */
   async start(
@@ -93,6 +168,9 @@ export class BankSyncService {
     psu: Psu,
   ) {
     const account = await this.ownedAccount(userId, accountId);
+    // A current account starts one, or any account a bank already reads, to renew it.
+    if (account.type !== 'checking' && !readMeta(account.connectorMeta))
+      throw new BadRequestException(msg('bankSync.notCurrent'));
     const client = await this.client(userId, psu);
     const { aspsps } = await this.call(() => client.aspsps(bank.country));
     const aspsp = aspsps.find((a) => a.name === bank.name);
@@ -149,6 +227,12 @@ export class BankSyncService {
     const client = await this.client(userId, psu);
     const session = await this.call(() => client.createSession(code));
     if (!UUID.test(session.session_id)) throw new BadGatewayException(msg('bankSync.unavailable'));
+    const grant: Grant = {
+      sessionId: session.session_id,
+      authorizedAt: new Date().toISOString(),
+      validUntil: session.access?.valid_until,
+      bank: session.aspsp && { name: session.aspsp.name, country: session.aspsp.country },
+    };
     // An immediate-debit card repeats every purchase on its current account, so a card is
     // never read as an account of its own.
     const offered = session.accounts.filter(
@@ -157,7 +241,7 @@ export class BankSyncService {
 
     // A renewed authorisation gives new identifiers, but the hash of an account stays.
     const owned = await this.prisma.account.findMany({ where: { userId } });
-    const links = new Map<Account, EbSessionAccount>();
+    const links = new Map<Account, Offer | EbSessionAccount>();
     for (const account of owned) {
       const hash = readMeta(account.connectorMeta)?.identificationHash;
       const hit = offered.find((b) =>
@@ -171,20 +255,46 @@ export class BankSyncService {
       const free = offered.filter((b) => !taken.has(b));
       const current = free.filter((b) => b.cash_account_type === 'CACC');
       const pick = free.length === 1 ? free[0] : current.length === 1 ? current[0] : undefined;
-      // shortcut: several accounts and no current one to prefer; the settings screen asks.
-      if (!pick) return free.length ? 'plusieurs' : 'aucun';
+      if (!free.length) return 'aucun';
+      if (!pick) {
+        const accounts = free.map((b) => ({
+          uid: b.uid,
+          identification_hash: b.identification_hash,
+          name: b.name ?? b.product ?? null,
+        }));
+        await this.prisma.account.update({
+          where: { id: target.id },
+          data: {
+            connectorMeta: toJson({
+              ...(target.connectorMeta as object | null),
+              provider: PROVIDER,
+              pending: { ...grant, accounts },
+            }),
+          },
+        });
+        return 'plusieurs';
+      }
       links.set(target, pick);
     }
+    await this.bind(userId, links, grant, client);
+    return 'reliee';
+  }
 
-    const authorizedAt = new Date().toISOString();
+  private async bind(
+    userId: string,
+    links: Map<Account, Pick<Offer, 'uid' | 'identification_hash'>>,
+    grant: Grant,
+    client: EnableBankingClient,
+  ) {
     for (const [account, bank] of links) {
       const meta: BankMeta = {
         provider: PROVIDER,
-        sessionId: session.session_id,
+        sessionId: grant.sessionId,
+        authorizedAt: grant.authorizedAt,
+        validUntil: grant.validUntil,
+        bank: grant.bank,
         accountUid: bank.uid,
         identificationHash: bank.identification_hash,
-        authorizedAt,
-        validUntil: session.access?.valid_until,
         from: readMeta(account.connectorMeta)?.from,
       };
       await this.prisma.account.update({
@@ -193,7 +303,6 @@ export class BankSyncService {
       });
       await this.read(userId, account, meta, client);
     }
-    return 'reliee';
   }
 
   private async read(
@@ -268,7 +377,7 @@ export class BankSyncService {
   }
 
   private async client(userId: string, psu: Psu): Promise<EnableBankingClient> {
-    if (!this.config.get('BANK_SYNC_ENABLED', { infer: true })) {
+    if (!(await this.enabled())) {
       throw new ForbiddenException(msg('bankSync.disabled'));
     }
     const cred = await this.prisma.credential.findFirst({ where: { userId, provider: PROVIDER } });

@@ -351,9 +351,12 @@ async function world() {
     timeline: new TimelineController(new TimelineService(db)),
     apiKeys: new ApiKeysController(new ApiKeysService(db)),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
-    bankSync: new BankSyncController(new BankSyncService(db, secrets, unreachable, unreachable), {
-      get: () => undefined,
-    } as never),
+    bankSync: new BankSyncController(
+      new BankSyncService(db, secrets, unreachable, unreachable, unreachable),
+      {
+        get: () => undefined,
+      } as never,
+    ),
     auth: new AuthController(
       new AuthService(db, unreachable, unreachable, secrets, unreachable),
       unreachable,
@@ -398,6 +401,11 @@ const CASES: {
       w.bankSync.start(w.bob, w.ids.accAlice, { name: 'b', country: 'FR' }, {
         headers: {},
       } as never),
+    intact: async () => undefined,
+  },
+  {
+    route: 'POST /bank-sync/:accountId/link',
+    act: (w) => w.bankSync.choose(w.bob, w.ids.accAlice, { uid: '' }, { headers: {} } as never),
     intact: async () => undefined,
   },
   {

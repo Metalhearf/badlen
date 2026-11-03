@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { createPrivateKey } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
@@ -78,6 +79,17 @@ export class CredentialsService {
     }
     const trimmed = value.trim();
     if (!trimmed) throw new BadRequestException(msg('credential.emptyValue'));
+    // The application id signs every call as the JWT's `kid`, and the key has to open.
+    if (provider === 'enablebanking') {
+      if (!/^[\w-]{8,80}$/.test(label ?? '')) {
+        throw new BadRequestException(msg('credential.appIdFormat'));
+      }
+      try {
+        createPrivateKey(trimmed);
+      } catch {
+        throw new BadRequestException(msg('credential.notPrivateKey'));
+      }
+    }
 
     const enc = this.secrets.encrypt(trimmed);
     // A PEM ends on its armour line, so the hint is taken from the key body before it.
