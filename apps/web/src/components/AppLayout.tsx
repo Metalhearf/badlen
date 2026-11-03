@@ -357,7 +357,8 @@ function UserMenu() {
       panelClassName="absolute right-0 top-full mt-1.5 w-56 max-md:w-64"
       buttonClassName={(open) =>
         clsx(
-          'flex items-center gap-2 rounded-[var(--radius-sm)] p-1 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 md:pr-1.5',
+          // No gap below `md`: the name is sr-only there, and the gap alone pushed the chip 4px left.
+          'flex items-center rounded-[var(--radius-sm)] p-1 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 md:gap-2 md:pr-1.5',
           open && 'bg-surface-2',
         )
       }
