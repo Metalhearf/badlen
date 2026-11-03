@@ -422,8 +422,8 @@
     },
     "sources": {
       "label": "D'où cela vient",
-      "openSection": "Ouvrir le passage du cours « {{title}} »",
-      "openTerm": "Voir la définition de « {{title}} » dans le glossaire"
+      "openSection": "Ouvrir le passage du cours \"{{title}}\"",
+      "openTerm": "Voir la définition de \"{{title}}\" dans le glossaire"
     }
   },
   "salaryInflation": {

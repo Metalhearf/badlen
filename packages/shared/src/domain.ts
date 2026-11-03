@@ -158,7 +158,7 @@ const ASSET_CLASS_PHRASES: Localized<Record<AssetClass, AssetClassSubject>> = {
     crypto: { text: 'La crypto', plural: false },
     real_estate: { text: "L'immobilier", plural: false },
     collectible: { text: 'Les objets & collections', plural: true },
-    other: { text: 'La catégorie « autre »', plural: false },
+    other: { text: 'La catégorie "autre"', plural: false },
   },
   en: {
     cash: { text: 'Cash', plural: false },

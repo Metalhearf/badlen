@@ -286,7 +286,7 @@ describe('a merchant already remembered', () => {
 
     expect(
       screen.getByText(
-        'Déjà retenu : « RELAY » classe ces opérations dans « Loisirs et sorties / Restaurants et bars ».',
+        'Déjà retenu : "RELAY" classe ces opérations dans "Loisirs et sorties / Restaurants et bars".',
       ),
     ).toBeTruthy();
     expect(screen.queryByRole('switch', { name: 'Retenir ce commerçant' })).toBeNull();

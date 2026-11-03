@@ -102,5 +102,5 @@
   "update.later": "Plus tard",
   "update.reload": "Recharger",
   "password.rule": "{{min}} caractères au minimum, {{max}} au maximum. Tous les caractères sont acceptés.",
-  "password.echo": "« {{fragment}} » se devine : c'est ce qu'on essaie en premier. Vous pouvez le garder."
+  "password.echo": "\"{{fragment}}\" se devine : c'est ce qu'on essaie en premier. Vous pouvez le garder."
 }

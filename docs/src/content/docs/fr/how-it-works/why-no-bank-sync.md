@@ -70,9 +70,9 @@ autorités compétentes. Cette obligation de la banque ne s'adresse qu'à eux, m
 la seule source : des prestataires agréés publient leur propre documentation.
 
 Les banques le formulent elles-mêmes. OP Financial Group, qui publie son
-interface DSP2, prévient un développeur que passer en production suppose de demander « _an
-AISP/PISP license from a financial authority_ » et d'obtenir « _valid QWAC and QSEAL
-certificates_ » ; seul le bac à sable est ouvert à tous
+interface DSP2, prévient un développeur que passer en production suppose de demander "_an
+AISP/PISP license from a financial authority_" et d'obtenir "_valid QWAC and QSEAL
+certificates_" ; seul le bac à sable est ouvert à tous
 ([op-developer.fi](https://op-developer.fi/p/psd2-tpp-setup)).
 
 **L'obstacle, c'est donc l'enregistrement lui-même.** La DSP2 n'interdit nulle part à un
@@ -115,15 +115,15 @@ synchroniser alors qu'il ne le fait pas lui-même.
 [Firefly III](https://docs.firefly-iii.org/explanation/data-importer/introduction/) fait
 passer son importateur par des fournisseurs tiers plutôt que par une banque, et
 [Actual Budget](https://actualbudget.org/docs/advanced/bank-sync/) énonce la règle sans
-détour : « _This integration relies on you providing your own API credentials that you
-will need to get by signing up with the service provider_ ». Le projet fournit la
+détour : "_This integration relies on you providing your own API credentials that you
+will need to get by signing up with the service provider_". Le projet fournit la
 tuyauterie ; c'est l'utilisateur qui devient client de l'agrégateur. L'enregistrement, le
 contrat et la responsabilité sont les siens.
 
 **Ils passent par un protocole client, là où il en existe un.**
 [GnuCash](https://lists.gnucash.org/docs/C/gnucash-manual/tools-on-line-banking.html), via
 AqBanking, prend en charge FinTS/HBCI en Allemagne, EBICS en Autriche, en Suisse, en
-Allemagne et en France (« _usually available for business customers_ »), et OFX Direct
+Allemagne et en France ("_usually available for business customers_"), et OFX Direct
 Connect aux États-Unis.
 [Firefly III](https://docs.firefly-iii.org/references/data-importer/third-party-tools/)
 atteint FinTS de la même façon. Ces protocoles sont antérieurs à la DSP2 et authentifient
@@ -136,20 +136,20 @@ ouvrés
 logiciel client et non un statut de prestataire, et ne couvre qu'un protocole dans un seul
 pays.
 
-### Et la voie « apportez votre clé » s'est rétrécie
+### Et la voie "apportez votre clé" s'est rétrécie
 
 Firefly III et Actual s'appuyaient tous deux sur GoCardless Bank Account Data, le seul
 agrégateur européen dont l'offre gratuite était accessible à un particulier. Il n'accepte
-plus de nouveaux inscrits, comme GoCardless l'écrit sur sa propre page : « _New signups for
-Bank Account Data are currently disabled_ »
+plus de nouveaux inscrits, comme GoCardless l'écrit sur sa propre page : "_New signups for
+Bank Account Data are currently disabled_"
 ([bankaccountdata.gocardless.com](https://bankaccountdata.gocardless.com/new-signups-disabled)).
-La documentation de Firefly III écrit « _GoCardless is sunsetting this free service and
-registration is unfortunately closed_ », et la liste des fournisseurs d'Actual indique
-pour GoCardless « _not accepting new accounts_ ».
+La documentation de Firefly III écrit "_GoCardless is sunsetting this free service and
+registration is unfortunately closed_", et la liste des fournisseurs d'Actual indique
+pour GoCardless "_not accepting new accounts_".
 
 Ce qui reste est étroit. Enable Banking, l'agrégateur européen vers lequel ces
-projets pointent désormais, active une application de production « _once you have signed a
-contract with Enable Banking and completed the KYB process for your company_ », et
+projets pointent désormais, active une application de production "_once you have signed a
+contract with Enable Banking and completed the KYB process for your company_", et
 facture au volume avec un minimum mensuel
 ([enablebanking.com](https://enablebanking.com/docs/faq)). Un mode restreint permet de
 ne relier que ses propres comptes. Les conditions du fournisseur, mises à jour le 9 janvier

@@ -35,7 +35,7 @@ La tuile **Immobilier** ouvre un formulaire unique. Seul le nom est obligatoire�
 enregistré avec son seul nom donne une carte à compléter plus tard. La valeur et la date
 d'acquisition se trouvent à côté du nom, puis vient la fiche en cinq parties (général, achat
 et frais, surface et pièces, options, prestations), dont chaque champ peut rester vide. Un
-champ vide signifie « inconnu », jamais zéro.
+champ vide signifie "inconnu", jamais zéro.
 
 Le prêt forme le dernier bloc, et c'est sur lui qu'il faut se décider avant d'enregistrer :
 le montant emprunté, le taux annuel, la durée en mois et la date de début servent à

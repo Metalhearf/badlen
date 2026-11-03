@@ -28,7 +28,7 @@
       "max": "Pire baisse",
       "label": "Baisse depuis le sommet",
       "note": "De combien vos investissements ont reculé par rapport à leur meilleur niveau.",
-      "info": "« Aujourd'hui » : l'écart actuel avec le sommet, 0 % au plus haut. « Pire baisse » : la plus forte chute traversée. Mesuré sur la performance, hors versements."
+      "info": "\"Aujourd'hui\" : l'écart actuel avec le sommet, 0 % au plus haut. \"Pire baisse\" : la plus forte chute traversée. Mesuré sur la performance, hors versements."
     },
     "contrib": {
       "title": "Apports vs gains par année",

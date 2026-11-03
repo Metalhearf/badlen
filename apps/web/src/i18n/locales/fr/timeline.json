@@ -76,9 +76,9 @@
   },
   "source": {
     "stated": "Saisi",
-    "account": "Tiré du compte « {{name}} »",
-    "property": "Tiré du bien « {{name}} »",
-    "loan": "Tiré du prêt « {{name}} »",
+    "account": "Tiré du compte \"{{name}}\"",
+    "property": "Tiré du bien \"{{name}}\"",
+    "loan": "Tiré du prêt \"{{name}}\"",
     "profile": "Tiré de votre profil",
     "goal": "Tiré de vos objectifs",
     "event": "Tiré d'un événement saisi"
@@ -157,15 +157,15 @@
     "today": "Aujourd'hui · {{date}}",
     "loadMore_one": "Charger le suivant ({{count}} restant)",
     "loadMore_other": "Charger les suivants ({{count}} restants)",
-    "edit": "Modifier « {{label}} »",
-    "delete": "Supprimer « {{label}} »",
-    "hide": "Masquer « {{label}} »",
+    "edit": "Modifier \"{{label}}\"",
+    "delete": "Supprimer \"{{label}}\"",
+    "hide": "Masquer \"{{label}}\"",
     "hideTitle": "Masquer de la frise, des prochains repères et des graphiques",
-    "unhide": "Réafficher « {{label}} »",
+    "unhide": "Réafficher \"{{label}}\"",
     "unhideTitle": "Réafficher",
     "hiddenNote": "Masqué de la frise, des prochains repères et des graphiques.",
-    "hiddenSay": "« {{label}} » masqué de la frise, des prochains repères et des graphiques.",
-    "shownSay": "« {{label}} » réaffiché.",
+    "hiddenSay": "\"{{label}}\" masqué de la frise, des prochains repères et des graphiques.",
+    "shownSay": "\"{{label}}\" réaffiché.",
     "hidden_one": "{{count}} événement masqué.",
     "hidden_other": "{{count}} événements masqués.",
     "showAll": "Tout réafficher",
@@ -200,10 +200,10 @@
       "year": "Année"
     },
     "read": {
-      "month": "Lue « {{date}} » ; posée au 1er du mois sur les graphiques.",
-      "year": "Lue « {{date}} » ; posée au 1er janvier sur les graphiques."
+      "month": "Lue \"{{date}}\" ; posée au 1er du mois sur les graphiques.",
+      "year": "Lue \"{{date}}\" ; posée au 1er janvier sur les graphiques."
     },
-    "approximate": "Date approximative (« vers »)",
+    "approximate": "Date approximative (\"vers\")",
     "ongoing": "En cours",
     "account": "Compte ou bien lié",
     "noAccount": "Aucun",

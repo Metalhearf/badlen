@@ -314,7 +314,7 @@ describe('The JSON number, refused family by family', () => {
     const asNumber = { ...valid, [field]: 12.34 };
     const said = await fr(cls, asNumber);
     expect(said).toContain(
-      'Cette valeur se transmet en texte et non en nombre JSON\u202f: « 12.34 » et non 12.34. ' +
+      'Cette valeur se transmet en texte et non en nombre JSON\u202f: "12.34" et non 12.34. ' +
         "Un nombre JSON est un flottant à l'arrivée, et il aurait déjà perdu ses derniers " +
         'chiffres avant même que le serveur ne le lise.',
     );

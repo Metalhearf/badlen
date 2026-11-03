@@ -67,7 +67,7 @@ describe('periodAsked', () => {
   });
 
   it('refuses half a period, which names no period at all', () => {
-    const halfRange = 'Une période donnée en jours porte ses deux bornes, « from » et « to ».';
+    const halfRange = 'Une période donnée en jours porte ses deux bornes, "from" et "to".';
     expect(refusalOf(() => periodAsked({ from: '2026-03-12' }, '1y'))).toBe(halfRange);
     expect(refusalOf(() => periodAsked({ to: '2026-08-04' }, '1y'))).toBe(halfRange);
   });

@@ -208,7 +208,7 @@ const FR: Copy = {
   regularity: {
     goodTitle: 'Investissement régulier',
     good: (n) =>
-      `Vous avez investi sur ${n} des 12 derniers mois. La régularité lisse le point d'entrée et le risque de mauvais timing. Comme dit l'adage, « time in the market beats timing the market ».`,
+      `Vous avez investi sur ${n} des 12 derniers mois. La régularité lisse le point d'entrée et le risque de mauvais timing. Comme dit l'adage, "time in the market beats timing the market".`,
     irregularTitle: 'Investissement irrégulier',
     irregular: (n) =>
       `Vous avez investi sur ${n} des 12 derniers mois. Un versement programmé (méthode DCA) lisserait le point d'entrée et automatiserait l'effort d'épargne.`,

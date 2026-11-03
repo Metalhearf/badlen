@@ -49,5 +49,5 @@ sans objet ici.
 
 Si quelque chose ne fonctionne pas avec votre technologie d'assistance, ouvrez une
 [issue](https://github.com/Metalhearf/badlen/issues) : le modèle de rapport de bogue propose
-un domaine « accessibilité », et [Obtenir de l'aide](/fr/help/getting-help/) explique ce
+un domaine "accessibilité", et [Obtenir de l'aide](/fr/help/getting-help/) explique ce
 qui rend un signalement exploitable.

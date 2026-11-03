@@ -8,9 +8,9 @@
   },
   "crossRef": {
     "label": "À lire aussi",
-    "openLesson": "Ouvrir la leçon « {{title}} »",
-    "openTerm": "Voir la définition de « {{title}} »",
-    "openTool": "Ouvrir le simulateur « {{title}} »"
+    "openLesson": "Ouvrir la leçon \"{{title}}\"",
+    "openTerm": "Voir la définition de \"{{title}}\"",
+    "openTool": "Ouvrir le simulateur \"{{title}}\""
   },
   "bridge": {
     "label": "Essayer",
@@ -26,7 +26,7 @@
       "count_other": "{{count}} fiches sur {{total}}",
       "terms_one": "et {{count}} terme du vocabulaire",
       "terms_other": "et {{count}} termes du vocabulaire",
-      "empty": "Rien ne correspond à « {{query}} », ni dans les fiches ni dans le vocabulaire.",
+      "empty": "Rien ne correspond à \"{{query}}\", ni dans les fiches ni dans le vocabulaire.",
       "emptyHint": "Essayez un mot de la définition plutôt que le terme exact, ou une orthographe plus courte."
     },
     "vocabulary": {

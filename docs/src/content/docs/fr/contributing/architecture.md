@@ -138,7 +138,7 @@ routes où l'on choisit un mot de passe l'évaluent donc aussi.
 `apps/api/src/auth/password-strength.ts` fait tourner zxcvbn-ts dans le service, embarqué,
 sans aucun appel réseau, avec les dictionnaires courants et français. En dessous d'une
 note de 4, le mot de passe est refusé, et le refus cite le plus long motif prévisible
-(autre que la force brute) qu'il contient plutôt que de dire « trop faible » : le lecteur
+(autre que la force brute) qu'il contient plutôt que de dire "trop faible" : le lecteur
 apprend ce qu'il doit éviter, sans recevoir de méthode toute faite pour en choisir un
 autre. Le NIST recommande ici une liste de mots de passe compromis connus ; le choix
 consigné dans ce fichier est de noter le mot de passe à la place.
@@ -423,8 +423,8 @@ modifier un chiffre.
 
 Ces taux sont une valeur par défaut que chaque compte peut remplacer. Trois colonnes
 facultatives du compte (`taxSocialPct`, `taxIncomePct`, `taxMaturedIncomePct`) les
-remplacent une à une, une valeur nulle signifiant « le cas général » et jamais « rien à
-payer », et la carte qui affiche l'estimation indique les taux appliqués. Le reste du
+remplacent une à une, une valeur nulle signifiant "le cas général" et jamais "rien à
+payer", et la carte qui affiche l'estimation indique les taux appliqués. Le reste du
 régime n'est volontairement pas modélisé : la date de chaque versement (la réforme de 2017
 s'applique à partir du 27 septembre 2017, versement par versement et non contrat par
 contrat), le foyer dont dépend l'abattement annuel, et le total versé sur tous les

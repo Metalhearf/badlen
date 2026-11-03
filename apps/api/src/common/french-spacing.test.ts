@@ -9,7 +9,7 @@ import { readSource, tree } from './sources';
  * regime over both bodies of French the reader meets, the strings the application prints
  * and the French half of the documentation site.
  *
- * French puts a space before `:`, `;`, `?` and `!` and inside `« … »`, and English puts
+ * French puts a space before `:`, `;`, `?` and `!`, and English puts
  * none, so these are the marks whose spelling depends on the language around them. The
  * space has to be a no-break one, because an ordinary space lets the mark open the next
  * line, which is the whole defect being removed.
@@ -27,9 +27,8 @@ import { readSource, tree } from './sources';
  * application and false of the documentation pages beside it, 25 of which carried 180
  * marks spaced the English way under a guard that said it covered them.
  *
- * What it still does not read, measured rather than guessed: the application's `;`, `?`
- * and `« … »`, which are 198 strings away from this regime and are not part of the sweep
- * that landed it. The colon is the only mark held on that side.
+ * What it still does not read, measured rather than guessed: the application's `;` and `?`, which are 198 strings
+ * away from this regime and are not part of the sweep that landed it. The colon is the only mark held on that side.
  *
  * The showcase is the third body and it joined late, for the same reason the pages did: a
  * design pass found the one ordinary space in `copy.ts` that nothing here was reading.
@@ -54,14 +53,7 @@ const closing = (mark: string) =>
   new RegExp(`(?<=[^\\s${mark}])([${SPACES}]?)${mark}(?=\\s|$)`, 'g');
 
 const COLON = [closing(':')];
-const FRENCH_MARKS = [
-  ...COLON,
-  closing(';'),
-  closing('\\?'),
-  closing('!'),
-  new RegExp(`«([${SPACES}]?)(?=\\S)`, 'g'),
-  new RegExp(`(?<=\\S)([${SPACES}]?)»`, 'g'),
-];
+const FRENCH_MARKS = [...COLON, closing(';'), closing('\\?'), closing('!')];
 
 /** A string literal of either quote, template literals included. */
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/gs;

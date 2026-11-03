@@ -321,7 +321,7 @@ const fr: PrivacyCopy = {
         ],
         [
           'Un bloqueur de contenu arrête le compteur, tout comme le réglage ' +
-            '« Ne pas me suivre » de votre navigateur. Vous pouvez aussi poser la clé ',
+            '"Ne pas me suivre" de votre navigateur. Vous pouvez aussi poser la clé ',
           { code: 'umami.disabled' },
           ' à ',
           { code: '1' },

@@ -115,10 +115,10 @@ describe('Journey', () => {
 
   it('offers to correct a stated event and only to hide a derived one', async () => {
     await mount();
-    expect(screen.getByRole('button', { name: /^Modifier «.PACS.»$/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Modifier « Ouverture/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Modifier "PACS"$/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Modifier "Ouverture/ })).toBeNull();
     fireEvent.click(
-      screen.getByRole('button', { name: /^Masquer «.Ouverture d'un compte · PEA.»$/ }),
+      screen.getByRole('button', { name: /^Masquer "Ouverture d'un compte · PEA"$/ }),
     );
     await settle();
     expect(patch).toHaveBeenCalledWith('/auth/me/preferences', {
@@ -128,7 +128,7 @@ describe('Journey', () => {
 
   it('keeps a hidden row in place, saying so, with the focus on the way back', async () => {
     await mount();
-    const pea = /«.Ouverture d'un compte · PEA.»$/;
+    const pea = /"Ouverture d'un compte · PEA"$/;
     const hide = screen.getByRole('button', { name: new RegExp(`^Masquer ${pea.source}`) });
     hide.focus();
     fireEvent.click(hide);
@@ -136,7 +136,7 @@ describe('Journey', () => {
     const back = screen.getByRole('button', { name: new RegExp(`^Réafficher ${pea.source}`) });
     expect(document.activeElement).toBe(back);
     expect(back.closest('li')?.textContent).toContain('Masqué de la frise');
-    expect(screen.getByRole('status').textContent).toMatch(/PEA.» masqué/);
+    expect(screen.getByRole('status').textContent).toMatch(/PEA" masqué/);
     expect(document.body.textContent).toContain('2 événements masqués.');
 
     fireEvent.click(back);
@@ -150,7 +150,7 @@ describe('Journey', () => {
   it('tells a refused hide on the row pressed, not at the top of the page', async () => {
     await mount();
     patch.mockRejectedValueOnce(new ApiError(403, 'La démonstration est en lecture seule.'));
-    const hide = screen.getByRole('button', { name: /^Masquer «.Ouverture d'un compte · PEA.»$/ });
+    const hide = screen.getByRole('button', { name: /^Masquer "Ouverture d'un compte · PEA"$/ });
     fireEvent.click(hide);
     await settle();
     expect(screen.getByRole('alert').closest('li')).toBe(hide.closest('li'));
@@ -335,16 +335,16 @@ describe('on a phone, one thread', () => {
     fireEvent.click(row);
     expect(row.getAttribute('aria-expanded')).toBe('true');
     expect(unfold.hasAttribute('inert')).toBe(false);
-    expect(unfold.textContent).toMatch(/Tiré du compte «.PEA.»/);
+    expect(unfold.textContent).toMatch(/Tiré du compte "PEA"/);
 
-    const hide = within(unfold).getByRole('button', { name: /^Masquer «.Ouverture/ });
+    const hide = within(unfold).getByRole('button', { name: /^Masquer "Ouverture/ });
     hide.focus();
     fireEvent.click(hide);
     await settle();
     expect(patch).toHaveBeenLastCalledWith('/auth/me/preferences', {
       hiddenTimeline: ['account:cto:opened', 'account:pea:opened'],
     });
-    const back = within(unfold).getByRole('button', { name: /^Réafficher «.Ouverture/ });
+    const back = within(unfold).getByRole('button', { name: /^Réafficher "Ouverture/ });
     expect(document.activeElement).toBe(back);
     expect(row.closest('li')?.textContent).toContain('Masqué de la frise');
   });
@@ -352,9 +352,7 @@ describe('on a phone, one thread', () => {
   it('unfolds a stated row onto correcting it', async () => {
     await mount();
     fireEvent.click(button('22 juin 2013')!);
-    expect(screen.getByRole('button', { name: /^Modifier «.PACS.»$/ }).textContent).toBe(
-      'Modifier',
-    );
-    expect(screen.queryByRole('button', { name: /^Masquer «.PACS/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Modifier "PACS"$/ }).textContent).toBe('Modifier');
+    expect(screen.queryByRole('button', { name: /^Masquer "PACS/ })).toBeNull();
   });
 });

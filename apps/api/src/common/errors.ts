@@ -69,7 +69,7 @@ const FR = {
   'auth.currentPasswordNotText': 'Le mot de passe actuel se transmet en texte.',
   'auth.codeNotText': 'Le code se transmet en texte.',
   'auth.recoveryCodeNotText': 'Le code de récupération se transmet en texte.',
-  'auth.rememberMeNotBoolean': "L'option « rester connecté » se transmet en booléen.",
+  'auth.rememberMeNotBoolean': 'L\'option "rester connecté" se transmet en booléen.',
   'auth.firstNameNotText': 'Le prénom se transmet en texte.',
   'auth.lastNameNotText': 'Le nom se transmet en texte.',
   'auth.resetTokenNotText': 'Le jeton de réinitialisation se transmet en texte.',
@@ -232,8 +232,8 @@ const FR = {
   'restore.lifeEventWithoutAccount':
     "Compte lié à un événement et absent du fichier comme de la base\u202f: l'événement est restauré sans lui.",
   'restore.personalFile':
-    "Export « personal »\u202f: les points d'historique du patrimoine, l'historique des cours et les " +
-    "succès n'y figurent pas. Ils se recalculent, un export « full » les porte.",
+    'Export "personal"\u202f: les points d\'historique du patrimoine, l\'historique des cours et les ' +
+    'succès n\'y figurent pas. Ils se recalculent, un export "full" les porte.',
   'restore.noProfile': 'Le fichier ne porte aucun profil investisseur.',
   'restore.noPreferences': "Le fichier ne porte aucune préférence d'affichage.",
   'restore.unknownAvatar':
@@ -330,7 +330,7 @@ const FR = {
   // An amount, a quantity, a price. The expected shape is under PARAMETERIZED, one
   // sentence per column; this one answers the single refusal that is not about shape.
   'decimal.numberRefused':
-    'Cette valeur se transmet en texte et non en nombre JSON\u202f: « 12.34 » et non 12.34. ' +
+    'Cette valeur se transmet en texte et non en nombre JSON\u202f: "12.34" et non 12.34. ' +
     "Un nombre JSON est un flottant à l'arrivée, et il aurait déjà perdu ses derniers " +
     'chiffres avant même que le serveur ne le lise.',
 
@@ -362,7 +362,7 @@ const FR = {
   // Held lines (POST /accounts/:id/holdings, /crypto-holding, PATCH .../:holdingId)
   'holding.symbolNotText': 'Le ticker se transmet en texte.',
   'holding.isinNotText': "L'ISIN se transmet en texte.",
-  'holding.worthlessNotBoolean': 'La mention « ne vaut plus rien » se transmet en booléen.',
+  'holding.worthlessNotBoolean': 'La mention "ne vaut plus rien" se transmet en booléen.',
   'holding.entryDateFormat': "La date d'entrée en portefeuille s'écrit au format AAAA-MM-JJ.",
   'holding.occurrenceNotNumber': "Le rang de l'achat se transmet en nombre.",
 
@@ -378,18 +378,18 @@ const FR = {
   'transaction.categoryIdNotText': "L'identifiant de la catégorie se transmet en texte.",
   'transaction.noteNotText': 'La note se transmet en texte.',
   'transaction.searchNotText': 'Le terme recherché se transmet en texte.',
-  'transaction.uncategorizedNotBoolean': 'Le filtre « sans catégorie » se transmet en booléen.',
+  'transaction.uncategorizedNotBoolean': 'Le filtre "sans catégorie" se transmet en booléen.',
   'period.fromFormat': "Le début de la période s'écrit au format AAAA-MM-JJ.",
   'period.toFormat': "La fin de la période s'écrit au format AAAA-MM-JJ.",
   // A period is one question with two shapes, and naming both is two questions. Refused
   // rather than resolved by precedence, for the reason `windowAsked` is refused on.
   'period.windowAndRange':
     'Une période se donne par une fenêtre ou par deux jours, jamais par les deux.',
-  'period.halfRange': 'Une période donnée en jours porte ses deux bornes, « from » et « to ».',
+  'period.halfRange': 'Une période donnée en jours porte ses deux bornes, "from" et "to".',
   'transaction.limitNotInteger': "Le nombre d'opérations par page se transmet en nombre entier.",
   'transaction.afterNotText': 'Le curseur de pagination se transmet en texte.',
   'transaction.overwriteNotBoolean':
-    "L'option « écraser les catégories déjà posées » se transmet en booléen.",
+    'L\'option "écraser les catégories déjà posées" se transmet en booléen.',
   'transaction.stampNotText': "L'empreinte de l'opération se transmet en texte.",
   'transaction.choicesNotArray': 'Les propositions retenues se transmettent en liste.',
   'transaction.choicesRepeated': "Chaque opération ne figure qu'une fois parmi les propositions.",
@@ -535,7 +535,7 @@ const FR = {
   'relay.trialLocked':
     "Trois essais aujourd'hui\u202f: le suivant sera possible dans vingt-quatre heures.",
   'relay.dossierExport':
-    "Le message joint aussi l'export complet de Badlen, scellé sous le même code. Il ne se lit pas tel quel\u202f: il se restaure dans un Badlen, sous Réglages, Données, «\u202fImporter un fichier\u202f», avec ce code pour phrase de passe.",
+    'Le message joint aussi l\'export complet de Badlen, scellé sous le même code. Il ne se lit pas tel quel\u202f: il se restaure dans un Badlen, sous Réglages, Données, "Importer un fichier", avec ce code pour phrase de passe.',
   'relay.exportTooLarge':
     "L'export complet était trop lourd pour partir par e-mail\u202f: seule la lettre est jointe.",
   'relay.noMail':
@@ -571,7 +571,7 @@ const FR = {
     'Ni un testament, ni une procuration\u202f: elle ne donne accès à aucun compte et ne dit pas qui hérite de quoi.',
   'letter.avNote': "ce contrat va aux bénéficiaires qu'il désigne, hors de cette lettre",
   'letter.cryptoNote':
-    'sans sa phrase de récupération, il est perdu\u202f: voir «\u202fOù sont les papiers\u202f»',
+    'sans sa phrase de récupération, il est perdu\u202f: voir "Où sont les papiers"',
   'letter.filename': 'lettre-a-mes-proches.pdf',
 
   // The failure nobody planned for: what an exception that was not an answer says. It
@@ -1065,37 +1065,36 @@ const PARAMETERIZED = {
    * password that holds the reader's own name: that is not turned down at all, it is
    * remarked upon by the browser while it is still being typed.
    *
-   * The fragment is quoted, in guillemets in French, because it is the reader's own text
+   * The fragment is quoted, in straight double quotes, because it is the reader's own text
    * appearing inside a sentence and the boundary has to be visible: a password may end in
    * a full stop.
    */
   'auth.passwordIsLeaked': {
-    fr: (fragment: string) =>
-      `« ${fragment} » figure dans les listes de mots de passe déjà éventés.`,
+    fr: (fragment: string) => `"${fragment}" figure dans les listes de mots de passe déjà éventés.`,
     en: (fragment: string) => `"${fragment}" is in the lists of already-leaked passwords.`,
   },
   'auth.passwordHasName': {
-    fr: (fragment: string) => `« ${fragment} » est un prénom ou un nom courant.`,
+    fr: (fragment: string) => `"${fragment}" est un prénom ou un nom courant.`,
     en: (fragment: string) => `"${fragment}" is a common first or last name.`,
   },
   'auth.passwordHasCommonWord': {
-    fr: (fragment: string) => `« ${fragment} » est un mot courant, présent dans les dictionnaires.`,
+    fr: (fragment: string) => `"${fragment}" est un mot courant, présent dans les dictionnaires.`,
     en: (fragment: string) => `"${fragment}" is a common word, and it is in the dictionaries.`,
   },
   'auth.passwordIsKeyboardWalk': {
-    fr: (fragment: string) => `« ${fragment} » suit les touches voisines du clavier.`,
+    fr: (fragment: string) => `"${fragment}" suit les touches voisines du clavier.`,
     en: (fragment: string) => `"${fragment}" walks across neighbouring keys on the keyboard.`,
   },
   'auth.passwordRepeats': {
-    fr: (fragment: string) => `Votre mot de passe répète « ${fragment} ».`,
+    fr: (fragment: string) => `Votre mot de passe répète "${fragment}".`,
     en: (fragment: string) => `Your password repeats "${fragment}".`,
   },
   'auth.passwordIsSequence': {
-    fr: (fragment: string) => `« ${fragment} » est une suite (1234, abcd).`,
+    fr: (fragment: string) => `"${fragment}" est une suite (1234, abcd).`,
     en: (fragment: string) => `"${fragment}" is a run (1234, abcd).`,
   },
   'auth.passwordHasDate': {
-    fr: (fragment: string) => `« ${fragment} » se lit comme une date ou une année.`,
+    fr: (fragment: string) => `"${fragment}" se lit comme une date ou une année.`,
     en: (fragment: string) => `"${fragment}" reads as a date or a year.`,
   },
   'apiKey.unknownScope': {
@@ -1111,8 +1110,7 @@ const PARAMETERIZED = {
     en: (provider: string) => `Unknown provider: ${provider}`,
   },
   'asset.unknownCryptoTicker': {
-    fr: (symbol: string) =>
-      `Ticker crypto « ${symbol} » introuvable (ex. BTC, ETH, SOL, ADA, XRP).`,
+    fr: (symbol: string) => `Ticker crypto "${symbol}" introuvable (ex. BTC, ETH, SOL, ADA, XRP).`,
     en: (symbol: string) => `Crypto ticker "${symbol}" not found (e.g. BTC, ETH, SOL, ADA, XRP).`,
   },
   // Nothing here converts money, so an account declared in another currency would
@@ -1216,8 +1214,8 @@ const PARAMETERIZED = {
   // than row by row: the figure has already been through a double before it got here.
   'restore.amountAsNumber': {
     fr: (field: string) =>
-      `Le fichier porte un montant en nombre JSON sur « ${field} ». Un montant se transmet ` +
-      `en texte\u202f: « 12.34 » et non 12.34, sans quoi ses derniers chiffres sont déjà perdus. ` +
+      `Le fichier porte un montant en nombre JSON sur "${field}". Un montant se transmet ` +
+      `en texte\u202f: "12.34" et non 12.34, sans quoi ses derniers chiffres sont déjà perdus. ` +
       "Rien n'a été restauré.",
     en: (field: string) =>
       `The file carries an amount written as a JSON number at "${field}". An amount travels ` +
@@ -1542,12 +1540,12 @@ const PARAMETERIZED = {
   },
   'statement.rowDate': {
     fr: (row: string, value: string) =>
-      `Ligne ${row}\u202f: « ${value} » ne se lit pas comme une date.`,
+      `Ligne ${row}\u202f: "${value}" ne se lit pas comme une date.`,
     en: (row: string, value: string) => `Line ${row}: "${value}" does not read as a date.`,
   },
   'statement.rowAmount': {
     fr: (row: string, value: string) =>
-      `Ligne ${row}\u202f: « ${value} » ne se lit pas comme un montant.`,
+      `Ligne ${row}\u202f: "${value}" ne se lit pas comme un montant.`,
     en: (row: string, value: string) => `Line ${row}: "${value}" does not read as an amount.`,
   },
   'statement.rowDateMissing': {
@@ -1560,7 +1558,7 @@ const PARAMETERIZED = {
   },
   'statement.rowState': {
     fr: (row: string, state: string) =>
-      `Ligne ${row}\u202f: opération marquée « ${state} » par la banque, sans mouvement d'argent, non importée.`,
+      `Ligne ${row}\u202f: opération marquée "${state}" par la banque, sans mouvement d'argent, non importée.`,
     en: (row: string, state: string) =>
       `Line ${row}: an operation the bank marks "${state}", which moved no money, not imported.`,
   },
@@ -1675,7 +1673,7 @@ const PARAMETERIZED = {
   // refusal is actually asking.
   'rule.duplicate': {
     fr: (pattern: string, where: string) =>
-      `Ce motif est déjà enregistré\u202f: « ${pattern} » classe ces opérations dans « ${where} ». ` +
+      `Ce motif est déjà enregistré\u202f: "${pattern}" classe ces opérations dans "${where}". ` +
       `Modifiez cette règle depuis la page Catégories.`,
     en: (pattern: string, where: string) =>
       `This pattern is already saved: "${pattern}" files these operations under "${where}". ` +
@@ -2159,35 +2157,35 @@ const PARAMETERIZED = {
    *
    * The rank is one-based and counts the batch as it was sent, which is the only
    * numbering the caller shares with the API. The offending value is quoted, in
-   * guillemets in French, because it is the caller's own text inside a sentence and a
+   * straight double quotes, because it is the caller's own text inside a sentence and a
    * label can end in a full stop.
    */
   'import.lineDateFormat': {
     fr: (line: string, value: string) =>
-      `Ligne ${line} : la date « ${value} » ne s'écrit pas AAAA-MM-JJ.`,
+      `Ligne ${line} : la date "${value}" ne s'écrit pas AAAA-MM-JJ.`,
     en: (line: string, value: string) => `Line ${line}: the date "${value}" is not YYYY-MM-DD.`,
   },
   'import.lineDateNotADay': {
     fr: (line: string, value: string) =>
-      `Ligne ${line} : le jour « ${value} » n'existe pas au calendrier.`,
+      `Ligne ${line} : le jour "${value}" n'existe pas au calendrier.`,
     en: (line: string, value: string) =>
       `Line ${line}: there is no such day as "${value}" in the calendar.`,
   },
   'import.lineDateOutOfReach': {
     fr: (line: string, value: string, from: string, to: string) =>
-      `Ligne ${line} : la date « ${value} » sort de la fenêtre acceptée, du ${from} au ${to}.`,
+      `Ligne ${line} : la date "${value}" sort de la fenêtre acceptée, du ${from} au ${to}.`,
     en: (line: string, value: string, from: string, to: string) =>
       `Line ${line}: the date "${value}" falls outside the accepted window, ${from} to ${to}.`,
   },
   'import.lineAmountFormat': {
     fr: (line: string, value: string) =>
-      `Ligne ${line} : le montant « ${value} » s'écrit en chiffres, point décimal, moins devant une sortie, sans séparateur de milliers.`,
+      `Ligne ${line} : le montant "${value}" s'écrit en chiffres, point décimal, moins devant une sortie, sans séparateur de milliers.`,
     en: (line: string, value: string) =>
       `Line ${line}: the amount "${value}" is written in digits, dot decimal, minus for money out, no thousands separator.`,
   },
   'import.lineAmountTooLarge': {
     fr: (line: string, value: string, max: string) =>
-      `Ligne ${line} : le montant « ${value} » dépasse ${max}, le plus grand qu'une colonne monétaire retienne.`,
+      `Ligne ${line} : le montant "${value}" dépasse ${max}, le plus grand qu'une colonne monétaire retienne.`,
     en: (line: string, value: string, max: string) =>
       `Line ${line}: the amount "${value}" is past ${max}, the largest a money column holds.`,
   },
@@ -2197,25 +2195,25 @@ const PARAMETERIZED = {
   },
   'import.lineCurrencyFormat': {
     fr: (line: string, value: string) =>
-      `Ligne ${line} : la devise « ${value} » s'écrit en trois lettres, EUR par défaut.`,
+      `Ligne ${line} : la devise "${value}" s'écrit en trois lettres, EUR par défaut.`,
     en: (line: string, value: string) =>
       `Line ${line}: the currency "${value}" is three letters, EUR by default.`,
   },
   'import.lineFeeFormat': {
     fr: (line: string, value: string) =>
-      `Ligne ${line} : les frais « ${value} » s'écrivent en chiffres sans signe, point décimal.`,
+      `Ligne ${line} : les frais "${value}" s'écrivent en chiffres sans signe, point décimal.`,
     en: (line: string, value: string) =>
       `Line ${line}: the fee "${value}" is written in unsigned digits, dot decimal.`,
   },
   'import.lineTaxFormat': {
     fr: (line: string, value: string) =>
-      `Ligne ${line} : l'impôt « ${value} » s'écrit en chiffres sans signe, point décimal.`,
+      `Ligne ${line} : l'impôt "${value}" s'écrit en chiffres sans signe, point décimal.`,
     en: (line: string, value: string) =>
       `Line ${line}: the tax "${value}" is written in unsigned digits, dot decimal.`,
   },
   'import.lineTypeUnknown': {
     fr: (line: string, value: string, allowed: string) =>
-      `Ligne ${line} : le type « ${value} » n'est pas dans la liste (${allowed}).`,
+      `Ligne ${line} : le type "${value}" n'est pas dans la liste (${allowed}).`,
     en: (line: string, value: string, allowed: string) =>
       `Line ${line}: the type "${value}" is not one of ${allowed}.`,
   },
@@ -2227,7 +2225,7 @@ const PARAMETERIZED = {
    */
   'import.lineField': {
     fr: (line: string, field: string, reason: string) =>
-      `Ligne ${line} : le champ « ${field} » est refusé (${reason}).`,
+      `Ligne ${line} : le champ "${field}" est refusé (${reason}).`,
     en: (line: string, field: string, reason: string) =>
       `Line ${line}: the field "${field}" is refused (${reason}).`,
   },

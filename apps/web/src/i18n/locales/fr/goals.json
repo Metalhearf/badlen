@@ -4,10 +4,10 @@
   "rule": {
     "short": "Un compte ne finance qu'un objectif à la fois.",
     "long": "Un compte ne finance qu'un objectif : le lier ici le retire de celui qui le portait.",
-    "takenBy": "Déjà lié à « {{name}} »",
+    "takenBy": "Déjà lié à \"{{name}}\"",
     "takenByCushion": "Déjà lié à votre matelas de sécurité",
     "moveHere": "Le déplacer ici",
-    "movedFrom": "Ce compte quittera « {{name}} » : un compte ne finance qu'un objectif à la fois."
+    "movedFrom": "Ce compte quittera \"{{name}}\" : un compte ne finance qu'un objectif à la fois."
   },
   "learnLink": {
     "open": "Lire le passage du cours : {{title}}"
@@ -165,7 +165,7 @@
       "actions": "Modifier ou supprimer",
       "edit": "Modifier",
       "delete": "Supprimer",
-      "deleteTitle": "Supprimer « {{name}} »",
+      "deleteTitle": "Supprimer \"{{name}}\"",
       "deleteBody": "L'objectif est effacé. Vos comptes et leurs soldes ne bougent pas.",
       "deleteConfirm": "Supprimer"
     },
@@ -178,7 +178,7 @@
     "named": "{{name}} ({{institution}})",
     "valueNoInstitution": "{{name}} - {{amount}}",
     "none": "Aucun compte lié",
-    "takenSuffix": "{{account}} (déjà lié à « {{name}} »)"
+    "takenSuffix": "{{account}} (déjà lié à \"{{name}}\")"
   },
   "icons": {
     "Cake": "Gâteau d'anniversaire",

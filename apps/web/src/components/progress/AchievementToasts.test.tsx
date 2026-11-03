@@ -89,7 +89,7 @@ describe('AchievementToasts', () => {
     await act(async () => void mount());
     expect(screen.getAllByRole('button', { name: 'Fermer' })).toHaveLength(1);
     expect(screen.getByText('Succès débloqués')).toBeTruthy();
-    expect(screen.getByText('7 succès dans « Découverte »')).toBeTruthy();
+    expect(screen.getByText('7 succès dans "Découverte"')).toBeTruthy();
     expect(post).toHaveBeenCalledWith('/achievements/seen', { keys: [...TIER_1_KEYS] });
   });
 
@@ -99,7 +99,7 @@ describe('AchievementToasts', () => {
     payload = withUnseen(['account_created', 'theme_picked', 'first_account', 'account_valued']);
     await act(async () => void mount());
     expect(screen.getAllByRole('button', { name: 'Fermer' })).toHaveLength(1);
-    expect(screen.getByText('4 succès dans « Découverte »')).toBeTruthy();
+    expect(screen.getByText('4 succès dans "Découverte"')).toBeTruthy();
   });
 
   // Naming the one thing that just happened is more useful than counting it.
@@ -114,8 +114,8 @@ describe('AchievementToasts', () => {
     payload = withUnseen(['first_account', 'account_valued', 'three_accounts', 'tool_used']);
     await act(async () => void mount());
     expect(screen.getAllByRole('button', { name: 'Fermer' })).toHaveLength(2);
-    expect(screen.getByText('2 succès dans « Découverte »')).toBeTruthy();
-    expect(screen.getByText('2 succès dans « Prise en main »')).toBeTruthy();
+    expect(screen.getByText('2 succès dans "Découverte"')).toBeTruthy();
+    expect(screen.getByText('2 succès dans "Prise en main"')).toBeTruthy();
   });
 
   it('renders nothing when there is nothing unseen', async () => {

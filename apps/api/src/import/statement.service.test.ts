@@ -56,8 +56,8 @@ describe('StatementService', () => {
       unread: 2,
     });
     expect(res.template).toMatchObject({ date: 0, label: 1, amount: 2, decimal: ',' });
-    expect(res.unreadNamed[0]).toMatch(/^Ligne 4\s?: la date « 1850-01-06 » sort/);
-    expect(res.unreadNamed[1]).toBe('Ligne 5 : « Total » ne se lit pas comme une date.');
+    expect(res.unreadNamed[0]).toMatch(/^Ligne 4\s?: la date "1850-01-06" sort/);
+    expect(res.unreadNamed[1]).toBe('Ligne 5 : "Total" ne se lit pas comme une date.');
   });
 
   it('reads with the template the account remembers, only for a file of the same header', async () => {

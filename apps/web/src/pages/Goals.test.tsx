@@ -311,12 +311,12 @@ describe('Goals: the safety cushion', () => {
 
     expect(
       cushionAccounts().some(
-        (n) => n.includes('Livret A') && n.includes('déjà lié à « Préparer des vacances »'),
+        (n) => n.includes('Livret A') && n.includes('déjà lié à "Préparer des vacances"'),
       ),
     ).toBe(true);
 
     fireEvent.click(within(screen.getByRole('listbox')).getByText(/Livret A/));
-    expect(screen.getByText(/Ce compte quittera « Préparer des vacances »/)).toBeTruthy();
+    expect(screen.getByText(/Ce compte quittera "Préparer des vacances"/)).toBeTruthy();
   });
 
   /** A cushion stored before the rule keeps its first account, and only that one. */
@@ -567,7 +567,7 @@ describe('Goals: the projects', () => {
     fireEvent.click(screen.getByText('Nouvel objectif'));
 
     expect(screen.getByText(/Déjà lié à votre matelas de sécurité/)).toBeTruthy();
-    expect(screen.getByText(/Déjà lié à « Préparer des vacances »/)).toBeTruthy();
+    expect(screen.getByText(/Déjà lié à "Préparer des vacances"/)).toBeTruthy();
   });
 
   it('lives without a regular contribution', async () => {

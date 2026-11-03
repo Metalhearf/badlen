@@ -273,14 +273,12 @@ describe('the password rule', () => {
     const field = await screen.findByLabelText(i18n.t('auth:reset.password'));
     typeInto(field, 'motdepasse12');
     typeInto(screen.getByLabelText(i18n.t('auth:reset.confirm')), 'motdepasse12');
-    post.mockRejectedValue(new ApiError(400, '« motdepasse » est un mot courant.'));
+    post.mockRejectedValue(new ApiError(400, '"motdepasse" est un mot courant.'));
 
     await act(async () => {
       screen.getByText(i18n.t('auth:reset.submit')).closest('button')!.click();
     });
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      '« motdepasse » est un mot courant.',
-    );
+    expect((await screen.findByRole('alert')).textContent).toBe('"motdepasse" est un mot courant.');
     expect(screen.queryByText(i18n.t('auth:reset.invalid'))).toBeNull();
   });
 

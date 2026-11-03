@@ -508,16 +508,16 @@ describe('ImportService: what a refused batch is told', () => {
     );
     batch[23] = tx('2026-02-31', '-10.00', 'Ligne 24');
     expect(await refused(batch)).toContain(
-      "Ligne 24 : le jour « 2026-02-31 » n'existe pas au calendrier.",
+      'Ligne 24 : le jour "2026-02-31" n\'existe pas au calendrier.',
     );
   });
 
   it('tells a mis-shaped date from a day outside the window', async () => {
     expect(await refused([tx('2026-01-24T10:00:00Z', '-10.00', 'Horodatage')])).toContain(
-      "Ligne 1 : la date « 2026-01-24T10:00:00Z » ne s'écrit pas AAAA-MM-JJ.",
+      'Ligne 1 : la date "2026-01-24T10:00:00Z" ne s\'écrit pas AAAA-MM-JJ.',
     );
     expect(await refused([tx('2999-01-01', '-10.00', 'An 2999')])).toMatch(
-      /Ligne 1 : la date « 2999-01-01 » sort de la fenêtre acceptée, du 1900-01-01 au /,
+      /Ligne 1 : la date "2999-01-01" sort de la fenêtre acceptée, du 1900-01-01 au /,
     );
   });
 
@@ -528,7 +528,7 @@ describe('ImportService: what a refused batch is told', () => {
    */
   it('names an amount past what a money column holds', async () => {
     expect(await refused([tx('2026-01-05', '9'.repeat(40), 'Trop grand')])).toContain(
-      'Ligne 1 : le montant « 9999999999999999999999999999999999999999 » dépasse ' +
+      'Ligne 1 : le montant "9999999999999999999999999999999999999999" dépasse ' +
         "999999999999999999999999999999999999.99, le plus grand qu'une colonne monétaire retienne.",
     );
   });
@@ -555,7 +555,7 @@ describe('ImportService: what a refused batch is told', () => {
    */
   it('quotes a long value in part rather than whole', async () => {
     const said = await refused([tx('x'.repeat(5000), '-10.00', 'Libellé')]);
-    expect(said).toContain(`« ${'x'.repeat(60)}… »`);
+    expect(said).toContain(`"${'x'.repeat(60)}…"`);
     expect(said.length).toBeLessThan(400);
   });
 });

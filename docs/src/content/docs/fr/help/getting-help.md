@@ -39,8 +39,8 @@ quelqu'un d'agir :
 - **Les étapes pour reproduire le problème**, numérotées, à partir d'un écran que vous savez
   nommer.
 - **Le domaine** : l'interface, l'accessibilité, l'API, l'import et la restauration, les
-  cours et les intégrations, l'authentification et les sessions, le déploiement, ou « autre
-  ou incertain ».
+  cours et les intégrations, l'authentification et les sessions, le déploiement, ou "autre
+  ou incertain".
 - **La version**, telle qu'affichée dans **Réglages → À propos**. Un suffixe `-dev`
   signifie une version construite depuis `main` et non depuis une publication : recopiez-la
   telle quelle.

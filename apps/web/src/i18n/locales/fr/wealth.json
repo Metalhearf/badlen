@@ -168,7 +168,7 @@
         },
         "threshold": {
           "title": "D'où vient ce seuil",
-          "text": "« Optimisé » veut dire des frais courants moyens inférieurs ou égaux à {{threshold}} par an. Ce seuil est celui de cette application : ni une norme, ni un conseil. La moyenne est pondérée par la valeur des lignes, pas par leur nombre."
+          "text": "\"Optimisé\" veut dire des frais courants moyens inférieurs ou égaux à {{threshold}} par an. Ce seuil est celui de cette application : ni une norme, ni un conseil. La moyenne est pondérée par la valeur des lignes, pas par leur nombre."
         },
         "restsOn": {
           "category": "Pondérée par la valeur, sur les {{amount}} de cette catégorie ({{share}}) aux frais connus.",
@@ -728,7 +728,7 @@
       "showAll": "Tout afficher",
       "hidden": "Masqué",
       "folded": "Autres ({{count}} comptes)",
-      "staleBand": "« {{band}} » : compte clos. Sa bande répète sa dernière figure saisie depuis le {{date}}.",
+      "staleBand": "\"{{band}}\" : compte clos. Sa bande répète sa dernière figure saisie depuis le {{date}}.",
       "mismatch": "Les bandes ne retombent pas sur la courbe : jusqu'à {{amount}}, sur {{points}} des {{of}} points.",
       "mismatchWhy": "L'historique enregistré ne descend pas au compte : les bandes sont recalculées depuis les soldes et les cours, et là où ceux-ci ne remontent pas aussi loin, la décomposition est incomplète.",
       "realEstateNet": "Immobilier net",

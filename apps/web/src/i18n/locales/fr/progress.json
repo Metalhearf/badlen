@@ -18,7 +18,7 @@
   "toast": {
     "title_one": "Succès débloqué",
     "title_other": "Succès débloqués",
-    "group": "{{count}} succès dans « {{tier}} »",
+    "group": "{{count}} succès dans \"{{tier}}\"",
     "cta": "Voir ma progression",
     "close": "Fermer"
   },
@@ -31,7 +31,7 @@
     "2": {
       "name": "Prise en main",
       "blurb": "Vous tenez le quotidien : des comptes complets, des dépenses triées, les outils en main.",
-      "capability": "Trois comptes rendent l'allocation représentative, dix opérations triées sortent le budget du « Non catégorisé », trois mois d'historique donnent de quoi comparer, et un événement de votre Parcours explique une rupture sur vos courbes."
+      "capability": "Trois comptes rendent l'allocation représentative, dix opérations triées sortent le budget du \"Non catégorisé\", trois mois d'historique donnent de quoi comparer, et un événement de votre Parcours explique une rupture sur vos courbes."
     },
     "3": {
       "name": "Maîtrise",
@@ -157,6 +157,6 @@
   "capability": "Ce que ça change",
   "tierDone": "Palier terminé",
   "youAreHere": "Vous êtes ici",
-  "goThere": "Aller où se fait « {{label}} »",
+  "goThere": "Aller où se fait \"{{label}}\"",
   "goNow": "Y aller"
 }

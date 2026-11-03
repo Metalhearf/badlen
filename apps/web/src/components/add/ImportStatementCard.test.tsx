@@ -32,7 +32,7 @@ const preview = {
   columns: ['Date', 'Libellé', 'Montant'],
   template,
   unread: 1,
-  unreadNamed: ['Ligne 4 : « Total » ne se lit pas comme une date.'],
+  unreadNamed: ['Ligne 4 : "Total" ne se lit pas comme une date.'],
   total: 2,
   new: 1,
   duplicates: 1,

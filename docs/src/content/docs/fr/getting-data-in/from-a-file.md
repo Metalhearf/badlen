@@ -36,7 +36,7 @@ dira ce qui a été pris en compte et ce qui ne l'a pas été.
 ## Le format du fichier
 
 Un fichier contient un seul objet. Tout est facultatif sauf la version, et une clé absente
-signifie « rien à signaler », jamais « supprimer l'existant ». Le plus petit fichier utile
+signifie "rien à signaler", jamais "supprimer l'existant". Le plus petit fichier utile
 contient un compte, son solde et une opération :
 
 ```json

@@ -11,7 +11,7 @@
   "kpi.projected": "Projection sur {{years}} ans",
   "kpi.projectedNote": "Aux frais courants moyens de {{ter}} %, sur la valeur investie actuelle.",
   "kpi.projectedNoteDefault": "Aucun frais courant saisi : estimé à {{ter}} % (ETF large courant).",
-  "kpi.projectedInfo": "Ce que les frais courants des fonds coûteraient sur 20 ans à valeur investie stable. Le taux moyen s'applique aussi aux lignes sans frais saisi, donc « Coût annuel » peut totaliser moins.",
+  "kpi.projectedInfo": "Ce que les frais courants des fonds coûteraient sur 20 ans à valeur investie stable. Le taux moyen s'applique aussi aux lignes sans frais saisi, donc \"Coût annuel\" peut totaliser moins.",
   "byAccount.title": "Par compte",
   "byAccount.span": "Payés depuis l'origine : {{total}} en tout, et la part de chaque compte.",
   "byAccount.fees": "Frais",

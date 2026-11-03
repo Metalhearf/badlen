@@ -952,7 +952,7 @@ describe('the demonstration exports, and the milestone that names it ticks', () 
     const nudge = i18n.t('progress:goThere', {
       label: i18n.t('progress:items.data_exported.label'),
     });
-    return line()?.querySelector(`[aria-label="${nudge}"]`) === null;
+    return line()?.querySelector(`[aria-label="${CSS.escape(nudge)}"]`) === null;
   }
 
   async function pressExport() {

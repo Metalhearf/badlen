@@ -39,8 +39,8 @@ voulu.
 
 L'adresse, elle, existe pour tout le monde : `/reglages/administration`, ouverte depuis un
 compte qui n'est pas administrateur, renvoie vers l'onglet d'accueil plutôt que d'afficher
-une page vide sans issue. C'est pourquoi, vu du navigateur, « je ne trouve pas le
-réglage » et « je ne suis pas administrateur de cette instance » ont exactement le même
+une page vide sans issue. C'est pourquoi, vu du navigateur, "je ne trouve pas le
+réglage" et "je ne suis pas administrateur de cette instance" ont exactement le même
 aspect.
 
 Le rôle revient à la personne qui a créé le premier compte de l'instance, comme
