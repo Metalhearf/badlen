@@ -43,6 +43,23 @@ describe('the static demo notice in the top bar', () => {
     expect(panel.hidden).toBe(true);
   });
 
+  it('keeps open on a click the panel a mouse hover has already opened', async () => {
+    render(<StaticDemoNotice />);
+    const button = screen.getByRole('button', { name: /^Démo/ });
+    await act(async () => {
+      fireEvent.pointerEnter(button.parentElement!, { pointerType: 'mouse' });
+    });
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('starts over on the reset control: the tab forgets its id and the page reloads', async () => {
     const reload = vi.fn();
     const real = window.location;

@@ -49,8 +49,9 @@ export function StaticDemoNotice() {
         aria-controls={id}
         // Keyboard focus only: a click focuses the button too, and then toggles it.
         onFocus={(e) => e.currentTarget.matches(':focus-visible') && setPeek(true)}
+        // `!pinned`, not `!open`: a mouse hovers before it clicks, and the click must keep what the hover showed.
         onClick={() => {
-          setPinned(!open);
+          setPinned(!pinned);
           setPeek(false);
         }}
         className={clsx(
