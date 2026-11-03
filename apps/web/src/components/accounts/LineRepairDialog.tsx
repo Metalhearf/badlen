@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import { DialogShell } from '../ui';
+import { AssetMark } from '../AssetMark';
 import { HoldingRepairForm, type HoldingRepairProps } from '../HoldingRepairForm';
 import { IconClose } from '../icons';
 
@@ -25,11 +26,15 @@ import { IconClose } from '../icons';
  */
 export function LineRepairDialog({
   name,
+  kind,
+  ticker,
   onClose,
   ...form
 }: HoldingRepairProps & {
   /** The security, as the reader knows it: what is being repaired. */
   name: string;
+  kind: string;
+  ticker: string | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation('wealth');
@@ -54,7 +59,10 @@ export function LineRepairDialog({
             {/* Under the heading rather than in it: the heading says what the dialog does,
                 and the security says what it is being done to. Two lines, so the name of a
                 fund that runs to sixty characters does not push the gesture out of sight. */}
-            <p className="mt-1 min-w-0 break-words text-sm text-ink-soft">{name}</p>
+            <div className="mt-2 flex min-w-0 items-center gap-2.5">
+              <AssetMark kind={kind} ticker={ticker} name={name} />
+              <p className="min-w-0 break-words text-sm text-ink-soft">{name}</p>
+            </div>
           </div>
           <button
             type="button"

@@ -161,11 +161,21 @@ export function HeldLinesOverview() {
         onRepairRow={(row) => setRepairing(row.id)}
       />
 
-      {onSheet && <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={closeLine} />}
+      {onSheet && (
+        <LinePanel
+          name={onSheet.name}
+          kind={onSheet.kind}
+          ticker={onSheet.ticker}
+          holdingId={onSheet.id}
+          onClose={closeLine}
+        />
+      )}
 
       {onRepair && (
         <LineRepairDialog
           name={onRepair.name}
+          kind={onRepair.kind}
+          ticker={onRepair.ticker}
           accountId={onRepair.accountId}
           holdingId={onRepair.id}
           // The declared state travels on the row rather than inside `editable`, exactly

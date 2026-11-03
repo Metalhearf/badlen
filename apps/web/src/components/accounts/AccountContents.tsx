@@ -218,7 +218,15 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
         footer={<AddLine account={account} />}
       />
 
-      {onSheet && <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={closeLine} />}
+      {onSheet && (
+        <LinePanel
+          name={onSheet.name}
+          kind={onSheet.kind}
+          ticker={onSheet.ticker}
+          holdingId={onSheet.id}
+          onClose={closeLine}
+        />
+      )}
 
       {/* The pencil of the cash row: the form and the dated history it repairs outlived
           the card that first held them. */}
@@ -233,6 +241,8 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
       {onCorrection && (
         <LineRepairDialog
           name={onCorrection.name}
+          kind={onCorrection.kind}
+          ticker={onCorrection.ticker}
           accountId={account.id}
           holdingId={onCorrection.id}
           // The declared state is on the row rather than inside `editable`, exactly as

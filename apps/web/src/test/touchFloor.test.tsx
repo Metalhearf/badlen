@@ -190,6 +190,8 @@ describe('closing a panel of a held line', () => {
     withQuery(
       <LineRepairDialog
         name="Air Liquide"
+        kind="stock"
+        ticker={null}
         onClose={() => {}}
         accountId="acc-1"
         holdingId="h-1"

@@ -8,6 +8,7 @@ import { useDialogFocus } from '../../lib/useDialogFocus';
 import type { PositionDetail } from '../../lib/positions';
 import { DialogShell } from '../ui';
 import { LoadError } from '../LoadError';
+import { AssetMark } from '../AssetMark';
 import { IconClose } from '../icons';
 import { LineComposition } from './LineComposition';
 import { LineValueOverTime } from './LineValueOverTime';
@@ -66,11 +67,15 @@ export function useOpenedLine() {
 
 export function LinePanel({
   name,
+  kind,
+  ticker,
   holdingId,
   onClose,
 }: {
   /** The security, as the reader knows it: what the panel is about. */
   name: string;
+  kind: string;
+  ticker: string | null;
   holdingId: string;
   onClose: () => void;
 }) {
@@ -99,9 +104,12 @@ export function LinePanel({
         <div className="mb-5 flex items-start justify-between gap-3">
           {/* The security names the panel, and the two readings under it are headings: the
               panel is about a line, not about one of the two charts it holds. */}
-          <h2 id={titleId} className="min-w-0 break-words font-display text-lg tracking-tight">
-            {name}
-          </h2>
+          <div className="flex min-w-0 items-center gap-3">
+            <AssetMark kind={kind} ticker={ticker} name={name} />
+            <h2 id={titleId} className="min-w-0 break-words font-display text-lg tracking-tight">
+              {name}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}

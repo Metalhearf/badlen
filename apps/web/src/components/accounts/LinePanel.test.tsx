@@ -175,6 +175,16 @@ describe('the name of the line opens a reading of the line', () => {
     expect(get.mock.calls.flat()).toContain('/positions/h1/composition');
   });
 
+  it("draws the line's mark in front of its name, as the list does", async () => {
+    serve();
+    const panel = await openPanel();
+
+    // An ETF has no logo: the tile holds the pie, and sits right before the heading.
+    const tile = panel.querySelector('h2')?.previousElementSibling;
+    expect(tile?.getAttribute('aria-hidden')).toBe('true');
+    expect(tile?.querySelector('svg')).not.toBeNull();
+  });
+
   it('carries no form at all: neither an order nor a repair of the line', async () => {
     serve();
     const panel = await openPanel();
