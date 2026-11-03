@@ -316,7 +316,7 @@ export function TransactionSearchBar({
               role="group"
               aria-label={t('transactions.filters.direction')}
               // The 34px of the boxes beside it, or its label sits lower than theirs.
-              className="inline-flex min-h-[2.125rem] gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
+              className="inline-flex min-h-[2.125rem] gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
             >
               {(['', 'in', 'out'] as const).map((way) => (
                 <Chip

@@ -208,7 +208,7 @@ export function SalaryInflation() {
             <div
               role="group"
               aria-label={t('salaryInflation.basis.label')}
-              className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+              className="flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5"
             >
               {(['net', 'gross'] as const).map((key) => (
                 <Chip
@@ -224,7 +224,7 @@ export function SalaryInflation() {
             <div
               role="group"
               aria-label={t('salaryInflation.period.label')}
-              className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+              className="flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5"
             >
               {(['month', 'year'] as const).map((key) => (
                 <Chip

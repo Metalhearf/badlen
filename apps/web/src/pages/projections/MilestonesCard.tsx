@@ -14,8 +14,8 @@ import { WealthByAge } from './WealthByAge';
  * The ladder: every rung the server sends, where the reader stands on it, and the one rung
  * the reader sets for themselves.
  *
- * The growth rate is set on the projection card above, where it redraws a curve. Here it
- * only dates the rungs that are still ahead, which is said beside the field itself.
+ * The growth rate is set in the page header. Here it only dates the rungs that are still
+ * ahead, which is said beside the field itself.
  */
 export function MilestonesCard({
   milestones,

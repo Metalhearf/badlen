@@ -163,7 +163,7 @@ export function BudgetSankey() {
   return (
     <Card className="animate-rise">
       <div className="mb-5 flex justify-center">
-        <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5">
+        <div className="flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5">
           {(['income', 'investments', 'expenses'] as Tab[]).map((tk) => (
             <Chip key={tk} active={tk === tab} onClick={() => setTab(tk)} className="capitalize">
               {t(`budget.tab.${tk}`)}

@@ -602,7 +602,7 @@ function ChipGroup<T extends string | boolean>({
         <span className="min-w-0">{label}</span>
         {hint && <InfoDot text={hint} title={label} />}
       </span>
-      <div className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5">
+      <div className="inline-flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5">
         {options.map((option) => (
           <Chip
             key={String(option.value)}

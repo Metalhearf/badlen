@@ -590,28 +590,24 @@ describe('Projections: the milestone the reader sets themselves', () => {
 /**
  * Where the growth rate is set, and where the cards sit.
  *
- * The field used to live in the ladder's header, and the ladder is the one place the rate
- * changes nothing a reader can see: the rungs are Insee's, their shares are Insee's, and
- * the colour of the rail is rate-independent by construction (see `legShare` above). What
- * the rate redraws is the curve, so the field is in that card now, and the one effect that
- * is still off it is named there in words.
+ * The rate is read by the curve, the ladder's dates and the independence card, so it is a
+ * page setting: it sits in the page header, in no card, and says it reaches all of them.
  */
-describe('Projections: the growth rate sits with the curve it redraws', () => {
+describe('Projections: the growth rate is a page setting', () => {
   /** The card a node belongs to, named by the heading that card carries. */
   const cardOf = (node: Element) =>
     (node.closest('.rounded-card')?.querySelector('h2')?.textContent ?? '').trim();
 
-  it('puts the field in the projection card and not in the ladder', async () => {
+  it('puts the field beside the page title and in no card', async () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
 
     const field = screen.getByRole('textbox', { name: /Croissance/ });
-    expect(cardOf(field)).toBe('Projection du patrimoine');
-    // And the sentence that says what else the figure moves, beside the figure itself.
-    expect(cardOf(screen.getByText(/Ce taux date aussi vos jalons non atteints/))).toBe(
-      'Projection du patrimoine',
-    );
+    expect(cardOf(field)).toBe('');
+    const header = screen.getByRole('heading', { level: 1 }).closest('div')!.parentElement!;
+    expect(header.contains(field)).toBe(true);
+    expect(header.contains(screen.getByText(/^Pour toute la page/))).toBe(true);
   });
 
   it('leaves the reader their own rung in the ladder, alone in its header', async () => {
@@ -638,8 +634,8 @@ describe('Projections: the growth rate sits with the curve it redraws', () => {
     });
     await settle();
 
-    // The legend of the card the field now lives in carries the rate it was set to, and
-    // the request that dates the rungs went out at the same figure.
+    // The curve's legend carries the rate it was set to, and the request that dates the
+    // rungs went out at the same figure.
     expect(screen.getByText(/^Central \(9/)).toBeTruthy();
     expect(get).toHaveBeenCalledWith('/analytics?rate=9');
   });

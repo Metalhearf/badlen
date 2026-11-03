@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, eurAxis } from '../../lib/chart';
-import { Card, DecimalInput } from '../../components/ui';
+import { Card } from '../../components/ui';
 import { InfoDot } from '../../components/HoverCard';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
@@ -70,23 +70,15 @@ export function projectionCurve(latestNet: number, rate: number, target: number)
  * Forward projection of net worth: compound the latest value at the chosen annual rate
  * (mid), plus a prudent (rate-2) and optimistic (rate+2) band. The mid line is the model
  * the ladder dates its rungs with, and the rungs the curve reaches are drawn across it.
- *
- * The growth field sits here, in the header of the card its three lines are drawn from.
- * It used to sit in the ladder below, where it moved nothing a reader could see: the rungs
- * and their shares are Insee's and the rate does not touch them, and even the colour of
- * the rail is rate-independent (see `legShare`). What the rate does move is this curve,
- * and the dates under the unreached rungs. So the setting is beside its loudest effect,
- * and the quiet one is named under it.
+ * The rate is set in the page header, since the ladder and the independence card read it too.
  */
 export function ForwardCurveCard({
   latestNet,
   rate,
-  onRateChange,
   milestones,
 }: {
   latestNet: number;
   rate: number;
-  onRateChange: (next: number) => void;
   milestones: Milestone[];
 }) {
   const { t } = useTranslation('analytics');
@@ -124,27 +116,12 @@ export function ForwardCurveCard({
       {/* Composed rather than a `SectionTitle`, which carries a heading and a few words
           of aside and not a control. The ladder below builds its own header the same way,
           so the two cards of this page keep one shape. */}
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1.5">
           <h2 className="font-display text-lg tracking-tight">{t('projections.curveTitle')}</h2>
           <InfoDot title={t('projections.curveTitle')} text={t('projections.curveInfo')} />
         </div>
-        <div className="flex flex-col items-start gap-1 sm:items-end">
-          <MarkersToggle m={markers} id="pj-markers" />
-          <label className="flex items-center gap-2 text-sm text-ink-soft">
-            {t('projections.growth')}
-            <DecimalInput
-              value={rate}
-              onValue={(v) => onRateChange(v ?? 0)}
-              className="w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
-            />
-            <span>{t('projections.perYear')}</span>
-          </label>
-          {/* Said under the field rather than under the dates it moves: a reader learns
-              what a setting reaches while they are setting it, and the ladder is a
-              scroll away. It is the one effect of this rate that is off this card. */}
-          <p className="text-xs text-ink-faint">{t('projections.growthAlsoDates')}</p>
-        </div>
+        <MarkersToggle m={markers} id="pj-markers" />
       </div>
       <MarkersFilter m={markers} id="pj-markers" />
       <ChartFrame className="h-72" name={t('projections.curveTitle')}>

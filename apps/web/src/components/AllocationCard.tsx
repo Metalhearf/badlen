@@ -194,7 +194,7 @@ export function AllocationCard({
               same reason: its border and its `p-0.5` sit outside the chips' floor and
               would make this pair six taller than the select it shares a row with. */}
           <div
-            className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
+            className="flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
             role="group"
             aria-label={t('allocation.viewLabel')}
           >

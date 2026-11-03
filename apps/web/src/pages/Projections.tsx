@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { DEFAULT_GROWTH_RATE_PCT } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
-import { Button, EmptyState } from '../components/ui';
+import { Button, DecimalInput, EmptyState } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { usePreference } from '../lib/preferences';
 import { formatThreshold, type Milestone } from './projections/milestone';
@@ -57,9 +57,27 @@ export function Projections() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-display text-3xl tracking-tight">{t('projections.title')}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t('projections.subtitle')}</p>
+      {/* The rate sits beside the title and not in a card: the curve, the ladder and the
+          independence card all read it. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <h1 className="font-display text-3xl tracking-tight">{t('projections.title')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('projections.subtitle')}</p>
+        </div>
+        <div className="flex flex-col items-start gap-1 sm:ml-auto sm:items-end">
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
+            {t('projections.growth')}
+            <DecimalInput
+              value={rate}
+              onValue={(v) => setRate(v ?? 0)}
+              className="w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
+            />
+            <span>{t('projections.perYear')}</span>
+          </label>
+          <p className="text-xs text-ink-faint sm:max-w-xs sm:text-right">
+            {t('projections.growthScope')}
+          </p>
+        </div>
       </div>
 
       {/* Everything below compounds one answer, so without it the page is a heading
@@ -91,12 +109,7 @@ export function Projections() {
         />
       )}
 
-      <ForwardCurveCard
-        latestNet={latestNet}
-        rate={rate}
-        onRateChange={setRate}
-        milestones={milestones}
-      />
+      <ForwardCurveCard latestNet={latestNet} rate={rate} milestones={milestones} />
 
       <MilestonesCard
         milestones={milestones}

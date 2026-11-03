@@ -105,7 +105,7 @@
     "milestones": "Jalons",
     "growth": "Croissance",
     "perYear": "%/an",
-    "growthAlsoDates": "Ce taux date aussi vos jalons non atteints, plus bas.",
+    "growthScope": "Pour toute la page : la courbe, la date de vos jalons non atteints et l'indépendance financière.",
     "milestone": "Jalon",
     "loading": "Chargement…",
     "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",

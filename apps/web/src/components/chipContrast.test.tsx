@@ -138,7 +138,7 @@ describe('the language pair on the sign-in page', () => {
 
   it('is the same frame as every other chip group', () => {
     const classes = group().className.split(/\s+/);
-    for (const utility of ['rounded-[var(--radius-sm)]', 'border', 'border-line', 'p-0.5'])
+    for (const utility of ['rounded-[var(--radius-sm)]', 'field-border', 'border', 'p-0.5'])
       expect(classes, utility).toContain(utility);
   });
 

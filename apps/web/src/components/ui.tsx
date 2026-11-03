@@ -135,7 +135,7 @@ export function Button({
         'transition-[color,background-color,outline-color,filter,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'bg-brand text-paper hover:brightness-110 active:brightness-95',
-        variant === 'outline' && 'border text-ink hover:bg-surface-2',
+        variant === 'outline' && 'field-border border bg-surface text-ink hover:bg-surface-2',
         variant === 'ghost' && 'text-ink-soft hover:bg-surface-2 hover:text-ink',
         // The ink of a refusal and no fill, so it never competes with the button the
         // reader is meant to press. A variant rather than `ghost` plus a colour class,
