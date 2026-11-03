@@ -21,9 +21,11 @@ beforeEach(async () => {
   await i18n.changeLanguage('en');
   patch.mockResolvedValue({ email: 'ada@exemple.fr', pendingEmail: null });
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.unstubAllEnvs();
+  // isolate: false hands the next file this graph, read with the flag on.
+  await reloadModuleGraph();
 });
 
 describe('the profile card on the static demonstration', () => {
