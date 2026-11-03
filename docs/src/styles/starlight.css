@@ -59,6 +59,18 @@
     min-height: 2.25rem;
   }
 
+  /* The privacy page's button wears the front page's: a pill on the line colour, the accent on hover. */
+  [data-opt-out] .sl-link-button {
+    padding-inline: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--ink);
+  }
+  [data-opt-out] .sl-link-button:hover {
+    border-color: var(--accent);
+  }
+
   /* ---- Night ---------------------------------------------------------------------
    *
    * `::backdrop` is in the selector for the same reason it is in Starlight's own: the
