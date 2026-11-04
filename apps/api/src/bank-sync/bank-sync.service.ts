@@ -13,9 +13,9 @@ import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { Decimal } from 'decimal.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { accountCategoryOf, type CanonicalTransaction } from '@badlen/shared';
+import type { CanonicalTransaction } from '@badlen/shared';
 import type { AppConfig } from '../config/configuration';
-import type { Account } from '../generated/prisma/client';
+import { Prisma, type Account } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { ImportService } from '../import/import.service';
@@ -37,6 +37,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CODE = /^[\w-]{1,256}$/;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
+// Four slots a day: without the reader present, the bank allows four reads of an account.
+const READ_HOURS = [1, 7, 13, 19];
+
+/** The scheduled slot after `now`, in the server's clock as the cron reads it. */
+export function nextReadAfter(now: Date): Date {
+  for (let day = 0; ; day++) {
+    for (const h of READ_HOURS) {
+      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, h);
+      if (at > now) return at;
+    }
+  }
+}
+
+/** Why the last read failed, in what the reader can do about it. */
+const failureReason = (status: number) =>
+  status === HttpStatus.TOO_MANY_REQUESTS ? 'busy' : status < 500 ? 'key' : 'unavailable';
 
 interface Grant {
   sessionId: string;
@@ -59,6 +75,8 @@ interface BankMeta extends Grant {
   gap?: { bank: string; expected: string; since: string };
   /** The bank refused the session before its end. */
   reconnect?: boolean;
+  /** The last read that failed for another reason, until a read succeeds. */
+  failed?: { at: string; status: number };
 }
 
 interface Offer {
@@ -138,6 +156,7 @@ export class BankSyncService {
         const linked = readMeta(m) !== null;
         const pending = pendingOf(m);
         const gap = linked && m.gap;
+        const reading = linked && !m.reconnect && !(Date.parse(m.validUntil ?? '') <= Date.now());
         return [
           {
             id: a.id,
@@ -147,6 +166,11 @@ export class BankSyncService {
             choices: pending?.accounts.map(({ uid, name }) => ({ uid, name })) ?? [],
             lastRead: (linked && m.lastRead) || null,
             reconnect: linked && m.reconnect === true,
+            nextRead: reading ? nextReadAfter(new Date()).toISOString() : null,
+            failure:
+              linked && m.failed
+                ? { at: m.failed.at, reason: failureReason(m.failed.status) }
+                : null,
             gap: gap
               ? {
                   bank: gap.bank,
@@ -221,7 +245,7 @@ export class BankSyncService {
     const state = this.readState(query.state);
     const account =
       state && (await this.prisma.account.findFirst({ where: { id: state.a, userId: state.u } }));
-    if (!state || !account) return `${origin}/patrimoine?banque=echec`;
+    if (!state || !account) return `${origin}/synchronisations?banque=echec`;
     let outcome: Outcome = 'refusee';
     if (!query.error) {
       try {
@@ -231,7 +255,7 @@ export class BankSyncService {
         outcome = 'echec';
       }
     }
-    return `${origin}/${accountCategoryOf(account)}/compte/${account.id}?banque=${outcome}`;
+    return `${origin}/synchronisations?banque=${outcome}`;
   }
 
   /** Read the booked lines and write them through the statement import. */
@@ -242,8 +266,7 @@ export class BankSyncService {
     return this.readLinked(account, meta, psu);
   }
 
-  // Four slots a day: without the reader present, the bank allows four reads of an account.
-  @Cron('0 1,7,13,19 * * *')
+  @Cron(`0 ${READ_HOURS.join(',')} * * *`)
   async readAll() {
     if (!(await this.enabled())) return;
     for (const account of await this.prisma.account.findMany({
@@ -361,13 +384,19 @@ export class BankSyncService {
       if (session.status !== 'AUTHORIZED') throw new ConflictException(msg('bankSync.reconnect'));
       return await this.read(account.userId, account, meta, client);
     } catch (err) {
-      // Kept so the card and the notice say it, the consent's end date being still ahead.
-      if (err instanceof ConflictException) {
-        await this.prisma.account.update({
-          where: { id: account.id },
-          data: { connectorMeta: toJson({ ...meta, reconnect: true }) },
-        });
-      }
+      // Kept so the screens say it: a refused session as one to reconnect, the consent's
+      // end date being still ahead, anything else as the reason the last read failed.
+      const status = err instanceof HttpException ? err.getStatus() : HttpStatus.BAD_GATEWAY;
+      await this.prisma.account.update({
+        where: { id: account.id },
+        data: {
+          connectorMeta: toJson(
+            status === HttpStatus.CONFLICT
+              ? { ...meta, reconnect: true }
+              : { ...meta, failed: { at: new Date().toISOString(), status } },
+          ),
+        },
+      });
       throw err;
     }
   }
@@ -411,7 +440,7 @@ export class BankSyncService {
       (b) => b.balance_type === 'CLBD' && b.balance_amount.currency === account.currency,
     );
     const gap = booked && (await this.settle(userId, account, booked.balance_amount.amount, meta));
-    const { reconnect: _, ...kept } = meta;
+    const { reconnect: _, failed: __, ...kept } = meta;
     await this.prisma.account.update({
       where: { id: account.id },
       data: {
@@ -461,6 +490,28 @@ export class BankSyncService {
     await this.snapshots.rewriteFrom(userId, today);
     await this.snapshots.runForUser(userId);
     return undefined;
+  }
+
+  /**
+   * Stops reading the account. Its operations stay; the bank is told to close the session
+   * once no other account reads through it, and a bank that does not answer changes nothing.
+   */
+  async disconnect(userId: string, accountId: string) {
+    const account = await this.ownedAccount(userId, accountId);
+    const meta = readMeta(account.connectorMeta);
+    if (!meta) throw new BadRequestException(msg('bankSync.notLinked'));
+    await this.prisma.account.update({
+      where: { id: account.id },
+      data: { syncMode: 'manual', connectorMeta: Prisma.DbNull },
+    });
+    const owned = await this.prisma.account.findMany({ where: { userId } });
+    if (owned.some((a) => readMeta(a.connectorMeta)?.sessionId === meta.sessionId)) return;
+    try {
+      const client = await this.client(userId, {});
+      await client.deleteSession(meta.sessionId);
+    } catch (err) {
+      this.logger.warn(`bank session close failed: ${(err as Error).message}`);
+    }
   }
 
   // The state travels through the bank and the relay page, which reads `o` to find this

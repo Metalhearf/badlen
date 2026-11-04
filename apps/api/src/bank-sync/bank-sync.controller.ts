@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Redirect, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, Redirect, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
@@ -63,6 +63,11 @@ export class BankSyncController {
   @Post(':accountId/sync')
   sync(@CurrentUser() user: AuthUser, @Param('accountId') id: string, @Req() req: Request) {
     return this.bankSync.sync(user.id, id, this.psu(req));
+  }
+
+  @Delete(':accountId')
+  disconnect(@CurrentUser() user: AuthUser, @Param('accountId') id: string) {
+    return this.bankSync.disconnect(user.id, id);
   }
 
   // The reader is at the keyboard, so the bank is told so and does not count the call

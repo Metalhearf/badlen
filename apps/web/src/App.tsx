@@ -5,7 +5,11 @@ import { queryClient } from './lib/queryClient';
 import { retryingLazy, shouldReloadAfterPreloadError } from './lib/preloadRecovery';
 import { TOOLS } from './components/tools/registry';
 import { ACCOUNT_CATEGORIES } from '@badlen/shared';
-import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './lib/wealthAddress';
+import {
+  ACCOUNTS_LINES_KEY,
+  ACCOUNTS_OPERATIONS_KEY,
+  ACCOUNTS_SYNC_KEY,
+} from './lib/wealthAddress';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
 // to lazy-load a route ("Chargement..." that never resolves). Reload whenever a
@@ -174,6 +178,10 @@ export function App() {
                     <Route
                       path={ACCOUNTS_LINES_KEY}
                       element={<Accounts category={ACCOUNTS_LINES_KEY} />}
+                    />
+                    <Route
+                      path={ACCOUNTS_SYNC_KEY}
+                      element={<Accounts category={ACCOUNTS_SYNC_KEY} />}
                     />
                     {/* One set of routes per category, and not a `:category` segment at
                         the root, which would take every address the app does not know

@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
-import { accountCategoryOf, type CanonicalTransaction } from '@badlen/shared';
+import type { CanonicalTransaction } from '@badlen/shared';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 import type { ImportService } from '../import/import.service';
 import { utcToday, ymd } from '../common/date-utc';
 import { SettingsService } from '../settings/settings.service';
-import { BankSyncService, toCanonical } from './bank-sync.service';
+import { Prisma } from '../generated/prisma/client';
+import { BankSyncService, nextReadAfter, toCanonical } from './bank-sync.service';
 import type { EbTransaction } from './enable-banking.client';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -137,10 +138,23 @@ async function stateOf(service: BankSyncService, calls: { path: string; body: un
 
 const meta = (db: FakePrisma, id = 'acc') =>
   db.rows('account').find((a) => a.id === id)!.connectorMeta as Record<string, string>;
-const page = (id = 'acc', outcome = 'reliee') =>
-  `${WEB}/${accountCategoryOf({ type: 'checking' })}/compte/${id}?banque=${outcome}`;
+const page = (outcome = 'reliee') => `${WEB}/synchronisations?banque=${outcome}`;
 
 afterEach(() => vi.restoreAllMocks());
+
+const unlinked = (db: FakePrisma, id: string) => {
+  const a = db.rows('account').find((r) => r.id === id)!;
+  return a.syncMode === 'manual' && a.connectorMeta === Prisma.DbNull;
+};
+
+describe('nextReadAfter', () => {
+  it('names the next of the four daily slots, the next morning after the last', () => {
+    const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m);
+    expect(nextReadAfter(at(4, 0, 30))).toEqual(at(4, 1));
+    expect(nextReadAfter(at(4, 7))).toEqual(at(4, 13));
+    expect(nextReadAfter(at(4, 19, 1))).toEqual(at(5, 1));
+  });
+});
 
 describe('toCanonical', () => {
   it('signs a debit, keeps a credit positive and replaces an unnamed currency', () => {
@@ -270,23 +284,17 @@ describe('the authorisation round trip', () => {
     ).toString('base64url');
     calls.length = 0;
 
-    expect(await service.finish({ code: 'c', state: `${forged}.${sig}` }, {})).toBe(
-      `${WEB}/patrimoine?banque=echec`,
-    );
-    expect(await service.finish({ code: 'c', state: ['a', 'b'] }, {})).toBe(
-      `${WEB}/patrimoine?banque=echec`,
-    );
+    expect(await service.finish({ code: 'c', state: `${forged}.${sig}` }, {})).toBe(page('echec'));
+    expect(await service.finish({ code: 'c', state: ['a', 'b'] }, {})).toBe(page('echec'));
     vi.useFakeTimers({ now: Date.now() + 2 * 3_600_000, toFake: ['Date'] });
-    expect(await service.finish({ code: 'c', state }, {})).toBe(`${WEB}/patrimoine?banque=echec`);
+    expect(await service.finish({ code: 'c', state }, {})).toBe(page('echec'));
     vi.useRealTimers();
-    expect(await service.finish({ error: 'access_denied', state }, {})).toBe(
-      page('acc', 'refusee'),
-    );
-    expect(await service.finish({ code: 'c/../x', state }, {})).toBe(page('acc', 'echec'));
+    expect(await service.finish({ error: 'access_denied', state }, {})).toBe(page('refusee'));
+    expect(await service.finish({ code: 'c/../x', state }, {})).toBe(page('echec'));
     expect(calls).toEqual([]);
 
     // The session identifier goes into a path of the provider's API: only a UUID passes.
-    expect(await service.finish({ code: 'c', state }, {})).toBe(page('acc', 'echec'));
+    expect(await service.finish({ code: 'c', state }, {})).toBe(page('echec'));
     expect(meta(db) ?? null).toBeNull();
     expect(imports.importCanonical).not.toHaveBeenCalled();
   });
@@ -297,7 +305,7 @@ describe('the authorisation round trip', () => {
       'POST /sessions': () => reply(200, { session_id: SESSION, accounts: [CARD] }),
     });
     expect(await service.finish({ code: 'c', state: await stateOf(service, calls) }, {})).toBe(
-      page('acc', 'aucun'),
+      page('aucun'),
     );
     expect(meta(db) ?? null).toBeNull();
     expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
@@ -315,7 +323,7 @@ describe('the authorisation round trip', () => {
         }),
     });
     const state = await stateOf(service, calls);
-    expect(await service.finish({ code: 'c', state }, {})).toBe(page('acc', 'plusieurs'));
+    expect(await service.finish({ code: 'c', state }, {})).toBe(page('plusieurs'));
     expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
     expect((await service.status('u1')).accounts).toEqual([
       {
@@ -329,6 +337,8 @@ describe('the authorisation round trip', () => {
         ],
         lastRead: null,
         reconnect: false,
+        nextRead: null,
+        failure: null,
         gap: null,
       },
     ]);
@@ -602,6 +612,43 @@ describe('the reads after the first', () => {
     const { calls } = bank();
     await service.readAll();
     expect(calls).toEqual([]);
+  });
+
+  it('keeps why a read failed for the screens, until a read succeeds', async () => {
+    const { service } = setup({ connectorMeta: linked() });
+    bank({ [READ]: () => reply(500, {}) });
+    await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 502 });
+    expect((await service.status('u1')).accounts[0]).toMatchObject({
+      failure: { reason: 'unavailable' },
+      nextRead: expect.any(String),
+    });
+
+    vi.restoreAllMocks();
+    bank();
+    await service.sync('u1', 'acc', {});
+    expect((await service.status('u1')).accounts[0]).toMatchObject({ failure: null });
+  });
+
+  it('forgets the link on disconnect, keeps the lines, and closes the session once no account reads through it', async () => {
+    const { service, db } = setup({
+      connectorMeta: linked(),
+      accounts: [
+        { id: 'acc2', userId: 'u1', type: 'checking', currency: 'EUR', connectorMeta: linked() },
+      ],
+    });
+    db.seed('transaction', [{ id: 't1', accountId: 'acc', amount: '-1', label: 'x' }]);
+    let { calls } = bank();
+    await service.disconnect('u1', 'acc');
+    expect(unlinked(db, 'acc')).toBe(true);
+    expect(db.rows('transaction')).toHaveLength(1);
+    expect(calls).toEqual([]);
+
+    vi.restoreAllMocks();
+    ({ calls } = bank({ [`DELETE /sessions/${SESSION}`]: () => reply(500, {}) }));
+    await service.disconnect('u1', 'acc2');
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([`DELETE /sessions/${SESSION}`]);
+    expect(unlinked(db, 'acc2')).toBe(true);
+    await expect(service.disconnect('u1', 'acc2')).rejects.toMatchObject({ status: 400 });
   });
 
   it('reads nothing on schedule while the option is off', async () => {

@@ -1,16 +1,15 @@
 import { useId, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { spellDate } from '../lib/date';
-import { activeLocale, formatEur } from '../lib/format';
-import { dateLocale } from '../lib/preferences';
-import { MoneyText } from '../lib/privacy';
+import { activeLocale } from '../lib/format';
 import type { AccountRow } from '../lib/accounts';
-import { Button, Card, Loading, Refusal, SectionTitle, Select, TextField } from './ui';
-import { IconClose } from './icons';
+import { Button, Card, LinkPill, Loading, Refusal, Select, TextField } from './ui';
+import { IconAlert, IconCheck, IconClose, IconRefresh, IconTimer } from './icons';
+import { ACCOUNTS_SYNC_PATH } from '../lib/wealthAddress';
 
 interface Bank {
   name: string;
@@ -27,6 +26,8 @@ interface BankSyncStatus {
     choices: { uid: string; name: string | null }[];
     lastRead: string | null;
     reconnect: boolean;
+    nextRead: string | null;
+    failure: { at: string; reason: 'key' | 'busy' | 'unavailable' } | null;
     gap: { bank: string; difference: string; since: string; lasting: boolean } | null;
   }[];
 }
@@ -39,7 +40,8 @@ const COUNTRIES =
   );
 const OUTCOMES = ['reliee', 'refusee', 'plusieurs', 'aucun', 'echec'];
 
-const refusal = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
+export const refusal = (e: unknown, fallback: string) =>
+  e instanceof ApiError ? e.message : fallback;
 
 /** Undefined until known; the screens draw nothing until it says enabled. */
 export function useBankSync() {
@@ -50,7 +52,7 @@ export function useBankSync() {
 }
 
 /** Sends the browser to the bank's own page. */
-function useBankAuth() {
+export function useBankAuth() {
   return useMutation({
     mutationFn: ({ accountId, bank }: { accountId: string; bank: Bank }) =>
       api.post<{ url: string }>(`/bank-sync/${accountId}/auth`, bank),
@@ -152,7 +154,7 @@ export function BankNotices() {
 }
 
 /** The session offered several current accounts: the reader says which one this is. */
-function BankChoice({ status, onDone }: { status: BankSyncStatus; onDone: () => void }) {
+export function BankChoice({ status, onDone }: { status: BankSyncStatus; onDone: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const name = useId();
@@ -199,123 +201,70 @@ function BankChoice({ status, onDone }: { status: BankSyncStatus; onDone: () => 
   );
 }
 
-/** On a current account's own settings: whether a bank reads it, and the way to connect it. */
+export type BankLink = BankSyncStatus['accounts'][number];
+export type BankState = 'ok' | 'waiting' | 'gap' | 'ending' | 'ended' | 'failed' | 'choosing';
+
+/** One word for where a link stands, the most urgent first. */
+export function bankState(link: BankLink): BankState {
+  if (!link.linked) return 'choosing';
+  if (link.reconnect || (link.validUntil && Date.parse(link.validUntil) <= Date.now()))
+    return 'ended';
+  if (link.failure) return 'failed';
+  if (link.validUntil && Date.parse(link.validUntil) - Date.now() < WARN_MS) return 'ending';
+  if (link.gap) return link.gap.lasting ? 'gap' : 'waiting';
+  return 'ok';
+}
+
+const STATE_MARK: Record<BankState, [typeof IconCheck, string]> = {
+  ok: [IconCheck, 'text-positive'],
+  waiting: [IconTimer, 'text-ink-soft'],
+  gap: [IconAlert, 'text-gold'],
+  ending: [IconTimer, 'text-gold'],
+  ended: [IconAlert, 'text-negative'],
+  failed: [IconAlert, 'text-negative'],
+  choosing: [IconTimer, 'text-ink-soft'],
+};
+
+export function SyncState({ state }: { state: BankState | 'onDemand' }) {
+  const { t } = useTranslation();
+  const [Icon, ink] = state === 'onDemand' ? [IconRefresh, 'text-ink-faint'] : STATE_MARK[state];
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm text-ink">
+      <Icon width={14} height={14} className={ink} aria-hidden />
+      {t(`syncs.state.${state}`)}
+    </span>
+  );
+}
+
+/** On a current account's own settings: whether a bank reads it, and where that is managed. */
 export function BankLinkCard({ account }: { account: AccountRow }) {
   const { t } = useTranslation();
   const status = useBankSync();
-  const auth = useBankAuth();
-  const qc = useQueryClient();
-  const sync = useMutation({
-    mutationFn: () => api.post<{ imported: number }>(`/bank-sync/${account.id}/sync`),
-    onSettled: () => qc.invalidateQueries(),
-  });
-  const [picking, setPicking] = useState(false);
-  const { data: creds } = useQuery({
-    queryKey: qk.credentials(),
-    queryFn: () => api.get<{ provider: string; readable: boolean }[]>('/credentials'),
-    enabled: status?.enabled === true,
-  });
   if (!status?.enabled) return null;
   const link = status.accounts.find((a) => a.id === account.id && a.linked);
   if (account.type !== 'checking' && !link) return null;
-  const hasKey = creds?.some((c) => c.provider === 'enablebanking' && c.readable);
-  const ended =
-    link?.reconnect || (link?.validUntil != null && Date.parse(link.validUntil) <= Date.now());
-  const connect = () => {
-    if (link?.bank) auth.mutate({ accountId: account.id, bank: link.bank });
-    else setPicking(true);
-  };
-  const words = {
-    bank: link?.bank?.name ?? t('bankSync.yourBank'),
-    date: link?.validUntil ? spellDate(link.validUntil) : '',
-  };
-
   return (
     <Card>
-      <SectionTitle title={t('bankSync.title')} info={t('bankSync.hint')} size="sm" />
-      <p className="mt-2 text-sm text-ink-soft">
-        {!link
-          ? t('bankSync.notLinked')
-          : link.reconnect
-            ? t('bankSync.withdrawnBody', words)
-            : ended
-              ? t('bankSync.endedBody', words)
-              : link.validUntil
-                ? t('bankSync.linkedUntil', words)
-                : t('bankSync.linked', words)}
-        {link?.lastRead && !ended && (
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-soft">
+        {link ? (
           <>
-            {' '}
-            {t('bankSync.lastRead', {
-              date: new Date(link.lastRead).toLocaleString(dateLocale(), {
-                dateStyle: 'long',
-                timeStyle: 'short',
-              }),
-            })}
+            <span className="text-ink">
+              {t('bankSync.linked', { bank: link.bank?.name ?? t('bankSync.yourBank') })}
+            </span>
+            <SyncState state={bankState(link)} />
           </>
+        ) : (
+          t('bankSync.notLinked')
         )}
+        <LinkPill to={ACCOUNTS_SYNC_PATH}>
+          {t(link ? 'syncs.manage' : 'syncs.connectThere')}
+        </LinkPill>
       </p>
-      {link?.gap && !ended && (
-        <p className="mt-2 text-sm text-ink-soft">
-          <MoneyText>
-            {t(link.gap.lasting ? 'bankSync.gapLasting' : 'bankSync.gap', {
-              bank: formatEur(Number(link.gap.bank)),
-              difference: formatEur(Number(link.gap.difference)),
-              date: spellDate(link.gap.since),
-            })}
-          </MoneyText>
-        </p>
-      )}
-      {creds && !hasKey ? (
-        <p className="mt-3 text-sm text-ink-soft">
-          {t('bankSync.needKey')}{' '}
-          <Link
-            to="/reglages/acces"
-            className="text-brand underline-offset-2 hover:underline pointer-coarse:min-h-9"
-          >
-            {t('bankSync.needKeyLink')}
-          </Link>
-        </p>
-      ) : picking ? (
-        <BankPicker accountId={account.id} onCancel={() => setPicking(false)} />
-      ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {link && !ended && (
-            <Button variant="outline" busy={sync.isPending} onClick={() => sync.mutate()}>
-              {t('bankSync.sync')}
-            </Button>
-          )}
-          <Button
-            variant={link && !ended ? 'ghost' : 'outline'}
-            busy={auth.isPending}
-            onClick={connect}
-          >
-            {link ? t('bankSync.reconnect') : t('bankSync.connect')}
-          </Button>
-          {link?.bank && (
-            <Button variant="ghost" onClick={() => setPicking(true)}>
-              {t('bankSync.otherBank')}
-            </Button>
-          )}
-        </div>
-      )}
-      {sync.isSuccess && (
-        <p role="status" className="mt-2 text-sm text-ink-soft">
-          {sync.data.imported
-            ? t('bankSync.synced', { count: sync.data.imported })
-            : t('bankSync.syncedNone')}
-        </p>
-      )}
-      {(auth.isError || sync.isError) && (
-        <Refusal className="mt-2">
-          {refusal(auth.error ?? sync.error, t('common:actionError'))}
-        </Refusal>
-      )}
     </Card>
   );
 }
 
-function BankPicker({ accountId, onCancel }: { accountId: string; onCancel: () => void }) {
+export function BankPicker({ accountId, onCancel }: { accountId: string; onCancel: () => void }) {
   const { t } = useTranslation();
   const auth = useBankAuth();
   const [country, setCountry] = useState('FR');

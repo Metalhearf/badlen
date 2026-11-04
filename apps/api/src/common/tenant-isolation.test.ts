@@ -478,6 +478,13 @@ describe('Tenant isolation: /accounts', () => {
     );
   });
 
+  proves('DELETE /bank-sync/:accountId', 'refuses and unlinks nothing', async () => {
+    const db = world();
+    await expect(bankSync(db).disconnect(bob, 'acc-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
   proves('POST /accounts/:id/balance', 'refuses and writes no balance', async () => {
     const db = world();
     await expect(

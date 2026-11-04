@@ -18,6 +18,7 @@ import { isValuationCurrency } from '../common/valuation-currency';
 import { type LotBook, heldPosition, lotBooks, readLots } from '../common/lot-quantity';
 import { bringsItsCost, isDeclaredWorthless, latestPriceMap } from './counted-cost';
 import { ymd } from '../common/date-utc';
+import { readConnectorMeta } from '../common/json';
 
 interface AccountValuation {
   id: string;
@@ -49,6 +50,8 @@ interface AccountValuation {
   areaSqm: number | null;
   address: string | null;
   builtYear: number | null;
+  /** The chain a wallet's address is read off, null on any other account. */
+  chain: 'BTC' | 'ETH' | null;
   /** Date of the oldest price this account's value rests on (YYYY-MM-DD), null
    * when it holds no priced line. The account value is only as fresh as this. */
   priceAsOf: string | null;
@@ -402,6 +405,7 @@ export class ValuationService {
         areaSqm: account.areaSqm,
         address: account.address,
         builtYear: account.builtYear,
+        chain: readConnectorMeta(account)?.chain ?? null,
         priceAsOf: isoDay(oldestPriceUsed),
         priceAsOfByKind: Object.fromEntries(
           [...oldestPriceByKind].map(([kind, date]) => [kind, isoDay(date)!]),

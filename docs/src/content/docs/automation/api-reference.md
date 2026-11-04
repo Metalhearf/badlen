@@ -428,6 +428,7 @@ Response:
     realEstateKind: string | null
     areaSqm: number | null
     builtYear: number | null
+    chain: "BTC" | "ETH" | null
     priceAsOf: string | null
     priceAsOfByKind: { [key: string]: string }
     balanceAsOf: string | null

@@ -23,12 +23,16 @@ import { CategoryDetail } from '../components/accounts/CategoryDetail';
 import { AccountDetail } from '../components/accounts/AccountDetail';
 import { HeldLinesOverview } from '../components/accounts/HeldLinesOverview';
 import { OperationsOverview } from '../components/accounts/OperationsOverview';
+import { SyncOverview } from '../components/accounts/SyncOverview';
+import { useBankSync } from '../components/BankSync';
 import {
   ACCOUNTS_LINES_KEY,
   ACCOUNTS_LINES_PATH,
   ACCOUNTS_OPERATIONS_KEY,
   ACCOUNTS_OPERATIONS_PATH,
   ACCOUNTS_PATH,
+  ACCOUNTS_SYNC_KEY,
+  ACCOUNTS_SYNC_PATH,
 } from '../lib/wealthAddress';
 import {
   ACCOUNTS_HOME_KEY,
@@ -115,6 +119,7 @@ export function Accounts({
     enabled: !!accountId,
   });
 
+  const bankSync = useBankSync();
   const split = useMemo(() => splitAccountsByCategory(accounts ?? []), [accounts]);
   const inGhost = useInGhost();
   const { search } = useLocation();
@@ -157,6 +162,9 @@ export function Accounts({
     );
   }
 
+  // Only for a reader with something read by itself: a bank, or a wallet's address.
+  const syncs = bankSync?.enabled || accounts.some((a) => a.chain);
+
   /**
    * The three readings that cross the envelopes, as a bar of tabs over the section's own
    * home: what the reader owns, every operation at once, every held line at once. The
@@ -172,6 +180,9 @@ export function Accounts({
     },
     ...(holdsAnyLine(accounts)
       ? [{ key: ACCOUNTS_LINES_KEY, label: t('accounts.lines.title'), to: ACCOUNTS_LINES_PATH }]
+      : []),
+    ...(syncs
+      ? [{ key: ACCOUNTS_SYNC_KEY, label: t('common:syncs.title'), to: ACCOUNTS_SYNC_PATH }]
       : []),
   ];
   const frame = (selected: string, panel: ReactNode) => {
@@ -211,6 +222,12 @@ export function Accounts({
   if (category === ACCOUNTS_LINES_KEY) {
     if (!holdsAnyLine(accounts)) return redirect(ACCOUNTS_PATH);
     return frame(ACCOUNTS_LINES_KEY, <HeldLinesOverview />);
+  }
+
+  if (category === ACCOUNTS_SYNC_KEY) {
+    // Held while the bank's answer is on the wire, as an account's tab waits for its lines.
+    if (!syncs) return bankSync ? redirect(ACCOUNTS_PATH) : null;
+    return frame(ACCOUNTS_SYNC_KEY, <SyncOverview accounts={accounts} bank={bankSync} />);
   }
 
   if (category) {

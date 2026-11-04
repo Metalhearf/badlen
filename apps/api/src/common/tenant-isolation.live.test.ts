@@ -414,6 +414,11 @@ const CASES: {
     intact: async () => undefined,
   },
   {
+    route: 'DELETE /bank-sync/:accountId',
+    act: (w) => w.bankSync.disconnect(w.bob, w.ids.accAlice),
+    intact: async () => undefined,
+  },
+  {
     route: 'POST /accounts/:id/balance',
     act: (w) => w.accounts.addBalance(w.bob, w.ids.accAlice, { balance: 999999 } as never),
     intact: async (w) => {

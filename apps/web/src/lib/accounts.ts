@@ -26,6 +26,8 @@ export interface AccountRow {
   areaSqm: number | null;
   address: string | null;
   builtYear: number | null;
+  /** The chain a wallet's address is read off, null on any other account. */
+  chain?: 'BTC' | 'ETH' | null;
   /** Oldest price date this account's value rests on (YYYY-MM-DD), null with no priced line. */
   priceAsOf: string | null;
   /** The same per asset kind, so each kind keeps its own cadence. */

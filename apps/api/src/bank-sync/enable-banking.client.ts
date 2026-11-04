@@ -62,9 +62,9 @@ export class EnableBankingClient {
     return `${head}.${body}.${sig}`;
   }
 
-  private async call<T>(path: string, body?: object): Promise<T> {
+  private async call<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
     const res = await fetch(API + path, {
-      method: body ? 'POST' : 'GET',
+      method,
       headers: {
         Authorization: `Bearer ${this.jwt()}`,
         ...(body && { 'Content-Type': 'application/json' }),
@@ -110,6 +110,11 @@ export class EnableBankingClient {
 
   session(id: string) {
     return this.call<{ status: string; accounts: string[] }>(`/sessions/${encodeURIComponent(id)}`);
+  }
+
+  /** Ends the reader's consent at the bank. */
+  deleteSession(id: string) {
+    return this.call(`/sessions/${encodeURIComponent(id)}`, undefined, 'DELETE');
   }
 
   balances(uid: string) {

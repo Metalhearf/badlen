@@ -22,11 +22,12 @@ const linked = (validUntil: string, over: object = {}) => ({
   validUntil,
   choices: [],
   lastRead: null,
+  nextRead: null,
+  failure: null,
   reconnect: false,
   gap: null,
   ...over,
 });
-const KEY = { '/credentials': [{ provider: 'enablebanking', readable: true }] };
 
 const settle = () =>
   act(async () => {
@@ -145,80 +146,30 @@ describe('bank connection screens', () => {
     expect(assign).toHaveBeenCalledWith('https://bank.test/authorize');
   });
 
-  it('shows an ended consent as an account to reconnect', async () => {
-    answer(
-      { enabled: true, accounts: [linked(day(-1))] },
-      { '/credentials': [{ provider: 'enablebanking', readable: true }] },
+  it('keeps on the account one line: its state, and the way to the syncs', async () => {
+    answer({ enabled: true, accounts: [linked(day(90), { reconnect: true })] });
+    await mount(<BankLinkCard account={checking} />);
+    expect(root.textContent).toContain(text('bankSync.linked', { bank: BANK.name }));
+    expect(root.textContent).toContain(text('syncs.state.ended'));
+    expect(root.querySelector('a[href="/synchronisations"]')!.textContent).toBe(
+      text('syncs.manage'),
     );
-    await mount(<BankLinkCard account={checking} />);
-    expect(root.textContent).toContain(`${BANK.name} a pris fin le`);
-    expect(button(text('bankSync.reconnect'))).toBeDefined();
-  });
-
-  it('reads the bank on demand and says how many lines came in', async () => {
-    answer({ enabled: true, accounts: [linked(day(90), { lastRead: day(-1) })] }, KEY);
-    post.mockResolvedValue({ imported: 3 });
-    await mount(<BankLinkCard account={checking} />);
-    expect(root.textContent).toContain('Dernière lecture le');
-    await act(async () => fireEvent.click(button(text('bankSync.sync'))!));
-    await settle();
-    expect(post).toHaveBeenCalledWith('/bank-sync/acc/sync');
-    expect(root.querySelector('[role="status"]')!.textContent).toBe(
-      i18n.t('bankSync.synced', { count: 3 }),
-    );
-  });
-
-  it('shows the bank balance beside, and calls a lasting gap a possible missing line', async () => {
-    const gap = { bank: '57.50', difference: '-30.00', since: day(-2), lasting: false };
-    answer({ enabled: true, accounts: [linked(day(90), { gap })] }, KEY);
-    await mount(<BankLinkCard account={checking} />);
-    expect(root.textContent).toContain("n'a pas encore listé toutes ses opérations");
+    expect(root.querySelector('button')).toBeNull();
     cleanup();
 
-    answer({ enabled: true, accounts: [linked(day(90), { gap: { ...gap, lasting: true } })] }, KEY);
-    await mount(<BankLinkCard account={checking} />);
-    expect(root.textContent).toContain('Une opération manque peut-être');
-  });
-
-  it('says a consent the bank withdrew early, on the card and above the page', async () => {
-    answer({ enabled: true, accounts: [linked(day(90), { reconnect: true })] }, KEY);
-    await mount(
-      <>
-        <BankNotices />
-        <BankLinkCard account={checking} />
-      </>,
-    );
-    expect(root.textContent).toContain(text('bankSync.endedTitle'));
-    expect(root.textContent).toContain(`La banque a retiré l'accès de Badlen à ${BANK.name}`);
-    expect(button(text('bankSync.sync'))).toBeUndefined();
-  });
-
-  it('sends to the key first, then offers the banks of the country chosen', async () => {
     answer({ enabled: true, accounts: [] });
     await mount(<BankLinkCard account={checking} />);
-    expect(root.querySelector('a[href="/reglages/acces"]')).not.toBeNull();
-    cleanup();
-
-    answer(
-      { enabled: true, accounts: [] },
-      {
-        '/credentials': [{ provider: 'enablebanking', readable: true }],
-        '/bank-sync/banks?country=FR': ['Banque Fictive', 'Autre Banque'],
-      },
+    expect(root.textContent).toContain(text('bankSync.notLinked'));
+    expect(root.querySelector('a[href="/synchronisations"]')!.textContent).toBe(
+      text('syncs.connectThere'),
     );
-    post.mockResolvedValue({ url: 'javascript:alert(1)' });
-    await mount(<BankLinkCard account={checking} />);
-    await act(async () => fireEvent.click(button(text('bankSync.connect'))!));
-    await settle();
-    await act(async () => {
-      fireEvent.change(root.querySelector('#bank-search-acc')!, { target: { value: 'fict' } });
-    });
-    expect(button('Autre Banque')).toBeUndefined();
-    await act(async () => fireEvent.click(button('Banque Fictive')!));
-    await settle();
-    expect(post).toHaveBeenCalledWith('/bank-sync/acc/auth', BANK);
-    // Only the bank's own https page is ever opened.
-    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('says a consent the bank withdrew early above the page', async () => {
+    answer({ enabled: true, accounts: [linked(day(90), { reconnect: true })] });
+    await mount(<BankNotices />);
+    expect(root.textContent).toContain(text('bankSync.endedTitle'));
+    expect(root.textContent).toContain(`La banque a retiré l'accès de Badlen à ${BANK.name}`);
   });
 
   it('offers nothing on an account that is not a current one', async () => {

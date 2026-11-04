@@ -48,6 +48,10 @@ receives, drops the lines the address no longer holds, and prices what it can; t
 not price keep whatever price they had. A chain that is down answers with the explorer's name, and
 nothing is written: quantities you can no longer trust are worse than quantities that are a day old.
 
+No read is scheduled: an address is read only when you ask. The **Syncs** tab of the wealth screen
+lists every tracked address, with its chain, the date of the prices its value rests on, and the
+same button.
+
 Two consequences follow from that:
 
 - a line you add by hand to a watched wallet is removed at the next sync, because the

@@ -30,6 +30,10 @@ export const ACCOUNTS_OPERATIONS_KEY = 'operations';
 /** The ledger of every operation, as an address. */
 export const ACCOUNTS_OPERATIONS_PATH = `/${ACCOUNTS_OPERATIONS_KEY}`;
 
+/** Every source that keeps an account up to date by itself, under the same rule. */
+export const ACCOUNTS_SYNC_KEY = 'synchronisations';
+export const ACCOUNTS_SYNC_PATH = `/${ACCOUNTS_SYNC_KEY}`;
+
 /**
  * The first segments of every page of this section other than its home.
  *
@@ -43,6 +47,7 @@ const ACCOUNTS_SECTIONS: readonly string[] = [
   ...ACCOUNT_CATEGORIES,
   ACCOUNTS_OPERATIONS_KEY,
   ACCOUNTS_LINES_KEY,
+  ACCOUNTS_SYNC_KEY,
 ];
 
 /**
