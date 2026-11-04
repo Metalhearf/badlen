@@ -5,7 +5,8 @@ sidebar:
   order: 1
 ---
 
-Badlen connects to no bank, so everything you own reaches it one of six ways. Which one
+Apart from the optional [reading of a current account at its bank](/getting-data-in/from-your-bank/),
+everything you own reaches Badlen one of six ways. Which one
 depends on what you have in front of you, not on the account it belongs to.
 
 A statement your bank lets you download as an OFX, QIF or CSV file goes in through the
@@ -21,6 +22,7 @@ for you.
 | A property, with its loan                                          | [By hand](/getting-data-in/by-hand/): the property sheet                              |
 | A public crypto address                                            | [By hand](/getting-data-in/by-hand/) once; the chain fills it from then on            |
 | A statement file your bank lets you download: OFX, QIF or CSV      | [From a statement](/getting-data-in/from-a-statement/)                                |
+| A current account your bank lets an application of yours read      | [From your bank](/getting-data-in/from-your-bank/), where the instance offers it      |
 | Statements in PDF, or in a form the statement screen does not read | [With your assistant](/getting-data-in/with-your-assistant/)                          |
 | A Badlen export, or data you can write in Badlen's JSON format     | [From a file](/getting-data-in/from-a-file/)                                          |
 | A program of your own that should write on a schedule              | The [REST API](/automation/api-reference/), with an [API key](/automation/api-keys/)  |

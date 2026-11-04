@@ -3,6 +3,14 @@ title: Why no bank sync
 description: 'Why nothing in Badlen signs in to a bank: what PSD2 and its technical standards require of whoever reads an account, why no self-hosted program can hold that, what the other open-source projects do instead, and the choice behind it, with sources.'
 ---
 
+:::note[What has changed since]
+An instance can now read a current account at its bank, through an application each reader
+creates for themselves at a registered reading service, so Badlen itself still holds no
+registration and no bank credential. It is off unless the instance's operator turns it on, it
+reads current accounts only, and what follows still holds for every other account.
+[From your bank](/getting-data-in/from-your-bank/) describes it.
+:::
+
 Nothing in Badlen synchronises with a bank, because nothing in it signs in to one. There
 is no aggregator, no screen-scraper and no open-banking connector, so no balance and no
 operation ever arrives on its own from an account you hold elsewhere.

@@ -88,19 +88,21 @@ que l'application perd l'accès à sa propre base.
 
 ## Le reste du fichier
 
-| Variable                                 | Défaut                  | Rôle                                                                                                   |
-| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `WEB_PORT`                               | `8080`                  | le port par lequel on accède à toute l'application                                                     |
-| `BIND_ADDRESS`                           | `0.0.0.0`               | les interfaces de l'hôte sur lesquelles ce port est publié ; `127.0.0.1` le limite à la machine        |
-| `PUBLIC_URL`                             | `http://localhost:8080` | l'adresse qui sert à construire les liens de réinitialisation, et l'origine du cookie                  |
-| `COOKIE_SECURE`                          | `false`                 | réserve le cookie de session à HTTPS ; à activer derrière un proxy qui termine TLS                     |
-| `TRUSTED_PROXY_HOPS`                     | `0`                     | le nombre de vos reverse proxies placés devant (voir [Derrière un proxy](/fr/install/behind-a-proxy/)) |
-| `TRUSTED_PROXY_ADDRESSES`                | (vide)                  | avec deux proxies ou plus, ceux placés derrière le premier, par adresse ou plage CIDR                  |
-| `REGISTRATION_ENABLED`                   | `true`                  | ouvre ou non l'inscription publique (valeur par défaut seulement)                                      |
-| `ACCESS_TOKEN_TTL`                       | `15m`                   | la durée de vie d'un jeton de session avant son renouvellement                                         |
-| `REFRESH_TOKEN_TTL_DAYS`                 | `7`                     | la durée de vie d'une session inutilisée                                                               |
-| `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                | l'utilisateur et le nom de la base, lus une seule fois à sa création, comme le mot de passe            |
-| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | vide                    | clés gratuites et facultatives ; les deux sources fonctionnent sans elles                              |
+| Variable                                 | Défaut                           | Rôle                                                                                                                          |
+| ---------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `WEB_PORT`                               | `8080`                           | le port par lequel on accède à toute l'application                                                                            |
+| `BIND_ADDRESS`                           | `0.0.0.0`                        | les interfaces de l'hôte sur lesquelles ce port est publié ; `127.0.0.1` le limite à la machine                               |
+| `PUBLIC_URL`                             | `http://localhost:8080`          | l'adresse qui sert à construire les liens de réinitialisation, et l'origine du cookie                                         |
+| `COOKIE_SECURE`                          | `false`                          | réserve le cookie de session à HTTPS ; à activer derrière un proxy qui termine TLS                                            |
+| `TRUSTED_PROXY_HOPS`                     | `0`                              | le nombre de vos reverse proxies placés devant (voir [Derrière un proxy](/fr/install/behind-a-proxy/))                        |
+| `TRUSTED_PROXY_ADDRESSES`                | (vide)                           | avec deux proxies ou plus, ceux placés derrière le premier, par adresse ou plage CIDR                                         |
+| `REGISTRATION_ENABLED`                   | `true`                           | ouvre ou non l'inscription publique (valeur par défaut seulement)                                                             |
+| `ACCESS_TOKEN_TTL`                       | `15m`                            | la durée de vie d'un jeton de session avant son renouvellement                                                                |
+| `REFRESH_TOKEN_TTL_DAYS`                 | `7`                              | la durée de vie d'une session inutilisée                                                                                      |
+| `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                         | l'utilisateur et le nom de la base, lus une seule fois à sa création, comme le mot de passe                                   |
+| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | vide                             | clés gratuites et facultatives ; les deux sources fonctionnent sans elles                                                     |
+| `BANK_SYNC_ENABLED`                      | `false`                          | permet aux lecteurs de relier un compte courant à sa banque (voir [Depuis votre banque](/fr/getting-data-in/from-your-bank/)) |
+| `BANK_SYNC_RELAY_URL`                    | `https://badlen.fr/bank-return/` | la page `https` où la banque renvoie le lecteur, et qui le transmet à cette instance                                          |
 
 Les deux dernières relèvent de l'exploitant et ne se règlent qu'ici : l'écran des réglages n'a de
 champ pour aucune des deux. `REGISTRATION_ENABLED` ne sert que par défaut : l'interrupteur

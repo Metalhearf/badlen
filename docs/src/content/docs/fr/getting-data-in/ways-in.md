@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-Badlen ne se connecte à aucune banque : tout ce que vous possédez y entre par l'une de six
-voies. Le choix dépend de ce que vous avez sous les yeux, pas du compte concerné.
+Hormis la [lecture facultative d'un compte courant chez sa banque](/fr/getting-data-in/from-your-bank/),
+tout ce que vous possédez entre dans Badlen par l'une de six voies. Le choix dépend de ce que vous avez sous les yeux, pas du compte concerné.
 
 Un relevé que votre banque vous laisse télécharger en OFX, en QIF ou en CSV entre par
 l'écran d'import de relevé ; un relevé qui n'existe qu'en PDF entre par un assistant qui
@@ -14,16 +14,17 @@ le lit pour vous.
 
 ## Choisir selon ce que vous avez
 
-| Ce que vous avez                                                        | La voie d'entrée                                                                                  |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Un solde lu dans l'application de votre banque ou sur un livret         | [À la main](/fr/getting-data-in/by-hand/) : un compte et son solde                                |
-| Des fonds, des ETF ou des actions dans un PEA, un CTO ou un contrat     | [À la main](/fr/getting-data-in/by-hand/) : une ligne par ISIN, puis ses ordres datés s'il y en a |
-| Un bien immobilier, avec son prêt                                       | [À la main](/fr/getting-data-in/by-hand/) : la fiche du bien                                      |
-| Une adresse crypto publique                                             | [À la main](/fr/getting-data-in/by-hand/) une fois ; la blockchain fait le reste                  |
-| Un fichier de relevé téléchargé chez votre banque : OFX, QIF ou CSV     | [Depuis un relevé](/fr/getting-data-in/from-a-statement/)                                         |
-| Des relevés en PDF, ou dans une forme que l'import de relevé ne lit pas | [Avec votre assistant](/fr/getting-data-in/with-your-assistant/)                                  |
-| Un export de Badlen, ou des données que vous savez écrire en JSON       | [Depuis un fichier](/fr/getting-data-in/from-a-file/)                                             |
-| Un programme à vous qui écrit à intervalles réguliers                   | L'[API REST](/fr/automation/api-reference/), avec une [clé API](/fr/automation/api-keys/)         |
+| Ce que vous avez                                                          | La voie d'entrée                                                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Un solde lu dans l'application de votre banque ou sur un livret           | [À la main](/fr/getting-data-in/by-hand/) : un compte et son solde                                |
+| Des fonds, des ETF ou des actions dans un PEA, un CTO ou un contrat       | [À la main](/fr/getting-data-in/by-hand/) : une ligne par ISIN, puis ses ordres datés s'il y en a |
+| Un bien immobilier, avec son prêt                                         | [À la main](/fr/getting-data-in/by-hand/) : la fiche du bien                                      |
+| Une adresse crypto publique                                               | [À la main](/fr/getting-data-in/by-hand/) une fois ; la blockchain fait le reste                  |
+| Un fichier de relevé téléchargé chez votre banque : OFX, QIF ou CSV       | [Depuis un relevé](/fr/getting-data-in/from-a-statement/)                                         |
+| Un compte courant que votre banque laisse lire par une application à vous | [Depuis votre banque](/fr/getting-data-in/from-your-bank/), si l'instance la propose              |
+| Des relevés en PDF, ou dans une forme que l'import de relevé ne lit pas   | [Avec votre assistant](/fr/getting-data-in/with-your-assistant/)                                  |
+| Un export de Badlen, ou des données que vous savez écrire en JSON         | [Depuis un fichier](/fr/getting-data-in/from-a-file/)                                             |
+| Un programme à vous qui écrit à intervalles réguliers                     | L'[API REST](/fr/automation/api-reference/), avec une [clé API](/fr/automation/api-keys/)         |
 
 Commencez par les formulaires pour créer les comptes et saisir leurs soldes, puis importez
 les relevés, ou confiez-les à l'assistant, pour l'historique des comptes qui bougent.

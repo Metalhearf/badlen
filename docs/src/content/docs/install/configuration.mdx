@@ -85,19 +85,21 @@ application loses access to its own database.
 
 ## The rest of the file
 
-| Variable                                 | Default                 | What it decides                                                                                   |
-| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `WEB_PORT`                               | `8080`                  | the port the whole app is reached on                                                              |
-| `BIND_ADDRESS`                           | `0.0.0.0`               | which host interfaces that port is published on; `127.0.0.1` keeps it on the machine              |
-| `PUBLIC_URL`                             | `http://localhost:8080` | the address password-reset links are built from, and the cookie origin                            |
-| `COOKIE_SECURE`                          | `false`                 | marks the session cookie HTTPS-only; set it behind a proxy terminating TLS                        |
-| `TRUSTED_PROXY_HOPS`                     | `0`                     | how many reverse proxies of yours stand in front (see [Behind a proxy](/install/behind-a-proxy/)) |
-| `TRUSTED_PROXY_ADDRESSES`                | (empty)                 | with two proxies or more, the ones behind the first, by address or CIDR range                     |
-| `REGISTRATION_ENABLED`                   | `true`                  | whether public sign-up is open, as a fallback only                                                |
-| `ACCESS_TOKEN_TTL`                       | `15m`                   | how long a session token lives before it is refreshed                                             |
-| `REFRESH_TOKEN_TTL_DAYS`                 | `7`                     | how long a session survives without being used                                                    |
-| `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                | the database's user and name, read once when it is created, like its password                     |
-| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | empty                   | optional free integration keys; both sources work without one                                     |
+| Variable                                 | Default                          | What it decides                                                                                            |
+| ---------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `WEB_PORT`                               | `8080`                           | the port the whole app is reached on                                                                       |
+| `BIND_ADDRESS`                           | `0.0.0.0`                        | which host interfaces that port is published on; `127.0.0.1` keeps it on the machine                       |
+| `PUBLIC_URL`                             | `http://localhost:8080`          | the address password-reset links are built from, and the cookie origin                                     |
+| `COOKIE_SECURE`                          | `false`                          | marks the session cookie HTTPS-only; set it behind a proxy terminating TLS                                 |
+| `TRUSTED_PROXY_HOPS`                     | `0`                              | how many reverse proxies of yours stand in front (see [Behind a proxy](/install/behind-a-proxy/))          |
+| `TRUSTED_PROXY_ADDRESSES`                | (empty)                          | with two proxies or more, the ones behind the first, by address or CIDR range                              |
+| `REGISTRATION_ENABLED`                   | `true`                           | whether public sign-up is open, as a fallback only                                                         |
+| `ACCESS_TOKEN_TTL`                       | `15m`                            | how long a session token lives before it is refreshed                                                      |
+| `REFRESH_TOKEN_TTL_DAYS`                 | `7`                              | how long a session survives without being used                                                             |
+| `POSTGRES_USER`, `POSTGRES_DB`           | `badlen`                         | the database's user and name, read once when it is created, like its password                              |
+| `COINGECKO_DEMO_KEY`, `OPENFIGI_API_KEY` | empty                            | optional free integration keys; both sources work without one                                              |
+| `BANK_SYNC_ENABLED`                      | `false`                          | lets readers link a current account to their bank (see [From your bank](/getting-data-in/from-your-bank/)) |
+| `BANK_SYNC_RELAY_URL`                    | `https://badlen.fr/bank-return/` | the `https` page the bank sends the reader back to, which forwards to this instance                        |
 
 The last two are the operator's and are set here only: the settings screen has no field for either.
 `REGISTRATION_ENABLED` is only a default: the equivalent toggle in **Settings → Administration** is

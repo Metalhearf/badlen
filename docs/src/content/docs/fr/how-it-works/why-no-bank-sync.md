@@ -3,6 +3,14 @@ title: Sans synchronisation bancaire
 description: "Pourquoi rien dans Badlen ne se connecte à une banque : ce que la DSP2 et ses normes techniques exigent de qui lit un compte, pourquoi aucun logiciel auto-hébergé ne peut obtenir l'enregistrement requis, ce que font les autres logiciels libres, et le choix qui en découle, avec les sources."
 ---
 
+:::note[Ce qui a changé depuis]
+Une instance peut désormais lire un compte courant chez sa banque, par une application que chaque
+lecteur crée pour lui-même chez un service de lecture agréé : Badlen lui-même ne détient toujours
+ni agrément ni identifiant bancaire. Cette lecture est éteinte tant que la personne qui gère
+l'instance ne l'allume pas, elle ne lit que les comptes courants, et ce qui suit vaut toujours
+pour tous les autres comptes. [Depuis votre banque](/fr/getting-data-in/from-your-bank/) la décrit.
+:::
+
 Badlen ne se synchronise avec aucune banque, parce qu'il ne se connecte à aucune. Il n'y a
 ni agrégateur, ni robot qui aspire vos pages bancaires, ni connecteur open banking : aucun
 solde, aucune opération n'arrive jamais tout seul depuis un compte que vous détenez
