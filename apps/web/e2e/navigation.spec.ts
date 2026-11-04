@@ -206,7 +206,7 @@ test('the top bar shows the tier being worked on', async ({ page }) => {
   await expect(ring).toHaveAccessibleName(new RegExp(names.join('|')));
 
   await ring.click();
-  await page.getByRole('link', { name: progressFr.seeAllTiers }).click();
+  await page.getByRole('link', { name: progressFr.seeProgress }).click();
   await expect(page).toHaveURL(/\/progression$/);
 });
 

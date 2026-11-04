@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import * as argon2 from 'argon2';
+import { cheapHash } from './cheap-hash';
 import { Prisma } from '../generated/prisma/client';
 import { collectRoutes } from './controller-routes';
 import { NotFoundException, UnauthorizedException } from '@nestjs/common';
@@ -1226,7 +1226,7 @@ describe('Tenant isolation: DELETE /data/financial', () => {
   let hash: string;
 
   beforeAll(async () => {
-    hash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+    hash = await cheapHash(PASSWORD);
   });
 
   /**

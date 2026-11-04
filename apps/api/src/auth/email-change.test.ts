@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
 import { ConflictException, GoneException, UnauthorizedException } from '@nestjs/common';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { randomBytes } from 'node:crypto';
 import { createGuardrails, generateSync } from 'otplib';
 import { AuthService } from './auth.service';
@@ -24,7 +24,7 @@ const guardrails = createGuardrails({ MIN_SECRET_BYTES: 10 });
 let passwordHash: string;
 
 beforeAll(async () => {
-  passwordHash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+  passwordHash = await cheapHash(PASSWORD);
 });
 
 function makeAuth(totpSecret?: string) {

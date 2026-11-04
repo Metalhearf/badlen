@@ -50,7 +50,13 @@ test.describe('authentication', () => {
       .getByRole('heading', { name: fromLocale(settingsFr, 'profile.title') })
       .locator('xpath=..');
 
-    await expect(profile.getByText(fromLocale(commonFr, 'demoLock.note'))).toBeVisible();
+    const note = fromLocale(commonFr, 'demoLock.note');
+    // The card holds three locks; the innermost block holding both the name and a note is the name's.
+    const nameLock = profile
+      .locator('div', { has: page.locator('#p-username') })
+      .filter({ hasText: note })
+      .last();
+    await expect(nameLock.getByText(note)).toBeVisible();
     // Still drawn, with the seeded name. The save button proves nothing: it is disabled
     // on any pristine form.
     await expect(profile.locator('#p-username')).toHaveValue('demo');

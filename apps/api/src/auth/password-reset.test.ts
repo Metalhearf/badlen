@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Logger, GoneException, ServiceUnavailableException } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { AuthService } from './auth.service';
 import type { MailMessage, MailService } from '../mail/mail.service';
 
@@ -207,7 +208,7 @@ describe('password reset', () => {
   it('ends an outstanding reset link when the password is changed', async () => {
     const users = [
       makeUser({
-        passwordHash: await argon2.hash('le-mot-de-passe-actuel', { type: argon2.argon2id }),
+        passwordHash: await cheapHash('le-mot-de-passe-actuel'),
       }),
     ];
     const refresh: Refresh[] = [{ id: 'r1', userId: 'u1', revokedAt: null }];

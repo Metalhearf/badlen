@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { randomBytes } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
@@ -21,7 +21,7 @@ const day = (n: number) => new Date(START.getTime() + n * 86_400_000);
 let passwordHash: string;
 
 beforeAll(async () => {
-  passwordHash = await argon2.hash('correct horse', { type: argon2.argon2id });
+  passwordHash = await cheapHash('correct horse');
 });
 afterEach(() => vi.useRealTimers());
 

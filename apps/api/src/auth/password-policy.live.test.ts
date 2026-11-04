@@ -7,7 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { createHash, randomBytes } from 'node:crypto';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 import { PrismaClient } from '../generated/prisma/client';
@@ -184,7 +184,7 @@ async function accountHolding(password: string, extra: { isDemo?: boolean } = {}
     data: {
       email: `${username}@example.test`,
       username,
-      passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+      passwordHash: await cheapHash(password),
       isDemo: extra.isDemo ?? false,
     },
   });

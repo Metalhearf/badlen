@@ -48,7 +48,7 @@ export const progressFr = JSON.parse(
 ) as {
   capability: string;
   title: string;
-  seeAllTiers: string;
+  seeProgress: string;
   tiers: Record<string, { name: string; blurb: string; capability: string }>;
   items: Record<string, { label: string }>;
 };

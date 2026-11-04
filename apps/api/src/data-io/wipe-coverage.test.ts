@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeAll, describe, it, expect } from 'vitest';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AuthService } from '../auth/auth.service';
@@ -148,7 +148,7 @@ describe('what an erasure takes, and what it leaves', () => {
 
   beforeAll(async () => {
     // Argon2 is deliberately expensive, so the hash is computed once for the file.
-    hash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+    hash = await cheapHash(PASSWORD);
   });
 
   it('files exactly the models the schema declares', () => {

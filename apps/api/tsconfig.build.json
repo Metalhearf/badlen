@@ -1,6 +1,6 @@
 {
   // What `nest build` compiles, and the only difference from tsconfig.json is what it
-  // leaves out: the three test-only helpers next to the code they fake. They are real
+  // leaves out: the four test-only helpers next to the code they fake. They are real
   // sources the test suites import, so `pnpm typecheck` still reads them through
   // tsconfig.json; they just have no business in dist, or in the image.
   "extends": "./tsconfig.json",
@@ -10,6 +10,7 @@
     "src/**/*.test.ts",
     "src/common/fake-prisma.ts",
     "src/common/fake-prices.ts",
-    "src/common/controller-routes.ts"
+    "src/common/controller-routes.ts",
+    "src/common/cheap-hash.ts"
   ]
 }

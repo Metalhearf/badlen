@@ -3,7 +3,7 @@
 // that "the rows are still there" is a fact this file can assert rather than describe.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { generateSync } from 'otplib';
 import { AuthService, hashRecoveryCode } from './auth.service';
 import { generateTotpSecret, verifyTotpCode } from './totp';
@@ -34,7 +34,7 @@ const RECOVERY = 'abcd-2345';
 let passwordHash: string;
 let secret: string;
 beforeAll(async () => {
-  passwordHash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+  passwordHash = await cheapHash(PASSWORD);
   secret = generateTotpSecret();
 });
 

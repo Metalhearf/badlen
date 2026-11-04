@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 import { AccountsService } from '../accounts/accounts.service';
@@ -30,7 +30,7 @@ const linked = (sessionId: string) => ({
 
 let hash: string;
 beforeAll(async () => {
-  hash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+  hash = await cheapHash(PASSWORD);
 });
 afterEach(() => vi.restoreAllMocks());
 

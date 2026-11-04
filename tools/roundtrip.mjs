@@ -33,7 +33,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const API_DIR = join(HERE, '..', 'apps', 'api');
@@ -61,11 +61,6 @@ const LABEL = arg('label', USER ?? 'run');
 // the day they click twice, and the only honest way to answer it is to click twice.
 const TWICE = process.argv.includes('--twice');
 
-if (!DB_URL || !USER || !PASSWORD) {
-  console.error('Need --db, --user and --password. See the header of this file.');
-  process.exit(2);
-}
-
 /* ------------------------------------------------------------------ the census */
 
 /**
@@ -75,7 +70,7 @@ if (!DB_URL || !USER || !PASSWORD) {
  * schema before anything is measured, so a column added tomorrow makes this stop rather
  * than quietly fall through the gap between them.
  */
-const NOT_COMPARED = {
+export const NOT_COMPARED = {
   User: [
     'id', // surrogate
     'email',
@@ -119,6 +114,27 @@ const NOT_COMPARED = {
   CategoryRule: ['id', 'userId', 'createdAt'],
   PriceHistory: ['id'],
   NetWorthSnapshot: ['id', 'userId', 'createdAt'],
+  HandOver: ['id', 'userId', 'updatedAt'],
+  LifeEvent: ['id', 'userId', 'createdAt', 'updatedAt'],
+  Relay: [
+    'id',
+    'userId',
+    'relativeName',
+    'relativeEmail',
+    'confirmedAt',
+    'inviteTokenHash',
+    'code',
+    'withExport',
+    'silenceDays',
+    'lastAliveAt',
+    'stage',
+    'stageAt',
+    'aliveTokenHash',
+    'dossierTokenHash',
+    'checkedAt',
+    'createdAt',
+  ],
+  RelayEvent: ['id', 'userId', 'at', 'kind', 'detail'],
   // The three pieces of one secret. What a sealed file carries is the secret itself,
   // decrypted on the way out and re-encrypted under the key of whatever instance the
   // restore lands on, so the ciphertext is expected to differ and comparing it would
@@ -140,7 +156,7 @@ const NOT_COMPARED = {
  *  - `never`     no export carries it, in any shape, and no restore may write it.
  *  - `session`   bookkeeping of the browser doing the restore. Counted, never asserted.
  */
-const EXPECTATION = {
+export const EXPECTATION = {
   User: 'carried',
   Goal: 'carried',
   CourseProgress: 'carried',
@@ -160,6 +176,10 @@ const EXPECTATION = {
   ApiKey: 'never',
   AppSetting: 'never',
   RefreshToken: 'session',
+  HandOver: 'carried',
+  LifeEvent: 'carried',
+  Relay: 'never',
+  RelayEvent: 'never',
 };
 
 /**
@@ -202,6 +222,19 @@ function setAsideRewritten(cens) {
   return aside;
 }
 
+/**
+ * A bank link is the reader's session at their bank, and only a sealed file carries it: a
+ * plain one writes the account as kept by hand (`DataIoService.export`). The source is read
+ * that way before it is compared, as the export promises it, rather than reported as a gap.
+ */
+function unlinkBanks(cens) {
+  cens.Account = cens.Account.map((a) =>
+    a.connectorMeta?.provider === 'enablebanking'
+      ? { ...a, syncMode: 'manual', connectorMeta: null }
+      : a,
+  );
+}
+
 /** A foreign key is compared as what it points at, never as a pair of cuids. */
 const NATURALIZED = {
   Goal: { accountIds: 'accountNames' },
@@ -214,6 +247,7 @@ const NATURALIZED = {
   Category: { parentId: 'parentName' },
   CategoryRule: { categoryId: 'categoryName' },
   PriceHistory: { assetId: 'assetKey' },
+  LifeEvent: { accountId: 'accountName' },
 };
 
 /** Money columns, summed as well as compared one by one: a total is the cheap check. */
@@ -262,7 +296,7 @@ function schemaColumns() {
  * The columns this bench compares, per model, and the guard that keeps the two lists
  * honest. A column on neither list is the failure this function exists for.
  */
-function comparedColumns() {
+export function comparedColumns() {
   const models = schemaColumns();
   const unknownModel = [...models.keys()].filter((m) => !NOT_COMPARED[m]);
   if (unknownModel.length) {
@@ -308,7 +342,7 @@ function stable(v) {
 }
 
 /** Everything one reader owns, table by table, with the ids turned into names. */
-async function census(prisma, userId) {
+export async function census(prisma, userId) {
   const cols = comparedColumns();
   const q = (sql, ...p) => prisma.$queryRawUnsafe(sql, ...p);
 
@@ -393,6 +427,16 @@ async function census(prisma, userId) {
     Credential: project(
       'Credential',
       await q('SELECT * FROM "Credential" WHERE "userId" = $1', userId),
+    ),
+    HandOver: project('HandOver', await q('SELECT * FROM "HandOver" WHERE "userId" = $1', userId)),
+    LifeEvent: project(
+      'LifeEvent',
+      await q('SELECT * FROM "LifeEvent" WHERE "userId" = $1', userId),
+    ),
+    Relay: project('Relay', await q('SELECT * FROM "Relay" WHERE "userId" = $1', userId)),
+    RelayEvent: project(
+      'RelayEvent',
+      await q('SELECT * FROM "RelayEvent" WHERE "userId" = $1', userId),
     ),
     AppSetting: [],
   };
@@ -607,6 +651,10 @@ function compareTotals(a, b, owed) {
 /* -------------------------------------------------------------------- the main */
 
 async function main() {
+  if (!DB_URL || !USER || !PASSWORD) {
+    console.error('Need --db, --user and --password. See the header of this file.');
+    process.exit(2);
+  }
   const require = createRequire(join(API_DIR, 'package.json'));
   const { PrismaPg } = require('@prisma/adapter-pg');
   const { PrismaClient } = require(join(API_DIR, 'dist', 'generated', 'prisma', 'client.js'));
@@ -620,6 +668,7 @@ async function main() {
 
   const before = await census(prisma, source.id);
   const asideBefore = setAsideRewritten(before);
+  if (!PASSPHRASE) unlinkBanks(before);
   const beforeTotals = totals(before);
 
   const src = jar();
@@ -761,7 +810,10 @@ async function main() {
   process.exit(clean ? 0 : 1);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Imported by a unit test for its lists, so it runs only when node is handed this file.
+if (realpathSync(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

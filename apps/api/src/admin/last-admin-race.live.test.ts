@@ -4,7 +4,7 @@ import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { AdminService } from './admin.service';
 import { AuthService } from '../auth/auth.service';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 
 /**
  * Two administrators demoting each other at the same instant: each counted two, each
@@ -80,7 +80,7 @@ describe.skipIf(!LIVE_DB_URL)('the last administrator, under two demotions at on
 
 describe.skipIf(!LIVE_DB_URL)('the last administrator, under two self-deletions at once', () => {
   it('keeps one while a reader remains', async () => {
-    const passwordHash = await argon2.hash('pw', { type: argon2.argon2id });
+    const passwordHash = await cheapHash('pw');
     const make = (who: string, role: string) =>
       prisma.user.create({
         data: {

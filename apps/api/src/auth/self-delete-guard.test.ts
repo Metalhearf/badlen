@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { AuthService } from './auth.service';
 
 /**
@@ -25,7 +25,7 @@ interface Row {
 const PASSWORD = 'correct horse battery';
 let hash: string;
 beforeAll(async () => {
-  hash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+  hash = await cheapHash(PASSWORD);
 });
 
 /** The two `where` shapes the deletion policy asks for, on an in-memory table. */

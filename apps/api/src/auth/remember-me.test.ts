@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
-import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import type { CookieOptions, Request, Response } from 'express';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -19,7 +19,7 @@ const PASSWORD = 'correct-horse-battery-staple';
 let passwordHash: string;
 
 beforeAll(async () => {
-  passwordHash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+  passwordHash = await cheapHash(PASSWORD);
 });
 
 function makeController() {

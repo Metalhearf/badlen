@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import * as argon2 from 'argon2';
+import { cheapHash } from '../common/cheap-hash';
 import { describe, expect, it } from 'vitest';
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, passwordLength } from '@badlen/shared';
 import {
@@ -174,7 +175,7 @@ describe('the password policy', () => {
   it('hashes every character it accepts, with no silent truncation', async () => {
     const typed = 'x'.repeat(249) + 'A' + 'y'.repeat(50);
     const nearly = 'x'.repeat(249) + 'B' + 'y'.repeat(50);
-    const hash = await argon2.hash(typed, { type: argon2.argon2id });
+    const hash = await cheapHash(typed);
     expect(await argon2.verify(hash, typed)).toBe(true);
     expect(await argon2.verify(hash, nearly)).toBe(false);
   }, 20_000);

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import * as argon2 from 'argon2';
+import { cheapHash } from './cheap-hash';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { transactionSearchText } from '@badlen/shared';
 import { PrismaClient } from '../generated/prisma/client';
@@ -934,10 +934,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
   beforeAll(async () => {
     prisma ??= new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL! }) });
     // Argon2 is deliberately expensive, so both hashes are computed once for the block.
-    [hashAlice, hashBob] = await Promise.all([
-      argon2.hash(PASSWORD_ALICE, { type: argon2.argon2id }),
-      argon2.hash(PASSWORD_BOB, { type: argon2.argon2id }),
-    ]);
+    [hashAlice, hashBob] = await Promise.all([cheapHash(PASSWORD_ALICE), cheapHash(PASSWORD_BOB)]);
   });
 
   afterAll(async () => {
