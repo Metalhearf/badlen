@@ -17,6 +17,11 @@ import {
   Plus,
   RefreshCw,
   Unlink,
+  UserRound,
+  Tags,
+  Palette,
+  Database,
+  Wrench,
   CalendarSync,
   Archive,
   ArrowUp,
@@ -159,6 +164,13 @@ export const IconPlus = make(Plus);
 export const IconCaretUp = make(ChevronUp);
 export const IconRefresh = make(RefreshCw);
 export const IconUnlink = make(Unlink);
+export const IconUserRound = make(UserRound);
+export const IconKeyRound = make(KeyRound);
+export const IconTags = make(Tags);
+export const IconPalette = make(Palette);
+export const IconDatabase = make(Database);
+export const IconWrench = make(Wrench);
+export const IconHeartHandshake = make(HeartHandshake);
 export const IconCalendarSync = make(CalendarSync);
 export const IconEye = make(Eye);
 export const IconEyeOff = make(EyeOff);

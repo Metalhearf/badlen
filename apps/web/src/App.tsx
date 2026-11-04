@@ -3,7 +3,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { queryClient } from './lib/queryClient';
 import { retryingLazy, shouldReloadAfterPreloadError } from './lib/preloadRecovery';
-import { TOOLS } from './components/tools/registry';
 import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './lib/wealthAddress';
 import { SYNCS_PATH } from './components/BankSync';
@@ -221,10 +220,8 @@ export function App() {
                     <Route path="performance" element={<Performance />} />
                     <Route path="projections" element={<Projections />} />
                     <Route path="parcours" element={<Journey />} />
-                    <Route
-                      path="outils"
-                      element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />}
-                    />
+                    {/* The list of simulators on a phone, the first one beside its rail elsewhere. */}
+                    <Route path="outils" element={<Tools />} />
                     <Route path="outils/:slug" element={<Tools />} />
                     <Route path="apprendre" element={<Learn />} />
                     <Route path="apprendre/cours" element={<Navigate to="/apprendre" replace />} />
@@ -246,6 +243,7 @@ export function App() {
                     <Route path="reglages" element={<Settings />} />
                     <Route path="reglages/apparence" element={<Settings />} />
                     <Route path="reglages/categories" element={<Settings />} />
+                    <Route path="reglages/vous" element={<Settings />} />
                     <Route path="reglages/securite" element={<Settings />} />
                     <Route path="reglages/synchronisations" element={<Settings />} />
                     <Route path="reglages/acces" element={<Settings />} />

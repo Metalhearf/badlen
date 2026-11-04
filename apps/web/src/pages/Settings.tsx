@@ -1,11 +1,26 @@
-import { Navigate, NavLink, useLocation, useSearchParams } from 'react-router';
-import { clsx } from 'clsx';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { windowLabelsLong } from '../lib/windows';
 import { useAuth } from '../auth/AuthProvider';
 import { TabsRail } from '../components/ui';
-import { Dropdown } from '../components/Dropdown';
-import { IconCaretUp } from '../components/icons';
+import { BackTo, PhoneIndex, usePhone } from '../components/PhoneIndex';
+import { useBankSync } from '../components/BankSync';
+import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
+import type { AccountRow } from '../lib/accounts';
+import {
+  IconDatabase,
+  IconHeartHandshake,
+  IconInfo,
+  IconKeyRound,
+  IconPalette,
+  IconRefresh,
+  IconShieldCheck,
+  IconTags,
+  IconUserRound,
+  IconWrench,
+} from '../components/icons';
 import { ProfileCard } from './settings/ProfileCard';
 import { PasswordCard } from './settings/PasswordCard';
 import { DataCard } from './settings/DataCard';
@@ -39,17 +54,23 @@ import { RelayCard } from './settings/RelayCard';
  * route per line below.
  */
 const TABS = [
-  { id: 'you', segment: '', group: 'account' },
-  { id: 'security', segment: 'securite', group: 'account' },
-  { id: 'syncs', segment: 'synchronisations', group: 'connections' },
-  { id: 'access', segment: 'acces', group: 'connections' },
-  { id: 'categories', segment: 'categories', group: 'preferences' },
-  { id: 'appearance', segment: 'apparence', group: 'preferences' },
-  { id: 'data', segment: 'donnees', group: 'data' },
-  { id: 'handover', segment: 'transmission', group: 'data' },
-  { id: 'administration', segment: 'administration', group: 'instance' },
-  { id: 'about', segment: 'apropos', group: 'instance' },
+  { id: 'you', segment: '', group: 'account', icon: IconUserRound },
+  { id: 'security', segment: 'securite', group: 'account', icon: IconShieldCheck },
+  { id: 'syncs', segment: 'synchronisations', group: 'connections', icon: IconRefresh },
+  { id: 'access', segment: 'acces', group: 'connections', icon: IconKeyRound },
+  { id: 'categories', segment: 'categories', group: 'preferences', icon: IconTags },
+  { id: 'appearance', segment: 'apparence', group: 'preferences', icon: IconPalette },
+  { id: 'data', segment: 'donnees', group: 'data', icon: IconDatabase },
+  { id: 'handover', segment: 'transmission', group: 'data', icon: IconHeartHandshake },
+  { id: 'administration', segment: 'administration', group: 'instance', icon: IconWrench },
+  { id: 'about', segment: 'apropos', group: 'instance', icon: IconInfo },
 ] as const;
+
+/**
+ * On a phone `/reglages` is the index, so "You" needs an address of its own there. A wider
+ * screen shows "You" at `/reglages` itself and sends this one back to it.
+ */
+const YOU_ON_PHONE = '/reglages/vous';
 
 const href = (segment: string) => (segment ? `/reglages/${segment}` : '/reglages');
 
@@ -81,9 +102,12 @@ export function Settings() {
   const isAdmin = user?.role === 'admin';
   const tabs = TABS.filter((x) => x.id !== 'administration' || isAdmin);
 
+  const phone = usePhone();
   // The path segments stay French while the tab ids they map to are English. Do not
   // "fix" one side to match the other.
   const tab = TABS.find((x) => x.segment && pathname.endsWith(`/${x.segment}`))?.id ?? 'you';
+  const index = phone && pathname.replace(/\/$/, '') === '/reglages';
+  if (!phone && pathname === YOU_ON_PHONE) return <Navigate to="/reglages" replace />;
 
   const legacy = tab === 'you' ? MOVED[params.get('tab') ?? ''] : undefined;
   if (legacy != null) return <Navigate to={legacy} replace />;
@@ -95,18 +119,37 @@ export function Settings() {
   if (tab === 'administration' && user != null && !isAdmin)
     return <Navigate to="/reglages" replace />;
 
+  // A phone gets a list, then a screen per section with the way back at its top.
+  if (index)
+    return (
+      <div className="flex flex-col gap-6">
+        <div>
+          <h1 className="font-display text-3xl tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+        </div>
+        <SettingsIndex tabs={tabs} />
+      </div>
+    );
+
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-display text-3xl tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
-      </div>
+      {phone ? (
+        <div className="flex flex-col gap-1">
+          <BackTo to="/reglages" label={t('title')} />
+          <h1 className="font-display text-3xl tracking-tight">{t(`tabs.${tab}`)}</h1>
+        </div>
+      ) : (
+        <div>
+          <h1 className="font-display text-3xl tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+        </div>
+      )}
 
-      {/* The rail beside the content; on a phone, one line naming the section that opens
-          the same list. `min-w-0` on the panel because a grid of API keys and a table of
-          users are both wider than they look, and a flex child that will not shrink
+      {/* The rail beside the content, and no rail on a phone, where the index is the way
+          between sections. `min-w-0` on the panel because a grid of API keys and a table
+          of users are both wider than they look, and a flex child that will not shrink
           pushes the page sideways. */}
-      <div className="flex gap-6 max-sm:flex-col max-sm:gap-4">
+      <div className="flex gap-6">
         <TabsRail
           className="max-sm:hidden"
           items={tabs.map(({ id, segment, group }, i) => ({
@@ -119,7 +162,6 @@ export function Settings() {
             end: segment === '',
           }))}
         />
-        <SectionPicker tabs={tabs} current={tab} />
 
         <div
           role="tabpanel"
@@ -162,75 +204,45 @@ export function Settings() {
   );
 }
 
-/** Below `sm`: the current section on one line, opening the grouped list; a choice closes it. */
-function SectionPicker({
-  tabs,
-  current,
-}: {
-  tabs: readonly (typeof TABS)[number][];
-  current: string;
-}) {
+/** What each section holds right now, where one line says it. */
+function SettingsIndex({ tabs }: { tabs: readonly (typeof TABS)[number][] }) {
   const { t } = useTranslation('settings');
-  const here = tabs.find((x) => x.id === current) ?? tabs[0]!;
-  const groups = [...new Set(tabs.map((x) => x.group))];
+  const { user } = useAuth();
+  const bank = useBankSync();
+  const { data: accounts } = useQuery({
+    queryKey: qk.accounts(),
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+  const { data: keys } = useQuery({
+    queryKey: qk.apiKeys(),
+    queryFn: () => api.get<unknown[]>('/api-keys'),
+  });
+  const banks = bank?.accounts.filter((a) => a.linked).length ?? 0;
+  const wallets = accounts?.filter((a) => a.chain && !a.archived).length ?? 0;
+  const summary: Partial<Record<(typeof TABS)[number]['id'], string>> = {
+    you: user?.email,
+    syncs:
+      banks || wallets
+        ? [
+            banks && t('summary.banks', { count: banks }),
+            wallets && t('summary.wallets', { count: wallets }),
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : t('summary.noSync'),
+    access: keys && t('summary.keys', { count: keys.length }),
+  };
   return (
-    <div className="sm:hidden">
-      <Dropdown
-        panelClassName="absolute inset-x-0 top-full mt-1.5 max-h-[70vh] overflow-y-auto overscroll-contain"
-        buttonClassName={(open) =>
-          clsx(
-            'flex w-full items-center justify-between gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-left shadow-[inset_0_0_0_1px_var(--line)] pointer-coarse:min-h-11',
-            open ? 'bg-surface-2' : 'bg-surface',
-          )
-        }
-        label={(open) => (
-          <>
-            <span className="min-w-0">
-              <span className="sr-only">{t('sectionPicker')} </span>
-              <span className="block text-xs font-medium uppercase tracking-wider text-ink-faint">
-                {t(`groups.${here.group}`)}
-              </span>
-              <span className="block truncate font-medium text-ink">{t(`tabs.${here.id}`)}</span>
-            </span>
-            <IconCaretUp
-              width={16}
-              height={16}
-              aria-hidden
-              className={clsx('shrink-0 text-ink-soft transition-transform', !open && 'rotate-180')}
-            />
-          </>
-        )}
-      >
-        {(close) =>
-          groups.map((group) => (
-            <div key={group} className="py-1">
-              <p className="px-3 pt-2 pb-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
-                {t(`groups.${group}`)}
-              </p>
-              {tabs
-                .filter((x) => x.group === group)
-                .map((x) => (
-                  <NavLink
-                    key={x.id}
-                    to={href(x.segment)}
-                    end={x.segment === ''}
-                    onClick={close}
-                    className={({ isActive }) =>
-                      clsx(
-                        'flex items-center rounded-[var(--radius-sm)] px-3 py-2 text-sm pointer-coarse:min-h-11',
-                        isActive
-                          ? 'bg-surface-2 font-medium text-ink'
-                          : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-                      )
-                    }
-                  >
-                    {t(`tabs.${x.id}`)}
-                  </NavLink>
-                ))}
-            </div>
-          ))
-        }
-      </Dropdown>
-    </div>
+    <PhoneIndex
+      label={t('title')}
+      rows={tabs.map(({ id, segment, group, icon }) => ({
+        key: id,
+        to: id === 'you' ? YOU_ON_PHONE : href(segment),
+        label: t(`tabs.${id}`),
+        icon,
+        group: t(`groups.${group}`),
+        summary: summary[id],
+      }))}
+    />
   );
 }
