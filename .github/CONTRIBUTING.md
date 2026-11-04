@@ -367,24 +367,23 @@ Some of the replaced migrations also repaired or deleted rows. A database create
 none to repair, so the baseline carries none of that. All of them are in the history, under the
 parent of the commit `git log --diff-filter=D -1 -- apps/api/prisma/migrations` names.
 
-**A database that already ran the replaced migrations has to adopt the baseline, once, before the
-application or `migrate dev` next touches it.** Both steps write the bookkeeping table and nothing
-else. With `DATABASE_URL` naming that database:
+**A database that ran the 18 replaced migrations is adopted when the application starts.**
+`apps/api/src/prisma/migrator.ts` recognises that exact history and replaces its rows with the one
+`0_init` row `prisma migrate resolve --applied 0_init` would write, in one transaction that touches
+nothing else; `migrator.live.test.ts` holds it against the old chain, kept under
+`src/prisma/pre-squash/`. A developer's database the application has not started on yet has to be
+adopted by hand before `prisma migrate dev` touches it, since `migrate dev` offers to reset a schema
+whose migrations it no longer finds, which erases every row: answer no, and with `DATABASE_URL`
+naming that database run
 
 ```bash
 echo 'DELETE FROM "_prisma_migrations";' | pnpm --filter @badlen/api exec prisma db execute --stdin
 pnpm --filter @badlen/api exec prisma migrate resolve --applied 0_init
 ```
 
-`prisma migrate status` then reports the schema up to date and `prisma migrate deploy` has nothing
-to apply. Skipped, the container refuses to start (`The migration 0_init was applied from a
-different file`), and `prisma migrate dev` lists the migrations it no longer finds and offers to
-reset the schema, which erases every row: answer no and adopt instead. `migrate status` and
-`migrate deploy` see nothing wrong before the adoption, so they are no check of it.
-
-A database stopped part-way through the replaced migrations must not be adopted: that records a
-schema it does not have. Finish it with `prisma migrate deploy` from a checkout of that parent
-commit first, then adopt it.
+A database stopped part-way through the replaced migrations, or one that predates the 2026-08-17
+baseline, is refused with a message saying so: adopting it would record a schema it does not have.
+Finish it with `prisma migrate deploy` from a checkout of the parent commit first.
 
 ## Adding a translation
 

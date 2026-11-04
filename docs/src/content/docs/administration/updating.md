@@ -10,7 +10,9 @@ git pull
 docker compose up -d --build
 ```
 
-The application applies its own new migrations before it serves.
+The application applies its own new migrations before it serves. An instance installed before
+2026-11-04 also adopts by itself the single migration that replaced the earlier ones, and says so
+in one line of `docker compose logs app`.
 
 :::danger
 Take a backup first, with whichever of the two in [Taking backups](/administration/backups/) you

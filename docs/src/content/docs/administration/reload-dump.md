@@ -40,7 +40,8 @@ restore that failed halfway looks like one that worked.
 The count does for the restore what the completion marker does for the dump, and it runs before the
 app starts, not after: readers, accounts, operations. Three zeroes, or an error naming a relation
 that does not exist, mean nothing was restored. Bring the app up on an empty database and it applies
-the migrations and serves a sign-up page, which looks exactly like a first install.
+the migrations and serves a sign-up page, which looks exactly like a first install. A dump taken before 2026-11-04 carries the earlier list of
+migrations, and the app adopts it by itself as it starts.
 
 :::caution
 Once the volume is gone the dump file is the only copy. Keep it until you have signed in and checked

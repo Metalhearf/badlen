@@ -36,7 +36,7 @@ const MIGRATIONS_DIR = join(__dirname, '..', '..', 'prisma', 'migrations');
 const ADVISORY_LOCK = 72707369;
 
 /** The table the CLI creates, column for column, so either tool can read the other's. */
-const BOOKKEEPING = `CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
+export const BOOKKEEPING = `CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
   "id" VARCHAR(36) PRIMARY KEY NOT NULL,
   "checksum" VARCHAR(64) NOT NULL,
   "finished_at" TIMESTAMPTZ,
@@ -87,13 +87,37 @@ function schemaOf(url: string): string {
   }
 }
 
+/** The history squashed into 0_init on 2026-11-04; pre-squash/ holds its files for the live test. */
+export const SQUASHED = [
+  '0_init',
+  '20260904101154_add_platform_fees',
+  '20260906120000_add_account_tax_rates',
+  '20260906120000_category_seed_key',
+  '20260930150000_account_savings_product',
+  '20261018210000_refresh_token_last_used',
+  '20261026120000_platform_fee_annual_pct',
+  '20261026180000_asset_quote_error',
+  '20261026190000_life_event',
+  '20261027120000_course_lessons',
+  '20261028120000_email_change_and_session_persistence',
+  '20261029120000_hand_over_letter',
+  '20261029190000_relay',
+  '20261029220000_relay_export',
+  '20261030090000_relay_silence',
+  '20261030150000_remove_hosted_demo',
+  '20261101090000_user_avatar',
+  '20261102120000_account_statement_template',
+];
+/** The checksum of that history's own 0_init, the 2026-08-17 baseline. */
+export const SQUASHED_INIT = 'dc802845d9c1b44aee961a34ba9083cb6bb75e6b271f4f6a2cac08230563c04c';
+
 /**
- * The three refusals the CLI makes before it writes anything, in its order: a run that
- * died half-way needs a person, an edited file means the database and the build disagree
- * about what was applied, and a database holding a migration the build does not carry is
- * an older image pointed at a newer instance.
+ * The CLI's refusals, in its order: a run that died half-way needs a person, an edited
+ * file means the database and the build disagree about what was applied, and a database
+ * holding a migration the build does not carry is an older image pointed at a newer
+ * instance. A database that ran the whole squashed history answers 'adopt' instead.
  */
-function refuse(rows: Row[], carried: Migration[]): void {
+export function readHistory(rows: Row[], carried: Migration[]): 'adopt' | 'continue' {
   for (const row of rows) {
     if (row.finished_at === null && row.rolled_back_at === null) {
       throw new Error(
@@ -101,10 +125,29 @@ function refuse(rows: Row[], carried: Migration[]): void {
       );
     }
   }
+  // A rolled-back row is a failed attempt the CLI ran again under a new row.
+  const applied = rows.filter((row) => row.finished_at !== null && row.rolled_back_at === null);
+  const names = new Set(applied.map((row) => row.migration_name));
+  const oldInit = applied.some(
+    (row) => row.migration_name === '0_init' && row.checksum === SQUASHED_INIT,
+  );
+  if (oldInit && names.size === SQUASHED.length && SQUASHED.every((name) => names.has(name))) {
+    return 'adopt';
+  }
   const byName = new Map(carried.map((migration) => [migration.name, migration]));
-  for (const row of rows) {
-    if (row.finished_at === null) continue;
+  for (const row of applied) {
     const migration = byName.get(row.migration_name);
+    // The 38 migrations of the 2026-08-17 squash are all dated before it.
+    if (!migration && row.migration_name < '20260818') {
+      throw new Error(
+        `The database carries the migration ${row.migration_name}, from before the baseline of 2026-08-17. It cannot be brought up to date automatically: bring it up to date with a version released between 2026-08-17 and 2026-11-04 first.`,
+      );
+    }
+    if (oldInit || (!migration && SQUASHED.includes(row.migration_name))) {
+      throw new Error(
+        `The database stopped part-way through the migrations replaced by 0_init on 2026-11-04 (${names.size} of ${SQUASHED.length} applied). Finish them with a version released before 2026-11-04, then start this one again: it adopts them by itself.`,
+      );
+    }
     if (!migration) {
       throw new Error(
         `The database carries the migration ${row.migration_name}, which this build does not. It was written by a newer version, and working from the older schema would corrupt it.`,
@@ -116,6 +159,7 @@ function refuse(rows: Row[], carried: Migration[]): void {
       );
     }
   }
+  return 'continue';
 }
 
 /**
@@ -144,8 +188,22 @@ export async function applyMigrations(url: string): Promise<number> {
     const { rows } = await client.query<Row>(
       'SELECT migration_name, checksum, finished_at, rolled_back_at FROM "_prisma_migrations" ORDER BY started_at',
     );
-    refuse(rows, carried);
-    const applied = new Set(rows.map((row) => row.migration_name));
+    let applied = new Set(rows.map((row) => row.migration_name));
+    if (readHistory(rows, carried) === 'adopt') {
+      // What `migrate resolve --applied 0_init` leaves, after the old rows are gone.
+      const init = carried.find((migration) => migration.name === '0_init') as Migration;
+      await client.query('BEGIN');
+      await client.query('DELETE FROM "_prisma_migrations"');
+      await client.query(
+        'INSERT INTO "_prisma_migrations" (id, checksum, migration_name, logs, started_at, finished_at, applied_steps_count) VALUES ($1, $2, $3, $4, now(), now(), 0)',
+        [randomUUID(), init.checksum, init.name, ''],
+      );
+      await client.query('COMMIT');
+      applied = new Set([init.name]);
+      console.log(
+        `Adopted the baseline 0_init in place of the ${SQUASHED.length} migrations it replaced on 2026-11-04; no table or row was touched.`,
+      );
+    }
 
     let count = 0;
     for (const migration of carried) {

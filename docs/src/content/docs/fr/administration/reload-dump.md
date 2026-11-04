@@ -44,7 +44,8 @@ Le décompte joue pour la restauration le rôle de la marque de fin pour le dump
 fait avant de démarrer l'application, pas après : lecteurs, comptes, opérations. Trois
 zéros, ou une erreur signalant une relation inexistante, signifient que rien n'a été
 restauré. Si vous démarrez l'application sur une base vide, elle applique les migrations
-et affiche une page d'inscription, exactement comme lors d'une première installation.
+et affiche une page d'inscription, exactement comme lors d'une première installation. Un dump pris avant le 4 novembre 2026
+porte l'ancienne liste de migrations : l'application l'adopte d'elle-même au démarrage.
 
 :::caution
 Une fois le volume supprimé, le fichier de dump est la seule copie. Gardez-le tant que

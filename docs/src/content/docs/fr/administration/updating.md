@@ -10,7 +10,9 @@ git pull
 docker compose up -d --build
 ```
 
-L'application applique d'elle-même ses nouvelles migrations avant de redémarrer.
+L'application applique d'elle-même ses nouvelles migrations avant de redémarrer. Une
+instance installée avant le 4 novembre 2026 adopte aussi d'elle-même la migration unique qui a
+remplacé les précédentes ; elle l'annonce par une ligne dans `docker compose logs app`.
 
 :::danger
 Faites une sauvegarde avant, avec celle des deux méthodes de
