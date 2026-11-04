@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { resetDoubles } from './src/test/doubles/registry';
 
 /**
@@ -103,4 +105,63 @@ afterEach(async () => {
     // One suite makes the property throw on purpose.
   }
   await inFrench();
+});
+
+/**
+ * React closes an act scope by restoring the depth it saw on entry, not by subtracting: an act
+ * outliving its test (a timeout) that overlaps the next test's act leaves the scope open for
+ * good, and every later render in the worker stays an empty `<div />`. Each act is counted until
+ * React resolves it; the timers it waits on are not cleared, nor the next test started, before.
+ * Installed before Testing Library first loads, which keeps the `act` it finds.
+ */
+type ActCount = { open: number; openedBy?: string; gaveUp?: boolean };
+declare global {
+  var __badlenActs: ActCount | undefined;
+}
+
+const acts = (globalThis.__badlenActs ??= (() => {
+  const state: ActCount = { open: 0 };
+  const react = createRequire(import.meta.url)('react') as {
+    act: (cb: () => unknown) => PromiseLike<unknown>;
+  };
+  const realAct = react.act;
+  react.act = (cb) => {
+    const result = realAct(cb);
+    return {
+      then(resolve?: (value: unknown) => unknown, reject?: (error: unknown) => unknown) {
+        state.open++;
+        state.openedBy = expect.getState().currentTestName;
+        result.then(
+          (value) => {
+            state.open--;
+            resolve?.(value);
+          },
+          (error) => {
+            state.open--;
+            reject?.(error);
+          },
+        );
+      },
+    } as PromiseLike<unknown>;
+  };
+  return state;
+})());
+
+async function actsSettled(): Promise<boolean> {
+  for (let waited = 0; acts.open > 0 && !acts.gaveUp && waited < 5000; waited += 20)
+    await sleep(20);
+  acts.gaveUp = acts.open > 0;
+  return !acts.gaveUp;
+}
+
+// Registered last, so it runs before the teardown above and before the timers are cleared.
+afterEach(async () => {
+  await actsSettled();
+});
+
+beforeEach(async () => {
+  if (!(await actsSettled()))
+    throw new Error(
+      `An act() awaited by "${acts.openedBy}" has not finished; a test started now would render nothing.`,
+    );
 });

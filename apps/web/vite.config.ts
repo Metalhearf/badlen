@@ -237,7 +237,8 @@ export default defineConfig({
     // everyone after it. They are one double per module now, registered for every
     // file and put back between tests (src/test/doubles), and the rest, the chart
     // box, the body, the query cache, the stored preferences, the language, is
-    // undone in vitest.setup.ts. What holds that is not a green run: the suite is
+    // undone in vitest.setup.ts, which also holds the next test until every act()
+    // has resolved: React's act scope is one per worker too. What holds that is not a green run: the suite is
     // played in shuffled file orders and every file is played alone, and both have
     // to agree with this one.
     //
