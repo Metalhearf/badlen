@@ -47,12 +47,12 @@ function Achievement({ item }: { item: AchievementState }) {
         {/* The fraction alone: it says how many are missing, which a bar of the same
             share never did, and it leaves the page with no bar on it. */}
         {counted && !item.done ? (
-          <p className="mt-1 font-mono text-[0.7rem] max-md:text-xs text-ink-faint">
+          <p className="mt-1 tnum text-[0.7rem] max-md:text-xs text-ink-faint">
             {item.current}/{item.target}
           </p>
         ) : null}
         {item.done && item.unlockedAt ? (
-          <p className="mt-0.5 font-mono text-[0.7rem] max-md:text-xs text-ink-faint">
+          <p className="mt-0.5 tnum text-[0.7rem] max-md:text-xs text-ink-faint">
             {t('unlockedOn', { date: formatDate(item.unlockedAt) })}
           </p>
         ) : null}
@@ -121,7 +121,7 @@ function Tier({
           current && 'shadow-[0_0_0_4px_var(--brand-soft)]',
         )}
       >
-        <span className="font-mono text-[0.72rem] text-ink max-md:text-xs">{Math.round(pct)}%</span>
+        <span className="tnum text-[0.72rem] text-ink max-md:text-xs">{Math.round(pct)}%</span>
       </TierRing>
 
       <Card className="animate-rise flex min-w-0 flex-1 flex-col gap-4">
@@ -237,7 +237,7 @@ export function Progression() {
       <Card className="animate-rise flex flex-col gap-5">
         <div className="flex items-center gap-5 max-sm:flex-col max-sm:items-start">
           <TierRing pct={data.pct} size={92} stroke={7}>
-            <span className="font-mono text-lg text-ink">{data.pct}%</span>
+            <span className="tnum text-lg text-ink">{data.pct}%</span>
           </TierRing>
           <div className="min-w-0 flex-1">
             <p className="font-mono text-xs tracking-wide text-ink-faint uppercase">

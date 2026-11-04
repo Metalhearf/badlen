@@ -29,7 +29,7 @@ export function CodePaper({
   return (
     <div className="mt-4 rounded-[var(--radius-sm)] bg-surface-2 p-4">
       <p className="text-sm font-medium text-ink">{t('relay.codeOnce')}</p>
-      <p className="tnum mt-2 font-mono text-xl tracking-wider break-all text-ink">{code}</p>
+      <p className="mt-2 font-mono text-xl tracking-wider break-all text-ink">{code}</p>
       <p className="mt-2 text-sm text-ink-soft">{t('relay.codeHandOver', { name: relative })}</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <Button onClick={() => window.print()}>

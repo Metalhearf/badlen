@@ -101,7 +101,7 @@ export function LessonView() {
               <span className="truncate font-mono text-xs tracking-wide text-ink-faint uppercase max-sm:hidden">
                 {t('chapterLabel', { n: ci + 1 })} · {chapter.title}
               </span>
-              <span className="tnum shrink-0 font-mono text-xs text-ink-soft">
+              <span className="tnum shrink-0 text-xs text-ink-soft">
                 {t('lessonOf', { n: li + 1, total })}
               </span>
             </div>

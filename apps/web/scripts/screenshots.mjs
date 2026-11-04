@@ -2,8 +2,8 @@
  * Retakes the README screenshots from the demonstration account, in English.
  *
  * Why this is a script rather than a browser driven by hand: the app self-hosts
- * its two typefaces through @fontsource (IBM Plex Sans for text, JetBrains Mono
- * for every figure). A capture whose browser does not get those woff2 files
+ * its typefaces (IBM Plex Sans for text and figures, JetBrains Mono for codes and
+ * small labels). A capture whose browser does not get those woff2 files
  * silently falls through the rest of the stack in --font-sans and --font-mono,
  * and because a @font-face whose src fails is *not* replaced by a same-named
  * local font, the fallback is a stranger: `system-ui` for the text, and for the
@@ -58,27 +58,29 @@ const SCALE = 2;
 const PHONE = { width: 414, height: 896 };
 
 /**
- * The faces the interface actually asks for (index.css: --font-sans and
- * --font-mono, at the three weights main.tsx imports). `document.fonts.check`
+ * The faces the interface actually asks for (index.css: --font-sans,
+ * --font-figures and --font-mono, at three weights each). `document.fonts.check`
  * has to answer true for every one of them before a shot is taken.
  */
 const FACES = [
   '400 16px "IBM Plex Sans"',
   '500 16px "IBM Plex Sans"',
   '600 16px "IBM Plex Sans"',
+  '400 16px "Plex Figures"',
+  '500 16px "Plex Figures"',
+  '600 16px "Plex Figures"',
   '400 16px "JetBrains Mono"',
   '500 16px "JetBrains Mono"',
   '600 16px "JetBrains Mono"',
 ];
 
 /**
- * The two families the page is set in, checked against what the engine actually
- * rendered. The mono one is where a substitution shows: it is the family every
- * figure uses, and the one least likely to be installed on the machine.
+ * The families the page is set in, checked against what the engine actually
+ * rendered. `css` is the name index.css asks for when it differs from the face's own.
  */
 const RENDER_CHECKS = [
   { family: 'IBM Plex Sans', probe: 'sans' },
-  { family: 'JetBrains Mono', probe: 'mono' },
+  { family: 'IBM Plex Sans', css: 'Plex Figures', probe: 'figures' },
 ];
 
 const LOCAL_STORAGE = {
@@ -294,8 +296,8 @@ async function assertFonts(page, label) {
       const box = element.getBoundingClientRect();
       if (box.width < 1 || box.height < 1) continue;
       const wanted = getComputedStyle(element).fontFamily;
-      for (const { family, probe } of checks) {
-        if (found[probe] || !wanted.startsWith(`"${family}"`)) continue;
+      for (const { family, css, probe } of checks) {
+        if (found[probe] || !wanted.startsWith(`"${css ?? family}"`)) continue;
         element.setAttribute('data-font-probe', probe);
         found[probe] = text.slice(0, 40);
         seen.add(element);

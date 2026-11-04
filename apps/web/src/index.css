@@ -3,7 +3,7 @@
 /*
  * Badlen design tokens. Tokyo Night is the default palette; the warm paper neutrals,
  * pine green and terracotta the product shipped with live on as the `badlen` skin.
- * IBM Plex Sans (all text) / JetBrains Mono (all figures).
+ * IBM Plex Sans for text and figures; JetBrains Mono for codes and small labels.
  */
 
 /*
@@ -896,11 +896,11 @@
   --color-negative: var(--negative);
   --color-gold: var(--gold);
 
-  /* Two typefaces only: one sans for all text (hierarchy via weight/size/tracking),
-     one mono for every figure. --font-display shares the sans; headings differ by
-     weight and tracking, not by family. */
+  /* One sans for text and figures (hierarchy via weight/size/tracking); headings differ
+     by weight and tracking, not by family. The mono is for codes and small labels. */
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-figures: 'Plex Figures', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --radius-card: var(--radius);
@@ -1039,12 +1039,56 @@ body,
   }
 }
 
+/* IBM's own release, unmodified (fonts/OFL.txt): the @fontsource copies of Plex have lost
+   the slashed zero. Pi carries U+202F, the French thousands separator. */
+@font-face {
+  font-family: 'Plex Figures';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/IBMPlexSans-Regular-Latin1.woff2') format('woff2');
+  unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
+}
+@font-face {
+  font-family: 'Plex Figures';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/IBMPlexSans-Regular-Pi.woff2') format('woff2');
+  unicode-range: U+2000-200D, U+202F;
+}
+@font-face {
+  font-family: 'Plex Figures';
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/IBMPlexSans-Medium-Latin1.woff2') format('woff2');
+  unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
+}
+@font-face {
+  font-family: 'Plex Figures';
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/IBMPlexSans-Medium-Pi.woff2') format('woff2');
+  unicode-range: U+2000-200D, U+202F;
+}
+@font-face {
+  font-family: 'Plex Figures';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/IBMPlexSans-SemiBold-Latin1.woff2') format('woff2');
+  unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
+}
+@font-face {
+  font-family: 'Plex Figures';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/IBMPlexSans-SemiBold-Pi.woff2') format('woff2');
+  unicode-range: U+2000-200D, U+202F;
+}
+
 body {
   margin: 0;
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-feature-settings: 'cv05', 'ss01';
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -1059,13 +1103,11 @@ body {
   font-family: var(--font-mono);
 }
 
-/* Numbers use the mono numerals font (JetBrains Mono) with tabular figures.
-   Declared after .font-display so a value marked `tnum font-display` picks up the
-   numerals font, while headings (font-display without tnum) keep the sans. */
+/* Figures: Plex's tabular digits with the slashed zero. Declared after .font-display so a
+   value marked `tnum font-display` picks up the figures face. */
 .tnum {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum';
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
 /* ------------------------------------------------------------------ *

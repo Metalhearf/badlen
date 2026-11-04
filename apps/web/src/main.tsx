@@ -1,4 +1,4 @@
-// Two self-hosted typefaces: IBM Plex Sans for text, JetBrains Mono for figures.
+// IBM Plex Sans for text (figures: index.css, from IBM's own files), JetBrains Mono for codes.
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/500.css';
 import '@fontsource/ibm-plex-sans/600.css';

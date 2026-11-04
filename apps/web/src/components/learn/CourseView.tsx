@@ -304,7 +304,7 @@ function CoursePath({ chapters, progress }: { chapters: CourseChapter[]; progres
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="font-display text-lg tracking-tight">{t('path.title')}</h2>
           {next.track && (
-            <span className="tnum shrink-0 font-mono text-xs text-ink-faint">
+            <span className="tnum shrink-0 text-xs text-ink-faint">
               {t('path.count', { done: raisedDone, total: raised.size })}
             </span>
           )}
@@ -378,7 +378,7 @@ export function CourseIndex() {
           <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
             {t('progressLabel')}
           </span>
-          <span className="font-mono text-sm text-ink">{t('percent', { pct })}</span>
+          <span className="tnum text-sm text-ink">{t('percent', { pct })}</span>
         </div>
         <ProgressBar pct={pct} label={t('progressLabel')} />
         <p className="text-xs text-ink-faint">
@@ -525,7 +525,7 @@ export function CourseChapterView() {
             label={chapter.title}
             className="flex-1"
           />
-          <span className="tnum shrink-0 font-mono text-xs text-ink-soft">
+          <span className="tnum shrink-0 text-xs text-ink-soft">
             {done}/{ids.length}
           </span>
         </div>
@@ -547,7 +547,7 @@ export function CourseChapterView() {
                   to={lessonHref(slug, lesson.id)}
                   className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-2 max-sm:px-4"
                 >
-                  <span className="tnum w-6 shrink-0 text-right font-mono text-xs text-ink-faint">
+                  <span className="tnum w-6 shrink-0 text-right text-xs text-ink-faint">
                     {li + 1}
                   </span>
                   <span className="min-w-0 flex-1 text-sm text-ink">{lesson.title}</span>

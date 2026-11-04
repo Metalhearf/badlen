@@ -611,11 +611,12 @@ and a device scale factor of 2, assembles a composite when one is named (`dashbo
 `pngquant`, whose 256-colour palette turned the logo's sock grey and its coin green.
 
 **Why a script and not a browser driven by hand.** The app self-hosts its two typefaces through
-`@fontsource` (IBM Plex Sans for text, JetBrains Mono for every figure). A capture whose browser
-does not get those woff2 files falls through the rest of `--font-sans` and `--font-mono`, and since
-a `@font-face` whose `src` fails is not replaced by a local font of the same name, the text lands on
-`system-ui` and the figures on the fontconfig `monospace` default, Nimbus Mono PS on a stock Arch
-box. The digits are then visibly wrong. Every shot therefore asks for the six faces by hand, waits
+`@fontsource` and `apps/web/src/fonts` (IBM Plex Sans for text and figures, JetBrains Mono for
+codes). A capture whose browser does not get those woff2 files falls through the rest of
+`--font-sans`, `--font-figures` and `--font-mono`, and since a `@font-face` whose `src` fails is not
+replaced by a local font of the same name, the text lands on `system-ui` and the codes on the
+fontconfig `monospace` default, Nimbus Mono PS on a stock Arch box. The page is then visibly wrong.
+Every shot therefore asks for the nine faces by hand, waits
 for `document.fonts.ready`, and then asserts over CDP (`CSS.getPlatformFontsForNode`) that the
 glyphs on screen really came from the downloaded files; failed woff2 requests are watched too. A
 capture that cannot prove it fails rather than writing a wrong-looking PNG. Keep that guarantee if

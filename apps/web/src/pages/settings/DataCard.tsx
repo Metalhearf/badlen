@@ -599,7 +599,7 @@ export function DataCard() {
           {skipped.map((s, i) => (
             <li key={`${s.what}-${i}`}>
               <span className="text-ink">{s.what}</span>
-              {s.count > 0 && <span className="font-mono"> ({s.count})</span>} {s.reason}
+              {s.count > 0 && <span className="tnum"> ({s.count})</span>} {s.reason}
             </li>
           ))}
         </ul>

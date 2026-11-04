@@ -276,7 +276,7 @@ export function TimelineThread({
             <Icon width={14} height={14} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="font-mono text-xs text-ink-soft tnum">
+            <span className="text-xs text-ink-soft tnum">
               {whenText(t, item)}
               {months >= 12 && ` · ${t('delay.years', { count: Math.round(months / 12) })}`}
               {ahead && (
@@ -338,7 +338,7 @@ export function TimelineThread({
       <Rails rails={rails} t={at} today={todayT} ends={item} />
       <span aria-hidden className="h-7 w-7 shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-mono text-xs text-ink-soft tnum">
+        <span className="text-xs text-ink-soft tnum">
           {formatPrecise(item.end!, item.endPrecision ?? 'day')}
           {at > todayT && (
             <span className="text-ink-faint">{` · ${delayText(t, monthsFromNow(item.end!))}`}</span>
@@ -387,7 +387,7 @@ export function TimelineThread({
           style={{ top: BAR + STRIP, paddingLeft: gutter + 40 }}
         >
           <Rails rails={rails} t={top} today={todayT} />
-          <span className="font-mono text-[13px] font-semibold text-ink tnum">{s.year}</span>
+          <span className="text-[13px] font-semibold text-ink tnum">{s.year}</span>
           {a !== null && a >= 0 && (
             <span className="text-ink-faint">{t('thread.age', { count: a })}</span>
           )}
@@ -480,7 +480,7 @@ export function TimelineThread({
             style={{ left: `${pct(todayT)}%` }}
           />
         </div>
-        <div aria-hidden className="relative h-3.5 font-mono text-[11px] text-ink-faint">
+        <div aria-hidden className="relative h-3.5 tnum text-[11px] text-ink-faint">
           {ticks.map((y) => (
             <span
               key={y}

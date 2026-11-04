@@ -332,8 +332,8 @@ export function AllocationCard({
                 {s.label}
               </span>
               {/* A minimum, not a width, and that is the whole fix. Both columns hold
-                mono figures whose length is not bounded by the class that sizes
-                them: `290,3 k€` is 8 glyphs of JetBrains Mono at 14px, past 64px,
+                figures whose length is not bounded by the class that sizes
+                them: `290,3 k€` in the old mono figures ran past 64px at 14px,
                 and a fixed 64px box clipped the euro sign clean off at 390px and at
                 768px alike. As minima they still line the two columns up down the
                 list, which is what the fixed widths were for, and give way to the

@@ -98,7 +98,7 @@ export function ReviewView() {
             label={t('reviewProgress', { n: at + 1, total: items.length })}
             className="flex-1"
           />
-          <span className="tnum shrink-0 font-mono text-xs text-ink-soft">
+          <span className="tnum shrink-0 text-xs text-ink-soft">
             {t('reviewProgress', { n: at + 1, total: items.length })}
           </span>
         </div>

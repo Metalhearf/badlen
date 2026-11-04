@@ -1391,9 +1391,9 @@ reads exactly like a set that was taken whole. The run then ends on a non-zero s
 naming every screen it refused.
 
 The fonts are proved the same way, and for the same reason: the app self-hosts IBM Plex
-Sans and JetBrains Mono, and a `@font-face` whose file never arrives is not replaced by a
-same-named local font — the page falls through to `system-ui` and to whatever fontconfig
-calls `monospace`, which looks plausible and is wrong. So every capture asks the browser,
+Sans (text and figures) and JetBrains Mono (codes), and a `@font-face` whose file never
+arrives is not replaced by a same-named local font — the page falls through to `system-ui`
+and to whatever fontconfig calls `monospace`, which looks plausible and is wrong. So every capture asks the browser,
 through CDP, which face actually drew the glyphs on screen, and a substitution fails the
 screen instead of being written to disk.
 

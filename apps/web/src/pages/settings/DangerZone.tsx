@@ -141,7 +141,7 @@ function ProgressRecap() {
   return (
     <div className="mt-3 flex w-fit max-w-full items-center gap-4 rounded-[var(--radius-sm)] bg-surface px-3 py-2.5">
       <TierRing pct={data.pct} size={48} stroke={4}>
-        <span className="font-mono text-[0.72rem] text-ink max-md:text-xs">
+        <span className="tnum text-[0.72rem] text-ink max-md:text-xs">
           {tp('percent', { pct: data.pct })}
         </span>
       </TierRing>
