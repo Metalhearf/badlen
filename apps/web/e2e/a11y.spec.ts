@@ -67,6 +67,21 @@ async function auditRoute(page: Page, route: string): Promise<PageAudit> {
   // Named, so a timeout says which page was open.
   await expect(page.locator('#root > *').first(), route).toBeVisible();
   await page.waitForLoadState('networkidle');
+  // On a loaded machine `networkidle` lands before a lazy route mounts, and axe audits its
+  // "Chargement…". The same quiet that `waitForContent` in tools/lib/badlen-page.mjs asks for.
+  await page.waitForFunction(() => {
+    const shown = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    return ![...document.querySelectorAll('body *')].some(
+      (el) =>
+        shown(el) &&
+        (el.matches('.skeleton, [aria-busy="true"]') ||
+          (el.children.length === 0 &&
+            /^(chargement|loading)\b/i.test(el.textContent?.trim() ?? ''))),
+    );
+  });
   await page.addStyleTag({ content: SETTLED });
 
   const results = await new AxeBuilder({ page }).withTags([...WCAG, BEST_PRACTICE]).analyze();

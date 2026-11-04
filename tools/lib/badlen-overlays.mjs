@@ -125,6 +125,8 @@ function installOverlayProbe() {
       let truncated = false;
       for (const el of document.querySelectorAll(SELECTOR)) {
         if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+        // No visitor can press into an `inert` region; `click()` from here would.
+        if (el.closest('[inert]')) continue;
         if (el.tagName === 'A') continue;
         if (!shown(el)) continue;
         const said = words(el);

@@ -260,6 +260,8 @@ export function installMeasure() {
   const inactive = (el) => {
     for (let p = el; p; p = p.parentElement) {
       if (p.disabled === true) return true;
+      // `inert` is the page saying the same thing of a whole region: the demo's veiled cards.
+      if (p.hasAttribute && p.hasAttribute('inert')) return true;
       if (p.getAttribute && p.getAttribute('aria-disabled') === 'true') return true;
       if (p.matches && p.matches(':disabled')) return true;
     }
