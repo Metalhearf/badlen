@@ -1,5 +1,6 @@
-@import 'tailwindcss';
+/* Above Tailwind: site/src/components/skins.ts copies everything below that line into badlen.fr. */
 @import '../../../packages/brand/markTilt.css';
+@import 'tailwindcss';
 
 /*
  * Badlen design tokens. Tokyo Night is the default palette; the warm paper neutrals,
