@@ -29,7 +29,7 @@ export function CredentialCard({
   providerKey: string;
   current?: CredentialInfo;
 }) {
-  const { t } = useTranslation('settings');
+  const { t, i18n } = useTranslation('settings');
   const { user } = useAuth();
   const isDemo = user?.isDemo ?? false;
   const qc = useQueryClient();
@@ -121,7 +121,22 @@ export function CredentialCard({
               {badge.text}
             </span>
           </div>
-          <p className="mt-1 text-sm text-ink-soft">{t(`providers.${providerKey}.help`)}</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            {t(`providers.${providerKey}.help`)}
+            {pem && (
+              <>
+                {' '}
+                <a
+                  href={`https://docs.badlen.fr/${i18n.language === 'fr' ? 'fr/' : ''}getting-data-in/from-your-bank/`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-brand underline-offset-2 hover:underline"
+                >
+                  {t('credential.guide')}
+                </a>
+              </>
+            )}
+          </p>
           {badge.note && (
             <p role="status" className="mt-1 text-sm text-negative">
               {badge.note}

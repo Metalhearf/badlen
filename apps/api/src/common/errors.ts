@@ -2043,6 +2043,12 @@ const PARAMETERIZED = {
     fr: (n: string) => `La clé fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The key is ${enChars(n)} at the longest.`,
   },
+  'bankSync.redirectNotAllowed': {
+    fr: (url: string) =>
+      `L'application de lecture bancaire n'accepte pas l'adresse de retour\u202f: ajoutez ${url} à ses Redirect URLs, puis réessayez.`,
+    en: (url: string) =>
+      `The bank reading application does not accept the return address: add ${url} to its Redirect URLs, then try again.`,
+  },
   'bankSync.bankTooLong': {
     fr: (n: string) => `Le nom de la banque fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The name of the bank is ${enChars(n)} at the longest.`,

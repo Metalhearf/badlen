@@ -5,23 +5,25 @@ description: "Chaque service extérieur qu'une instance en marche interroge pour
 
 Ce que vous enregistrez reste sur votre serveur. Pour valoriser ce que vous détenez, ce
 serveur interroge quelques services publics ouverts à tous, dont aucun ne demande de compte
-à votre nom. Chaque appel ne porte que sur un seul élément : un titre, une cryptomonnaie ou
+à votre nom, hormis la [lecture bancaire](/fr/getting-data-in/from-your-bank/) facultative. Chaque appel ne porte que sur un seul élément : un titre, une cryptomonnaie ou
 une adresse publique. Rien dans cet appel ne permet de vous identifier.
 
-| Donnée affichée                                                   | Service                                                                                            | Ce qui est envoyé                             |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| La cotation sous laquelle un titre s'échange, d'après son ISIN    | OpenFIGI, `api.openfigi.com`                                                                       | l'ISIN                                        |
-| Le cours d'une action, d'un ETF ou d'un fonds, et son historique  | Yahoo Finance, `query1.finance.yahoo.com`                                                          | le ticker et la place de cotation de cet ISIN |
-| Les secteurs et les principales lignes d'un fonds                 | Yahoo Finance, `query2.finance.yahoo.com`, après l'ouverture d'une session sur `finance.yahoo.com` | ce ticker                                     |
-| Le cours d'une cryptomonnaie en euros, et ses 365 derniers jours  | CoinGecko, `api.coingecko.com`                                                                     | l'identifiant de la cryptomonnaie             |
-| Les clôtures quotidiennes d'une cryptomonnaie avant ces 365 jours | Binance, `api.binance.com`                                                                         | sa paire en euros, par exemple `BTCEUR`       |
-| Ce que détient une adresse Bitcoin                                | `mempool.space`, ou `blockstream.info` quand il ne répond pas                                      | l'adresse publique                            |
-| L'ether que détient une adresse Ethereum                          | `ethereum-rpc.publicnode.com`, puis `eth.llamarpc.com`, puis `cloudflare-eth.com`                  | l'adresse publique                            |
-| Les jetons ERC-20 que détient une adresse Ethereum                | Moralis, `deep-index.moralis.io`, et seulement avec une clé que vous fournissez                    | l'adresse publique, et votre clé              |
+| Donnée affichée                                                    | Service                                                                                            | Ce qui est envoyé                                            |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| La cotation sous laquelle un titre s'échange, d'après son ISIN     | OpenFIGI, `api.openfigi.com`                                                                       | l'ISIN                                                       |
+| Le cours d'une action, d'un ETF ou d'un fonds, et son historique   | Yahoo Finance, `query1.finance.yahoo.com`                                                          | le ticker et la place de cotation de cet ISIN                |
+| Les secteurs et les principales lignes d'un fonds                  | Yahoo Finance, `query2.finance.yahoo.com`, après l'ouverture d'une session sur `finance.yahoo.com` | ce ticker                                                    |
+| Le cours d'une cryptomonnaie en euros, et ses 365 derniers jours   | CoinGecko, `api.coingecko.com`                                                                     | l'identifiant de la cryptomonnaie                            |
+| Les clôtures quotidiennes d'une cryptomonnaie avant ces 365 jours  | Binance, `api.binance.com`                                                                         | sa paire en euros, par exemple `BTCEUR`                      |
+| Ce que détient une adresse Bitcoin                                 | `mempool.space`, ou `blockstream.info` quand il ne répond pas                                      | l'adresse publique                                           |
+| L'ether que détient une adresse Ethereum                           | `ethereum-rpc.publicnode.com`, puis `eth.llamarpc.com`, puis `cloudflare-eth.com`                  | l'adresse publique                                           |
+| Les jetons ERC-20 que détient une adresse Ethereum                 | Moralis, `deep-index.moralis.io`, et seulement avec une clé que vous fournissez                    | l'adresse publique, et votre clé                             |
+| Les opérations et le solde d'un compte courant que vous avez relié | Enable Banking, `api.enablebanking.com`, seulement si l'instance allume la lecture bancaire        | des lectures signées avec la clé de votre propre application |
 
-Aucun autre service n'est appelé. Les trois dernières lignes du tableau ne servent que pour
-un portefeuille déclaré par son adresse publique : une instance qui n'en a aucun ne contacte
-jamais ces services.
+Aucun autre service n'est appelé. Les trois lignes des portefeuilles ne servent que pour un
+portefeuille déclaré par son adresse publique : une instance qui n'en a aucun ne contacte jamais
+ces services, et la ligne bancaire seulement si l'instance allume la lecture bancaire et que vous
+reliez un compte.
 
 Les cours viennent du service de cotations gratuit de Yahoo Finance, qui ne demande ni compte
 ni clé. Yahoo ne prend aucun engagement de service à son sujet : un changement de son côté

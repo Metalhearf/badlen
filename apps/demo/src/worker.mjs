@@ -48,6 +48,8 @@ globalThis.__env__ = {
   DEMO_SEED_ENABLED: 'true',
   DEMO_SEED_LOCALE: lang,
   REGISTRATION_ENABLED: 'false',
+  // Shown and never used: the syncs screen fakes its reads, and this tab has no network.
+  BANK_SYNC_ENABLED: 'true',
 };
 
 const step = (stage) => self.postMessage({ stage });

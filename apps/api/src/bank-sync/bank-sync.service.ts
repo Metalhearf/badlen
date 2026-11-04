@@ -19,7 +19,7 @@ import { Prisma, type Account } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { ImportService } from '../import/import.service';
-import { msg } from '../common/errors';
+import { msg, msgWith } from '../common/errors';
 import { toJson } from '../common/json';
 import { utcToday, ymd } from '../common/date-utc';
 import { SnapshotsService } from '../accounts/snapshots.service';
@@ -647,6 +647,15 @@ export class BankSyncService {
         throw new HttpException(msg('bankSync.rateLimited'), HttpStatus.TOO_MANY_REQUESTS);
       }
       if (err.status === 401) throw new KeyProblem(msg('bankSync.keyRefused'));
+      // The one refusal a reader meets while setting the application up, said with its cure.
+      if (err.code === 'REDIRECT_URI_NOT_ALLOWED') {
+        throw new BadRequestException(
+          msgWith(
+            'bankSync.redirectNotAllowed',
+            this.config.get('BANK_SYNC_RELAY_URL', { infer: true }),
+          ),
+        );
+      }
       if (/SESSION|CONSENT/.test(err.code ?? '') || err.status === 404) {
         throw new ConflictException(msg('bankSync.reconnect'));
       }

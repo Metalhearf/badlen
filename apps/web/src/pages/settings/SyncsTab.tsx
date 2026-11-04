@@ -92,6 +92,7 @@ function BankSection({
 }) {
   const { t } = useTranslation();
   const [connecting, setConnecting] = useState(false);
+  const [demo, setDemo] = useState(false);
   const key = creds?.find((c) => c.provider === 'enablebanking');
   const hasKey = !!key?.readable;
   const keyCard = <CredentialCard providerKey="enablebanking" current={key} />;
@@ -113,11 +114,15 @@ function BankSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SectionTitle title={t('syncs.banks')} info={t('bankSync.hint')} />
         {hasKey && free.length > 0 && !connecting && (
-          <Button variant="outline" onClick={() => setConnecting(true)}>
+          <Button
+            variant="outline"
+            onClick={() => (STATIC_DEMO ? setDemo(true) : setConnecting(true))}
+          >
             {t('syncs.connect')}
           </Button>
         )}
       </div>
+      {demo && <DemoNote />}
       {/* The key comes first while there is none: nothing below works without it. */}
       {creds && !hasKey && keyCard}
       {connecting && <ConnectPanel free={free} onCancel={() => setConnecting(false)} />}
@@ -188,7 +193,9 @@ function ConnectionCard({
   const left = until ? Math.ceil((Date.parse(until) - Date.now()) / DAY) : null;
   const ended = links.some((l) => bankState(l) === 'ended');
   const soon = !ended && left !== null && left <= 14;
-  const renew = () => auth.mutate({ accountId: first.id, bank: first.bank! });
+  const [demo, setDemo] = useState(false);
+  const renew = () =>
+    STATIC_DEMO ? setDemo(true) : auth.mutate({ accountId: first.id, bank: first.bank! });
 
   return (
     <Card>
@@ -240,6 +247,7 @@ function ConnectionCard({
       {auth.isError && (
         <Refusal className="mt-2">{refusal(auth.error, t('common:actionError'))}</Refusal>
       )}
+      {demo && <DemoNote />}
       <ul className="mt-4 divide-y divide-line border-t border-line pt-4">
         {links.map((l) => (
           <BankRow key={l.id} link={l} account={accounts.get(l.id)!} status={status} />
@@ -310,10 +318,12 @@ function BankRow({
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const state = bankState(link);
-  const sync = useMutation({
-    mutationFn: () => api.post<{ imported: number }>(`/bank-sync/${account.id}/sync`),
-    onSettled: () => qc.invalidateQueries(),
-  });
+  // The demonstration answers as a read that found nothing new, and asks no bank anything.
+  const read = async () => {
+    if (STATIC_DEMO) return { imported: 0 };
+    return api.post<{ imported: number }>(`/bank-sync/${account.id}/sync`);
+  };
+  const sync = useMutation({ mutationFn: read, onSettled: () => qc.invalidateQueries() });
   const drop = useMutation({
     mutationFn: () => api.del(`/bank-sync/${account.id}`),
     onSuccess: () => {
@@ -509,5 +519,15 @@ function WalletRow({ wallet }: { wallet: AccountRow }) {
       )}
       {sync.isError && <Refusal>{refusal(sync.error, t('common:actionError'))}</Refusal>}
     </li>
+  );
+}
+
+/** What the demonstration says instead of opening a bank's page. */
+function DemoNote() {
+  const { t } = useTranslation();
+  return (
+    <p role="status" className="text-sm text-ink-soft">
+      {t('syncs.demoOnly')}
+    </p>
   );
 }

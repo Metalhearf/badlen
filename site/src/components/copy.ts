@@ -194,13 +194,14 @@ export interface Copy {
     jump: Jump;
   };
   /**
-   * The one thing it does not do, said once, and the way to the other four.
+   * What a bank can read, said once: a current account through the reader's own application,
+   * and nothing else, which leaves the other balances to the four ways above.
    *
    * It listed five for a while, in two kinds, with a lead over each kind: a page that
    * sells a product was spending its last section cataloguing what the product is not.
    * The five are still written, in `how-it-works/limits.mdx`, and the bank argument carries its
-   * citations in `how-it-works/why-no-bank-sync.md`. Here there is the one a
-   * reader arrives with, and the one that follows from it -- balances are stated, which
+   * citations in `how-it-works/reading-a-bank.md`. Here there is the one a
+   * reader arrives with, and the one that follows from it -- most balances are stated, which
    * the limits page argues as a property of the product rather than as a shortfall.
    *
    * `jump` leads to that page whole and not to an anchor inside it. An anchor answers the
@@ -390,8 +391,8 @@ const en: Copy = {
   ways: {
     title: 'How the figures get in',
     lead:
-      'Nothing here signs in to a bank, and the section under this one opens on exactly that. ' +
-      'It does not follow that everything is typed.',
+      'A current account can be read at its bank, once you set that up. The rest does not ' +
+      'mean typing everything either.',
     items: [
       {
         kicker: 'Your assistant',
@@ -472,6 +473,19 @@ const en: Copy = {
             ' asks the chain what it holds. It ' +
               'asks you for no credential, because a public address is not one.',
           ],
+          [
+            'A current account can be read at ',
+            { key: 'its bank' },
+            ', up to four times a day, through an application you create for yourself at ' +
+              'Enable Banking, a registered reading service. It is off until you turn it on, ' +
+              'and Enable Banking lists ',
+            {
+              link: 'the banks it reaches',
+              href: 'https://enablebanking.com/open-banking-apis',
+              name: 'The banks Enable Banking reaches, on its own site',
+            },
+            '.',
+          ],
         ],
       },
     ],
@@ -487,25 +501,24 @@ const en: Copy = {
     title: 'And now what it does not do',
     body: [
       [
-        'Badlen connects to no bank, and ',
+        'Badlen reads a bank in one place only: ',
         {
-          link: 'that is a choice, not a prohibition',
-          href: 'https://docs.badlen.fr/how-it-works/why-no-bank-sync/',
-          name: 'That is a choice, not a prohibition, on the page that says why there is no bank sync',
+          link: 'a current account, through an application of your own',
+          href: 'https://docs.badlen.fr/getting-data-in/from-your-bank/',
+          name: 'Reading a current account from its bank, in the documentation',
         },
-        ': the official interface of a bank in the European Union answers only registered ' +
-          'entities, identified by a certificate carrying their registration number, and ' +
-          'no free program you install on your own machine holds one. Keeping everything ' +
-          'on your machine is what Badlen picked. The figures get in the four ways above ' +
-          'instead.',
+        '. The official interface of a bank in the European Union answers only registered ' +
+          'entities, so the reading goes through a service that holds that registration, with ' +
+          'a key that stays on your machine. Savings books, brokerage accounts and life ' +
+          'insurance are not offered through that channel, and get in the other ways above.',
       ],
       [
         'What follows from it is that ',
-        { strong: 'balances are what you type' },
-        '. That is by design: the estate Badlen reads is the one its ' +
-          'owner states, which is why it holds no bank credential of yours and why nothing of ' +
-          'it has to leave the machine. Where that ends is written out limit by limit, each ' +
-          'one with its reason.',
+        { strong: 'most balances are what you state' },
+        '. That is by design: your savings, your investments and your property are worth what ' +
+          'you or a quote say, Badlen never asks for your bank password, and nothing of it has ' +
+          'to leave the machine. Where that ends is written out limit by limit, each one with ' +
+          'its reason.',
       ],
     ],
     jump: { label: 'Read the limits in full', href: 'https://docs.badlen.fr/how-it-works/limits/' },
@@ -707,8 +720,8 @@ const fr: Copy = {
   ways: {
     title: 'Comment les chiffres entrent',
     lead:
-      'Rien ici ne se connecte à une banque, et la section qui suit s’ouvre exactement ' +
-      'là-dessus. Il n’en découle pas que tout se saisit à la main.',
+      'Un compte courant peut se lire chez sa banque, si vous le mettez en place. Le reste ' +
+      'ne veut pas dire tout saisir à la main pour autant.',
     items: [
       {
         kicker: 'Votre assistant',
@@ -792,6 +805,19 @@ const fr: Copy = {
               'qu’il contient. Il ne vous demande aucun identifiant, parce qu’une adresse ' +
               'publique n’en est pas un.',
           ],
+          [
+            'Un compte courant peut se lire chez ',
+            { key: 'sa banque' },
+            ', jusqu’à quatre fois par jour, par une application que vous créez vous-même chez ' +
+              'Enable Banking, un service de lecture agréé. Cette lecture est éteinte tant que ' +
+              'vous ne l’allumez pas, et Enable Banking tient ',
+            {
+              link: 'la liste des banques qu’il atteint',
+              href: 'https://enablebanking.com/open-banking-apis',
+              name: 'Les banques qu’Enable Banking atteint, sur son propre site',
+            },
+            '.',
+          ],
         ],
       },
     ],
@@ -807,27 +833,25 @@ const fr: Copy = {
     title: 'Et maintenant ce qu’il ne fait pas',
     body: [
       [
-        'Badlen ne se connecte à aucune banque, et ',
+        'Badlen ne lit une banque qu’à un seul endroit : ',
         {
-          link: 'c’est un choix, pas une interdiction',
-          href: 'https://docs.badlen.fr/fr/how-it-works/why-no-bank-sync/',
-          name:
-            'C’est un choix, pas une interdiction, sur la page qui explique l’absence de ' +
-            'synchronisation bancaire',
+          link: 'un compte courant, par une application à vous',
+          href: 'https://docs.badlen.fr/fr/getting-data-in/from-your-bank/',
+          name: 'Lire un compte courant chez sa banque, dans la documentation',
         },
-        ' : l’interface officielle d’une banque de l’Union européenne ne répond qu’aux ' +
-          'entités enregistrées, identifiées par un certificat qui porte leur numéro ' +
-          'd’enregistrement, et aucun programme libre que vous installez chez vous n’en ' +
-          'détient. Tout garder sur votre machine, c’est ce que Badlen a choisi. Les ' +
-          'chiffres entrent par les quatre voies ci-dessus.',
+        '. L’interface officielle d’une banque de l’Union européenne ne répond qu’aux ' +
+          'entités enregistrées : la lecture passe donc par un service qui détient cet ' +
+          'enregistrement, avec une clé qui reste sur votre machine. Les livrets, les ' +
+          'comptes-titres et l’assurance vie ne sont pas ouverts sur ce canal, et entrent par ' +
+          'les autres voies ci-dessus.',
       ],
       [
         'Il en découle que ',
-        { strong: 'les soldes se saisissent' },
-        '. C’est voulu : le patrimoine que Badlen lit est celui ' +
-          'que son propriétaire énonce, et c’est pourquoi il ne détient aucun de vos ' +
-          'identifiants bancaires et pourquoi rien n’a besoin de quitter la machine. Où cela ' +
-          's’arrête est écrit limite par limite, chacune avec sa raison.',
+        { strong: 'la plupart des soldes se saisissent' },
+        '. C’est voulu : votre épargne, vos placements et votre immobilier valent ce que vous ' +
+          'ou un cours en dites, Badlen ne vous demande jamais le mot de passe de votre banque, ' +
+          'et rien n’a besoin de quitter la machine. Où cela s’arrête est écrit limite par ' +
+          'limite, chacune avec sa raison.',
       ],
     ],
     jump: {

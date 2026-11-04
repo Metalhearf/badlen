@@ -562,6 +562,7 @@
   "providers.enablebanking.name": "Clé de lecture bancaire",
   "providers.enablebanking.help": "La clé privée (.pem) de votre propre application chez le service de lecture bancaire, et son identifiant. Elle permet de relier un compte courant à sa banque, depuis cet onglet.",
   "credential.appId": "Identifiant d'application",
+  "credential.guide": "Créer l’application pas à pas",
   "credential.pemChoose": "Choisir le fichier .pem",
   "credential.pemKey": "Clé privée",
   "credential.pemStored": "enregistrée et chiffrée. Son contenu n'est jamais réaffiché.",

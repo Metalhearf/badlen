@@ -1,53 +1,81 @@
 ---
 title: Depuis votre banque
-description: La lecture facultative d'un compte courant chez sa banque, par une application à vous, ce qu'elle lit, comment la mettre en place, à quel rythme elle lit, et où voir son état.
+description: Lire un compte courant chez sa banque par une application à vous chez Enable Banking, la mise en place pas à pas, le rythme des lectures, ce que voit le service de lecture, et ce que veut dire chaque refus.
 sidebar:
   order: 6
 ---
 
-Badlen peut lire les opérations comptabilisées d'un compte courant chez sa banque, par une
-application à vous chez Enable Banking, un service de lecture qui détient l'agrément que les
+Badlen peut lire les opérations comptabilisées et le solde d'un compte courant chez sa banque, par
+une application à vous chez Enable Banking, un service de lecture qui détient l'agrément que les
 banques exigent. La lecture est éteinte tant que la personne qui gère l'instance ne l'allume pas,
 et chaque lecteur apporte sa propre application : sa clé reste sur votre instance, et aucun compte
-d'autrui n'y passe.
+d'autrui n'y passe. Enable Banking tient [la liste des banques qu'il
+atteint](https://enablebanking.com/open-banking-apis).
 
 ## Les comptes courants seulement
 
-Elle lit les **comptes courants** seulement : leurs opérations comptabilisées et leur solde
-comptable. Les opérations en attente sont laissées de côté, parce que leur libellé change une fois
-comptabilisées.
+Elle lit les **comptes courants** : leurs opérations comptabilisées et leur solde comptable. Les
+opérations en attente sont laissées de côté, parce que leur libellé change une fois comptabilisées.
+Une carte dont les achats sont débités sur son compte courant n'est pas lue comme un compte à part :
+ses dépenses arrivent déjà comme opérations de ce compte courant.
 
 Les banques n'ouvrent pas par ce canal les livrets, les PEA, les contrats d'assurance vie ni les
-comptes de carte. Ceux-là restent sur les soldes que vous indiquez chaque mois,
+comptes-titres. Ceux-là restent sur les soldes que vous indiquez chaque mois,
 [à la main](/fr/getting-data-in/by-hand/) ou [par relevé](/fr/getting-data-in/from-a-statement/).
-Une carte qui répète chaque achat sur son compte courant n'est jamais lue comme un compte à part.
 
-## La mettre en place
+## 1. Créer l'application chez Enable Banking
 
-La personne qui gère l'instance l'allume d'abord :
+1. Inscrivez-vous sur l'espace de gestion d'Enable Banking et créez une application.
+2. Choisissez la **production restreinte**. Elle lit les comptes que vous lui rattachez vous-même,
+   ce qui suffit à Badlen : inutile de demander la levée de la restriction.
+3. Dans **Redirect URLs**, saisissez `https://badlen.fr/bank-return/`. Cette page de retour sert
+   à toutes les instances. Une instance qui a sa propre adresse `https` publique peut y inscrire la
+   page de retour de cette adresse à la place, et donner la même valeur à `BANK_SYNC_RELAY_URL`.
+4. Laissez vides les champs des **origines autorisées du widget** et du **webhook** : Badlen ne
+   s'en sert pas.
+5. Téléchargez la **clé privée** de l'application, un fichier `.pem`, et gardez-la en lieu sûr :
+   elle n'est proposée qu'une fois. Notez l'**identifiant de l'application** à côté ; les deux vont
+   ensemble.
+6. Dans l'espace de gestion, rattachez à l'application les comptes bancaires à lire.
 
-1. Mettez `BANK_SYNC_ENABLED=true` dans `.env` et redémarrez (voir
-   [Configuration](/fr/install/configuration/)).
+## 2. L'allumer dans Badlen
+
+La personne qui gère l'instance le fait une fois :
+
+1. Mettez `BANK_SYNC_ENABLED=true` dans `.env`, à côté des autres réglages de
+   [Configuration](/fr/install/configuration/), et redémarrez.
 2. Dans **Réglages → Administration**, l'interrupteur **Connexion bancaire** est actif par défaut.
    L'éteindre ferme la lecture pour tous les lecteurs sans toucher au fichier.
 
-Puis chaque lecteur :
+## 3. Donner la clé à Badlen
 
-1. Créez votre propre application dans l'espace de gestion d'Enable Banking, en mode **production
-   restreinte**. Elle lit vos propres comptes, ce qui suffit à Badlen, et ne demande aucun examen.
-2. Ajoutez `https://badlen.fr/bank-return/` à ses **Redirect URLs**. Laissez vides les origines du
-   widget et des webhooks.
-3. Dans l'espace de gestion, rattachez à cette application les comptes bancaires à lire.
-4. Dans Badlen, sous **Réglages → Synchronisations**, **Clé de lecture bancaire**, saisissez l'**Identifiant
-   d'application** et choisissez la clé privée de l'application, le fichier `.pem`. La clé est
-   enregistrée chiffrée, et aucun de ses caractères n'est réaffiché.
-5. Dans le même onglet, appuyez sur **Connecter un compte courant**, choisissez
-   le compte si vous en avez plusieurs, puis le pays et le nom de votre banque. La page de votre
-   banque s'ouvre ; une fois l'accès accordé, elle vous renvoie vers Badlen.
+Dans **Réglages → Synchronisations** (`/reglages/synchronisations`), la carte **Clé de lecture
+bancaire** demande l'**Identifiant d'application** et la clé privée : choisissez le fichier `.pem`.
+Avant l'enregistrement, la carte affiche le nom du fichier et dit s'il contient une clé privée. Une
+fois enregistrée, elle affiche l'identifiant d'application et _enregistrée et chiffrée_, et plus
+jamais aucun caractère de la clé ; **Remplacer** rouvre le formulaire.
 
-Quand la banque ouvre plusieurs comptes courants à la fois, Badlen relie celui qu'il connaît déjà
-par son identifiant bancaire, ou le seul compte courant. Sinon il demande lequel est celui-ci, dans
-l'heure que la banque accorde.
+## 4. Relier chaque compte courant
+
+Dans le même onglet, appuyez sur **Connecter un compte courant**, choisissez le compte si vous en
+avez plusieurs, puis le pays et le nom de votre banque. La page de votre banque s'ouvre ; une fois
+l'accès accordé, elle vous renvoie vers Badlen, qui annonce _Le compte est relié à votre banque, et
+son historique est importé._
+
+Quand la banque ouvre plusieurs comptes à la fois, Badlen relie celui qu'il connaît déjà par son
+identifiant bancaire, ou le seul compte courant. Sinon il demande lequel est celui-ci, dans l'heure
+que la banque accorde.
+
+## Quand quelque chose bloque
+
+| Ce que dit Badlen                                                      | Ce que cela veut dire                                                                                      |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| _L'application de lecture bancaire n'accepte pas l'adresse de retour…_ | l'adresse que nomme le message manque dans les Redirect URLs de l'application (`REDIRECT_URI_NOT_ALLOWED`) |
+| _Le service de lecture bancaire refuse la clé enregistrée…_            | l'identifiant d'application et la clé privée ne vont pas ensemble, ou l'application n'existe plus          |
+| _La banque n'a pas donné l'accès. Rien n'a changé._                    | l'accord s'est arrêté sur la page de la banque                                                             |
+| _La banque n'a ouvert aucun compte courant. Rien n'est relié._         | la banque n'a proposé que des cartes, ou des comptes déjà reliés                                           |
+| _La banque refuse de nouvelles lectures pour le moment…_               | la banque a épuisé ce qu'elle accorde pour la journée ; la prochaine lecture programmée réessaiera         |
+| _L'autorisation donnée à la banque a expiré ou a été retirée…_         | l'accès est terminé, ou la banque l'a retiré avant son terme : reconnectez le compte                       |
 
 ## Comment se passent les lectures
 
@@ -87,22 +115,37 @@ programmées qui restent sur les quatre du jour.
 De là, vous lisez un compte tout de suite, renouvelez l'accès avant son terme ou le reconnectez
 une fois terminé, déconnectez un compte, l'ouvrez, ou en connectez un autre. Les actions d'une
 ligne sont des icônes, nommées pour un lecteur d'écran et au survol ; reconnecter un accès terminé
-est écrit en toutes lettres, puisque c'est alors la seule chose à faire sur cette carte. Déconnecter arrête les lectures et garde toutes les
-opérations déjà importées ; quand plus aucun compte ne passe par cet accès, la banque est priée de
-le fermer.
+est écrit en toutes lettres, puisque c'est alors la seule chose à faire sur cette carte. Déconnecter
+arrête les lectures et garde toutes les opérations déjà importées ; quand plus aucun compte ne passe
+par cet accès, la banque est priée de le fermer.
 
 Le même onglet liste les [adresses crypto](/fr/your-wealth/crypto-wallet/) que Badlen suit. L'onglet
 **Réglages** d'un compte garde une ligne qui dit si une banque le lit, avec un lien vers cet
 onglet.
+
+## Vu par le service de lecture
+
+Enable Banking fait chaque lecture pour vous : il voit donc ce qu'une lecture renvoie, les comptes
+que vous avez rattachés, leurs opérations et leurs soldes. Quand vous êtes devant l'écran, sur
+**Synchroniser** et au retour de votre banque, Badlen transmet aussi l'adresse et l'agent de votre
+navigateur, comme la banque le demande ; les lectures programmées ne portent ni l'un ni l'autre.
+
+L'aller-retour vers votre banque porte une note signée qui nomme l'adresse de l'instance, votre
+identifiant d'utilisateur dans Badlen et le compte en train d'être relié, encodée mais lisible. La
+banque, Enable Banking et l'hébergeur de `badlen.fr` peuvent la lire, avec le code à usage unique que
+la banque renvoie. Rien de tout cela ne sert sans votre clé privée, qui ne quitte jamais votre
+instance. Une instance servie en `http` simple fait passer ce code et cette note en clair sur son
+propre réseau.
 
 ## Pourquoi la banque revient par badlen.fr
 
 Une banque ne renvoie qu'à une adresse `https` enregistrée dans l'application, et une instance
 auto-hébergée n'en a souvent aucune, ou une qui change d'un lecteur à l'autre. La banque revient
 donc sur `https://badlen.fr/bank-return/`, une page statique qui lit quelle instance a lancé la
-connexion et lui transmet aussitôt la réponse. Elle ne garde rien. Le code qu'elle transmet ne sert
-qu'avec votre clé privée, qui reste sur votre instance, et votre instance refuse une réponse qu'elle
-n'a pas signée ou qui date de plus d'une heure.
+connexion et lui transmet la réponse. Elle ne garde rien. La première fois qu'un navigateur revient
+vers une adresse d'instance donnée, la page nomme cette adresse et attend que vous la confirmiez ;
+ensuite, elle transmet d'elle-même. Votre instance refuse alors une réponse qu'elle n'a pas signée,
+qui date de plus d'une heure, ou qui a été lancée dans un autre navigateur.
 
 Une personne qui gère son instance et préfère une page à elle règle `BANK_SYNC_RELAY_URL` sur son
 adresse, et enregistre cette adresse-là dans l'application.

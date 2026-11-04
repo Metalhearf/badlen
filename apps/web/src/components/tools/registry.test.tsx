@@ -3,12 +3,14 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { installMatchMedia } from '../../test/matchMedia';
 import { Tools } from '../../pages/Tools';
 import { TOOLS, TOOL_ALIASES, TOOL_FAMILIES } from './registry';
 import toolsFr from '../../i18n/locales/fr/tools.json';
 import toolsEn from '../../i18n/locales/en/tools.json';
 
 installLocalStorage();
+installMatchMedia();
 
 /**
  * The rail of the simulators hub, as a list of eleven calculators filed under three

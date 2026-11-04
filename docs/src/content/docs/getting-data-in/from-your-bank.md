@@ -1,51 +1,77 @@
 ---
 title: From your bank
-description: The optional reading of a current account at its bank, through an application of your own, what it reads, how to set it up, how often it reads, and where its state is shown.
+description: Reading a current account at its bank through an application of your own at Enable Banking, set up step by step, how often it reads, what the reading service sees, and what each refusal means.
 sidebar:
   order: 6
 ---
 
-Badlen can read a current account's booked operations at its bank, through an application of
-your own at Enable Banking, a reading service that holds the registration banks require. It is
-off unless the person running the instance turns it on, and each reader brings their own
-application: its key stays on your instance, and no account of anyone else's goes through it.
+Badlen can read a current account's booked operations and balance at its bank, through an
+application of your own at Enable Banking, a reading service that holds the registration banks
+require. It is off until the person running the instance turns it on, and each reader brings their
+own application: its key stays on your instance, and no account of anyone else's goes through it.
+Enable Banking keeps [the list of banks it reaches](https://enablebanking.com/open-banking-apis).
 
 ## Current accounts only
 
-It reads **current accounts** only: their booked operations and their booked balance. Pending
-operations are left out, because their wording changes once they book.
+It reads **current accounts**: their booked operations and their booked balance. Pending
+operations are left out, because their wording changes once they book. A card whose purchases
+are debited from its current account is not read as an account of its own: its spending already
+arrives as operations of that current account.
 
-Banks do not offer savings books, PEAs, life insurance contracts or card accounts through this
+Banks do not offer savings books, PEAs, life insurance contracts or brokerage accounts through this
 channel. Those stay on the balances you state each month, [by hand](/getting-data-in/by-hand/) or
-[from a statement](/getting-data-in/from-a-statement/). A card that repeats every purchase on its
-current account is never read as an account of its own.
+[from a statement](/getting-data-in/from-a-statement/).
 
-## Setting it up
+## 1. Create the application at Enable Banking
 
-The person running the instance turns it on first:
+1. Sign up on the Enable Banking control panel and create an application.
+2. Choose **restricted production**. It reads the accounts you link to it yourself, which is all
+   Badlen needs; there is no need to ask for the restriction to be lifted.
+3. Under **Redirect URLs**, enter `https://badlen.fr/bank-return/`. That return page works for
+   any instance. An instance with a public `https` address of its own can list that address's
+   return page instead, and set `BANK_SYNC_RELAY_URL` to the same value.
+4. Leave the **allowed widget origins** and the **webhook** fields empty: Badlen uses neither.
+5. Download the application's **private key**, a `.pem` file, and keep it somewhere safe: it is
+   offered once. Note the **application id** beside it; the two go together.
+6. In the control panel, link to the application the bank accounts you want read.
 
-1. Set `BANK_SYNC_ENABLED=true` in `.env` and restart (see
-   [Configuration](/install/configuration/)).
+## 2. Turn it on in Badlen
+
+The person running the instance does this once:
+
+1. Set `BANK_SYNC_ENABLED=true` in `.env`, beside the other settings of
+   [Configuration](/install/configuration/), and restart.
 2. In **Settings → Administration**, the **Bank connection** switch is on by default. Turning it
    off closes the reading for every reader without touching the file.
 
-Then each reader:
+## 3. Give Badlen the key
 
-1. Create an application of your own in the Enable Banking control panel, in **restricted
-   production** mode. It reads your own accounts, which is all Badlen needs, and asks for no review.
-2. Add `https://badlen.fr/bank-return/` to its **Redirect URLs**. Leave the widget and webhook
-   origins empty.
-3. In the control panel, link to that application the bank accounts you want read.
-4. In Badlen, under **Settings → Syncs**, **Bank reading key**, enter the **Application
-   identifier** and choose the application's private key, the `.pem` file. The key is stored
-   encrypted, and none of its characters is shown again.
-5. On the same tab, press **Connect a current account**, pick the account if you have
-   several, then your bank's country and name. Your bank's own page opens; once you approve, it
-   sends you back to Badlen.
+In **Settings → Syncs** (`/reglages/synchronisations`), the **Bank reading key** card asks for
+the **Application identifier** and the private key: choose the `.pem` file. Before saving, the
+card shows the file's name and says whether it holds a private key. Once saved, it shows the
+application id and _stored encrypted_, and never a character of the key again; **Replace**
+opens the form anew.
 
-When the bank opens several current accounts at once, Badlen links the one it already knows by its
-bank identifier, or the only current one. Otherwise it asks which one this is, within the hour the
+## 4. Link each current account
+
+On the same tab, press **Connect a current account**, pick the account if you have several, then
+your bank's country and name. Your bank's own page opens. Once you approve, it sends you back to
+Badlen, which says _The account is linked to your bank, and its history is imported._
+
+When the bank opens several accounts at once, Badlen links the one it already knows by its bank
+identifier, or the only current one. Otherwise it asks which one this is, within the hour the
 bank allows.
+
+## When something goes wrong
+
+| What Badlen says                                                    | What it means                                                                                              |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| _The bank reading application does not accept the return address…_  | the address the message names is missing from the application's Redirect URLs (`REDIRECT_URI_NOT_ALLOWED`) |
+| _The bank reading service refuses the stored key…_                  | the application id and the private key do not belong together, or the application no longer exists         |
+| _The bank did not grant access. Nothing has changed._               | the approval stopped on the bank's page                                                                    |
+| _The bank opened no current account. Nothing is linked._            | the bank offered only cards, or only accounts already linked                                               |
+| _The bank refuses further reads for now…_                           | the bank's allowance for the day is used up; the next scheduled read tries again                           |
+| _The authorisation given to the bank has expired or was withdrawn…_ | the access ended, or the bank withdrew it early: reconnect the account                                     |
 
 ## How the reads work
 
@@ -81,20 +107,34 @@ of the day's four scheduled reads are left.
 From there you read an account now, renew the access early or reconnect it once it has ended,
 disconnect an account, open it, or connect another one. The row actions are icons, named for a
 screen reader and on hover; reconnecting an ended access is written out, being the one thing
-left to do on that card. Disconnecting stops the reads and keeps every operation already imported; once no
-account reads through it any more, the bank is told to close the access.
+left to do on that card. Disconnecting stops the reads and keeps every operation already imported;
+once no account reads through it any more, the bank is told to close the access.
 
 The same tab lists the [crypto addresses](/your-wealth/crypto-wallet/) Badlen follows. An account's
 own **Settings** tab keeps one line saying whether a bank reads it, with a link to this tab.
+
+## Seen by the reading service
+
+Enable Banking carries out each read for you, so it sees what a read returns: the accounts you
+linked, their operations and their balances. When you are at the keyboard, on **Sync** and on the
+way back from your bank, Badlen also passes on your browser's address and user agent, as the bank
+asks; the scheduled reads carry neither.
+
+The way to your bank and back carries a signed note naming the instance's address, your user
+identifier in Badlen and the account being linked, encoded but readable. The bank, Enable Banking
+and the host of `badlen.fr` can read it, along with the one-time code the bank sends back. None of
+it is usable without your private key, which never leaves your instance. An instance served over
+plain `http` passes that code and that note unencrypted on its own network.
 
 ## Why the bank returns through badlen.fr
 
 A bank sends you back only to an `https` address registered in the application, and a self-hosted
 instance often has none, or one that differs from one reader to the next. So the bank returns to
-`https://badlen.fr/bank-return/`, a static page that reads which instance started the connection and
-forwards the answer there at once. It keeps nothing. The code it forwards is of use only with your
-private key, which stays on your instance, and your instance refuses an answer it did not sign or
-that is more than an hour old.
+`https://badlen.fr/bank-return/`, a static page that reads which instance started the connection
+and forwards the answer there. It keeps nothing. The first time a browser comes back to a given
+instance address, the page names that address and waits for you to confirm it; after that, it
+forwards on its own. Your instance then refuses an answer it did not sign, one more than an hour
+old, or one started in another browser.
 
 An operator who prefers a page of their own sets `BANK_SYNC_RELAY_URL` to its address, and
 registers that address in the application instead.

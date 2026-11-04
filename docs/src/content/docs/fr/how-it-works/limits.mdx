@@ -1,6 +1,6 @@
 ---
 title: Comment tout reste à jour
-description: "Ce que Badlen met à jour tout seul chaque nuit, ce qui reste à votre charge et les quatre façons d'y faire entrer les opérations, pourquoi aucune banque ne voit jamais vos comptes, et la fonction qui n'existe pas encore."
+description: "Ce que Badlen met à jour tout seul chaque nuit, ce qui reste à votre charge et les façons d'y faire entrer les opérations, comment un compte courant peut se lire chez sa banque, et la fonction qui n'existe pas encore."
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -9,8 +9,8 @@ import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 Badlen refait ses calculs chaque nuit, sur votre propre machine. C'est à vous de lui fournir les
 données : un solde quand il change, et les opérations, saisies à la main, transmises par votre
-assistant ou importées depuis un fichier. Badlen ne se connecte à aucune banque, et rien de ce que
-vous enregistrez ne quitte donc cette machine.
+assistant, importées depuis un fichier ou, pour un compte courant, lues chez sa banque si vous
+le mettez en place. Ce que vous enregistrez reste sur cette machine.
 
 Il n'existe pas d'instance publique où s'inscrire. Pour essayer Badlen avant de l'installer, la
 [démo](/fr/start-here/demo/) fait tourner toute l'application dans votre navigateur, sur
@@ -114,15 +114,18 @@ attendu.
 
 ## Vos comptes restent chez vous
 
-Rien dans Badlen ne se connecte à une banque. Il n'y a ni agrégateur, ni robot qui aspire vos pages
-bancaires, ni connecteur open banking : on ne vous demande donc jamais vos identifiants bancaires,
-et aucune société inconnue ne voit passer vos comptes par ses serveurs. Ce que vous
-enregistrez n'existe qu'en un exemplaire, sur la machine où vous avez installé Badlen.
+Un compte courant peut se lire chez sa banque, par une application que vous créez vous-même chez
+Enable Banking, un service de lecture agréé. Cette lecture est éteinte tant que la personne qui
+gère l'instance ne l'allume pas, elle lit au plus quatre fois par jour, et ne vous demande jamais
+le mot de passe de votre banque : vous accordez l'accès sur la page de votre banque, et la clé qui
+signe chaque lecture reste sur votre machine. [Depuis votre banque](/fr/getting-data-in/from-your-bank/)
+la met en place.
 
-C'est un choix, pas une interdiction : dans l'Union européenne, l'interface officielle d'une banque
-ne répond qu'à une entité enregistrée, identifiée par un certificat contenant son numéro
-d'enregistrement, et aucun programme installé par mille personnes sur mille machines n'en possède un. [Sans synchronisation bancaire](/fr/how-it-works/why-no-bank-sync/)
-développe l'argument complet, textes et sources à l'appui.
+Rien d'autre ne se lit chez une banque. Les livrets, les comptes-titres et les contrats d'assurance
+vie ne sont pas ouverts sur ce canal : leurs soldes sont ceux que vous indiquez. Ce que vous
+enregistrez n'existe qu'en un exemplaire, sur la machine où vous avez installé Badlen.
+[Comment Badlen lit une banque](/fr/how-it-works/reading-a-bank/) développe l'argument complet,
+textes et sources à l'appui.
 
 ## Pas encore
 

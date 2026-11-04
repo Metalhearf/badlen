@@ -392,6 +392,17 @@ describe('the authorisation round trip', () => {
     expect(calls).toEqual([]);
   });
 
+  it('names the missing return address when the application does not accept it', async () => {
+    const { service } = setup();
+    bank({ 'POST /auth': () => reply(422, { error: 'REDIRECT_URI_NOT_ALLOWED' }) });
+    await expect(
+      service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {}),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringContaining('https://relay.test/bank-return/'),
+    });
+  });
+
   it('starts nothing for an unknown bank, or while the option is off', async () => {
     const { calls } = bank();
     await expect(

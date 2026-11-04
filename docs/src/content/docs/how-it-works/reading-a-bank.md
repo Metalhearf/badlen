@@ -1,34 +1,25 @@
 ---
-title: Why no bank sync
-description: 'Why nothing in Badlen signs in to a bank: what PSD2 and its technical standards require of whoever reads an account, why no self-hosted program can hold that, what the other open-source projects do instead, and the choice behind it, with sources.'
+title: How Badlen reads a bank
+description: 'Why a current account is read through an application of your own at a registered reading service, what PSD2 and its technical standards require of whoever reads an account, what the other open-source projects do, and why savings and investments stay yours to state, with sources.'
 ---
 
-:::note[What has changed since]
-An instance can now read a current account at its bank, through an application each reader
-creates for themselves at a registered reading service, so Badlen itself still holds no
-registration and no bank credential. It is off unless the instance's operator turns it on, it
-reads current accounts only, and what follows still holds for every other account.
-[From your bank](/getting-data-in/from-your-bank/) describes it.
-:::
+Badlen can read a **current account** at its bank, and only in one way: through an
+application you create for yourself at Enable Banking, a reading service registered to read
+payment accounts in the European Union. It is off until the person running the instance turns
+it on, each reader brings their own application and key, and it reads at most four times a day.
+[From your bank](/getting-data-in/from-your-bank/) is the setup guide, and Enable Banking keeps
+[the list of banks it reaches](https://enablebanking.com/open-banking-apis).
 
-Nothing in Badlen synchronises with a bank, because nothing in it signs in to one. There
-is no aggregator, no screen-scraper and no open-banking connector, so no balance and no
-operation ever arrives on its own from an account you hold elsewhere.
+Badlen itself holds no registration and never asks for your bank password: you approve the
+access on your bank's own page, and the key that signs every read stays on your machine.
+Savings books, brokerage accounts and life insurance contracts are not offered by banks through
+this channel, so they stay on the balances you state, by hand or from a file.
 
-This absence is a choice, not a prohibition. Four facts shed light on it:
+A crypto wallet is read differently. It is declared by its chain and its public address, and
+**Sync** asks the chain what the address holds. It needs no credential of yours, because a
+public address is not one.
 
-- a European bank's interface **answers only a registered entity**. No piece of software
-  reaches that official interface on its own, whatever it is willing to pay;
-- **no self-hosted open-source project holds that registration**;
-- the projects that do synchronise **hand the compliance to you**, and the free tier that
-  made this practical in Europe stopped taking new sign-ups;
-- and the one thing this product is built not to do is ask you to put your bank access
-  in the hands of a company you have never heard of: your credentials with some
-  providers, and in every case the contents of your accounts, passing through their servers.
-
-The one exception is a crypto wallet. It is declared by its chain and its public address,
-and the **Sync** button on that account's **Settings** tab asks the chain what the
-address holds. It needs no credential of yours, because a public address is not one.
+The sections below say why the reading takes this shape.
 
 ## A regulated activity in the Union
 
@@ -152,30 +143,26 @@ mode exists for linking your own accounts only. The provider's terms, last updat
 only, one holder per application, no guarantee of how long it lasts, and a mode built for a
 personal tool or a prototype rather than for a product thousands of people install.
 
-For the people Badlen is written for, households rather than businesses, that route is
-therefore narrow rather than closed: it goes through a contract with a provider, or
-through a mode reserved for your own accounts.
+For the people Badlen is written for, households rather than businesses, that last mode is
+the route: one person, their own accounts, their own application. It is the one Badlen uses.
 
 One last way involves no official interface at all: signing in to the bank's website with
 your own credentials, as you would yourself. It works for as long as the bank does not
 change its site, and the user then hands their access to a program. Badlen does not do it.
 
-## Why Badlen chose differently
+## Why your own application
 
-Everything above would still leave one option: ship the fields, let whoever can sign up
-with an aggregator paste their credentials in. Firefly III and Actual Budget do exactly
-that, and they are right to. They sell you control of your budget, and a detour through an
-aggregator serves that.
+Shipping a key of Badlen's own would put one company between every user and their bank, and
+make Badlen's authors the ones who see every access. A screen asking for an aggregator's key
+on someone else's behalf would do the same with a company you met on that screen.
 
-Badlen sells something else: that what you record stays on the machine you installed it
-on. A screen asking for an aggregator's key would ask you to authorise a company whose
-name you learned on that screen to reach your bank for you, read every account and pass
-the contents along. Every figure in this product would then pass through the servers of a third party you did
-not choose and cannot hold to account.
+Your own application at a registered service keeps the arrangement between you, that service
+and your bank. You sign up, you approve the access at your bank, and the key that signs every
+read stays encrypted on the machine you installed Badlen on. The service sees the reads it
+carries out for you, and nothing of yours passes through Badlen's authors.
 
-**This is a deliberate choice, not a prohibition.** Shipping a connector would mean giving up what this
-product is for, so it is on no list of work waiting to be done. If that ever changes, it
-will change in a legal text, and this page will say so.
+Savings, investments and property are not read at all: banks do not offer them through this
+channel, and the balances you state for them stay the only figures that exist.
 
 ## Sources
 

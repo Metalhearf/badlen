@@ -169,6 +169,7 @@
   "syncs.disconnectTitle": "Déconnecter ce compte de sa banque ?",
   "syncs.disconnectBody": " ne sera plus lu chez sa banque. Les opérations déjà importées restent.",
   "syncs.walletRead": "Portefeuille relu.",
+  "syncs.demoOnly": "Dans la démonstration, aucune banque n'est contactée : cette action ouvrirait la page de votre banque.",
   "syncs.imported": "Dernier import",
   "syncs.importedCount_one": "{{count}} opération",
   "syncs.importedCount_other": "{{count}} opérations",

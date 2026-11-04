@@ -1,38 +1,27 @@
 ---
-title: Sans synchronisation bancaire
-description: "Pourquoi rien dans Badlen ne se connecte à une banque : ce que la DSP2 et ses normes techniques exigent de qui lit un compte, pourquoi aucun logiciel auto-hébergé ne peut obtenir l'enregistrement requis, ce que font les autres logiciels libres, et le choix qui en découle, avec les sources."
+title: Comment Badlen lit une banque
+description: "Pourquoi un compte courant se lit par une application à vous chez un service de lecture agréé, ce que la DSP2 et ses normes techniques exigent de qui lit un compte, ce que font les autres logiciels libres, et pourquoi l'épargne et les placements restent à votre charge, avec les sources."
 ---
 
-:::note[Ce qui a changé depuis]
-Une instance peut désormais lire un compte courant chez sa banque, par une application que chaque
-lecteur crée pour lui-même chez un service de lecture agréé : Badlen lui-même ne détient toujours
-ni agrément ni identifiant bancaire. Cette lecture est éteinte tant que la personne qui gère
-l'instance ne l'allume pas, elle ne lit que les comptes courants, et ce qui suit vaut toujours
-pour tous les autres comptes. [Depuis votre banque](/fr/getting-data-in/from-your-bank/) la décrit.
-:::
+Badlen peut lire un **compte courant** chez sa banque, et d'une seule façon : par une
+application que vous créez vous-même chez Enable Banking, un service de lecture agréé pour lire
+les comptes de paiement dans l'Union européenne. Cette lecture est éteinte tant que la personne
+qui gère l'instance ne l'allume pas, chaque lecteur apporte sa propre application et sa clé, et
+elle lit au plus quatre fois par jour. [Depuis votre banque](/fr/getting-data-in/from-your-bank/)
+en est le guide de mise en place, et Enable Banking tient
+[la liste des banques qu'il atteint](https://enablebanking.com/open-banking-apis).
 
-Badlen ne se synchronise avec aucune banque, parce qu'il ne se connecte à aucune. Il n'y a
-ni agrégateur, ni robot qui aspire vos pages bancaires, ni connecteur open banking : aucun
-solde, aucune opération n'arrive jamais tout seul depuis un compte que vous détenez
-ailleurs.
+Badlen lui-même ne détient aucun agrément et ne vous demande jamais le mot de passe de votre
+banque : vous accordez l'accès sur la page de votre banque, et la clé qui signe chaque lecture
+reste sur votre machine. Les livrets, les comptes-titres et les contrats d'assurance vie ne
+sont pas ouverts par les banques sur ce canal : ils restent sur les soldes que vous indiquez, à
+la main ou par fichier.
 
-Cette absence est un choix, pas une interdiction. Quatre faits l'éclairent :
+Un portefeuille crypto se lit autrement. Il se déclare avec sa chaîne et son adresse publique,
+et **Synchroniser** interroge la blockchain sur ce que détient l'adresse. Aucun identifiant ne
+vous est demandé, car une adresse publique n'en est pas un.
 
-- l'interface d'une banque européenne **ne répond qu'à une entité enregistrée**. Aucun
-  logiciel n'accède seul à cette interface officielle, quel que soit le prix qu'il serait
-  prêt à payer ;
-- **aucun logiciel libre auto-hébergé ne détient cet enregistrement** ;
-- ceux qui synchronisent **reportent la conformité sur leurs utilisateurs**, et l'offre
-  gratuite qui rendait cela possible en Europe n'accepte plus d'inscriptions ;
-- enfin, ce produit est précisément conçu pour ne jamais demander à quelqu'un de confier
-  l'accès à ses comptes à une société dont il découvre le nom à l'écran : ses identifiants
-  chez certains fournisseurs, et dans tous les cas le contenu de ses comptes, qui passe par
-  leurs serveurs.
-
-Seule exception : le portefeuille crypto. Il se déclare avec sa chaîne et son adresse
-publique, et le bouton **Synchroniser**, dans l'onglet **Réglages** du compte, interroge la
-blockchain pour savoir ce que détient l'adresse. Aucun identifiant ne vous est demandé, car
-une adresse publique n'en est pas un.
+Les sections qui suivent disent pourquoi la lecture prend cette forme.
 
 ## Une activité réglementée dans l'Union
 
@@ -167,32 +156,29 @@ paiement seulement, un seul titulaire par application, aucune garantie de durée
 prévu pour un outil personnel ou un prototype, pas pour un produit installé par des milliers
 de personnes.
 
-Pour le public de Badlen, des foyers et non des entreprises, cette voie est donc étroite,
-sans être fermée : elle passe par un contrat avec un fournisseur, ou par un mode réservé à
-ses propres comptes.
+Pour le public de Badlen, des foyers et non des entreprises, ce dernier mode est la voie :
+une personne, ses propres comptes, sa propre application. C'est celle que Badlen emprunte.
 
 Reste une dernière façon, qui ne passe par aucune interface officielle : se connecter au
 site de la banque avec ses identifiants, comme vous le feriez vous-même. Elle fonctionne
 tant que la banque ne change pas son site, et l'utilisateur confie alors ses accès à un
 programme. Badlen ne le fait pas.
 
-## Pourquoi Badlen a choisi autrement
+## Pourquoi votre propre application
 
-Malgré tout cela, une option resterait possible : prévoir les champs, et laisser ceux qui
-peuvent s'inscrire chez un agrégateur y coller leurs identifiants. Firefly III et Actual
-Budget font exactement cela, et ils ont raison. Ce qu'ils vous promettent, c'est la maîtrise
-de votre budget, et passer par un agrégateur sert cette promesse.
+Livrer une clé propre à Badlen placerait une seule société entre chaque utilisateur et sa
+banque, et ferait des auteurs de Badlen ceux qui voient chaque accès. Un écran demandant la
+clé d'un agrégateur au nom de quelqu'un d'autre ferait de même avec une société découverte sur
+cet écran.
 
-La promesse de Badlen est différente : ce que vous enregistrez reste sur la machine où vous
-l'avez installé. Un écran demandant la clé d'un agrégateur vous demanderait d'autoriser une
-société dont vous découvrez le nom à cet instant à contacter votre banque à votre place, à
-lire chacun de vos comptes et à en transmettre le contenu. Chaque chiffre de ce produit
-passerait alors par les serveurs d'un tiers, que vous n'avez ni choisi ni les moyens de
-contrôler.
+Votre propre application chez un service agréé garde l'arrangement entre vous, ce service et
+votre banque. Vous vous inscrivez, vous accordez l'accès chez votre banque, et la clé qui signe
+chaque lecture reste chiffrée sur la machine où vous avez installé Badlen. Le service voit les
+lectures qu'il fait pour vous, et rien de ce qui est à vous ne passe par les auteurs de Badlen.
 
-**C'est un choix délibéré, pas une interdiction.** Livrer un connecteur reviendrait à renoncer à la raison d'être
-de ce produit : il ne figure donc sur aucune liste de travaux en attente. Si cela change un
-jour, ce sera à cause d'un texte de loi, et cette page le dira.
+L'épargne, les placements et l'immobilier ne sont pas lus du tout : les banques ne les ouvrent
+pas sur ce canal, et les soldes que vous indiquez pour eux restent les seuls chiffres qui
+existent.
 
 ## Les sources
 

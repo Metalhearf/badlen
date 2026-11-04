@@ -169,6 +169,7 @@
   "syncs.disconnectTitle": "Disconnect this account from its bank?",
   "syncs.disconnectBody": " will no longer be read at its bank. The transactions already imported stay.",
   "syncs.walletRead": "Wallet read again.",
+  "syncs.demoOnly": "In the demonstration no bank is contacted: this would open your bank's page.",
   "syncs.imported": "Last import",
   "syncs.importedCount_one": "{{count}} transaction",
   "syncs.importedCount_other": "{{count}} transactions",

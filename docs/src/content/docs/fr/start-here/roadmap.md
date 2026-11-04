@@ -21,10 +21,13 @@ entrée renvoie au fil de discussion.
 
 ## Écarté, et pourquoi
 
-### Aucune synchronisation bancaire
+### Aucun accès bancaire détenu par Badlen
 
-Rien dans Badlen ne se connecte à une banque, et rien ne s'y connectera. Seule exception : un
-portefeuille crypto, parce qu'une adresse publique n'est pas un identifiant.
+Badlen ne détiendra jamais d'agrément bancaire, ne livrera aucune clé à lui, et ne vous demandera
+jamais le mot de passe de votre banque. Un compte courant se lit par une application que chaque
+lecteur crée pour lui-même ([Depuis votre banque](/fr/getting-data-in/from-your-bank/)) ; un
+connecteur tenu par les auteurs de Badlen, ou qui ferait passer tous les utilisateurs par une
+seule société, est écarté.
 
 <details>
 <summary>Pourquoi une banque ne répond pas à un logiciel installé chez vous</summary>
@@ -34,12 +37,11 @@ réglementée. Une banque ne répond qu'à une entité enregistrée, assurée et
 vérifie cet enregistrement par la cryptographie à chaque appel. Derrière un programme que
 mille personnes installent sur mille machines, il n'y a aucune entité de ce genre.
 
-Les projets comparables passent par un autre chemin : ils vous demandent les identifiants d'un
-agrégateur auquel vous vous êtes inscrit vous-même. Badlen le refuse pour une autre raison :
-vos comptes passeraient par les serveurs d'une société, alors qu'on installe
-ce logiciel chez soi précisément pour les en tenir à l'écart.
+La lecture passe donc par un service agréé, sous une application qui est la vôtre : vous vous
+inscrivez, vous accordez l'accès chez votre banque, et la clé reste sur votre machine. Rien de
+ce qui est à vous ne passe par les auteurs de Badlen.
 
-[Sans synchronisation bancaire](/fr/how-it-works/why-no-bank-sync/) détaille
+[Comment Badlen lit une banque](/fr/how-it-works/reading-a-bank/) détaille
 l'argument, textes de loi et sources à l'appui.
 
 </details>

@@ -20,10 +20,12 @@ entry ends with a link to the thread.
 
 ## Decided against, and why
 
-### No bank synchronisation
+### No bank access held by Badlen
 
-Nothing in Badlen signs in to a bank, and nothing will. The one exception is a crypto wallet,
-because a public address is not a credential.
+Badlen will never hold a bank registration, ship a key of its own, or ask for your bank
+password. A current account is read through an application each reader creates for themselves
+([From your bank](/getting-data-in/from-your-bank/)); a connector run by Badlen's authors, or
+one that routes every user through a single company, is decided against.
 
 <details>
 <summary>Why a bank will not answer software installed on your own machine</summary>
@@ -33,12 +35,11 @@ answers only a registered, insured and supervised entity, and checks that regist
 cryptographically on every call. A program that a thousand people install on a thousand
 machines has no such entity behind it.
 
-Comparable projects take another route: they ask for the credentials of an aggregator you
-signed up with yourself. Badlen refuses that for a different reason. It would route your
-accounts through a company's servers, and keeping them off those servers is why you install
-the software on your own machine.
+So the reading goes through a registered service, under an application that is yours: you
+sign up, you approve the access at your bank, and the key stays on your machine. Nothing of
+yours passes through Badlen's authors.
 
-[Why no bank sync](/how-it-works/why-no-bank-sync/) makes the whole argument, with the
+[How Badlen reads a bank](/how-it-works/reading-a-bank/) makes the whole argument, with the
 legal texts and sources.
 
 </details>

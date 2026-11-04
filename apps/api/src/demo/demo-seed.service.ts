@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
 import { seedDefaultCategories, seedKeyOf } from '../categories/default-taxonomy';
 import { LOCALES, transactionSearchText, type Locale } from '@badlen/shared';
@@ -92,6 +93,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfig, true>,
+    // Absent where a test builds the seed by hand, which then stores no bank key.
+    private readonly secrets?: SecretCryptoService,
   ) {
     const locale = this.config.get('DEMO_SEED_LOCALE', { infer: true });
     // Refused here because it is read nowhere else: an unknown value travels as far as
@@ -245,6 +248,21 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await this.seedGoals(userId, accounts, m);
     await this.seedLifeEvents(userId, now);
     await this.seedSnapshots(userId, m);
+    await this.seedBankKey(userId);
+  }
+
+  /** A stored bank key that signs nothing, beside the current account `demoBankLink` links. */
+  private async seedBankKey(userId: string): Promise<void> {
+    if (!this.secrets) return;
+    await this.prisma.credential.deleteMany({ where: { userId, provider: 'enablebanking' } });
+    await this.prisma.credential.create({
+      data: {
+        userId,
+        provider: 'enablebanking',
+        label: '00000000-0000-4000-8000-00000000d3e2',
+        ...this.secrets.encrypt('demonstration key, signs nothing'),
+      },
+    });
   }
 
   /**
@@ -358,6 +376,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       bic: 'TOUCFR0PXXX',
       openedAt: monthDate(MONTHS - 1),
       platformFeeAnnual: '18.00',
+      ...demoBankLink(new Date()),
     });
     const livretA = await acc({ fr: 'Livret A', en: 'Livret A' }, 'savings', {
       institution: 'Banque du Toucan',
@@ -912,4 +931,27 @@ export class DemoSeedService implements OnApplicationBootstrap {
       })),
     });
   }
+}
+
+/**
+ * The current account as a bank reads it, so the syncs screen shows what it is for: a
+ * fictional bank and reads dated around the visit. Nothing reads it: the scheduler skips the
+ * demonstration account, and the static demonstration's tab has no network.
+ */
+function demoBankLink(now: Date) {
+  const hours = (n: number) => new Date(now.getTime() + n * 3_600_000).toISOString();
+  return {
+    syncMode: 'connector',
+    connectorMeta: {
+      provider: 'enablebanking',
+      sessionId: '00000000-0000-4000-8000-00000000d3e0',
+      accountUid: '00000000-0000-4000-8000-00000000d3e1',
+      identificationHash: 'demonstration',
+      authorizedAt: hours(-24 * 40),
+      validUntil: hours(24 * 140),
+      bank: { name: 'Banque du Toucan', country: 'FR' },
+      lastRead: hours(-2),
+      imported: 4,
+    },
+  };
 }

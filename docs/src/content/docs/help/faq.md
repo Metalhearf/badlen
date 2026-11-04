@@ -39,10 +39,11 @@ two containers of Docker Compose, and no other way is tested.
 shows what it found before writing anything. [From a statement](/getting-data-in/from-a-statement/)
 describes it, and [The six ways in](/getting-data-in/ways-in/) the other ways.
 
-**Does Badlen sync with my bank?** No: it uses no aggregator, screen-scraper or open banking.
-The only thing that updates on its own is a crypto wallet, from its public address.
-[Why no bank sync](/how-it-works/why-no-bank-sync/) explains what the law asks and what
-every comparable project does about it.
+**Does Badlen sync with my bank?** A current account, yes, if the instance turns it on: through
+an application you create yourself at Enable Banking, up to four times a day, set up as
+[From your bank](/getting-data-in/from-your-bank/) describes. Savings, brokerage and life
+insurance stay on the balances you state. [How Badlen reads a bank](/how-it-works/reading-a-bank/)
+explains what the law asks and why it takes your own application.
 
 **Can I hold an account in dollars?** No. Nothing here converts money, so such an account is
 refused at creation and a foreign quote enters no total. [How it stays current](/how-it-works/limits/#not-yet)

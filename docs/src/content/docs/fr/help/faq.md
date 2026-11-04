@@ -42,11 +42,12 @@ QIF et CSV et montre ce qu'il a trouvé avant de rien écrire. [Depuis un
 relevé](/fr/getting-data-in/from-a-statement/) le décrit, et [Les six voies
 d'entrée](/fr/getting-data-in/ways-in/) les autres voies.
 
-**Est-ce que Badlen se synchronise avec ma banque ?** Non : il n'utilise ni agrégateur, ni
-robot qui aspire vos pages bancaires, ni open banking. Seul un portefeuille crypto se met à
-jour tout seul, à partir de son adresse publique. [Sans synchronisation
-bancaire](/fr/how-it-works/why-no-bank-sync/) explique ce qu'exige la loi et ce que font
-les logiciels comparables.
+**Est-ce que Badlen se synchronise avec ma banque ?** Pour un compte courant, oui, si l'instance
+l'allume : par une application que vous créez vous-même chez Enable Banking, jusqu'à quatre fois
+par jour, comme le décrit [Depuis votre banque](/fr/getting-data-in/from-your-bank/). L'épargne,
+les comptes-titres et l'assurance vie restent sur les soldes que vous indiquez. [Comment Badlen lit
+une banque](/fr/how-it-works/reading-a-bank/) explique ce qu'exige la loi et pourquoi il faut
+votre propre application.
 
 **Puis-je tenir un compte en dollars ?** Non. Badlen ne convertit aucun montant : un tel
 compte est donc refusé à la création, et un cours en devise étrangère n'entre dans aucun

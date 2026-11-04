@@ -562,6 +562,7 @@
   "providers.enablebanking.name": "Bank reading key",
   "providers.enablebanking.help": "The private key (.pem) of your own application at the bank reading service, and its identifier. It lets a current account be linked to its bank, from this tab.",
   "credential.appId": "Application identifier",
+  "credential.guide": "Set up the application step by step",
   "credential.pemChoose": "Choose the .pem file",
   "credential.pemKey": "Private key",
   "credential.pemStored": "stored encrypted. Its contents are never shown again.",
