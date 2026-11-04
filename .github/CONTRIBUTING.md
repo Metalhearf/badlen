@@ -355,37 +355,36 @@ and still matters to every `migrate` command run from a checkout.
 
 ### The baseline migration
 
-`migrations/0_init` is the whole schema in one file. It replaced the 38 migrations an older database
-will already have replayed one by one.
+`migrations/0_init` is the whole schema in one file. The history has been squashed into it twice:
+the first 38 migrations on 2026-08-17, and the 18 that followed on 2026-11-04.
 
-The schema it produces is the one those 38 produced, down to the physical column order, which is why
-it is generated from a migrated database rather than from `schema.prisma`: `pg_dump -s` of a database
-built either way is the same file.
+It is generated from a database those migrations built, not from `schema.prisma`, so the physical
+column order is theirs and `pg_dump -s` of a database built either way is the same file:
+`prisma migrate diff --from-empty --to-config-datasource --script`, with the `"public".` prefix
+removed so that `?schema=` in the URL still decides where the tables land.
 
-Five of those migrations also repaired rows. A database created from now on has no rows to repair, so
-the baseline carries none of them. All five are in the history, under the parent of the commit
-`git log --diff-filter=D -1 -- apps/api/prisma/migrations` names.
+Some of the replaced migrations also repaired or deleted rows. A database created from now on has
+none to repair, so the baseline carries none of that. All of them are in the history, under the
+parent of the commit `git log --diff-filter=D -1 -- apps/api/prisma/migrations` names.
 
-**A database that already ran those 38 has to be told the baseline is done, once, before the
-application next starts.** It is one command, it writes a row and touches nothing else:
+**A database that already ran the replaced migrations has to adopt the baseline, once, before the
+application or `migrate dev` next touches it.** Both steps write the bookkeeping table and nothing
+else. With `DATABASE_URL` naming that database:
 
 ```bash
+echo 'DELETE FROM "_prisma_migrations";' | pnpm --filter @badlen/api exec prisma db execute --stdin
 pnpm --filter @badlen/api exec prisma migrate resolve --applied 0_init
 ```
 
-Without it `prisma migrate deploy` finds `0_init` pending, tries to create tables that are already
-there, and stops on `ERROR: relation "Account" already exists`. Nothing is lost when that happens:
-the migration runs in one transaction, so no statement of it survives, and the recovery is
-`prisma migrate resolve --rolled-back 0_init` followed by the `--applied` line above. Only the
-container is down until then, since it starts the server only if the migration exits zero.
+`prisma migrate status` then reports the schema up to date and `prisma migrate deploy` has nothing
+to apply. Skipped, the container refuses to start (`The migration 0_init was applied from a
+different file`), and `prisma migrate dev` lists the migrations it no longer finds and offers to
+reset the schema, which erases every row: answer no and adopt instead. `migrate status` and
+`migrate deploy` see nothing wrong before the adoption, so they are no check of it.
 
-A database stopped part-way through those 38 cannot be baselined, and this is the one case the
-flatten does not cover. `migrate deploy` fails on it exactly as it does on an up-to-date one, so the
-error does not tell the two apart, and answering it with `--applied 0_init` there records a schema
-the database does not have: Prisma then reports it up to date while the application fails on the
-columns the remaining migrations never added. Such a database has to be finished on the history that
-knows how, which means `prisma migrate deploy` from a checkout of the commit that still carries the
-38, and only then baselined.
+A database stopped part-way through the replaced migrations must not be adopted: that records a
+schema it does not have. Finish it with `prisma migrate deploy` from a checkout of that parent
+commit first, then adopt it.
 
 ## Adding a translation
 
