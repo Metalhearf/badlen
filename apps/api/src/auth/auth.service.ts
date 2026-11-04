@@ -26,6 +26,7 @@ import { MailService } from '../mail/mail.service';
 import { SESSION_401 } from './jwt-auth.guard';
 import { refuseLastAdmin } from '../admin/last-admin';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
+import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 
 export interface TokenPair {
   accessToken: string;
@@ -786,6 +787,13 @@ export class AuthService implements OnApplicationBootstrap {
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     await this.requireSecondFactor(user, proof);
+    // Before the key goes with the rest: the bank keeps a consent until told otherwise.
+    await closeBankSessions(
+      this.prisma,
+      this.secrets,
+      userId,
+      bankSessionsOf(await this.prisma.account.findMany({ where: { userId } })),
+    );
     await this.prisma.$transaction(async (tx) => {
       // The count above is advisory; this locked one is what two administrators leaving
       // at the same moment cannot both pass.

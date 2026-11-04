@@ -104,6 +104,8 @@ function makeWorld(user: Partial<Row> = {}) {
 
   const table = (name: string) => ({
     count: () => Promise.resolve(tables[name]),
+    // Read for the bank sessions an erasure closes; none of these accounts has one.
+    findMany: () => Promise.resolve([]),
     deleteMany: () => {
       tables[name] = 0;
       return Promise.resolve({ count: 0 });
@@ -164,7 +166,7 @@ function makeWorld(user: Partial<Row> = {}) {
   return {
     row,
     auth,
-    wipe: new WipeService(prisma, auth),
+    wipe: new WipeService(prisma, auth, secrets),
     /** Every financial table, as it stands right now. */
     counts: () => ({ ...tables }),
     /** What the tables held before anything ran. */

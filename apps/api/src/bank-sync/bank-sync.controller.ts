@@ -1,12 +1,27 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, Redirect, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Query,
+  Redirect,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
 import type { AppConfig } from '../config/configuration';
 import { ThrottleCredentials, trustedRequestIp } from '../common/throttling';
 import { BankSyncService } from './bank-sync.service';
 import { ChooseBankAccountDto, StartBankAuthDto } from './dto';
 import type { Psu } from './enable-banking.client';
+
+// Only the return reads it, and only for the hour a state lasts.
+const NONCE_COOKIE = 'bank_sync_nonce';
+const NONCE_PATH = '/api/bank-sync/return';
 
 @Controller('bank-sync')
 export class BankSyncController {
@@ -36,17 +51,27 @@ export class BankSyncController {
   }
 
   @Post(':accountId/auth')
-  start(
+  async start(
     @CurrentUser() user: AuthUser,
     @Param('accountId') id: string,
     @Body() dto: StartBankAuthDto,
     @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    return this.bankSync.start(user.id, id, dto, this.psu(req));
+    const { url, nonce } = await this.bankSync.start(user.id, id, dto, this.psu(req));
+    res.cookie(NONCE_COOKIE, nonce, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: this.config.get('COOKIE_SECURE', { infer: true }),
+      path: NONCE_PATH,
+      maxAge: 3_600_000,
+    });
+    return { url };
   }
 
   // The relay page sends the browser here from the bank. The signed state names the reader,
-  // so the route stands without the session cookie, which may have lapsed at the bank.
+  // so the route stands without the session cookie, which may have lapsed at the bank; the
+  // nonce cookie set by `start` is what ties the return to the browser that left.
   @Public()
   @ThrottleCredentials()
   @Get('return')
@@ -57,7 +82,8 @@ export class BankSyncController {
     @Query('error') error: unknown,
     @Req() req: Request,
   ) {
-    return { url: await this.bankSync.finish({ code, state, error }, this.psu(req)) };
+    const nonce = (req.cookies as Record<string, string> | undefined)?.[NONCE_COOKIE];
+    return { url: await this.bankSync.finish({ code, state, error }, this.psu(req), nonce) };
   }
 
   @Post(':accountId/sync')

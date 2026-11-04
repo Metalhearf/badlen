@@ -11,7 +11,7 @@
  * the part implemented faithfully here.
  *
  * Supported in `where`: scalar equality (including null), `in`, `not`, `lt/lte/gt/gte`,
- * `contains` (with `mode: 'insensitive'`), `AND`/`OR`/`NOT`, `is` on a relation, and a
+ * `contains` (with `mode: 'insensitive'`), `startsWith`, a Json `path` with `equals`, `AND`/`OR`/`NOT`, `is` on a relation, and a
  * nested relation object such as
  * `{ account: { userId } }`, which is the shape most of the ownership guards in this
  * codebase are written in. Everything else is out of scope on purpose; this is a
@@ -79,6 +79,7 @@ const CHILDREN: Record<string, Record<string, { model: string; from: string }>> 
     manualBalances: { model: 'manualBalance', from: 'accountId' },
     transactions: { model: 'transaction', from: 'accountId' },
     trades: { model: 'trade', from: 'accountId' },
+    deletedTransactions: { model: 'deletedTransaction', from: 'accountId' },
   },
   asset: { holdings: { model: 'holding', from: 'assetId' } },
 };
@@ -232,6 +233,13 @@ export class FakePrisma {
             return false;
         }
         if ('not' in c && sameValue(value, c.not)) return false;
+        // A Json column read at a path, `{ path: ['sessionId'], equals: x }`.
+        if ('path' in c) {
+          const at = (c.path as string[]).reduce<any>((v, k) => v?.[k], value);
+          if (!sameValue(at, c.equals)) return false;
+        }
+        if ('startsWith' in c && !(typeof value === 'string' && value.startsWith(c.startsWith)))
+          return false;
         if ('lt' in c && !(compare(value, c.lt) < 0)) return false;
         if ('lte' in c && !(compare(value, c.lte) <= 0)) return false;
         if ('gt' in c && !(compare(value, c.gt) > 0)) return false;

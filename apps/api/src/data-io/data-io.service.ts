@@ -457,8 +457,11 @@ export class DataIoService {
         currency: a.currency,
         iban: a.iban,
         bic: a.bic,
-        syncMode: a.syncMode,
-        connectorMeta: a.connectorMeta,
+        // A bank link is the reader's session at their bank: only a sealed file carries it.
+        ...((a.connectorMeta as { provider?: string } | null)?.provider === 'enablebanking' &&
+        !opts?.withSecrets
+          ? { syncMode: 'manual', connectorMeta: null }
+          : { syncMode: a.syncMode, connectorMeta: a.connectorMeta }),
         archivedAt: a.archivedAt ? a.archivedAt.toISOString() : null,
         openedAt: a.openedAt ? dayOrInstant(a.openedAt) : null,
         costBasis: a.costBasis ? a.costBasis.toString() : null,

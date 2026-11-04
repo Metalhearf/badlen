@@ -140,6 +140,7 @@ const wipe = (db: FakePrisma) =>
   new WipeService(
     db.client(),
     new AuthService(db.client(), unreachable, unreachable, secrets, unreachable),
+    secrets,
   );
 
 describe('what an erasure takes, and what it leaves', () => {

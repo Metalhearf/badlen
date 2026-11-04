@@ -398,9 +398,13 @@ const CASES: {
   {
     route: 'POST /bank-sync/:accountId/auth',
     act: (w) =>
-      w.bankSync.start(w.bob, w.ids.accAlice, { name: 'b', country: 'FR' }, {
-        headers: {},
-      } as never),
+      w.bankSync.start(
+        w.bob,
+        w.ids.accAlice,
+        { name: 'b', country: 'FR' },
+        { headers: {} } as never,
+        {} as never,
+      ),
     intact: async () => undefined,
   },
   {
@@ -1196,7 +1200,11 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
   const controller = (db: PrismaService) =>
     new DataIoController(
       unreachable,
-      new WipeService(db, new AuthService(db, unreachable, unreachable, secrets, unreachable)),
+      new WipeService(
+        db,
+        new AuthService(db, unreachable, unreachable, secrets, unreachable),
+        secrets,
+      ),
       unreachable,
       unreachable,
     );

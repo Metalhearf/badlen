@@ -43,6 +43,8 @@ function makeService(rows: Row[]) {
     // The locked read of `refuseLastAdmin`: the real administrators.
     $queryRaw: () => Promise.resolve(rows.filter((r) => r.role === 'admin' && !r.isDemo)),
     $transaction: (run: (tx: unknown) => Promise<unknown>) => run(prisma),
+    // Read for the bank sessions a deletion closes; none of these readers has one.
+    account: { findMany: () => Promise.resolve([]) },
     user: {
       findUnique: ({ where }: { where: { id: string } }) =>
         Promise.resolve(rows.find((r) => r.id === where.id) ?? null),

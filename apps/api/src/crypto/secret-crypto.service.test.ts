@@ -129,7 +129,9 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     expect(db.rows('credential')).toEqual([]);
   });
 
-  it('is reached by seven services and no eighth', () => {
+  // The two bank-sync additions open the reader's bank key to close a consent: on an
+  // account deleted, a key replaced, or everything erased.
+  it('is reached by nine files and no tenth', () => {
     const users = sources(
       (file) => file !== 'crypto/secret-crypto.service.ts' && file !== 'crypto/crypto.module.ts',
     )
@@ -141,8 +143,10 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       'accounts/accounts.service.ts',
       'auth/auth.service.ts',
       'bank-sync/bank-sync.service.ts',
+      'bank-sync/close-sessions.ts',
       'credentials/credentials.service.ts',
       'data-io/data-io.service.ts',
+      'data-io/wipe.service.ts',
       'hand-over/relay.service.ts',
       'mail/mail.service.ts',
     ]);

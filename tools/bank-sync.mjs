@@ -5,8 +5,9 @@
  *   BADLEN_LOGIN=… BADLEN_PASSWORD=… API=http://127.0.0.1:3001/api node tools/bank-sync.mjs <command>
  *
  *   key <application-id> <key.pem>        store the reader's application key
- *   connect <account-id> <bank> [country] print the bank's page; it sends the browser back here
  *   sync <account-id>                     read and write
+ *
+ * Connecting is the screen's: the return has to land in the browser that started it.
  */
 import { readFileSync } from 'node:fs';
 
@@ -44,16 +45,10 @@ if (cmd === 'key') {
     label: appId,
   });
   console.log('key stored');
-} else if (cmd === 'connect') {
-  const [accountId, name, country = 'FR'] = args;
-  const { url } = await call('POST', `/bank-sync/${accountId}/auth`, { name, country });
-  console.log(`open within the hour: ${url}`);
 } else if (cmd === 'sync') {
-  const { from, received, imported, skipped, duplicates, deleted, categorized } = await call(
-    'POST',
-    `/bank-sync/${args[0]}/sync`,
-  );
-  console.log({ from, received, imported, skipped, duplicates, deleted, categorized });
+  const { from, received, imported, skipped, duplicates, deleted, categorized, rejected } =
+    await call('POST', `/bank-sync/${args[0]}/sync`);
+  console.log({ from, received, imported, skipped, duplicates, deleted, categorized, rejected });
 } else {
-  console.log('commands: key | connect | sync (see the head of this file)');
+  console.log('commands: key | sync (see the head of this file)');
 }

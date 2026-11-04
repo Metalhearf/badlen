@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
-import type { CanonicalTransaction } from '@badlen/shared';
+import { createHmac, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
+import { BadRequestException, Logger } from '@nestjs/common';
+import { canonicalTransactionSchema, type CanonicalTransaction } from '@badlen/shared';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 import type { ImportService } from '../import/import.service';
@@ -42,13 +43,24 @@ const reply = (status: number, body: unknown) => new Response(JSON.stringify(bod
 
 /** The provider, faked at `fetch`: each call is kept, and answered by its method and path. */
 function bank(answers: Record<string, () => Response> = {}) {
-  const calls: { method: string; path: string; body: unknown; headers: Record<string, string> }[] =
-    [];
+  const calls: {
+    method: string;
+    path: string;
+    body: unknown;
+    headers: Record<string, string>;
+    signal?: AbortSignal | null;
+  }[] = [];
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     const u = new URL(String(url));
     const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-    calls.push({ method, path: u.pathname + u.search, body, headers: init?.headers as never });
+    calls.push({
+      method,
+      path: u.pathname + u.search,
+      body,
+      headers: init?.headers as never,
+      signal: init?.signal,
+    });
     const answer = answers[`${method} ${u.pathname}`];
     if (answer) return answer();
     if (u.pathname === '/aspsps')
@@ -130,10 +142,12 @@ function setup({
   return { service, imports, db, snapshots };
 }
 
-/** Starts an authorisation and answers the state the bank would carry back. */
+/** Starts an authorisation: the state the bank carries back, and the browser's cookie. */
 async function stateOf(service: BankSyncService, calls: { path: string; body: unknown }[]) {
-  await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
-  return (calls.find((c) => c.path === '/auth')!.body as { state: string }).state;
+  const { nonce } = await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
+  const state = ([...calls].reverse().find((c) => c.path === '/auth')!.body as { state: string })
+    .state;
+  return { state, nonce };
 }
 
 const meta = (db: FakePrisma, id = 'acc') =>
@@ -185,11 +199,13 @@ describe('the authorisation round trip', () => {
     const { calls } = bank();
     const psu = { ip: '203.0.113.9', userAgent: 'test' };
 
-    expect(
-      await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, psu),
-    ).toEqual({
-      url: 'https://bank.test/authorize',
-    });
+    const started = await service.start(
+      'u1',
+      'acc',
+      { name: 'Banque Fictive', country: 'FR' },
+      psu,
+    );
+    expect(started.url).toBe('https://bank.test/authorize');
     const auth = calls.find((c) => c.path === '/auth')!.body as Record<string, never>;
     expect(auth).toMatchObject({
       aspsp: { name: 'Banque Fictive', country: 'FR' },
@@ -200,7 +216,7 @@ describe('the authorisation round trip', () => {
     const state: string = auth.state;
     expect(JSON.parse(Buffer.from(state.split('.')[0]!, 'base64url').toString()).o).toBe(WEB);
 
-    const back = await service.finish({ code: 'code-1', state }, psu);
+    const back = await service.finish({ code: 'code-1', state }, psu, started.nonce);
 
     expect(back).toBe(page());
     expect(calls.find((c) => c.path === '/sessions')!.body).toEqual({ code: 'code-1' });
@@ -250,11 +266,9 @@ describe('the authorisation round trip', () => {
           ],
         }),
     });
-    const { url } = await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
-    const state = (calls.find((c) => c.path === '/auth')!.body as { state: string }).state;
-    expect(url).toBeTruthy();
+    const { state, nonce } = await stateOf(service, calls);
 
-    expect(await service.finish({ code: 'code-2', state }, {})).toBe(page());
+    expect(await service.finish({ code: 'code-2', state }, {}, nonce)).toBe(page());
 
     expect(meta(db)).toMatchObject({
       sessionId: SESSION,
@@ -277,25 +291,27 @@ describe('the authorisation round trip', () => {
     const { calls } = bank({
       'POST /sessions': () => reply(200, { session_id: '../x', accounts: [CURRENT] }),
     });
-    await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
-    const state = (calls.find((c) => c.path === '/auth')!.body as { state: string }).state;
+    const { state, nonce } = await stateOf(service, calls);
     const [body, sig] = state.split('.');
     const forged = Buffer.from(
       JSON.stringify({ ...JSON.parse(Buffer.from(body!, 'base64url').toString()), u: 'u2' }),
     ).toString('base64url');
     calls.length = 0;
 
-    expect(await service.finish({ code: 'c', state: `${forged}.${sig}` }, {})).toBe(page('echec'));
-    expect(await service.finish({ code: 'c', state: ['a', 'b'] }, {})).toBe(page('echec'));
+    const back = (q: object, s = { state, nonce }) => service.finish({ ...s, ...q }, {}, s.nonce);
+    expect(await back({ code: 'c', state: `${forged}.${sig}` })).toBe(page('echec'));
+    expect(await back({ code: 'c', state: ['a', 'b'] })).toBe(page('echec'));
     vi.useFakeTimers({ now: Date.now() + 2 * 3_600_000, toFake: ['Date'] });
-    expect(await service.finish({ code: 'c', state }, {})).toBe(page('echec'));
+    expect(await back({ code: 'c' })).toBe(page('echec'));
     vi.useRealTimers();
-    expect(await service.finish({ error: 'access_denied', state }, {})).toBe(page('refusee'));
-    expect(await service.finish({ code: 'c/../x', state }, {})).toBe(page('echec'));
+    expect(await back({ error: 'access_denied' })).toBe(page('refusee'));
+    const again = await stateOf(service, calls);
+    calls.length = 0;
+    expect(await back({ code: 'c/../x' }, again)).toBe(page('echec'));
     expect(calls).toEqual([]);
 
     // The session identifier goes into a path of the provider's API: only a UUID passes.
-    expect(await service.finish({ code: 'c', state }, {})).toBe(page('echec'));
+    expect(await back({ code: 'c' }, await stateOf(service, calls))).toBe(page('echec'));
     expect(meta(db) ?? null).toBeNull();
     expect(imports.importCanonical).not.toHaveBeenCalled();
   });
@@ -305,9 +321,8 @@ describe('the authorisation round trip', () => {
     const { calls } = bank({
       'POST /sessions': () => reply(200, { session_id: SESSION, accounts: [CARD] }),
     });
-    expect(await service.finish({ code: 'c', state: await stateOf(service, calls) }, {})).toBe(
-      page('aucun'),
-    );
+    const { state, nonce } = await stateOf(service, calls);
+    expect(await service.finish({ code: 'c', state }, {}, nonce)).toBe(page('aucun'));
     expect(meta(db) ?? null).toBeNull();
     expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
   });
@@ -323,8 +338,8 @@ describe('the authorisation round trip', () => {
           aspsp: { name: 'Banque Fictive', country: 'FR' },
         }),
     });
-    const state = await stateOf(service, calls);
-    expect(await service.finish({ code: 'c', state }, {})).toBe(page('plusieurs'));
+    const { state, nonce } = await stateOf(service, calls);
+    expect(await service.finish({ code: 'c', state }, {}, nonce)).toBe(page('plusieurs'));
     expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
     expect((await service.status('u1')).accounts).toEqual([
       {
@@ -663,5 +678,186 @@ describe('the reads after the first', () => {
     const { calls } = bank();
     await service.readAll();
     expect(calls).toEqual([]);
+  });
+});
+
+describe('the security audit of 2026-11-04', () => {
+  const linked = (over: object = {}) => ({
+    provider: 'enablebanking',
+    sessionId: SESSION,
+    accountUid: CURRENT.uid,
+    identificationHash: 'hash-current',
+    authorizedAt: new Date().toISOString(),
+    validUntil: '2999-01-01T00:00:00Z',
+    from: '2000-01-01',
+    ...over,
+  });
+  const READ = `GET /accounts/${CURRENT.uid}/transactions`;
+  const sessionsOpened = (calls: { method: string; path: string }[]) =>
+    calls.filter((c) => c.method === 'POST' && c.path === '/sessions').length;
+
+  it('M2: a 429 skips only the refused reader, not the accounts of the next one', async () => {
+    const theirs = randomUUID();
+    const { service, db } = setup({
+      connectorMeta: linked(),
+      accounts: [
+        {
+          id: 'acc2',
+          userId: 'u1',
+          type: 'checking',
+          currency: 'EUR',
+          connectorMeta: linked({ accountUid: randomUUID() }),
+        },
+        {
+          id: 'accB',
+          userId: 'u2',
+          type: 'checking',
+          currency: 'EUR',
+          connectorMeta: linked({ accountUid: theirs }),
+        },
+      ],
+    });
+    db.seed('user', [
+      { id: 'u1', isDemo: false },
+      { id: 'u2', isDemo: false },
+    ]);
+    db.client().credential.create({
+      data: { ...db.rows('credential')[0], id: 'c2', userId: 'u2', label: 'app-id-2' },
+    });
+    const { calls } = bank({ [READ]: () => reply(429, { error: 'ASPSP_RATE_LIMIT_EXCEEDED' }) });
+    await service.readAll();
+    expect(
+      calls.filter((c) => c.path.includes('/transactions')).map((c) => c.path.split('/')[2]),
+    ).toEqual([CURRENT.uid, theirs]);
+  });
+
+  it('F1: a state is used once, and only in the browser that started it', async () => {
+    const { service } = setup();
+    const { calls } = bank();
+    const { state, nonce } = await stateOf(service, calls);
+    expect(nonce).toEqual(expect.any(String));
+    // The state carries a hash of the cookie, never the cookie itself.
+    expect(Buffer.from(state.split('.')[0]!, 'base64url').toString()).not.toContain(nonce!);
+
+    expect(await service.finish({ code: 'c1', state }, {}, undefined)).toBe(page('echec'));
+    expect(await service.finish({ code: 'c1', state }, {}, 'another-browser')).toBe(page('echec'));
+    expect(sessionsOpened(calls)).toBe(0);
+
+    expect(await service.finish({ code: 'c1', state }, {}, nonce)).toBe(page('reliee'));
+    expect(await service.finish({ code: 'c2', state }, {}, nonce)).toBe(page('echec'));
+    expect(sessionsOpened(calls)).toBe(1);
+  });
+
+  it('I2: a state signed with the session secret itself is refused', async () => {
+    const { service } = setup();
+    const { calls } = bank();
+    const { state, nonce } = await stateOf(service, calls);
+    const body = state.split('.')[0]!;
+    const raw = createHmac('sha256', 'a-test-secret-of-some-length')
+      .update(`bank-sync-state:${body}`)
+      .digest('base64url');
+    expect(await service.finish({ code: 'c1', state: `${body}.${raw}` }, {}, nonce)).toBe(
+      page('echec'),
+    );
+    expect(sessionsOpened(calls)).toBe(0);
+  });
+
+  it('F2: a disconnect during a read leaves the account disconnected', async () => {
+    const { service, db } = setup({ connectorMeta: linked() });
+    bank({
+      [READ]: (async () => {
+        await db.client().account.update({
+          where: { id: 'acc' },
+          data: { syncMode: 'manual', connectorMeta: null },
+        });
+        return reply(200, { transactions: [line()] });
+      }) as never,
+    });
+    await service.sync('u1', 'acc', {});
+    expect(db.rows('account').find((a) => a.id === 'acc')!.connectorMeta).toBeNull();
+  });
+
+  it('F3: every bank call carries a deadline, and a timeout reads as an unavailable bank', async () => {
+    const { service } = setup({ connectorMeta: linked() });
+    const { calls } = bank({
+      [READ]: () => {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      },
+    });
+    await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 502 });
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every((c) => c.signal instanceof AbortSignal)).toBe(true);
+    expect((await service.status('u1')).accounts[0]!.failure).toMatchObject({
+      reason: 'unavailable',
+    });
+  });
+
+  it('F3: stops on a continuation key seen before, and past a page cap, importing nothing', async () => {
+    for (const keyOf of [() => 'same-key', (n: number) => `key-${n}`]) {
+      const { service, imports } = setup({ connectorMeta: linked() });
+      let pages = 0;
+      // Ends by itself after 400 pages, so the code from before this fix stops too.
+      bank({
+        [READ]: () => {
+          pages++;
+          return reply(200, {
+            transactions: [line()],
+            continuation_key: pages < 400 ? keyOf(pages) : null,
+          });
+        },
+      });
+      await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 502 });
+      expect(pages).toBeLessThanOrEqual(300);
+      expect(imports.importCanonical).not.toHaveBeenCalled();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('F4: a line the schema refuses is skipped and counted, never logged, and the rest comes in', async () => {
+    const { service, imports, db } = setup({ connectorMeta: linked() });
+    // As the real import does: one bad line refuses the batch.
+    imports.importCanonical.mockImplementation(async (_u, accountId, l) => {
+      if (!canonicalTransactionSchema.array().safeParse(l).success)
+        throw new BadRequestException(`Ligne 1 : le montant "${l[0]!.amount}"`);
+      await db.client().transaction.createMany({
+        data: l.map((x) => ({
+          accountId,
+          date: new Date(x.date),
+          amount: x.amount,
+          label: x.label,
+        })),
+      });
+      return { received: l.length, imported: l.length };
+    });
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    bank({
+      [READ]: () =>
+        reply(200, {
+          transactions: [
+            line({ transaction_amount: { amount: '+77.70', currency: 'EUR' } }),
+            line(),
+          ],
+        }),
+    });
+    await expect(service.sync('u1', 'acc', {})).resolves.toMatchObject({
+      imported: 1,
+      rejected: 1,
+    });
+    await service.readAll();
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('77.70');
+  });
+
+  it('F4: only a key problem reads as one; a refusal of anything else does not', async () => {
+    const { service, imports } = setup({ connectorMeta: linked() });
+    imports.importCanonical.mockRejectedValue(new BadRequestException('not a key problem'));
+    bank();
+    await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 400 });
+    expect((await service.status('u1')).accounts[0]!.failure).toMatchObject({
+      reason: 'unavailable',
+    });
+    vi.restoreAllMocks();
+    bank({ [`GET /sessions/${SESSION}`]: () => reply(401, { message: 'Wrong signature' }) });
+    await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 400 });
+    expect((await service.status('u1')).accounts[0]!.failure).toMatchObject({ reason: 'key' });
   });
 });

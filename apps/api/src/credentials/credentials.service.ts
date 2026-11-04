@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
 import { msg, msgWith } from '../common/errors';
+import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 
 // The one provider the settings screen offers a key field for, and the whole of what
 // `set` accepts: any other name comes back a 400 that quotes it. The union type below is
@@ -98,6 +99,11 @@ export class CredentialsService {
     const enc = this.secrets.encrypt(trimmed);
     const meta = toJson(provider === 'enablebanking' ? {} : { hint: trimmed.slice(-4) });
     const existing = await this.prisma.credential.findFirst({ where: { userId, provider } });
+    // A session belongs to the key that opened it: closed with it, before it is gone.
+    if (existing && provider === 'enablebanking') {
+      const accounts = await this.prisma.account.findMany({ where: { userId } });
+      await closeBankSessions(this.prisma, this.secrets, userId, bankSessionsOf(accounts));
+    }
 
     if (existing) {
       await this.prisma.credential.update({

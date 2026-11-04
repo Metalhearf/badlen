@@ -1,6 +1,9 @@
 import { createSign } from 'node:crypto';
 
 const API = 'https://api.enablebanking.com';
+const TIMEOUT_MS = 30_000;
+// Far past any real history: a read past it is a service that does not stop.
+const PAGE_CAP = 300;
 
 export interface EbTransaction {
   transaction_amount: { amount: string; currency: string };
@@ -48,9 +51,13 @@ export class EnableBankingClient {
     private readonly psu: Psu = {},
   ) {}
 
+  private signed?: { token: string; iat: number };
+
+  // Valid an hour, so one signature serves a whole read; renewed past half of it.
   private jwt(): string {
-    const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const iat = Math.floor(Date.now() / 1000);
+    if (this.signed && iat - this.signed.iat < 1800) return this.signed.token;
+    const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const head = b64({ typ: 'JWT', alg: 'RS256', kid: this.appId });
     const body = b64({
       iss: 'enablebanking.com',
@@ -59,21 +66,33 @@ export class EnableBankingClient {
       exp: iat + 3600,
     });
     const sig = createSign('RSA-SHA256').update(`${head}.${body}`).sign(this.pem, 'base64url');
-    return `${head}.${body}.${sig}`;
+    this.signed = { token: `${head}.${body}.${sig}`, iat };
+    return this.signed.token;
   }
 
   private async call<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
-    const res = await fetch(API + path, {
-      method,
-      headers: {
-        Authorization: `Bearer ${this.jwt()}`,
-        ...(body && { 'Content-Type': 'application/json' }),
-        ...(this.psu.ip && { 'Psu-Ip-Address': this.psu.ip }),
-        ...(this.psu.userAgent && { 'Psu-User-Agent': this.psu.userAgent }),
-      },
-      body: body && JSON.stringify(body),
-    });
-    const data = (await res.json().catch(() => ({}))) as T & {
+    const signal = AbortSignal.timeout(TIMEOUT_MS);
+    let res: Response;
+    try {
+      res = await fetch(API + path, {
+        method,
+        headers: {
+          Authorization: `Bearer ${this.jwt()}`,
+          ...(body && { 'Content-Type': 'application/json' }),
+          ...(this.psu.ip && { 'Psu-Ip-Address': this.psu.ip }),
+          ...(this.psu.userAgent && { 'Psu-User-Agent': this.psu.userAgent }),
+        },
+        body: body && JSON.stringify(body),
+        signal,
+      });
+    } catch (err) {
+      throw new EnableBankingError(504, (err as Error).name);
+    }
+    const data = (await res.json().catch((err: Error) => {
+      // A body cut by the deadline is not an empty answer.
+      if (signal.aborted) throw new EnableBankingError(504, err.name);
+      return {};
+    })) as T & {
       error?: string;
       message?: string;
     };
@@ -126,7 +145,9 @@ export class EnableBankingClient {
   /** Every page from `dateFrom` on, following `continuation_key` to the end. */
   async transactions(uid: string, dateFrom: string): Promise<EbTransaction[]> {
     const all: EbTransaction[] = [];
+    const seen = new Set<string>();
     let key: string | undefined;
+    let pages = 0;
     do {
       const q = new URLSearchParams({ date_from: dateFrom, ...(key && { continuation_key: key }) });
       const page = await this.call<{
@@ -135,6 +156,10 @@ export class EnableBankingClient {
       }>(`/accounts/${encodeURIComponent(uid)}/transactions?${q}`);
       all.push(...(page.transactions ?? []));
       key = page.continuation_key ?? undefined;
+      if (key && (seen.has(key) || ++pages >= PAGE_CAP)) {
+        throw new EnableBankingError(502, 'PAGINATION');
+      }
+      if (key) seen.add(key);
     } while (key);
     return all;
   }

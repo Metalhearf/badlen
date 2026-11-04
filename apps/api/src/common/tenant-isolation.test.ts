@@ -460,7 +460,7 @@ describe('Tenant isolation: /accounts', () => {
   proves('POST /bank-sync/:accountId/auth', 'refuses before any network call', async () => {
     const db = world();
     await expect(
-      bankSync(db).start(bob, 'acc-alice', { name: 'b', country: 'FR' }, req),
+      bankSync(db).start(bob, 'acc-alice', { name: 'b', country: 'FR' }, req, {} as never),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -1272,6 +1272,7 @@ describe('Tenant isolation: DELETE /data/financial', () => {
     new WipeService(
       db.client(),
       new AuthService(db.client(), unreachable, unreachable, secrets, unreachable),
+      secrets,
     );
   const controller = (db: FakePrisma) =>
     new DataIoController(unreachable, service(db), unreachable, unreachable);

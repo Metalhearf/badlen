@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { isRealDay, normalizeBic, normalizeIban, openingDateAllowsFuture } from '@badlen/shared';
-import { Prisma } from '../generated/prisma/client';
+import { Prisma, type Account } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { readLots } from '../common/lot-quantity';
 import { compositeKey } from '../common/composite-key';
@@ -35,6 +35,11 @@ import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 import { forcedSymbolKey } from '../settings/settings.service';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
+import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
+
+/** An account as a route answers it: the connector's identifiers stay on the server. */
+const shown = ({ connectorMeta: _, ...account }: Account): Omit<Account, 'connectorMeta'> =>
+  account;
 
 /**
  * A stated entry date, as the column keeps it: UTC midnight, or null.
@@ -214,7 +219,7 @@ export class AccountsService {
         this.logger.warn(`Wallet ${account.id} created without a first sync: ${err.message}`);
       }
     }
-    return account;
+    return shown(account);
   }
 
   /**
@@ -281,7 +286,7 @@ export class AccountsService {
     // downstream would have refused somebody else's account id; the loan would simply
     // have carried a reference into another reader's data forever. Empty string unlinks.
     if (linkedAccountId) await this.ownedAccount(userId, linkedAccountId);
-    return this.prisma.account.update({
+    const account = await this.prisma.account.update({
       where: { id },
       data: {
         ...rest,
@@ -351,11 +356,16 @@ export class AccountsService {
         ...(details !== undefined ? { details: details as Prisma.InputJsonValue } : {}),
       },
     });
+    return shown(account);
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    await this.ownedAccount(userId, id);
+    const account = await this.ownedAccount(userId, id);
     await this.prisma.account.delete({ where: { id } });
+    // The bank keeps a consent until told otherwise, unless another account still reads it.
+    const kept = bankSessionsOf(await this.prisma.account.findMany({ where: { userId } }));
+    const gone = [...bankSessionsOf([account])].filter((s) => !kept.has(s));
+    await closeBankSessions(this.prisma, this.secrets, userId, gone);
   }
 
   async addBalance(userId: string, id: string, dto: AddBalanceDto) {

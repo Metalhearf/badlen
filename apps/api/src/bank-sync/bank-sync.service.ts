@@ -12,8 +12,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { Decimal } from 'decimal.js';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { CanonicalTransaction } from '@badlen/shared';
+import { createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
+import { canonicalTransactionSchema, type CanonicalTransaction } from '@badlen/shared';
 import type { AppConfig } from '../config/configuration';
 import { Prisma, type Account } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,6 +24,7 @@ import { toJson } from '../common/json';
 import { utcToday, ymd } from '../common/date-utc';
 import { SnapshotsService } from '../accounts/snapshots.service';
 import { SettingsService, BANK_SYNC_KEY } from '../settings/settings.service';
+import { bankSessionsOf, closeBankSessions } from './close-sessions';
 import {
   EnableBankingClient,
   EnableBankingError,
@@ -55,9 +56,16 @@ export const readsLeftToday = (now: Date) =>
   READ_HOURS.filter((h) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h) > now)
     .length;
 
-/** Why the last read failed, in what the reader can do about it. */
-const failureReason = (status: number) =>
-  status === HttpStatus.TOO_MANY_REQUESTS ? 'busy' : status < 500 ? 'key' : 'unavailable';
+// One per authorisation started, keyed by the hash of the cookie that carries it.
+const NONCE = 'bank_sync_nonce:';
+const hash = (s: string) => createHash('sha256').update(s).digest('base64url');
+
+/** A refusal the reader's key is the cause of, and the one failure the screens send to it. */
+class KeyProblem extends BadRequestException {}
+
+/** What a failure is logged as: its status, never a message that may quote a bank value. */
+const statusOf = (err: unknown) =>
+  err instanceof HttpException ? err.getStatus() : (err as Error).name;
 
 interface Grant {
   sessionId: string;
@@ -83,7 +91,7 @@ interface BankMeta extends Grant {
   /** How many operations the last successful read wrote. */
   imported?: number;
   /** The last read that failed for another reason, until a read succeeds. */
-  failed?: { at: string; status: number };
+  failed?: { at: string; reason: 'busy' | 'key' | 'unavailable' };
 }
 
 interface Offer {
@@ -178,7 +186,7 @@ export class BankSyncService {
             imported: linked ? (m.imported ?? null) : null,
             failure:
               linked && m.failed
-                ? { at: m.failed.at, reason: failureReason(m.failed.status) }
+                ? { at: m.failed.at, reason: m.failed.reason ?? 'unavailable' }
                 : null,
             gap: gap
               ? {
@@ -233,15 +241,21 @@ export class BankSyncService {
     if (!aspsp) throw new BadRequestException(msg('bankSync.unknownBank'));
     // An hour short of the bank's maximum, so a clock ahead of the bank's is not refused.
     const seconds = (aspsp.maximum_consent_validity ?? 90 * 86_400) - 3_600;
-    return this.call(() =>
+    // The browser keeps the nonce in a cookie; the state and the database only its hash.
+    const nonce = randomBytes(32).toString('base64url');
+    await this.prisma.appSetting.create({
+      data: { key: NONCE + hash(nonce), value: new Date().toISOString() },
+    });
+    const { url } = await this.call(() =>
       client.auth({
         access: { valid_until: new Date(Date.now() + seconds * 1000).toISOString() },
         aspsp: { name: aspsp.name, country: bank.country },
-        state: this.signState(userId, account.id),
+        state: this.signState(userId, account.id, hash(nonce)),
         redirect_url: this.config.get('BANK_SYNC_RELAY_URL', { infer: true }),
         psu_type: 'personal',
       }),
     );
+    return { url, nonce };
   }
 
   /**
@@ -249,18 +263,28 @@ export class BankSyncService {
    * it holds to the Badlen account it belongs to, and read their history while the bank
    * still serves all of it. Answers the page to send the browser to.
    */
-  async finish(query: { code?: unknown; state?: unknown; error?: unknown }, psu: Psu) {
+  async finish(
+    query: { code?: unknown; state?: unknown; error?: unknown },
+    psu: Psu,
+    nonce: unknown,
+  ) {
     const origin = this.config.get('WEB_ORIGIN', { infer: true });
     const state = this.readState(query.state);
+    // Once, and in the browser that started it: the cookie holds what the state hashes.
+    const used =
+      state &&
+      typeof nonce === 'string' &&
+      hash(nonce) === state.h &&
+      (await this.prisma.appSetting.deleteMany({ where: { key: NONCE + state.h } })).count === 1;
     const account =
-      state && (await this.prisma.account.findFirst({ where: { id: state.a, userId: state.u } }));
+      used && (await this.prisma.account.findFirst({ where: { id: state.a, userId: state.u } }));
     if (!state || !account) return `${origin}/reglages/synchronisations?banque=echec`;
     let outcome: Outcome = 'refusee';
     if (!query.error) {
       try {
         outcome = await this.link(state.u, account.id, query.code, psu);
       } catch (err) {
-        this.logger.warn(`bank authorisation return failed: ${(err as Error).message}`);
+        this.logger.warn(`bank authorisation return failed: ${statusOf(err)}`);
         outcome = 'echec';
       }
     }
@@ -277,7 +301,13 @@ export class BankSyncService {
 
   @Cron(`0 ${READ_HOURS.join(',')} * * *`)
   async readAll() {
+    const stale = (await this.prisma.appSetting.findMany({ where: { key: { startsWith: NONCE } } }))
+      .filter((n) => Date.now() - Date.parse(n.value) > HOUR)
+      .map((n) => n.key);
+    if (stale.length) await this.prisma.appSetting.deleteMany({ where: { key: { in: stale } } });
     if (!(await this.enabled())) return;
+    // A 429 speaks for one reader's application: their other accounts wait for the next slot.
+    const busy = new Set<string>();
     for (const account of await this.prisma.account.findMany({
       where: { user: { isDemo: false } },
     })) {
@@ -292,13 +322,12 @@ export class BankSyncService {
       }
       const meta = readMeta(m);
       if (!meta || meta.reconnect || Date.parse(meta.validUntil ?? '') <= Date.now()) continue;
+      if (busy.has(account.userId)) continue;
       try {
         await this.readLinked(account, meta, {});
       } catch (err) {
-        this.logger.warn(`scheduled bank read failed: ${(err as Error).message}`);
-        if (err instanceof HttpException && err.getStatus() === HttpStatus.TOO_MANY_REQUESTS) {
-          return;
-        }
+        this.logger.warn(`scheduled bank read failed: ${statusOf(err)}`);
+        if (statusOf(err) === HttpStatus.TOO_MANY_REQUESTS) busy.add(account.userId);
       }
     }
   }
@@ -395,14 +424,20 @@ export class BankSyncService {
     } catch (err) {
       // Kept so the screens say it: a refused session as one to reconnect, the consent's
       // end date being still ahead, anything else as the reason the last read failed.
-      const status = err instanceof HttpException ? err.getStatus() : HttpStatus.BAD_GATEWAY;
-      await this.prisma.account.update({
-        where: { id: account.id },
+      const status = statusOf(err);
+      const reason =
+        status === HttpStatus.TOO_MANY_REQUESTS
+          ? 'busy'
+          : err instanceof KeyProblem
+            ? 'key'
+            : 'unavailable';
+      await this.prisma.account.updateMany({
+        where: this.stillReading(account, meta),
         data: {
           connectorMeta: toJson(
             status === HttpStatus.CONFLICT
               ? { ...meta, reconnect: true }
-              : { ...meta, failed: { at: new Date().toISOString(), status } },
+              : { ...meta, failed: { at: new Date().toISOString(), reason } },
           ),
         },
       });
@@ -440,18 +475,31 @@ export class BankSyncService {
     // The balance before the lines, so the lines are at least as recent as it.
     const { balances } = await this.call(() => client.balances(meta.accountUid));
     // Pending lines change their wording when they book, so only booked lines come in.
-    const lines = (await this.call(() => client.transactions(meta.accountUid, from)))
-      .filter((t) => (t.status ?? 'BOOK') === 'BOOK')
-      .map((t) => toCanonical(t, account.currency));
+    const booked = (await this.call(() => client.transactions(meta.accountUid, from))).filter(
+      (t) => (t.status ?? 'BOOK') === 'BOOK',
+    );
+    // One line the import would refuse must not hold back every other one.
+    const lines = booked.flatMap((t) => {
+      try {
+        const line = toCanonical(t, account.currency);
+        return canonicalTransactionSchema.safeParse(line).success ? [line] : [];
+      } catch {
+        return [];
+      }
+    });
+    const rejected = booked.length - lines.length;
+    if (rejected)
+      this.logger.warn(`${rejected} bank lines skipped: not a transaction the import takes`);
     const result = await this.imports.importCanonical(userId, account.id, lines);
     // Booked only: the expected balance (XPCD) counts the pending lines left out above.
-    const booked = balances.find(
+    const closing = balances.find(
       (b) => b.balance_type === 'CLBD' && b.balance_amount.currency === account.currency,
     );
-    const gap = booked && (await this.settle(userId, account, booked.balance_amount.amount, meta));
+    const gap =
+      closing && (await this.settle(userId, account, closing.balance_amount.amount, meta));
     const { reconnect: _, failed: __, ...kept } = meta;
-    await this.prisma.account.update({
-      where: { id: account.id },
+    await this.prisma.account.updateMany({
+      where: this.stillReading(account, meta),
       data: {
         connectorMeta: toJson({
           ...kept,
@@ -462,7 +510,12 @@ export class BankSyncService {
         }),
       },
     });
-    return { from, ...result };
+    return { from, ...result, rejected };
+  }
+
+  /** Only while the account still reads through this session: a disconnect may have come. */
+  private stillReading(account: Account, meta: BankMeta) {
+    return { id: account.id, connectorMeta: { path: ['sessionId'], equals: meta.sessionId } };
   }
 
   /**
@@ -520,30 +573,26 @@ export class BankSyncService {
       data: { syncMode: 'manual', connectorMeta: Prisma.DbNull },
     });
     const owned = await this.prisma.account.findMany({ where: { userId } });
-    if (owned.some((a) => readMeta(a.connectorMeta)?.sessionId === meta.sessionId)) return;
-    try {
-      const client = await this.client(userId, {});
-      await client.deleteSession(meta.sessionId);
-    } catch (err) {
-      this.logger.warn(`bank session close failed: ${(err as Error).message}`);
-    }
+    if (bankSessionsOf(owned).has(meta.sessionId)) return;
+    await closeBankSessions(this.prisma, this.secrets, userId, [meta.sessionId]);
   }
 
   // The state travels through the bank and the relay page, which reads `o` to find this
   // instance; the signature is what makes the rest of it believable on the way back.
-  private signState(userId: string, accountId: string): string {
+  private signState(userId: string, accountId: string, nonceHash: string): string {
     const body = Buffer.from(
       JSON.stringify({
         o: this.config.get('WEB_ORIGIN', { infer: true }),
         u: userId,
         a: accountId,
         t: Date.now(),
+        h: nonceHash,
       }),
     ).toString('base64url');
     return `${body}.${this.mac(body)}`;
   }
 
-  private readState(state: unknown): { u: string; a: string } | null {
+  private readState(state: unknown): { u: string; a: string; h: string } | null {
     if (typeof state !== 'string') return null;
     const [body, sig = ''] = state.split('.');
     const want = Buffer.from(this.mac(body!));
@@ -553,14 +602,23 @@ export class BankSyncService {
       u: string;
       a: string;
       t: number;
+      h: string;
     };
-    return Date.now() - s.t <= HOUR ? s : null;
+    return Date.now() - s.t <= HOUR && typeof s.h === 'string' ? s : null;
   }
 
   private mac(body: string): string {
-    return createHmac('sha256', this.config.get('JWT_ACCESS_SECRET', { infer: true }))
-      .update(`bank-sync-state:${body}`)
-      .digest('base64url');
+    // A key of its own, derived from the session secret rather than that secret itself.
+    const key = Buffer.from(
+      hkdfSync(
+        'sha256',
+        this.config.get('JWT_ACCESS_SECRET', { infer: true }),
+        '',
+        'badlen bank-sync state',
+        32,
+      ),
+    );
+    return createHmac('sha256', key).update(`bank-sync-state:${body}`).digest('base64url');
   }
 
   private async client(userId: string, psu: Psu): Promise<EnableBankingClient> {
@@ -568,12 +626,12 @@ export class BankSyncService {
       throw new ForbiddenException(msg('bankSync.disabled'));
     }
     const cred = await this.prisma.credential.findFirst({ where: { userId, provider: PROVIDER } });
-    if (!cred?.label) throw new BadRequestException(msg('bankSync.noKey'));
+    if (!cred?.label) throw new KeyProblem(msg('bankSync.noKey'));
     let pem: string;
     try {
       pem = this.secrets.decrypt(cred);
     } catch {
-      throw new BadRequestException(msg('credential.unreadable'));
+      throw new KeyProblem(msg('credential.unreadable'));
     }
     return new EnableBankingClient(cred.label, pem, psu);
   }
@@ -588,7 +646,7 @@ export class BankSyncService {
       if (err.status === 429) {
         throw new HttpException(msg('bankSync.rateLimited'), HttpStatus.TOO_MANY_REQUESTS);
       }
-      if (err.status === 401) throw new BadRequestException(msg('bankSync.keyRefused'));
+      if (err.status === 401) throw new KeyProblem(msg('bankSync.keyRefused'));
       if (/SESSION|CONSENT/.test(err.code ?? '') || err.status === 404) {
         throw new ConflictException(msg('bankSync.reconnect'));
       }

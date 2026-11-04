@@ -3,6 +3,8 @@ import * as argon2 from 'argon2';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService, type SecondFactorProof } from '../auth/auth.service';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { msg } from '../common/errors';
 
 /**
@@ -49,6 +51,7 @@ export class WipeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
+    private readonly secrets: SecretCryptoService,
   ) {}
 
   /**
@@ -100,6 +103,14 @@ export class WipeService {
       this.prisma.credential.count({ where: { userId } }),
       this.prisma.goal.count({ where: { userId } }),
     ]);
+
+    // Before the key goes with the rest: the bank keeps a consent until told otherwise.
+    await closeBankSessions(
+      this.prisma,
+      this.secrets,
+      userId,
+      bankSessionsOf(await this.prisma.account.findMany({ where: { userId } })),
+    );
 
     /**
      * One database transaction: whole or not at all. Accounts first, which cascades to

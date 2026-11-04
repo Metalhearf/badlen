@@ -121,15 +121,15 @@ Response:
 
 ```
 {
-  id: string
   name: string
+  id: string
+  userId: string
   type: string
   institution: string | null
   currency: string
   iban: string | null
   bic: string | null
   syncMode: string
-  connectorMeta: json
   archivedAt: string (ISO 8601) | null
   openedAt: string (ISO 8601) | null
   costBasis: string (decimal) | null
@@ -154,7 +154,6 @@ Response:
   statementTemplate: json
   createdAt: string (ISO 8601)
   updatedAt: string (ISO 8601)
-  userId: string
 }
 ```
 
