@@ -255,7 +255,7 @@ function OrganisationCard({
   );
 
   return (
-    <Card className="animate-rise">
+    <Card className="@container animate-rise">
       <div className="mb-4">
         <h2 className="font-display text-lg tracking-tight">
           {t('categories.organisation.title')}
@@ -306,7 +306,7 @@ function OrganisationCard({
           /* Short names in a wide page: one column left about sixty percent of it empty
            and made the list four screens long. Parents start folded, so the reader sees
            nineteen headings rather than a hundred and six lines. */
-          <ul className="grid items-start gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid items-start gap-x-6 gap-y-1 @min-[30rem]:grid-cols-2 @min-[48rem]:grid-cols-3">
             {shown.map(({ parent, children }) => {
               // A search result opens itself: hiding the child that matched behind a
               // fold would make the search useless.
@@ -492,7 +492,7 @@ function RulesCard({
   const deleted = useRef<{ id: string; at: number } | null>(null);
   /** The rule whose deletion is waiting for a second click. */
   const [confirming, setConfirming] = useState<string | null>(null);
-  const table = useRef<HTMLTableSectionElement>(null);
+  const table = useRef<HTMLUListElement>(null);
   const ruleLot = useLot(rules);
   const deleteRule = useMutation({
     mutationFn: (id: string) => api.del(`/categories/rules/${id}`),
@@ -575,8 +575,9 @@ function RulesCard({
   }
 
   return (
-    <Card className="animate-rise">
-      <div className="mb-4 flex items-baseline justify-between gap-4">
+    // Raised while a rule's category list is open, or the next card paints over it.
+    <Card className="relative animate-rise focus-within:z-10">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-3">
         <div>
           <h2 className="font-display text-lg tracking-tight">{t('categories.rules.title')}</h2>
           <p className="text-xs text-ink-faint">{t('categories.rules.desc')}</p>
@@ -594,113 +595,109 @@ function RulesCard({
           <p className="py-4 text-sm text-ink-faint">{t('categories.rules.empty')}</p>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[32rem] text-sm">
-                <thead>
-                  <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                    <th className="py-2.5 text-left font-medium">
-                      {t('categories.table.keyword')}
-                    </th>
-                    <th className="py-2.5 text-left font-medium">
-                      {t('categories.table.category')}
-                    </th>
-                    <th className="py-2.5 text-right font-medium">
-                      {t('categories.table.priority')}
-                    </th>
-                    <th className="py-2.5 pl-4 text-right font-medium">
-                      {t('categories.table.action')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody ref={table}>
-                  {ruleLot.shown.map((r, i) =>
-                    editing === r.id ? (
-                      <tr key={r.id} className="border-b border-line last:border-0">
-                        <td className="py-3 align-top font-medium">{r.pattern}</td>
-                        <td colSpan={3} className="py-2">
-                          <RuleEditForm
-                            rule={r}
-                            catOptions={catOptions}
-                            onDone={closeEdit}
-                            onSaved={() => {
-                              void invalidateRules();
-                              onToast(t('categories.toast.ruleChanged'));
-                              onRecategorize();
-                            }}
-                          />
-                        </td>
-                      </tr>
-                    ) : (
-                      <tr
-                        key={r.id}
-                        className="border-b border-line last:border-0 hover:bg-surface-2"
-                      >
-                        <td className="py-3 font-medium">{r.pattern}</td>
-                        <td className="py-3 text-ink-soft">
-                          {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
-                        </td>
-                        <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
-                        <td className="whitespace-nowrap py-3 pl-4 text-right">
-                          {confirming === r.id ? (
-                            <span key="confirm" className="-my-1 inline-flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (deleteRule.isPending) return;
-                                  setConfirming(null);
-                                  deleted.current = { id: r.id, at: i };
-                                  deleteRule.mutate(r.id);
-                                }}
-                                aria-label={t('categories.deleteRuleNamed', { pattern: r.pattern })}
-                                className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
-                              >
-                                {t('categories.deleteRuleYes')}
-                              </button>
-                              <button
-                                type="button"
-                                // Focus on the way back rather than on the deletion, so a
-                                // second Enter by reflex does not confirm it.
-                                autoFocus
-                                onClick={() => setConfirming(null)}
-                                className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
-                              >
-                                {t('categories.cancel')}
-                              </button>
-                            </span>
-                          ) : (
-                            <span key="actions" className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                id={`edit-rule-${r.id}`}
-                                onClick={() => {
-                                  setConfirming(null);
-                                  setEditing(r.id);
-                                }}
-                                aria-label={t('categories.editRuleNamed', { pattern: r.pattern })}
-                                title={t('categories.editRule')}
-                                className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
-                              >
-                                <IconEdit width={16} height={16} />
-                              </button>
-                              <button
-                                type="button"
-                                data-delete-rule
-                                onClick={() => setConfirming(r.id)}
-                                aria-disabled={deleteRule.isPending || undefined}
-                                aria-label={t('categories.deleteRule')}
-                                title={t('categories.deleteRule')}
-                                className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
-                              >
-                                <IconTrash width={16} height={16} />
-                              </button>
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ),
-                  )}
-                </tbody>
-              </table>
+            {/* A list rather than a table: a table needs 32rem, and in the scroller that bought
+                it the open category list was clipped at every width. Each rule stacks below that. */}
+            <div className="@container">
+              <div
+                aria-hidden
+                className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem_8rem] gap-x-4 border-b border-line py-2.5 text-xs font-medium uppercase tracking-wider text-ink-faint @min-[32rem]:grid"
+              >
+                <span>{t('categories.table.keyword')}</span>
+                <span>{t('categories.table.category')}</span>
+                <span className="text-right">{t('categories.table.priority')}</span>
+                <span className="text-right">{t('categories.table.action')}</span>
+              </div>
+              <ul ref={table} className="text-sm">
+                {ruleLot.shown.map((r, i) =>
+                  editing === r.id ? (
+                    <li key={r.id} className="border-b border-line py-3 last:border-0">
+                      <p className="mb-2 font-medium break-words">{r.pattern}</p>
+                      <RuleEditForm
+                        rule={r}
+                        catOptions={catOptions}
+                        onDone={closeEdit}
+                        onSaved={() => {
+                          void invalidateRules();
+                          onToast(t('categories.toast.ruleChanged'));
+                          onRecategorize();
+                        }}
+                      />
+                    </li>
+                  ) : (
+                    <li
+                      key={r.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b border-line py-3 last:border-0 hover:bg-surface-2 @min-[32rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem_8rem] @min-[32rem]:items-center"
+                    >
+                      <span className="font-medium break-words">{r.pattern}</span>
+                      <span className="text-ink-soft">
+                        {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
+                      </span>
+                      <span className="tnum text-xs text-ink-faint @min-[32rem]:text-right @min-[32rem]:text-sm">
+                        <span className="@min-[32rem]:sr-only">
+                          {t('categories.table.priority')}{' '}
+                        </span>
+                        {r.priority}
+                      </span>
+                      <span className="col-start-2 row-span-3 row-start-1 self-start whitespace-nowrap text-right @min-[32rem]:col-start-auto @min-[32rem]:row-span-1 @min-[32rem]:row-start-auto @min-[32rem]:self-auto">
+                        {confirming === r.id ? (
+                          <span key="confirm" className="-my-1 inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (deleteRule.isPending) return;
+                                setConfirming(null);
+                                deleted.current = { id: r.id, at: i };
+                                deleteRule.mutate(r.id);
+                              }}
+                              aria-label={t('categories.deleteRuleNamed', { pattern: r.pattern })}
+                              className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
+                            >
+                              {t('categories.deleteRuleYes')}
+                            </button>
+                            <button
+                              type="button"
+                              // Focus on the way back rather than on the deletion, so a
+                              // second Enter by reflex does not confirm it.
+                              autoFocus
+                              onClick={() => setConfirming(null)}
+                              className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
+                            >
+                              {t('categories.cancel')}
+                            </button>
+                          </span>
+                        ) : (
+                          <span key="actions" className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              id={`edit-rule-${r.id}`}
+                              onClick={() => {
+                                setConfirming(null);
+                                setEditing(r.id);
+                              }}
+                              aria-label={t('categories.editRuleNamed', { pattern: r.pattern })}
+                              title={t('categories.editRule')}
+                              className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+                            >
+                              <IconEdit width={16} height={16} />
+                            </button>
+                            <button
+                              type="button"
+                              data-delete-rule
+                              onClick={() => setConfirming(r.id)}
+                              aria-disabled={deleteRule.isPending || undefined}
+                              aria-label={t('categories.deleteRule')}
+                              title={t('categories.deleteRule')}
+                              className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+                            >
+                              <IconTrash width={16} height={16} />
+                            </button>
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ),
+                )}
+              </ul>
             </div>
             {ruleLot.left > 0 && (
               <LoadMore
