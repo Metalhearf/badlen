@@ -70,3 +70,5 @@ jobs:
           done
           BASE=http://127.0.0.1:4321 pnpm docs:touch
           BASE=http://127.0.0.1:4322 pnpm docs:touch
+          # Out of the sitemap on purpose, so named here or no run ever reaches them.
+          BASE=http://127.0.0.1:4322 ROUTES=/bank-return/,/retour-banque/ pnpm docs:touch

@@ -289,7 +289,7 @@ function RowHead({
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
           <Link
             to={accountPath(account)}
-            className="min-w-0 truncate font-medium text-ink hover:underline"
+            className="min-w-0 truncate font-medium text-ink hover:underline pointer-coarse:leading-9"
           >
             {account.name}
           </Link>
