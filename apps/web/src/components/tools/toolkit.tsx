@@ -350,10 +350,10 @@ export function ToolShell({ inputs, result }: { inputs: ReactNode; result: React
   return (
     <Card className="animate-rise overflow-hidden !p-0">
       <div className="grid grid-cols-2 max-lg:grid-cols-1">
-        <div className="flex flex-col gap-5 border-r border-line p-6 max-lg:border-r-0 max-lg:border-b">
+        <div className="@container flex flex-col gap-5 border-r border-line p-6 max-lg:border-r-0 max-lg:border-b">
           {inputs}
         </div>
-        <div className="flex flex-col p-6">{result}</div>
+        <div className="@container flex flex-col p-6">{result}</div>
       </div>
     </Card>
   );

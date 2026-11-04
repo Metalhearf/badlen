@@ -14,6 +14,7 @@ import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { TooltipCard } from '../analytics/chartKit';
 import { NumberField, Pill, SplitSlider, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
+import { fitFigure } from '../ui';
 import { AXIS, EUR_TICK } from '../../lib/chart';
 import { ChartFrame } from '../ChartFrame';
 
@@ -239,7 +240,7 @@ export function WealthSim() {
         <>
           <p className="text-center text-sm text-ink-faint">{t('sim.netValueIn', { years })}</p>
           <p className="tnum text-center font-display text-5xl tracking-tight">
-            {formatEur(netValue)}
+            <span style={fitFigure(formatEur(netValue))}>{formatEur(netValue)}</span>
           </p>
           <p className="mb-4 text-center text-sm text-ink-faint">
             <Trans
@@ -310,7 +311,7 @@ export function WealthSim() {
               />
             </AreaChart>
           </ChartFrame>
-          <div className="mt-5 grid grid-cols-4 gap-2 border-t border-line pt-4 text-center max-sm:grid-cols-2">
+          <div className="mt-5 grid grid-cols-2 gap-2 border-t border-line pt-4 text-center @min-[30rem]:grid-cols-4">
             <Stat label={t('sim.stat.futureValue')} value={formatEur(future)} />
             <Stat label={t('sim.stat.ofWhichGain')} value={formatEur(gain)} />
             <Stat label={t('sim.stat.netValue')} value={formatEur(netValue)} />

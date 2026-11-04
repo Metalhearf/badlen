@@ -6,6 +6,7 @@ import { AXIS, EUR_TICK } from '../../lib/chart';
 import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
+import { fitFigure } from '../ui';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 import { InfoDot } from '../HoverCard';
@@ -96,7 +97,7 @@ export function SavingsGoal() {
               {t('savings.monthlyRequired')}
             </p>
             <p className="tnum font-display text-5xl tracking-tight text-brand">
-              {formatEur(monthly)}
+              <span style={fitFigure(formatEur(monthly), '3rem')}>{formatEur(monthly)}</span>
             </p>
           </div>
         </>
