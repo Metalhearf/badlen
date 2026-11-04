@@ -17,8 +17,9 @@ pnpm build:demo   # → apps/demo/dist, ready for any static host that falls bac
 
 It builds `@badlen/shared`, the API and the app, bundles the API with esbuild (`build.mjs`),
 copies PGlite's files beside it, and fails if the output breaks Cloudflare's limits (20,000
-files, 25 MiB each). The CI job `Static demonstration` builds it and starts it in Chromium on
-every push (`apps/web/e2e/static-demo.spec.ts`).
+files, 25 MiB each). The `Static demonstration` workflow builds it and starts it in Chromium
+on every push that touches more than the documentation, the sites or markdown
+(`apps/web/e2e/static-demo.spec.ts`).
 
 ## What a new feature needs here
 

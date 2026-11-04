@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: docs-touch-${{ github.event.pull_request.number || github.run_id }}
+  group: docs-touch-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:

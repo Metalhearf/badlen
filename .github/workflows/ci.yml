@@ -20,12 +20,16 @@ on:
 permissions:
   contents: read
 
-# A pull request's superseded run is cancelled by the next push to it (Dependabot rebases
-# its branches in turn); every other run has a group of its own, so no push to `main` is
-# ever cancelled or dropped from the queue.
+# A newer push to the same branch or pull request cancels the older run: the newer one checks
+# everything the older would have. The schedule, the Actions tab and a label other than `e2e`
+# get a group of their own, so a push never cancels the weekly heavy jobs and Dependabot's
+# labels never cancel a real run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: >-
+    ci-${{ (github.event_name == 'push' || (github.event_name == 'pull_request'
+      && (github.event.action != 'labeled' || github.event.label.name == 'e2e')))
+      && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 # The image is named rather than `ubuntu-latest`, which GitHub moves to 26.04 between
 # 19 October and 19 November 2026; the move was made and proven here first.
@@ -64,37 +68,6 @@ jobs:
       # script, which ends on `check failed at: pnpm <step>`.
       - name: Check
         run: pnpm check
-
-  # The in-browser demonstration published at demo.badlen.fr (apps/demo), built and then
-  # started in a browser: a dependency a browser lacks, or a variable the API now requires,
-  # breaks it at boot, and only a boot shows it. Beside `check`, so it costs no wall clock.
-  demo:
-    name: Static demonstration
-    timeout-minutes: 15
-    if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/node-toolchain
-
-      - uses: ./.github/actions/workspace-install
-
-      - uses: ./.github/actions/chromium
-
-      - name: Build it
-        run: pnpm build:demo
-
-      - name: It starts, takes a write and forgets it on reload
-        run: |
-          pnpm --filter @badlen/web exec vite preview --outDir ../demo/dist --host 127.0.0.1 --port 4173 --strictPort &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          pnpm --filter @badlen/web test:e2e static-demo.spec.ts
-        env:
-          E2E_BASE_URL: http://127.0.0.1:4173
-          E2E_STATIC_DEMO: '1'
 
   # The two jobs below show whether the app still works when it runs, as separate jobs
   # so a lint error still fails fast. Four doors open them: a `v*` tag, the Actions tab,
