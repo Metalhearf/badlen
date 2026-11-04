@@ -1,8 +1,11 @@
-import { Navigate, useLocation, useSearchParams } from 'react-router';
+import { Navigate, NavLink, useLocation, useSearchParams } from 'react-router';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { windowLabelsLong } from '../lib/windows';
 import { useAuth } from '../auth/AuthProvider';
 import { TabsRail } from '../components/ui';
+import { Dropdown } from '../components/Dropdown';
+import { IconCaretUp } from '../components/icons';
 import { ProfileCard } from './settings/ProfileCard';
 import { PasswordCard } from './settings/PasswordCard';
 import { DataCard } from './settings/DataCard';
@@ -99,11 +102,13 @@ export function Settings() {
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </div>
 
-      {/* The rail beside the content, and above it on a phone. `min-w-0` on the
-          panel because a grid of API keys and a table of users are both wider than
-          they look, and a flex child that will not shrink pushes the page sideways. */}
+      {/* The rail beside the content; on a phone, one line naming the section that opens
+          the same list. `min-w-0` on the panel because a grid of API keys and a table of
+          users are both wider than they look, and a flex child that will not shrink
+          pushes the page sideways. */}
       <div className="flex gap-6 max-sm:flex-col max-sm:gap-4">
         <TabsRail
+          className="max-sm:hidden"
           items={tabs.map(({ id, segment, group }, i) => ({
             key: id,
             label: t(`tabs.${id}`),
@@ -114,6 +119,7 @@ export function Settings() {
             end: segment === '',
           }))}
         />
+        <SectionPicker tabs={tabs} current={tab} />
 
         <div
           role="tabpanel"
@@ -152,6 +158,79 @@ export function Settings() {
           {tab === 'administration' && isAdmin && <AdminTab />}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Below `sm`: the current section on one line, opening the grouped list; a choice closes it. */
+function SectionPicker({
+  tabs,
+  current,
+}: {
+  tabs: readonly (typeof TABS)[number][];
+  current: string;
+}) {
+  const { t } = useTranslation('settings');
+  const here = tabs.find((x) => x.id === current) ?? tabs[0]!;
+  const groups = [...new Set(tabs.map((x) => x.group))];
+  return (
+    <div className="sm:hidden">
+      <Dropdown
+        panelClassName="absolute inset-x-0 top-full mt-1.5 max-h-[70vh] overflow-y-auto overscroll-contain"
+        buttonClassName={(open) =>
+          clsx(
+            'flex w-full items-center justify-between gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-left shadow-[inset_0_0_0_1px_var(--line)] pointer-coarse:min-h-11',
+            open ? 'bg-surface-2' : 'bg-surface',
+          )
+        }
+        label={(open) => (
+          <>
+            <span className="min-w-0">
+              <span className="sr-only">{t('sectionPicker')} </span>
+              <span className="block text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t(`groups.${here.group}`)}
+              </span>
+              <span className="block truncate font-medium text-ink">{t(`tabs.${here.id}`)}</span>
+            </span>
+            <IconCaretUp
+              width={16}
+              height={16}
+              aria-hidden
+              className={clsx('shrink-0 text-ink-soft transition-transform', !open && 'rotate-180')}
+            />
+          </>
+        )}
+      >
+        {(close) =>
+          groups.map((group) => (
+            <div key={group} className="py-1">
+              <p className="px-3 pt-2 pb-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t(`groups.${group}`)}
+              </p>
+              {tabs
+                .filter((x) => x.group === group)
+                .map((x) => (
+                  <NavLink
+                    key={x.id}
+                    to={href(x.segment)}
+                    end={x.segment === ''}
+                    onClick={close}
+                    className={({ isActive }) =>
+                      clsx(
+                        'flex items-center rounded-[var(--radius-sm)] px-3 py-2 text-sm pointer-coarse:min-h-11',
+                        isActive
+                          ? 'bg-surface-2 font-medium text-ink'
+                          : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                      )
+                    }
+                  >
+                    {t(`tabs.${x.id}`)}
+                  </NavLink>
+                ))}
+            </div>
+          ))
+        }
+      </Dropdown>
     </div>
   );
 }

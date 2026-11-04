@@ -16,6 +16,7 @@
   "groups.preferences": "Préférences",
   "groups.data": "Vos données",
   "groups.instance": "Cette instance",
+  "sectionPicker": "Section des réglages :",
   "about.title": "À propos",
   "about.application": "Application",
   "about.applicationValue": "Badlen · {{tagline}}",
