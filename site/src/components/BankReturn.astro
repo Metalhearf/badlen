@@ -1,0 +1,88 @@
+---
+/**
+ * The https address a bank sends the reader back to, which a self-hosted instance often
+ * lacks. It forwards the answer to the instance named in `state`; the instance checks the
+ * signature of that state and refuses anything it did not sign.
+ *
+ * Served at `/bank-return/` and `/retour-banque/` (one page file each), off the sitemap, with
+ * no `Site` layout: no measurement tag, no link preview, nothing but the site's own fonts.
+ */
+import Boot from './Boot.astro';
+import '../styles/glass.css';
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Badlen</title>
+    <link rel="canonical" href="https://badlen.fr/bank-return/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Boot fonts={['--font-plex-sans']} />
+  </head>
+  <body>
+    <main>
+      <a class="mark" href="https://badlen.fr/"><img src="/brand/badlen-symbol-colour.svg" alt="" />Badlen</a>
+      <p id="fr">Retour vers votre instance Badlen…</p>
+      <p id="en" lang="en">Back to your Badlen instance…</p>
+    </main>
+    <script is:inline>
+      try {
+        const query = new URLSearchParams(location.search);
+        const body = query.get('state').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+        const instance = new URL(JSON.parse(atob(body)).o);
+        if (instance.protocol !== 'https:' && instance.protocol !== 'http:') throw 0;
+        location.replace(`${instance.origin}/api/bank-sync/return${location.search}`);
+      } catch {
+        document.getElementById('fr').textContent =
+          'Cette adresse ne dit pas vers quelle instance revenir. Recommencez la connexion depuis Badlen.';
+        document.getElementById('en').textContent =
+          'This address does not say which instance to go back to. Start the connection again from Badlen.';
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  body {
+    font-family: var(--font-sans);
+  }
+  main {
+    max-width: 32rem;
+    margin: 0 auto;
+    padding: 6rem 1.5rem;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+  .mark {
+    display: flex;
+    width: fit-content;
+    text-decoration: none;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0 0 2.5rem;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--accent);
+  }
+  /* The focus ring is the site's own `:focus-visible` in glass.css. */
+  .mark:hover {
+    text-decoration: underline;
+  }
+  .mark img {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  #fr {
+    margin: 0;
+    color: var(--ink);
+  }
+  #en {
+    margin: 0.75rem 0 0;
+    color: var(--ink-soft);
+  }
+</style>

@@ -25,10 +25,10 @@ export default defineConfig({
   integrations: [
     // The press kit's two pages are MDX, for the drawn parts between their paragraphs.
     mdx(),
-    // The error pages say `noindex` and are kept out of the sitemap with it.
+    // The error pages and the bank's way back say `noindex` and are kept out of the sitemap.
     sitemap({
       i18n: { defaultLocale: 'en', locales: { en: 'en', fr: 'fr' } },
-      filter: (page) => !page.endsWith('/404/'),
+      filter: (page) => !/\/(404|bank-return|retour-banque)\/$/.test(page),
     }),
     errorPages(),
     // After the sitemap it copies.
