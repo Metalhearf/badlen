@@ -1027,6 +1027,11 @@ body,
   height: 100%;
 }
 
+/* What an anchor or a focus scrolls into view lands below the sticky header (56px, 63 on a phone). */
+html {
+  scroll-padding-top: 4.5rem;
+}
+
 /* The opening code's slip (settings/CodePaper.tsx) prints alone, on its own A4 page. */
 @page code-paper {
   size: A4;
