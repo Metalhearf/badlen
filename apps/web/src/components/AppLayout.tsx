@@ -507,9 +507,13 @@ export function AppLayout() {
         <Link
           to="/"
           aria-label="Badlen"
-          className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight pointer-coarse:min-h-9 md:text-2xl"
+          className="mark-tilt flex items-center gap-2 font-display text-xl font-semibold tracking-tight pointer-coarse:min-h-9 md:text-2xl"
         >
-          <img src="/brand-mark.svg" alt="" className="h-6 w-6 shrink-0 md:h-7 md:w-7" />
+          <img
+            src="/brand-mark.svg"
+            alt=""
+            className="mark-tilt__mark h-6 w-6 shrink-0 md:h-7 md:w-7"
+          />
           Badlen
         </Link>
         <div className="@container flex min-w-0 flex-1 justify-center">
@@ -605,9 +609,9 @@ export function AppLayout() {
                 to="/"
                 aria-label="Badlen"
                 onClick={() => setDrawerOpen(false)}
-                className="flex min-h-9 items-center gap-2"
+                className="mark-tilt flex min-h-9 items-center gap-2"
               >
-                <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
+                <img src="/brand-mark.svg" alt="" className="mark-tilt__mark h-7 w-7 shrink-0" />
                 <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
               </Link>
               <button

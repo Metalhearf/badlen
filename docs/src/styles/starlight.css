@@ -38,6 +38,7 @@
 /* The palette itself, shared with the front page. Outside the layer: nothing else
    declares the `--ground`/`--ink`/`--accent` family, so there is nothing to win against. */
 @import '@badlen/brand/tokens.css';
+@import '@badlen/brand/markTilt.css';
 
 /*
  * The width of the fade marking a table with a column off the side of the screen; the rule

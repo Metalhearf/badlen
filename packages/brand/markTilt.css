@@ -1,0 +1,24 @@
+/*
+ * The mark tips eight degrees while a pointer or the keyboard rests on the link home, with
+ * a slight overshoot on the way out and none on the way back. `transform` only, so nothing
+ * is laid out; a reader who asked for less motion gets the tilt as a state, without travel.
+ * Starlight's `.site-title` takes no class of ours, so it is named here alongside.
+ */
+:is(.mark-tilt, .site-title) :is(.mark-tilt__mark, img) {
+  transform-origin: 50% 50%;
+}
+
+:is(.mark-tilt, .site-title):is(:hover, :focus-visible) :is(.mark-tilt__mark, img) {
+  transform: rotate(-8deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.mark-tilt, .site-title) :is(.mark-tilt__mark, img) {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :is(.mark-tilt, .site-title):is(:hover, :focus-visible) :is(.mark-tilt__mark, img) {
+    transition-duration: 0.42s;
+    transition-timing-function: cubic-bezier(0.34, 1.42, 0.64, 1);
+  }
+}
