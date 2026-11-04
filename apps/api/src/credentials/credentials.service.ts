@@ -57,7 +57,11 @@ export class CredentialsService {
     return creds.map((c) => ({
       provider: c.provider,
       label: c.label,
-      hint: (c.meta as { hint?: string } | null)?.hint ?? null,
+      // Any characters of a private key are a fragment of it, and mean nothing to a reader.
+      hint:
+        c.provider === 'enablebanking'
+          ? null
+          : ((c.meta as { hint?: string } | null)?.hint ?? null),
       configured: true,
       readable: this.opens(c),
       updatedAt: c.updatedAt,
@@ -92,13 +96,7 @@ export class CredentialsService {
     }
 
     const enc = this.secrets.encrypt(trimmed);
-    // A PEM ends on its armour line, so the hint is taken from the key body before it.
-    const meta = toJson({
-      hint: trimmed
-        .replace(/-----[^-]+-----/g, '')
-        .trim()
-        .slice(-4),
-    });
+    const meta = toJson(provider === 'enablebanking' ? {} : { hint: trimmed.slice(-4) });
     const existing = await this.prisma.credential.findFirst({ where: { userId, provider } });
 
     if (existing) {

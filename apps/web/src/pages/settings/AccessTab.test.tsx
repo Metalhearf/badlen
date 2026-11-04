@@ -257,21 +257,44 @@ describe('the access tab', () => {
     expect(says(label('providers.enablebanking.name'))).toBe(false);
     cleanup();
 
+    let stored: unknown[] = [];
     get.mockImplementation((path: string) =>
-      Promise.resolve(path === '/bank-sync' ? { enabled: true, accounts: [] } : []),
+      Promise.resolve(path === '/bank-sync' ? { enabled: true, accounts: [] } : stored),
     );
     put.mockReset();
+    put.mockImplementation(() => {
+      stored = [
+        {
+          provider: 'enablebanking',
+          label: 'app-id-0001',
+          hint: null,
+          configured: true,
+          readable: true,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ];
+      return Promise.resolve({});
+    });
     mount();
     await settle();
     expect(says(label('providers.enablebanking.name'))).toBe(true);
     await type(root.querySelector('#cred-enablebanking-app')!, 'app-id-0001');
     const file = root.querySelector<HTMLInputElement>('input[type=file]')!;
-    Object.defineProperty(file, 'files', {
-      value: [new File(['-----BEGIN PRIVATE KEY-----'], 'key.pem')],
-    });
-    await act(async () => file.dispatchEvent(new Event('change', { bubbles: true })));
-    await settle();
-    expect(says(label('credential.pemChosen'))).toBe(true);
+    const pick = async (body: string, name: string) => {
+      Object.defineProperty(file, 'files', { value: [new File([body], name)], configurable: true });
+      await act(async () => file.dispatchEvent(new Event('change', { bubbles: true })));
+      await settle();
+    };
+
+    await pick('not a key', 'notes.pem');
+    expect(says('notes.pem')).toBe(true);
+    expect(says(label('credential.pemNotKey'))).toBe(true);
+    await act(async () => fireEvent.submit(file.closest('form')!));
+    expect(put).not.toHaveBeenCalled();
+
+    await pick('-----BEGIN PRIVATE KEY-----', 'key.pem');
+    expect(says('key.pem')).toBe(true);
+    expect(says(label('credential.pemReady'))).toBe(true);
     // jsdom checks `required` against its own file list, which a test cannot fill.
     await act(async () => fireEvent.submit(file.closest('form')!));
     await settle();
@@ -279,6 +302,19 @@ describe('the access tab', () => {
       value: '-----BEGIN PRIVATE KEY-----',
       label: 'app-id-0001',
     });
+
+    // Saved: the application and the key's end, never the file, and no form until Replace.
+    expect(says(label('credential.pemSaved'))).toBe(true);
+    expect(says('app-id-0001')).toBe(true);
+    expect(says(label('credential.pemStored'))).toBe(true);
+    expect(says(label('credential.configuredBare'))).toBe(true);
+    expect(says('••••')).toBe(false);
+    expect(root.querySelector('input[type=file]')).toBeNull();
+    await click(buttonSaying(label('credential.replace')));
+    expect(root.querySelector('input[type=file]')).not.toBeNull();
+    expect(root.querySelector<HTMLInputElement>('#cred-enablebanking-app')!.value).toBe(
+      'app-id-0001',
+    );
   });
 });
 

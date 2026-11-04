@@ -15,7 +15,7 @@ import { LoadError } from '../../components/LoadError';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { DemoLock } from '../../components/DemoLock';
 import { useBankSync } from '../../components/BankSync';
-import { IconEdit, IconEye, IconFileUp } from '../../components/icons';
+import { IconCheck, IconEdit, IconEye, IconFileUp } from '../../components/icons';
 
 interface CredentialInfo {
   provider: string;
@@ -490,6 +490,9 @@ function CredentialCard({
   // The bank key is a file, and the application it belongs to is named beside it.
   const pem = providerKey === 'enablebanking';
   const [appId, setAppId] = useState('');
+  const [file, setFile] = useState<{ name: string; ok: boolean } | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -502,6 +505,9 @@ function CredentialCard({
     onSuccess: () => {
       setValue('');
       setAppId('');
+      setFile(null);
+      setReplacing(false);
+      setSaved(true);
       setError(null);
       void invalidate();
     },
@@ -543,12 +549,16 @@ function CredentialCard({
     : current.readable
       ? {
           className: 'bg-brand-soft font-medium text-brand',
-          text: t('credential.configured', { hint: current.hint }),
+          text: current.hint
+            ? t('credential.configured', { hint: current.hint })
+            : t('credential.configuredBare'),
           note: '',
         }
       : {
           className: 'bg-surface-2 font-medium text-negative',
-          text: t('credential.unreadable', { hint: current.hint }),
+          text: current.hint
+            ? t('credential.unreadable', { hint: current.hint })
+            : t('credential.unreadableBare'),
           note: t('credential.unreadableHelp'),
         };
 
@@ -579,67 +589,124 @@ function CredentialCard({
           demonstration's data. */}
       <DemoLock className="mt-4">
         {isDemo && removeButton && <div className="mb-3 flex">{removeButton}</div>}
-        <form
-          ref={form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!save.isPending) save.mutate();
-          }}
-          className="flex flex-wrap items-end gap-3"
-        >
-          {pem && (
-            <>
-              <div className="min-w-0 flex-1 basis-56">
+        {pem && current?.readable && !replacing ? (
+          <div className="flex flex-col gap-3 text-sm">
+            <dl className="grid gap-y-1 sm:grid-cols-[auto_1fr] sm:gap-x-4">
+              <dt className="text-ink-soft">{t('credential.appId')}</dt>
+              <dd className="min-w-0 break-all font-medium">{current.label}</dd>
+              <dt className="text-ink-soft">{t('credential.pemKey')}</dt>
+              <dd className="min-w-0">{t('credential.pemStored')}</dd>
+            </dl>
+            {saved && (
+              <p role="status" className="flex items-center gap-1.5 text-positive">
+                <IconCheck width={16} height={16} aria-hidden className="shrink-0" />
+                {t('credential.pemSaved')}
+              </p>
+            )}
+            <Button
+              variant="outline"
+              className="w-fit"
+              onClick={() => {
+                setSaved(false);
+                setAppId(current.label ?? '');
+                setReplacing(true);
+              }}
+            >
+              {t('credential.replace')}
+            </Button>
+          </div>
+        ) : (
+          <form
+            ref={form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!save.isPending && (!pem || file?.ok)) save.mutate();
+            }}
+            className="flex flex-wrap items-end gap-3"
+          >
+            {pem && (
+              <>
+                <div className="min-w-0 flex-1 basis-56">
+                  <TextField
+                    id="cred-enablebanking-app"
+                    label={t('credential.appId')}
+                    value={appId}
+                    onChange={(e) => setAppId(e.target.value)}
+                    placeholder={current?.label ?? undefined}
+                    spellCheck={false}
+                    autoComplete="off"
+                    required
+                  />
+                </div>
+                <label className="inline-flex min-w-0 cursor-pointer items-center text-sm text-ink-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
+                  <span className="inline-flex min-w-0 items-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-9">
+                    <IconFileUp width={16} height={16} aria-hidden className="shrink-0" />
+                    <span className="truncate">{file?.name ?? t('credential.pemChoose')}</span>
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pem"
+                    required
+                    className="sr-only"
+                    onChange={(e) => {
+                      const picked = e.target.files?.[0];
+                      if (!picked) return;
+                      void picked.text().then((text) => {
+                        const ok = /-----BEGIN (RSA |EC )?PRIVATE KEY-----/.test(text);
+                        setValue(ok ? text : '');
+                        setFile({ name: picked.name, ok });
+                      });
+                    }}
+                  />
+                </label>
+                {file && (
+                  <p role="status" className="basis-full text-sm">
+                    {file.ok ? (
+                      <span className="flex items-center gap-1.5 text-ink-soft">
+                        <IconCheck width={16} height={16} aria-hidden className="shrink-0" />
+                        {t('credential.pemReady')}
+                      </span>
+                    ) : (
+                      <span className="text-negative">{t('credential.pemNotKey')}</span>
+                    )}
+                  </p>
+                )}
+              </>
+            )}
+            {!pem && (
+              <div className="min-w-0 flex-1">
                 <TextField
-                  id="cred-enablebanking-app"
-                  label={t('credential.appId')}
-                  value={appId}
-                  onChange={(e) => setAppId(e.target.value)}
-                  placeholder={current?.label ?? undefined}
+                  id={`cred-${providerKey}`}
+                  label={current ? t('credential.replaceKey') : t('credential.key')}
+                  type="password"
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  placeholder={t('credential.placeholder')}
                   spellCheck={false}
                   autoComplete="off"
                   required
                 />
               </div>
-              <label className="inline-flex min-w-0 cursor-pointer items-center text-sm text-ink-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
-                <span className="inline-flex min-w-0 items-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-9">
-                  <IconFileUp width={16} height={16} aria-hidden className="shrink-0" />
-                  <span className="truncate">
-                    {value ? t('credential.pemChosen') : t('credential.pemChoose')}
-                  </span>
-                </span>
-                <input
-                  type="file"
-                  accept=".pem"
-                  required
-                  className="sr-only"
-                  onChange={(e) => {
-                    void e.target.files?.[0]?.text().then(setValue);
-                  }}
-                />
-              </label>
-            </>
-          )}
-          {!pem && (
-            <div className="min-w-0 flex-1">
-              <TextField
-                id={`cred-${providerKey}`}
-                label={current ? t('credential.replaceKey') : t('credential.key')}
-                type="password"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder={t('credential.placeholder')}
-                spellCheck={false}
-                autoComplete="off"
-                required
-              />
-            </div>
-          )}
-          <Button type="submit" busy={save.isPending}>
-            {t('credential.save')}
-          </Button>
-          {error && <Refusal className="basis-full">{error}</Refusal>}
-        </form>
+            )}
+            <Button type="submit" busy={save.isPending} disabled={pem && !file?.ok}>
+              {save.isPending ? t('credential.saving') : t('credential.save')}
+            </Button>
+            {replacing && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setReplacing(false);
+                  setFile(null);
+                  setValue('');
+                  setError(null);
+                }}
+              >
+                {t('apiKeys.cancel')}
+              </Button>
+            )}
+            {error && <Refusal className="basis-full">{error}</Refusal>}
+          </form>
+        )}
       </DemoLock>
       {/* On the body, for the reason given on the API key's. */}
       {removing &&

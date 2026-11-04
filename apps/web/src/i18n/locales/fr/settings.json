@@ -135,6 +135,8 @@
   "credential.configured": "configurée ••••{{hint}}",
   "credential.notConfigured": "non configurée",
   "credential.unreadable": "illisible ••••{{hint}}",
+  "credential.configuredBare": "configurée",
+  "credential.unreadableBare": "illisible",
   "credential.unreadableHelp": "Clé chiffrée avec une autre clé de chiffrement que celle de cette instance : son contenu est perdu. Recollez-la.",
   "credential.remove": "Supprimer",
   "credential.removeTitle": "Supprimer cette clé ?",
@@ -551,7 +553,13 @@
   "providers.enablebanking.help": "La clé privée (.pem) de votre propre application chez le service de lecture bancaire, et son identifiant. Elle permet de relier un compte courant à sa banque, depuis les réglages de ce compte.",
   "credential.appId": "Identifiant d'application",
   "credential.pemChoose": "Choisir le fichier .pem",
-  "credential.pemChosen": "Fichier .pem choisi",
+  "credential.pemKey": "Clé privée",
+  "credential.pemStored": "enregistrée et chiffrée. Son contenu n'est jamais réaffiché.",
+  "credential.pemReady": "Clé privée lue, prête à être enregistrée.",
+  "credential.pemNotKey": "Ce fichier n'est pas une clé privée au format PEM. Choisissez le fichier .pem de votre application.",
+  "credential.pemSaved": "Clé enregistrée.",
+  "credential.replace": "Remplacer",
+  "credential.saving": "Enregistrement…",
   "admin.bankSyncTitle": "Connexion bancaire",
   "admin.bankSyncDescription": "Tant que ceci est actif, chaque lecteur peut relier ses comptes courants à sa banque, avec la clé de sa propre application."
 }

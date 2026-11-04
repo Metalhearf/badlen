@@ -135,6 +135,8 @@
   "credential.configured": "configured ••••{{hint}}",
   "credential.notConfigured": "not configured",
   "credential.unreadable": "unreadable ••••{{hint}}",
+  "credential.configuredBare": "configured",
+  "credential.unreadableBare": "unreadable",
   "credential.unreadableHelp": "Encrypted with an encryption key other than this instance's: its contents are gone. Paste it again.",
   "credential.remove": "Delete",
   "credential.removeTitle": "Delete this key?",
@@ -551,7 +553,13 @@
   "providers.enablebanking.help": "The private key (.pem) of your own application at the bank reading service, and its identifier. It lets a current account be linked to its bank, from that account's settings.",
   "credential.appId": "Application identifier",
   "credential.pemChoose": "Choose the .pem file",
-  "credential.pemChosen": ".pem file chosen",
+  "credential.pemKey": "Private key",
+  "credential.pemStored": "stored encrypted. Its contents are never shown again.",
+  "credential.pemReady": "Private key read, ready to save.",
+  "credential.pemNotKey": "This file is not a PEM private key. Choose your application's .pem file.",
+  "credential.pemSaved": "Key saved.",
+  "credential.replace": "Replace",
+  "credential.saving": "Saving…",
   "admin.bankSyncTitle": "Bank connection",
   "admin.bankSyncDescription": "While this is on, every reader can link their current accounts to their bank, with the key of their own application."
 }

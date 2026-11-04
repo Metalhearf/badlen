@@ -197,16 +197,17 @@ describe('the provider keys this service stores, against the ones something read
     ).toEqual(['enablebanking', 'moralis', 'openfigi']);
   });
 
-  it('hints a PEM key by its body, not by the dashes of its armour', async () => {
+  it('shows no character of a bank key, even one stored with a hint before', async () => {
     const db = new FakePrisma();
     db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
     const service = new CredentialsService(db.client(), makeSecrets());
     const pem = generateKeyPairSync('rsa', { modulusLength: 2048 })
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
       .toString();
-    const body = pem.replace(/-----[^-]+-----/g, '').trim();
     await service.set('u1', 'enablebanking', pem, 'app-id-0001');
-    expect((await service.list('u1'))[0]).toMatchObject({ hint: body.slice(-4), readable: true });
+    expect(db.rows('credential')[0]!.meta).toEqual({});
+    db.rows('credential')[0]!.meta = { hint: 'Zg==' };
+    expect((await service.list('u1'))[0]).toMatchObject({ hint: null, readable: true });
   });
 
   it('refuses a bank key that is not a private key, or that names no application', async () => {
