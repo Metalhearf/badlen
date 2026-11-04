@@ -636,7 +636,7 @@ export function ViewToggle<T extends string>({
   const { t } = useTranslation('wealth');
   return (
     <div
-      className="flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:p-0"
+      className="flex gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:bg-none pointer-coarse:p-0"
       role="group"
       aria-label={label ?? t('netWorth.view.label')}
     >

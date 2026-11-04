@@ -135,7 +135,8 @@ export function Button({
         'transition-[color,background-color,outline-color,filter,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'bg-brand text-paper hover:brightness-110 active:brightness-95',
-        variant === 'outline' && 'field-border border bg-surface text-ink hover:bg-surface-2',
+        variant === 'outline' &&
+          'field-border control-fill border bg-surface text-ink hover:bg-surface-2 hover:bg-none',
         variant === 'ghost' && 'text-ink-soft hover:bg-surface-2 hover:text-ink',
         // The ink of a refusal and no fill, so it never competes with the button the
         // reader is meant to press. A variant rather than `ghost` plus a colour class,
@@ -1359,7 +1360,7 @@ export function Select<T extends string>({
                   // its full 158px inside a 104px slot and lay over whatever stood next
                   // to it -- the breakdown's two view buttons, at every width under 265px
                   // and so at 1024 in the layout as it shipped.
-                  'field-border inline-flex max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink',
+                  'field-border control-fill inline-flex max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink',
             ),
         )}
       >
@@ -1584,7 +1585,7 @@ export function MultiSelect<T extends string>({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         // `Select`'s inline trigger, utility for utility and for the reasons given there.
-        className="field-border pointer-coarse:min-h-9 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink"
+        className="field-border control-fill pointer-coarse:min-h-9 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink"
       >
         {/* The strut that keeps this trigger the height of its neighbours. `py-1.5` and
             `text-sm` give the other controls of that header 34px off a 20px line box;

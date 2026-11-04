@@ -109,7 +109,7 @@ export function MonthlyHeatmapCard({
             its scope and carries its unit, and the group says what is being chosen, so
             the answer is on the control rather than only in the note underneath. */}
         <div
-          className="flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5"
+          className="flex gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5"
           role="group"
           aria-label={t('evolution.monthly.modeLabel')}
         >

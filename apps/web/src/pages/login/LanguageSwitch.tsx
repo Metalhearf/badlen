@@ -33,7 +33,7 @@ export function LanguageSwitch() {
           on the ground those figures were measured against, this panel being
           `--paper` where the rest of the app asks from inside a card. */}
       <div
-        className="flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5"
+        className="flex gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5"
         role="group"
         aria-label={t('common:language.label')}
       >

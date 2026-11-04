@@ -45,7 +45,7 @@ export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
   return (
     <Card className="animate-rise">
       {/* The page heading already names this form, so the card leads with the choice. */}
-      <div className="mb-4 flex w-fit gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5">
+      <div className="mb-4 flex w-fit gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5">
         <Chip active={mode === 'manual'} onClick={() => setMode('manual')}>
           {t('addCryptoWallet.modeManual')}
         </Chip>

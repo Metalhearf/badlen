@@ -103,7 +103,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
           </div>
         </Pref>
         <Pref label={t('preferences.appearance.label')}>
-          <div className="flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-0.5">
+          <div className="flex gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5">
             {themeModes.map((m) => (
               <Chip key={m.key} active={mode === m.key} onClick={() => setMode(m.key)}>
                 {m.label}

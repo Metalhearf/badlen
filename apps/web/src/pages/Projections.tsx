@@ -70,7 +70,7 @@ export function Projections() {
             <DecimalInput
               value={rate}
               onValue={(v) => setRate(v ?? 0)}
-              className="w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
+              className="control-fill w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-9"
             />
             <span>{t('projections.perYear')}</span>
           </label>

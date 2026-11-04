@@ -120,7 +120,7 @@ export function CategorySelect({
         title={label}
         onClick={() => setOpen(true)}
         className={clsx(
-          'field-border inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface py-1 pr-2 pl-1 text-left text-xs text-ink-soft transition-colors hover:text-ink pointer-coarse:min-h-9',
+          'field-border control-fill inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface py-1 pr-2 pl-1 text-left text-xs text-ink-soft transition-colors hover:text-ink pointer-coarse:min-h-9',
           saving && 'animate-pulse motion-reduce:animate-none motion-reduce:opacity-60',
           className,
         )}

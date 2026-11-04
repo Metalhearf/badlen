@@ -51,7 +51,8 @@ const BUDGET_WINDOW_MONTHS = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 } as const;
 type BudgetWindow = keyof typeof BUDGET_WINDOW_MONTHS;
 
 /** The box the month-alignment chip sits in, drawn at the 34px of the pickers beside it. */
-const FRAME = 'flex gap-1 rounded-[var(--radius-sm)] field-border border bg-surface p-1';
+const FRAME =
+  'flex gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-1';
 
 // How many months of history the trend block draws for each period.
 //
