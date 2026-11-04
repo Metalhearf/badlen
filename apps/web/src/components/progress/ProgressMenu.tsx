@@ -111,7 +111,7 @@ export function ProgressMenu({ buttonClassName }: { buttonClassName: string }) {
             onClick={close}
             className={clsx(row, 'font-medium text-brand hover:underline')}
           >
-            <span className="flex-1">{t('seeAllTiers')}</span>
+            <span className="flex-1">{t('seeProgress')}</span>
             <IconArrowUpRight width={14} height={14} className="shrink-0" />
           </Link>
         </>

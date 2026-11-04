@@ -145,13 +145,12 @@ describe('the account menu', () => {
     return bar;
   };
 
-  it('holds the address, Progression, Réglages and the way out', async () => {
+  it('holds the address, Réglages and the way out', async () => {
     const bar = await open();
 
     expect(bar.getByText('lecteur@exemple.fr')).toBeTruthy();
-    expect(bar.getByRole('link', { name: 'Progression' }).getAttribute('href')).toBe(
-      '/progression',
-    );
+    // The progress ring of the bar is the way to /progression.
+    expect(bar.queryByRole('link', { name: 'Progression' })).toBeNull();
     expect(bar.getByRole('link', { name: 'Réglages' }).getAttribute('href')).toBe('/reglages');
     expect(bar.getByRole('button', { name: 'Se déconnecter' })).toBeTruthy();
     expect(bar.queryByRole('link', { name: 'Administration' })).toBeNull();

@@ -57,7 +57,7 @@ describe('ProgressMenu', () => {
       '/apprendre/pyramide',
     );
     expect(screen.queryByText('Créer votre compte')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Voir les quatre paliers' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Voir la progression' }).getAttribute('href')).toBe(
       '/progression',
     );
   });
@@ -106,7 +106,7 @@ describe('ProgressMenu', () => {
     expect(ring().getAttribute('aria-expanded')).toBe('false');
     await open();
     await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: 'Voir les quatre paliers' }));
+      fireEvent.click(screen.getByRole('link', { name: 'Voir la progression' }));
     });
     expect(ring().getAttribute('aria-expanded')).toBe('false');
   });
@@ -126,7 +126,7 @@ describe('ProgressMenu', () => {
     expect(container.querySelector('.lucide-trophy')).toBeTruthy();
     await open();
     expect(document.body.textContent).not.toContain('Il vous reste');
-    expect(screen.getByRole('link', { name: 'Voir les quatre paliers' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voir la progression' })).toBeTruthy();
   });
 
   // The space before the sign is French; English has none.

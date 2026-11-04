@@ -30,7 +30,6 @@ import {
   IconEye,
   IconEyeOff,
   IconShieldCheck,
-  IconTrophy,
   IconFileText,
   IconGlobe,
   IconGitHub,
@@ -400,9 +399,6 @@ function UserMenu() {
             label={t('menu.themeDark')}
           />
           <div className="my-1 border-t border-line" />
-          <NavLink to="/progression" onClick={close} className={menuRow}>
-            <IconTrophy width={16} height={16} /> {t('title', { ns: 'progress' })}
-          </NavLink>
           {/* Beside Settings: it opens a Settings tab. Admins only. */}
           {user?.role === 'admin' && (
             <NavLink to="/reglages/administration" onClick={close} className={menuRow}>

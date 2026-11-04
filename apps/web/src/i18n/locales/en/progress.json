@@ -11,7 +11,7 @@
   "stillToDo": "Still to do",
   "moreSteps_one": "and {{count}} more, on the Progress page",
   "moreSteps_other": "and {{count}} more, on the Progress page",
-  "seeAllTiers": "See all four tiers",
+  "seeProgress": "See progress",
   "nextUp": "Next up: {{label}}",
   "allDone": "Everything is unlocked. All that is left is using it.",
   "unlockedOn": "Earned on {{date}}",

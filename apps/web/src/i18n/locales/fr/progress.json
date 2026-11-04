@@ -11,7 +11,7 @@
   "stillToDo": "Il vous reste",
   "moreSteps_one": "et {{count}} autre, sur la page Progression",
   "moreSteps_other": "et {{count}} autres, sur la page Progression",
-  "seeAllTiers": "Voir les quatre paliers",
+  "seeProgress": "Voir la progression",
   "nextUp": "Prochaine étape : {{label}}",
   "allDone": "Tout est débloqué. Il ne reste plus qu'à vous en servir.",
   "unlockedOn": "Obtenu le {{date}}",
