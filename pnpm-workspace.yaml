@@ -23,9 +23,9 @@ overrides:
   'brace-expansion@2': '^2.1.7'
   'brace-expansion@5': '^5.0.12'
   # @hono/node-server GHSA-frvp-7c67-39w9 (serve-static path traversal on
-  # Windows). The MCP SDK asks for `^1.19.9 || ^2.0.5` and pnpm picked the
-  # vulnerable branch; this pins the patched one it already allows.
-  '@hono/node-server': '^2.0.5'
+  # Windows) and GHSA-rmxm-3fg6-px4f (serveStatic double decode), fixed in 2.1.3.
+  # The MCP SDK asks for `^1.19.9 || ^2.0.5`; drop this once it asks for ^2.1.3.
+  '@hono/node-server': '^2.1.3'
   # deepmerge-ts GHSA-ggr8-5vv4-36mx (stack exhaustion on recursive object
   # graphs), fixed in 8.0.0. `@prisma/config` pins the exact 7.1.5; it calls plain
   # `deepmerge`, which 8.0.0 leaves unchanged.
@@ -41,3 +41,12 @@ overrides:
   # multer GHSA-q7qp-rjg7-q26m (pending fileFilter after request teardown),
   # fixed in 2.5.0. `@nestjs/platform-express` 12.2.0 pins the exact 2.4.0.
   'multer': '^2.5.0'
+  # qs GHSA-6pq8-jhm2-2vcw (stringify with the comma array format throws),
+  # fixed in 6.16.1. Express 5.3.0 asks for ^6.16.0; drop once it asks for more.
+  'qs': '^6.16.1'
+  # minimatch GHSA-g3hv-75wg-m249 and glob GHSA-3g3m-2fjr-6pw4, fixed only in the
+  # new majors (minimatch 11, glob 14). eslint, @nestjs/cli and workbox-build only
+  # call minimatch() and the Minimatch matcher, which 11 keeps. Drop each once its
+  # parents ask for the new major.
+  'minimatch@10': '^11.0.4'
+  'glob@11': '^14.0.3'
