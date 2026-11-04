@@ -548,3 +548,35 @@ describe('the trend chart on a day that used to overflow', () => {
     });
   }
 });
+
+describe('a recurring expense the reader dismissed', () => {
+  it('is marked, and the whole stored list comes back to change it from', async () => {
+    const db = new FakePrisma();
+    db.seed('user', [
+      { id: 'u1', preferences: { dismissedRecurring: ['Salle de sport', 'Ailleurs'] } },
+    ]);
+    db.seed('account', [
+      { id: 'a1', userId: 'u1', type: 'checking', name: 'Courant', institution: null },
+    ]);
+    db.seed(
+      'transaction',
+      ['2026-05-05', '2026-06-05', '2026-07-05'].map((day, i) => ({
+        id: `t${i}`,
+        accountId: 'a1',
+        date: new Date(`${day}T00:00:00.000Z`),
+        amount: '-35',
+        label: 'PRLV SALLE DE SPORT',
+        categoryId: null,
+      })),
+    );
+    const out = await new BudgetService(db.client() as never).build(
+      'u1',
+      {},
+      new Date('2026-07-20T12:00:00.000Z'),
+    );
+    expect(out.recurring).toEqual([
+      expect.objectContaining({ label: 'Salle de sport', dismissed: true }),
+    ]);
+    expect(out.dismissedRecurring).toEqual(['Salle de sport', 'Ailleurs']);
+  });
+});

@@ -93,7 +93,8 @@ export interface IncomeSourceRow {
  * now. `cycle` is how many months pass between two charges: 1, 2, 3, 4, 6 or 12, or 0 for a week.
  * `perYear` is how many charges a year really makes, fewer than `12 / cycle` (52 a week) when the
  * commitment pauses over the same months every year. `previous` is the price before a
- * change less than a year old.
+ * change less than a year old. `dismissed` marks one the reader said is no commitment: it is
+ * listed so it can be restored, and counted in no total.
  */
 export interface RecurringRow {
   label: string;
@@ -101,6 +102,7 @@ export interface RecurringRow {
   cycle: number;
   perYear: number;
   previous?: string;
+  dismissed?: true;
   kind: 'expense';
 }
 
@@ -157,5 +159,7 @@ export interface BudgetResponse {
   expensesByCategory: ExpenseCategoryRow[];
   incomeBySource: IncomeSourceRow[];
   recurring: RecurringRow[];
+  /** Every label the reader dismissed, on any account: what a change to the list starts from. */
+  dismissedRecurring: string[];
   sankey: { nodes: SankeyNode[]; links: SankeyLink[] };
 }

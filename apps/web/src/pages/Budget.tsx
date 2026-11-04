@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Area,
   AreaChart,
@@ -18,6 +18,8 @@ import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis, GRID } from '../lib/chart';
 import { Button, Card, Chip, EmptyState, Select } from '../components/ui';
+import { RowIconButton } from '../components/RowIconButton';
+import { IconClose } from '../components/icons';
 import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
@@ -106,8 +108,12 @@ interface BudgetData {
     cycle: number;
     perYear: number;
     previous?: string;
+    /** The reader said it is no commitment: listed to be restored, counted in no total. */
+    dismissed?: boolean;
     kind: 'expense';
   }[];
+  /** Every label the reader dismissed, on any account: what a change to the list starts from. */
+  dismissedRecurring: string[];
   sankey: {
     nodes: { name: string; kind: NodeKind }[];
     links: { source: number; target: number; value: number }[];
@@ -127,8 +133,16 @@ export function Budget() {
   // request, read off the header. The key carries the language so a switch refetches them;
   // the URL cannot, since BudgetQueryDto would reject `lang`.
   const lang = useUiLocale();
+  const budgetKey = qk.budget(
+    win,
+    accountId,
+    monthAligned,
+    range?.from ?? '',
+    range?.to ?? '',
+    lang,
+  );
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
-    queryKey: qk.budget(win, accountId, monthAligned, range?.from ?? '', range?.to ?? '', lang),
+    queryKey: budgetKey,
     queryFn: () => {
       const params = new URLSearchParams({ window: win });
       if (accountId !== 'all') params.set('accountId', accountId);
@@ -325,7 +339,11 @@ export function Budget() {
               total={data.expenses}
               months={period.kind === 'window' ? BUDGET_WINDOW_MONTHS[period.window] : null}
             />
-            <RecurringCard items={data.recurring} />
+            <RecurringCard
+              items={data.recurring}
+              dismissed={data.dismissedRecurring}
+              queryKey={budgetKey}
+            />
           </div>
 
           {series && series.length > 0 && <TrendsCard series={series} span={span} />}
@@ -606,8 +624,51 @@ function DistributionCard({
   );
 }
 
-function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
+function RecurringCard({
+  items: all,
+  dismissed,
+  queryKey,
+}: {
+  items: BudgetData['recurring'];
+  dismissed: string[];
+  queryKey: readonly unknown[];
+}) {
   const { t } = useTranslation('pages');
+  const qc = useQueryClient();
+  // The last label moved, and which way: the line that says so carries the undo.
+  const [moved, setMoved] = useState<{ label: string; back: boolean } | null>(null);
+  const [showGone, setShowGone] = useState(false);
+  // The pressed row is gone: the focus goes to the undo, or after a restore to the title.
+  const undoRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (moved) (moved.back ? titleRef : undoRef).current?.focus();
+  }, [moved]);
+  const save = useMutation({
+    mutationFn: (labels: string[]) =>
+      api.patch('/auth/me/preferences', { dismissedRecurring: labels }),
+    // The row leaves the list and the total on the press; the refetch then reorders the rest.
+    onMutate: (labels) =>
+      qc.setQueryData<BudgetData>(
+        queryKey,
+        (d) =>
+          d && {
+            ...d,
+            dismissedRecurring: labels,
+            recurring: d.recurring.map((r) => ({ ...r, dismissed: labels.includes(r.label) })),
+          },
+      ),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.budget() }),
+  });
+  // Not `disabled`: that would drop the focus, and a press while one is in flight would
+  // write a list that misses it.
+  const move = (label: string, back: boolean) => {
+    if (save.isPending) return;
+    save.mutate(back ? dismissed.filter((l) => l !== label) : [...dismissed, label]);
+    setMoved({ label, back });
+  };
+  const items = all.filter((it) => !it.dismissed);
+  const gone = all.filter((it) => it.dismissed);
   const costs = items.map((it) => chargeCost(it.amount, it.perYear));
   const total = {
     month: sumAmounts(costs.map((c) => c.month)),
@@ -649,7 +710,9 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
   const head = 'text-xs font-medium uppercase tracking-wider text-ink-faint';
   return (
     <Card className="animate-rise @container">
-      <h2 className="font-display text-lg tracking-tight">{t('budget.recurring.title')}</h2>
+      <h2 ref={titleRef} tabIndex={-1} className="font-display text-lg tracking-tight">
+        {t('budget.recurring.title')}
+      </h2>
       {/* The one thing the reader cannot guess: this card does not follow the window
           chips above it, because a month of history cannot show a cadence. */}
       <p className="mb-4 mt-1 text-xs text-ink-faint">
@@ -660,7 +723,7 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
       {items.length === 0 ? (
         <p className="py-4 text-sm text-ink-faint">{t('budget.recurring.empty')}</p>
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 @md:grid-cols-[minmax(0,auto)_minmax(4rem,1fr)_auto_auto]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 @md:grid-cols-[minmax(0,auto)_minmax(4rem,1fr)_auto_auto_auto]">
           {/* Narrow, the year sits under the month in the same column, and so do their headings. */}
           <div className="col-span-full grid grid-cols-subgrid pb-1 text-right" aria-hidden>
             <span className={`hidden text-left @md:col-start-2 @md:row-start-1 @md:block ${head}`}>
@@ -707,6 +770,15 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
                   <Money>{formatEur(costs[i]!.year)}</Money>
                   <span className="sr-only"> {t('budget.recurring.perYear')}</span>
                 </span>
+                <span className="col-start-3 row-span-2 row-start-1 -mx-2 -my-2 @md:col-start-5 @md:row-span-1">
+                  <RowIconButton
+                    label={t('budget.recurring.dismiss', { label: it.label })}
+                    title={t('budget.recurring.dismissTitle')}
+                    onClick={() => move(it.label, false)}
+                  >
+                    <IconClose width={16} height={16} />
+                  </RowIconButton>
+                </span>
               </li>
             ))}
             <li className="col-span-full grid grid-cols-subgrid items-center gap-y-1 py-2.5 text-sm font-medium">
@@ -723,6 +795,58 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
               </span>
             </li>
           </ul>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+        <p role="status" className="not-empty:mt-3">
+          {save.isError
+            ? t('common:actionError')
+            : moved &&
+              t(moved.back ? 'budget.recurring.restoredSay' : 'budget.recurring.dismissedSay', {
+                label: moved.label,
+              })}
+        </p>
+        {moved && !moved.back && !save.isError && (
+          <Button
+            ref={undoRef}
+            variant="ghost"
+            size="sm"
+            className="-ml-3 mt-3"
+            onClick={() => move(moved.label, true)}
+          >
+            {t('budget.recurring.undo')}
+          </Button>
+        )}
+      </div>
+      {gone.length > 0 && (
+        <div className="mt-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3"
+            aria-expanded={showGone}
+            onClick={() => setShowGone((v) => !v)}
+          >
+            {t('budget.recurring.gone', { count: gone.length })}
+          </Button>
+          {showGone && (
+            <ul className="mt-1 divide-y divide-line text-sm">
+              {gone.map((it) => (
+                <li key={it.label} className="flex items-center justify-between gap-3 py-1.5">
+                  <span className="min-w-0 text-ink-soft">{it.label}</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="-mr-3"
+                    aria-label={t('budget.recurring.restore', { label: it.label })}
+                    onClick={() => move(it.label, true)}
+                  >
+                    {t('budget.recurring.restoreShort')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </Card>

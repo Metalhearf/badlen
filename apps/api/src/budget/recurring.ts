@@ -36,7 +36,9 @@ import type { RecurringRow } from './dto';
  * month off a weekly beat, since keeping one charge per month is how a supermarket comes to
  * look like a subscription; a merchant whose amounts move by more than the tolerance, which
  * knowingly costs the metered bills that swing furthest; and a run shorter than `minRun`,
- * since one interval is a coincidence, unless it is a year long.
+ * since one interval is a coincidence, unless it is a year long. Even then the pair has to be
+ * one year apart, not two with one charge said to be missed, and not paid by card: two meals
+ * at one restaurant a year apart are the reader going back, which says nothing of next year.
  *
  * `normalizeRecurringKey` drops the dates, card numbers and transaction-type words that
  * make a bank label vary from month to month. Merging further, on a shared first word say,
@@ -58,6 +60,9 @@ const STALE_GRACE_DAYS = 15;
 const MIN_OCCURRENCES = 3;
 /** Two charges a year apart already make a yearly bill; a few weeks of one price do not make a weekly one. */
 const minRun = (cycle: number) => (cycle === 12 ? 2 : cycle === WEEK ? 8 : MIN_OCCURRENCES);
+
+/** Paid at a till or online by the reader, rather than drawn by a creditor or sent as a transfer. */
+const byCard = (label: string) => /^(CARTE|CB)\b/i.test(label.trim());
 
 /**
  * How far back a cadence is looked for, whatever period the page is showing: room for
@@ -292,9 +297,13 @@ function detectOne(key: string, charges: RecurringCharge[], end: Date): Recurrin
   if (charges.length < 2) return undefined;
   const sorted = [...charges].sort((a, b) => a.date.getTime() - b.date.getTime());
   const dates = sorted.map((c) => c.date);
-  const found = CYCLES.map((cycle) => ({ cycle, ...cycleTail(dates, cycle) })).find(
-    (t) => sorted.length - t.start >= minRun(t.cycle),
-  );
+  const found = CYCLES.map((cycle) => ({ cycle, ...cycleTail(dates, cycle) })).find((t) => {
+    const run = sorted.slice(t.start);
+    if (run.length < minRun(t.cycle)) return false;
+    if (run.length > 2) return true;
+    const days = (run[1]!.date.getTime() - run[0]!.date.getTime()) / DAY_MS;
+    return spans(days, t.cycle) === 1 && !run.some((c) => byCard(c.label));
+  });
   if (!found) return undefined;
   const last = sorted[sorted.length - 1]!;
   const age = (end.getTime() - last.date.getTime()) / DAY_MS;
@@ -339,9 +348,14 @@ function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
  *
  * `charges` are the expense lines of the lookback window, already stripped of internal
  * transfers and of the categories that are not spending. `end` is the last day the
- * lookback covers, and it is what "still running" is measured against.
+ * lookback covers, and it is what "still running" is measured against. `dismissed` are the
+ * labels the reader said were no commitment: they come after the others, outside the cap.
  */
-export function detectRecurring(charges: RecurringCharge[], end: Date): RecurringRow[] {
+export function detectRecurring(
+  charges: RecurringCharge[],
+  end: Date,
+  dismissed: ReadonlySet<string> = new Set(),
+): RecurringRow[] {
   const rows: RecurringRow[] = [];
   for (const [key, list] of groupBy(charges, (c) => normalizeRecurringKey(c.label))) {
     if (!key) continue;
@@ -362,5 +376,9 @@ export function detectRecurring(charges: RecurringCharge[], end: Date): Recurrin
   }
 
   const yearly = (r: RecurringRow) => new Decimal(r.amount).mul(r.perYear);
-  return rows.sort((a, b) => yearly(b).comparedTo(yearly(a))).slice(0, TOP);
+  rows.sort((a, b) => yearly(b).comparedTo(yearly(a)));
+  return [
+    ...rows.filter((r) => !dismissed.has(r.label)).slice(0, TOP),
+    ...rows.filter((r) => dismissed.has(r.label)).map((r) => ({ ...r, dismissed: true as const })),
+  ];
 }

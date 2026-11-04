@@ -172,6 +172,17 @@ describe('what the detector must see', () => {
     expect(rows[0]!.amount).toBe('25.00');
     expect(rows[19]!.amount).toBe('6.00');
   });
+
+  it('puts what the reader dismissed last and outside the twenty, marked', () => {
+    const charges = Array.from({ length: 25 }, (_, i) =>
+      monthly(`PRLV ABONNEMENT ${'X'.repeat(i + 2)}`, 6, i + 1, 6),
+    ).flat();
+    const rows = detectRecurring(charges, END, new Set([`Abonnement ${'x'.repeat(26)}`]));
+    expect(rows).toHaveLength(21);
+    expect(rows[19]!.amount).toBe('5.00');
+    expect(rows[20]).toMatchObject({ amount: '25.00', dismissed: true });
+    expect(rows.filter((r) => r.dismissed)).toHaveLength(1);
+  });
 });
 
 describe('the cycles longer than a month', () => {
@@ -204,6 +215,27 @@ describe('the cycles longer than a month', () => {
 describe('what the detector must refuse', () => {
   it('refuses two charges: one interval is a coincidence', () => {
     expect(detectRecurring(monthly('PRLV SEPA NETFLIX', 7, 13.49, 2), END)).toEqual([]);
+  });
+
+  it('refuses two meals a year apart at one restaurant, paid by card', () => {
+    const charges = [
+      {
+        date: new Date(Date.UTC(2025, 5, 14)),
+        amount: new Decimal(96),
+        label: 'CARTE 13/06/25 BISTROT CB*1234',
+      },
+      {
+        date: new Date(Date.UTC(2024, 5, 14)),
+        amount: new Decimal(124),
+        label: 'CARTE 13/06/24 BISTROT CB*1234',
+      },
+    ];
+    expect(detectRecurring(charges, END)).toEqual([]);
+  });
+
+  it('refuses two charges two years apart: no charge can be missed between two', () => {
+    const charges = monthly('PRLV DGFIP TAXE FONCIERE', 15, 1210, 2, { everyMonths: 24, skip: 2 });
+    expect(detectRecurring(charges, END)).toEqual([]);
   });
 
   it('refuses a charge every 5 months, which is no cycle a bill keeps', () => {

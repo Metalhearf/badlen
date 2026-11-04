@@ -84,6 +84,10 @@ const FR = {
   'preferences.hiddenTimelineKeyNotText': 'Chaque repère masqué se nomme en texte.',
   'preferences.dismissedSuggestionsNotArray': 'Les suggestions écartées se transmettent en liste.',
   'preferences.dismissedSuggestionNotText': 'Chaque suggestion écartée se nomme en texte.',
+  'preferences.dismissedRecurringNotArray':
+    'Les dépenses écartées des récurrentes se transmettent en liste.',
+  'preferences.dismissedRecurringNotText':
+    'Chaque dépense écartée des récurrentes se nomme en texte.',
   'preferences.sidebarCollapsedNotBoolean': "L'état du menu se transmet en booléen.",
   'preferences.amountsHiddenNotBoolean': 'Le masquage des montants se transmet en booléen.',
   'preferences.overviewSplitNotWhole':
@@ -643,6 +647,10 @@ const EN: Record<keyof typeof FR, string> = {
   'preferences.hiddenTimelineKeyNotText': 'Each hidden marker is named as text.',
   'preferences.dismissedSuggestionsNotArray': 'The dismissed suggestions travel as a list.',
   'preferences.dismissedSuggestionNotText': 'Each dismissed suggestion is named as text.',
+  'preferences.dismissedRecurringNotArray':
+    'The expenses taken off the recurring list travel as a list.',
+  'preferences.dismissedRecurringNotText':
+    'Each expense taken off the recurring list is named as text.',
   'preferences.sidebarCollapsedNotBoolean': 'The sidebar state travels as a boolean.',
   'preferences.amountsHiddenNotBoolean': 'Hiding the amounts travels as a boolean.',
   'preferences.overviewSplitNotWhole':
@@ -1402,6 +1410,18 @@ const PARAMETERIZED = {
   'preferences.dismissedSuggestionsTooMany': {
     fr: (n: string) => `La liste des suggestions écartées porte ${frEntries(n)} au maximum.`,
     en: (n: string) => `The dismissed-suggestion list holds ${enEntries(n)} at the most.`,
+  },
+  'preferences.dismissedRecurringTooMany': {
+    fr: (n: string) =>
+      `La liste des dépenses écartées des récurrentes porte ${frEntries(n)} au maximum.`,
+    en: (n: string) =>
+      `The list of expenses taken off the recurring list holds ${enEntries(n)} at the most.`,
+  },
+  'preferences.dismissedRecurringTooLong': {
+    fr: (n: string) =>
+      `Le nom d'une dépense écartée des récurrentes fait ${frChars(n)} au maximum.`,
+    en: (n: string) =>
+      `The name of an expense taken off the recurring list is ${enChars(n)} at the longest.`,
   },
   'preferences.dismissedSuggestionTooLong': {
     fr: (n: string) => `Le nom d'une suggestion écartée fait ${frChars(n)} au maximum.`,

@@ -21,6 +21,7 @@ import type {
 import { budgetFlow, computePeriod } from './budget-math';
 import { LOOKBACK_MONTHS, detectRecurring, type RecurringCharge } from './recurring';
 import type { Locale } from '@badlen/shared';
+import type { UserPreferences } from '../auth/auth.service';
 
 /** The checking accounts of a reader, and the scope one selection resolves to. */
 interface CheckingScope {
@@ -55,7 +56,12 @@ export class BudgetService {
 
     const flow = budgetFlow(txs, period, now, locale);
 
-    const recurring = await this.findRecurring(userId, scopedIds, period, now);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { preferences: true },
+    });
+    const dismissed = (user?.preferences as UserPreferences | null)?.dismissedRecurring ?? [];
+    const recurring = await this.findRecurring(userId, scopedIds, period, now, new Set(dismissed));
 
     return {
       period: { start: ymd(period.start), end: ymd(period.end) },
@@ -63,6 +69,7 @@ export class BudgetService {
       accountId: selected,
       ...flow,
       recurring,
+      dismissedRecurring: dismissed,
     };
   }
 
@@ -90,6 +97,7 @@ export class BudgetService {
     scopedIds: string[],
     period: BudgetPeriod,
     now: Date,
+    dismissed: ReadonlySet<string>,
   ): Promise<RecurringRow[]> {
     if (scopedIds.length === 0) return [];
     const today = endOfUtcDay(now);
@@ -102,7 +110,7 @@ export class BudgetService {
       amount: tx.amount.abs(),
       label: tx.label,
     }));
-    return detectRecurring(charges, end);
+    return detectRecurring(charges, end, dismissed);
   }
 
   /**

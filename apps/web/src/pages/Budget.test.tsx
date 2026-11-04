@@ -5,7 +5,7 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const { get } = await import('../test/doubles/api');
+const { get, patch } = await import('../test/doubles/api');
 
 const { Budget, sankeyLeftMargin } = await import('./Budget');
 const i18n = (await import('../i18n')).default;
@@ -21,6 +21,7 @@ const BUDGET = {
   expensesByCategory: [],
   incomeBySource: [],
   recurring: [],
+  dismissedRecurring: [] as string[],
   sankey: { nodes: [], links: [] },
 };
 
@@ -304,6 +305,59 @@ describe('Budget: the recurring expenses', () => {
     expect(screen.getAllByText('33,33 €')).toHaveLength(3);
     expect(screen.getByText('99,99 €')).toBeTruthy();
     expect(screen.getByText('1 200,00 €')).toBeTruthy();
+  });
+
+  it('takes a row the reader says is not recurring out of the list and the total, with an undo', async () => {
+    // The server keeps what it was last sent, and marks the rows it names.
+    let stored = ['Ailleurs'];
+    get.mockImplementation((path: string) => {
+      const m = /\/budget\/series\?months=(\d+)/.exec(path);
+      if (m) return Promise.resolve(seriesOf(Number(m[1])));
+      return Promise.resolve({
+        ...WITH_RECURRING,
+        recurring: WITH_RECURRING.recurring.map((r) => ({
+          ...r,
+          dismissed: stored.includes(r.label),
+        })),
+        dismissedRecurring: stored,
+      });
+    });
+    patch.mockImplementation((_path: string, body?: unknown) => {
+      stored = (body as { dismissedRecurring: string[] }).dismissedRecurring;
+      return Promise.resolve(undefined);
+    });
+    renderPage();
+    await screen.findByText('Forfait mobile');
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: "Ce n'est pas une dépense récurrente\u202f: Forfait mobile",
+      }),
+    );
+
+    // 947 less the 32 of the line set aside, on the press.
+    await screen.findByText('915,00 €');
+    expect(screen.getByRole('status').textContent).toMatch(/Forfait mobile.+ne compte plus/);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Annuler' }));
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith('/auth/me/preferences', {
+        dismissedRecurring: ['Ailleurs', 'Forfait mobile'],
+      }),
+    );
+
+    // The place it went: folded, and it brings the row back.
+    const gone = await screen.findByRole('button', { name: '1 ligne écartée' });
+    expect(gone.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(gone);
+    // A macrotask, so the first write has settled: a press while one is in flight is ignored.
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.click(screen.getByRole('button', { name: 'Rétablir Forfait mobile' }));
+    await waitFor(() =>
+      expect(patch).toHaveBeenLastCalledWith('/auth/me/preferences', {
+        dismissedRecurring: ['Ailleurs'],
+      }),
+    );
+    expect(screen.getByText('947,00 €')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '1 ligne écartée' })).toBeNull();
   });
 
   it('says so when it found nothing', async () => {

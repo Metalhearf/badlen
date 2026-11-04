@@ -54,6 +54,8 @@ export interface UserPreferences {
   hiddenTimeline?: string[];
   // Transactions the reader said were not notable, so never offered on the timeline again.
   dismissedSuggestions?: string[];
+  // Labels of detected recurring expenses the reader said are not recurring; BudgetService reads it.
+  dismissedRecurring?: string[];
   sidebarCollapsed?: boolean;
   amountsHidden?: boolean;
   // A milestone of their own on /projections, as a decimal string; the empty string is a

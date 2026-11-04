@@ -303,6 +303,14 @@ export class UpdatePreferencesDto {
   @MaxLength(80, saysLimit('preferences.dismissedSuggestionTooLong', { each: true }))
   dismissedSuggestions?: string[];
 
+  // The recurring-expense labels the reader said are not recurring.
+  @IsOptional()
+  @IsArray(says('preferences.dismissedRecurringNotArray'))
+  @ArrayMaxSize(500, saysLimit('preferences.dismissedRecurringTooMany'))
+  @IsString(says('preferences.dismissedRecurringNotText', { each: true }))
+  @MaxLength(200, saysLimit('preferences.dismissedRecurringTooLong', { each: true }))
+  dismissedRecurring?: string[];
+
   @IsOptional()
   @IsBoolean(says('preferences.sidebarCollapsedNotBoolean'))
   sidebarCollapsed?: boolean;
