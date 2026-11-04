@@ -103,8 +103,8 @@ const envSchema = z.object({
   // unless the operator turns it on.
   BANK_SYNC_ENABLED: envBool(false),
   // The https page the bank sends the reader back to, registered in that application; it
-  // forwards to this instance (site/relay/retour-banque/index.html).
-  BANK_SYNC_RELAY_URL: z.url().default('https://badlen.fr/retour-banque/'),
+  // forwards to this instance (site/src/pages/bank-return.astro).
+  BANK_SYNC_RELAY_URL: z.url().default('https://badlen.fr/bank-return/'),
   // Optional free CoinGecko Demo key; raises rate limits for price lookups.
   COINGECKO_DEMO_KEY: z.string().optional(),
   // Optional free OpenFIGI key; raises ISIN->ticker mapping rate limits.

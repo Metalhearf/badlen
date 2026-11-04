@@ -114,7 +114,7 @@ function setup({
   const snapshots = { rewriteFrom: vi.fn(), runForUser: vi.fn() };
   const values: Record<string, unknown> = {
     BANK_SYNC_ENABLED: enabled,
-    BANK_SYNC_RELAY_URL: 'https://relay.test/retour-banque/',
+    BANK_SYNC_RELAY_URL: 'https://relay.test/bank-return/',
     WEB_ORIGIN: WEB,
     JWT_ACCESS_SECRET: 'a-test-secret-of-some-length',
   };
@@ -178,7 +178,7 @@ describe('the authorisation round trip', () => {
     const auth = calls.find((c) => c.path === '/auth')!.body as Record<string, never>;
     expect(auth).toMatchObject({
       aspsp: { name: 'Banque Fictive', country: 'FR' },
-      redirect_url: 'https://relay.test/retour-banque/',
+      redirect_url: 'https://relay.test/bank-return/',
       psu_type: 'personal',
     });
     // What the relay page reads to find this instance.
