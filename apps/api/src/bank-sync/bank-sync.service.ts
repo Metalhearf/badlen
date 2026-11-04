@@ -50,6 +50,11 @@ export function nextReadAfter(now: Date): Date {
   }
 }
 
+/** The scheduled slots still ahead today, out of the four. */
+export const readsLeftToday = (now: Date) =>
+  READ_HOURS.filter((h) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h) > now)
+    .length;
+
 /** Why the last read failed, in what the reader can do about it. */
 const failureReason = (status: number) =>
   status === HttpStatus.TOO_MANY_REQUESTS ? 'busy' : status < 500 ? 'key' : 'unavailable';
@@ -75,6 +80,8 @@ interface BankMeta extends Grant {
   gap?: { bank: string; expected: string; since: string };
   /** The bank refused the session before its end. */
   reconnect?: boolean;
+  /** How many operations the last successful read wrote. */
+  imported?: number;
   /** The last read that failed for another reason, until a read succeeds. */
   failed?: { at: string; status: number };
 }
@@ -167,6 +174,8 @@ export class BankSyncService {
             lastRead: (linked && m.lastRead) || null,
             reconnect: linked && m.reconnect === true,
             nextRead: reading ? nextReadAfter(new Date()).toISOString() : null,
+            readsLeftToday: reading ? readsLeftToday(new Date()) : null,
+            imported: linked ? (m.imported ?? null) : null,
             failure:
               linked && m.failed
                 ? { at: m.failed.at, reason: failureReason(m.failed.status) }
@@ -245,7 +254,7 @@ export class BankSyncService {
     const state = this.readState(query.state);
     const account =
       state && (await this.prisma.account.findFirst({ where: { id: state.a, userId: state.u } }));
-    if (!state || !account) return `${origin}/synchronisations?banque=echec`;
+    if (!state || !account) return `${origin}/reglages/synchronisations?banque=echec`;
     let outcome: Outcome = 'refusee';
     if (!query.error) {
       try {
@@ -255,7 +264,7 @@ export class BankSyncService {
         outcome = 'echec';
       }
     }
-    return `${origin}/synchronisations?banque=${outcome}`;
+    return `${origin}/reglages/synchronisations?banque=${outcome}`;
   }
 
   /** Read the booked lines and write them through the statement import. */
@@ -444,7 +453,13 @@ export class BankSyncService {
     await this.prisma.account.update({
       where: { id: account.id },
       data: {
-        connectorMeta: toJson({ ...kept, from: first, lastRead: new Date().toISOString(), gap }),
+        connectorMeta: toJson({
+          ...kept,
+          from: first,
+          lastRead: new Date().toISOString(),
+          imported: result.imported,
+          gap,
+        }),
       },
     });
     return { from, ...result };

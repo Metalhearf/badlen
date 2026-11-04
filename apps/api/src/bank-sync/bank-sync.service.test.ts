@@ -8,7 +8,7 @@ import type { ImportService } from '../import/import.service';
 import { utcToday, ymd } from '../common/date-utc';
 import { SettingsService } from '../settings/settings.service';
 import { Prisma } from '../generated/prisma/client';
-import { BankSyncService, nextReadAfter, toCanonical } from './bank-sync.service';
+import { BankSyncService, nextReadAfter, readsLeftToday, toCanonical } from './bank-sync.service';
 import type { EbTransaction } from './enable-banking.client';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -138,7 +138,7 @@ async function stateOf(service: BankSyncService, calls: { path: string; body: un
 
 const meta = (db: FakePrisma, id = 'acc') =>
   db.rows('account').find((a) => a.id === id)!.connectorMeta as Record<string, string>;
-const page = (outcome = 'reliee') => `${WEB}/synchronisations?banque=${outcome}`;
+const page = (outcome = 'reliee') => `${WEB}/reglages/synchronisations?banque=${outcome}`;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -153,6 +153,7 @@ describe('nextReadAfter', () => {
     expect(nextReadAfter(at(4, 0, 30))).toEqual(at(4, 1));
     expect(nextReadAfter(at(4, 7))).toEqual(at(4, 13));
     expect(nextReadAfter(at(4, 19, 1))).toEqual(at(5, 1));
+    expect([at(4, 0), at(4, 7), at(4, 19, 1)].map(readsLeftToday)).toEqual([4, 2, 0]);
   });
 });
 
@@ -338,6 +339,8 @@ describe('the authorisation round trip', () => {
         lastRead: null,
         reconnect: false,
         nextRead: null,
+        readsLeftToday: null,
+        imported: null,
         failure: null,
         gap: null,
       },
@@ -626,7 +629,11 @@ describe('the reads after the first', () => {
     vi.restoreAllMocks();
     bank();
     await service.sync('u1', 'acc', {});
-    expect((await service.status('u1')).accounts[0]).toMatchObject({ failure: null });
+    expect((await service.status('u1')).accounts[0]).toMatchObject({
+      failure: null,
+      imported: 1,
+      readsLeftToday: expect.any(Number),
+    });
   });
 
   it('forgets the link on disconnect, keeps the lines, and closes the session once no account reads through it', async () => {

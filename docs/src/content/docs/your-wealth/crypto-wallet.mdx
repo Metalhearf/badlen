@@ -48,9 +48,9 @@ receives, drops the lines the address no longer holds, and prices what it can; t
 not price keep whatever price they had. A chain that is down answers with the explorer's name, and
 nothing is written: quantities you can no longer trust are worse than quantities that are a day old.
 
-No read is scheduled: an address is read only when you ask. The **Syncs** tab of the wealth screen
-lists every tracked address, with its chain, the date of the prices its value rests on, and the
-same button.
+No read is scheduled: an address is read only when you ask. **Settings → Syncs**
+(`/reglages/synchronisations`) lists every tracked address, with its chain, its lines, the date of
+the prices its value rests on, and the same button.
 
 Two consequences follow from that:
 
@@ -70,8 +70,8 @@ A watched Bitcoin address reports its balance in BTC, read as its funded outputs
 spent ones.
 
 A watched Ethereum address reports its ether, from a public RPC that needs no key at all.
-Its **ERC-20 tokens** need one: a Moralis key, which you paste in **Settings → Access**
-under *What Badlen reaches*. Without it the address reports its ether and no tokens; with
+Its **ERC-20 tokens** need one: a Moralis key, which you paste in **Settings → Syncs**, under
+the wallets. Without it the address reports its ether and no tokens; with
 it, the tokens arrive with their symbol and their quantity, and the ones flagged as spam
 are left out.
 

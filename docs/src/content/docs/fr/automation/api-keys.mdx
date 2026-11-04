@@ -11,13 +11,11 @@ Une clé API permet à un script, à un notebook ou à un client MCP d'accéder 
 sans passer par une session de navigateur. Les clés se créent une par une depuis
 **Réglages → Accès** (`/reglages/acces`), chacune avec sa propre liste de droits.
 
-L'onglet se divise en deux parties qui vont en sens inverse, et les secrets qu'elles
-contiennent ne sont pas de même nature. *Ce qui atteint Badlen*, ce sont les clés que vous
-distribuez. *Ce que Badlen atteint*, c'est la clé de fournisseur que Badlen présente à un
-service extérieur : une clé Moralis, qui permet de trouver les jetons ERC-20 d'une adresse
-Ethereum suivie, comme l'explique [D'où viennent les
-données](/fr/how-it-works/data-sources/#les-clés). Aucune clé API ne peut lire cette
-seconde partie.
+L'onglet ne contient que les clés que vous distribuez, qui atteignent Badlen depuis l'extérieur.
+Les clés que Badlen présente lui-même à un service extérieur, la clé Moralis et la clé de lecture
+bancaire, se trouvent avec la source qu'elles lisent, dans **Réglages → Synchronisations**, comme
+l'explique [D'où viennent les données](/fr/how-it-works/data-sources/#les-clés). Aucune clé API ne
+peut les lire.
 
 ## Créer une clé
 

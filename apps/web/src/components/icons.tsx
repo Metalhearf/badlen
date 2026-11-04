@@ -16,6 +16,8 @@ import {
   Download,
   Plus,
   RefreshCw,
+  Unlink,
+  CalendarSync,
   Archive,
   ArrowUp,
   ArrowDown,
@@ -156,6 +158,8 @@ export const IconScissors = make(Scissors);
 export const IconPlus = make(Plus);
 export const IconCaretUp = make(ChevronUp);
 export const IconRefresh = make(RefreshCw);
+export const IconUnlink = make(Unlink);
+export const IconCalendarSync = make(CalendarSync);
 export const IconEye = make(Eye);
 export const IconEyeOff = make(EyeOff);
 export const IconBook = make(BookOpen);

@@ -8,6 +8,7 @@ import { PasswordCard } from './settings/PasswordCard';
 import { DataCard } from './settings/DataCard';
 import { DangerZoneCard } from './settings/DangerZone';
 import { AccessTab } from './settings/AccessTab';
+import { SyncsTab } from './settings/SyncsTab';
 import { PreferencesCard } from './settings/PreferencesTab';
 import { SecurityTab } from './settings/SecurityTab';
 import { AboutCard } from './settings/AboutTab';
@@ -18,47 +19,33 @@ import { LetterCard } from './settings/LetterCard';
 import { RelayCard } from './settings/RelayCard';
 
 /**
- * Nine tabs, one subject each, so a reader looking for something has one place to look
- * rather than a guess between two.
+ * Ten tabs in five groups, by what the reader comes to do, the groups in the order they come
+ * to do it after the landing tab: who they are and whether the account is still theirs, what
+ * feeds their figures, how the app files and looks, what becomes of their data, and this
+ * instance.
  *
  * The word "Profile" is deliberately absent, as a tab name and as a section title: it
  * names two unrelated things at once, the investor questionnaire and the name/email card.
- * Nothing here may reintroduce it under another heading.
  *
- * What sits where: the name and email join the questionnaire under "You", both answering
- * "who am I"; the password joins the second factor and the sessions under "Security",
- * which is "is this account still mine"; the backup, the progress reset, the erasure and
- * the deletion gather under "Data", in order of what they cost, with the backup at the top
- * because exporting before destroying is the sequence. Both destructive cards also offer
- * the backup inside their own confirmation.
+ * "Syncs" holds every source that fills an account by itself together with the keys Badlen
+ * reads them with; "Access" holds the keys a reader hands a script, which reach in from
+ * outside. "Administration" sits above "About" so "About" stays last.
  *
- * "Categories" is here by the same rule: the tree and the rules that file operations into
- * it are how the reader asks the app to sort their money, which is a setting they choose
- * and not a figure it computes.
- *
- * "Access" stands apart from "Security" because a reader does not arrive looking for a
- * credential, they arrive looking for the key they handed a script. The word names the
- * question the tab answers rather than the objects on it.
- *
- * Each one is a real route, `/reglages/<segment>`, rather than a `?tab=` query the page
- * reads back into state. The segments stay French, being user-visible URL. "You" is the
- * landing tab, so its segment is empty. App.tsx mounts one route per line below.
+ * Each one is a real route, `/reglages/<segment>`, and the segments stay French, being
+ * user-visible URL. "You" is the landing tab, so its segment is empty. App.tsx mounts one
+ * route per line below.
  */
 const TABS = [
-  { id: 'you', segment: '' },
-  { id: 'appearance', segment: 'apparence' },
-  // Beside "Appearance" because both answer the same question, how the app should
-  // behave for this reader, one about what it looks like and one about how it files.
-  { id: 'categories', segment: 'categories' },
-  { id: 'security', segment: 'securite' },
-  // Beside "Security" because the two share a border: one is who may become you,
-  // the other is what may act for you once it holds a key.
-  { id: 'access', segment: 'acces' },
-  { id: 'data', segment: 'donnees' },
-  // After "Data": what the reader leaves to their relatives, once their own copy is safe.
-  { id: 'handover', segment: 'transmission' },
-  { id: 'about', segment: 'apropos' },
-  { id: 'administration', segment: 'administration' },
+  { id: 'you', segment: '', group: 'account' },
+  { id: 'security', segment: 'securite', group: 'account' },
+  { id: 'syncs', segment: 'synchronisations', group: 'connections' },
+  { id: 'access', segment: 'acces', group: 'connections' },
+  { id: 'categories', segment: 'categories', group: 'preferences' },
+  { id: 'appearance', segment: 'apparence', group: 'preferences' },
+  { id: 'data', segment: 'donnees', group: 'data' },
+  { id: 'handover', segment: 'transmission', group: 'data' },
+  { id: 'administration', segment: 'administration', group: 'instance' },
+  { id: 'about', segment: 'apropos', group: 'instance' },
 ] as const;
 
 const href = (segment: string) => (segment ? `/reglages/${segment}` : '/reglages');
@@ -117,9 +104,10 @@ export function Settings() {
           they look, and a flex child that will not shrink pushes the page sideways. */}
       <div className="flex gap-6 max-sm:flex-col max-sm:gap-4">
         <TabsRail
-          items={tabs.map(({ id, segment }) => ({
+          items={tabs.map(({ id, segment, group }, i) => ({
             key: id,
             label: t(`tabs.${id}`),
+            groupLabel: tabs[i - 1]?.group !== group ? t(`groups.${group}`) : undefined,
             to: href(segment),
             // Every other tab hangs off /reglages, so the landing one only counts as
             // selected when the path is exactly it.
@@ -146,6 +134,7 @@ export function Settings() {
               <SecurityTab />
             </>
           )}
+          {tab === 'syncs' && <SyncsTab />}
           {tab === 'access' && <AccessTab />}
           {tab === 'data' && (
             <>

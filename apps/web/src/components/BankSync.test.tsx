@@ -151,7 +151,7 @@ describe('bank connection screens', () => {
     await mount(<BankLinkCard account={checking} />);
     expect(root.textContent).toContain(text('bankSync.linked', { bank: BANK.name }));
     expect(root.textContent).toContain(text('syncs.state.ended'));
-    expect(root.querySelector('a[href="/synchronisations"]')!.textContent).toBe(
+    expect(root.querySelector('a[href="/reglages/synchronisations"]')!.textContent).toBe(
       text('syncs.manage'),
     );
     expect(root.querySelector('button')).toBeNull();
@@ -160,7 +160,7 @@ describe('bank connection screens', () => {
     answer({ enabled: true, accounts: [] });
     await mount(<BankLinkCard account={checking} />);
     expect(root.textContent).toContain(text('bankSync.notLinked'));
-    expect(root.querySelector('a[href="/synchronisations"]')!.textContent).toBe(
+    expect(root.querySelector('a[href="/reglages/synchronisations"]')!.textContent).toBe(
       text('syncs.connectThere'),
     );
   });

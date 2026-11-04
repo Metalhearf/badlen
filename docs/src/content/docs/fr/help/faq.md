@@ -53,7 +53,7 @@ compte est donc refusé à la création, et un cours en devise étrangère n'ent
 total.
 [Comment tout reste à jour](/fr/how-it-works/limits/#pas-encore) détaille ce que cela laisse de côté.
 
-**À quoi sert la clé Moralis de Réglages → Accès ?** À récupérer les jetons ERC-20 d'une
+**À quoi sert la clé Moralis de Réglages → Synchronisations ?** À récupérer les jetons ERC-20 d'une
 adresse Ethereum suivie ; sans elle, seul l'ether est récupéré. Un compte Moralis gratuit
 suffit pour en obtenir une. [D'où viennent les
 données](/fr/how-it-works/data-sources/#les-clés) donne plus de détails.

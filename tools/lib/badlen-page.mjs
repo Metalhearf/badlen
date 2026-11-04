@@ -227,9 +227,9 @@ export const PUBLIC_ROUTES = relative(inventory.PUBLIC_ROUTES);
 
 /**
  * The first segments of the wealth section's pages other than /patrimoine: every category,
- * from the shared package, the two cross-envelope readings and the syncs.
+ * from the shared package, and the two cross-envelope readings.
  */
-const SECTION_WORDS = [...ACCOUNT_CATEGORIES, 'operations', 'lignes', 'synchronisations'];
+const SECTION_WORDS = [...ACCOUNT_CATEGORIES, 'operations', 'lignes'];
 
 /** The links a page offers into the wealth section, once it has really rendered. */
 async function linksUnderAccounts(page, base, from, timeout) {

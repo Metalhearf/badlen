@@ -113,6 +113,8 @@ test.describe('routing', () => {
       // and rules are a settings tab. There is no sidebar entry, so this address is
       // all that is left of it, and it is in bookmarks.
       ['/categories', '/reglages/categories'],
+      // The syncs were a tab of the wealth screen before they moved into the settings.
+      ['/synchronisations', '/reglages/synchronisations'],
     ] as const) {
       await page.goto(from);
       await expect(page).toHaveURL(to);
@@ -143,6 +145,7 @@ test.describe('routing', () => {
       ['/reglages', 'Vous'],
       ['/reglages/apparence', 'Apparence'],
       ['/reglages/securite', 'Sécurité'],
+      ['/reglages/synchronisations', 'Synchronisations'],
       ['/reglages/acces', 'Accès'],
       ['/reglages/donnees', 'Données'],
       ['/reglages/apropos', 'À propos'],

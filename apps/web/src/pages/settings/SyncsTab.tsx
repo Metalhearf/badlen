@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { accountCategoryOf } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
@@ -11,9 +12,24 @@ import { dateLocale } from '../../lib/preferences';
 import { MoneyText } from '../../lib/privacy';
 import type { AccountRow } from '../../lib/accounts';
 import { STATIC_DEMO } from '../../demo/staticDemo';
-import { Button, Card, Refusal, SectionTitle, Select } from '../ui';
-import { IconCoins, IconLandmark } from '../icons';
-import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
+import {
+  Button,
+  Card,
+  LinkPill,
+  Loading,
+  Refusal,
+  SectionTitle,
+  Select,
+} from '../../components/ui';
+import { RowIconButton } from '../../components/RowIconButton';
+import {
+  IconCalendarSync,
+  IconCoins,
+  IconLandmark,
+  IconRefresh,
+  IconUnlink,
+} from '../../components/icons';
+import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import {
   BankChoice,
   BankPicker,
@@ -23,7 +39,8 @@ import {
   useBankAuth,
   useBankSync,
   type BankLink,
-} from '../BankSync';
+} from '../../components/BankSync';
+import { CredentialCard, type CredentialInfo } from './CredentialCard';
 
 type BankStatus = NonNullable<ReturnType<typeof useBankSync>>;
 
@@ -36,56 +53,55 @@ const when = (iso: string) =>
     minute: '2-digit',
   });
 const accountPath = (a: AccountRow) => `/${accountCategoryOf(a)}/compte/${a.id}`;
-const rowClass = 'flex flex-col gap-2 py-4 first:pt-0 last:pb-0';
+const rowClass = 'flex flex-col gap-3 py-4 first:pt-0 last:pb-0';
 
 /**
- * Every source that keeps an account up to date by itself, and where each one stands:
- * the bank connections, then the wallets read off a chain.
+ * Every source that keeps an account up to date by itself, where each one stands, and the
+ * keys Badlen reads them with: the bank connections, then the wallets read off a chain.
  */
-export function SyncOverview({
-  accounts,
-  bank,
-}: {
-  accounts: AccountRow[];
-  bank: BankStatus | undefined;
-}) {
+export function SyncsTab() {
   const { t } = useTranslation();
-  const wallets = accounts.filter((a) => a.chain && !a.archived);
+  const bank = useBankSync();
+  const { data: accounts } = useQuery({
+    queryKey: qk.accounts(),
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+  const { data: creds } = useQuery({
+    queryKey: qk.credentials(),
+    queryFn: () => api.get<CredentialInfo[]>('/credentials'),
+  });
+  if (!accounts) return <Loading />;
   return (
     <div className="flex flex-col gap-8">
       <p className="measure-line text-sm text-ink-soft">{t('syncs.intro')}</p>
-      {bank?.enabled && <BankSection accounts={accounts} bank={bank} />}
-      {wallets.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <SectionTitle title={t('syncs.wallets')} info={t('syncs.walletsHint')} />
-          <Card>
-            <ul className="divide-y divide-line">
-              {wallets.map((w) => (
-                <WalletRow key={w.id} wallet={w} />
-              ))}
-            </ul>
-          </Card>
-        </section>
-      )}
+      {bank?.enabled && <BankSection accounts={accounts} bank={bank} creds={creds} />}
+      <WalletSection accounts={accounts} creds={creds} />
+      <p className="measure-line text-xs text-ink-faint">{t('settings:providers.encryption')}</p>
     </div>
   );
 }
 
-function BankSection({ accounts, bank }: { accounts: AccountRow[]; bank: BankStatus }) {
+function BankSection({
+  accounts,
+  bank,
+  creds,
+}: {
+  accounts: AccountRow[];
+  bank: BankStatus;
+  creds: CredentialInfo[] | undefined;
+}) {
   const { t } = useTranslation();
   const [connecting, setConnecting] = useState(false);
-  const { data: creds } = useQuery({
-    queryKey: qk.credentials(),
-    queryFn: () => api.get<{ provider: string; readable: boolean }[]>('/credentials'),
-  });
-  const hasKey = creds?.some((c) => c.provider === 'enablebanking' && c.readable);
+  const key = creds?.find((c) => c.provider === 'enablebanking');
+  const hasKey = !!key?.readable;
+  const keyCard = <CredentialCard providerKey="enablebanking" current={key} />;
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const shown = bank.accounts.filter((l) => byId.has(l.id) && (l.linked || l.choices.length));
   // One authorisation reads every account it opened, and they share its bank and its end.
   const groups = new Map<string, BankLink[]>();
   for (const l of shown) {
-    const key = `${l.bank?.name}|${l.bank?.country}|${l.validUntil}`;
-    groups.set(key, [...(groups.get(key) ?? []), l]);
+    const k = `${l.bank?.name}|${l.bank?.country}|${l.validUntil}`;
+    groups.set(k, [...(groups.get(k) ?? []), l]);
   }
   const connections = [...groups.values()];
   const free = accounts.filter(
@@ -102,17 +118,8 @@ function BankSection({ accounts, bank }: { accounts: AccountRow[]; bank: BankSta
           </Button>
         )}
       </div>
-      {creds && (
-        <p className="text-sm text-ink-soft">
-          {t(hasKey ? 'syncs.keyStored' : 'bankSync.needKey')}{' '}
-          <Link
-            to="/reglages/acces"
-            className="text-brand underline-offset-2 hover:underline pointer-coarse:min-h-9"
-          >
-            {t(hasKey ? 'syncs.keyManage' : 'bankSync.needKeyLink')}
-          </Link>
-        </p>
-      )}
+      {/* The key comes first while there is none: nothing below works without it. */}
+      {creds && !hasKey && keyCard}
       {connecting && <ConnectPanel free={free} onCancel={() => setConnecting(false)} />}
       {connections.map((links) => (
         <ConnectionCard
@@ -120,7 +127,7 @@ function BankSection({ accounts, bank }: { accounts: AccountRow[]; bank: BankSta
           links={links}
           accounts={byId}
           status={bank}
-          canConnect={!!hasKey}
+          canConnect={hasKey}
         />
       ))}
       {!connections.length && !connecting && (
@@ -130,6 +137,7 @@ function BankSection({ accounts, bank }: { accounts: AccountRow[]; bank: BankSta
           </p>
         </Card>
       )}
+      {hasKey && keyCard}
     </section>
   );
 }
@@ -175,18 +183,20 @@ function ConnectionCard({
   const { t } = useTranslation();
   const auth = useBankAuth();
   const first = links[0]!;
+  const bankName = first.bank?.name ?? t('bankSync.yourBank');
   const until = first.validUntil;
   const left = until ? Math.ceil((Date.parse(until) - Date.now()) / DAY) : null;
   const ended = links.some((l) => bankState(l) === 'ended');
   const soon = !ended && left !== null && left <= 14;
+  const renew = () => auth.mutate({ accountId: first.id, bank: first.bank! });
 
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className={clsx('flex items-start justify-between gap-3', ended && 'flex-wrap')}>
         <div className="flex min-w-0 items-start gap-3">
           <IconLandmark width={18} height={18} className="mt-0.5 shrink-0 text-ink-faint" />
           <div className="min-w-0">
-            <h3 className="font-medium text-ink">{first.bank?.name ?? t('bankSync.yourBank')}</h3>
+            <h3 className="font-medium text-ink">{bankName}</h3>
             {first.reconnect ? (
               <p className="text-sm text-ink-soft">{t('syncs.consentWithdrawn')}</p>
             ) : (
@@ -208,15 +218,24 @@ function ConnectionCard({
             )}
           </div>
         </div>
-        {first.bank && canConnect && (
-          <Button
-            variant={ended || soon ? 'outline' : 'ghost'}
-            busy={auth.isPending}
-            onClick={() => auth.mutate({ accountId: first.id, bank: first.bank! })}
-          >
-            {t(ended ? 'bankSync.reconnect' : 'syncs.renew')}
-          </Button>
-        )}
+        {/* Once the access is over, reconnecting is the one thing left to do on this card,
+            so it is said in words; while it runs, renewing early is a quiet icon. */}
+        {first.bank &&
+          canConnect &&
+          (ended ? (
+            <Button variant="outline" busy={auth.isPending} onClick={renew}>
+              {t('bankSync.reconnect')}
+            </Button>
+          ) : (
+            <RowIconButton
+              label={t('syncs.renewAt', { bank: bankName })}
+              title={t('syncs.renew')}
+              onClick={renew}
+              disabled={auth.isPending}
+            >
+              <IconCalendarSync width={16} height={16} className={clsx(soon && 'text-gold')} />
+            </RowIconButton>
+          ))}
       </div>
       {auth.isError && (
         <Refusal className="mt-2">{refusal(auth.error, t('common:actionError'))}</Refusal>
@@ -227,6 +246,54 @@ function ConnectionCard({
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** The four figures under a row: label above, value below, two columns on a phone. */
+function Facts({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-xs text-ink-faint">{label}</dt>
+          <dd className="text-sm tabular-nums text-ink">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The account a row feeds, its value beside it, and its state under its name. */
+function RowHead({
+  account,
+  extra,
+  state,
+  actions,
+}: {
+  account: AccountRow;
+  extra?: ReactNode;
+  state: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <Link
+            to={accountPath(account)}
+            className="min-w-0 truncate font-medium text-ink hover:underline"
+          >
+            {account.name}
+          </Link>
+          {extra}
+          <span className="text-sm tabular-nums text-ink-soft">
+            <MoneyText>{formatEur(Number(account.valueEur))}</MoneyText>
+          </span>
+        </div>
+        {state}
+      </div>
+      <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">{actions}</div>
+    </div>
   );
 }
 
@@ -254,25 +321,61 @@ function BankRow({
       void qc.invalidateQueries();
     },
   });
+  const none = t('syncs.none');
 
   return (
     <li className={rowClass}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <Link
-          to={accountPath(account)}
-          className="min-w-0 truncate font-medium text-ink hover:underline"
-        >
-          {account.name}
-        </Link>
-        <SyncState state={state} />
-      </div>
+      <RowHead
+        account={account}
+        state={<SyncState state={state} />}
+        actions={
+          link.linked && (
+            <>
+              {state !== 'ended' && (
+                <RowIconButton
+                  label={t('syncs.syncNamed', { name: account.name })}
+                  title={t('bankSync.sync')}
+                  onClick={() => sync.mutate()}
+                  disabled={sync.isPending}
+                >
+                  <IconRefresh
+                    width={16}
+                    height={16}
+                    className={clsx(sync.isPending && 'animate-spin')}
+                  />
+                </RowIconButton>
+              )}
+              {/* Set apart and red under the pointer: the one action that stops a source. */}
+              {state !== 'ended' && <span aria-hidden className="mx-1 h-5 w-px bg-line" />}
+              <RowIconButton
+                label={t('syncs.disconnectNamed', { name: account.name })}
+                title={t('syncs.disconnect')}
+                onClick={() => setConfirming(true)}
+                danger
+              >
+                <IconUnlink width={16} height={16} />
+              </RowIconButton>
+            </>
+          )
+        }
+      />
       {link.linked && (
-        <p className="text-sm text-ink-soft">
-          {link.lastRead
-            ? t('syncs.lastRead', { date: when(link.lastRead) })
-            : t('syncs.neverRead')}
-          {link.nextRead && ` · ${t('syncs.nextRead', { date: when(link.nextRead) })}`}
-        </p>
+        <Facts
+          items={[
+            [t('syncs.lastRead'), link.lastRead ? when(link.lastRead) : t('syncs.neverRead')],
+            [t('syncs.nextRead'), link.nextRead ? when(link.nextRead) : none],
+            [
+              t('syncs.imported'),
+              link.imported == null ? none : t('syncs.importedCount', { count: link.imported }),
+            ],
+            [
+              t('syncs.readsLeft'),
+              link.readsLeftToday == null
+                ? none
+                : t('syncs.readsLeftCount', { count: link.readsLeftToday }),
+            ],
+          ]}
+        />
       )}
       {state === 'failed' && (
         <p className="text-sm text-ink-soft">
@@ -294,18 +397,6 @@ function BankRow({
       {link.choices.length > 0 && (
         <div className="flex">
           <BankChoice status={status} onDone={() => undefined} />
-        </div>
-      )}
-      {link.linked && (
-        <div className="flex flex-wrap gap-2">
-          {state !== 'ended' && (
-            <Button variant="outline" busy={sync.isPending} onClick={() => sync.mutate()}>
-              {t('bankSync.sync')}
-            </Button>
-          )}
-          <Button variant="ghost" onClick={() => setConfirming(true)}>
-            {t('syncs.disconnect')}
-          </Button>
         </div>
       )}
       {sync.isSuccess && (
@@ -333,6 +424,40 @@ function BankRow({
   );
 }
 
+function WalletSection({
+  accounts,
+  creds,
+}: {
+  accounts: AccountRow[];
+  creds: CredentialInfo[] | undefined;
+}) {
+  const { t } = useTranslation();
+  const wallets = accounts.filter((a) => a.chain && !a.archived);
+  return (
+    <section className="flex flex-col gap-3">
+      <SectionTitle title={t('syncs.wallets')} info={t('syncs.walletsHint')} />
+      <Card>
+        {wallets.length ? (
+          <ul className="divide-y divide-line">
+            {wallets.map((w) => (
+              <WalletRow key={w.id} wallet={w} />
+            ))}
+          </ul>
+        ) : (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-soft">
+            {t('syncs.noWallet')}
+            <LinkPill to="/ajouter/crypto-wallet">{t('syncs.addWallet')}</LinkPill>
+          </p>
+        )}
+      </Card>
+      <CredentialCard
+        providerKey="moralis"
+        current={creds?.find((c) => c.provider === 'moralis')}
+      />
+    </section>
+  );
+}
+
 /** Nothing records a wallet's reads: it is read when asked, and its prices date its value. */
 function WalletRow({ wallet }: { wallet: AccountRow }) {
   const { t } = useTranslation();
@@ -341,35 +466,42 @@ function WalletRow({ wallet }: { wallet: AccountRow }) {
     mutationFn: () => api.post(`/accounts/${wallet.id}/sync`),
     onSettled: () => qc.invalidateQueries(),
   });
+  const lines = wallet.pricedHoldings + wallet.unpricedHoldings;
   return (
     <li className={rowClass}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <div className="flex min-w-0 items-center gap-3">
-          <IconCoins width={18} height={18} className="shrink-0 text-ink-faint" />
-          <Link
-            to={accountPath(wallet)}
-            className="min-w-0 truncate font-medium text-ink hover:underline"
-          >
-            {wallet.name}
-          </Link>
-          <span className="text-sm text-ink-soft">
+      <RowHead
+        account={wallet}
+        extra={
+          <span className="inline-flex items-center gap-1 text-sm text-ink-soft">
+            <IconCoins width={14} height={14} className="text-ink-faint" aria-hidden />
             {wallet.chain === 'BTC' ? 'Bitcoin' : 'Ethereum'}
           </span>
-        </div>
-        <SyncState state="onDemand" />
-      </div>
-      {wallet.priceAsOf && (
-        <p className="text-sm text-ink-soft">
-          {t('syncs.priceAsOf', { date: spellDate(wallet.priceAsOf) })}
-        </p>
-      )}
-      {!STATIC_DEMO && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" busy={sync.isPending} onClick={() => sync.mutate()}>
-            {t('bankSync.sync')}
-          </Button>
-        </div>
-      )}
+        }
+        state={<SyncState state="onDemand" />}
+        actions={
+          !STATIC_DEMO && (
+            <RowIconButton
+              label={t('syncs.syncNamed', { name: wallet.name })}
+              title={t('bankSync.sync')}
+              onClick={() => sync.mutate()}
+              disabled={sync.isPending}
+            >
+              <IconRefresh
+                width={16}
+                height={16}
+                className={clsx(sync.isPending && 'animate-spin')}
+              />
+            </RowIconButton>
+          )
+        }
+      />
+      <Facts
+        items={[
+          [t('syncs.lines'), t('syncs.linesCount', { count: lines })],
+          [t('syncs.pricesOf'), wallet.priceAsOf ? spellDate(wallet.priceAsOf) : t('syncs.none')],
+          [t('syncs.unpriced'), String(wallet.unpricedHoldings)],
+        ]}
+      />
       {sync.isSuccess && (
         <p role="status" className="text-sm text-ink-soft">
           {t('syncs.walletRead')}

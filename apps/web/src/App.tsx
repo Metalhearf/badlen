@@ -5,11 +5,8 @@ import { queryClient } from './lib/queryClient';
 import { retryingLazy, shouldReloadAfterPreloadError } from './lib/preloadRecovery';
 import { TOOLS } from './components/tools/registry';
 import { ACCOUNT_CATEGORIES } from '@badlen/shared';
-import {
-  ACCOUNTS_LINES_KEY,
-  ACCOUNTS_OPERATIONS_KEY,
-  ACCOUNTS_SYNC_KEY,
-} from './lib/wealthAddress';
+import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './lib/wealthAddress';
+import { SYNCS_PATH } from './components/BankSync';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
 // to lazy-load a route ("Chargement..." that never resolves). Reload whenever a
@@ -81,6 +78,12 @@ const RelativeDossier = retryingLazy(() =>
 function GlossaryMoved() {
   const { search } = useLocation();
   return <Navigate to={`/apprendre/concepts${search}`} replace />;
+}
+
+// The syncs were a tab of the wealth screen first; the bank's answer (`?banque=`) rides along.
+function SyncsMoved() {
+  const { search } = useLocation();
+  return <Navigate to={`${SYNCS_PATH}${search}`} replace />;
 }
 
 export function App() {
@@ -179,10 +182,7 @@ export function App() {
                       path={ACCOUNTS_LINES_KEY}
                       element={<Accounts category={ACCOUNTS_LINES_KEY} />}
                     />
-                    <Route
-                      path={ACCOUNTS_SYNC_KEY}
-                      element={<Accounts category={ACCOUNTS_SYNC_KEY} />}
-                    />
+                    <Route path="synchronisations" element={<SyncsMoved />} />
                     {/* One set of routes per category, and not a `:category` segment at
                         the root, which would take every address the app does not know
                         away from the 404 below (see `ACCOUNTS_SECTIONS`). The `compte`
@@ -247,6 +247,7 @@ export function App() {
                     <Route path="reglages/apparence" element={<Settings />} />
                     <Route path="reglages/categories" element={<Settings />} />
                     <Route path="reglages/securite" element={<Settings />} />
+                    <Route path="reglages/synchronisations" element={<Settings />} />
                     <Route path="reglages/acces" element={<Settings />} />
                     <Route path="reglages/donnees" element={<Settings />} />
                     <Route path="reglages/transmission" element={<Settings />} />

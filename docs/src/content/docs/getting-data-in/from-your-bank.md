@@ -36,10 +36,10 @@ Then each reader:
 2. Add `https://badlen.fr/bank-return/` to its **Redirect URLs**. Leave the widget and webhook
    origins empty.
 3. In the control panel, link to that application the bank accounts you want read.
-4. In Badlen, under **Settings → Access**, **Bank reading key**, enter the **Application
+4. In Badlen, under **Settings → Syncs**, **Bank reading key**, enter the **Application
    identifier** and choose the application's private key, the `.pem` file. The key is stored
    encrypted, and none of its characters is shown again.
-5. On **Wealth → Syncs**, press **Connect a current account**, pick the account if you have
+5. On the same tab, press **Connect a current account**, pick the account if you have
    several, then your bank's country and name. Your bank's own page opens; once you approve, it
    sends you back to Badlen.
 
@@ -71,13 +71,17 @@ missing from Badlen, or in it twice.
 
 ## The Syncs tab
 
-**Wealth → Syncs** (`/synchronisations`) lists every source that keeps an account up to date by
-itself. Each bank connection shows its bank, when the access ends and the days left, then each
-account it reads with its last read, its next one and its state: up to date, waiting for the bank,
-balance gap, to renew, to reconnect, read failing with the reason, or account to choose.
+**Settings → Syncs** (`/reglages/synchronisations`) lists every source that keeps an account up to
+date by itself, and the keys Badlen reads them with. Each bank connection shows its bank, when the
+access ends and the days left, then each account it reads: its value, its state (up to date,
+waiting for the bank, balance gap, to renew, to reconnect, read failing with the reason, or account
+to choose), its last read, its next one, how many operations the last read imported, and how many
+of the day's four scheduled reads are left.
 
-From there you read an account now, renew or reconnect, disconnect an account, open it, or connect
-another one. Disconnecting stops the reads and keeps every operation already imported; once no
+From there you read an account now, renew the access early or reconnect it once it has ended,
+disconnect an account, open it, or connect another one. The row actions are icons, named for a
+screen reader and on hover; reconnecting an ended access is written out, being the one thing
+left to do on that card. Disconnecting stops the reads and keeps every operation already imported; once no
 account reads through it any more, the bank is told to close the access.
 
 The same tab lists the [crypto addresses](/your-wealth/crypto-wallet/) Badlen follows. An account's

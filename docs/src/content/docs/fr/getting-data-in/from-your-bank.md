@@ -38,10 +38,10 @@ Puis chaque lecteur :
 2. Ajoutez `https://badlen.fr/bank-return/` à ses **Redirect URLs**. Laissez vides les origines du
    widget et des webhooks.
 3. Dans l'espace de gestion, rattachez à cette application les comptes bancaires à lire.
-4. Dans Badlen, sous **Réglages → Accès**, **Clé de lecture bancaire**, saisissez l'**Identifiant
+4. Dans Badlen, sous **Réglages → Synchronisations**, **Clé de lecture bancaire**, saisissez l'**Identifiant
    d'application** et choisissez la clé privée de l'application, le fichier `.pem`. La clé est
    enregistrée chiffrée, et aucun de ses caractères n'est réaffiché.
-5. Dans **Patrimoine → Synchronisations**, appuyez sur **Connecter un compte courant**, choisissez
+5. Dans le même onglet, appuyez sur **Connecter un compte courant**, choisissez
    le compte si vous en avez plusieurs, puis le pays et le nom de votre banque. La page de votre
    banque s'ouvre ; une fois l'accès accordé, elle vous renvoie vers Badlen.
 
@@ -76,14 +76,18 @@ présente deux fois.
 
 ## L'onglet Synchronisations
 
-**Patrimoine → Synchronisations** (`/synchronisations`) liste toutes les sources qui tiennent un
-compte à jour seules. Chaque connexion bancaire indique sa banque, la fin de l'accès et les jours
-restants, puis chaque compte qu'elle lit avec sa dernière lecture, la prochaine et son état : à
-jour, en attente de la banque, écart de solde, à renouveler, à reconnecter, lecture en échec avec
-son motif, ou compte à choisir.
+**Réglages → Synchronisations** (`/reglages/synchronisations`) liste toutes les sources qui
+tiennent un compte à jour seules, et les clés avec lesquelles Badlen les lit. Chaque connexion
+bancaire indique sa banque, la fin de l'accès et les jours restants, puis chaque compte qu'elle
+lit : sa valeur, son état (à jour, en attente de la banque, écart de solde, à renouveler, à
+reconnecter, lecture en échec avec son motif, ou compte à choisir), sa dernière lecture, la
+prochaine, le nombre d'opérations importées à la dernière lecture et le nombre de lectures
+programmées qui restent sur les quatre du jour.
 
-De là, vous lisez un compte tout de suite, renouvelez ou reconnectez l'accès, déconnectez un
-compte, l'ouvrez, ou en connectez un autre. Déconnecter arrête les lectures et garde toutes les
+De là, vous lisez un compte tout de suite, renouvelez l'accès avant son terme ou le reconnectez
+une fois terminé, déconnectez un compte, l'ouvrez, ou en connectez un autre. Les actions d'une
+ligne sont des icônes, nommées pour un lecteur d'écran et au survol ; reconnecter un accès terminé
+est écrit en toutes lettres, puisque c'est alors la seule chose à faire sur cette carte. Déconnecter arrête les lectures et garde toutes les
 opérations déjà importées ; quand plus aucun compte ne passe par cet accès, la banque est priée de
 le fermer.
 

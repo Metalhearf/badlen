@@ -11,12 +11,10 @@ An API key lets a script, a notebook or an MCP client reach your figures without
 session. Keys are issued one at a time from **Settings → Access** (`/reglages/acces`), each
 carrying its own list of permissions.
 
-The tab has two halves that point in opposite directions, and they hold different kinds of
-secret. *What reaches
-Badlen* is the keys you hand out. *What Badlen reaches* is the provider key Badlen presents
-to an outside service: a Moralis key, which finds the ERC-20 tokens of a watched Ethereum
-address, as [Where the data comes from](/how-it-works/data-sources/#the-keys) explains. No
-API key can read that second half.
+The tab holds only the keys you hand out, which reach Badlen from outside. The keys Badlen
+itself presents to an outside service, the Moralis key and the bank reading key, sit with the
+source they read under **Settings → Syncs**, as [Where the data comes
+from](/how-it-works/data-sources/#the-keys) explains. No API key can read them.
 
 ## Issue a key
 

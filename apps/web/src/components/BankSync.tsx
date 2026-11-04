@@ -9,7 +9,6 @@ import { activeLocale } from '../lib/format';
 import type { AccountRow } from '../lib/accounts';
 import { Button, Card, LinkPill, Loading, Refusal, Select, TextField } from './ui';
 import { IconAlert, IconCheck, IconClose, IconRefresh, IconTimer } from './icons';
-import { ACCOUNTS_SYNC_PATH } from '../lib/wealthAddress';
 
 interface Bank {
   name: string;
@@ -27,10 +26,15 @@ interface BankSyncStatus {
     lastRead: string | null;
     reconnect: boolean;
     nextRead: string | null;
+    readsLeftToday: number | null;
+    imported: number | null;
     failure: { at: string; reason: 'key' | 'busy' | 'unavailable' } | null;
     gap: { bank: string; difference: string; since: string; lasting: boolean } | null;
   }[];
 }
+
+/** Where every automatic source is listed and managed. */
+export const SYNCS_PATH = '/reglages/synchronisations';
 
 const WARN_MS = 14 * 86_400_000;
 // The countries the reading service covers.
@@ -229,8 +233,8 @@ export function SyncState({ state }: { state: BankState | 'onDemand' }) {
   const { t } = useTranslation();
   const [Icon, ink] = state === 'onDemand' ? [IconRefresh, 'text-ink-faint'] : STATE_MARK[state];
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-ink">
-      <Icon width={14} height={14} className={ink} aria-hidden />
+    <span className="inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium text-ink shadow-[inset_0_0_0_1px_var(--line)]">
+      <Icon width={13} height={13} className={ink} aria-hidden />
       {t(`syncs.state.${state}`)}
     </span>
   );
@@ -256,9 +260,7 @@ export function BankLinkCard({ account }: { account: AccountRow }) {
         ) : (
           t('bankSync.notLinked')
         )}
-        <LinkPill to={ACCOUNTS_SYNC_PATH}>
-          {t(link ? 'syncs.manage' : 'syncs.connectThere')}
-        </LinkPill>
+        <LinkPill to={SYNCS_PATH}>{t(link ? 'syncs.manage' : 'syncs.connectThere')}</LinkPill>
       </p>
     </Card>
   );

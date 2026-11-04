@@ -48,7 +48,7 @@ every comparable project does about it.
 refused at creation and a foreign quote enters no total. [How it stays current](/how-it-works/limits/#not-yet)
 spells out what that leaves out.
 
-**What is the Moralis key in Settings → Access?** The one that finds the ERC-20 tokens of a
+**What is the Moralis key in Settings → Syncs?** The one that finds the ERC-20 tokens of a
 watched Ethereum address; without it the address reports its ether alone. A free Moralis account
 issues one. [Where the data comes from](/how-it-works/data-sources/#the-keys) says more.
 

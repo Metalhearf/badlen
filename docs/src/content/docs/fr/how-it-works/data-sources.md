@@ -40,8 +40,8 @@ gratuitement.
 - **`COINGECKO_DEMO_KEY`** et **`OPENFIGI_API_KEY`** relèvent de la personne qui fait
   tourner l'instance. Une clé CoinGecko Demo gratuite et une clé OpenFIGI relèvent les limites
   de débit ; [Configuration](/fr/install/configuration/) indique où les renseigner.
-- **La clé Moralis** est propre à chaque utilisateur, qui la colle dans **Réglages → Accès**,
-  sous _Ce que Badlen atteint_. Sans elle, seul l'ether d'une adresse Ethereum est récupéré ;
+- **La clé Moralis** est propre à chaque utilisateur, qui la colle dans **Réglages →
+  Synchronisations**, sous les portefeuilles. Sans elle, seul l'ether d'une adresse Ethereum est récupéré ;
   avec elle, ses jetons ERC-20 arrivent aussi, avec leur symbole et leur quantité. Un compte
   Moralis gratuit sur [moralis.com](https://moralis.com) suffit pour en obtenir une, et
   [Portefeuilles crypto](/fr/your-wealth/crypto-wallet/) montre ce qu'elle apporte.
