@@ -325,8 +325,8 @@ export const GALLERY: Group[] = [
           fr: 'les quatre paliers de succès, le premier ouvert sur sa liste d’étapes et ce que le terminer change',
         },
         says: {
-          en: 'Twenty-four light achievements in four tiers, reached from the ring above the menu. Nothing is locked behind them: they are a tour of the application one step at a time.',
-          fr: 'Vingt-quatre succès légers en quatre paliers, atteints depuis l’anneau au-dessus du menu. Rien n’est verrouillé derrière eux : c’est un tour de l’application une étape à la fois.',
+          en: 'Twenty-seven light achievements in four tiers, reached from the ring above the menu. Nothing is locked behind them: they are a tour of the application one step at a time.',
+          fr: 'Vingt-sept succès légers en quatre paliers, atteints depuis l’anneau au-dessus du menu. Rien n’est verrouillé derrière eux : c’est un tour de l’application une étape à la fois.',
         },
       },
       {
@@ -334,12 +334,12 @@ export const GALLERY: Group[] = [
         doc: 'settings-and-security/appearance',
         screen: { en: 'Settings', fr: 'Réglages' },
         shows: {
-          en: 'the settings rail with Appearance open: the palette and its preview, light or dark, the language, the date format and the period a page opens on',
-          fr: 'le rail des réglages avec Apparence ouvert : la palette et son aperçu, clair ou sombre, la langue, le format de date et la période sur laquelle une page s’ouvre',
+          en: 'the settings rail, its tabs in five groups, with Appearance open: the palette and its preview, light or dark, colour-blind mode, the language, the date format and the period a page opens on',
+          fr: 'le rail des réglages, ses onglets en cinq groupes, avec Apparence ouvert : la palette et son aperçu, clair ou sombre, le mode daltonien, la langue, le format de date et la période sur laquelle une page s’ouvre',
         },
         says: {
-          en: 'Twelve palettes, each in light and dark, the language, the date format and the window a page opens on. The other tabs of this rail hold your details, your categories, security, access and your data.',
-          fr: 'Douze palettes, chacune en clair et en sombre, la langue, le format de date et la fenêtre sur laquelle une page s’ouvre. Les autres onglets de ce rail portent vos informations, vos catégories, la sécurité, les accès et vos données.',
+          en: 'Twelve palettes, each in light and dark, the language, the date format and the window a page opens on. The other tabs of this rail, grouped by what you come to do, hold your details and security, your syncs and access, your categories, your data and its hand-over, and this instance.',
+          fr: 'Douze palettes, chacune en clair et en sombre, la langue, le format de date et la fenêtre sur laquelle une page s’ouvre. Les autres onglets de ce rail, groupés selon ce que vous venez y faire, portent vos informations et la sécurité, les synchronisations et les accès, vos catégories, vos données et leur transmission, et cette instance.',
         },
       },
     ],
