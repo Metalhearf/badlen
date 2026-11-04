@@ -59,6 +59,10 @@ function makeService(
         ...data,
       })),
       delete: vi.fn(async () => ({})),
+      update: vi.fn(async ({ where, data }: { where: { id: string }; data: object }) => {
+        const r = { ...rules.find((x) => x.id === where.id)!, priority: 0, ...data };
+        return { ...r, category: { name: r.categoryId, parent: null } };
+      }),
     },
   };
   return { svc: new CategoriesService(prisma as never), prisma };
@@ -148,6 +152,50 @@ describe('CategoriesService.createRule', () => {
       await svc.createRule('u1', 'RELAY', 'c3');
       expect(prisma.categoryRule.create).toHaveBeenCalled();
     });
+  });
+});
+
+describe('CategoriesService.patchRule', () => {
+  const own = {
+    categories: [
+      { id: 'c1', userId: 'u1', parentId: null },
+      { id: 'c2', userId: 'u1', parentId: null },
+      { id: 'cx', userId: 'u2', parentId: null },
+    ],
+    rules: [{ id: 'r1', userId: 'u1', pattern: 'RELAY', categoryId: 'c1' }],
+  };
+
+  it("moves the rule to another of the reader's categories and changes its priority", async () => {
+    const { svc, prisma } = makeService(own);
+    const rule = await svc.patchRule('u1', 'r1', { categoryId: 'c2', priority: 3 });
+    expect(prisma.categoryRule.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'r1' }, data: { categoryId: 'c2', priority: 3 } }),
+    );
+    expect(rule).toMatchObject({ id: 'r1', pattern: 'RELAY', categoryId: 'c2', priority: 3 });
+  });
+
+  it('changes the priority alone without touching the category', async () => {
+    const { svc, prisma } = makeService(own);
+    await svc.patchRule('u1', 'r1', { priority: 0 });
+    expect(prisma.categoryRule.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { priority: 0 } }),
+    );
+  });
+
+  it("refuses a category of another reader's", async () => {
+    const { svc, prisma } = makeService(own);
+    await expect(svc.patchRule('u1', 'r1', { categoryId: 'cx' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.categoryRule.update).not.toHaveBeenCalled();
+  });
+
+  it("raises 404 for another reader's rule", async () => {
+    const { svc, prisma } = makeService(own);
+    await expect(svc.patchRule('u2', 'r1', { priority: 1 })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.categoryRule.update).not.toHaveBeenCalled();
   });
 });
 

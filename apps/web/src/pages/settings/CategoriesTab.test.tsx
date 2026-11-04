@@ -380,3 +380,68 @@ describe('the rules card, by keyboard', () => {
     expect(screen.getByRole('button', { name: 'Supprimer la règle' })).toBeTruthy();
   });
 });
+
+describe('changing a rule where it sits', () => {
+  const EDF = {
+    id: 'r1',
+    pattern: 'EDF',
+    categoryId: 'water',
+    categoryName: 'Eau',
+    parentName: 'Logement',
+    priority: 0,
+  };
+  async function openEdit() {
+    get.mockImplementation((path: string) => {
+      if (path === '/categories/rules') return Promise.resolve([EDF]);
+      if (path === '/categories') return Promise.resolve(CATEGORIES);
+      return Promise.resolve([]);
+    });
+    await renderTab();
+    await click(/^Modifier la règle EDF$/);
+    return screen.getByLabelText('Priorité', { selector: '#rule-priority-r1' }) as HTMLInputElement;
+  }
+
+  it('sends the new category and priority, then hands the focus back to the row', async () => {
+    patch.mockResolvedValue({ ...EDF, categoryId: 'energy', priority: 4 });
+    const priority = await openEdit();
+    expect(priority.value).toBe('0');
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /catégorie de la règle EDF$/i }),
+    );
+
+    await click(/catégorie de la règle EDF$/i);
+    await act(async () => {
+      screen.getByRole('option', { name: 'Logement > Énergie' }).click();
+    });
+    fireEvent.change(priority, { target: { value: '4' } });
+    await act(async () => priority.form!.requestSubmit());
+    await settle();
+
+    expect(patch).toHaveBeenCalledWith('/categories/rules/r1', {
+      categoryId: 'energy',
+      priority: 4,
+    });
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Modifier la règle EDF' }),
+    );
+  });
+
+  it('refuses an unreadable priority under its box and sends nothing', async () => {
+    const priority = await openEdit();
+    fireEvent.change(priority, { target: { value: '1,5' } });
+    await act(async () => priority.form!.requestSubmit());
+
+    expect(patch).not.toHaveBeenCalled();
+    expect(priority.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(priority);
+  });
+
+  it('leaves the rule as it was on cancel', async () => {
+    await openEdit();
+    await click(/^Annuler$/);
+
+    expect(patch).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('Priorité', { selector: '#rule-priority-r1' })).toBeNull();
+  });
+});

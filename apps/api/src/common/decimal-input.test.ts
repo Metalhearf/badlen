@@ -77,6 +77,8 @@ const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
     'How many months the series covers, a count in a query string.',
   'categories/categories.controller.ts:CreateRuleDto.priority':
     'The order two filing rules are tried in, an index.',
+  'categories/categories.controller.ts:PatchRuleDto.priority':
+    'The same index, changed on a rule already written.',
   'goals/dto.ts:CushionDto.monthsCovered':
     'A whole number of months, 0 to 12, from a slider. It multiplies `monthlyExpenses` inside a Decimal, where an integer that small is exact; the amount it implies is computed server-side and never travels.',
   'hand-over/dto.ts:RelayDto.silenceDays':

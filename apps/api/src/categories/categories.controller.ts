@@ -45,6 +45,19 @@ class CreateRuleDto {
   priority?: number;
 }
 
+/** Change where a rule files, or how early it is tried; its pattern is its identity. */
+class PatchRuleDto {
+  @IsOptional()
+  @IsString(says('rule.categoryIdNotText'))
+  @MinLength(1, saysLimit('rule.categoryIdTooShort'))
+  categoryId?: string;
+
+  @IsOptional()
+  @IsInt(says('rule.priorityNotInteger'))
+  @Min(0, saysLimit('rule.priorityTooSmall'))
+  priority?: number;
+}
+
 @Controller('categories')
 export class CategoriesController {
   constructor(private readonly categories: CategoriesService) {}
@@ -72,6 +85,11 @@ export class CategoriesController {
   @Post('rules')
   createRule(@CurrentUser() user: AuthUser, @Body() dto: CreateRuleDto) {
     return this.categories.createRule(user.id, dto.pattern, dto.categoryId, dto.priority);
+  }
+
+  @Patch('rules/:id')
+  patchRule(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: PatchRuleDto) {
+    return this.categories.patchRule(user.id, id, dto);
   }
 
   @Delete('rules/:id')

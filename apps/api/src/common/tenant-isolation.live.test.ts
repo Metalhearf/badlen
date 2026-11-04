@@ -560,6 +560,14 @@ const CASES: {
     },
   },
   {
+    route: 'PATCH /categories/rules/:id',
+    act: (w) => w.categories.patchRule(w.bob, w.ids.ruleAlice, { priority: 9 }),
+    intact: async (w) => {
+      const row = await prisma.categoryRule.findUniqueOrThrow({ where: { id: w.ids.ruleAlice } });
+      expect(row.priority).toBe(0);
+    },
+  },
+  {
     route: 'DELETE /categories/rules/:id',
     act: (w) => w.categories.removeRule(w.bob, w.ids.ruleAlice),
     intact: async (w) => {

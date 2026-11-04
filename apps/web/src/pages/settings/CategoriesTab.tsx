@@ -509,9 +509,17 @@ function RulesCard({
     if (!gone || rules.some((r) => r.id === gone.id)) return;
     deleted.current = null;
     if (document.activeElement && document.activeElement !== document.body) return;
-    const left = table.current?.querySelectorAll<HTMLElement>('button') ?? [];
+    const left = table.current?.querySelectorAll<HTMLElement>('[data-delete-rule]') ?? [];
     (left[Math.min(gone.at, left.length - 1)] ?? document.getElementById('rule-pattern'))?.focus();
   }, [rules]);
+
+  const [editing, setEditing] = useState<string | null>(null);
+  // Back on the row's own edit button once the form closes, rather than on the page.
+  const closeEdit = () => {
+    const id = editing;
+    setEditing(null);
+    requestAnimationFrame(() => document.getElementById(`edit-rule-${id}`)?.focus());
+  };
 
   const { user } = useAuth();
   const isDemo = user?.isDemo ?? false;
@@ -605,58 +613,92 @@ function RulesCard({
                   </tr>
                 </thead>
                 <tbody ref={table}>
-                  {ruleLot.shown.map((r, i) => (
-                    <tr
-                      key={r.id}
-                      className="border-b border-line last:border-0 hover:bg-surface-2"
-                    >
-                      <td className="py-3 font-medium">{r.pattern}</td>
-                      <td className="py-3 text-ink-soft">
-                        {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
-                      </td>
-                      <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
-                      <td className="whitespace-nowrap py-3 pl-4 text-right">
-                        {confirming === r.id ? (
-                          <span className="-my-1 inline-flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (deleteRule.isPending) return;
-                                setConfirming(null);
-                                deleted.current = { id: r.id, at: i };
-                                deleteRule.mutate(r.id);
-                              }}
-                              aria-label={t('categories.deleteRuleNamed', { pattern: r.pattern })}
-                              className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
-                            >
-                              {t('categories.deleteRuleYes')}
-                            </button>
-                            <button
-                              type="button"
-                              // Focus on the way back rather than on the deletion, so a
-                              // second Enter by reflex does not confirm it.
-                              autoFocus
-                              onClick={() => setConfirming(null)}
-                              className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
-                            >
-                              {t('categories.cancel')}
-                            </button>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirming(r.id)}
-                            aria-disabled={deleteRule.isPending || undefined}
-                            aria-label={t('categories.deleteRule')}
-                            title={t('categories.deleteRule')}
-                            className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
-                          >
-                            <IconTrash width={16} height={16} />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {ruleLot.shown.map((r, i) =>
+                    editing === r.id ? (
+                      <tr key={r.id} className="border-b border-line last:border-0">
+                        <td className="py-3 align-top font-medium">{r.pattern}</td>
+                        <td colSpan={3} className="py-2">
+                          <RuleEditForm
+                            rule={r}
+                            catOptions={catOptions}
+                            onDone={closeEdit}
+                            onSaved={() => {
+                              void invalidateRules();
+                              onToast(t('categories.toast.ruleChanged'));
+                              onRecategorize();
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    ) : (
+                      <tr
+                        key={r.id}
+                        className="border-b border-line last:border-0 hover:bg-surface-2"
+                      >
+                        <td className="py-3 font-medium">{r.pattern}</td>
+                        <td className="py-3 text-ink-soft">
+                          {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
+                        </td>
+                        <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
+                        <td className="whitespace-nowrap py-3 pl-4 text-right">
+                          {confirming === r.id ? (
+                            <span key="confirm" className="-my-1 inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (deleteRule.isPending) return;
+                                  setConfirming(null);
+                                  deleted.current = { id: r.id, at: i };
+                                  deleteRule.mutate(r.id);
+                                }}
+                                aria-label={t('categories.deleteRuleNamed', { pattern: r.pattern })}
+                                className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
+                              >
+                                {t('categories.deleteRuleYes')}
+                              </button>
+                              <button
+                                type="button"
+                                // Focus on the way back rather than on the deletion, so a
+                                // second Enter by reflex does not confirm it.
+                                autoFocus
+                                onClick={() => setConfirming(null)}
+                                className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
+                              >
+                                {t('categories.cancel')}
+                              </button>
+                            </span>
+                          ) : (
+                            <span key="actions" className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                id={`edit-rule-${r.id}`}
+                                onClick={() => {
+                                  setConfirming(null);
+                                  setEditing(r.id);
+                                }}
+                                aria-label={t('categories.editRuleNamed', { pattern: r.pattern })}
+                                title={t('categories.editRule')}
+                                className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+                              >
+                                <IconEdit width={16} height={16} />
+                              </button>
+                              <button
+                                type="button"
+                                data-delete-rule
+                                onClick={() => setConfirming(r.id)}
+                                aria-disabled={deleteRule.isPending || undefined}
+                                aria-label={t('categories.deleteRule')}
+                                title={t('categories.deleteRule')}
+                                className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative aria-disabled:opacity-40 pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+                              >
+                                <IconTrash width={16} height={16} />
+                              </button>
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ),
+                  )}
                 </tbody>
               </table>
             </div>
@@ -712,5 +754,93 @@ function RulesCard({
         </form>
       </DemoLock>
     </Card>
+  );
+}
+
+/**
+ * A rule's category and priority, changed where the rule sits. The pattern stays as it is:
+ * it is what the rule is, and a different one is a different rule.
+ */
+function RuleEditForm({
+  rule,
+  catOptions,
+  onDone,
+  onSaved,
+}: {
+  rule: Rule;
+  catOptions: SelectOption<string>[];
+  onDone: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation('settings');
+  const [categoryId, setCategoryId] = useState(rule.categoryId);
+  const [refusal, setRefusal] = useState<{ on: 'category' | 'priority'; text: string } | null>(
+    null,
+  );
+  const [formRef, refused] = useRefusalFocus();
+  // The pencil that opened this form is gone, so the focus lands on its first field.
+  useEffect(() => formRef.current?.querySelector('button')?.focus(), [formRef]);
+  const refuse = (on: 'category' | 'priority', text: string) => {
+    setRefusal({ on, text });
+    refused();
+  };
+
+  const save = useMutation({
+    mutationFn: (body: { categoryId: string; priority: number }) =>
+      api.patch<Rule>(`/categories/rules/${rule.id}`, body),
+    onSuccess: () => {
+      onSaved();
+      onDone();
+    },
+    onError: (e) => refuse('category', e instanceof ApiError ? e.message : t('common:actionError')),
+  });
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (save.isPending) return;
+    const priority = countInput(String(new FormData(e.currentTarget).get('priority') ?? ''));
+    setRefusal(null);
+    if (Number.isNaN(priority)) {
+      return refuse(
+        'priority',
+        t('common:field.notACount', { field: t('categories.table.priority') }),
+      );
+    }
+    save.mutate({ categoryId, priority: priority ?? 0 });
+  }
+
+  return (
+    <form ref={formRef} onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      <label className="block">
+        <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+          {t('categories.table.category')}
+        </span>
+        <Select
+          value={categoryId}
+          onChange={setCategoryId}
+          options={catOptions}
+          ariaLabel={t('categories.ruleCategoryOf', { pattern: rule.pattern })}
+          error={refusal?.on === 'category' ? refusal.text : undefined}
+        />
+      </label>
+      <TextField
+        id={`rule-priority-${rule.id}`}
+        name="priority"
+        inputMode="numeric"
+        label={t('categories.table.priority')}
+        defaultValue={String(rule.priority)}
+        placeholder="0"
+        className="w-24"
+        error={refusal?.on === 'priority' ? refusal.text : undefined}
+      />
+      <div className="ml-auto flex gap-2">
+        <Button type="button" variant="ghost" onClick={onDone}>
+          {t('categories.cancel')}
+        </Button>
+        <Button type="submit" busy={save.isPending}>
+          {t('categories.rule.save')}
+        </Button>
+      </div>
+    </form>
   );
 }

@@ -284,6 +284,41 @@ export class CategoriesService {
     };
   }
 
+  async patchRule(
+    userId: string,
+    id: string,
+    patch: { categoryId?: string; priority?: number },
+  ): Promise<CategoryRuleRow> {
+    const rule = await this.prisma.categoryRule.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
+    if (!rule) throw new NotFoundException(msg('rule.notFound'));
+    if (patch.categoryId !== undefined) {
+      const owned = await this.prisma.category.findFirst({
+        where: { id: patch.categoryId, userId },
+        select: { id: true },
+      });
+      if (!owned) throw new BadRequestException(msg('category.invalid'));
+    }
+    const updated = await this.prisma.categoryRule.update({
+      where: { id },
+      data: {
+        ...(patch.categoryId !== undefined ? { categoryId: patch.categoryId } : {}),
+        ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
+      },
+      include: { category: { select: { name: true, parent: { select: { name: true } } } } },
+    });
+    return {
+      id: updated.id,
+      pattern: updated.pattern,
+      priority: updated.priority,
+      categoryId: updated.categoryId,
+      categoryName: updated.category.name,
+      parentName: updated.category.parent?.name ?? null,
+    };
+  }
+
   async removeRule(userId: string, id: string): Promise<void> {
     const rule = await this.prisma.categoryRule.findFirst({
       where: { id, userId },

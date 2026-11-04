@@ -163,12 +163,7 @@ const INVENTORY: Record<string, Surface> = {
   },
   CategoryRule: {
     create: 'POST /categories/rules',
-    edit: {
-      none:
-        'A rule is three fields and nothing hangs off it: deleting one destroys no ' +
-        'history and re-adding it is the same single form. Auto-categorisation is ' +
-        're-run on demand, so a corrected rule catches up with one click either way.',
-    },
+    edit: 'PATCH /categories/rules/:id',
     remove: 'DELETE /categories/rules/:id',
   },
   PriceHistory: {

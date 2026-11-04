@@ -1010,6 +1010,23 @@ describe('Tenant isolation: /categories', () => {
     },
   );
 
+  proves('PATCH /categories/rules/:id', "refuses to change another reader's rule", async () => {
+    const db = world();
+    await expect(
+      controller(db).patchRule(bob, 'rule-alice', { categoryId: 'cat-bob', priority: 9 } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const rule = db.rows('categoryRule').find((r) => r.id === 'rule-alice')!;
+    expect([rule.categoryId, rule.priority]).toEqual(['cat-alice', 0]);
+  });
+
+  it('PATCH /categories/rules/:id refuses a category belonging to another reader', async () => {
+    const db = world();
+    await expect(
+      controller(db).patchRule(bob, 'rule-bob', { categoryId: 'cat-alice' } as never),
+    ).rejects.toThrow();
+    expect(db.rows('categoryRule').find((r) => r.id === 'rule-bob')!.categoryId).toBe('cat-bob');
+  });
+
   proves('DELETE /categories/rules/:id', "refuses another reader's rule", async () => {
     const db = world();
     await expect(controller(db).removeRule(bob, 'rule-alice')).rejects.toBeInstanceOf(
