@@ -132,5 +132,13 @@
   "bankSync.outcome.plusieurs": "La banque a ouvert plusieurs comptes courants. Lequel est celui-ci ?",
   "bankSync.outcome.aucun": "La banque n'a ouvert aucun compte courant. Rien n'est relié.",
   "bankSync.outcome.echec": "La connexion à la banque a échoué. Rien n'a changé ; réessayez depuis les réglages du compte.",
-  "bankSync.outcome.tooLate": "Le choix du compte n'est plus possible : l'heure accordée par la banque est passée. Reconnectez le compte."
+  "bankSync.outcome.tooLate": "Le choix du compte n'est plus possible : l'heure accordée par la banque est passée. Reconnectez le compte.",
+  "bankSync.withdrawnBody": "La banque a retiré l'accès de Badlen à {{bank}} avant son terme. Reconnectez le compte pour reprendre la lecture.",
+  "bankSync.sync": "Synchroniser",
+  "bankSync.lastRead": "Dernière lecture le {{date}}.",
+  "bankSync.synced_one": "{{count}} nouvelle opération importée.",
+  "bankSync.synced_other": "{{count}} nouvelles opérations importées.",
+  "bankSync.syncedNone": "Aucune nouvelle opération.",
+  "bankSync.gap": "La banque annonce un solde de {{bank}}, soit {{difference}} d'écart avec Badlen : elle n'a pas encore listé toutes ses opérations. Le solde sera repris à la prochaine lecture.",
+  "bankSync.gapLasting": "Depuis le {{date}}, la banque annonce un solde de {{bank}}, soit {{difference}} d'écart avec Badlen. Une opération manque peut-être dans Badlen, ou y figure deux fois."
 }

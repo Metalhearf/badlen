@@ -352,7 +352,7 @@ async function world() {
     apiKeys: new ApiKeysController(new ApiKeysService(db)),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
     bankSync: new BankSyncController(
-      new BankSyncService(db, secrets, unreachable, unreachable, unreachable),
+      new BankSyncService(db, secrets, unreachable, unreachable, unreachable, unreachable),
       {
         get: () => undefined,
       } as never,

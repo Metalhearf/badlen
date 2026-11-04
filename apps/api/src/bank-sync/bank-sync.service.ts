@@ -10,6 +10,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Cron } from '@nestjs/schedule';
+import { Decimal } from 'decimal.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { accountCategoryOf, type CanonicalTransaction } from '@badlen/shared';
 import type { AppConfig } from '../config/configuration';
@@ -19,7 +21,8 @@ import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { ImportService } from '../import/import.service';
 import { msg } from '../common/errors';
 import { toJson } from '../common/json';
-import { ymd } from '../common/date-utc';
+import { utcToday, ymd } from '../common/date-utc';
+import { SnapshotsService } from '../accounts/snapshots.service';
 import { SettingsService, BANK_SYNC_KEY } from '../settings/settings.service';
 import {
   EnableBankingClient,
@@ -48,8 +51,14 @@ interface BankMeta extends Grant {
   accountUid: string;
   /** The bank's own name for the account, which a renewed authorisation keeps. */
   identificationHash: string;
-  /** The first day read, fixed by the first read; later reads start from it and dedup. */
+  /** The first day read, fixed by the first read. */
   from?: string;
+  /** When the last read ended; the next one resumes a week before it. */
+  lastRead?: string;
+  /** The bank's booked balance while it differs from Badlen's, and since when it has. */
+  gap?: { bank: string; expected: string; since: string };
+  /** The bank refused the session before its end. */
+  reconnect?: boolean;
 }
 
 interface Offer {
@@ -106,6 +115,7 @@ export class BankSyncService {
     private readonly imports: ImportService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly settings: SettingsService,
+    private readonly snapshots: SnapshotsService,
   ) {}
 
   /** The operator's switch, then the administrator's. */
@@ -127,6 +137,7 @@ export class BankSyncService {
         if (m?.provider !== PROVIDER) return [];
         const linked = readMeta(m) !== null;
         const pending = pendingOf(m);
+        const gap = linked && m.gap;
         return [
           {
             id: a.id,
@@ -134,6 +145,18 @@ export class BankSyncService {
             bank: m.bank ?? pending?.bank ?? null,
             validUntil: (linked && m.validUntil) || null,
             choices: pending?.accounts.map(({ uid, name }) => ({ uid, name })) ?? [],
+            lastRead: (linked && m.lastRead) || null,
+            reconnect: linked && m.reconnect === true,
+            gap: gap
+              ? {
+                  bank: gap.bank,
+                  difference: new Decimal(gap.bank).minus(gap.expected).toFixed(2),
+                  since: gap.since,
+                  // The bank once listed its lines hours after counting them: only a gap
+                  // that outlasts a day of reads is worth calling a divergence.
+                  lasting: Date.now() - Date.parse(gap.since) > DAY,
+                }
+              : null,
           },
         ];
       }),
@@ -216,10 +239,36 @@ export class BankSyncService {
     const account = await this.ownedAccount(userId, accountId);
     const meta = readMeta(account.connectorMeta);
     if (!meta) throw new BadRequestException(msg('bankSync.notLinked'));
-    const client = await this.client(userId, psu);
-    const session = await this.call(() => client.session(meta.sessionId));
-    if (session.status !== 'AUTHORIZED') throw new ConflictException(msg('bankSync.reconnect'));
-    return this.read(userId, account, meta, client);
+    return this.readLinked(account, meta, psu);
+  }
+
+  // Four slots a day: without the reader present, the bank allows four reads of an account.
+  @Cron('0 1,7,13,19 * * *')
+  async readAll() {
+    if (!(await this.enabled())) return;
+    for (const account of await this.prisma.account.findMany({
+      where: { user: { isDemo: false } },
+    })) {
+      const m = account.connectorMeta as { provider?: string; pending?: Pending } | null;
+      if (m?.provider !== PROVIDER) continue;
+      if (m.pending && !pendingOf(m)) {
+        const { pending: _, ...rest } = m;
+        await this.prisma.account.update({
+          where: { id: account.id },
+          data: { connectorMeta: toJson(rest) },
+        });
+      }
+      const meta = readMeta(m);
+      if (!meta || meta.reconnect || Date.parse(meta.validUntil ?? '') <= Date.now()) continue;
+      try {
+        await this.readLinked(account, meta, {});
+      } catch (err) {
+        this.logger.warn(`scheduled bank read failed: ${(err as Error).message}`);
+        if (err instanceof HttpException && err.getStatus() === HttpStatus.TOO_MANY_REQUESTS) {
+          return;
+        }
+      }
+    }
   }
 
   private async link(userId: string, accountId: string, code: unknown, psu: Psu) {
@@ -305,6 +354,24 @@ export class BankSyncService {
     }
   }
 
+  private async readLinked(account: Account, meta: BankMeta, psu: Psu) {
+    try {
+      const client = await this.client(account.userId, psu);
+      const session = await this.call(() => client.session(meta.sessionId));
+      if (session.status !== 'AUTHORIZED') throw new ConflictException(msg('bankSync.reconnect'));
+      return await this.read(account.userId, account, meta, client);
+    } catch (err) {
+      // Kept so the card and the notice say it, the consent's end date being still ahead.
+      if (err instanceof ConflictException) {
+        await this.prisma.account.update({
+          where: { id: account.id },
+          data: { connectorMeta: toJson({ ...meta, reconnect: true }) },
+        });
+      }
+      throw err;
+    }
+  }
+
   private async read(
     userId: string,
     account: Account,
@@ -322,24 +389,78 @@ export class BankSyncService {
       });
       from = last ? ymd(new Date(last.date.getTime() + DAY)) : '2000-01-01';
     }
+    const first = from;
+    // A week of overlap, because the bank lists some lines days after their booking date.
+    const resume = meta.lastRead && ymd(new Date(Date.parse(meta.lastRead) - 7 * DAY));
+    if (resume && resume > from) from = resume;
     // The bank serves the whole history only in the hour after the authorisation, then
     // refuses any read starting more than 90 days back.
     if (!(Date.now() - Date.parse(meta.authorizedAt) <= HOUR)) {
       const floor = ymd(new Date(Date.now() - 89 * DAY));
       if (from < floor) from = floor;
     }
+    // The balance before the lines, so the lines are at least as recent as it.
+    const { balances } = await this.call(() => client.balances(meta.accountUid));
     // Pending lines change their wording when they book, so only booked lines come in.
     const lines = (await this.call(() => client.transactions(meta.accountUid, from)))
       .filter((t) => (t.status ?? 'BOOK') === 'BOOK')
       .map((t) => toCanonical(t, account.currency));
     const result = await this.imports.importCanonical(userId, account.id, lines);
-    if (!meta.from) {
-      await this.prisma.account.update({
-        where: { id: account.id },
-        data: { connectorMeta: toJson({ ...meta, from }) },
-      });
-    }
+    // Booked only: the expected balance (XPCD) counts the pending lines left out above.
+    const booked = balances.find(
+      (b) => b.balance_type === 'CLBD' && b.balance_amount.currency === account.currency,
+    );
+    const gap = booked && (await this.settle(userId, account, booked.balance_amount.amount, meta));
+    const { reconnect: _, ...kept } = meta;
+    await this.prisma.account.update({
+      where: { id: account.id },
+      data: {
+        connectorMeta: toJson({ ...kept, from: first, lastRead: new Date().toISOString(), gap }),
+      },
+    });
     return { from, ...result };
+  }
+
+  /**
+   * The bank's booked balance becomes today's point only when it equals Badlen's last one
+   * plus every line since, to the cent. Otherwise nothing is written and the gap is kept:
+   * no field of the bank's says which lines its balance already counts.
+   */
+  private async settle(userId: string, account: Account, amount: string, meta: BankMeta) {
+    const today = utcToday();
+    const base = await this.prisma.manualBalance.findFirst({
+      where: { accountId: account.id, date: { lt: today } },
+      orderBy: { date: 'desc' },
+    });
+    const since = await this.prisma.transaction.findMany({
+      where: { accountId: account.id, ...(base && { date: { gt: base.date } }) },
+      select: { amount: true },
+    });
+    const expected = since.reduce(
+      (sum, t) => sum.plus(t.amount.toString()),
+      new Decimal(base?.balance.toString() ?? 0),
+    );
+    const bank = new Decimal(amount);
+    if (!bank.eq(expected)) {
+      return {
+        bank: bank.toFixed(2),
+        expected: expected.toFixed(2),
+        since: meta.gap?.since ?? new Date().toISOString(),
+      };
+    }
+    await this.prisma.manualBalance.upsert({
+      where: { accountId_date: { accountId: account.id, date: today } },
+      create: {
+        accountId: account.id,
+        date: today,
+        balance: bank.toFixed(2),
+        currency: account.currency,
+      },
+      update: { balance: bank.toFixed(2) },
+    });
+    await this.snapshots.rewriteFrom(userId, today);
+    await this.snapshots.runForUser(userId);
+    return undefined;
   }
 
   // The state travels through the bank and the relay page, which reads `o` to find this

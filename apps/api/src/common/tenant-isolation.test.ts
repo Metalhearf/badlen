@@ -445,7 +445,14 @@ describe('Tenant isolation: /accounts', () => {
   // The account is looked up before the key or the bank: Bob's request ends there.
   const bankSync = (db: FakePrisma) =>
     new BankSyncController(
-      new BankSyncService(db.client(), secrets as never, unreachable, unreachable, unreachable),
+      new BankSyncService(
+        db.client(),
+        secrets as never,
+        unreachable,
+        unreachable,
+        unreachable,
+        unreachable,
+      ),
       { get: () => undefined } as never,
     );
   const req = { headers: {} } as never;

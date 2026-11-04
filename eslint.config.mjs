@@ -142,7 +142,7 @@ export default tseslint.config(
             },
             {
               file: 'bank-sync/bank-sync.service.ts',
-              takes: 'nothing to take: it stores which bank account to read, not a figure',
+              takes: 'settle, after the one balance it writes',
             },
             {
               file: 'accounts/snapshots.service.ts',

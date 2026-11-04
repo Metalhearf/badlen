@@ -132,5 +132,13 @@
   "bankSync.outcome.plusieurs": "The bank opened several current accounts. Which one is this?",
   "bankSync.outcome.aucun": "The bank opened no current account. Nothing is linked.",
   "bankSync.outcome.echec": "Connecting to the bank failed. Nothing has changed; try again from the account's settings.",
-  "bankSync.outcome.tooLate": "The account can no longer be chosen: the hour the bank allows has passed. Reconnect the account."
+  "bankSync.outcome.tooLate": "The account can no longer be chosen: the hour the bank allows has passed. Reconnect the account.",
+  "bankSync.withdrawnBody": "The bank withdrew Badlen's access to {{bank}} before its end. Reconnect the account to resume reading.",
+  "bankSync.sync": "Sync",
+  "bankSync.lastRead": "Last read on {{date}}.",
+  "bankSync.synced_one": "{{count}} new transaction imported.",
+  "bankSync.synced_other": "{{count}} new transactions imported.",
+  "bankSync.syncedNone": "No new transactions.",
+  "bankSync.gap": "The bank states a balance of {{bank}}, {{difference}} apart from Badlen's: it has not listed all its transactions yet. The balance will be taken at the next read.",
+  "bankSync.gapLasting": "Since {{date}}, the bank has stated a balance of {{bank}}, {{difference}} apart from Badlen's. A transaction may be missing from Badlen, or be in it twice."
 }

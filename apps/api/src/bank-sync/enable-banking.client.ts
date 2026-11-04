@@ -112,6 +112,12 @@ export class EnableBankingClient {
     return this.call<{ status: string; accounts: string[] }>(`/sessions/${encodeURIComponent(id)}`);
   }
 
+  balances(uid: string) {
+    return this.call<{
+      balances: { balance_amount: { amount: string; currency: string }; balance_type: string }[];
+    }>(`/accounts/${encodeURIComponent(uid)}/balances`);
+  }
+
   /** Every page from `dateFrom` on, following `continuation_key` to the end. */
   async transactions(uid: string, dateFrom: string): Promise<EbTransaction[]> {
     const all: EbTransaction[] = [];

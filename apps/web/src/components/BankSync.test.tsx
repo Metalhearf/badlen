@@ -15,13 +15,18 @@ const { BankNotices, BankLinkCard } = await import('./BankSync');
 
 const BANK = { name: 'Banque Fictive', country: 'FR' };
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
-const linked = (validUntil: string) => ({
+const linked = (validUntil: string, over: object = {}) => ({
   id: 'acc',
   linked: true,
   bank: BANK,
   validUntil,
   choices: [],
+  lastRead: null,
+  reconnect: false,
+  gap: null,
+  ...over,
 });
+const KEY = { '/credentials': [{ provider: 'enablebanking', readable: true }] };
 
 const settle = () =>
   act(async () => {
@@ -148,6 +153,44 @@ describe('bank connection screens', () => {
     await mount(<BankLinkCard account={checking} />);
     expect(root.textContent).toContain(`${BANK.name} a pris fin le`);
     expect(button(text('bankSync.reconnect'))).toBeDefined();
+  });
+
+  it('reads the bank on demand and says how many lines came in', async () => {
+    answer({ enabled: true, accounts: [linked(day(90), { lastRead: day(-1) })] }, KEY);
+    post.mockResolvedValue({ imported: 3 });
+    await mount(<BankLinkCard account={checking} />);
+    expect(root.textContent).toContain('Dernière lecture le');
+    await act(async () => fireEvent.click(button(text('bankSync.sync'))!));
+    await settle();
+    expect(post).toHaveBeenCalledWith('/bank-sync/acc/sync');
+    expect(root.querySelector('[role="status"]')!.textContent).toBe(
+      i18n.t('bankSync.synced', { count: 3 }),
+    );
+  });
+
+  it('shows the bank balance beside, and calls a lasting gap a possible missing line', async () => {
+    const gap = { bank: '57.50', difference: '-30.00', since: day(-2), lasting: false };
+    answer({ enabled: true, accounts: [linked(day(90), { gap })] }, KEY);
+    await mount(<BankLinkCard account={checking} />);
+    expect(root.textContent).toContain("n'a pas encore listé toutes ses opérations");
+    cleanup();
+
+    answer({ enabled: true, accounts: [linked(day(90), { gap: { ...gap, lasting: true } })] }, KEY);
+    await mount(<BankLinkCard account={checking} />);
+    expect(root.textContent).toContain('Une opération manque peut-être');
+  });
+
+  it('says a consent the bank withdrew early, on the card and above the page', async () => {
+    answer({ enabled: true, accounts: [linked(day(90), { reconnect: true })] }, KEY);
+    await mount(
+      <>
+        <BankNotices />
+        <BankLinkCard account={checking} />
+      </>,
+    );
+    expect(root.textContent).toContain(text('bankSync.endedTitle'));
+    expect(root.textContent).toContain(`La banque a retiré l'accès de Badlen à ${BANK.name}`);
+    expect(button(text('bankSync.sync'))).toBeUndefined();
   });
 
   it('sends to the key first, then offers the banks of the country chosen', async () => {

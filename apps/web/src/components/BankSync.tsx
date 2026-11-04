@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { spellDate } from '../lib/date';
-import { activeLocale } from '../lib/format';
+import { activeLocale, formatEur } from '../lib/format';
+import { dateLocale } from '../lib/preferences';
+import { MoneyText } from '../lib/privacy';
 import type { AccountRow } from '../lib/accounts';
 import { Button, Card, Loading, Refusal, SectionTitle, Select, TextField } from './ui';
 import { IconClose } from './icons';
@@ -23,6 +25,9 @@ interface BankSyncStatus {
     bank: Bank | null;
     validUntil: string | null;
     choices: { uid: string; name: string | null }[];
+    lastRead: string | null;
+    reconnect: boolean;
+    gap: { bank: string; difference: string; since: string; lasting: boolean } | null;
   }[];
 }
 
@@ -80,10 +85,13 @@ export function BankNotices() {
       { replace: true },
     );
 
-  const ending = status.accounts
-    .filter((a) => a.linked && a.validUntil && Date.parse(a.validUntil) - Date.now() < WARN_MS)
-    .sort((a, b) => a.validUntil!.localeCompare(b.validUntil!))[0];
-  const ended = ending && Date.parse(ending.validUntil!) <= Date.now();
+  const withdrawn = status.accounts.find((a) => a.linked && a.reconnect);
+  const ending =
+    withdrawn ??
+    status.accounts
+      .filter((a) => a.linked && a.validUntil && Date.parse(a.validUntil) - Date.now() < WARN_MS)
+      .sort((a, b) => a.validUntil!.localeCompare(b.validUntil!))[0];
+  const ended = ending && (ending.reconnect || Date.parse(ending.validUntil!) <= Date.now());
 
   return (
     <>
@@ -111,10 +119,17 @@ export function BankNotices() {
               {t(ended ? 'bankSync.endedTitle' : 'bankSync.endingTitle')}
             </span>{' '}
             <span className="text-ink-soft">
-              {t(ended ? 'bankSync.endedBody' : 'bankSync.endingBody', {
-                bank: ending.bank?.name ?? t('bankSync.yourBank'),
-                date: spellDate(ending.validUntil!),
-              })}
+              {t(
+                withdrawn
+                  ? 'bankSync.withdrawnBody'
+                  : ended
+                    ? 'bankSync.endedBody'
+                    : 'bankSync.endingBody',
+                {
+                  bank: ending.bank?.name ?? t('bankSync.yourBank'),
+                  date: ending.validUntil ? spellDate(ending.validUntil) : '',
+                },
+              )}
             </span>
           </p>
           {ending.bank && (
@@ -189,6 +204,11 @@ export function BankLinkCard({ account }: { account: AccountRow }) {
   const { t } = useTranslation();
   const status = useBankSync();
   const auth = useBankAuth();
+  const qc = useQueryClient();
+  const sync = useMutation({
+    mutationFn: () => api.post<{ imported: number }>(`/bank-sync/${account.id}/sync`),
+    onSettled: () => qc.invalidateQueries(),
+  });
   const [picking, setPicking] = useState(false);
   const { data: creds } = useQuery({
     queryKey: qk.credentials(),
@@ -199,7 +219,8 @@ export function BankLinkCard({ account }: { account: AccountRow }) {
   const link = status.accounts.find((a) => a.id === account.id && a.linked);
   if (account.type !== 'checking' && !link) return null;
   const hasKey = creds?.some((c) => c.provider === 'enablebanking' && c.readable);
-  const ended = link?.validUntil != null && Date.parse(link.validUntil) <= Date.now();
+  const ended =
+    link?.reconnect || (link?.validUntil != null && Date.parse(link.validUntil) <= Date.now());
   const connect = () => {
     if (link?.bank) auth.mutate({ accountId: account.id, bank: link.bank });
     else setPicking(true);
@@ -215,12 +236,36 @@ export function BankLinkCard({ account }: { account: AccountRow }) {
       <p className="mt-2 text-sm text-ink-soft">
         {!link
           ? t('bankSync.notLinked')
-          : ended
-            ? t('bankSync.endedBody', words)
-            : link.validUntil
-              ? t('bankSync.linkedUntil', words)
-              : t('bankSync.linked', words)}
+          : link.reconnect
+            ? t('bankSync.withdrawnBody', words)
+            : ended
+              ? t('bankSync.endedBody', words)
+              : link.validUntil
+                ? t('bankSync.linkedUntil', words)
+                : t('bankSync.linked', words)}
+        {link?.lastRead && !ended && (
+          <>
+            {' '}
+            {t('bankSync.lastRead', {
+              date: new Date(link.lastRead).toLocaleString(dateLocale(), {
+                dateStyle: 'long',
+                timeStyle: 'short',
+              }),
+            })}
+          </>
+        )}
       </p>
+      {link?.gap && !ended && (
+        <p className="mt-2 text-sm text-ink-soft">
+          <MoneyText>
+            {t(link.gap.lasting ? 'bankSync.gapLasting' : 'bankSync.gap', {
+              bank: formatEur(Number(link.gap.bank)),
+              difference: formatEur(Number(link.gap.difference)),
+              date: spellDate(link.gap.since),
+            })}
+          </MoneyText>
+        </p>
+      )}
       {creds && !hasKey ? (
         <p className="mt-3 text-sm text-ink-soft">
           {t('bankSync.needKey')}{' '}
@@ -235,7 +280,16 @@ export function BankLinkCard({ account }: { account: AccountRow }) {
         <BankPicker accountId={account.id} onCancel={() => setPicking(false)} />
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="outline" busy={auth.isPending} onClick={connect}>
+          {link && !ended && (
+            <Button variant="outline" busy={sync.isPending} onClick={() => sync.mutate()}>
+              {t('bankSync.sync')}
+            </Button>
+          )}
+          <Button
+            variant={link && !ended ? 'ghost' : 'outline'}
+            busy={auth.isPending}
+            onClick={connect}
+          >
             {link ? t('bankSync.reconnect') : t('bankSync.connect')}
           </Button>
           {link?.bank && (
@@ -245,8 +299,17 @@ export function BankLinkCard({ account }: { account: AccountRow }) {
           )}
         </div>
       )}
-      {auth.isError && (
-        <Refusal className="mt-2">{refusal(auth.error, t('common:actionError'))}</Refusal>
+      {sync.isSuccess && (
+        <p role="status" className="mt-2 text-sm text-ink-soft">
+          {sync.data.imported
+            ? t('bankSync.synced', { count: sync.data.imported })
+            : t('bankSync.syncedNone')}
+        </p>
+      )}
+      {(auth.isError || sync.isError) && (
+        <Refusal className="mt-2">
+          {refusal(auth.error ?? sync.error, t('common:actionError'))}
+        </Refusal>
       )}
     </Card>
   );

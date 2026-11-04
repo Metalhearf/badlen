@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
-import { accountCategoryOf } from '@badlen/shared';
+import { accountCategoryOf, type CanonicalTransaction } from '@badlen/shared';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 import type { ImportService } from '../import/import.service';
-import { ymd } from '../common/date-utc';
+import { utcToday, ymd } from '../common/date-utc';
 import { SettingsService } from '../settings/settings.service';
 import { BankSyncService, toCanonical } from './bank-sync.service';
 import type { EbTransaction } from './enable-banking.client';
@@ -64,6 +64,7 @@ function bank(answers: Record<string, () => Response> = {}) {
       });
     if (u.pathname.startsWith('/sessions/'))
       return reply(200, { status: 'AUTHORIZED', accounts: [CURRENT.uid] });
+    if (u.pathname.endsWith('/balances')) return reply(200, { balances: [] });
     if (u.pathname.endsWith('/transactions'))
       return reply(200, { transactions: [line(), line({ status: 'PDNG' })] });
     return reply(404, {});
@@ -79,20 +80,38 @@ function setup({
   const key = randomBytes(32).toString('base64');
   const secrets = new SecretCryptoService({ get: () => key, getOrThrow: () => key } as never);
   const db = new FakePrisma();
+  db.seed('user', [{ id: 'u1', isDemo: false }]);
   db.seed('account', [
     { id: 'acc', userId: 'u1', name: 'Courant', type: 'checking', currency: 'EUR', connectorMeta },
     ...accounts,
   ]);
   db.seed('transaction', []);
+  db.seed('manualBalance', []);
   db.seed('appSetting', []);
   db.seed('credential', [
     { id: 'c1', userId: 'u1', provider: 'enablebanking', label: 'app-id', ...secrets.encrypt(PEM) },
   ]);
+  // Writes each line it has not seen, as the statement import's dedup does.
   const imports = {
-    importCanonical: vi.fn(async (_u: string, _a: string, l: unknown[]) => ({
-      received: l.length,
-    })),
+    importCanonical: vi.fn(async (_u: string, accountId: string, l: CanonicalTransaction[]) => {
+      const fresh = l.filter(
+        (x) =>
+          !db
+            .rows('transaction')
+            .some((r) => r.accountId === accountId && r.label === x.label && r.amount === x.amount),
+      );
+      await db.client().transaction.createMany({
+        data: fresh.map((x) => ({
+          accountId,
+          date: new Date(x.date),
+          amount: x.amount,
+          label: x.label,
+        })),
+      });
+      return { received: l.length, imported: fresh.length };
+    }),
   };
+  const snapshots = { rewriteFrom: vi.fn(), runForUser: vi.fn() };
   const values: Record<string, unknown> = {
     BANK_SYNC_ENABLED: enabled,
     BANK_SYNC_RELAY_URL: 'https://relay.test/retour-banque/',
@@ -105,8 +124,9 @@ function setup({
     imports as unknown as ImportService,
     { get: (k: string) => values[k] } as never,
     new SettingsService(db.client() as never),
+    snapshots as never,
   );
-  return { service, imports, db };
+  return { service, imports, db, snapshots };
 }
 
 /** Starts an authorisation and answers the state the bank would carry back. */
@@ -307,6 +327,9 @@ describe('the authorisation round trip', () => {
           { uid: CURRENT.uid, name: null },
           { uid: other.uid, name: 'Joint' },
         ],
+        lastRead: null,
+        reconnect: false,
+        gap: null,
       },
     ]);
 
@@ -422,5 +445,169 @@ describe('the history within the hour', () => {
       vi.restoreAllMocks();
     }
     expect(imports.importCanonical).not.toHaveBeenCalled();
+  });
+});
+
+describe('the reads after the first', () => {
+  const linked = (over: object = {}) => ({
+    provider: 'enablebanking',
+    sessionId: SESSION,
+    accountUid: CURRENT.uid,
+    identificationHash: 'hash-current',
+    authorizedAt: new Date().toISOString(),
+    validUntil: '2999-01-01T00:00:00Z',
+    from: '2000-01-01',
+    ...over,
+  });
+  const balances = (clbd: string, xpcd: string) => () =>
+    reply(200, {
+      balances: [
+        { balance_type: 'XPCD', balance_amount: { amount: xpcd, currency: 'EUR' } },
+        { balance_type: 'CLBD', balance_amount: { amount: clbd, currency: 'EUR' } },
+      ],
+    });
+  const lines =
+    (...amounts: string[]) =>
+    () =>
+      reply(200, {
+        transactions: [
+          ...amounts.map((a, i) =>
+            line({
+              transaction_amount: { amount: a, currency: 'EUR' },
+              remittance_information: [`LIGNE ${i}`],
+            }),
+          ),
+          line({ status: 'PDNG', transaction_amount: { amount: '5.00', currency: 'EUR' } }),
+        ],
+      });
+  const withBase = () => {
+    const ctx = setup({ connectorMeta: linked() });
+    ctx.db.seed('manualBalance', [
+      { id: 'b0', accountId: 'acc', date: new Date('2026-10-01'), balance: '100.00' },
+    ]);
+    return ctx;
+  };
+  const point = (db: FakePrisma) =>
+    db.rows('manualBalance').find((b) => +b.date === +utcToday())?.balance ?? null;
+  const READ = `GET /accounts/${CURRENT.uid}/transactions`;
+  const BALANCES = `GET /accounts/${CURRENT.uid}/balances`;
+
+  it('writes the booked balance as the day point when it equals the last one plus the lines since', async () => {
+    const { service, db, snapshots } = withBase();
+    bank({ [READ]: lines('12.50'), [BALANCES]: balances('87.50', '82.50') });
+
+    await service.sync('u1', 'acc', {});
+
+    expect(point(db)).toBe('87.50');
+    expect(snapshots.rewriteFrom).toHaveBeenCalledWith('u1', utcToday());
+    expect(snapshots.runForUser).toHaveBeenCalledWith('u1');
+    expect((await service.status('u1')).accounts[0]).toMatchObject({ gap: null });
+  });
+
+  it('writes nothing while the bank counts a line it has not listed, and the point once it does', async () => {
+    const { service, db, snapshots } = withBase();
+    // The expected balance matches what Badlen has, and is still never written.
+    bank({ [READ]: lines('12.50'), [BALANCES]: balances('57.50', '87.50') });
+    await service.sync('u1', 'acc', {});
+
+    expect(point(db)).toBeNull();
+    expect(snapshots.rewriteFrom).not.toHaveBeenCalled();
+    expect((await service.status('u1')).accounts[0]!.gap).toMatchObject({
+      bank: '57.50',
+      difference: '-30.00',
+      lasting: false,
+    });
+
+    vi.restoreAllMocks();
+    bank({ [READ]: lines('12.50', '30.00'), [BALANCES]: balances('57.50', '52.50') });
+    await service.sync('u1', 'acc', {});
+
+    expect(point(db)).toBe('57.50');
+    expect((await service.status('u1')).accounts[0]!.gap).toBeNull();
+  });
+
+  it('calls a gap that outlasts a day of reads a divergence, still writing nothing', async () => {
+    const { service, db } = withBase();
+    bank({ [READ]: lines('12.50'), [BALANCES]: balances('57.50', '57.50') });
+    await service.sync('u1', 'acc', {});
+    const since = meta(db).gap as unknown as { since: string };
+
+    vi.useFakeTimers({ now: Date.now() + 2 * 86_400_000, toFake: ['Date'] });
+    await service.sync('u1', 'acc', {});
+    const { gap } = (await service.status('u1')).accounts[0]!;
+    vi.useRealTimers();
+
+    expect(gap).toMatchObject({ since: since.since, lasting: true });
+    expect(db.rows('manualBalance')).toHaveLength(1);
+  });
+
+  it('resumes a week before the last read rather than from the first day', async () => {
+    const lastRead = new Date(Date.now() - 10 * 86_400_000);
+    const { service } = setup({ connectorMeta: linked({ lastRead: lastRead.toISOString() }) });
+    const { calls } = bank();
+    await expect(service.sync('u1', 'acc', {})).resolves.toMatchObject({
+      from: ymd(new Date(lastRead.getTime() - 7 * 86_400_000)),
+    });
+    expect(calls.find((c) => c.path.includes('/transactions'))!.path).toContain(
+      `date_from=${ymd(new Date(lastRead.getTime() - 7 * 86_400_000))}`,
+    );
+  });
+
+  it('reads each linked account on schedule without the reader present, and stops at the first 429', async () => {
+    const other = randomUUID();
+    const stale = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    const { service, db } = setup({
+      connectorMeta: linked(),
+      accounts: [
+        ['acc2', linked({ accountUid: other })],
+        ['gone', linked({ reconnect: true })],
+        ['over', linked({ validUntil: '2020-01-01T00:00:00Z' })],
+        [
+          'picking',
+          {
+            provider: 'enablebanking',
+            pending: { sessionId: SESSION, authorizedAt: stale, accounts: [] },
+          },
+        ],
+      ].map(([id, connectorMeta]) => ({
+        id,
+        userId: 'u1',
+        type: 'checking',
+        currency: 'EUR',
+        connectorMeta,
+      })),
+    });
+    const reads = (calls: { path: string }[]) =>
+      calls.filter((c) => c.path.includes('/transactions')).map((c) => c.path.split('/')[2]);
+
+    let { calls } = bank({ [READ]: () => reply(429, { error: 'ASPSP_RATE_LIMIT_EXCEEDED' }) });
+    await service.readAll();
+    expect(reads(calls)).toEqual([CURRENT.uid]);
+    vi.restoreAllMocks();
+
+    ({ calls } = bank());
+    await service.readAll();
+    expect(reads(calls)).toEqual([CURRENT.uid, other]);
+    expect(calls.every((c) => !('Psu-Ip-Address' in c.headers))).toBe(true);
+    expect(meta(db, 'picking')).toEqual({ provider: 'enablebanking' });
+  });
+
+  it('keeps a consent the bank withdrew early, for the screens, and leaves the account out of the schedule', async () => {
+    const { service } = setup({ connectorMeta: linked() });
+    bank({ [`GET /sessions/${SESSION}`]: () => reply(200, { status: 'REVOKED', accounts: [] }) });
+    await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 409 });
+    expect((await service.status('u1')).accounts[0]).toMatchObject({ reconnect: true });
+
+    vi.restoreAllMocks();
+    const { calls } = bank();
+    await service.readAll();
+    expect(calls).toEqual([]);
+  });
+
+  it('reads nothing on schedule while the option is off', async () => {
+    const { service } = setup({ enabled: false, connectorMeta: linked() });
+    const { calls } = bank();
+    await service.readAll();
+    expect(calls).toEqual([]);
   });
 });
