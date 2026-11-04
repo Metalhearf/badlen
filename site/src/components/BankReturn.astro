@@ -2,7 +2,9 @@
 /**
  * The https address a bank sends the reader back to, which a self-hosted instance often
  * lacks. It forwards the answer to the instance named in `state`; the instance checks the
- * signature of that state and refuses anything it did not sign.
+ * signature of that state and refuses anything it did not sign. This page cannot, so a host
+ * this browser has never confirmed waits for a click: otherwise anyone could bounce a reader
+ * from badlen.fr to a site of their choosing.
  *
  * Served at `/bank-return/` and `/retour-banque/` (one page file each), off the sitemap, with
  * no `Site` layout: no measurement tag, no link preview, nothing but the site's own fonts.
@@ -28,6 +30,13 @@ import '../styles/glass.css';
       <a class="mark" href="https://badlen.fr/"><img src="/brand/badlen-symbol-colour.svg" alt="" />Badlen</a>
       <p id="fr">Retour vers votre instance Badlen…</p>
       <p id="en" lang="en">Back to your Badlen instance…</p>
+      <section id="ask" hidden>
+        <p class="to">Continuer vers <span lang="en">· Continue to</span></p>
+        <p id="host"></p>
+        <button id="go" type="button">Continuer <span lang="en">· Continue</span></button>
+        <p class="warn">Ne continuez que s'il s'agit de votre propre instance Badlen.</p>
+        <p class="warn" lang="en">Continue only if this is your own Badlen instance.</p>
+      </section>
     </main>
     <script is:inline>
       try {
@@ -35,7 +44,27 @@ import '../styles/glass.css';
         const body = query.get('state').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
         const instance = new URL(JSON.parse(atob(body)).o);
         if (instance.protocol !== 'https:' && instance.protocol !== 'http:') throw 0;
-        location.replace(`${instance.origin}/api/bank-sync/return${location.search}`);
+        const target = `${instance.origin}/api/bank-sync/return${location.search}`;
+        const key = 'badlen-bank-return-hosts';
+        let known = [];
+        try {
+          known = JSON.parse(localStorage.getItem(key)) || [];
+        } catch {}
+        if (!Array.isArray(known)) known = [];
+        if (known.includes(instance.host)) {
+          location.replace(target);
+        } else {
+          document.getElementById('fr').hidden = true;
+          document.getElementById('en').hidden = true;
+          document.getElementById('host').textContent = instance.host;
+          document.getElementById('ask').hidden = false;
+          document.getElementById('go').addEventListener('click', () => {
+            try {
+              localStorage.setItem(key, JSON.stringify([...known, instance.host]));
+            } catch {}
+            location.replace(target);
+          });
+        }
       } catch {
         document.getElementById('fr').textContent =
           'Cette adresse ne dit pas vers quelle instance revenir. Recommencez la connexion depuis Badlen.';
@@ -84,5 +113,40 @@ import '../styles/glass.css';
   #en {
     margin: 0.75rem 0 0;
     color: var(--ink-soft);
+  }
+  [lang='en'] {
+    color: var(--ink-soft);
+  }
+  .to {
+    margin: 0;
+  }
+  #host {
+    margin: 0.25rem 0 1.75rem;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+  #go {
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #go [lang='en'] {
+    color: inherit;
+  }
+  .warn {
+    margin: 1.25rem 0 0;
+    font-size: 0.9375rem;
+  }
+  .warn + .warn {
+    margin-top: 0.25rem;
   }
 </style>
