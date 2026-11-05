@@ -182,12 +182,31 @@ function median(sorted: Decimal[]): Decimal {
   return sorted[mid - 1]!.plus(sorted[mid]!).div(2);
 }
 
-/** Whether every amount lies within the tolerance of their median. */
-function agree(amounts: Decimal[]): boolean {
-  const sorted = [...amounts].sort((a, b) => a.comparedTo(b));
+/** Whether every amount of an ascending list lies within the tolerance of their median. */
+function agree(sorted: Decimal[]): boolean {
   const middle = median(sorted);
   const tolerance = Decimal.max(middle.mul(AMOUNT_TOLERANCE_RATIO), AMOUNT_TOLERANCE_FLOOR);
-  return sorted.every((a) => a.minus(middle).abs().lte(tolerance));
+  return (
+    middle.minus(sorted[0]!).lte(tolerance) &&
+    sorted[sorted.length - 1]!.minus(middle).lte(tolerance)
+  );
+}
+
+/** `agree` on each growing slice the indices make, one amount added at a time, kept sorted. */
+function agreeing(amounts: Decimal[], order: number[]): boolean[] {
+  const sorted: Decimal[] = [];
+  return order.map((i) => {
+    const a = amounts[i]!;
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sorted[mid]!.lte(a)) lo = mid + 1;
+      else hi = mid;
+    }
+    sorted.splice(lo, 0, a);
+    return agree(sorted);
+  });
 }
 
 /**
@@ -195,21 +214,29 @@ function agree(amounts: Decimal[]): boolean {
  * change, one side holding `MIN_OCCURRENCES` charges is what tells it from a swing; with
  * more, every price between the first and the last is charged exactly, that many times.
  */
-function priced(amounts: Decimal[]): boolean {
+export function priced(amounts: Decimal[]): boolean {
   const n = amounts.length;
-  const tier = (i: number, j: number) => agree(amounts.slice(i, j));
-  const exact = (i: number, j: number) => amounts.slice(i, j).every((a) => a.eq(amounts[i]!));
-  // From `i` on: exact prices that each held, then a last one of any length.
-  const held: boolean[] = [];
-  for (let i = n - 1; i > 0; i--) {
-    held[i] = tier(i, n);
-    for (let j = i + MIN_OCCURRENCES; j < n && !held[i]; j++) held[i] = exact(i, j) && held[j]!;
-  }
-  if (tier(0, n)) return true;
+  const indices = [...amounts.keys()];
+  // head[k]: the first k amounts agree. tail[i]: the amounts from i on agree.
+  const head = [false, ...agreeing(amounts, indices)];
+  const tail = agreeing(amounts, indices.reverse()).reverse();
+  // same[i]: how many amounts from i on equal amounts[i], so exact(i, j) is j - i <= same[i].
+  const same: number[] = [];
+  for (let i = n - 1; i >= 0; i--) same[i] = amounts[i + 1]?.eq(amounts[i]!) ? same[i + 1]! + 1 : 1;
+  // From `i` on: exact prices that each held, then a last one of any length. heldFrom[j]
+  // counts the held starts at j or after, so whether one lies in a range is one subtraction.
+  const heldFrom = new Array<number>(n + 1).fill(0);
+  const anyHeld = (i: number) => {
+    const a = i + MIN_OCCURRENCES;
+    const b = Math.min(i + same[i]!, n - 1);
+    return a <= b && heldFrom[a]! - heldFrom[b + 1]! > 0;
+  };
+  for (let i = n - 1; i > 0; i--) heldFrom[i] = heldFrom[i + 1]! + (tail[i] || anyHeld(i) ? 1 : 0);
+  if (tail[0]) return true;
   for (let k = 1; k < n; k++) {
-    if (!tier(0, k)) continue;
-    if (tier(k, n) && (k >= MIN_OCCURRENCES || n - k >= MIN_OCCURRENCES)) return true;
-    for (let j = k + MIN_OCCURRENCES; j < n; j++) if (exact(k, j) && held[j]) return true;
+    if (!head[k]) continue;
+    if (tail[k] && (k >= MIN_OCCURRENCES || n - k >= MIN_OCCURRENCES)) return true;
+    if (anyHeld(k)) return true;
   }
   return false;
 }

@@ -4,6 +4,7 @@ import {
   cleanRecurringLabel,
   detectRecurring,
   normalizeRecurringKey,
+  priced,
   type RecurringCharge,
 } from './recurring';
 import { buildDemoModel } from '../demo/demo-model';
@@ -692,4 +693,67 @@ describe("the demonstration's card", () => {
       expect(detectRecurring(charges, now)).toEqual([expect.objectContaining({ perYear: 10 })]);
     },
   );
+});
+
+describe('reading the prices of a run', () => {
+  // The rule as first written, slice by slice: the reference the fast reading must match.
+  function slowPriced(amounts: Decimal[]): boolean {
+    const agree = (xs: Decimal[]) => {
+      const s = [...xs].sort((a, b) => a.comparedTo(b));
+      const mid = s.length >> 1;
+      const m = s.length % 2 ? s[mid]! : s[mid - 1]!.plus(s[mid]!).div(2);
+      const tol = Decimal.max(m.mul('0.4'), 2);
+      return s.every((a) => a.minus(m).abs().lte(tol));
+    };
+    const n = amounts.length;
+    const tier = (i: number, j: number) => agree(amounts.slice(i, j));
+    const exact = (i: number, j: number) => amounts.slice(i, j).every((a) => a.eq(amounts[i]!));
+    const held: boolean[] = [];
+    for (let i = n - 1; i > 0; i--) {
+      held[i] = tier(i, n);
+      for (let j = i + 3; j < n && !held[i]; j++) held[i] = exact(i, j) && held[j]!;
+    }
+    if (tier(0, n)) return true;
+    for (let k = 1; k < n; k++) {
+      if (!tier(0, k)) continue;
+      if (tier(k, n) && (k >= 3 || n - k >= 3)) return true;
+      for (let j = k + 3; j < n; j++) if (exact(k, j) && held[j]) return true;
+    }
+    return false;
+  }
+
+  it('answers what the slice-by-slice rule answers', () => {
+    let seed = 7;
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+    const prices = ['1.00', '9.99', '10.00', '11.50', '12.00', '30.00', '1000.00'];
+    let agreed = 0;
+    for (let round = 0; round < 1000; round++) {
+      const n = 2 + Math.floor(rand() * 14);
+      const amounts: Decimal[] = [];
+      while (amounts.length < n) {
+        const price = new Decimal(prices[Math.floor(rand() * prices.length)]!);
+        for (let r = 1 + Math.floor(rand() * 5); r > 0 && amounts.length < n; r--)
+          amounts.push(price);
+      }
+      expect(priced(amounts), amounts.join(' ')).toBe(slowPriced(amounts));
+      if (priced(amounts)) agreed++;
+    }
+    // Both answers met often enough for the comparison to mean something.
+    expect(agreed).toBeGreaterThan(100);
+    expect(agreed).toBeLessThan(900);
+  });
+
+  it('reads ten merchants of 160 weekly charges whose last two swing, without a cubic cost', () => {
+    const end = new Date(Date.UTC(2026, 10, 1));
+    const charges = Array.from({ length: 10 }, (_, m) =>
+      Array.from({ length: 160 }, (_, k) => ({
+        date: new Date(end.getTime() - (159 - k) * 7 * 86_400_000),
+        amount: new Decimal(k < 158 ? '100.00' : k === 158 ? '1.00' : '1000.00'),
+        label: `PRLV MARCHAND ${'ABCDEFGHIJ'[m]}`,
+      })),
+    ).flat();
+    const started = performance.now();
+    detectRecurring(charges, end);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
 });
