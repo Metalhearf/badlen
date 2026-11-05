@@ -1,11 +1,13 @@
 import {
   IsBoolean,
   IsIn,
+  IsInt,
   IsNumber,
   IsObject,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -15,6 +17,7 @@ import { Transform } from 'class-transformer';
 import {
   ACCOUNT_TYPES,
   BALANCE_CHANGE_KINDS,
+  LOAN_TERM_MAX_MONTHS,
   REAL_ESTATE_KINDS,
   SAVINGS_PRODUCTS,
   type AccountType,
@@ -257,8 +260,9 @@ export class PatchAccountDto {
   loanRatePct?: string;
 
   @IsOptional()
-  @IsNumber({}, says('account.loanTermMonthsNotNumber'))
+  @IsInt(says('account.loanTermMonthsNotNumber'))
   @Min(1, saysLimit('account.loanTermMonthsTooSmall'))
+  @Max(LOAN_TERM_MAX_MONTHS, saysLimit('account.loanTermMonthsTooLarge'))
   loanTermMonths?: number;
 
   // Links a financing loan to the property it funds (set on the loan account).

@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { loanInstalment } from '@badlen/shared';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { LOAN_TERM_MAX_MONTHS, loanInstalment } from '@badlen/shared';
+import { PatchAccountDto } from '../accounts/dto';
 import { RealEstateService } from './real-estate.service';
 
 function makeService(accounts: unknown[]) {
@@ -170,5 +173,37 @@ describe('RealEstateService.computeForUser', () => {
     expect(l.termMonths).toBeNull();
     expect(l.remainingBalance).toBe(5000);
     expect(res.totals.debt).toBe(5000);
+  });
+});
+
+describe('a loan term past fifty years', () => {
+  it('is refused by the edit route', () => {
+    const fields = (loanTermMonths: number) =>
+      validateSync(plainToInstance(PatchAccountDto, { loanTermMonths })).map((e) => e.property);
+    expect(fields(LOAN_TERM_MAX_MONTHS)).toEqual([]);
+    expect(fields(2147483647)).toEqual(['loanTermMonths']);
+    expect(fields(240.5)).toEqual(['loanTermMonths']);
+  });
+
+  it('builds no schedule when one is already stored', async () => {
+    const svc = makeService([
+      {
+        id: 'loan1',
+        type: 'loan',
+        name: 'Prêt',
+        institution: null,
+        openedAt: new Date('2015-01-15'),
+        loanOriginalPrincipal: dec('200000'),
+        loanRatePct: dec('2.4'),
+        loanTermMonths: 2147483647,
+        linkedAccountId: null,
+        manualBalances: [stated('120000')],
+      },
+    ]);
+    const started = performance.now();
+    const res = await svc.computeForUser('u1');
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(res.loans[0]!.schedule).toBeNull();
+    expect(res.loans[0]!.remainingBalance).toBe(120000);
   });
 });

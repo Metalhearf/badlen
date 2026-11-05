@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { accountCategoryOf, horizonDate, loanInstalment, round2 } from '@badlen/shared';
+import {
+  accountCategoryOf,
+  horizonDate,
+  LOAN_TERM_MAX_MONTHS,
+  loanInstalment,
+  round2,
+} from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ymd } from '../common/date-utc';
 import type {
@@ -35,7 +41,8 @@ function carriesSchedule(loan: {
   openedAt: Date | null;
 }): boolean {
   const principal = loan.loanOriginalPrincipal ? Number(loan.loanOriginalPrincipal.toString()) : 0;
-  return principal > 0 && (loan.loanTermMonths ?? 0) > 0 && loan.openedAt !== null;
+  const term = loan.loanTermMonths ?? 0;
+  return principal > 0 && term > 0 && term <= LOAN_TERM_MAX_MONTHS && loan.openedAt !== null;
 }
 
 /**

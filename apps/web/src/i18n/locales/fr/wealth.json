@@ -496,7 +496,7 @@
         "unchanged": "Rien n'a changé.",
         "badPrincipal": "{{field}} : saisissez un montant en euros, comme 200000.",
         "badRate": "{{field}} : saisissez un pourcentage entre 0 et 100, comme 2,4.",
-        "badTerm": "{{field}} : saisissez un nombre entier de mois, comme 240."
+        "badTerm": "{{field}} : saisissez un nombre entier de mois, jusqu'à {{max}}, comme 240."
       },
       "openedAtHintTax": "C'est lui qui date la maturité fiscale de ce compte, et donc son seuil de durée.",
       "openedAtEmpty": "Saisissez une date complète, avec l'année en quatre chiffres.",

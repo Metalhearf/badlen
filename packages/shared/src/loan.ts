@@ -11,6 +11,9 @@
  * reads its balances through `Number(b.balance.toString())`.
  */
 
+/** Fifty years: a longer term is a typo, and a schedule walked month by month must stay small. */
+export const LOAN_TERM_MAX_MONTHS = 600;
+
 /** The terms of a fixed-rate amortizing loan. */
 export interface LoanTerms {
   /** Amount borrowed, in euros. */

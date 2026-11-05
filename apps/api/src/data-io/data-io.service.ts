@@ -8,6 +8,7 @@ import {
   dedupKey,
   isRealDay,
   LIFE_EVENT_NOTE_MAX,
+  LOAN_TERM_MAX_MONTHS,
   transactionSearchText,
 } from '@badlen/shared';
 import { compositeKey } from '../common/composite-key';
@@ -79,6 +80,12 @@ function jsonColumn(v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | 
 function dayOrInstant(d: Date): string {
   const iso = d.toISOString();
   return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
+}
+
+/** A loan term the edit route would take, or none: the schedule walks every month of it. */
+function loanTermColumn(v: number | null | undefined): number | null | undefined {
+  if (v === undefined || v === null) return v;
+  return Number.isInteger(v) && v >= 1 && v <= LOAN_TERM_MAX_MONTHS ? v : null;
 }
 
 /** A date column, told apart the same three ways as a Json one. */
@@ -1284,7 +1291,7 @@ export class DataIoService {
         taxMaturedIncomePct: acc.taxMaturedIncomePct,
         loanOriginalPrincipal: acc.loanOriginalPrincipal,
         loanRatePct: acc.loanRatePct,
-        loanTermMonths: acc.loanTermMonths,
+        loanTermMonths: loanTermColumn(acc.loanTermMonths),
         realEstateKind: acc.realEstateKind,
         savingsProduct: acc.savingsProduct,
         inLetter: typeof acc.inLetter === 'boolean' ? acc.inLetter : undefined,

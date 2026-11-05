@@ -380,7 +380,7 @@ const FR = {
   'account.openedAtNotText': "La date d'ouverture se transmet en texte.",
   'account.areaSqmNotNumber': 'La surface se transmet en nombre de mètres carrés.',
   'account.builtYearNotNumber': "L'année de construction se transmet en nombre.",
-  'account.loanTermMonthsNotNumber': 'La durée du prêt se transmet en nombre de mois.',
+  'account.loanTermMonthsNotNumber': 'La durée du prêt se transmet en nombre entier de mois.',
   'account.linkedAccountIdNotText': "L'identifiant du bien financé se transmet en texte.",
   'account.detailsNotObject': 'La fiche du bien se transmet en objet JSON.',
 
@@ -904,7 +904,7 @@ const EN: Record<keyof typeof FR, string> = {
   'account.openedAtNotText': 'The opening date travels as text.',
   'account.areaSqmNotNumber': 'The floor area travels as a number of square metres.',
   'account.builtYearNotNumber': 'The year built travels as a number.',
-  'account.loanTermMonthsNotNumber': 'The loan term travels as a number of months.',
+  'account.loanTermMonthsNotNumber': 'The loan term travels as a whole number of months.',
   'account.linkedAccountIdNotText': 'The id of the funded property travels as text.',
   'account.detailsNotObject': 'The property sheet travels as a JSON object.',
 
@@ -1557,6 +1557,10 @@ const PARAMETERIZED = {
   'account.loanTermMonthsTooSmall': {
     fr: (n: string) => `La durée du prêt part de ${n} mois.`,
     en: (n: string) => `The loan term starts at ${n} month(s).`,
+  },
+  'account.loanTermMonthsTooLarge': {
+    fr: (n: string) => `La durée du prêt va jusqu'à ${n} mois.`,
+    en: (n: string) => `The loan term goes up to ${n} months.`,
   },
 
   // Dated balances.

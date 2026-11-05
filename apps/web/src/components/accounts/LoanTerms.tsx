@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { accountCategoryOf } from '@badlen/shared';
+import { accountCategoryOf, LOAN_TERM_MAX_MONTHS } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import type { AccountRow } from '../../lib/accounts';
@@ -177,8 +177,13 @@ function TermsForm({
       if (Number(value) !== loan.ratePct) body.loanRatePct = value;
     }
     if (term.trim() !== '') {
-      if (!/^\d+$/.test(term.trim()) || Number(term) < 1) {
-        return setError(t('accounts.settings.loanTerms.badTerm', { field: labels.term }));
+      if (!/^\d+$/.test(term.trim()) || Number(term) < 1 || Number(term) > LOAN_TERM_MAX_MONTHS) {
+        return setError(
+          t('accounts.settings.loanTerms.badTerm', {
+            field: labels.term,
+            max: LOAN_TERM_MAX_MONTHS,
+          }),
+        );
       }
       if (Number(term) !== loan.termMonths) body.loanTermMonths = Number(term);
     }

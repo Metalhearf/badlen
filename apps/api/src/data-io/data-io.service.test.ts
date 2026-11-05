@@ -1792,6 +1792,14 @@ describe('DataIoService.import, what it restores', () => {
     expect((pret.archivedAt as Date).toISOString()).toBe('2025-02-01T09:30:00.000Z');
   });
 
+  it('drops a loan term the edit route would refuse', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    file.accounts.find((a) => a.name === 'Pret immobilier')!.loanTermMonths = 2147483647;
+    await restore(service, file);
+    expect(rows.account.find((a) => a.name === 'Pret immobilier')!.loanTermMonths).toBeNull();
+  });
+
   it('restores the trades under their account, amounts untouched by any float', async () => {
     const { service, rows } = fakeDb();
     await restore(service, await exportedFile('personal'));
