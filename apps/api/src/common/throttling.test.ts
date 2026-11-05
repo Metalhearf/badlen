@@ -26,6 +26,7 @@ import {
 } from './throttling';
 import { validateEnv } from '../config/configuration';
 import { AuthController } from '../auth/auth.controller';
+import { HandOverController } from '../hand-over/hand-over.controller';
 import { AppModule } from '../app.module';
 import { PublicApiController } from '../api-keys/public-api.controller';
 
@@ -360,6 +361,12 @@ describe('the real authentication routes carry the strict limits', () => {
       .filter((h) => !h.strict && checks.some((name) => h.body.includes(`.${name}(`)))
       .map((h) => h.name);
     expect(unguarded).toEqual([]);
+  });
+
+  it('holds the letter, laid out on the one event loop, to the secret-check rate', () => {
+    const handler = HandOverController.prototype.letter as unknown as object;
+    expect(Reflect.getMetadata(LIMIT_KEY, handler)).toBe(CREDENTIAL_LIMIT);
+    expect(Reflect.getMetadata(TTL_KEY, handler)).toBe(CREDENTIAL_TTL_MS);
   });
 
   it('leaves the ordinary reads of the auth controller on the global budget', () => {

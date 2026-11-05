@@ -10,7 +10,8 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
-import { ThrottleCredentials } from '../common/throttling';
+import { Throttle } from '@nestjs/throttler';
+import { CREDENTIAL_LIMIT, CREDENTIAL_TTL_MS, ThrottleCredentials } from '../common/throttling';
 import { msg } from '../common/errors';
 import { HandOverService } from './hand-over.service';
 import { RelayService } from './relay.service';
@@ -40,7 +41,9 @@ export class HandOverController {
     return this.handOver.save(user.id, dto);
   }
 
-  /** Inline, so the browser opens it where it can be printed or saved. */
+  /** Inline, so the browser opens it where it can be printed or saved. Laid out on the
+   * one event loop, so held to the secret-check rate rather than the global one. */
+  @Throttle({ default: { limit: CREDENTIAL_LIMIT, ttl: CREDENTIAL_TTL_MS } })
   @Get('letter')
   async letter(@CurrentUser() user: AuthUser) {
     return new StreamableFile(await this.handOver.letter(user.id), {

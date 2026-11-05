@@ -98,6 +98,20 @@ describe('the letter to the relatives', () => {
   });
 });
 
+describe('a letter with long unbroken fields', () => {
+  it('is laid out without a character-by-character split', { timeout: 30_000 }, async () => {
+    const run = 'x'.repeat(4000);
+    const fields = { note: run, contacts: run, papers: run, untracked: run, showAmounts: true };
+    const letter = composeLetter({ holder: 'Bill', fields, accounts: [], today: TODAY }, 'fr');
+    await renderLetter(letter);
+    const started = performance.now();
+    const pdf = await renderLetter(letter);
+    // Measured: 6 s before the breaks, a few hundred ms after.
+    expect(performance.now() - started).toBeLessThan(2500);
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+});
+
 describe('HandOverService', () => {
   function world() {
     const db = new FakePrisma();
