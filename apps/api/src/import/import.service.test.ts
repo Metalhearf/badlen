@@ -348,7 +348,7 @@ describe('ImportService.reconcile: the review before writing', () => {
     expect(res.fuzzy).toHaveLength(1);
     // The caller's own line, named so it can put it to its reader. The stored label it
     // collides with is not here, and is not even read: see the case below.
-    expect(res.fuzzy[0]).toEqual({
+    expect(res.fuzzy![0]).toEqual({
       date: '2026-07-01',
       amount: '-42.50',
       label: 'BOULANGERIE PAUL',
@@ -381,6 +381,23 @@ describe('ImportService.reconcile: the review before writing', () => {
       ([args]: [{ select?: Record<string, unknown> }]) => Object.keys(args.select ?? {}),
     );
     expect(selected.every((columns: string[]) => !columns.includes('label'))).toBe(true);
+  });
+
+  it('compares nothing with the stored lines for a key that may not read them', async () => {
+    const { svc, prisma } = makeService();
+    await svc.importCanonical('u1', 'acc-1', [
+      tx('2026-07-01', '-42.50', 'Boulangerie'),
+      tx('2026-07-20', '-9.00', 'Cafe'),
+    ]);
+    prisma.transaction.findMany.mockClear();
+
+    const batch = [tx('2026-07-01', '-42.50', 'Autre libelle'), tx('2026-07-02', '-1.00', 'X')];
+    expect((await svc.reconcile('u1', 'acc-1', batch)).relabeled).toBe(1);
+    const res = await svc.reconcile('u1', 'acc-1', batch, false);
+    expect(res).not.toHaveProperty('relabeled');
+    expect(res).not.toHaveProperty('fuzzy');
+    expect(res.questions).toEqual([]);
+    expect(res).toMatchObject({ total: 2, new: 2, duplicates: 0 });
   });
 
   /**

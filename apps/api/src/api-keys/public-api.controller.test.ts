@@ -53,6 +53,7 @@ function makeController() {
     build: record('analytics.build'),
   };
   const accounts = { addHolding: record('accounts.addHolding') };
+  const imports = { reconcile: record('imports.reconcile') };
   const ctrl = new PublicApiController(
     {} as never,
     {} as never,
@@ -61,7 +62,7 @@ function makeController() {
     analytics as never,
     {} as never,
     accounts as never,
-    {} as never,
+    imports as never,
   );
   return { ctrl, calls };
 }
@@ -87,12 +88,17 @@ describe('PublicApiController write surface', () => {
   it('asks the service to refuse a security the account already holds', () => {
     const { ctrl, calls } = makeController();
     const dto = { isin: 'ZZTESTETF018', quantity: '12.5' } as never;
-    ctrl.addHolding(user, 'acc-1', dto);
+    ctrl.addHolding(user, ['accounts:write'], 'acc-1', dto);
+    ctrl.addHolding(user, ['accounts:write', 'positions:read'], 'acc-1', dto);
     // The fourth argument is the whole of the difference between the two doors: the
     // application's own route writes a second line of a security already held, since a
     // second entry lot of one fund is ordinary and whoever enters it can see the first.
     // Through a key nobody sees it, and a client repeating itself doubles the portfolio.
-    expect(calls).toEqual([{ name: 'accounts.addHolding', args: ['u1', 'acc-1', dto, true] }]);
+    // The fifth: only a key that may read the lines hears them quoted back.
+    expect(calls).toEqual([
+      { name: 'accounts.addHolding', args: ['u1', 'acc-1', dto, true, false] },
+      { name: 'accounts.addHolding', args: ['u1', 'acc-1', dto, true, true] },
+    ]);
   });
 
   it('asks a write scope for the reconcile dry run too, though it writes nothing', () => {
@@ -100,6 +106,14 @@ describe('PublicApiController write surface', () => {
     // belongs to the import gesture rather than to the reading half of the surface.
     expect(scopesOf('reconcile')).toEqual(['transactions:write']);
     expect(verbOf('reconcile')).toBe(RequestMethod.POST);
+  });
+
+  it('compares the dry run with the stored lines only for a key that may read them', () => {
+    const { ctrl, calls } = makeController();
+    const dto = { accountId: 'acc-1', transactions: [] } as never;
+    ctrl.reconcile(user, ['transactions:write'], dto);
+    ctrl.reconcile(user, ['transactions:write', 'transactions:read'], dto);
+    expect(calls.map((c) => c.args[3])).toEqual([false, true]);
   });
 
   it('keeps every GET on a read scope, so no read route can write', () => {

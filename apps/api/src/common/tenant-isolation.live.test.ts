@@ -555,7 +555,7 @@ const CASES: {
   {
     route: 'POST /v1/accounts/:id/holdings',
     act: (w) =>
-      w.v1.addHolding(w.bob, w.ids.accAlice, { isin: 'ZZWORLDETF13', quantity: 1 } as never),
+      w.v1.addHolding(w.bob, [], w.ids.accAlice, { isin: 'ZZWORLDETF13', quantity: 1 } as never),
     intact: async (w) => {
       expect(await prisma.holding.count({ where: { accountId: w.ids.accAlice } })).toBe(1);
     },

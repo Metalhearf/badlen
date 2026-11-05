@@ -155,8 +155,8 @@ export class ImportService {
    * caller had guessed. What the caller needs is which of ITS OWN lines would be
    * written, skipped or questioned, and that is the whole of what comes back.
    */
-  async reconcile(userId: string, accountId: string, transactions: unknown) {
-    return (await this.review(userId, accountId, transactions)).report;
+  async reconcile(userId: string, accountId: string, transactions: unknown, readsLines = true) {
+    return (await this.review(userId, accountId, transactions, readsLines)).report;
   }
 
   /** The same report, with the verdict on each of the first `count` lines, which the statement screen lists. */
@@ -173,7 +173,16 @@ export class ImportService {
     return { ...report, lines, overlap };
   }
 
-  private async review(userId: string, accountId: string, transactions: unknown) {
+  /**
+   * `readsLines` false, for a key without `transactions:read`: nothing that compares the
+   * batch with lines the caller did not send, neither the near-duplicates nor the overlap.
+   */
+  private async review(
+    userId: string,
+    accountId: string,
+    transactions: unknown,
+    readsLines = true,
+  ) {
     await this.ownedAccount(userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
     // The same refusal the real import answers, from the same schema: a batch the dry run
@@ -202,11 +211,13 @@ export class ImportService {
       else outflow = outflow.plus(a);
     }
 
-    const last = await this.prisma.transaction.findFirst({
-      where: { accountId },
-      orderBy: { date: 'desc' },
-      select: { date: true },
-    });
+    const last =
+      readsLines &&
+      (await this.prisma.transaction.findFirst({
+        where: { accountId },
+        orderBy: { date: 'desc' },
+        select: { date: true },
+      }));
 
     // Relabeled near-duplicates: an existing entry with the same date and amount
     // but a different label (so a different dedup hash) as a would-be-new item. The
@@ -214,7 +225,7 @@ export class ImportService {
     // question, which is what it has to put to its reader, and the label it would be
     // shown is one the same key is refused on GET /v1/transactions.
     const rangeExisting =
-      from && to
+      readsLines && from && to
         ? await this.prisma.transaction.findMany({
             where: { accountId, date: { gte: new Date(from), lte: new Date(to) } },
             select: { date: true, amount: true },
@@ -255,8 +266,6 @@ export class ImportService {
         outflow: outflow.toFixed(2),
         net: inflow.plus(outflow).toFixed(2),
       },
-      relabeled: fuzzy.length,
-      fuzzy: fuzzy.slice(0, NAMED_LINES),
       questions,
       // Enough to point the caller at its own line, and no echo of what it sent: the
       // currency, fee and tax of a line it wrote itself tell it nothing it did not know.
@@ -271,6 +280,7 @@ export class ImportService {
           isDuplicate,
           isDeleted,
         })),
+      ...(readsLines ? { relabeled: fuzzy.length, fuzzy: fuzzy.slice(0, NAMED_LINES) } : {}),
     };
     return { report, items, overlap };
   }

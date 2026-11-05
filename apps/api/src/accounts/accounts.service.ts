@@ -550,7 +550,13 @@ export class AccountsService {
    * cases are indistinguishable again: that call alone is still refused, naming what the
    * account holds.
    */
-  async addHolding(userId: string, id: string, dto: AddHoldingDto, guardReplay = false) {
+  async addHolding(
+    userId: string,
+    id: string,
+    dto: AddHoldingDto,
+    guardReplay = false,
+    readsLines = true,
+  ) {
     await this.ownedAccount(userId, id);
     const asset = await this.resolveEtfAsset(userId, dto.isin).catch((err: unknown) => {
       throw this.asOutage(err);
@@ -563,6 +569,9 @@ export class AccountsService {
         orderBy: { createdAt: 'asc' },
       });
       if (held.length && !dto.entryDate) {
+        if (!readsLines) {
+          throw new ConflictException(msgWith('holding.alreadyOnAccountAskDay', dto.isin));
+        }
         const lines = held
           .map((h) => `${h.quantity} (${ymd(h.entryDate ?? h.createdAt)})`)
           .join(', ');
@@ -575,7 +584,21 @@ export class AccountsService {
           wanted,
       );
       const rank = dto.occurrence ?? 1;
-      if (same.length >= rank) return same[rank - 1];
+      if (same.length >= rank) {
+        const {
+          id: lineId,
+          accountId,
+          assetId,
+          quantity,
+          costBasis,
+          feesTotal,
+          entryDate,
+        } = same[rank - 1]!;
+        // A key that may not read the lines hears back only what it sent.
+        return readsLines
+          ? same[rank - 1]
+          : { id: lineId, accountId, assetId, quantity, costBasis, feesTotal, entryDate };
+      }
       if (same.length < rank - 1) {
         throw new ConflictException(
           msgWith('holding.occurrenceAhead', [String(rank), String(same.length)]),

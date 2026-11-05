@@ -78,8 +78,17 @@ export class PublicApiController {
   // review duplicates / near-duplicates / questions before importing.
   @Post('import/reconcile')
   @Scopes('transactions:write')
-  reconcile(@CurrentUser() user: AuthUser, @Body() dto: V1ImportDto) {
-    return this.imports.reconcile(user.id, dto.accountId, dto.transactions);
+  reconcile(
+    @CurrentUser() user: AuthUser,
+    @KeyScopes() held: ApiKeyScope[],
+    @Body() dto: V1ImportDto,
+  ) {
+    return this.imports.reconcile(
+      user.id,
+      dto.accountId,
+      dto.transactions,
+      held.includes('transactions:read'),
+    );
   }
 
   @Post('accounts/:id/balance')
@@ -101,11 +110,16 @@ export class PublicApiController {
    */
   @Post('accounts/:id/holdings')
   @Scopes('accounts:write')
-  addHolding(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: AddHoldingDto) {
+  addHolding(
+    @CurrentUser() user: AuthUser,
+    @KeyScopes() held: ApiKeyScope[],
+    @Param('id') id: string,
+    @Body() dto: AddHoldingDto,
+  ) {
     // `true`: the caller cannot see the account, so count the purchase rather than take
     // the call at its word. Four calls that nobody saw once showed a portfolio at more
     // than twice its declared worth, back when this door wrote every one of them.
-    return this.accountsService.addHolding(user.id, id, dto, true);
+    return this.accountsService.addHolding(user.id, id, dto, true, held.includes('positions:read'));
   }
 
   /**

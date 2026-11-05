@@ -353,6 +353,25 @@ describe('A security the account already holds', () => {
     expect(db.rows('holding')).toHaveLength(1);
   });
 
+  it('quotes no held line to a key that may not read them, and echoes only what it sent', async () => {
+    const db = world();
+    const { body } = await through(AddHoldingDto, { ...line, costBasis: '500' });
+    await service(db).addHolding(me, 'acc-pea', body, true);
+    db.rows('holding')[0].worthlessAt = new Date('2026-02-01');
+
+    const { body: dateless } = await through(AddHoldingDto, { isin: line.isin, quantity: '1' });
+    const refused = service(db).addHolding(me, 'acc-pea', dateless, true, false);
+    await expect(refused).rejects.toBeInstanceOf(ConflictException);
+    await expect(refused).rejects.toThrow(/entryDate/);
+    await expect(refused).rejects.not.toThrow(/12\.5|2026-01-02/);
+
+    const again = await service(db).addHolding(me, 'acc-pea', body, true, false);
+    expect(Object.keys(again).sort()).toEqual(
+      ['accountId', 'assetId', 'costBasis', 'entryDate', 'feesTotal', 'id', 'quantity'].sort(),
+    );
+    expect(db.rows('holding')).toHaveLength(1);
+  });
+
   it('is written through the application route, where the second lot is legitimate', async () => {
     const db = world();
     const { body } = await through(AddHoldingDto, line);

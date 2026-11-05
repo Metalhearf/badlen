@@ -357,7 +357,8 @@ server.registerTool(
       ' no stored label, no stored amount, no count of what is in there. `flagged` names at' +
       ' most 20 of YOUR lines this account already holds or holds a gravestone for, and' +
       ' `fuzzy` at most 20 of YOUR lines matching an existing entry on date and amount under' +
-      ' a different label. The counters beside them are the totals.' +
+      ' a different label. The counters beside them are the totals. A key without' +
+      ' transactions:read gets neither `fuzzy`, `relabeled` nor the overlap question.' +
       BATCH,
     inputSchema: z.strictObject({
       accountId: ACCOUNT_ID,

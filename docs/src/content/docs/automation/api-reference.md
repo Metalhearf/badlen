@@ -21,7 +21,10 @@ optional: the account an operation or a held line sits in is named by `accounts:
 an insights card is served only to a key carrying the scope of the figure it rests on
 (`dashboard:read` for the net worth, its change over the year and the allocation,
 `accounts:read` for the unrealised gain, `transactions:read` for the biggest expenses and
-the main categories). Two things are deliberate: `analytics:read`
+the main categories). The writes follow the same rule: the reconcile dry run compares a batch
+with the stored operations, in `relabeled`, `fuzzy` and the overlap question, only for a
+key carrying `transactions:read`, and a purchase refused for want of an entry day quotes the
+held lines only to a key carrying `positions:read`. Two things are deliberate: `analytics:read`
 answers the value series and the drift the settings screen names under it, which is the net
 worth over time, and `GET /api/v1/accounts` answers what each account is worth without its
 `iban`, its `bic` or a property's address, which that scope names nowhere.
@@ -254,6 +257,12 @@ Response:
 
 ```
 {
+  relabeled?: number
+  fuzzy?: {
+    date: string
+    amount: string
+    label: string
+  }[]
   accountId: string
   total: number
   new: number
@@ -268,12 +277,6 @@ Response:
     outflow: string
     net: string
   }
-  relabeled: number
-  fuzzy: {
-    date: string
-    amount: string
-    label: string
-  }[]
   questions: string[]
   flagged: {
     date: string
@@ -365,6 +368,14 @@ Response:
   quantity: string (decimal)
   feesTotal: string (decimal) | null
   worthlessAt: string (ISO 8601) | null
+  entryDate: string (ISO 8601) | null
+} | {
+  id: string
+  accountId: string
+  assetId: string
+  quantity: string (decimal)
+  costBasis: string (decimal) | null
+  feesTotal: string (decimal) | null
   entryDate: string (ISO 8601) | null
 }
 ```

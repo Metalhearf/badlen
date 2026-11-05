@@ -29,7 +29,11 @@ d'une ligne détenue relève de `accounts:read`, et une carte de réalisations n
 qu'à une clé qui possède la portée du chiffre dont elle dépend (`dashboard:read` pour le
 patrimoine net, son évolution sur un an et la répartition, `accounts:read` pour la
 plus-value latente, `transactions:read` pour les plus grosses dépenses et les principales
-catégories). Deux choix sont délibérés : `analytics:read` renvoie les séries de valeur et
+catégories). Les écritures suivent la même règle : la simulation de rapprochement ne
+compare un lot aux opérations enregistrées, dans `relabeled`, `fuzzy` et la question de
+chevauchement, que pour une clé qui possède `transactions:read`, et un achat refusé faute
+de jour d'entrée ne cite les lignes détenues qu'à une clé qui possède `positions:read`.
+Deux choix sont délibérés : `analytics:read` renvoie les séries de valeur et
 la dérive que l'écran des réglages mentionne sous cette portée, c'est-à-dire le patrimoine
 net dans le temps, et `GET /api/v1/accounts` renvoie la valeur de chaque compte sans son
 `iban`, son `bic` ni l'adresse d'un bien, que cette portée ne mentionne nulle part.
@@ -262,6 +266,12 @@ Response:
 
 ```
 {
+  relabeled?: number
+  fuzzy?: {
+    date: string
+    amount: string
+    label: string
+  }[]
   accountId: string
   total: number
   new: number
@@ -276,12 +286,6 @@ Response:
     outflow: string
     net: string
   }
-  relabeled: number
-  fuzzy: {
-    date: string
-    amount: string
-    label: string
-  }[]
   questions: string[]
   flagged: {
     date: string
@@ -373,6 +377,14 @@ Response:
   quantity: string (decimal)
   feesTotal: string (decimal) | null
   worthlessAt: string (ISO 8601) | null
+  entryDate: string (ISO 8601) | null
+} | {
+  id: string
+  accountId: string
+  assetId: string
+  quantity: string (decimal)
+  costBasis: string (decimal) | null
+  feesTotal: string (decimal) | null
   entryDate: string (ISO 8601) | null
 }
 ```

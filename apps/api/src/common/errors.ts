@@ -2211,6 +2211,13 @@ const PARAMETERIZED = {
     en: (isin: string, lines: string) =>
       `This account already holds ${isin}. The line(s) in place, quantity then entry day: ${lines}. Nothing was written: without an entry day, nothing tells this call from a call made again after a dropped connection. Send the purchase again with its entryDate and it is written once, however many times it arrives. For a second identical purchase on the same day, add occurrence: 2.`,
   },
+  /** The same refusal, to a key that may not read the held lines: none is quoted. */
+  'holding.alreadyOnAccountAskDay': {
+    fr: (isin: string) =>
+      `Ce compte détient déjà ${isin}. Rien n'a été écrit\u202f: sans jour d'entrée, rien ne distingue cet appel d'un appel refait après une coupure. Renvoyez l'achat avec son entryDate\u202f: il sera écrit une fois, quel que soit le nombre d'envois. Pour un second achat identique le même jour, ajoutez occurrence\u202f: 2.`,
+    en: (isin: string) =>
+      `This account already holds ${isin}. Nothing was written: without an entry day, nothing tells this call from a call made again after a dropped connection. Send the purchase again with its entryDate and it is written once, however many times it arrives. For a second identical purchase on the same day, add occurrence: 2.`,
+  },
   /**
    * Why a purchase declaring a rank the account cannot place was turned down.
    *
