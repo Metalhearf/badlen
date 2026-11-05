@@ -50,8 +50,14 @@ export function Question({
               className={clsx(
                 'rounded-[var(--radius-sm)] border px-3 py-2.5 text-left text-sm transition-colors pointer-coarse:min-h-11',
                 !answered && 'border-line text-ink-soft hover:bg-surface-2 hover:text-ink',
-                answered && right && 'bg-positive/10 text-ink',
-                answered && !right && chosen && 'bg-negative/10 text-ink',
+                // Mixed into --surface, not over the card: 10% stays under every --tint-max.
+                answered &&
+                  right &&
+                  'bg-[color-mix(in_srgb,var(--positive)_10%,var(--surface))] text-ink',
+                answered &&
+                  !right &&
+                  chosen &&
+                  'bg-[color-mix(in_srgb,var(--negative)_10%,var(--surface))] text-ink',
                 answered && !right && !chosen && 'border-line text-ink-faint',
                 answered && !locked && !chosen && 'hover:text-ink-soft',
               )}
