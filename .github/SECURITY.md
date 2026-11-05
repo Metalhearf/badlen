@@ -45,7 +45,8 @@ Out of scope:
   under this project's control;
 - rate-limit exhaustion and resource-usage denial of service against your own instance (a request
   from one signed-in reader that slows or stalls the instance for its other readers is in scope, at
-  low severity, since an instance is shared by a household of a few readers);
+  low severity, since an instance is shared by a household of a few readers, and so is a single
+  request without any session that stalls or stops the process);
 - an instance the operator exposed without HTTPS, with `COOKIE_SECURE=false`, with default secrets
   or with the development compose file, which publishes Postgres, reachable from the internet.
 

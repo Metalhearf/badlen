@@ -303,7 +303,8 @@ describe('the headers on an answer the body parser gives on its own', () => {
   });
 
   it('is how main.ts mounts both of its parsers', () => {
-    const parsers = readSource('main.ts').match(/app\.useBodyParser\([^)]*\)/g) ?? [];
+    const parsers =
+      readSource('common/request-body.ts').match(/(json|useBodyParser)\([^)]*\)/g) ?? [];
     expect(parsers).toHaveLength(2);
     for (const parser of parsers) expect(parser).toContain('inflate: false');
   });
@@ -311,7 +312,7 @@ describe('the headers on an answer the body parser gives on its own', () => {
   it('is the order main.ts really registers them in', () => {
     const source = readSource('main.ts');
     const headersAt = source.indexOf('app.use(securityHeaders())');
-    const parserAt = source.indexOf('app.useBodyParser(');
+    const parserAt = source.indexOf('mountBodyParsers(app)');
     expect(headersAt).toBeGreaterThan(-1);
     expect(parserAt).toBeGreaterThan(-1);
     expect(headersAt).toBeLessThan(parserAt);

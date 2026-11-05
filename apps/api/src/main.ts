@@ -6,6 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import { securityHeaders } from './common/security-headers';
 import { applyRequestPipeline } from './common/request-pipeline';
+import { mountBodyParsers } from './common/request-body';
 import { AppModule } from './app.module';
 import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
@@ -21,6 +22,7 @@ const LOG_LEVELS: LogLevel[] = ['warn', 'error'];
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: false,
+    bodyParser: false,
     ...(PRODUCTION ? { logger: LOG_LEVELS } : {}),
   });
   const config = app.get(ConfigService<AppConfig, true>);
@@ -30,10 +32,7 @@ async function bootstrap(): Promise<void> {
   // and 400 would go out bare.
   app.use(securityHeaders());
 
-  // The JSON restore, the batches POST /v1/import takes, and a statement file in base64. No
-  // client of ours compresses a body, and 25 KB of gzip inflated to 25 MB before any guard.
-  app.useBodyParser('json', { limit: '25mb', inflate: false });
-  app.useBodyParser('urlencoded', { limit: '25mb', extended: true, inflate: false });
+  mountBodyParsers(app);
 
   // This process faces the client, so nothing else in the stack would compress.
   app.use(compression());

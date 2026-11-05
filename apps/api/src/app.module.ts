@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { AppThrottlerGuard, THROTTLER_OPTIONS } from './common/throttling';
+import { CrossSiteWritesGuard } from './common/cross-site-writes.guard';
 import { validateEnv } from './config/configuration';
 import { PrismaModule } from './prisma/prisma.module';
 import { CryptoModule } from './crypto/crypto.module';
@@ -86,8 +87,9 @@ import { AchievementsModule } from './achievements/achievements.module';
   ],
   controllers: [HealthController, VersionController],
   providers: [
-    // Rate limit runs first, then auth. Both compose as global guards.
+    // Rate limit runs first, then the refusal of cross-site writes, then auth.
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
+    { provide: APP_GUARD, useClass: CrossSiteWritesGuard },
     // Auth required by default; opt out per-route with @Public().
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
