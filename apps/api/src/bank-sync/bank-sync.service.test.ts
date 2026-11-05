@@ -742,6 +742,74 @@ describe('the security audit of 2026-11-04', () => {
     ).toEqual([CURRENT.uid, theirs]);
   });
 
+  it('a refused or missing key skips the rest of its reader for the slot, not the next reader', async () => {
+    const theirs = randomUUID();
+    const { service, db } = setup({
+      connectorMeta: linked(),
+      accounts: [
+        ...[1, 2, 3].map((i) => ({
+          id: `acc${i}`,
+          userId: 'u1',
+          type: 'checking',
+          currency: 'EUR',
+          connectorMeta: linked({ accountUid: randomUUID() }),
+        })),
+        {
+          id: 'accB',
+          userId: 'u2',
+          type: 'checking',
+          currency: 'EUR',
+          connectorMeta: linked({ accountUid: theirs }),
+        },
+      ],
+    });
+    db.seed('user', [
+      { id: 'u1', isDemo: false },
+      { id: 'u2', isDemo: false },
+    ]);
+    db.client().credential.create({
+      data: { ...db.rows('credential')[0], id: 'c2', userId: 'u2', label: 'app-id-2' },
+    });
+    const kid = (c: { headers: Record<string, string> }) =>
+      JSON.parse(
+        Buffer.from(c.headers.Authorization!.split(' ')[1]!.split('.')[0]!, 'base64url').toString(),
+      ).kid;
+    const reads = (calls: { path: string }[]) =>
+      calls.filter((c) => c.path.includes('/transactions'));
+
+    // The bank refuses u1's key: one call says so, and u1's three other links wait.
+    const first = bank();
+    let { calls } = first;
+    const { fetch } = first;
+    const answer = fetch.getMockImplementation()!;
+    fetch.mockImplementation(async (url, init) =>
+      kid({ headers: init?.headers as never }) === 'app-id'
+        ? (await answer(url, init), reply(401, {}))
+        : answer(url, init),
+    );
+    await service.readAll();
+    expect(calls.filter((c) => kid(c) === 'app-id')).toHaveLength(1);
+    expect(reads(calls).map((c) => c.path.split('/')[2])).toEqual([theirs]);
+    expect(['acc1', 'acc2', 'acc3'].map((id) => meta(db, id).failed)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+
+    // No key at all: nothing reaches the bank for u1, and u2 is still read.
+    vi.restoreAllMocks();
+    await db.client().credential.deleteMany({ where: { userId: 'u1' } });
+    ({ calls } = bank());
+    await service.readAll();
+    expect(calls.every((c) => kid(c) === 'app-id-2')).toBe(true);
+    expect(reads(calls).map((c) => c.path.split('/')[2])).toEqual([theirs]);
+    expect(['acc1', 'acc2', 'acc3'].map((id) => meta(db, id).failed)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('F1: a state is used once, and only in the browser that started it', async () => {
     const { service } = setup();
     const { calls } = bank();

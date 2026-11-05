@@ -299,14 +299,16 @@ export class BankSyncService {
     return this.readLinked(account, meta, psu);
   }
 
-  @Cron(`0 ${READ_HOURS.join(',')} * * *`)
+  // A slot that outlasts the gap to the next one is not joined by a second run.
+  @Cron(`0 ${READ_HOURS.join(',')} * * *`, { waitForCompletion: true })
   async readAll() {
     const stale = (await this.prisma.appSetting.findMany({ where: { key: { startsWith: NONCE } } }))
       .filter((n) => Date.now() - Date.parse(n.value) > HOUR)
       .map((n) => n.key);
     if (stale.length) await this.prisma.appSetting.deleteMany({ where: { key: { in: stale } } });
     if (!(await this.enabled())) return;
-    // A 429 speaks for one reader's application: their other accounts wait for the next slot.
+    // A 429 or a refused key speaks for one reader's application: their other accounts wait
+    // for the next slot.
     const busy = new Set<string>();
     for (const account of await this.prisma.account.findMany({
       where: { user: { isDemo: false } },
@@ -327,7 +329,9 @@ export class BankSyncService {
         await this.readLinked(account, meta, {});
       } catch (err) {
         this.logger.warn(`scheduled bank read failed: ${statusOf(err)}`);
-        if (statusOf(err) === HttpStatus.TOO_MANY_REQUESTS) busy.add(account.userId);
+        if (statusOf(err) === HttpStatus.TOO_MANY_REQUESTS || err instanceof KeyProblem) {
+          busy.add(account.userId);
+        }
       }
     }
   }
