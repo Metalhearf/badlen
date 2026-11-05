@@ -28,6 +28,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { AchievementsService } from '../achievements/achievements.service';
 import type { AuthUser } from '../auth/decorators';
 import { isNonExpense } from '../categories/default-taxonomy';
+import { PERSONAL_RULES_MAX } from '../categories/categories.service';
 
 /** Stands for a Prisma Decimal column: the export must read it through toString(), never Number(). */
 class Dec {
@@ -2159,6 +2160,17 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     // And a second restore of the same file adds none of them again.
     await restore(service, file);
     expect(rows.categoryRule).toHaveLength(1);
+  });
+
+  it('stops restoring rules at the cap, and says how many it left out', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    for (let i = 0; i < PERSONAL_RULES_MAX + 10; i++) {
+      file.categoryRules.push({ pattern: `motif ${i}`, categoryName: 'Livret A', priority: 0 });
+    }
+    const report = await restore(service, file);
+    expect(rows.categoryRule).toHaveLength(PERSONAL_RULES_MAX);
+    expect(report.skipped.find((s) => s.what === 'categoryRules')).toMatchObject({ count: 11 });
   });
 
   it('restores where the reader had got to in the course', async () => {

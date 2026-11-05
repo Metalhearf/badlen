@@ -19,6 +19,7 @@ import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { SEED_KEYS } from '../categories/default-taxonomy';
 import { adoptSeedKeys } from '../categories/seed-keys';
+import { PERSONAL_RULES_MAX } from '../categories/categories.service';
 import {
   BackupCryptoService,
   isEncryptedBackup,
@@ -956,6 +957,7 @@ export class DataIoService {
       ),
     );
     let orphans = 0;
+    let pastCap = 0;
     for (const r of wanted) {
       const categoryId = catByName.get(r.categoryName);
       if (!categoryId) {
@@ -964,6 +966,10 @@ export class DataIoService {
       }
       const k = `${categoryId}|${r.pattern}`;
       if (held.has(k)) continue;
+      if (held.size >= PERSONAL_RULES_MAX) {
+        pastCap++;
+        continue;
+      }
       await this.prisma.categoryRule.create({
         data: { userId, pattern: r.pattern, categoryId, priority: r.priority },
       });
@@ -971,6 +977,9 @@ export class DataIoService {
       report.restored.categoryRules++;
     }
     if (orphans) note('categoryRules', orphans, msg('restore.ruleWithoutCategory'));
+    if (pastCap) {
+      note('categoryRules', pastCap, msgWith('restore.rulesPastCap', String(PERSONAL_RULES_MAX)));
+    }
   }
 
   /**

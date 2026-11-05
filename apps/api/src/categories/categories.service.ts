@@ -22,6 +22,9 @@ import { adoptSeedKeys, foldName } from './seed-keys';
  */
 const UNCATEGORIZED_SEED_KEY = 'uncategorized';
 
+/** Every import runs each operation past every rule, so the list stays a size a reader keeps. */
+export const PERSONAL_RULES_MAX = 500;
+
 /**
  * Counted outflows summed into their top-level category, heaviest first.
  *
@@ -262,6 +265,9 @@ export class CategoriesService {
         category: { select: { name: true, parent: { select: { name: true } } } },
       },
     });
+    if (existing.length >= PERSONAL_RULES_MAX) {
+      throw new BadRequestException(msgWith('rule.tooMany', String(PERSONAL_RULES_MAX)));
+    }
     const clash = existing.find((r) => normalizeLabel(r.pattern) === needle);
     if (clash) {
       const where = clash.category.parent

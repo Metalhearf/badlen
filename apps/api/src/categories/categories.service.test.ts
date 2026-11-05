@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import { CategoriesService } from './categories.service';
+import { CategoriesService, PERSONAL_RULES_MAX } from './categories.service';
 import { FakePrisma } from '../common/fake-prisma';
 
 /**
@@ -91,6 +91,21 @@ describe('CategoriesService.createRule', () => {
   it('rejects an empty pattern', async () => {
     const { svc } = makeService({ categories: [{ id: 'c1', userId: 'u1', parentId: null }] });
     await expect(svc.createRule('u1', '   ', 'c1')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('refuses the rule past the cap', async () => {
+    const rules = Array.from({ length: PERSONAL_RULES_MAX }, (_, i) => ({
+      id: `r${i}`,
+      userId: 'u1',
+      pattern: `motif ${i}`,
+      categoryId: 'c1',
+    }));
+    const { svc, prisma } = makeService({
+      categories: [{ id: 'c1', userId: 'u1', parentId: null, name: 'Courses' }],
+      rules,
+    });
+    await expect(svc.createRule('u1', 'nouveau', 'c1')).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.categoryRule.create).not.toHaveBeenCalled();
   });
 
   /**

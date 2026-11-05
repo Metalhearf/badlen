@@ -1762,6 +1762,17 @@ const PARAMETERIZED = {
       `Change that rule from the Categories page.`,
   },
 
+  'rule.tooMany': {
+    fr: (n: string) =>
+      `Vous avez atteint ${n} règles, le maximum. Supprimez-en une avant d'en ajouter une autre.`,
+    en: (n: string) =>
+      `You have reached ${n} rules, the maximum. Delete one before adding another.`,
+  },
+  'restore.rulesPastCap': {
+    fr: (n: string) => `Règle de catégorisation au-delà des ${n} permises\u202f: non restaurée.`,
+    en: (n: string) => `A categorization rule past the ${n} allowed: not restored.`,
+  },
+
   // API keys.
   'apiKey.nameTooShort': {
     fr: (n: string) => `Le nom de la clé fait ${frChars(n)} au minimum.`,
