@@ -483,8 +483,10 @@ export class SnapshotsService {
     // whose point was dropped carries no mark and is nothing the reader can see.
     const unpriced = new Map<string, { points: number; from: number; to: number }>();
     let outOfRange = 0;
-    for (const t of walked) {
+    for (const [n, t] of walked.entries()) {
       if (existingTimes.has(t)) continue;
+      // A long walk hands the loop back now and then, so other readers' requests interleave.
+      if (n % 100 === 99) await new Promise((resolve) => setImmediate(resolve));
       // What the quantities and the prices behind this point are, counted by the valuer
       // because only the writer knows: the figure an assumed quantity produces cannot be
       // told from a genuine one afterwards, and a line whose stored prices do not reach

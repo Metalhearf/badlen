@@ -135,6 +135,10 @@ export function historyValuer(input: {
   const holdingEnd = holdings.map((h) =>
     h.worthlessAt ? startOfUtcDay(h.worthlessAt).getTime() : null,
   );
+  // Read once rather than once a day: a walk meets every line on every day.
+  const holdingKey = holdings.map((h) => lotKey(h.accountId, h.assetId));
+  const statedQty = holdings.map((h) => new Decimal(h.quantity.toString()));
+  const statedHeld = statedQty.map((q) => q.gt(0));
 
   const priceWalker = new Map<string, Walk>();
   const balanceWalker = new Map<string, Walk>();
@@ -160,22 +164,23 @@ export function historyValuer(input: {
     let assumedQuantities = 0;
     let datedQuantities = 0;
     let unpricedHoldings = 0;
-    const unpricedAssets: string[] = [];
+    const unpricedAssets = new Set<string>();
     let oldestPriceUsed: number | null = null;
 
     for (const [i, h] of holdings.entries()) {
       const pts = priceSeries.get(h.assetId);
-      const key = lotKey(h.accountId, h.assetId);
+      const key = holdingKey[i]!;
       const dated = tradeSeries.has(key);
       if (!dated && t < holdingStart[i]!) continue;
       const end = holdingEnd[i]!;
       if (end !== null && t >= end) continue;
-      const qty = dated ? qtyAt(key, t) : new Decimal(h.quantity.toString());
-      if (!qty.gt(0)) continue;
+      if (!dated && !statedHeld[i]) continue;
+      const qty = dated ? qtyAt(key, t) : statedQty[i]!;
+      if (dated && !qty.gt(0)) continue;
       const known = pts ? priceAt(h.assetId, pts, t) : null;
       if (!pts || !known) {
         unpricedHoldings++;
-        if (!unpricedAssets.includes(h.assetId)) unpricedAssets.push(h.assetId);
+        unpricedAssets.add(h.assetId);
         continue;
       }
       const [priceTime, price] = known;
@@ -195,7 +200,7 @@ export function historyValuer(input: {
       assumedQuantities,
       datedQuantities,
       unpricedHoldings,
-      unpricedAssets,
+      unpricedAssets: [...unpricedAssets],
       oldestPriceUsed,
     };
   };
