@@ -214,7 +214,9 @@ export class AuthService implements OnApplicationBootstrap {
     // Verify against a dummy hash when the user is missing to reduce timing leaks.
     const hash = user?.passwordHash ?? DUMMY_HASH;
     const ok = await argon2.verify(hash, dto.password).catch(() => false);
-    if (!user || !ok) throw new UnauthorizedException(msg('auth.invalidCredentials'));
+    if (!user || !ok || this.demoClosed(user)) {
+      throw new UnauthorizedException(msg('auth.invalidCredentials'));
+    }
 
     // Second factor. When 2FA is on we never issue tokens on the password alone.
     // A missing and an invalid code return the same body so neither is distinguishable.
@@ -331,6 +333,11 @@ export class AuthService implements OnApplicationBootstrap {
     await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL });
   }
 
+  // The demonstration's password is published, so its account opens only while the switch is on.
+  private demoClosed(user: { isDemo: boolean }): boolean {
+    return user.isDemo && !this.config.get('DEMO_SEED_ENABLED', { infer: true });
+  }
+
   /** When a refresh token issued now stops working. */
   private refreshExpiry(from: Date = new Date()): Date {
     const days = this.config.get('REFRESH_TOKEN_TTL_DAYS', { infer: true });
@@ -349,7 +356,11 @@ export class AuthService implements OnApplicationBootstrap {
     const now = new Date();
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: hashToken(refreshToken) },
+      include: { user: { select: { isDemo: true } } },
     });
+    if (record?.user && this.demoClosed(record.user)) {
+      throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
+    }
     const spent = record
       ? await this.prisma.refreshToken.updateMany({
           where: { id: record.id, revokedAt: null, expiresAt: { gt: now } },

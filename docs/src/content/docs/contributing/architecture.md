@@ -189,7 +189,9 @@ The demonstration account is a normal user flagged `isDemo`, seeded on boot unde
 `DEMO_SEED_ENABLED` with a synthetic multi-asset portfolio, and re-anchored to today at each start.
 Production ignores that variable: the account exists in the [demo](/start-here/demo/),
 whose server runs in the visitor's tab, and on the stacks the e2e suite and the `tools/` sweeps
-run against. `POST /auth/demo` signs it in where it is seeded and is refused everywhere else. The
+run against. `POST /auth/demo` signs it in where it is seeded and is refused everywhere else. With
+the variable off, the account can neither sign in with its password nor renew a session, and a start
+deletes any left by an earlier one. The
 screenshots in the README come from that account.
 
 ## The data model

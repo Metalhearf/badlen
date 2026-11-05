@@ -206,6 +206,8 @@ présent à chaque démarrage. La production ignore cette variable : le compte 
 [démo](/fr/start-here/demo/), dont le serveur tourne dans l'onglet du
 visiteur, et sur les instances où tournent la suite e2e et les balayages de `tools/`.
 `POST /auth/demo` ouvre sa session là où il est installé, et elle est refusée partout ailleurs.
+Variable coupée, le compte ne se connecte plus avec son mot de passe ni ne renouvelle une
+session, et un démarrage supprime celui qu'un démarrage précédent aurait laissé.
 Les captures d'écran du README viennent de ce compte.
 
 ## Le modèle de données

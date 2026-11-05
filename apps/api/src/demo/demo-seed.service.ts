@@ -138,7 +138,12 @@ export class DemoSeedService implements OnApplicationBootstrap {
   }
 
   private async seedOnBoot(): Promise<void> {
-    if (!this.config.get('DEMO_SEED_ENABLED', { infer: true })) return;
+    if (!this.config.get('DEMO_SEED_ENABLED', { infer: true })) {
+      // One left by an earlier start would answer to the published password.
+      const { count } = await this.prisma.user.deleteMany({ where: { isDemo: true } });
+      if (count) this.logger.warn('Demo account removed: the demonstration is off');
+      return;
+    }
     const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
     try {
       if (!existing) {
