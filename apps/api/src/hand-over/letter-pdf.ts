@@ -44,12 +44,8 @@ function sfnt(woff: Buffer): Buffer {
   });
   return Buffer.concat([head, ...body]);
 }
-const REGULAR = face(
-  require.resolve('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff'),
-);
-const BOLD = face(
-  require.resolve('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff'),
-);
+// On the first letter, not at load: the demonstration's API runs where there is no file system.
+let fonts: { regular: Buffer; bold: Buffer } | undefined;
 const MARGIN = 56;
 const AMOUNT_WIDTH = 110;
 const INK = '#1a1a1a';
@@ -82,8 +78,16 @@ export function renderLetter(letter: Letter, password?: string): Promise<Buffer>
     doc.on('end', () => resolve(Buffer.concat(chunks))),
   );
 
-  doc.registerFont('regular', REGULAR);
-  doc.registerFont('bold', BOLD);
+  fonts ??= {
+    regular: face(
+      require.resolve('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff'),
+    ),
+    bold: face(
+      require.resolve('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff'),
+    ),
+  };
+  doc.registerFont('regular', fonts.regular);
+  doc.registerFont('bold', fonts.bold);
   const width = doc.page.width - 2 * MARGIN;
   const room = (height: number) => {
     if (doc.y + height > doc.page.height - MARGIN) doc.addPage();
