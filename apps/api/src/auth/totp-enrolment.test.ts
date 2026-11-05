@@ -2,6 +2,8 @@
 // No database and nothing rendered: an in-memory user row stands in, so "the secret was
 // not overwritten" is a fact this file asserts rather than describes.
 import { describe, it, expect } from 'vitest';
+import { UnauthorizedException } from '@nestjs/common';
+import { cheapHash } from '../common/cheap-hash';
 import { AuthService } from './auth.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -19,7 +21,7 @@ import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 const ENROLLED = JSON.stringify({ ciphertext: 'c', iv: 'i', authTag: 't' });
 
 function makeAuth(totpEnabled: boolean) {
-  const row = { id: 'u1', username: 'reader', totpEnabled, totpSecret: ENROLLED };
+  const row = { id: 'u1', username: 'reader', totpEnabled, totpSecret: ENROLLED, passwordHash: '' };
   const prisma = {
     user: {
       findUnique: () => Promise.resolve(row),
@@ -52,7 +54,7 @@ describe('starting an enrolment while a second factor is live', () => {
       .auth.setupTotp('u1')
       .catch((e: Error) => e.message);
     const enable = await makeAuth(true)
-      .auth.enableTotp('u1', '000000')
+      .auth.enableTotp('u1', '000000', 'whatever')
       .catch((e: Error) => e.message);
     expect(setup).toBe(enable);
   });
@@ -62,6 +64,21 @@ describe('starting an enrolment while a second factor is live', () => {
     const setup = await auth.setupTotp('u1');
     expect(setup.secret).toMatch(/^[A-Z2-7]+$/);
     expect(row.totpSecret).not.toBe(ENROLLED);
+    expect(row.totpEnabled).toBe(false);
+  });
+});
+
+/** A session alone could otherwise put a factor on the account and lock its owner out. */
+describe('turning a second factor on', () => {
+  it('asks for the password, and leaves the factor off without the right one', async () => {
+    const { auth, row } = makeAuth(false);
+    row.passwordHash = await cheapHash('the-password');
+    await auth.setupTotp('u1');
+    for (const password of ['', 'not-the-password']) {
+      await expect(auth.enableTotp('u1', '000000', password)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+    }
     expect(row.totpEnabled).toBe(false);
   });
 });

@@ -281,8 +281,8 @@ function TwoFactorCard() {
   // Local flow state: the pending setup (secret + QR) and the code being typed.
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [code, setCode] = useState('');
-  // Only ever typed on the account whose stored secret no longer opens, where it is
-  // what turns the second factor off in the code's place.
+  // Asked to turn the factor on, and to turn it off on the account whose stored secret no
+  // longer opens, where it stands in for the code.
   const [password, setPassword] = useState('');
   const [disabling, setDisabling] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
@@ -331,10 +331,11 @@ function TwoFactorCard() {
   });
 
   const enable = useMutation({
-    mutationFn: () => api.post<RecoveryCodesResponse>('/auth/2fa/enable', { code }),
+    mutationFn: () => api.post<RecoveryCodesResponse>('/auth/2fa/enable', { code, password }),
     onSuccess: (r) => {
       setSetup(null);
       setCode('');
+      setPassword('');
       setError(null);
       setCodeError(null);
       setConfirmed('enabled');
@@ -499,6 +500,19 @@ function TwoFactorCard() {
               }}
               className="mt-4 flex flex-wrap items-end gap-3"
             >
+              <div className="min-w-[10rem] flex-1">
+                <TextField
+                  id="totp-enable-password"
+                  label={t('profile.currentPassword')}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => onPasswordChange(e.target.value)}
+                  required
+                  aria-invalid={codeError ? true : undefined}
+                  aria-describedby={codeError ? 'totp-enable-code-error' : undefined}
+                />
+              </div>
               <div className="min-w-[10rem] flex-1">
                 <CodeField
                   id="totp-enable-code"

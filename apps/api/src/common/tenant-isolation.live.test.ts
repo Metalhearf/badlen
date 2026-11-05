@@ -1222,6 +1222,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
       ),
       unreachable,
       unreachable,
+      unreachable,
     );
 
   it("empties the reader's financial tables, cascades included, and leaves the neighbour's", async () => {

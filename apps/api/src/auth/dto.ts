@@ -58,7 +58,7 @@ function IsChosenPassword(): PropertyDecorator {
  * sign-in attempt and charged to an unauthenticated caller. Refused here, argon2 never
  * runs.
  */
-function IsPasswordProof(): PropertyDecorator {
+export function IsPasswordProof(): PropertyDecorator {
   return applyDecorators(
     IsString(says('auth.passwordNotText')),
     MaxLength(PASSWORD_MAX_LENGTH, saysLimit('auth.passwordTooLong')),
@@ -122,6 +122,12 @@ export class TotpCodeDto {
   @IsString(says('auth.codeNotText'))
   @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
   code!: string;
+}
+
+/** Turning 2FA on asks for the password too: a session alone could otherwise lock its owner out. */
+export class EnableTotpDto extends TotpCodeDto {
+  @IsPasswordProof()
+  password!: string;
 }
 
 /**

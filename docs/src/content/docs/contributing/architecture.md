@@ -153,13 +153,14 @@ still on the reader's screen.
 
 A global `AppThrottlerGuard` runs first, then a global `JwtAuthGuard` protects every route by
 default and routes opt out with a `@Public()` decorator. The rate limit comes in three tiers, the two tighter ones
-overriding the global budget on the authentication routes and the erasure of financial data:
+overriding the global budget on the authentication routes, the erasure of financial data, and the
+export and restore that can seal or open a file under a passphrase:
 
-| Tier             | Budget                  | Over                                                                   |
-| ---------------- | ----------------------- | ---------------------------------------------------------------------- |
-| Global           | 300 a minute            | every route, counted per route per IP                                  |
-| Credentials      | 10 a minute             | the eight routes that check a password, a TOTP code or a recovery code |
-| Account requests | 10 a quarter of an hour | sign-up and the two ends of a password reset                           |
+| Tier             | Budget                  | Over                                                                                      |
+| ---------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
+| Global           | 300 a minute            | every route, counted per route per IP                                                     |
+| Credentials      | 10 a minute             | the ten routes that check a password, a TOTP code, a recovery code or a backup passphrase |
+| Account requests | 10 a quarter of an hour | sign-up and the two ends of a password reset                                              |
 
 The global budget is generous on purpose, counted per route per IP rather than across the whole
 API, suitable for self-hosting and easy to tighten if exposed publicly. Which IP that is behind a

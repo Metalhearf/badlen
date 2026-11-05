@@ -21,7 +21,7 @@ import {
   UpdateProfileDto,
   UpdatePreferencesDto,
   ChangePasswordDto,
-  TotpCodeDto,
+  EnableTotpDto,
   DisableTotpDto,
   SecondFactorDto,
   DeleteAccountDto,
@@ -227,9 +227,9 @@ export class AuthController {
   // stolen session cannot sit there and enumerate codes.
   @ThrottleCredentials()
   @Post('2fa/enable')
-  async enableTotp(@CurrentUser() user: AuthUser, @Body() dto: TotpCodeDto) {
+  async enableTotp(@CurrentUser() user: AuthUser, @Body() dto: EnableTotpDto) {
     // Returns the initial recovery codes in clear; they are shown to the user once.
-    return this.auth.enableTotp(user.id, dto.code);
+    return this.auth.enableTotp(user.id, dto.code, dto.password);
   }
 
   // A code in the ordinary case; a password for the account whose stored secret this

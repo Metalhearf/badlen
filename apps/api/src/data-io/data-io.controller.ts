@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { AuthService } from '../auth/auth.service';
 import { ThrottleCredentials } from '../common/throttling';
 import { AchievementsService } from '../achievements/achievements.service';
 import { msgWith } from '../common/errors';
@@ -15,6 +16,7 @@ export class DataIoController {
     private readonly wipe: WipeService,
     private readonly achievements: AchievementsService,
     private readonly snapshots: SnapshotsService,
+    private readonly auth: AuthService,
   ) {}
 
   /**
@@ -34,8 +36,15 @@ export class DataIoController {
    * The same export with a body, so a passphrase stays out of the access log and the
    * browser history. `dto.scope` is already accepted by ExportRequestDto's `@IsIn`.
    */
+  @ThrottleCredentials()
   @Post('export')
   async exportWithPassphrase(@CurrentUser() user: AuthUser, @Body() dto: ExportRequestDto) {
+    if (dto.passphrase) {
+      await this.auth.requireOwner(user.id, dto.password ?? '', {
+        code: dto.code,
+        recoveryCode: dto.recoveryCode,
+      });
+    }
     const s: ExportScope = dto.scope ?? 'full';
     const data = await this.dataIo.exportFile(user.id, s, dto.passphrase);
     await this.achievements.record(user.id, 'data_exported');
@@ -52,6 +61,8 @@ export class DataIoController {
    * nightly job. That point is a line of the report, never the status code: a reader told
    * their restore failed would run it a second time.
    */
+  // A sealed file is opened with a passphrase, checked as costly as a password.
+  @ThrottleCredentials()
   @Post('import')
   async import(@CurrentUser() user: AuthUser, @Body() body: ImportBody) {
     const report = await this.dataIo.import(user.id, body);

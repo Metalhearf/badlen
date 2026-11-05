@@ -50,10 +50,13 @@ async function reachCodeEntry() {
     screen.getByRole('button', { name: i18n.t('settings:twoFactor.enable') }).click();
   });
   const input = await screen.findByLabelText(i18n.t('settings:twoFactor.codeLabel'));
+  const password = screen.getByLabelText(i18n.t('settings:profile.currentPassword'));
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     setter?.call(input, '123456');
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    setter?.call(password, 'secret');
+    password.dispatchEvent(new Event('input', { bubbles: true }));
   });
   return input as HTMLInputElement;
 }
@@ -129,7 +132,7 @@ describe('SecurityTab two-factor flow', () => {
     const input = await reachCodeEntry();
     expect(input.form).not.toBeNull();
     await act(async () => input.form!.requestSubmit());
-    expect(post).toHaveBeenCalledWith('/auth/2fa/enable', { code: '123456' });
+    expect(post).toHaveBeenCalledWith('/auth/2fa/enable', { code: '123456', password: 'secret' });
   });
 
   // A short code used to grey the button out, with nothing saying why: the field's own

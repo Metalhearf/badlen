@@ -70,6 +70,7 @@ beforeAll(async () => {
     null as unknown as WipeService,
     new AchievementsService(p),
     snapshots,
+    null as never,
   );
 });
 

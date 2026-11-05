@@ -34,7 +34,9 @@ fichier. Il ne contient aucune clé de fournisseur.
 
 **Avec phrase de passe** affiche un champ sous la case et change deux choses à la fois :
 le fichier contient en plus vos **clés de fournisseur**, et il est entièrement chiffré,
-adresses comprises. La phrase de passe doit compter entre 10 et 400 caractères.
+adresses comprises. La phrase de passe doit compter entre 10 et 400 caractères. Comme le
+fichier emporte ces clés, la case demande aussi votre **mot de passe actuel**, et un code
+de votre application d'authentification si la double authentification est active.
 
 Si la case chiffrée est cochée et le champ vide, l'export s'arrête au lieu de produire
 discrètement un fichier en clair. Vous n'obtenez donc un fichier lisible que si vous
@@ -70,7 +72,8 @@ Un script peut demander moins : `GET /api/data/export?scope=personal` laisse de
 trois mêmes tables, et rien d'autre. Une requête sans portée obtient tout, et toute autre
 valeur est refusée par une erreur `400` qui cite les deux valeurs possibles. Le fichier
 chiffré passe par `POST /api/data/export`, car une phrase de passe dans l'adresse d'une
-requête finirait dans votre journal d'accès.
+requête finirait dans votre journal d'accès, et il demande `password` (plus `code` ou
+`recoveryCode` sous double authentification) à côté de `passphrase`.
 
 Le fichier indique son format dans `schemaVersion` : cette version écrit le format 4 et
 lit les formats 1 à 4. Elle refuse tout autre format en bloc plutôt que de le lire à

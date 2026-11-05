@@ -1,7 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
+import {
+  BadRequestException,
+  UnauthorizedException,
+  ValidationPipe,
+  type ValidationError,
+} from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { ACCOUNT_TYPES, accountAssetClass, dedupKey, LIFE_EVENT_NOTE_MAX } from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
@@ -862,6 +867,7 @@ describe('DataIoController.export', () => {
       noWipe,
       achievements as unknown as AchievementsService,
       noSnapshots,
+      {} as never,
     );
     return { controller, achievements, prisma, exported };
   }
@@ -989,6 +995,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
         noWipe,
         achievements as unknown as AchievementsService,
         noSnapshots,
+        {} as never,
       );
       const { refused, body } = await throughPipe(payload);
       expect(refused).toEqual([]);
@@ -996,6 +1003,38 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
       expect(out.scope).toBe('full');
     },
   );
+
+  it('seals provider keys only for whoever shows the password', async () => {
+    const { service } = makeService();
+    const exported = vi.spyOn(service, 'export');
+    const requireOwner = vi.fn((_id: string, password: string) =>
+      password === 'the-password'
+        ? Promise.resolve()
+        : Promise.reject(new UnauthorizedException('wrong')),
+    );
+    const controller = new DataIoController(
+      service,
+      noWipe,
+      { record: vi.fn().mockResolvedValue(undefined) } as unknown as AchievementsService,
+      noSnapshots,
+      { requireOwner } as never,
+    );
+    const passphrase = 'a long enough passphrase';
+    for (const password of [undefined, 'guess']) {
+      const { body } = await throughPipe({ passphrase, password });
+      await expect(controller.exportWithPassphrase(user, body!)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+    }
+    expect(exported).not.toHaveBeenCalled();
+    const { body } = await throughPipe({ passphrase, password: 'the-password', code: '123456' });
+    await controller.exportWithPassphrase(user, body!);
+    expect(requireOwner).toHaveBeenLastCalledWith(MINE, 'the-password', {
+      code: '123456',
+      recoveryCode: undefined,
+    });
+    expect(exported).toHaveBeenCalledOnce();
+  });
 
   it('takes personal by its name, and full by its own', async () => {
     const { service } = makeService();
@@ -1005,6 +1044,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
       noWipe,
       achievements as unknown as AchievementsService,
       noSnapshots,
+      {} as never,
     );
     for (const scope of ['personal', 'full'] as const) {
       const { refused, body } = await throughPipe({ scope });

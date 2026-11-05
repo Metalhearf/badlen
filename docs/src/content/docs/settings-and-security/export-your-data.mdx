@@ -30,7 +30,9 @@ are in both files. It carries no provider API key.
 
 **With a passphrase** reveals a field under the box and changes two things at once. The file
 additionally carries your **provider API keys**, and the whole file is encrypted, addresses
-included. The passphrase is between 10 and 400 characters.
+included. The passphrase is between 10 and 400 characters. Because the file carries those keys,
+the box also asks for your **current password**, and for a code from your authenticator when
+two-factor authentication is on.
 
 An empty field with the sealed box picked stops the export rather than silently producing a
 plain file, so you only get a readable file if you chose one.
@@ -60,7 +62,8 @@ A restore lists all of these every time, so you do not need to remember them.
 A script can ask for less: `GET /api/data/export?scope=personal` leaves out those same three
 tables and nothing else. A request naming no scope gets everything, and any other value is
 refused with a `400` naming the two. The sealed file goes through `POST /api/data/export`
-instead, because a passphrase in a query string is a passphrase in your access log.
+instead, because a passphrase in a query string is a passphrase in your access log, and it takes
+`password` (and `code` or `recoveryCode` under two-factor authentication) beside `passphrase`.
 
 The file states its format in `schemaVersion`: this build writes 4 and reads 1 to 4, turning
 anything else away whole rather than half-reading it.

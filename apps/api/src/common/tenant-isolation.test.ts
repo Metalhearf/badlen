@@ -1293,7 +1293,7 @@ describe('Tenant isolation: DELETE /data/financial', () => {
       secrets,
     );
   const controller = (db: FakePrisma) =>
-    new DataIoController(unreachable, service(db), unreachable, unreachable);
+    new DataIoController(unreachable, service(db), unreachable, unreachable, unreachable);
 
   /** Every table of the fixture, as the ids each reader owns. Bob's must not move. */
   const bobsRows = (db: FakePrisma) => ({

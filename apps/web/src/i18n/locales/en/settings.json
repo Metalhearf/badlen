@@ -116,6 +116,8 @@
   "data.sealedHas3": "Enough to restore on another machine, even without the original instance's key",
   "data.sealedLacks1": "The passphrase, or any way at all of recovering it",
   "data.sealedNote": "The whole file is encrypted. Losing the passphrase loses the backup.",
+  "data.sealedPasswordWhy": "This file carries your provider keys: your password is asked for to make it.",
+  "data.sealedSecondFactor": "Your two-factor code is asked for as well.",
   "data.sealedFileChosen": "An encrypted file: its passphrase is needed, and it exists nowhere else.",
   "data.openPassphraseLabel": "Passphrase of the file",
   "data.openAndRestore": "Decrypt and restore",

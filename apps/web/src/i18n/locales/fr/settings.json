@@ -116,6 +116,8 @@
   "data.sealedHas3": "De quoi restaurer sur une autre machine, même sans la clé de l’instance d’origine",
   "data.sealedLacks1": "La phrase de passe, ni le moindre moyen de la retrouver",
   "data.sealedNote": "Le fichier est chiffré en entier. Perdre la phrase de passe, c'est perdre la sauvegarde.",
+  "data.sealedPasswordWhy": "Ce fichier emporte vos clés de fournisseurs : votre mot de passe est demandé pour le créer.",
+  "data.sealedSecondFactor": "Votre code de double authentification est demandé aussi.",
   "data.sealedFileChosen": "Fichier chiffré : sa phrase de passe est nécessaire, et elle n'est nulle part ailleurs.",
   "data.openPassphraseLabel": "Phrase de passe du fichier",
   "data.openAndRestore": "Déchiffrer et restaurer",

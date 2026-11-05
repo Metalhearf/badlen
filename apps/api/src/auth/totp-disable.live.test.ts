@@ -231,7 +231,7 @@ async function accountWithTotpOn(
   expect(setup.status).toBe(201);
   const secret = setup.body.secret as string;
 
-  const enabled = await post(base, '/auth/2fa/enable', { code: codeFor(secret) }, cookie);
+  const enabled = await post(base, '/auth/2fa/enable', { code: codeFor(secret), password }, cookie);
   expect(enabled.status).toBe(201);
   const recoveryCodes = enabled.body.recoveryCodes as string[];
   expect(recoveryCodes.length).toBeGreaterThan(0);

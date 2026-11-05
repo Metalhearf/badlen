@@ -164,13 +164,14 @@ même tant qu'il est encore affiché chez le lecteur.
 Un `AppThrottlerGuard` global passe en premier ; un `JwtAuthGuard` global protège ensuite
 toutes les routes par défaut, une route s'en exemptant avec le décorateur `@Public()`. La
 limite de débit compte trois niveaux, les deux plus stricts remplaçant le budget global
-sur les routes d'authentification et l'effacement des données financières :
+sur les routes d'authentification, l'effacement des données financières, et l'export et la
+restauration qui scellent ou ouvrent un fichier sous une phrase de passe :
 
-| Niveau             | Budget               | Routes concernées                                                                      |
-| ------------------ | -------------------- | -------------------------------------------------------------------------------------- |
-| Global             | 300 par minute       | toutes les routes, comptées par route et par IP                                        |
-| Identifiants       | 10 par minute        | les huit routes qui vérifient un mot de passe, un code TOTP ou un code de récupération |
-| Demandes de compte | 10 par quart d'heure | l'inscription et les deux étapes d'une réinitialisation                                |
+| Niveau             | Budget               | Routes concernées                                                                                                        |
+| ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Global             | 300 par minute       | toutes les routes, comptées par route et par IP                                                                          |
+| Identifiants       | 10 par minute        | les dix routes qui vérifient un mot de passe, un code TOTP, un code de récupération ou une phrase de passe de sauvegarde |
+| Demandes de compte | 10 par quart d'heure | l'inscription et les deux étapes d'une réinitialisation                                                                  |
 
 Le budget global est volontairement large, et compté par route et par IP plutôt que pour
 toute l'API, ce qui convient à l'auto-hébergement et se resserre facilement en cas

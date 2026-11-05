@@ -647,11 +647,12 @@ describe('the export button takes the whole backup', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('carries the passphrase the reader typed, and never in the path', async () => {
+  it('carries the passphrase and the password the reader typed, and never in the path', async () => {
     post.mockResolvedValue({ badlenEncryptedBackup: 1 });
     card();
     await turnEncryptionOn();
     typeInto(passphraseField()!, 'moules-frites-a-quai-1867');
+    typeInto(screen.getByLabelText(i18n.t('settings:profile.currentPassword')), 'secret');
     await act(async () => {
       screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
     });
@@ -659,6 +660,7 @@ describe('the export button takes the whole backup', () => {
     expect(post).toHaveBeenCalledWith('/data/export', {
       scope: 'full',
       passphrase: 'moules-frites-a-quai-1867',
+      password: 'secret',
     });
     expect(post.mock.calls[0]![0]).not.toContain('moules');
   });

@@ -286,6 +286,7 @@ describe('POST /data/import: the restore takes the point of the day', () => {
       { wipeFinancialData: vi.fn() } as never,
       { record: vi.fn() } as never,
       snapshots,
+      {} as never,
     );
     return {
       controller,

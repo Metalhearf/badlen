@@ -410,9 +410,15 @@ export class AuthService implements OnApplicationBootstrap {
    * Verify the code against the pending secret and, on success, turn 2FA on.
    * Also mints the initial set of recovery codes, returned once in clear.
    */
-  async enableTotp(userId: string, code: string): Promise<{ recoveryCodes: string[] }> {
+  async enableTotp(
+    userId: string,
+    code: string,
+    password: string,
+  ): Promise<{ recoveryCodes: string[] }> {
     const user = await this.requireUser(userId);
     if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
+    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     if (!user.totpSecret) throw new BadRequestException(msg('auth.totpNoPendingSetup'));
     const verdict = await this.checkUserTotp(user, code);
     if (verdict !== 'ok') throw new BadRequestException(codeRefusal(verdict));
@@ -547,6 +553,14 @@ export class AuthService implements OnApplicationBootstrap {
    * holds a valid session and has been told the password was right, so a single "failed"
    * buys no secrecy and costs the honest reader the ability to know what to retype.
    */
+  /** The password, then the second factor: a wrong password never spends a recovery code. */
+  async requireOwner(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
+    const user = await this.requireUser(userId);
+    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
+    await this.requireSecondFactor(user, proof);
+  }
+
   async requireSecondFactor(
     user: {
       id: string;

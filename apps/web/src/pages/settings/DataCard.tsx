@@ -9,6 +9,7 @@ import { backupFileName } from '../../lib/backup';
 import { rememberDemoAchievement } from '../../lib/achievements';
 import { Button, Card, TextField } from '../../components/ui';
 import { DemoLock } from '../../components/DemoLock';
+import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
 /**
  * What POST /data/import answers with: what it wrote, table by table, and everything it
@@ -235,6 +236,9 @@ export function DataCard() {
   // The passphrase the export will be sealed with. Only ever reachable, and only ever
   // sent, while `encrypt` is on.
   const [passphrase, setPassphrase] = useState('');
+  // The sealed file carries the provider keys, so it is handed out against the password.
+  const [password, setPassword] = useState('');
+  const factor = useSecondFactor(encrypt);
   // A sealed file waiting for its passphrase: read from disk, not yet sent anywhere.
   const [sealed, setSealed] = useState<unknown | null>(null);
   const [openWith, setOpenWith] = useState('');
@@ -262,7 +266,11 @@ export function DataCard() {
     setEncrypt(next);
     setError(null);
     setRefusedPassphrase(false);
-    if (!next) setPassphrase('');
+    if (!next) {
+      setPassphrase('');
+      setPassword('');
+      factor.reset();
+    }
   }
 
   async function exportData() {
@@ -307,7 +315,7 @@ export function DataCard() {
       // decision, and the field only exists while the sealed one is picked.
       const data = await api.post<unknown>('/data/export', {
         scope: 'full',
-        passphrase: encrypt ? passphrase : undefined,
+        ...(encrypt ? { passphrase, password, ...factor.proof } : {}),
       });
       // Named off the same choice the request is read from, so what the file holds and
       // what its name says can never part: a sealed file is the only one whose lost
@@ -527,6 +535,22 @@ export function DataCard() {
                       {error}
                     </p>
                   )}
+                  <p className="mt-3 text-sm text-ink-soft">{t('data.sealedPasswordWhy')}</p>
+                  <div className="mt-2">
+                    <TextField
+                      id="data-export-password"
+                      label={t('profile.currentPassword')}
+                      type="password"
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                  <SecondFactorFields
+                    id="data-export"
+                    state={factor}
+                    why={t('data.sealedSecondFactor')}
+                  />
                 </div>
               )}
             </BackupChoice>
