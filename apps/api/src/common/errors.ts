@@ -1197,6 +1197,12 @@ const PARAMETERIZED = {
     fr: (delay: string) => `Ce cours vient d'être rafraîchi. Réessayez dans ${delay}.`,
     en: (delay: string) => `This price was just refreshed. Try again in ${delay}.`,
   },
+  'account.addressTaken': {
+    fr: (name: string) =>
+      `Le portefeuille «\u00a0${name}\u00a0» lit déjà cette adresse. Déliez-la d'abord de ce portefeuille.`,
+    en: (name: string) =>
+      `The wallet "${name}" already reads this address. Unlink it from that wallet first.`,
+  },
   'chain.invalidBtcAddress': {
     fr: (address: string) => `Adresse BTC invalide\u202f: ${address}`,
     en: (address: string) => `Invalid BTC address: ${address}`,

@@ -39,8 +39,7 @@ synchronisation suivante indique quelle source manquait.
 <Aside type="caution" title="Une adresse publique, et rien d'autre">
   Badlen interroge une blockchain sur ce que détient une adresse. Il ne demande jamais de clé
   privée, de phrase de récupération ni de fichier de portefeuille, et n'offre d'ailleurs aucun
-  endroit
-  où les saisir. Une adresse suivie est consultée, jamais pilotée : rien dans Badlen ne peut
+  endroit où les saisir. Une adresse suivie est consultée, jamais pilotée : rien dans Badlen ne peut
   déplacer les fonds qu'elle détient.
 </Aside>
 
@@ -65,10 +64,28 @@ Il en découle deux conséquences :
   et reste affichée ; elle est comptée parmi les lignes sans cours connu au lieu d'être
   valorisée à zéro.
 
-Le bouton apparaît sur tous les portefeuilles crypto, mais seul un portefeuille déclaré par une
-adresse a une chaîne à interroger : sur un portefeuille manuel, il répond *Ce compte n'est pas un
-portefeuille crypto synchronisable*. Pour mettre à jour un portefeuille manuel, utilisez
-**Rafraîchir ce cours** sur la ligne elle-même.
+Le bouton n'apparaît que sur un portefeuille qui lit une adresse. Pour mettre à jour un portefeuille
+manuel, utilisez **Rafraîchir ce cours** sur la ligne elle-même.
+
+## Relier une adresse à un portefeuille manuel
+
+Un portefeuille manuel peut passer à la lecture d'une adresse publique sans être recréé. La carte
+**Adresse sur la blockchain**, dans l'onglet **Réglages** du portefeuille, propose **Relier une
+adresse** : choisissez la chaîne, saisissez l'adresse, et le formulaire dit ce qui va changer avant
+tout enregistrement. L'adresse est vérifiée comme à la création, et refusée si un autre de vos
+portefeuilles la lit déjà, ce portefeuille étant nommé. Un portefeuille lit une adresse sur une
+chaîne : Bitcoin et Ethereum font deux adresses, donc deux portefeuilles.
+
+Le portefeuille garde son nom, ses lignes et son passé. Une ligne de la crypto que détient l'adresse
+reste, avec sa date d'entrée, et prend la quantité lue sur la chaîne ; une ligne que l'adresse ne
+détient pas disparaît, comme à chaque synchronisation. Rien de ce qui est déjà enregistré n'est
+effacé ni réécrit : la première lecture ajoute la valeur du jour à la suite. **Réglages →
+Synchronisations** liste les portefeuilles manuels sous les adresses suivies, chacun avec un lien
+vers cette carte.
+
+**Délier l'adresse**, sur la même carte, ramène le portefeuille en saisie manuelle. Il garde les
+lignes de la dernière lecture et tout son historique ; ses lignes sont ensuite celles que vous
+saisissez.
 
 ## Les jetons Ethereum et leur clé
 
@@ -88,4 +105,4 @@ comment.
 [D'où viennent les données](/fr/how-it-works/data-sources/) liste chaque serveur contacté et ce
 qui est demandé à chacun.
 
-{/* Tenu par apps/web/src/components/add/AddCryptoWalletCard.tsx et apps/api/src/integrations/. */}
+{/* Tenu par apps/web/src/components/add/AddCryptoWalletCard.tsx, apps/web/src/components/accounts/WalletAddress.tsx et apps/api/src/integrations/. */}

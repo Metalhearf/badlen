@@ -271,7 +271,12 @@ describe('the syncs tab', () => {
     );
     expect(says(text('syncs.banks'))).toBe(false);
     expect(says(label('providers.enablebanking.name'))).toBe(false);
-    expect(root.querySelectorAll('li')).toHaveLength(1);
+    // The wallet typed by hand is not read, and is pointed at the tab that links an address.
+    expect(root.querySelectorAll('li')).toHaveLength(2);
+    expect(says(text('syncs.typedWallet', { name: 'Compte m' }))).toBe(true);
+    expect(root.querySelector('a[href="/crypto/compte/m/reglages"]')?.textContent).toBe(
+      text('syncs.linkAddress'),
+    );
     expect(says('Bitcoin')).toBe(true);
     expect(says(text('syncs.state.onDemand'))).toBe(true);
     expect(says(text('syncs.linesCount', { count: 1 }))).toBe(true);

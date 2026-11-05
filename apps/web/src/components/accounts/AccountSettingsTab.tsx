@@ -12,6 +12,7 @@ import { Button, Card, DateField, Saved, SectionTitle, Select, TextField } from 
 import { AccountSheet } from './AccountSheet';
 import { AccountActions } from './AccountActions';
 import { BankLinkCard } from '../BankSync';
+import { WalletAddress } from './WalletAddress';
 import { ContributionCap } from './ContributionCap';
 import { SavingsProduct } from './SavingsProduct';
 import { LoanTerms } from './LoanTerms';
@@ -54,6 +55,8 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
       <ContributionCap account={account} onChanged={invalidate} />
 
       <BankLinkCard account={account} />
+
+      <WalletAddress account={account} onChanged={invalidate} />
 
       {/* The passbook's answer to the same question the card above asks a plan: which
           ceiling applies. It keeps its own guard and draws nothing on any other type. */}

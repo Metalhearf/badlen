@@ -396,6 +396,23 @@ const CASES: {
     intact: async () => undefined,
   },
   {
+    route: 'PUT /accounts/:id/address',
+    act: (w) =>
+      w.accounts.linkAddress(w.bob, w.ids.accAlice, {
+        chain: 'BTC',
+        address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
+      }),
+    intact: async (w) => {
+      const row = await prisma.account.findUniqueOrThrow({ where: { id: w.ids.accAlice } });
+      expect(row.connectorMeta).toBeNull();
+    },
+  },
+  {
+    route: 'DELETE /accounts/:id/address',
+    act: (w) => w.accounts.unlinkAddress(w.bob, w.ids.accAlice),
+    intact: async () => undefined,
+  },
+  {
     route: 'POST /bank-sync/:accountId/auth',
     act: (w) =>
       w.bankSync.start(

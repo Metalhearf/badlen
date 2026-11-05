@@ -447,6 +447,8 @@ function WalletSection({
 }) {
   const { t } = useTranslation();
   const wallets = accounts.filter((a) => a.chain && !a.archived);
+  // Typed by hand, so read by nothing yet: the address is given on the wallet's own tab.
+  const typed = accounts.filter((a) => a.type === 'crypto_wallet' && !a.chain && !a.archived);
   return (
     <section className="flex flex-col gap-3">
       <SectionTitle title={t('syncs.wallets')} info={t('syncs.walletsHint')} />
@@ -462,6 +464,19 @@ function WalletSection({
             {t('syncs.noWallet')}
             <LinkPill to="/ajouter/crypto-wallet">{t('syncs.addWallet')}</LinkPill>
           </p>
+        )}
+        {typed.length > 0 && (
+          <ul className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+            {typed.map((w) => (
+              <li
+                key={w.id}
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-soft"
+              >
+                {t('syncs.typedWallet', { name: w.name })}
+                <LinkPill to={`${accountPath(w)}/reglages`}>{t('syncs.linkAddress')}</LinkPill>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
       <CredentialCard

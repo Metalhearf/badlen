@@ -1,8 +1,7 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { fetchJson, firstOk } from './http';
-import type { ChainBalanceResult, TokenBalance } from './chain.types';
-import { msgWith } from '../common/errors';
+import { refuseMalformedAddress, type ChainBalanceResult, type TokenBalance } from './chain.types';
 
 interface RpcResponse {
   result?: string;
@@ -20,7 +19,6 @@ interface MoralisToken {
 }
 
 const WEI_PER_ETH = new Decimal(10).pow(18);
-const ETH_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 
 /**
  * ETH balances. Native ETH always via keyless public RPC (with fallbacks).
@@ -38,9 +36,7 @@ export class EthService {
     address: string,
     opts: { moralisKey?: string } = {},
   ): Promise<ChainBalanceResult> {
-    if (!ETH_ADDRESS.test(address)) {
-      throw new BadRequestException(msgWith('chain.invalidEthAddress', address));
-    }
+    refuseMalformedAddress('ETH', address);
     if (opts.moralisKey) {
       try {
         return await this.viaMoralis(address, opts.moralisKey);

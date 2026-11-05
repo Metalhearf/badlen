@@ -20,7 +20,7 @@ import { OpenFigiService } from '../integrations/openfigi.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { EtfCompositionService } from '../integrations/etf-composition.service';
 import { SourceUnavailableError } from '../integrations/http';
-import type { ChainBalanceResult } from '../integrations/chain.types';
+import { refuseMalformedAddress, type ChainBalanceResult } from '../integrations/chain.types';
 import type {
   CreateAccountDto,
   PatchAccountDto,
@@ -29,6 +29,7 @@ import type {
   AddCryptoHoldingDto,
   PatchHoldingDto,
   PatchBalanceDto,
+  LinkAddressDto,
 } from './dto';
 import { utcToday, startOfUtcDay, ymd } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
@@ -187,6 +188,7 @@ export class AccountsService {
         throw new BadRequestException(msg('account.cryptoNeedsAddress'));
       }
       connectorMeta = { chain: dto.chain, address: dto.address.trim() };
+      await this.refuseAddress(userId, connectorMeta);
     }
 
     const account = await this.prisma.account.create({
@@ -207,19 +209,72 @@ export class AccountsService {
       },
     });
 
-    // The account exists from here on. A chain or a price source that is down
-    // must not turn that into an error, which would tell the reader the creation
-    // failed while the row is already there; the wallet is created empty and the
-    // reader's next sync says which source was missing.
-    if (connectorMeta) {
-      try {
-        await this.sync(userId, account.id);
-      } catch (err) {
-        if (!(err instanceof ServiceUnavailableException)) throw err;
-        this.logger.warn(`Wallet ${account.id} created without a first sync: ${err.message}`);
-      }
-    }
+    if (connectorMeta) await this.firstRead(userId, account.id);
     return shown(account);
+  }
+
+  /**
+   * Gives a wallet that exists the address it is read from from now on. Its name, its
+   * lines and its past stay: a line of the coin the chain reports is the one the read
+   * updates (`upsertCryptoAsset`), so it keeps its entry date and its lots.
+   */
+  async linkAddress(userId: string, id: string, dto: LinkAddressDto) {
+    const account = await this.ownedAccount(userId, id);
+    if (account.type !== 'crypto_wallet') {
+      throw new BadRequestException(msg('account.notSyncableWallet'));
+    }
+    const meta: CryptoMeta = { chain: dto.chain, address: dto.address.trim() };
+    await this.refuseAddress(userId, meta, id);
+    const linked = await this.prisma.account.update({
+      where: { id },
+      data: { syncMode: 'connector', connectorMeta: toJson(meta) },
+    });
+    await this.firstRead(userId, id);
+    return shown(linked);
+  }
+
+  /** Back to lines typed by hand, holding what the last read found. Nothing is deleted. */
+  async unlinkAddress(userId: string, id: string) {
+    const account = await this.ownedAccount(userId, id);
+    if (!readConnectorMeta(account)) {
+      throw new BadRequestException(msg('account.notSyncableWallet'));
+    }
+    const manual = await this.prisma.account.update({
+      where: { id },
+      data: { syncMode: 'manual', connectorMeta: Prisma.DbNull },
+    });
+    return shown(manual);
+  }
+
+  /** An address of the wrong shape, or one another wallet of this reader already reads. */
+  private async refuseAddress(userId: string, meta: CryptoMeta, exceptId?: string) {
+    refuseMalformedAddress(meta.chain, meta.address);
+    // Two wallets reading one address would count its coins twice in the net worth.
+    const wallets = await this.prisma.account.findMany({
+      where: { userId, type: 'crypto_wallet', ...(exceptId ? { id: { not: exceptId } } : {}) },
+      select: { name: true, connectorMeta: true },
+    });
+    // An Ethereum address is the same in either case; a legacy Bitcoin one is not.
+    const key = (a: string) => (meta.chain === 'ETH' ? a.toLowerCase() : a);
+    const taken = wallets.find((w) => {
+      const m = readConnectorMeta(w);
+      return m?.chain === meta.chain && key(m.address) === key(meta.address);
+    });
+    if (taken) throw new ConflictException(msgWith('account.addressTaken', taken.name));
+  }
+
+  /**
+   * The read that follows a new address. The account exists by then, so a chain or a
+   * price source that is down must not turn into an error that says nothing was saved:
+   * the wallet keeps its address and the reader's next sync says which source was missing.
+   */
+  private async firstRead(userId: string, id: string) {
+    try {
+      await this.sync(userId, id);
+    } catch (err) {
+      if (!(err instanceof ServiceUnavailableException)) throw err;
+      this.logger.warn(`Wallet ${id} saved without a first read: ${err.message}`);
+    }
   }
 
   /**
@@ -422,8 +477,10 @@ export class AccountsService {
       const asset = await this.upsertCryptoAsset(userId, bal.symbol, bal.name, bal.coingeckoId);
       keptAssetIds.push(asset.id);
 
-      const existingHolding = await this.prisma.holding.findFirst({
+      // Two lines of one coin typed by hand become the one line the chain reports: the oldest.
+      const [existingHolding, ...twins] = await this.prisma.holding.findMany({
         where: { accountId: id, assetId: asset.id },
+        orderBy: { createdAt: 'asc' },
         select: { id: true },
       });
       if (existingHolding) {
@@ -431,6 +488,9 @@ export class AccountsService {
           where: { id: existingHolding.id },
           data: { quantity: bal.quantity },
         });
+        if (twins.length) {
+          await this.prisma.holding.deleteMany({ where: { id: { in: twins.map((h) => h.id) } } });
+        }
       } else {
         await this.prisma.holding.create({
           data: { accountId: id, assetId: asset.id, quantity: bal.quantity },
@@ -976,6 +1036,15 @@ export class AccountsService {
       where: coingeckoId ? { userId, coingeckoId } : { userId, kind: 'crypto', ticker: symbol },
     });
     if (existing) return existing;
+    // A coin first typed by ticker is the one a chain later reports: it gains its id
+    // rather than a twin, so a wallet given an address keeps its line and that line's past.
+    if (coingeckoId) {
+      const typed = await this.prisma.asset.findFirst({
+        where: { userId, kind: 'crypto', ticker: symbol, coingeckoId: null },
+      });
+      if (typed)
+        return this.prisma.asset.update({ where: { id: typed.id }, data: { coingeckoId } });
+    }
     return this.prisma.asset.create({
       data: {
         userId,

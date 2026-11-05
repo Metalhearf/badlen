@@ -514,6 +514,19 @@
       "perf": "Performance",
       "tax": "Tax",
       "viewLabel": "What this card shows"
+    },
+    "address": {
+      "title": "Blockchain address",
+      "hint": "A linked public address keeps this wallet up to date from the chain, one address per chain. Its name, lines and curve stay: nothing already recorded is erased or rewritten.",
+      "manual": "Typed by hand: its lines are the ones you enter.",
+      "readOn": "Read from the {{chain}} blockchain. Unlinking the address takes it back to manual entry, with the lines of the last read and all of its history.",
+      "link": "Link an address",
+      "confirm": "Once the address is linked, this wallet is worth what the chain reads, from today. A line of the same crypto stays, with its entry date, and takes the quantity read; a line the address does not hold goes away.",
+      "submit": "Link the address",
+      "linking": "Reading the chain…",
+      "unlink": "Unlink the address",
+      "linked": "Address linked: the wallet was read from the chain.",
+      "unlinked": "Address unlinked: the wallet is typed by hand again."
     }
   },
   "addLine": {

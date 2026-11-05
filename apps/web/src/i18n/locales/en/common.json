@@ -181,6 +181,8 @@
   "syncs.disconnectNamed": "Disconnect {{name}} from its bank",
   "syncs.noWallet": "No crypto address is tracked.",
   "syncs.addWallet": "Track an address",
+  "syncs.typedWallet": "{{name}}, typed by hand: no address keeps it up to date.",
+  "syncs.linkAddress": "Link an address",
   "syncs.lines": "Lines",
   "syncs.linesCount_one": "{{count}} line",
   "syncs.linesCount_other": "{{count}} lines",

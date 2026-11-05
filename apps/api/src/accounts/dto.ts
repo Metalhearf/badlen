@@ -94,6 +94,17 @@ export class CreateAccountDto {
   savingsProduct?: SavingsProduct;
 }
 
+/** The address a wallet that exists is read from from now on, checked as at creation. */
+export class LinkAddressDto {
+  @IsIn(['BTC', 'ETH'], saysLimit('account.chainUnknown'))
+  chain!: 'BTC' | 'ETH';
+
+  @Trimmed()
+  @IsString(says('account.addressNotText'))
+  @MaxLength(120, saysLimit('account.addressTooLong'))
+  address!: string;
+}
+
 export class PatchAccountDto {
   @IsOptional()
   @Trimmed()

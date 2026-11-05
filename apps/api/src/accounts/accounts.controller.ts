@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { type TimeWindow } from '@badlen/shared';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AccountsService } from './accounts.service';
@@ -10,6 +10,7 @@ import { windowAsked } from './window-param';
 import {
   CreateAccountDto,
   PatchAccountDto,
+  LinkAddressDto,
   AddBalanceDto,
   AddHoldingDto,
   AddCryptoHoldingDto,
@@ -93,6 +94,24 @@ export class AccountsController {
     await this.snapshots.backfillForUser(user.id);
     await this.snapshots.runForUser(user.id);
     return res;
+  }
+
+  @Put(':id/address')
+  async linkAddress(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: LinkAddressDto,
+  ) {
+    const account = await this.accounts.linkAddress(user.id, id, dto);
+    await this.snapshots.runForUser(user.id);
+    return account;
+  }
+
+  @Delete(':id/address')
+  async unlinkAddress(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    const account = await this.accounts.unlinkAddress(user.id, id);
+    await this.snapshots.runForUser(user.id);
+    return account;
   }
 
   @Post(':id/balance')

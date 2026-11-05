@@ -139,12 +139,16 @@ describe('the gestures that act on the account itself', () => {
 
     cleanup();
     renderActions({ type: 'crypto_wallet', assetClass: 'crypto' });
+    expect(screen.queryByRole('button', { name: label('sync') })).toBeNull();
+
+    cleanup();
+    renderActions({ type: 'crypto_wallet', assetClass: 'crypto', chain: 'BTC' });
     expect(screen.getByRole('button', { name: label('sync') })).toBeTruthy();
   });
 
   it('syncs the wallet', async () => {
     post.mockResolvedValue({});
-    renderActions({ type: 'crypto_wallet', assetClass: 'crypto' });
+    renderActions({ type: 'crypto_wallet', assetClass: 'crypto', chain: 'BTC' });
 
     await click(screen.getByRole('button', { name: label('sync') }));
 
@@ -159,7 +163,7 @@ describe('the gestures that act on the account itself', () => {
    */
   it('says out loud why a sync failed', async () => {
     post.mockRejectedValue(new ApiError(503, 'Explorateur indisponible.'));
-    renderActions({ type: 'crypto_wallet', assetClass: 'crypto' });
+    renderActions({ type: 'crypto_wallet', assetClass: 'crypto', chain: 'BTC' });
 
     await click(screen.getByRole('button', { name: label('sync') }));
 

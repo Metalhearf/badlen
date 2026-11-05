@@ -514,6 +514,19 @@
       "perf": "Performance",
       "tax": "Fiscalité",
       "viewLabel": "Ce que cette carte montre"
+    },
+    "address": {
+      "title": "Adresse sur la blockchain",
+      "hint": "Une adresse publique reliée tient ce portefeuille à jour depuis la chaîne, une adresse par chaîne. Son nom, ses lignes et sa courbe restent : rien de ce qui est déjà enregistré n'est effacé ni réécrit.",
+      "manual": "Saisi à la main : ses lignes sont celles que vous tapez.",
+      "readOn": "Lu sur la blockchain {{chain}}. Délier l'adresse le ramène en saisie manuelle, avec les lignes de la dernière lecture et tout son historique.",
+      "link": "Relier une adresse",
+      "confirm": "Une fois l'adresse reliée, la valeur de ce portefeuille sera celle lue sur la chaîne, à partir d'aujourd'hui. Une ligne de la même crypto reste, avec sa date d'entrée, et prend la quantité lue ; une ligne que l'adresse ne détient pas disparaît.",
+      "submit": "Relier l'adresse",
+      "linking": "Lecture de la chaîne…",
+      "unlink": "Délier l'adresse",
+      "linked": "Adresse reliée : le portefeuille a été lu sur la chaîne.",
+      "unlinked": "Adresse déliée : le portefeuille se saisit de nouveau à la main."
     }
   },
   "addLine": {

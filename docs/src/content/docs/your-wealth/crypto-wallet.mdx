@@ -36,9 +36,9 @@ fetches its balance once at creation. A source that is down at that moment does 
 creation: the wallet is there, empty, and the next sync says which source was missing.
 
 <Aside type="caution" title="A public address, and nothing else">
-  Badlen asks a chain what an address holds. It never asks for a private key, a seed
-  phrase or a wallet file, and there is nowhere to put one. A watched address is read, never
-  operated: nothing in Badlen can move the funds it holds.
+  Badlen asks a chain what an address holds. It never asks for a private key, a seed phrase or a
+  wallet file, and there is nowhere to put one. A watched address is read, never operated: nothing
+  in Badlen can move the funds it holds.
 </Aside>
 
 ## Sync, and what it records
@@ -60,9 +60,25 @@ Two consequences follow from that:
   still appears, and it is counted among the lines with no known price rather than valued
   at zero.
 
-The button appears on every crypto wallet, but only a wallet declared by an address has a chain to
-ask: on a manual one it answers *This account is not a syncable crypto wallet*. The way to refresh a
-manual wallet is **Refresh this price** on the line itself.
+The button appears only on a wallet that reads an address. The way to refresh a manual wallet is
+**Refresh this price** on the line itself.
+
+## Link an address to a manual wallet
+
+A manual wallet can start reading a public address without being recreated. The **Blockchain
+address** card, on the wallet's **Settings** tab, offers **Link an address**: pick the chain, type
+the address, and the form says what changes before anything is written. The address is checked as
+at creation, and refused if another of your wallets already reads it, that wallet named. One wallet
+reads one address on one chain: Bitcoin and Ethereum are two addresses, so two wallets.
+
+The wallet keeps its name, its lines and its past. A line of the coin the address holds stays, with
+its entry date, and takes the quantity the chain reports; a line the address does not hold goes, as
+at every sync. Nothing already recorded is erased or rewritten: the first read adds today's value
+after it. **Settings → Syncs** lists the manual wallets under the tracked addresses, each with a
+link to that card.
+
+**Unlink the address**, on the same card, takes the wallet back to manual entry. It keeps the lines
+of the last read and all of its history; from then on its lines are the ones you type.
 
 ## Ethereum tokens, and the key they need
 
@@ -82,4 +98,4 @@ like every key you paste; [Encryption](/settings-and-security/encryption/) expla
 [Where the data comes from](/how-it-works/data-sources/) lists every server this reaches, and
 what each one is asked for.
 
-{/* Held by apps/web/src/components/add/AddCryptoWalletCard.tsx and apps/api/src/integrations/. */}
+{/* Held by apps/web/src/components/add/AddCryptoWalletCard.tsx, apps/web/src/components/accounts/WalletAddress.tsx and apps/api/src/integrations/. */}

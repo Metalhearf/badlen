@@ -442,6 +442,24 @@ describe('Tenant isolation: /accounts', () => {
     );
   });
 
+  proves('PUT /accounts/:id/address', 'refuses and writes no address', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).linkAddress(bob, 'acc-alice', {
+        chain: 'BTC',
+        address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('account').find((a) => a.id === 'acc-alice')!.connectorMeta).toBeUndefined();
+  });
+
+  proves('DELETE /accounts/:id/address', 'refuses before writing anything', async () => {
+    const db = world();
+    await expect(accountsController(db).unlinkAddress(bob, 'acc-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
   // The account is looked up before the key or the bank: Bob's request ends there.
   const bankSync = (db: FakePrisma) =>
     new BankSyncController(

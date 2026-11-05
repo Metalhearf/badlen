@@ -181,6 +181,8 @@
   "syncs.disconnectNamed": "Déconnecter {{name}} de sa banque",
   "syncs.noWallet": "Aucune adresse crypto suivie.",
   "syncs.addWallet": "Suivre une adresse",
+  "syncs.typedWallet": "{{name}}, saisi à la main : aucune adresse ne le met à jour.",
+  "syncs.linkAddress": "Relier une adresse",
   "syncs.lines": "Lignes",
   "syncs.linesCount_one": "{{count}} ligne",
   "syncs.linesCount_other": "{{count}} lignes",
