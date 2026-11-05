@@ -269,3 +269,18 @@ describe('readStatement: the shapes an independent check caught', () => {
     }
   });
 });
+
+describe('a date cell with a long run of spaces', () => {
+  it('is read in linear time, CSV and QIF alike', () => {
+    const run = ' '.repeat(256_000);
+    const started = performance.now();
+    readStatement(`2026-02-01,Coffee shop,-3.50\n1${run}2,Refund,12.00\n`);
+    readStatement(`!Type:Bank\nD1${run}2\nT-3.50\n^\n`);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('still drops the padding around a separator', () => {
+    expect(toDay("10/ 1'26", 'dmy')).toBe('2026-01-10');
+    expect(toDay('05 \t/  03  / 2026', 'dmy')).toBe('2026-03-05');
+  });
+});

@@ -109,7 +109,12 @@ export function toDay(raw: string, order: DateOrder): string | null {
 }
 
 /** `10/ 1'26` as an older program pads it: no space around a date's separators. */
-const tight = (raw: string) => raw.trim().replace(/\s*([/.\-'])\s*/g, '$1');
+// Runs collapsed first: `\s*` before the separator rescanned a long run from each of its spaces.
+const tight = (raw: string) =>
+  raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/ ?([/.\-']) ?/g, '$1');
 
 /**
  * Day first unless a value proves otherwise; a French bank writes 05/03 for the fifth of
