@@ -139,6 +139,8 @@ export default defineConfig({
           '**/node_modules/**/*',
           ...RUNTIME_CHUNKS.map((name) => `assets/${name}-*.js`),
         ],
+        // A top-level visit to the API (the letter's tab, the bank's return) is the API's to answer.
+        navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
             urlPattern: RUNTIME_CHUNK,
