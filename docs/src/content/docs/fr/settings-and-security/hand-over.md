@@ -81,7 +81,8 @@ pas prévenu.
 Badlen écrit alors une fois à votre proche, pour confirmer l'adresse : une faute de frappe ne
 doit jamais envoyer un jour votre lettre à un inconnu. Le relais attend que l'adresse soit
 confirmée. La même page permet à votre proche de refuser ce rôle, ce qui arrête le relais et
-vous en prévient.
+vous en prévient. Ce message ne vous nomme que dans son texte, et il en part au plus trois par jour
+vers de nouvelles adresses.
 
 **Le code d'ouverture** est facultatif. Cochez-le et Badlen tire vingt caractères, en cinq
 groupes de quatre, sans aucune lettre ni aucun chiffre que l'on confond (ni I, ni L, ni O, ni 0,

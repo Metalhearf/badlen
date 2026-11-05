@@ -42,6 +42,7 @@ const BANNER_DAYS = 7;
 const DAY = 86_400_000;
 const TRIES_PER_DAY = 5;
 const TRIALS_PER_DAY = 3;
+const INVITES_PER_DAY = 3;
 // The sealed file is base64 again in the message, and most mailboxes stop near 25 MB.
 const EXPORT_MAX_BYTES = 10 * 1024 * 1024;
 const EXPORT_FILENAME = 'badlen-export.chiffre.json';
@@ -162,6 +163,13 @@ export class RelayService implements OnModuleInit {
     const prior = await this.prisma.relay.findUnique({ where: { userId } });
     const same = prior?.relativeEmail.toLowerCase() === email.toLowerCase();
     const invite = same ? null : token();
+    if (invite) {
+      const armed = await this.prisma.relayEvent.count({
+        where: { userId, kind: 'armed', at: { gt: new Date(Date.now() - DAY) } },
+      });
+      if (armed >= INVITES_PER_DAY)
+        throw new HttpException(msg('relay.inviteLocked'), HttpStatus.TOO_MANY_REQUESTS);
+    }
     const kept = same && prior?.code && this.opens(prior.code) ? prior.code : null;
     const code = dto.useCode && !kept ? newOpeningCode() : null;
     const now = new Date();
@@ -196,7 +204,7 @@ export class RelayService implements OnModuleInit {
         this.mail.compose(
           email,
           locale,
-          msgWith('relay.inviteSubject', holder, locale),
+          msg('relay.inviteSubject', locale),
           [
             msgWith('relay.inviteBody', holder, locale),
             ...(code ? [msgWith('relay.inviteCode', holder, locale)] : []),

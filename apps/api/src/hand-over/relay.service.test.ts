@@ -115,11 +115,34 @@ describe('setting up the relay', () => {
     const { code } = await w.relay.setUp('u1', SETUP, {});
     expect(code).toMatch(/^([A-HJKMNP-Z2-9]{4}-){4}[A-HJKMNP-Z2-9]{4}$/);
     expect(w.sent.map((m) => m.to)).toEqual(['claire@example.test', 'bill@example.test']);
-    expect(w.sent[0]!.subject).toBe('Bill Lionnaire vous confie un rôle de proche dans Badlen');
+    expect(w.sent[0]!.subject).toBe('Un rôle de proche vous est confié dans Badlen');
     expect(w.sent[0]!.text).toContain('/proche/confirmer?jeton=');
     expect(w.sent[0]!.text).not.toContain(code!);
     expect(w.events()).toEqual(['armed']);
     expect((await w.relay.status('u1')).relay).toMatchObject({ confirmedAt: null, withCode: true });
+  });
+
+  it('invites at most three relatives a day, and keeps the holder name out of the subject', async () => {
+    const w = world();
+    w.db.rows('user')[0]!.firstName = 'URGENT: call +00 0000 0000';
+    for (const n of [1, 2, 3]) {
+      await w.relay.setUp('u1', { ...SETUP, relativeEmail: `r${n}@example.test` }, {});
+    }
+    // The same relative again sends nothing, so it is not held back.
+    await w.relay.setUp('u1', { ...SETUP, relativeEmail: 'r3@example.test' }, {});
+    await expect(
+      w.relay.setUp('u1', { ...SETUP, relativeEmail: 'r4@example.test' }, {}),
+    ).rejects.toMatchObject({ status: 429 });
+    const invites = w.sent.filter((m) => m.to !== 'bill@example.test');
+    expect(invites.map((m) => m.to)).toEqual([
+      'r1@example.test',
+      'r2@example.test',
+      'r3@example.test',
+    ]);
+    expect(invites.every((m) => !m.subject.includes('URGENT'))).toBe(true);
+
+    vi.setSystemTime(Date.now() + 86_400_000 + 1);
+    await w.relay.setUp('u1', { ...SETUP, relativeEmail: 'r4@example.test' }, {});
   });
 
   it('keeps the code on the paper for the same relative, and draws one for a new relative', async () => {

@@ -560,6 +560,9 @@ const FR = {
     "La lettre est partie scellée sous ce code\u202f: arrêtez le relais avant d'en tirer un nouveau.",
   'relay.trialLocked':
     "Trois essais aujourd'hui\u202f: le suivant sera possible dans vingt-quatre heures.",
+  'relay.inviteLocked':
+    "Trois invitations envoyées aujourd'hui\u202f: la suivante pourra partir dans vingt-quatre heures.",
+  'relay.inviteSubject': 'Un rôle de proche vous est confié dans Badlen',
   'relay.dossierExport':
     'Le message joint aussi l\'export complet de Badlen, scellé sous le même code. Il ne se lit pas tel quel\u202f: il se restaure dans un Badlen, sous Réglages, Données, "Importer un fichier", avec ce code pour phrase de passe.',
   'relay.exportTooLarge':
@@ -1049,6 +1052,9 @@ const EN: Record<keyof typeof FR, string> = {
   'relay.codeAlreadySent':
     'The letter left sealed under this code: stop the relay before drawing a new one.',
   'relay.trialLocked': 'Three trials today: the next one is possible in twenty-four hours.',
+  'relay.inviteLocked':
+    'Three invitations sent today: the next one can leave in twenty-four hours.',
+  'relay.inviteSubject': 'You are asked to be a relative in Badlen',
   'relay.dossierExport':
     'The message also carries the full Badlen export, sealed under the same code. It cannot be read as it is: it is restored into a Badlen, under Settings, Data, “Import a file”, with this code as the passphrase.',
   'relay.exportTooLarge':
@@ -1936,10 +1942,6 @@ const PARAMETERIZED = {
       `Votre dossier vient d'être ouvert en ligne, depuis le lien envoyé à ${relative}.`,
     en: (relative: string) =>
       `Your file has just been opened online, from the link sent to ${relative}.`,
-  },
-  'relay.inviteSubject': {
-    fr: (holder: string) => `${holder} vous confie un rôle de proche dans Badlen`,
-    en: (holder: string) => `${holder} asks you to be their relative in Badlen`,
   },
   'relay.inviteBody': {
     fr: (holder: string) =>
