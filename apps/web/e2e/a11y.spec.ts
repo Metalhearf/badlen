@@ -1,12 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
+import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 import { test, expect, type Page } from '@playwright/test';
 import { loginDemo, APP_ROUTES, PUBLIC_ROUTES } from './helpers';
 
 /**
  * The accessibility audit: axe-core run on every page, in the real browser, so a new page
- * arrives audited. One test each side of the sign-in rather than one per route: a
- * violation names its page either way. Only `critical` and `serious` fail; the long tail
+ * arrives audited. One test signed out and one per section signed in, rather than one per
+ * route: a violation names its page either way, and a timeout names a section. Only `critical` and `serious` fail; the long tail
  * is counted and reported, since a suite failing on all of it gets switched off.
  */
 
@@ -150,6 +151,20 @@ function blockers(audits: PageAudit[]): string[] {
   );
 }
 
+/** The signed-in routes by section, so no one test carries all seventy-odd pages. */
+const NAMED: Record<string, string> = { apprendre: 'learn', outils: 'tools', reglages: 'settings' };
+
+const SECTIONS = new Map<string, string[]>();
+for (const route of APP_ROUTES) {
+  const first = route.split(/[/?]/)[1]!;
+  const name =
+    NAMED[first] ??
+    (first === 'ajouter' || (ACCOUNT_CATEGORIES as readonly string[]).includes(first)
+      ? 'accounts'
+      : 'the rest');
+  SECTIONS.set(name, [...(SECTIONS.get(name) ?? []), route]);
+}
+
 test.describe('accessibility', () => {
   test('the pages reachable without a session', async ({ page }) => {
     test.setTimeout(120_000);
@@ -163,28 +178,29 @@ test.describe('accessibility', () => {
     expect(found, found.join('\n')).toEqual([]);
   });
 
-  test('every page behind the sign-in', async ({ page }) => {
-    // Forty-odd pages audited: the default budget is for one.
-    test.setTimeout(600_000);
-    await loginDemo(page);
+  for (const [name, routes] of SECTIONS)
+    test(`the pages behind the sign-in: ${name}`, async ({ page }) => {
+      // Twenty-odd pages audited: the default budget is for one.
+      test.setTimeout(600_000);
+      await loginDemo(page);
 
-    // A tab per page: the dev server serves each module as its own request, and Chromium
-    // budgets those per renderer, so a tab past nineteen pages answered everything with
-    // net::ERR_INSUFFICIENT_RESOURCES (an empty `#root`). The tab inherits the session.
-    const audits: PageAudit[] = [];
-    for (const route of APP_ROUTES) {
-      const tab = await page.context().newPage();
-      try {
-        audits.push(await auditRoute(tab, route));
-      } finally {
-        await tab.close();
+      // A tab per page: the dev server serves each module as its own request, and Chromium
+      // budgets those per renderer, so a tab past nineteen pages answered everything with
+      // net::ERR_INSUFFICIENT_RESOURCES (an empty `#root`). The tab inherits the session.
+      const audits: PageAudit[] = [];
+      for (const route of routes) {
+        const tab = await page.context().newPage();
+        try {
+          audits.push(await auditRoute(tab, route));
+        } finally {
+          await tab.close();
+        }
       }
-    }
 
-    console.log(report('Accessibility, signed in as the demo account:', audits));
-    writeReport('app', audits);
+      console.log(report(`Accessibility, signed in as the demo account (${name}):`, audits));
+      writeReport(`app-${name.replace(' ', '-')}`, audits);
 
-    const found = blockers(audits);
-    expect(found, found.join('\n')).toEqual([]);
-  });
+      const found = blockers(audits);
+      expect(found, found.join('\n')).toEqual([]);
+    });
 });
