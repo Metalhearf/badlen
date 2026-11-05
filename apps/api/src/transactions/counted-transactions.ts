@@ -194,93 +194,134 @@ function topLevelCategory(
  * so a pairing narrowed to the scope would find nothing to pair with and every transfer
  * out of a selected account would read as spending.
  */
-function findInternalTransferIds(
+export function findInternalTransferIds(
   rows: { id: string; accountId: string; date: Date; amount: Decimal.Value; label: string }[],
 ): Set<string> {
   const isTransfer = (label: string) => /\bvir(ement)?\b/i.test(label);
   const WINDOW = 4 * 86_400_000;
-  type Leg = { id: string; time: number; order: number };
 
-  // Debits by amount, then by account, each list sorted by date and then by row order: a
-  // credit takes the nearest free debit of its amount on another account, the first row
-  // winning a tie, and reads each other account's list by binary search rather than by a
-  // scan, which held the event loop 17 s over 16 000 legs of one amount.
-  const credits: (Leg & { accountId: string; abs: string })[] = [];
-  const debits = new Map<string, Map<string, FreeLegs>>();
+  // Debits by amount, each list sorted by date and then by row order: a credit takes the
+  // nearest free debit of its amount on another account, the first row winning a tie.
+  // One tree per amount finds it in log time, whatever the number of accounts, where a
+  // walk over the accounts held the event loop seconds for a reader with thousands.
+  const credits: { id: string; accountId: string; time: number; abs: string }[] = [];
+  const debits = new Map<string, Leg[]>();
   rows.forEach((r, order) => {
     if (!isTransfer(r.label)) return;
     const amount = new Decimal(r.amount.toString());
     if (amount.isZero()) return;
-    const leg = { id: r.id, time: r.date.getTime(), order };
+    const time = r.date.getTime();
     const abs = amount.abs().toFixed(2);
     if (amount.gt(0)) {
-      credits.push({ ...leg, accountId: r.accountId, abs });
+      credits.push({ id: r.id, accountId: r.accountId, time, abs });
       return;
     }
-    const byAccount = debits.get(abs) ?? new Map<string, FreeLegs>();
-    debits.set(abs, byAccount);
-    const list = byAccount.get(r.accountId) ?? new FreeLegs();
-    byAccount.set(r.accountId, list);
-    list.legs.push(leg);
+    const list = debits.get(abs) ?? [];
+    debits.set(abs, list);
+    list.push({ id: r.id, accountId: r.accountId, time, order });
   });
-  for (const byAccount of debits.values()) for (const list of byAccount.values()) list.seal();
+  const trees = new Map([...debits].map(([abs, legs]) => [abs, new FreeLegs(legs)]));
 
   const internal = new Set<string>();
   for (const c of credits) {
-    let best: { list: FreeLegs; at: number; gap: number; order: number } | null = null;
-    for (const [accountId, list] of debits.get(c.abs) ?? []) {
-      if (accountId === c.accountId) continue;
-      for (const at of list.nearest(c.time)) {
-        const { time, order } = list.legs[at]!;
-        const gap = Math.abs(time - c.time);
-        if (gap > WINDOW) continue;
-        if (!best || gap < best.gap || (gap === best.gap && order < best.order)) {
-          best = { list, at, gap, order };
-        }
-      }
-    }
-    if (best) {
+    const tree = trees.get(c.abs);
+    const at = tree?.closest(c.time, c.accountId, WINDOW);
+    if (tree && at !== undefined) {
       internal.add(c.id);
-      internal.add(best.list.take(best.at));
+      internal.add(tree.take(at));
     }
   }
   return internal;
 }
 
+type Leg = { id: string; accountId: string; time: number; order: number };
+
 /**
- * One account's debits of one amount, sorted, with the ones already paired skipped in
- * near-constant time: `next[i]` and `prev[i]` point at the closest free leg at or past
- * `i` either way, compressed as they are followed.
+ * One amount's debits, sorted by date then row order, in a segment tree whose nodes hold
+ * up to two distinct accounts among their free legs. A node holding two always holds a
+ * leg on another account than the credit's, so the nearest such leg on either side is
+ * one descent, and taking a leg updates one path.
  */
 class FreeLegs {
-  legs: { id: string; time: number; order: number }[] = [];
-  private next: number[] = [];
-  private prev: number[] = [];
+  private readonly legs: Leg[];
+  private readonly size: number;
+  private readonly tree: (string | null)[][];
 
-  seal(): void {
-    this.legs.sort((a, b) => a.time - b.time || a.order - b.order);
-    this.next = this.legs.map((_, i) => i);
-    this.prev = this.legs.map((_, i) => i);
+  constructor(legs: Leg[]) {
+    this.legs = [...legs].sort((a, b) => a.time - b.time || a.order - b.order);
+    this.size = 1 << Math.ceil(Math.log2(Math.max(1, this.legs.length)));
+    this.tree = Array.from({ length: 2 * this.size }, () => []);
+    this.legs.forEach((l, i) => (this.tree[this.size + i] = [l.accountId]));
+    for (let n = this.size - 1; n > 0; n--) this.pull(n);
   }
 
-  /** The free leg dated closest before `time` and the one closest at or after it, each the
-   * first row of its date. */
-  nearest(time: number): number[] {
-    const at = this.firstAtOrAfter(time);
-    const after = this.find(this.next, at, 1);
-    const before = this.find(this.prev, at - 1, -1);
-    const found = after < this.legs.length ? [after] : [];
-    if (before >= 0) {
-      // The first free row of that date, not the last.
-      found.push(this.find(this.next, this.firstAtOrAfter(this.legs[before]!.time), 1));
+  /** The free leg on another account than `accountId` closest to `time` within `window`;
+   * the earlier row on a tie, and the first row of its date. */
+  closest(time: number, accountId: string, window: number): number | undefined {
+    const from = this.firstAtOrAfter(time);
+    const after = this.first(1, 0, this.size, from, accountId);
+    let before = this.last(1, 0, this.size, from, accountId);
+    if (before !== undefined) {
+      before = this.first(1, 0, this.size, this.firstAtOrAfter(this.legs[before]!.time), accountId);
     }
-    return found;
+    let best: number | undefined;
+    for (const at of [after, before]) {
+      if (at === undefined) continue;
+      const gap = Math.abs(this.legs[at]!.time - time);
+      if (gap > window) continue;
+      const bestGap = best === undefined ? Infinity : Math.abs(this.legs[best]!.time - time);
+      if (gap < bestGap || (gap === bestGap && this.legs[at]!.order < this.legs[best!]!.order)) {
+        best = at;
+      }
+    }
+    return best;
   }
 
   take(at: number): string {
-    this.next[at] = at + 1;
-    this.prev[at] = at - 1;
+    let n = this.size + at;
+    this.tree[n] = [];
+    for (n >>= 1; n > 0; n >>= 1) this.pull(n);
     return this.legs[at]!.id;
+  }
+
+  private pull(n: number): void {
+    const held = [...this.tree[2 * n]!];
+    for (const a of this.tree[2 * n + 1]!) if (held.length < 2 && !held.includes(a)) held.push(a);
+    this.tree[n] = held;
+  }
+
+  private other(n: number, accountId: string): boolean {
+    return this.tree[n]!.some((a) => a !== accountId);
+  }
+
+  /** The first free leg at or past `from` on another account, in node `n` covering [lo, hi). */
+  private first(
+    n: number,
+    lo: number,
+    hi: number,
+    from: number,
+    accountId: string,
+  ): number | undefined {
+    if (hi <= from || !this.other(n, accountId)) return undefined;
+    if (hi - lo === 1) return lo;
+    const mid = (lo + hi) >> 1;
+    return (
+      this.first(2 * n, lo, mid, from, accountId) ?? this.first(2 * n + 1, mid, hi, from, accountId)
+    );
+  }
+
+  /** The last free leg before `to` on another account, in node `n` covering [lo, hi). */
+  private last(
+    n: number,
+    lo: number,
+    hi: number,
+    to: number,
+    accountId: string,
+  ): number | undefined {
+    if (lo >= to || !this.other(n, accountId)) return undefined;
+    if (hi - lo === 1) return lo;
+    const mid = (lo + hi) >> 1;
+    return this.last(2 * n + 1, mid, hi, to, accountId) ?? this.last(2 * n, lo, mid, to, accountId);
   }
 
   private firstAtOrAfter(time: number): number {
@@ -292,17 +333,5 @@ class FreeLegs {
       else hi = mid;
     }
     return lo;
-  }
-
-  /** The free leg at or past `i` in `step`'s direction; past either end when none is. */
-  private find(links: number[], i: number, step: 1 | -1): number {
-    let root = i;
-    while (root >= 0 && root < this.legs.length && links[root] !== root) root = links[root]!;
-    while (i !== root && i >= 0 && i < this.legs.length) {
-      const up = links[i]!;
-      links[i] = root;
-      i = up;
-    }
-    return step === 1 ? Math.min(root, this.legs.length) : Math.max(root, -1);
   }
 }
