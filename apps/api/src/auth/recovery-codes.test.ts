@@ -66,6 +66,8 @@ function makeService(user: Row): AuthService {
  * than ten: argon2id is deliberately expensive, and nothing below counts the set it
  * starts from.
  */
+// The service hashes a fresh set at production cost (no seam for a cheaper one), so the
+// three tests that regenerate or spend a code carry 15 s: a loaded box spent 5 on one.
 async function accountWithCodes(): Promise<{ service: AuthService; user: Row; codes: string[] }> {
   const user = row();
   const service = makeService(user);
@@ -173,7 +175,7 @@ describe('recovery codes', () => {
     expect(recoveryCodes).not.toContain(codes[0]);
     expect(user.recoveryCodes).toHaveLength(10);
     for (const old of stored) expect(user.recoveryCodes).not.toContain(old);
-  });
+  }, 15_000);
 
   it('regenerate stores hashes (not raw) and returns raw once', async () => {
     const { service, user, codes } = await accountWithCodes();
@@ -188,7 +190,7 @@ describe('recovery codes', () => {
       user.recoveryCodes.map((h) => recoveryCodeMatches(h, recoveryCodes[0]!)),
     );
     expect(matches.filter(Boolean)).toHaveLength(1);
-  });
+  }, 15_000);
 
   it('consumes a valid code once and rejects reuse or garbage', async () => {
     const { service, user, codes } = await accountWithCodes();
@@ -206,5 +208,5 @@ describe('recovery codes', () => {
     // Unknown code fails without touching the set.
     expect(await service.consumeRecoveryCode('u1', 'zzzz-9999')).toBe(false);
     expect(user.recoveryCodes).toHaveLength(1);
-  });
+  }, 15_000);
 });

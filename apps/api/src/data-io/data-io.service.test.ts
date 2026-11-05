@@ -2290,9 +2290,9 @@ describe('the type the restore reads, against the versions it really reads', () 
  * The whole decision is that neither property is traded for the other, so both are
  * asserted here on the same fixture, and the wrong passphrase is asserted too: an
  * envelope that answered plausible rubbish to a bad passphrase would be worse than one
- * that refused.
+ * that refused. Each seal derives its key with argon2id at the export's own cost, hence 15 s.
  */
-describe('DataIoService, the sealed backup', () => {
+describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
   const PASSPHRASE = 'moules-frites-a-quai-1867';
 
   it('leaves a file without a passphrase exactly as it was: readable, and secretless', async () => {
