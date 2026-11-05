@@ -135,7 +135,7 @@ function BackupChoice({
         boxShadow: selected ? '0 0 0 1px var(--brand)' : undefined,
       }}
       className={clsx(
-        'flex min-w-0 flex-col rounded-[var(--radius-sm)] border',
+        'flex h-full min-w-0 flex-col rounded-[var(--radius-sm)] border',
         'transition-[border-color,box-shadow] duration-[160ms] motion-reduce:transition-none',
         // The focus ring belongs to the box, because the control it is drawn for is
         // one pixel wide and invisible. `:has` is what lets the box wear it.

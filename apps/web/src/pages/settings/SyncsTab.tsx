@@ -73,7 +73,11 @@ export function SyncsTab() {
   if (!accounts) return <Loading />;
   return (
     <div className="flex flex-col gap-8">
-      <p className="measure-line text-sm text-ink-soft">{t('syncs.intro')}</p>
+      <div>
+        {/* A phone already says it in its h1. */}
+        <SectionTitle title={t('settings:tabs.syncs')} className="max-sm:hidden" />
+        <p className="measure-line mt-1 text-sm text-ink-soft">{t('syncs.intro')}</p>
+      </div>
       {bank?.enabled && <BankSection accounts={accounts} bank={bank} creds={creds} />}
       <WalletSection accounts={accounts} creds={creds} />
       <p className="measure-line text-xs text-ink-faint">{t('settings:providers.encryption')}</p>

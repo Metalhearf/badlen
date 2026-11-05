@@ -28,11 +28,11 @@ import '../styles/glass.css';
   <body>
     <main>
       <a class="mark" href="https://badlen.fr/"><img src="/brand/badlen-symbol-colour.svg" alt="" />Badlen</a>
-      <p id="fr">Retour vers votre instance Badlen…</p>
+      <h1 id="fr">Retour vers votre instance Badlen…</h1>
       <p id="en" lang="en">Back to your Badlen instance…</p>
       <section id="ask" hidden>
         <p class="to">Continuer vers <span lang="en">· Continue to</span></p>
-        <p id="host"></p>
+        <h1 id="host"></h1>
         <button id="go" type="button">Continuer <span lang="en">· Continue</span></button>
         <p class="warn">Ne continuez que s'il s'agit de votre propre instance Badlen.</p>
         <p class="warn" lang="en">Continue only if this is your own Badlen instance.</p>
@@ -111,8 +111,11 @@ import '../styles/glass.css';
     width: 1.5rem;
     height: 1.5rem;
   }
+  /* The page's heading in each state: this sentence, or the host to confirm. */
   #fr {
     margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
     color: var(--ink);
   }
   #en {

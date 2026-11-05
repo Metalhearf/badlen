@@ -48,7 +48,8 @@ export function DemoLock({
   // Not remembered: the veil is back the next time the card is drawn.
   const [shown, setShown] = useState(false);
   const readOnly = useRef<HTMLSpanElement>(null);
-  if (!user?.isDemo || (local && STATIC_DEMO)) return <>{children}</>;
+  if (!user?.isDemo || (local && STATIC_DEMO))
+    return className ? <div className={className}>{children}</div> : <>{children}</>;
   const chip =
     'inline-flex items-center gap-1.5 rounded-full bg-surface-2 text-xs font-medium text-ink-faint ring-1 ring-line';
   return (

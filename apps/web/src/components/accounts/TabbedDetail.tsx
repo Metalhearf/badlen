@@ -77,7 +77,8 @@ export function TabbedDetail({
           <h1 className="break-words font-display text-3xl tracking-tight">{title}</h1>
           <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
         </div>
-        <div className="text-right">
+        {/* Left on a phone, where the figure drops under the title and starts at its edge. */}
+        <div className="sm:text-right">
           <p
             className={`tnum font-display text-2xl tracking-tight ${
               compareAmounts(amount, '0') < 0 ? 'text-negative' : ''

@@ -166,7 +166,7 @@ export function Settings() {
         <div
           role="tabpanel"
           aria-labelledby={`tab-${tab}`}
-          className="flex min-w-0 flex-1 flex-col gap-4"
+          className="flex min-w-0 max-w-4xl flex-1 flex-col gap-4"
         >
           {tab === 'you' && (
             <>
