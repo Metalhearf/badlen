@@ -29,6 +29,7 @@ beforeAll(() => {
     {} as never,
     {} as never,
     {} as never,
+    {} as never,
   );
   auth = new AuthService(
     prisma as unknown as PrismaService,

@@ -131,8 +131,9 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
 
   // The two bank-sync additions open the reader's bank key to close a consent: on an
   // account deleted, a key replaced, or everything erased. The demonstration seal a key that
-  // signs nothing, so its syncs screen shows the configured state.
-  it('is reached by ten files and no eleventh', () => {
+  // signs nothing, so its syncs screen shows the configured state. An administrator deleting
+  // a reader closes that reader's consents the same way.
+  it('is reached by eleven files and no twelfth', () => {
     const users = sources(
       (file) => file !== 'crypto/secret-crypto.service.ts' && file !== 'crypto/crypto.module.ts',
     )
@@ -142,6 +143,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
 
     expect(users).toEqual([
       'accounts/accounts.service.ts',
+      'admin/admin.service.ts',
       'auth/auth.service.ts',
       'bank-sync/bank-sync.service.ts',
       'bank-sync/close-sessions.ts',

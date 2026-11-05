@@ -108,7 +108,9 @@ From there you read an account now, renew the access early or reconnect it once 
 disconnect an account, open it, or connect another one. The row actions are icons, named for a
 screen reader and on hover; reconnecting an ended access is written out, being the one thing
 left to do on that card. Disconnecting stops the reads and keeps every operation already imported;
-once no account reads through it any more, the bank is told to close the access.
+once no account reads through it any more, the bank is told to close the access. Removing or
+replacing the key, deleting your account, or restoring a sealed backup that carries another key
+closes every access the old key opened; a backup without a passphrase brings no bank link back.
 
 The same tab lists the [crypto addresses](/your-wealth/crypto-wallet/) Badlen follows. An account's
 own **Settings** tab keeps one line saying whether a bank reads it, with a link to this tab.

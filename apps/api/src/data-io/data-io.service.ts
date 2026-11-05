@@ -15,6 +15,7 @@ import { readLots } from '../common/lot-quantity';
 import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { SEED_KEYS } from '../categories/default-taxonomy';
 import { adoptSeedKeys } from '../categories/seed-keys';
 import {
@@ -748,7 +749,7 @@ export class DataIoService {
     }
     const catByName = await this.restoreCategories(userId, file, report, note);
     await this.restoreCategoryRules(userId, file, catByName, report, note);
-    const restoredAccounts = await this.restoreAccounts(userId, file, report, note);
+    const restoredAccounts = await this.restoreAccounts(userId, file, encryption, report, note);
     // After the accounts, since a goal names the accounts that fund it and they have to
     // exist before they can be pointed at.
     await this.restoreGoals(userId, file, restoredAccounts.idByName, report, note);
@@ -829,6 +830,15 @@ export class DataIoService {
         where: { userId, provider: c.provider },
       });
       if (existing) {
+        // A different bank key ends the consents the stored one opened; the reader's own
+        // backup, carrying the same key, keeps them.
+        if (
+          c.provider === 'enablebanking' &&
+          (existing.label !== columns.label || !this.sameSecret(existing, c.secret))
+        ) {
+          const accounts = await this.prisma.account.findMany({ where: { userId } });
+          await closeBankSessions(this.prisma, this.secrets, userId, bankSessionsOf(accounts));
+        }
         await this.prisma.credential.update({ where: { id: existing.id }, data: columns });
       } else {
         await this.prisma.credential.create({
@@ -840,6 +850,14 @@ export class DataIoService {
       }
     }
     if (nameless) note('credentials', nameless, msg('restore.namelessSecret'));
+  }
+
+  private sameSecret(cred: { ciphertext: string; iv: string; authTag: string }, secret: string) {
+    try {
+      return this.secrets.decrypt(cred) === secret;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -1190,6 +1208,7 @@ export class DataIoService {
   private async restoreAccounts(
     userId: string,
     file: ImportableExport,
+    encryption: ImportEncryption,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
   ): Promise<{ idByName: Map<string, string>; ids: Array<string | undefined> }> {
@@ -1241,13 +1260,18 @@ export class DataIoService {
         ids.push(undefined);
         continue;
       }
+      // A bank link rides only with the key that opened it, so only in a sealed file.
+      const bankLink =
+        encryption !== 'passphrase' &&
+        (acc.connectorMeta as { provider?: unknown } | null | undefined)?.provider ===
+          'enablebanking';
       const columns = present({
         institution: acc.institution,
         currency: acc.currency,
         iban: acc.iban,
         bic: acc.bic,
-        syncMode: acc.syncMode,
-        connectorMeta: jsonColumn(acc.connectorMeta),
+        syncMode: bankLink ? undefined : acc.syncMode,
+        connectorMeta: bankLink ? undefined : jsonColumn(acc.connectorMeta),
         archivedAt: dateColumn(acc.archivedAt),
         openedAt: dateColumn(acc.openedAt),
         costBasis: acc.costBasis,

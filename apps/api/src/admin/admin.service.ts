@@ -15,6 +15,8 @@ import { msg } from '../common/errors';
 import { refuseLastAdmin } from './last-admin';
 import { currentLocale } from '../common/request-locale';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 
 @Injectable()
 export class AdminService implements OnApplicationBootstrap {
@@ -25,6 +27,7 @@ export class AdminService implements OnApplicationBootstrap {
     private readonly settings: SettingsService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly mail: MailService,
+    private readonly secrets: SecretCryptoService,
   ) {}
 
   /**
@@ -136,6 +139,13 @@ export class AdminService implements OnApplicationBootstrap {
       select: { role: true },
     });
     if (!target) throw new NotFoundException(msg('user.notFound'));
+    // Before the key goes with the reader: the bank keeps a consent until told otherwise.
+    await closeBankSessions(
+      this.prisma,
+      this.secrets,
+      targetId,
+      bankSessionsOf(await this.prisma.account.findMany({ where: { userId: targetId } })),
+    );
     await this.prisma.$transaction(async (tx) => {
       await refuseLastAdmin(tx, targetId, 'admin.lastAdmin');
       await tx.user.delete({ where: { id: targetId } });

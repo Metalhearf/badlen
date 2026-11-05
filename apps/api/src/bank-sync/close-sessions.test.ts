@@ -9,6 +9,7 @@ import { CredentialsService } from '../credentials/credentials.service';
 import { AuthService } from '../auth/auth.service';
 import { WipeService } from '../data-io/wipe.service';
 import { DataIoService } from '../data-io/data-io.service';
+import { AdminService } from '../admin/admin.service';
 
 const pem = () =>
   generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -124,6 +125,69 @@ describe('F5: the bank is told when the reader cuts the access', () => {
       expect(closed.map((c) => c.id).sort()).toEqual([SHARED, OWN].sort());
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe('the security audit of 2026-11-05: every act that ends the key ends its consents', () => {
+  const both = (closed: { id: string; app: string }[]) => {
+    expect(closed.map((c) => c.app)).toEqual(['app-old-0001', 'app-old-0001']);
+    expect(closed.map((c) => c.id).sort()).toEqual([SHARED, OWN].sort());
+  };
+  /** A sealed file, opened by a stand-in for the passphrase: the envelope is not under test. */
+  const sealed = (inner: object) => ({ badlenEncryptedBackup: 1, inner });
+  const dataIo = (db: FakePrisma) =>
+    new DataIoService(db.client(), secrets, {
+      open: async (f: { inner: unknown }) => f.inner,
+    } as never);
+
+  it('closes every session before the reader removes the key', async () => {
+    const db = world();
+    const closed = bank();
+    await new CredentialsService(db.client(), secrets).remove('u1', 'enablebanking');
+    both(closed);
+    expect(db.rows('credential')).toEqual([]);
+  });
+
+  it('closes every session before an administrator deletes the reader', async () => {
+    const db = world();
+    db.seed('user', [{ id: 'root', role: 'admin', isDemo: false }]);
+    const closed = bank();
+    const admin = new AdminService(db.client(), {} as never, {} as never, {} as never, secrets);
+    vi.spyOn(db.client(), '$queryRaw' as never).mockResolvedValue([{ id: 'root' }] as never);
+    await admin.deleteUser('root', 'u1');
+    both(closed);
+  });
+
+  it('closes every session when a sealed restore brings another key, and none for the same key', async () => {
+    const db = world();
+    const own = await dataIo(db).export('u1', 'personal', { withSecrets: true });
+    let closed = bank();
+    await dataIo(db).import('u1', sealed(own) as never);
+    expect(closed).toEqual([]);
+
+    const other = structuredClone(own);
+    other.secrets!.credentials[0] = {
+      ...other.secrets!.credentials[0]!,
+      label: 'app-file-0002',
+      secret: pem(),
+    };
+    vi.restoreAllMocks();
+    closed = bank();
+    await dataIo(db).import('u1', sealed(other) as never);
+    both(closed);
+  });
+
+  it('creates no bank link from a plain file', async () => {
+    const db = world();
+    const own = await dataIo(db).export('u1', 'personal', { withSecrets: true });
+    const fresh = new FakePrisma();
+    fresh.seed('user', [{ id: 'u1', isDemo: false }]);
+    const { secrets: _, ...plain } = own;
+    await dataIo(fresh).import('u1', plain as never);
+    expect(fresh.rows('account')).toHaveLength(3);
+    expect(fresh.rows('account').every((a) => !a.connectorMeta && a.syncMode !== 'connector')).toBe(
+      true,
+    );
   });
 });
 
