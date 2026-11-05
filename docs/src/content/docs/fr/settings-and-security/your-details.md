@@ -29,9 +29,15 @@ est donc protégé comme le mot de passe. Dès que l'adresse diffère, la carte 
 **mot de passe actuel**, et un code de votre application d'authentification si la double
 authentification est active. La nouvelle adresse reçoit ensuite un lien, valable une heure,
 et le compte garde l'ancienne tant que ce lien n'est pas ouvert ; en attendant, la carte
-indique que le changement attend sa confirmation. Sur une instance sans serveur de
-messagerie, le lien est écrit dans le journal du serveur, où la personne qui administre le
-serveur peut le lire, comme un lien de réinitialisation.
+indique que le changement attend sa confirmation, à côté d'un bouton **Annuler ce
+changement**. Sur une instance sans serveur de messagerie, le lien est écrit dans le journal
+du serveur, où la personne qui administre le serveur peut le lire, comme un lien de
+réinitialisation.
+
+Un changement encore en attente prend fin aussi quand le mot de passe change, quand il est
+réinitialisé et quand vous déconnectez les autres appareils : celui qui l'a demandé avec votre
+mot de passe le perd en même temps que sa session. Une fois la nouvelle adresse confirmée,
+l'ancienne reçoit un message qui le dit.
 
 C'est aussi l'adresse où vous écrit le [relais](/fr/settings-and-security/hand-over/), si vous en mettez un en place. Badlen n'y envoie rien d'autre.
 

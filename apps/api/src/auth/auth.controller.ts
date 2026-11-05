@@ -261,6 +261,12 @@ export class AuthController {
     return this.auth.updateProfile(user.id, dto);
   }
 
+  // Dropping a change only undoes a request, so the session alone may ask it.
+  @Delete('me/pending-email')
+  cancelPendingEmail(@CurrentUser() user: AuthUser) {
+    return this.auth.cancelPendingEmail(user.id);
+  }
+
   // One key at a time, merged server side: the web app patches whatever the reader just
   // changed, and returns the whole user so the client never guesses what was stored.
   @Patch('me/preferences')

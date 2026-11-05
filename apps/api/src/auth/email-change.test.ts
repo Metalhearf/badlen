@@ -4,7 +4,7 @@ import { ConflictException, GoneException, UnauthorizedException } from '@nestjs
 import { cheapHash } from '../common/cheap-hash';
 import { randomBytes } from 'node:crypto';
 import { createGuardrails, generateSync } from 'otplib';
-import { AuthService } from './auth.service';
+import { AuthService, hashToken } from './auth.service';
 import { generateTotpSecret } from './totp';
 import { FakePrisma } from '../common/fake-prisma';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -41,6 +41,11 @@ function makeAuth(totpSecret?: string) {
   const sent: MailMessage[] = [];
   const mail = {
     emailChangeMessage: (to: string, url: string) => ({ to, subject: 'confirm', text: url }),
+    compose: (to: string, _locale: string, subject: string, paragraphs: string[]) => ({
+      to,
+      subject,
+      text: paragraphs.join('\n'),
+    }),
     send: (m: MailMessage) => {
       sent.push(m);
       return Promise.resolve(true);
@@ -63,6 +68,7 @@ function makeAuth(totpSecret?: string) {
       pendingEmail: null,
       emailTokenHash: null,
       emailTokenExpiresAt: null,
+      preferences: null,
     },
     { id: 'u2', email: 'taken@example.test', username: 'other', isDemo: false },
   ]);
@@ -115,10 +121,11 @@ describe('changing the email address', () => {
     expect(sent.map((m) => m.to)).toEqual(['new@example.test']);
     expect(email()).toBe('owner@example.test');
 
-    await auth.confirmEmail(token());
+    const link = token();
+    await auth.confirmEmail(link);
     expect(email()).toBe('new@example.test');
     // Spent: the same link cannot be opened twice.
-    await expect(auth.confirmEmail(token())).rejects.toBeInstanceOf(GoneException);
+    await expect(auth.confirmEmail(link)).rejects.toBeInstanceOf(GoneException);
   });
 
   it('refuses a link that has expired', async () => {
@@ -150,5 +157,59 @@ describe('changing the email address', () => {
     });
     expect(user.username).toBe('renamed');
     expect(sent).toEqual([]);
+  });
+});
+
+/**
+ * A change asked for under a password the owner then took back must not outlive it: the
+ * link would otherwise hand the account to whoever asked, after the owner's remediation.
+ */
+describe('a pending address change', () => {
+  async function pending() {
+    const ctx = makeAuth();
+    await ctx.auth.updateProfile('u1', {
+      email: 'intruder@example.test',
+      currentPassword: PASSWORD,
+    });
+    return { ...ctx, link: ctx.token() };
+  }
+
+  const remediations: [string, (ctx: Awaited<ReturnType<typeof pending>>) => Promise<unknown>][] = [
+    [
+      'a password change',
+      ({ auth }) => auth.changePassword('u1', PASSWORD, 'Another-long-1-pass!'),
+    ],
+    [
+      'a password reset',
+      async ({ auth, db }) => {
+        await (db.client() as PrismaService).user.update({
+          where: { id: 'u1' },
+          data: {
+            resetTokenHash: hashToken('reset'),
+            resetTokenExpiresAt: new Date(Date.now() + 60_000),
+          },
+        });
+        await auth.resetPassword('reset', 'Another-long-1-pass!');
+      },
+    ],
+    ['signing the other devices out', ({ auth }) => auth.revokeOtherSessions('u1')],
+    ['the owner cancelling it', ({ auth }) => auth.cancelPendingEmail('u1')],
+  ];
+
+  for (const [what, act] of remediations) {
+    it(`dies with ${what}`, async () => {
+      const ctx = await pending();
+      await act(ctx);
+      await expect(ctx.auth.confirmEmail(ctx.link)).rejects.toBeInstanceOf(GoneException);
+      expect(ctx.email()).toBe('owner@example.test');
+      expect(ctx.db.rows('user').find((u) => u.id === 'u1')!.pendingEmail).toBeNull();
+    });
+  }
+
+  it('tells the address being left once the new one is confirmed', async () => {
+    const { auth, sent, link } = await pending();
+    await auth.confirmEmail(link);
+    expect(sent.at(-1)).toMatchObject({ to: 'owner@example.test' });
+    expect(sent.at(-1)!.text).toContain('intruder@example.test');
   });
 });

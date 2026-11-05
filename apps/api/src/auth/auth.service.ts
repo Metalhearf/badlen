@@ -20,8 +20,8 @@ import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
 import { recordLifeSign } from '../hand-over/life-sign';
-import { msg } from '../common/errors';
-import { currentLocale } from '../common/request-locale';
+import { msg, msgWith } from '../common/errors';
+import { currentLocale, storedLocale } from '../common/request-locale';
 import { MailService } from '../mail/mail.service';
 import { SESSION_401 } from './jwt-auth.guard';
 import { refuseLastAdmin } from '../admin/last-admin';
@@ -328,6 +328,7 @@ export class AuthService implements OnApplicationBootstrap {
       },
       data: { revokedAt: new Date() },
     });
+    await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL });
   }
 
   /** When a refresh token issued now stops working. */
@@ -720,6 +721,27 @@ export class AuthService implements OnApplicationBootstrap {
         resetTokenExpiresAt: null,
       },
     });
+    // The address being left is told, so a change its owner did not make does not go unseen.
+    const locale = storedLocale(user);
+    void this.mail
+      .send(
+        this.mail.compose(user.email, locale, msg('mail.emailChangedSubject', locale), [
+          msgWith('mail.emailChangedBody', user.pendingEmail, locale),
+        ]),
+      )
+      .catch((err: unknown) => {
+        this.logger.error(
+          `Address change notice for "${user.username}" failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
+  }
+
+  /** Drops an address change still waiting for its link. */
+  async cancelPendingEmail(userId: string): Promise<PublicUser> {
+    await this.requireUser(userId);
+    return this.toPublic(
+      await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL }),
+    );
   }
 
   private async refuseTakenIdentity(userId: string, email?: string, username?: string) {
@@ -825,7 +847,7 @@ export class AuthService implements OnApplicationBootstrap {
       // old password ends it too: a link minted an hour ago would otherwise outlive the
       // very act taken to shut that access down. `resetPassword` already clears both
       // columns in the other direction.
-      data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null },
+      data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, ...NO_PENDING_EMAIL },
     });
     const session = currentToken
       ? await this.prisma.refreshToken.findFirst({
@@ -918,7 +940,7 @@ export class AuthService implements OnApplicationBootstrap {
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null },
+      data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, ...NO_PENDING_EMAIL },
     });
     // Revoke every session so old credentials can't linger after a reset.
     await this.prisma.refreshToken.updateMany({
@@ -996,6 +1018,9 @@ export function hashToken(token: string): string {
 
 // Reset and email confirmation links are short-lived: one hour from request.
 const LINK_TTL_MS = 60 * 60 * 1000;
+
+// An address change was asked for under the password and the sessions of its day: what ends those ends it.
+const NO_PENDING_EMAIL = { pendingEmail: null, emailTokenHash: null, emailTokenExpiresAt: null };
 
 // --- Recovery (backup) codes ---
 

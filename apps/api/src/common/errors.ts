@@ -329,6 +329,7 @@ const FR = {
   'mail.emailBodyAfter':
     "Ce lien est valable une heure et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez ce message : l'adresse du compte ne change pas.",
   'mail.emailButton': 'Confirmer cette adresse',
+  'mail.emailChangedSubject': "L'adresse de votre compte Badlen a changé",
   'mail.resetFallback':
     "Si le bouton ne s'ouvre pas, copiez ce lien dans la barre d'adresse de votre navigateur :",
   'mail.testSubject': 'Badlen : essai du serveur de messagerie',
@@ -868,6 +869,7 @@ const EN: Record<keyof typeof FR, string> = {
   'mail.emailBodyAfter':
     'The link is valid for one hour and works once. If you asked for nothing, ignore this message: the account address stays as it is.',
   'mail.emailButton': 'Confirm this address',
+  'mail.emailChangedSubject': 'Your Badlen account address has changed',
   'mail.resetFallback':
     "If the button does not open, copy this link into your browser's address bar:",
   'mail.testSubject': 'Badlen: mail server trial',
@@ -2099,6 +2101,13 @@ const PARAMETERIZED = {
   // The foot of every message this product sends, naming the instance it left, since a
   // reader may run two. The value is the host of WEB_ORIGIN, which is also what the
   // reset link is built on.
+  // Sent to the address being left, once the new one has opened its link.
+  'mail.emailChangedBody': {
+    fr: (address: string) =>
+      `Votre compte Badlen se connecte désormais avec l'adresse ${address}, et c'est là que partira un lien de réinitialisation. Si vous n'êtes pas à l'origine de ce changement, quelqu'un d'autre connaît votre mot de passe\u202f: prévenez sans attendre l'administrateur de cette instance.`,
+    en: (address: string) =>
+      `Your Badlen account now signs in with the address ${address}, and a reset link would go there. If you did not make this change, someone else knows your password: tell the administrator of this instance at once.`,
+  },
   'mail.instance': {
     fr: (host: string) => `Envoyé par l'instance ${host}`,
     en: (host: string) => `Sent by the instance ${host}`,

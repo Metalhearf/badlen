@@ -43,6 +43,8 @@
   "profile.emailSecondFactor": "Votre code de double authentification est demandé aussi.",
   "profile.confirmSent": "Lien envoyé à {{email}} : l'adresse change quand vous l'ouvrez. Sans email configuré sur l'instance, le lien est dans les journaux du serveur.",
   "profile.pending": "En attente de confirmation : {{email}}. L'adresse change quand le lien envoyé à celle-ci est ouvert.",
+  "profile.pendingCancel": "Annuler ce changement",
+  "profile.pendingCancelled": "Changement d'adresse annulé.",
   "profile.avatar.icon": "Icône de l'avatar",
   "profile.avatar.color": "Couleur de l'avatar",
   "profile.avatar.initial": "Initiale",

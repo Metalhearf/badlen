@@ -43,6 +43,8 @@
   "profile.emailSecondFactor": "Your two-factor code is asked for as well.",
   "profile.confirmSent": "Link sent to {{email}}: the address changes when you open it. With no email set up on the instance, the link is in the server logs.",
   "profile.pending": "Waiting for confirmation: {{email}}. The address changes once the link sent to it is opened.",
+  "profile.pendingCancel": "Cancel this change",
+  "profile.pendingCancelled": "Address change cancelled.",
   "profile.avatar.icon": "Avatar icon",
   "profile.avatar.color": "Avatar colour",
   "profile.avatar.initial": "Initial",

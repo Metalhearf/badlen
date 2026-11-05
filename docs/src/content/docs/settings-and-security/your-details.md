@@ -27,8 +27,13 @@ The email is where a password reset link goes, so changing it is guarded like th
 card asks for your **current password** as soon as the address differs, and for a code from your
 authenticator when two-factor authentication is on. The new address then receives a link, valid
 for an hour, and the account keeps the old one until that link is opened; meanwhile the card says
-the change is waiting for confirmation. On an instance with no mail server, the link is written to
-the server log instead, where the person with server access can read it, like a reset link.
+the change is waiting for confirmation, beside a **Cancel this change** button. On an instance with
+no mail server, the link is written to the server log instead, where the person with server access
+can read it, like a reset link.
+
+A change still waiting also ends when the password changes, when it is reset, and when you sign the
+other devices out: someone who asked for it with your password loses it along with their session.
+Once the new address is confirmed, the old one receives a message saying so.
 
 The address is also where the [relay](/settings-and-security/hand-over/) writes to you, when you set one up. Badlen sends it nothing else.
 

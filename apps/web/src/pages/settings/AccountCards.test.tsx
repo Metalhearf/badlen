@@ -42,8 +42,9 @@ const reading = (value: boolean) => {
 
 const { stubSession } = await import('../../test/doubles/auth');
 let avatarColor: string | undefined;
+let pendingEmail: string | undefined;
 stubSession(() => ({
-  user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo, avatarColor },
+  user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo, avatarColor, pendingEmail },
   refresh,
 }));
 const { ProfileCard } = await import('./ProfileCard');
@@ -126,6 +127,26 @@ describe('changing the address on the profile card', () => {
     expect(
       (screen.getByLabelText(i18n.t('settings:profile.email')) as HTMLInputElement).value,
     ).toBe('ada@exemple.fr');
+  });
+});
+
+describe('an address change waiting for its link', () => {
+  afterEach(() => {
+    pendingEmail = undefined;
+  });
+
+  it('can be dropped from the card', async () => {
+    pendingEmail = 'ada@nouveau.fr';
+    del.mockResolvedValue(undefined);
+    mount();
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:profile.pendingCancel') }).click();
+    });
+    expect(del).toHaveBeenCalledWith('/auth/me/pending-email');
+    expect(refresh).toHaveBeenCalled();
+    expect((await screen.findByRole('status')).textContent).toBe(
+      i18n.t('settings:profile.pendingCancelled'),
+    );
   });
 });
 

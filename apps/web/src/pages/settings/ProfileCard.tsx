@@ -75,6 +75,18 @@ export function ProfileCard() {
     },
   });
 
+  const cancel = useMutation({
+    mutationFn: () => api.del('/auth/me/pending-email'),
+    onSuccess: async () => {
+      setErr(null);
+      await refresh();
+      setMsg(t('profile.pendingCancelled'));
+    },
+    onError: (e) => {
+      setErr(e instanceof ApiError ? e.message : t('common:actionError'));
+    },
+  });
+
   const avatarChanged = icon !== savedIcon || color !== savedColor;
   const dirty = username !== user?.username || emailChanged || avatarChanged;
   const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || username;
@@ -199,9 +211,19 @@ export function ProfileCard() {
               />
             </div>
             {user?.pendingEmail && !emailChanged && !msg && (
-              <p className="mt-3 text-sm text-ink-soft">
-                {t('profile.pending', { email: user.pendingEmail })}
-              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-sm text-ink-soft">
+                  {t('profile.pending', { email: user.pendingEmail })}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  busy={cancel.isPending}
+                  onClick={() => cancel.mutate()}
+                >
+                  {t('profile.pendingCancel')}
+                </Button>
+              </div>
             )}
             {/* Every field of the confirmation in the box being weighed, the way the danger
               zone asks: drawn only once the address actually differs. */}
