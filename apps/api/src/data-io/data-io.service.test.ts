@@ -1738,6 +1738,18 @@ describe('DataIoService.import, what it restores', () => {
     });
   });
 
+  it('drops a preference past the bounds the settings route keeps', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    file.preferences = {
+      theme: 'dark',
+      dismissedSuggestions: Array.from({ length: 600 }, (_, i) => `tx${i}`),
+    };
+    const report = await restore(service, file);
+    expect(rows.user[0]!.preferences).toEqual({ theme: 'dark' });
+    expect(report.skipped.find((s) => s.what === 'preferences')).toMatchObject({ count: 1 });
+  });
+
   it('puts an avatar value no longer offered back to the default, and says so', async () => {
     const { service, rows } = fakeDb();
     const file = { ...(await exportedFile('personal')), avatarIcon: 'Cat', avatarColor: 'livret' };

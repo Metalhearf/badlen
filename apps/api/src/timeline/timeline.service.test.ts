@@ -293,4 +293,35 @@ describe('the large one-off expenses offered as events', () => {
     expect(third.suggestions.map((s) => s.transactionId)).toEqual(['bike']);
     expect(third.nextSuggestions).toBeNull();
   });
+
+  it('stays linear in the rows, however many ids were set aside and events stated', async () => {
+    const ids = Array.from({ length: 40_000 }, (_, i) => `gone${i}`);
+    const { db, timeline } = world(null, { dismissedSuggestions: ids });
+    db.seed('account', [account('cc', 'checking')]);
+    db.seed(
+      'transaction',
+      Array.from({ length: 20_000 }, (_, i) => ({
+        id: `t${i}`,
+        accountId: 'cc',
+        date: new Date(Date.UTC(1990, 0, 1 + i)),
+        amount: `-${2000 + i}.00`,
+        label: `achat ${i}`,
+        categoryId: null,
+      })),
+    );
+    // Every other year stated, so the scan meets both near and far rows.
+    db.seed(
+      'lifeEvent',
+      Array.from({ length: 20_000 }, (_, i) => ({
+        id: `e${i}`,
+        userId: USER,
+        type: 'purchase.car',
+        startsOn: new Date(Date.UTC(1990 + 2 * (i % 30), 0, 1)),
+      })),
+    );
+    const started = performance.now();
+    const page = await timeline.suggestionPage(USER, { skip: 0, floor: 1500 });
+    expect(performance.now() - started).toBeLessThan(5000);
+    expect(page.suggestions).toHaveLength(3);
+  });
 });

@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import { Prisma, type Account } from '../generated/prisma/client';
 import {
   AVATAR_COLORS,
@@ -20,6 +22,7 @@ import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { SEED_KEYS } from '../categories/default-taxonomy';
 import { adoptSeedKeys } from '../categories/seed-keys';
 import { PERSONAL_RULES_MAX } from '../categories/categories.service';
+import { UpdatePreferencesDto } from '../auth/dto';
 import {
   BackupCryptoService,
   isEncryptedBackup,
@@ -87,6 +90,20 @@ function dayOrInstant(d: Date): string {
 function loanTermColumn(v: number | null | undefined): number | null | undefined {
   if (v === undefined || v === null) return v;
   return Number.isInteger(v) && v >= 1 && v <= LOAN_TERM_MAX_MONTHS ? v : null;
+}
+
+/** Preferences held to the bounds the settings route keeps; a key past them is dropped. */
+function boundedPreferences(
+  prefs: unknown,
+  note: (what: string, count: number, reason: string) => void,
+): unknown {
+  if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return prefs;
+  const refused = new Set(
+    validateSync(plainToInstance(UpdatePreferencesDto, prefs)).map((e) => e.property),
+  );
+  if (!refused.size) return prefs;
+  note('preferences', refused.size, msg('restore.preferencesOutOfBounds'));
+  return Object.fromEntries(Object.entries(prefs).filter(([k]) => !refused.has(k)));
 }
 
 /** A date column, told apart the same three ways as a Json one. */
@@ -880,7 +897,7 @@ export class DataIoService {
     note: (what: string, count: number, reason: string) => void,
   ): Promise<void> {
     const investorProfile = jsonColumn(file.investorProfile);
-    const preferences = jsonColumn(file.preferences);
+    const preferences = jsonColumn(boundedPreferences(file.preferences, note));
     // Absent (an older file) leaves the account's own; a value no longer offered falls back
     // to the default, the initial or the main colour, and says so.
     const offered = (list: readonly string[], v: unknown) =>

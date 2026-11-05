@@ -291,20 +291,31 @@ export class TimelineService {
     const spent = await countedTransactions(this.prisma, userId, { outflowsOnly: true });
     const seen = new Map<string, number>();
     for (const tx of spent) seen.set(tx.label, (seen.get(tx.label) ?? 0) + 1);
-    const near = (d: Date) =>
-      events.some((e) => Math.abs(e.startsOn.getTime() - d.getTime()) < SUGGESTION_NEAR_MS);
+    const set = new Set(dismissed);
+    const starts = events.map((e) => e.startsOn.getTime()).sort((a, b) => a - b);
+    // The first event after d minus the margin is the only one that can be near d.
+    const near = (d: Date) => {
+      const from = d.getTime() - SUGGESTION_NEAR_MS;
+      let lo = 0;
+      let hi = starts.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (starts[mid]! > from) hi = mid;
+        else lo = mid + 1;
+      }
+      return lo < starts.length && starts[lo]! < d.getTime() + SUGGESTION_NEAR_MS;
+    };
     const above = (eur: number) =>
       spent.filter((tx) => tx.amount.lte(-eur) && seen.get(tx.label) === 1 && !near(tx.date));
     const offered = above(floor)
-      .filter((tx) => !dismissed.includes(tx.id))
+      .filter((tx) => !set.has(tx.id))
       .sort((a, b) => a.amount.comparedTo(b.amount));
     const lower = SUGGESTION_FLOORS.find((f) => f < floor);
     const end = skip + SUGGESTIONS_PER_PAGE;
     const nextSuggestions =
       end < offered.length
         ? { skip: end, floor }
-        : lower !== undefined &&
-            above(lower).some((tx) => tx.amount.gt(-floor) && !dismissed.includes(tx.id))
+        : lower !== undefined && above(lower).some((tx) => tx.amount.gt(-floor) && !set.has(tx.id))
           ? { skip: offered.length, floor: lower }
           : null;
     const rows = await this.prisma.transaction.findMany({
@@ -325,7 +336,7 @@ export class TimelineService {
       })),
       // Down to the lowest floor, so a write from the first page keeps those set aside further down.
       dismissedSuggestions: above(SUGGESTION_FLOORS[SUGGESTION_FLOORS.length - 1])
-        .filter((tx) => dismissed.includes(tx.id))
+        .filter((tx) => set.has(tx.id))
         .map((tx) => tx.id),
       nextSuggestions,
     };

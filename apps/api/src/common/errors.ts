@@ -241,6 +241,8 @@ const FR = {
     'succès n\'y figurent pas. Ils se recalculent, un export "full" les porte.',
   'restore.noProfile': 'Le fichier ne porte aucun profil investisseur.',
   'restore.noPreferences': "Le fichier ne porte aucune préférence d'affichage.",
+  'restore.preferencesOutOfBounds':
+    "Préférence d'affichage hors des limites que les réglages acceptent\u202f: non restaurée.",
   'restore.unknownAvatar':
     "L'icône ou la couleur d'avatar du fichier n'est plus proposée\u202f: elle revient à l'initiale ou à la couleur principale.",
   'restore.namelessAccount': 'Compte sans nom ou sans type\u202f: rien ne permet de le restaurer.',
@@ -801,6 +803,8 @@ const EN: Record<keyof typeof FR, string> = {
     'it. They recompute on their own, and a "full" export carries them.',
   'restore.noProfile': 'The file carries no investor profile.',
   'restore.noPreferences': 'The file carries no display preferences.',
+  'restore.preferencesOutOfBounds':
+    'A display preference outside the bounds the settings accept: not restored.',
   'restore.unknownAvatar':
     "The file's avatar icon or colour is no longer on offer, so it goes back to the initial or the main colour.",
   'restore.namelessAccount':
