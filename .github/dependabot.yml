@@ -21,8 +21,11 @@ updates:
         patterns: ['*']
         update-types: [minor, patch]
 
+  # Actions are pinned by commit with the tag beside it; the composite ones are read from their own folders.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: monthly
     # One pull request, and so one CI run, for every action that moved.

@@ -72,7 +72,7 @@ jobs:
       # `runner.temp`. DATABASE_URL is passed only to `migrate deploy`; the suites open
       # LIVE_DB_URL, and vitest.setup.ts's placeholder stays unreachable.
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
