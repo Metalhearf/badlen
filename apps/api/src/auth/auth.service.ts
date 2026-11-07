@@ -37,10 +37,8 @@ export interface TokenPair {
 }
 
 /**
- * Display preferences that follow the account. Every key optional: an absent one means
- * the reader never chose, so whatever the browser has stands. They ride on PublicUser
- * rather than living behind their own fetch, because the palette has to be known on every
- * page and this is the one payload every page already has.
+ * Display preferences that follow the account; an absent key means the browser's stands.
+ * On PublicUser because every page needs the palette and already has that payload.
  */
 export interface UserPreferences {
   skin?: string;
@@ -51,24 +49,19 @@ export interface UserPreferences {
   window?: string;
   dateFormat?: string;
   hiddenTiles?: string[];
-  // Derived timeline items the reader hid; TimelineService reads it.
   hiddenTimeline?: string[];
-  // Transactions the reader said were not notable, so never offered on the timeline again.
+  // Transactions never to offer on the timeline again.
   dismissedSuggestions?: string[];
-  // Labels of detected recurring expenses the reader said are not recurring; BudgetService reads it.
+  // Detected recurring expenses the reader said are not recurring.
   dismissedRecurring?: string[];
   sidebarCollapsed?: boolean;
   amountsHidden?: boolean;
-  // A milestone of their own on /projections, as a decimal string; the empty string is a
-  // reader taking it back. `AnalyticsService` is what reads it.
+  // A decimal string; the empty string takes it back.
   customMilestone?: string;
-  // Which reference index /performance compares them to, a key of `BENCHMARKS`.
-  // `AnalyticsService` is what turns it into a price series.
+  // A key of `BENCHMARKS`.
   benchmark?: string;
-  // What share of the overview's top row the wealth curve takes, in percent. Read by
-  // nothing here: the browser is the only thing that lays that row out.
+  // Percentages only the browser reads, to lay out the overview's top row.
   overviewSplit?: number;
-  // Where the two rules of the three-card row a wide window draws sit, in percent.
   overviewSplitWide?: number[];
 }
 
@@ -87,25 +80,15 @@ export interface PublicUser {
   preferences: UserPreferences;
 }
 
-/**
- * What may be put in front of an irreversible act, beside the password.
- *
- * Two fields and not one, the way the sign-in screen already asks: the authenticator
- * code, and the one-time recovery code that stands in for it when the phone is gone.
- * Both optional, because an account without 2FA is asked for neither.
- */
+/** The second factor in front of an irreversible act; an account without 2FA is asked for neither. */
 export interface SecondFactorProof {
   code?: string;
   recoveryCode?: string;
 }
 
-/**
- * The answer to "may I delete my own account?", asked before the confirmation
- * dialog rather than discovered after the password was typed.
- */
+/** "May I delete my own account?", asked before the confirmation dialog. */
 export interface AccountDeletion {
   allowed: boolean;
-  /** Which rule refused, when one did. */
   blockedBy?: 'demo' | 'lastAdmin';
   /** Allowed, but this is the instance's only real account: it will be left empty. */
   lastRealUser: boolean;
@@ -117,26 +100,15 @@ export interface TotpSetup {
   qrDataUrl: string;
 }
 
-/**
- * What may be put in front of turning the second factor off.
- *
- * A code in the ordinary case, a password in the one case where no code can exist
- * any more. Both optional here because which of the two is required is decided by
- * the server from the state of the stored secret, never by which field arrived.
- */
+/** A code, or a password when no code can exist; the server decides which, from the stored secret. */
 export interface TotpDisableProof {
   code?: string;
   password?: string;
 }
 
 /**
- * What the security card is allowed to say about the second factor.
- *
- * `secretReadable` is false only for an account whose stored TOTP secret no longer
- * decrypts, which happens when the instance runs on a `SECRET_ENCRYPTION_KEY` other
- * than the one that wrote it. It is computed here, from the row, for the same reason
- * `CredentialsService.list` opens each key before calling it configured: a screen that
- * offers a code field no code can ever satisfy is a screen telling a lie.
+ * `secretReadable` is false only when the stored TOTP secret no longer decrypts (another
+ * `SECRET_ENCRYPTION_KEY`), so the card never offers a code field no code can satisfy.
  */
 export interface TotpStatus {
   enabled: boolean;
@@ -157,9 +129,8 @@ export class AuthService implements OnApplicationBootstrap {
   ) {}
 
   /**
-   * Wraps the recovery codes still stored as a bare SHA-256 in argon2id, where they lie:
-   * no cleartext is needed, so nobody's codes stop working, and a database copy taken
-   * from now on no longer gives them back in one unsalted sweep. Idempotent.
+   * Wraps recovery codes still stored as a bare SHA-256 in argon2id, in place: no cleartext
+   * needed, so no code stops working, and a database copy no longer yields them. Idempotent.
    */
   async onApplicationBootstrap(): Promise<void> {
     try {
@@ -193,14 +164,12 @@ export class AuthService implements OnApplicationBootstrap {
     });
     if (existing) throw new ConflictException(msg('auth.identityTaken'));
 
-    // The very first real (non-demo) account owns the instance: it becomes admin.
-    // Refused before the row exists: the length rules the DTO applied cannot see that
-    // "motdepasse1234!" is worthless. See auth/password-strength.ts.
     assertPasswordStrength(dto.password);
 
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
     const user = await this.prisma.$transaction(async (tx) => {
-      // Serialises sign-ups, or two at once on a fresh instance would both count none.
+      // The first real account becomes admin. The lock serialises sign-ups, or two at once
+      // on a fresh instance would both count none.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('badlen:register'))`;
       const realUsers = await tx.user.count({ where: { isDemo: false } });
       return tx.user.create({
@@ -219,27 +188,24 @@ export class AuthService implements OnApplicationBootstrap {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: dto.identifier }, { username: dto.identifier }] },
     });
-    // Verify against a dummy hash when the user is missing to reduce timing leaks.
+    // A dummy hash for a missing user, so timing does not tell which accounts exist.
     const hash = user?.passwordHash ?? DUMMY_HASH;
     const ok = await argon2.verify(hash, dto.password).catch(() => false);
     if (!user || !ok || this.demoClosed(user)) {
       throw new UnauthorizedException(msg('auth.invalidCredentials'));
     }
 
-    // Second factor. When 2FA is on we never issue tokens on the password alone.
-    // A missing and an invalid code return the same body so neither is distinguishable.
+    // Never tokens on the password alone; a missing and an invalid code answer alike.
     if (user.totpEnabled) {
       const verdict = dto.code ? await this.checkUserTotp(user, dto.code) : 'wrong';
       const totpOk = verdict === 'ok';
-      // A recovery code is a one-time fallback when the authenticator is unavailable.
       const recoveryOk =
         !totpOk && dto.recoveryCode
           ? await this.consumeRecoveryCode(user.id, dto.recoveryCode)
           : false;
       if (!totpOk && !recoveryOk) {
-        // A spent code is told apart: the password is already proven, and a reader who
-        // signs in again within the step of the code that enabled 2FA would otherwise
-        // believe their authenticator is set wrong.
+        // A spent code is told apart (the password is already proven), or a reader signing
+        // in within the step of the code that enabled 2FA would think the app is set wrong.
         throw new UnauthorizedException(
           verdict === 'spent'
             ? { totpRequired: true, codeSpent: true, message: msg('auth.codeSpent') }
@@ -252,11 +218,7 @@ export class AuthService implements OnApplicationBootstrap {
     return this.toPublic(user);
   }
 
-  /**
-   * `openedAt` is for a renewal, which continues the session it replaces rather than
-   * starting one: the row it writes keeps the day that session was opened, and this
-   * instant becomes the last time it was used. `persistent` travels the same way.
-   */
+  /** `openedAt` is for a renewal, which continues its session: the row keeps the day it opened. */
   async issueTokens(
     userId: string,
     userAgent?: string,
@@ -280,9 +242,7 @@ export class AuthService implements OnApplicationBootstrap {
       },
       select: { id: true },
     });
-    // `sid` names the session row this token was minted beside, which is what every
-    // revocation below writes on: without it the access token outlived the act that
-    // ended its session. `JwtAuthGuard` is what reads it back.
+    // `sid` lets `JwtAuthGuard` refuse the access token once its session is revoked.
     const accessToken = await this.jwt.signAsync({ sub: userId, sid: session.id });
     return { accessToken, refreshToken, refreshExpiresAt, persistent };
   }
@@ -323,9 +283,7 @@ export class AuthService implements OnApplicationBootstrap {
       where: { id, userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-    // Somebody else's session, an already-revoked one and one that never existed all
-    // answer the same 404, so the security page cannot show a device as signed out
-    // that is not.
+    // Another's, already revoked or missing: one 404, so no device shows signed out that is not.
     if (res.count === 0) throw new NotFoundException(msg('auth.sessionNotFound'));
   }
 
@@ -346,19 +304,14 @@ export class AuthService implements OnApplicationBootstrap {
     return user.isDemo && !this.config.get('DEMO_SEED_ENABLED', { infer: true });
   }
 
-  /** When a refresh token issued now stops working. */
   private refreshExpiry(from: Date = new Date()): Date {
     const days = this.config.get('REFRESH_TOKEN_TTL_DAYS', { infer: true });
     return new Date(from.getTime() + days * 86_400_000);
   }
 
   /**
-   * Spend a refresh token and hand back a rotated pair.
-   *
-   * The spending is one conditional write, so of several requests carrying the same
-   * token exactly one finds it unspent and the rest are refused rather than each opening
-   * a session of its own. The pair that comes back continues the session rather than
-   * starting one, which is why the day it was opened travels with it.
+   * Spend a refresh token for a rotated pair. One conditional write, so of several requests
+   * carrying the same token exactly one succeeds.
    */
   async rotate(refreshToken: string): Promise<TokenPair> {
     const now = new Date();
@@ -394,30 +347,22 @@ export class AuthService implements OnApplicationBootstrap {
     });
   }
 
-  // --- TOTP two-factor auth ---
-
-  /** Generate a fresh secret, store it encrypted as PENDING (not yet enabled), return the setup. */
+  /** A fresh secret, stored encrypted and pending until a code confirms it. */
   async setupTotp(userId: string): Promise<TotpSetup> {
     const user = await this.requireUser(userId);
-    // Same refusal as `enableTotp`, for the same reason: turning a live second factor
-    // off goes through `disableTotp`, which asks for a code. Without it a session alone
-    // overwrites the secret, clears the flag and re-points the factor.
+    // Or a session alone could re-point a live factor without the code `disableTotp` asks for.
     if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     const secret = generateTotpSecret();
     const enc = this.secrets.encrypt(secret);
     await this.prisma.user.update({
       where: { id: userId },
-      // Store the pending secret but keep 2FA disabled until a code is confirmed.
       data: { totpSecret: JSON.stringify(enc), totpEnabled: false },
     });
     const otpauthUrl = buildOtpauthUrl(user.username, secret);
     return { otpauthUrl, secret, qrDataUrl: await otpauthQrDataUrl(otpauthUrl) };
   }
 
-  /**
-   * Verify the code against the pending secret and, on success, turn 2FA on.
-   * Also mints the initial set of recovery codes, returned once in clear.
-   */
+  /** Turn 2FA on from a code on the pending secret; the recovery codes come back once, in clear. */
   async enableTotp(
     userId: string,
     code: string,
@@ -439,31 +384,16 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * Verify the code, then clear the secret and turn 2FA off.
-   *
-   * One exception, because of a door that could otherwise never be opened again: an
-   * instance restored under another `SECRET_ENCRYPTION_KEY` holds a secret it cannot
-   * read, so the paired authenticator produces codes nothing here can check and the
-   * account is stuck on a second factor with nothing but recovery codes.
-   *
-   * So when, and only when, the stored secret does not decrypt, the password takes the
-   * code's place. Three things keep that narrow: the server decides, through
-   * `totpSecretIsLost` on the row, and nothing a request carries reaches that decision;
-   * the password is still verified, in the holder's own session behind the JWT guard,
-   * which is strictly more than the recovery code that already gets such an account in;
-   * and the unreadable secret and the recovery codes are erased with the flag, so nothing
-   * is left half-standing.
-   *
-   * A `totpEnabled` account whose secret is null keeps the refusal: nothing in this build
-   * writes that state, and a broken invariant is not a reason to hand out a way around
-   * 2FA.
+   * Verify the code, then clear the secret and turn 2FA off. Only when the stored secret
+   * does not decrypt (a restore under another key) does the password take the code's place:
+   * decided from the row alone, verified in the holder's session, and the unreadable
+   * secret leaves with the recovery codes.
    */
   async disableTotp(userId: string, proof: TotpDisableProof): Promise<void> {
     const user = await this.requireUser(userId);
     if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
 
     if (this.totpSecretIsLost(user)) {
-      // Says which of the two is missing rather than judging a code it cannot check.
       if (!proof.password) {
         throw new BadRequestException(msg('auth.totpSecretUnreadable'));
       }
@@ -476,8 +406,6 @@ export class AuthService implements OnApplicationBootstrap {
 
     await this.prisma.user.update({
       where: { id: userId },
-      // Clearing 2FA also voids any leftover recovery codes, and the secret that could
-      // not be opened leaves with them.
       data: { totpSecret: null, totpEnabled: false, recoveryCodes: [] },
     });
   }
@@ -487,21 +415,14 @@ export class AuthService implements OnApplicationBootstrap {
     return {
       enabled: user.totpEnabled,
       recoveryCodesLeft: user.recoveryCodes.length,
-      // The same predicate `disableTotp` branches on, so the card cannot offer a field
-      // the route would then refuse. An account without a second factor has no secret
-      // to fail to read, and answers true.
+      // The predicate `disableTotp` branches on, so the card offers what the route accepts.
       secretReadable: !this.totpSecretIsLost(user),
     };
   }
 
   /**
-   * Mint a fresh set of recovery codes for an enabled account, invalidating the old set.
-   *
-   * Proved by the current second factor, like `disableTotp` next door and for the same
-   * reason: a recovery code is a complete second-factor proof, accepted at sign-in and
-   * in front of the account deletion and the erasure, so a session alone minting one
-   * produces the very proof the session is held to, and voids the holder's standing set
-   * on the way.
+   * A fresh set of recovery codes, voiding the old one. Proved by the current second
+   * factor: a recovery code is itself a complete proof, which a session alone must not mint.
    */
   async regenerateRecoveryCodes(
     userId: string,
@@ -518,14 +439,10 @@ export class AuthService implements OnApplicationBootstrap {
     return { recoveryCodes };
   }
 
-  /**
-   * If the supplied code matches a stored recovery code, remove it (one-time use) and
-   * return true. Returns false when no code matches, or when another request spent it first.
-   */
+  /** Spends a matching recovery code; false when none matches or another request spent it first. */
   async consumeRecoveryCode(userId: string, code: string): Promise<boolean> {
     const user = await this.requireUser(userId);
-    // Each stored form carries its own salt, so the supplied code is checked against
-    // every entry rather than hashed once and looked up.
+    // Each stored form has its own salt, so every entry is checked.
     let spent: string | undefined;
     for (const stored of user.recoveryCodes) {
       if (await recoveryCodeMatches(stored, code)) {
@@ -542,25 +459,6 @@ export class AuthService implements OnApplicationBootstrap {
     return removed === 1;
   }
 
-  /**
-   * Refuse unless the account's second factor is satisfied, and ask nothing of an account
-   * that has none. Consumes the recovery code when one is what proved it.
-   *
-   * A password proves somebody knew a secret once; a second factor proves somebody is
-   * here now, which is what matters in front of an act that cannot be undone. That is why
-   * it guards the erasure and the account deletion and not a rename.
-   *
-   * Nothing is asked of an account without 2FA: a self-hosted instance often holds one
-   * person who never turned it on, and refusing them the erasure of their own data would
-   * be a defect wearing the costume of a precaution.
-   *
-   * Recovery codes count, through `consumeRecoveryCode`, so there is one story about what
-   * a recovery code is. A lost phone must not lock somebody out of their own data.
-   *
-   * The refusals are told apart, unlike `validateUser`'s: whoever reaches here already
-   * holds a valid session and has been told the password was right, so a single "failed"
-   * buys no secrecy and costs the honest reader the ability to know what to retype.
-   */
   /** The password, then the second factor: a wrong password never spends a recovery code. */
   async requireOwner(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
     const user = await this.requireUser(userId);
@@ -569,6 +467,11 @@ export class AuthService implements OnApplicationBootstrap {
     await this.requireSecondFactor(user, proof);
   }
 
+  /**
+   * Refuse unless the second factor is satisfied, asking nothing of an account without one;
+   * a recovery code counts and is spent. Refusals are told apart, unlike `validateUser`'s:
+   * the caller already holds a session and a proven password, so secrecy buys nothing.
+   */
   async requireSecondFactor(
     user: {
       id: string;
@@ -588,8 +491,7 @@ export class AuthService implements OnApplicationBootstrap {
 
     if (proof.recoveryCode) {
       if (await this.consumeRecoveryCode(user.id, proof.recoveryCode)) return;
-      // Spent and never-issued get the same sentence, honestly: only the hashes of the
-      // codes still standing are kept, so a used one leaves nothing to recognise.
+      // Spent and never-issued read alike: a used code leaves no hash to recognise.
       throw new UnauthorizedException(msg('auth.recoveryCodeSpent'));
     }
 
@@ -597,13 +499,8 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * Decrypt the stored secret, verify a code against it, and refuse a code already spent.
-   *
-   * A bare verification accepts a TOTP code for as long as it is on screen, so a code read
-   * over a shoulder or captured by a proxy can be replayed within its window. `totpLastStep`
-   * is the watermark that closes that: a code whose step is at or below it is refused, and
-   * every accepted code advances it. Says `spent` for a right code already used, and
-   * persists the new watermark on success.
+   * Verify a code against the stored secret, refusing replay: `totpLastStep` is a watermark
+   * every accepted code advances, so a code read over a shoulder cannot be used again.
    */
   private async checkUserTotp(
     user: { id: string; totpSecret: string | null; totpLastStep: number | null },
@@ -621,13 +518,7 @@ export class AuthService implements OnApplicationBootstrap {
     return count === 1 ? 'ok' : 'spent';
   }
 
-  /**
-   * The stored secret in clear, or null when this instance cannot open it.
-   *
-   * Null covers both nothing stored and stored under another `SECRET_ENCRYPTION_KEY`;
-   * `totpSecretIsLost` is what tells those two apart, in the one place the difference
-   * matters.
-   */
+  /** The stored secret in clear, or null: nothing stored, or stored under another key. */
   private readTotpSecret(storedSecret: string | null): string | null {
     if (!storedSecret) return null;
     try {
@@ -638,16 +529,9 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * The one server-side fact that lets a password stand in for a code.
-   *
-   * True for an account whose second factor is on, whose secret is there, and whose
-   * secret does not decrypt: the shape a restore under another `SECRET_ENCRYPTION_KEY`
-   * leaves behind. Nothing a request carries takes part in this, which is what keeps
-   * the degraded path from being something an attacker can ask for.
-   *
-   * A missing secret is deliberately not this state. Nothing in this build writes a
-   * `totpEnabled` row without a secret, so meeting one means an invariant broke, and a
-   * broken invariant is not a reason to hand out a way around 2FA.
+   * The one fact that lets a password stand in for a code: 2FA on, a secret stored, and it
+   * does not decrypt. Read from the row only, so no request can ask for it. A missing
+   * secret is a broken invariant, not a way around 2FA.
    */
   private totpSecretIsLost(user: { totpEnabled: boolean; totpSecret: string | null }): boolean {
     if (!user.totpEnabled || user.totpSecret === null) return false;
@@ -655,17 +539,8 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * The row the access token names, or a refused session.
-   *
-   * A token this instance signed itself can outlive the account it names: a restored
-   * backup, a database rebuilt under a running browser. `findUniqueOrThrow` made that a
-   * raw Prisma failure, so the API answered 500, and the web client, which knows a single
-   * cause for a failing `/auth/me`, told the reader the server was unreachable and kept
-   * retrying against a server that was perfectly well. It is a session matching nothing,
-   * which is a 401, and it carries the guard's own marker so the client reads it exactly
-   * as it reads an expired token.
-   *
-   * Every method here takes its `userId` from the token, so they all share this default.
+   * The row the access token names. A token can outlive its account (a restored backup),
+   * and that is a 401 with the guard's marker, read like an expired token, not a 500.
    */
   async requireUser(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
@@ -679,10 +554,8 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * A new email address is where the next reset link goes, so asking for one is guarded
-   * like the password: the current password, the second factor when there is one. It
-   * then waits for a link mailed to it, and replaces the old address only once that link
-   * is opened (`confirmEmail`), so the address has proved it reaches its owner.
+   * A new email address is where the next reset link goes, so it asks for the password and
+   * the second factor, and replaces the old one only once its mailed link is opened.
    */
   async updateProfile(
     userId: string,
@@ -788,16 +661,9 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * Whether this account may delete itself, and what the reader should be told.
-   *
-   * The last administrator is refused while other real people still use the instance,
-   * because the loss falls on their access: they would be left with no administration
-   * until somebody restarted the API, and then with an administrator promoted behind
-   * their back. A warning is honest only when the person deciding is the only one harmed,
-   * which is the case of the sole real account.
-   *
-   * The demonstration account is not a real user in this count, the same convention the
-   * promotion at boot follows.
+   * Whether this account may delete itself. The last administrator is refused while other
+   * real people use the instance, since they would lose administration; the sole real
+   * account is only warned. The demo account is not counted.
    */
   async accountDeletion(userId: string): Promise<AccountDeletion> {
     const user = await this.prisma.user.findUnique({
@@ -816,12 +682,8 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * Permanently delete the account and all its data after verifying the password and,
-   * when the account carries one, the second factor.
-   *
-   * The password is checked before the code and that order is not stylistic: a recovery
-   * code is spent by being checked, so checking it under a wrong password would burn one
-   * of the reader's ten codes on somebody else's failed attempt.
+   * Delete the account and all its data. The password goes first: checking a recovery code
+   * spends it, and a wrong password must not burn one.
    */
   async deleteAccount(
     userId: string,
@@ -829,8 +691,7 @@ export class AuthService implements OnApplicationBootstrap {
     proof: SecondFactorProof = {},
   ): Promise<void> {
     const user = await this.requireUser(userId);
-    // Refused before the password is even looked at: asking someone to type their
-    // password and only then telling them no is an insult to the decision.
+    // Refused before the password is even looked at.
     const deletion = await this.accountDeletion(userId);
     if (!deletion.allowed) {
       throw new ForbiddenException(
@@ -850,8 +711,7 @@ export class AuthService implements OnApplicationBootstrap {
       bankSessionsOf(await this.prisma.account.findMany({ where: { userId } })),
     );
     await this.prisma.$transaction(async (tx) => {
-      // The count above is advisory; this locked one is what two administrators leaving
-      // at the same moment cannot both pass.
+      // The count above is advisory; this locked one stops two administrators leaving at once.
       if (user.role === 'admin' && !deletion.lastRealUser) {
         await refuseLastAdmin(tx, userId, 'auth.lastAdminSelfDelete');
       }
@@ -870,16 +730,12 @@ export class AuthService implements OnApplicationBootstrap {
     const user = await this.requireUser(userId);
     const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongCurrentPassword'));
-    // After the current password is proved, never before: this is the expensive check,
-    // and whoever has not proved they are the account cannot be allowed to spend it.
+    // Only after the current password: an unproven caller must not spend the expensive check.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({
       where: { id: userId },
-      // A reset link is the other way into this account, so the change that ends the
-      // old password ends it too: a link minted an hour ago would otherwise outlive the
-      // very act taken to shut that access down. `resetPassword` already clears both
-      // columns in the other direction.
+      // A pending reset link is another way in, so it ends with the old password.
       data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, ...NO_PENDING_EMAIL },
     });
     const session = currentToken
@@ -888,7 +744,7 @@ export class AuthService implements OnApplicationBootstrap {
           select: { persistent: true },
         })
       : null;
-    // Revoke every other session so a compromised password can't linger.
+    // Revoke every session so a compromised password cannot linger.
     await this.prisma.refreshToken.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
@@ -897,11 +753,8 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * Start a password reset: mint a single-use token for the matching account and
-   * surface it as a link. Never reveals whether the identifier exists (no
-   * enumeration) and never resets the demo account. With a mail server configured, and
-   * an address the reader can reach, the link is emailed; otherwise it is written to the
-   * server logs so the admin, who has server access, can retrieve it.
+   * Mint a single-use reset link, mailed or else logged for the admin. Never reveals whether
+   * the identifier exists, never resets the demo account.
    */
   async requestPasswordReset(identifier: string): Promise<void> {
     const id = identifier.trim();
@@ -921,13 +774,8 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /**
-   * Not awaited, and that is the point: a known address would otherwise answer as slowly
-   * as the mail server takes while an unknown one answers at once, and that gap tells an
-   * enumerator which addresses exist. It also means no mail failure can take the reset
-   * request down with it, which is the second half of the same decision.
-   *
-   * Whatever the server does, the link survives: with no mail configured, with an origin
-   * only this machine can open, and whenever a send is refused, it goes to the log.
+   * Not awaited: a known address answering as slowly as the mail server would tell an
+   * enumerator it exists. Whenever the mail cannot go, the link goes to the log.
    */
   private sendLink(kind: 'reset' | 'email', username: string, to: string, url: string): void {
     const what = kind === 'reset' ? 'Password reset' : 'Email confirmation';
@@ -958,31 +806,26 @@ export class AuthService implements OnApplicationBootstrap {
       });
   }
 
-  /** Complete a password reset with a valid, unexpired token. */
   async resetPassword(token: string, newPassword: string): Promise<void> {
     const user = await this.prisma.user.findFirst({
       where: { resetTokenHash: hashToken(token), resetTokenExpiresAt: { gt: new Date() } },
     });
-    // 410 and not 400, so the screen can tell the two refusals apart: at 400 a password
-    // refused for its weakness reads as an expired link, and the status is the only
-    // signal that survives translation.
+    // 410, not 400, so the screen tells an expired link from a weak password.
     if (!user) throw new GoneException(msg('auth.resetLinkInvalid'));
-    // Same order as above, and for the same reason: the token is what proves the asker is
-    // the account, so it is checked before the expensive estimate runs.
+    // After the token, which proves the asker, as in `changePassword`.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({
       where: { id: user.id },
       data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, ...NO_PENDING_EMAIL },
     });
-    // Revoke every session so old credentials can't linger after a reset.
+    // Revoke every session so old credentials cannot linger.
     await this.prisma.refreshToken.updateMany({
       where: { userId: user.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
   }
 
-  /** The demonstration user, if one has been seeded. */
   async findDemoUser(): Promise<PublicUser | null> {
     const user = await this.prisma.user.findFirst({ where: { isDemo: true } });
     return user ? this.toPublic(user) : null;
@@ -1012,20 +855,13 @@ export class AuthService implements OnApplicationBootstrap {
       role: user.role,
       isDemo: user.isDemo,
       pendingEmail: user.pendingEmail ?? null,
-      // The column is JSON, so anything could be in it; an object or nothing.
       preferences: (user.preferences as UserPreferences | null) ?? {},
     };
   }
 
   /**
-   * Merge preferences into whatever is stored rather than replacing: the client sends the
-   * one key that changed, and a second tab that changed another must not lose it.
-   *
-   * The keys the caller did not send are dropped before merging, because the global pipe
-   * runs with `transform: true` and `plainToInstance` materialises every optional field
-   * as a property holding `undefined`. A plain spread would overwrite the stored value
-   * with nothing, and `JSON.stringify` then drops the key altogether. Filtering here keeps
-   * the guarantee with the method that promises it.
+   * Merge into what is stored, so a second tab's change survives. Unsent keys are dropped
+   * first: the transforming pipe materialises every optional field as `undefined`.
    */
   async updatePreferences(userId: string, patch: UserPreferences): Promise<PublicUser> {
     const user = await this.requireUser(userId);
@@ -1049,26 +885,22 @@ export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-// Reset and email confirmation links are short-lived: one hour from request.
 const LINK_TTL_MS = 60 * 60 * 1000;
 
 // An address change was asked for under the password and the sessions of its day: what ends those ends it.
 const NO_PENDING_EMAIL = { pendingEmail: null, emailTokenHash: null, emailTokenExpiresAt: null };
 
-// --- Recovery (backup) codes ---
-
-// Unambiguous lowercase alphabet: no 0/o, 1/l/i to avoid transcription errors.
+// No 0/o, 1/l/i, to avoid transcription errors.
 const RECOVERY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 const RECOVERY_CODE_COUNT = 10;
 const RECOVERY_GROUP_LEN = 4;
 const RECOVERY_GROUPS = 2;
 
-/** The stored forms of a whole set, hashed together rather than one after the other. */
 function hashRecoveryCodes(codes: string[]): Promise<string[]> {
   return Promise.all(codes.map((c) => hashRecoveryCode(c)));
 }
 
-/** Generate a set of readable one-time recovery codes like "abcd-2345". */
+/** Readable one-time recovery codes like "abcd-2345". */
 export function generateRecoveryCodes(count = RECOVERY_CODE_COUNT): string[] {
   const codes = new Set<string>();
   while (codes.size < count) {
@@ -1090,34 +922,21 @@ function normalizeRecoveryCode(code: string): string {
 }
 
 /**
- * The stored form of a recovery code: the same argon2id the password gets.
- *
- * A code is eight characters over a 31-letter alphabet, which is 2^39.6 and about a
- * minute of one ordinary GPU. Under the bare SHA-256 this used to be, that single
- * sweep inverted every stored code of every account of every instance at once, since
- * nothing bound the digest to the row or to the deployment; argon2id carries its own
- * salt and its own cost, so the work has to be paid again for each code and is out of
- * reach even then. Deliberately not keyed by `SECRET_ENCRYPTION_KEY`, which would also
- * resist a database copy: a recovery code is the one way into an account whose stored
- * TOTP secret no longer opens, the state `disableTotp` above is written for, and a
- * stored form needing the lost key would close that door too.
+ * argon2id, like the password: a code is 2^39.6, a GPU-minute against an unsalted digest.
+ * Not keyed by `SECRET_ENCRYPTION_KEY`: a recovery code is the way into an account whose
+ * TOTP secret no longer opens, and needing the lost key would close that door too.
  */
 export async function hashRecoveryCode(code: string): Promise<string> {
   return argon2.hash(normalizeRecoveryCode(code), { type: argon2.argon2id });
 }
 
-/** Sets written before the change above: the bare SHA-256 of the code. */
+/** The legacy stored form: the bare SHA-256 of the code. */
 const isBareDigest = (stored: string) => /^[0-9a-f]{64}$/.test(stored);
 
 /** The form `onApplicationBootstrap` wraps a bare digest into: argon2id over that digest. */
 const LEGACY_PREFIX = 'sha256+';
 
-/**
- * Whether `stored` is the stored form of `code`.
- *
- * A bare digest is still honoured, so a database restored from before the wrap at boot
- * locks nobody out until the next start wraps it.
- */
+/** Whether `stored` is the stored form of `code`; a bare digest from an old restore still counts. */
 export async function recoveryCodeMatches(stored: string, code: string): Promise<boolean> {
   const normalized = normalizeRecoveryCode(code);
   const digest = createHash('sha256').update(normalized).digest('hex');
@@ -1129,22 +948,15 @@ export async function recoveryCodeMatches(stored: string, code: string): Promise
 }
 
 /**
- * Whether a reset link built on this origin is one the reader can follow.
- *
- * The address is `WEB_ORIGIN`, which the container fills from `PUBLIC_URL`, and both
- * carry a default: an operator who never set it boots with `localhost` and nothing says
- * so, so every link mailed out points at the reader's own machine. A wrong link is worse
- * than no link, because the reader spends the one hour it is valid on it, so a loopback
- * address refuses the send and the link goes to the log the way it does on an instance
- * with no mail server at all. Any other address is the operator's declaration and is
- * taken as written; nothing here can tell a LAN address that works from one that does not.
+ * Whether a link on this origin is one the reader can follow. `PUBLIC_URL` defaults to
+ * localhost, and a mailed link to the reader's own machine is worse than a logged one.
  */
 export function readerCanOpen(origin: string): boolean {
   const host = URL.parse(origin)?.hostname;
   return host !== undefined && !/^(localhost|127(\.\d+){1,3}|0\.0\.0\.0|\[::1?\])$/i.test(host);
 }
 
-// Precomputed argon2id hash of a random string, used to equalize timing for unknown users.
+// An argon2id hash of a random string, to equalize timing for unknown users.
 const DUMMY_HASH =
   '$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHRzb21lc2FsdA$RdescudvJCsgt3ub+b+dWRWJTmaOWTMHu2AjbUesqFo';
 

@@ -43,18 +43,9 @@ const ACCESS_COOKIE = 'access_token';
 const REFRESH_COOKIE = 'refresh_token';
 
 /**
- * The address stored on a session, which the list under Settings then Security shows.
- *
- * That list exists so a reader can spot a sign-in that is not theirs, so the address on it
- * must be one the party signing in could not choose. That is the same question the rate
- * limiter answers, and it has to have the same answer: `trustedRequestIp` in
- * common/throttling.ts, asked rather than repeated here, since two readings of one trust
- * judgement drift and the gap between them is the hole.
- *
- * With nothing declared it answers nothing and the connection's own address is recorded,
- * the only address a client cannot claim. Reading the first hop of the forwarded chain
- * instead lets anyone signing in choose the address the screen shows, so an intrusion can
- * be made to read as the owner's own laptop on the one screen built to catch it.
+ * The address shown on the session list, which exists to spot a sign-in that is not yours,
+ * so the client must not be able to choose it. Same trust judgement as the rate limiter,
+ * asked of it rather than repeated; with no proxy declared, the connection's own address.
  */
 function clientIp(req: Request, hops: number, proxies?: BlockList): string | undefined {
   return (
@@ -70,11 +61,7 @@ export class AuthController {
     private readonly settings: SettingsService,
   ) {}
 
-  /**
-   * The address to store on a session this request creates. A missing declaration reads
-   * as zero proxies, the same stand-in the throttler's guard uses for a config it was
-   * wired without: no proxy declared, record the connection.
-   */
+  /** A missing declaration reads as zero proxies, as in the throttler's guard. */
   private clientIp(req: Request): string | undefined {
     return clientIp(
       req,
@@ -90,7 +77,7 @@ export class AuthController {
     );
   }
 
-  // Public config the login screen reads (e.g. whether sign-up is open).
+  // What the login screen reads, e.g. whether sign-up is open.
   @Public()
   @Get('config')
   async authConfig() {
@@ -171,7 +158,7 @@ export class AuthController {
     return { ok: true };
   }
 
-  // Request a password reset link. Always returns ok (no account enumeration).
+  // Always ok, so no account can be enumerated.
   @Public()
   @ThrottleAccountRequests()
   @Post('forgot-password')
@@ -188,7 +175,6 @@ export class AuthController {
     return { ok: true };
   }
 
-  // Complete a password reset with a valid token.
   @Public()
   @ThrottleAccountRequests()
   @Post('reset-password')
@@ -211,8 +197,6 @@ export class AuthController {
     return this.auth.me(user.id);
   }
 
-  // --- TOTP two-factor auth (authenticated) ---
-
   @Get('2fa/status')
   totpStatus(@CurrentUser() user: AuthUser) {
     return this.auth.totpStatus(user.id);
@@ -228,13 +212,12 @@ export class AuthController {
   @ThrottleCredentials()
   @Post('2fa/enable')
   async enableTotp(@CurrentUser() user: AuthUser, @Body() dto: EnableTotpDto) {
-    // Returns the initial recovery codes in clear; they are shown to the user once.
+    // The initial recovery codes, in clear, shown once.
     return this.auth.enableTotp(user.id, dto.code, dto.password);
   }
 
-  // A code in the ordinary case; a password for the account whose stored secret this
-  // instance can no longer decrypt, and which no code could therefore ever satisfy.
-  // Which one is required is decided in the service, from the row, never from here.
+  // A code, or a password when the stored secret can no longer be decrypted; the service
+  // decides which from the row, never from here.
   @ThrottleCredentials()
   @Post('2fa/disable')
   async disableTotp(@CurrentUser() user: AuthUser, @Body() dto: DisableTotpDto) {
@@ -242,12 +225,11 @@ export class AuthController {
     return { ok: true };
   }
 
-  // A fresh set is itself a second-factor proof, so one has to be shown to get it:
-  // same strict limit as the routes beside it, a code being checked here too.
+  // A fresh set is itself a second factor, so getting one checks a code: same strict limit.
   @ThrottleCredentials()
   @Post('2fa/recovery-codes')
   regenerateRecoveryCodes(@CurrentUser() user: AuthUser, @Body() dto: SecondFactorDto) {
-    // Fresh set, shown once; the previous set is invalidated.
+    // Shown once; the previous set is invalidated.
     return this.auth.regenerateRecoveryCodes(user.id, {
       code: dto.code,
       recoveryCode: dto.recoveryCode,
@@ -267,22 +249,19 @@ export class AuthController {
     return this.auth.cancelPendingEmail(user.id);
   }
 
-  // One key at a time, merged server side: the web app patches whatever the reader just
-  // changed, and returns the whole user so the client never guesses what was stored.
+  // Merged server side, and the whole user comes back so the client never guesses what was stored.
   @Patch('me/preferences')
   updatePreferences(@CurrentUser() user: AuthUser, @Body() dto: UpdatePreferencesDto) {
     return this.auth.updatePreferences(user.id, dto);
   }
 
-  // What the delete below would answer, asked before the confirmation dialog opens,
-  // so a refusal is read instead of a password being typed for nothing.
+  // Asked before the confirmation opens, so a refusal is read before a password is typed.
   @Get('me/deletion')
   accountDeletion(@CurrentUser() user: AuthUser) {
     return this.auth.accountDeletion(user.id);
   }
 
-  // Both of these verify the current password before acting, so they check a secret
-  // too, and both are reachable with nothing but a stolen session cookie.
+  // This and the password change check a secret, reachable with only a stolen session cookie.
   @ThrottleCredentials()
   @Delete('me')
   async deleteAccount(
@@ -347,8 +326,7 @@ export class AuthController {
 
   private setCookies(res: Response, tokens: TokenPair): void {
     res.cookie(ACCESS_COOKIE, tokens.accessToken, this.baseCookie());
-    // Persistent (remember me): a dated cookie that survives browser restarts.
-    // Otherwise a session cookie cleared when the browser closes.
+    // Remember me: a dated cookie; otherwise one the browser drops on closing.
     res.cookie(REFRESH_COOKIE, tokens.refreshToken, {
       ...this.baseCookie(),
       ...(tokens.persistent ? { expires: tokens.refreshExpiresAt } : {}),

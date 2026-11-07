@@ -26,16 +26,7 @@ import {
 import { says, saysAbout, saysLimit } from '../common/dto-message';
 import { ClearableDecimalString, POSITIVE_AMOUNT } from '../common/decimal-input';
 
-/**
- * The password policy as a decorator, applied wherever one is chosen: sign-up, the
- * change card, the reset form. Written once because the rule the reader is told before
- * they type has to be the rule all three enforce; `packages/shared/src/password.ts`
- * holds the two figures and the reasoning behind them.
- *
- * Composed rather than a bare pair of decorators so that adding a rule lands in one
- * place and on all three screens at once. The rule this policy is still missing is a
- * blocklist of breached passwords.
- */
+/** The password policy wherever one is chosen (sign-up, change, reset); figures in `packages/shared/src/password.ts`. */
 function IsChosenPassword(): PropertyDecorator {
   return applyDecorators(
     IsString(says('auth.passwordNotText')),
@@ -45,18 +36,8 @@ function IsChosenPassword(): PropertyDecorator {
 }
 
 /**
- * The same ceiling, and deliberately no floor, wherever a password arrives as proof of
- * who is asking rather than as a choice: sign-in, deleting the account, and turning 2FA
- * off when the stored secret no longer decrypts.
- *
- * No floor, because these routes read a password that already exists. Accounts made
- * under the older ten-character rule are still perfectly good, and the demo account's
- * is four characters; a minimum here would lock them all out of an application whose
- * stored hash still verifies. The ceiling is the opposite case and belongs on every one
- * of them: without it the body parser's 25 MB is the real bound, and argon2 spends
- * ~700 ms on such a body against ~300 ms on a legitimate one, twice the cost of a
- * sign-in attempt and charged to an unauthenticated caller. Refused here, argon2 never
- * runs.
+ * A password given as proof rather than chosen. No floor: older accounts and the demo's
+ * still verify. The ceiling keeps argon2 from hashing a 25 MB body for an unauthenticated caller.
  */
 export function IsPasswordProof(): PropertyDecorator {
   return applyDecorators(
@@ -65,14 +46,7 @@ export function IsPasswordProof(): PropertyDecorator {
   );
 }
 
-/**
- * How many digits an authenticator code carries, and the pattern built from it.
- *
- * A constant rather than a literal in three regexes, because the refusal quotes the
- * figure: `saysLimit` cannot read it out of a pattern, so the sentence takes it from
- * here and the pattern is generated from the same place. Six is the Key URI default
- * every authenticator app applies, and `totp.ts` leaves it unstated for that reason.
- */
+// A constant because the refusal quotes the figure; six is the Key URI default every app applies.
 const TOTP_CODE_DIGITS = 6;
 const TOTP_CODE = new RegExp(`^\\d{${TOTP_CODE_DIGITS}}$`);
 
@@ -97,27 +71,24 @@ export class LoginDto {
   @IsPasswordProof()
   password!: string;
 
-  // Optional TOTP code, required only when the account has 2FA enabled.
+  // Required only when the account has 2FA enabled.
   @IsOptional()
   @IsString(says('auth.codeNotText'))
   @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
   code?: string;
 
-  // Optional recovery (backup) code, an alternative to the TOTP code when 2FA is on.
-  // Format like "abcd-2345"; dashes and case are normalized server side.
+  // An alternative to `code`, like "abcd-2345"; dashes and case are normalized server side.
   @IsOptional()
   @IsString(says('auth.recoveryCodeNotText'))
   @MaxLength(64, saysLimit('auth.recoveryCodeTooLong'))
   recoveryCode?: string;
 
-  // "Remember me": when true (default), the refresh cookie is persistent (survives
-  // browser restarts); when false it is a session cookie cleared on browser close.
+  // "Remember me", true by default: a persistent refresh cookie rather than a session one.
   @IsOptional()
   @IsBoolean(says('auth.rememberMeNotBoolean'))
   rememberMe?: boolean;
 }
 
-// A standalone 6-digit TOTP code, used to enable 2FA.
 export class TotpCodeDto {
   @IsString(says('auth.codeNotText'))
   @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
@@ -131,13 +102,8 @@ export class EnableTotpDto extends TotpCodeDto {
 }
 
 /**
- * What turning 2FA off accepts: a code, or a password.
- *
- * Both optional, and that is a shape rather than a permission. Which of the two is
- * required is read by `AuthService.disableTotp` from the stored secret, which is the
- * only thing that knows whether a code can still be checked at all; a decorator here
- * cannot see the row, and making either field mandatory would either lock out the
- * account whose secret no longer decrypts or let a caller pick their own proof.
+ * A code or a password, both optional as a shape, not a permission: `AuthService.disableTotp`
+ * decides which is required from the stored secret, which a decorator cannot see.
  */
 export class DisableTotpDto {
   @IsOptional()
@@ -152,23 +118,15 @@ export class DisableTotpDto {
 }
 
 /**
- * The two fields an irreversible act accepts beside the password, and the shape both
- * `DELETE /auth/me` and `DELETE /data/financial` take: the same act deserves the same
- * proof, so the schema is written once and extended rather than copied.
- *
- * Both optional, always. An account without 2FA sends neither and is asked for neither;
- * the requirement lives in `requireSecondFactor`, where it can read `totpEnabled`, and
- * not in a decorator that cannot.
+ * The second factor an irreversible act takes beside the password. Both optional: the
+ * requirement lives in `requireSecondFactor`, which can read `totpEnabled`.
  */
 export class SecondFactorDto {
-  // The authenticator code. Same six digits, same message as the sign-in screen.
   @IsOptional()
   @IsString(says('auth.codeNotText'))
   @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
   code?: string;
 
-  // The one-time recovery code, for the reader whose phone is gone. Format like
-  // "abcd-2345"; dashes and case are normalized server side.
   @IsOptional()
   @IsString(says('auth.recoveryCodeNotText'))
   @MaxLength(64, saysLimit('auth.recoveryCodeTooLong'))
@@ -249,14 +207,8 @@ export class ConfirmEmailDto {
 }
 
 /**
- * Display preferences, one PATCH per change. Bounded rather than trusted: the column is
- * JSON, so without these the endpoint would accept any shape a caller invented and every
- * reader downstream would have to defend itself.
- *
- * `skin` is only pattern-checked, not matched against a list: the palette catalogue lives
- * in the web app and the server has no business knowing it. ThemeProvider already falls
- * back to the default for an id it does not recognise, which is the right place for that
- * decision.
+ * Display preferences, bounded because the column is JSON. `skin` is only pattern-checked:
+ * the palette catalogue lives in the web app, which falls back on an unknown id.
  */
 export class UpdatePreferencesDto {
   @IsOptional()
@@ -283,8 +235,6 @@ export class UpdatePreferencesDto {
   @IsIn(['locale', 'dmy', 'iso'], saysLimit('preferences.dateFormatUnknown'))
   dateFormat?: string;
 
-  // One entry per tile the reader hid; the grid has a dozen, so the cap is slack but
-  // finite rather than an open door onto the column.
   @IsOptional()
   @IsArray(says('preferences.hiddenTilesNotArray'))
   @ArrayMaxSize(64, saysLimit('preferences.hiddenTilesTooMany'))
@@ -292,8 +242,7 @@ export class UpdatePreferencesDto {
   @MaxLength(64, saysLimit('preferences.hiddenTileTooLong', { each: true }))
   hiddenTiles?: string[];
 
-  // The derived timeline items the reader hid, by key (`account:<id>:opened`). A key whose
-  // record is gone simply matches nothing.
+  // By key (`account:<id>:opened`); a key whose record is gone matches nothing.
   @IsOptional()
   @IsArray(says('preferences.hiddenTimelineNotArray'))
   @ArrayMaxSize(500, saysLimit('preferences.hiddenTimelineTooMany'))
@@ -325,34 +274,17 @@ export class UpdatePreferencesDto {
   @IsBoolean(says('preferences.amountsHiddenNotBoolean'))
   amountsHidden?: boolean;
 
-  /**
-   * The net-worth milestone the reader set for themselves, on /projections. A decimal
-   * string like every other amount this API takes, so the figure reaches the column with
-   * the digits it was typed with; the empty string clears it and the ladder goes back to
-   * its defaults.
-   */
+  /** The reader's own net-worth milestone on /projections; the empty string clears it. */
   @IsOptional()
   @ClearableDecimalString(POSITIVE_AMOUNT)
   customMilestone?: string;
 
-  /**
-   * The reference index /performance draws the reader's curve against. A key from a closed
-   * list, checked here rather than pattern-matched like `skin`: this list is the server's
-   * own, since it is the server that turns a key into the price series it fetches.
-   */
+  /** The index /performance compares against; a closed list, since the server fetches its series. */
   @IsOptional()
   @IsIn(BENCHMARK_KEYS as readonly string[], saysLimit('preferences.benchmarkUnknown'))
   benchmark?: string;
 
-  /**
-   * How much of the overview's top row the wealth curve takes, in percent.
-   *
-   * Bounded here to a percentage that still leaves two panels, and not to the range the
-   * reader can actually reach: which widths stay usable is a measurement of the two cards,
-   * which live in the web app, the way the palette catalogue does. `OverviewSplit` holds
-   * that range and clamps what it reads, so the two can move apart without either of them
-   * serving a layout nobody can use.
-   */
+  /** The wealth curve's share of the overview's top row, in percent; `OverviewSplit` clamps the usable range. */
   @IsOptional()
   @IsInt(says('preferences.overviewSplitNotWhole'))
   @Min(10, saysLimit('preferences.overviewSplitTooSmall'))

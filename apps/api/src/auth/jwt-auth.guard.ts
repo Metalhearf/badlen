@@ -7,14 +7,9 @@ import { msg } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * The mark that says a 401 is about the session and not about what was typed.
- *
- * Both are 401s and the browser has to tell them apart: a dead access token is
- * renewed silently and the request sent again, while a wrong password is an answer
- * to show. Without this, the web client renewed on every 401 and replayed the wrong
- * password behind the reader's back, which is one more attempt against the rate
- * limiter for nothing. Read by apps/web/src/lib/api.ts; changing the string means
- * changing it there too.
+ * Marks a 401 as about the session, not what was typed: the browser renews and retries
+ * only these, so a wrong password is never replayed against the rate limiter. Read by
+ * apps/web/src/lib/api.ts.
  */
 export const SESSION_401 = 'session';
 
@@ -55,19 +50,9 @@ export class JwtAuthGuard implements CanActivate {
   }
 
   /**
-   * Whether the session this token was minted beside is still standing.
-   *
-   * Signing out, "sign out the others", revoking one device, a password change and a
-   * password reset all write `revokedAt` on a `RefreshToken` row and nothing else, so
-   * without this an ended session kept reading and writing until the access token
-   * expired on its own, fifteen minutes the security page had already said were over.
-   * The token names its row, and one lookup on a primary key is what makes all five
-   * endings reach it.
-   *
-   * A token signed before the claim existed names no session, and a row the cleanup
-   * service has already deleted is a session that ended at least two days ago: both are
-   * over. The refusal carries the guard's session marker, so the browser renews against
-   * the refresh cookie and the reader never sees the deploy.
+   * Whether the session this token was minted beside still stands. Every way a session
+   * ends only writes `revokedAt` on its refresh row, so without this an ended session
+   * kept working until the access token expired. No `sid`, or a purged row: over.
    */
   private async sessionIsLive(userId: string, sessionId?: string): Promise<boolean> {
     if (!sessionId) return false;

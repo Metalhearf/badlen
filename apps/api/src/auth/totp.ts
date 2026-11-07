@@ -10,17 +10,14 @@ const DRIFT_TOLERANCE_SECONDS = 30;
 // 128-bit guardrail. Verification only; `generateSecret` mints 160-bit secrets.
 const LEGACY_SECRET_GUARDRAILS = createGuardrails({ MIN_SECRET_BYTES: 10 });
 
-/** Generate a fresh base32 TOTP secret. */
 export function generateTotpSecret(): string {
   return generateSecret();
 }
 
-/** Build the otpauth:// URI used to seed an authenticator app. */
 export function buildOtpauthUrl(username: string, secret: string): string {
   return generateURI({ issuer: ISSUER, label: username, secret });
 }
 
-/** The outcome of a check: whether the code was accepted, and the time step it belongs to. */
 export interface TotpCheck {
   valid: boolean;
   /** The step the matched code was generated for; the watermark to store against replay. */
@@ -54,7 +51,7 @@ export function verifyTotpCode(secret: string, code: string): boolean {
   return checkTotpCode(secret, code).valid;
 }
 
-/** Render an otpauth URI as a PNG data URL so the web can show a QR without extra deps. */
+/** A PNG data URL, so the web shows the QR without a dependency of its own. */
 export function otpauthQrDataUrl(otpauthUrl: string): Promise<string> {
   return QRCode.toDataURL(otpauthUrl, { margin: 1, width: 224 });
 }

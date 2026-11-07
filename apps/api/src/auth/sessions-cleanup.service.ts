@@ -7,11 +7,8 @@ import { isDatabaseUnreachable } from '../prisma/unreachable';
 export const REVOKED_GRACE_DAYS = 2;
 
 /**
- * Refresh tokens are write-once: every rotation revokes one row and writes
- * another, so an active session leaves roughly a hundred rows a day behind it.
- * Nothing ever read them again, so the table grew forever and the session list
- * filled with dead entries. This drops what can no longer be used: anything
- * expired, and anything revoked long enough ago to be past forensic interest.
+ * Every rotation revokes one refresh token and writes another, about a hundred rows a day
+ * per session. This drops what can no longer be used: expired, or revoked past the grace.
  */
 @Injectable()
 export class SessionsCleanupService implements OnModuleInit {
@@ -19,8 +16,7 @@ export class SessionsCleanupService implements OnModuleInit {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Also runs at boot, so an instance upgrading to this clears its backlog
-   *  without waiting for the small hours. Never blocks startup. */
+  /** Also at boot, without blocking startup. */
   onModuleInit(): void {
     void this.run();
   }
@@ -35,10 +31,7 @@ export class SessionsCleanupService implements OnModuleInit {
       const removed = await this.purge();
       if (removed) this.logger.log(`Purged ${removed} dead refresh tokens`);
     } catch (err) {
-      // A database that is not up yet is one line, not a Prisma code frame: this
-      // runs at every boot, so the operator watching a stack come back who is
-      // reading the logs for the reason their instance will not start finds the
-      // reason rather than this.
+      // One line, not a Prisma code frame, so it does not bury why a boot is failing.
       if (isDatabaseUnreachable(err)) {
         this.logger.warn('Database unreachable: refresh token purge skipped');
         return;

@@ -4,32 +4,16 @@ import { dictionary as commonWords, adjacencyGraphs } from '@zxcvbn-ts/language-
 import { dictionary as frenchWords } from '@zxcvbn-ts/language-fr';
 import { msg, msgWith, type ParameterizedKey } from '../common/errors';
 
-/**
- * The rule a length bound cannot express: "motdepasse12345" is fifteen characters and
- * worthless. NIST SP 800-63B-4 makes a comparison against known and guessable secrets a
- * SHALL; this scores with zxcvbn-ts, embedded, no network call.
- *
- * Weak as a string, never resembling the reader: no `userInputs`. The resemblance is
- * only said, by `passwordEchoes` in `@badlen/shared`, as the reader types.
- *
- * In the service, not a DTO decorator: it is expensive and must run after the cheap
- * length bounds. Measured settings: `useLevenshteinDistance` off (ten times slower, no
- * decision changed); no `language-en` (`language-common` carries English); `language-fr`
- * on (it changed a quarter of the French decisions).
- */
+// What a length bound cannot express: "motdepasse12345" is fifteen characters and worthless
+// (NIST SP 800-63B-4 makes the check a SHALL). Scored with zxcvbn-ts, embedded, no network.
+// No `userInputs`: resembling the reader only warns, in `@badlen/shared`. In the service, after
+// the cheap DTO bounds. Measured: Levenshtein off (ten times slower, no decision changed),
+// `language-fr` on (it changed a quarter of the French decisions).
 
-/**
- * The score below which a password is refused: 4, not the usual 3. Both are about an
- * offline attack on a slow hash, and 3 accepts `motdepasse1234!` and `jetaimemonamour`.
- * The price: some two-word French passphrases are refused, and the sign-up text
- * recommends no method.
- */
+/** 4, not the usual 3: 3 accepts `motdepasse1234!` and `jetaimemonamour`. */
 export const PASSWORD_MIN_SCORE = 4;
 
-/**
- * Built once, on first use: not a provider, because tests construct `AuthService` by
- * hand, and not at module load, which every test process would pay for.
- */
+/** Built on first use: not a provider (tests build `AuthService` by hand), not at module load. */
 let checker: ZxcvbnFactory | undefined;
 
 function strengthChecker(): ZxcvbnFactory {
@@ -50,11 +34,9 @@ function mostTellingPattern(sequence: MatchExtended[]): MatchExtended | undefine
     .sort((a, b) => b.token.length - a.token.length)[0];
 }
 
-/** Dictionaries whose hits are worth naming as what they are rather than as "a word". */
 const NAMES = new Set(['firstnames-fr', 'lastnames-fr']);
 const LEAKED = new Set(['passwords-common']);
 
-/** One sentence per shape: naming the repeated word tells the reader what to stop doing. */
 function explain(match: MatchExtended): { key: ParameterizedKey; fragment: string } {
   const token = match.token;
   switch (match.pattern) {
@@ -90,10 +72,7 @@ export function scorePassword(password: string): ZxcvbnResult {
   return strengthChecker().check(password);
 }
 
-/**
- * Refuses a guessable password, naming the part that gives it away. Called after the DTO
- * bounds and before argon2.
- */
+/** Refuses a guessable password, naming the part that gives it away. */
 export function assertPasswordStrength(password: string): void {
   const result = scorePassword(password);
   if (result.score >= PASSWORD_MIN_SCORE) return;
