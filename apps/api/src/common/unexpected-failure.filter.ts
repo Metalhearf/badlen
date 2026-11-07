@@ -55,8 +55,7 @@ export class UnexpectedFailureFilter implements ExceptionFilter {
     if (carriesQueryArguments(exception)) {
       // Its message and stack recopy the query: the reader's ids, search and row data.
       const req = host.switchToHttp().getRequest<Request>();
-      const code = 'code' in exception ? ` ${exception.code}` : '';
-      this.logger.error(`${exception.name}${code} on ${req.method} ${req.path}`);
+      this.logger.error(`${failureLine(exception)} on ${req.method} ${req.path}`);
     } else {
       this.logger.error(
         exception instanceof Error ? exception.message : String(exception),
@@ -78,3 +77,9 @@ const carriesQueryArguments = (
   e instanceof Prisma.PrismaClientValidationError ||
   e instanceof Prisma.PrismaClientKnownRequestError ||
   e instanceof Prisma.PrismaClientUnknownRequestError;
+
+/** A log line for a caught failure, without the query arguments a Prisma error recopies. */
+export function failureLine(err: unknown): string {
+  if (carriesQueryArguments(err)) return `${err.name}${'code' in err ? ` ${err.code}` : ''}`;
+  return err instanceof Error ? err.message : String(err);
+}

@@ -28,6 +28,7 @@ import type { AppConfig } from '../config/configuration';
 import type { Relay as RelayRow, User } from '../generated/prisma/client';
 import { msg, msgWith } from '../common/errors';
 import { storedLocale } from '../common/request-locale';
+import { failureLine } from '../common/unexpected-failure.filter';
 import { HandOverService, holderName } from './hand-over.service';
 import { SENT, journal, recordLifeSign } from './life-sign';
 
@@ -357,7 +358,7 @@ export class RelayService implements OnModuleInit {
     try {
       await this.run();
     } catch (err) {
-      this.logger.warn(`Relay run failed: ${String(err)}`);
+      this.logger.warn(`Relay run failed: ${failureLine(err)}`);
     }
   }
 
@@ -375,7 +376,7 @@ export class RelayService implements OnModuleInit {
       try {
         await this.step(relay, now);
       } catch (err) {
-        this.logger.warn(`Relay step for ${relay.userId} failed: ${String(err)}`);
+        this.logger.warn(`Relay step for ${relay.userId} failed: ${failureLine(err)}`);
       }
     }
     await this.prisma.relay.updateMany({ data: { checkedAt: now } });
@@ -561,7 +562,7 @@ export class RelayService implements OnModuleInit {
         }),
       )
       .catch((err: unknown) =>
-        this.logger.warn(`Relay notice to the reader failed: ${String(err)}`),
+        this.logger.warn(`Relay notice to the reader failed: ${failureLine(err)}`),
       );
   }
 

@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
 import { cheapHash } from '../common/cheap-hash';
 import { randomBytes } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
@@ -475,5 +477,24 @@ describe('the full export, attached', () => {
     expect(payload).toContain('"accounts"');
     expect(payload).not.toContain(w.code!);
     expect(payload).not.toContain('claire@example.test');
+  });
+});
+
+describe('a failed run in the log', () => {
+  it('names the database error without the query it carries', async () => {
+    const w = world();
+    const query =
+      'relay.findMany({ where: { userId: "u1", relativeEmail: "claire@example.test" } })';
+    w.prisma.relay.findMany = (() =>
+      Promise.reject(
+        new Prisma.PrismaClientKnownRequestError(query, { code: 'P1001', clientVersion: '7' }),
+      )) as never;
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      await w.relay.runSafely();
+      expect(warn.mock.calls).toEqual([['Relay run failed: PrismaClientKnownRequestError P1001']]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

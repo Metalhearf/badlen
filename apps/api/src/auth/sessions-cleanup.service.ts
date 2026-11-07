@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
+import { failureLine } from '../common/unexpected-failure.filter';
 
 /** How long a revoked token is kept before deletion, for after-the-fact reading. */
 export const REVOKED_GRACE_DAYS = 2;
@@ -36,7 +37,7 @@ export class SessionsCleanupService implements OnModuleInit {
         this.logger.warn('Database unreachable: refresh token purge skipped');
         return;
       }
-      this.logger.warn(`Refresh token purge failed: ${String(err)}`);
+      this.logger.warn(`Refresh token purge failed: ${failureLine(err)}`);
     }
   }
 
