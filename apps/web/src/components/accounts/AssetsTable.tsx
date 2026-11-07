@@ -3,14 +3,14 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { compareAmounts, progressRatio } from '@badlen/shared';
-import { formatEur, formatPercent } from '../../lib/format';
+import { formatEur } from '../../lib/format';
 import { SignedEur, SignedPct } from '../SignedFigure';
 import { Money } from '../../lib/privacy';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { Card, Switch } from '../ui';
 import { ColumnHead, RecordFact, RecordList, SortMenu } from '../recordList';
-import type { ListedThing } from '../../lib/wealthScreen';
+import { sharePercent, type ListedThing } from '../../lib/wealthScreen';
 import { CategoryRing } from './CategoryRing';
 import { Sparkline } from './Sparkline';
 import { IconCaretUp, IconEdit } from '../icons';
@@ -28,51 +28,12 @@ import {
 } from './assets';
 
 /**
- * The first tab of a perimeter, at both levels of the accounts screen.
+ * The first tab of a perimeter: accounts of a category, or lines of an account.
  *
- * Named for what it lists and so named twice: Comptes over a category, Lignes over an
- * account. `holds` below carries that same distinction into the total and into the
- * sentence a fruitless search gets.
- *
- * What a reader asks of a list of assets is not "how much is each one worth" but "which
- * of these carries my money, and which of them is working". Four columns answer that:
- * the share, so the list can be read as a whole; the value; what each one has gained
- * since it was bought; and what it has done since January. The first says where the
- * money is, the last two say what it did there.
- *
- * **The share is a ring, everywhere it is drawn.** A share drawn a third way, after the
- * segmented bar of the category cards and this ring, would be a third visual language on
- * one screen: the ring is `CategoryRing` at 16px and without its centre figure, so the
- * mark a reader learns on one screen means the same thing on the other. It is a length
- * beside a written percentage rather than instead of one, which is what keeps a 0.4 % row
- * readable at all.
- *
- * **A percentage is never averaged.** The pill on a group header and on the Total row is
- * the sum of the gains over the sum of the capital they were made on, from `invested` in
- * `computeWindowChange`. Averaging the rows' percentages would give a 800 € line the same
- * say as a 100 000 € one, and this screen would then disagree with the Performance tab
- * one click away.
- *
- * **A column nobody can fill is not drawn.** A category of passbooks has no gain and no
- * return, and a column of dashes across it would read as a portfolio that earned nothing.
- * What the perimeter carries decides which columns exist, and the width the table asks
- * for before it becomes a list of records is the sum of the ones actually drawn, so four
- * columns keep their table where six cannot, which is the same bargain the Transactions
- * tab strikes. The switch that groups by type is the same rule applied to a control: see
- * `canGroup` below.
- *
- * **A row of held lines carries two doors, and they answer two questions.** The name opens
- * what the line has been worth and what it is made of; the pencil beside it opens the seven
- * figures somebody declared about it, which is the only place in the product that corrects
- * or deletes a line (`LineRepairDialog`). Both are on the row because both are about the
- * row, and a reader is one reach from the figure they came to fix.
- *
- * **Beside the name, and not in a column of its own.** A column is what every other list
- * of this app gives a row action. 4rem of it, added to the sum above, takes the account's
- * own Lignes tab past what the panel leaves it at 1280px and turns the table into a list
- * of records on an ordinary laptop. So the pencil shares the cell of the name, which is
- * the one column here that answers a squeeze by wrapping rather than by clipping: a fund
- * whose name runs long takes a second line, and not one amount moves.
+ * Group and Total percentages are sums of gains over sums of capital, never averages.
+ * A column no row can fill is not drawn, and the table falls back to records under the
+ * width its drawn columns need. The repair pencil shares the name cell, which wraps
+ * rather than clips: a column of its own would cost the table its width at 1280px.
  */
 export function AssetsTable({
   rows,
@@ -88,38 +49,22 @@ export function AssetsTable({
   footer,
 }: {
   rows: AssetRow[];
-  /** Names the list for a reader who hears it rather than sees it. */
   label: string;
-  /**
-   * What the rows are, in the one word the product uses for that thing, so the total and a
-   * fruitless search name it. From `wealthScreen.ts`, beside the tab names, because it is
-   * the same decision made once.
-   */
+  /** The word the total and a fruitless search count the rows in. */
   holds: ListedThing;
   /** Where the grouping switch and the folded groups are remembered. */
   storageKey: string;
   /** False where every row is held in the same place, which is inside one account. */
   withInstitution?: boolean;
-  /**
-   * What that filter is called, when "Établissement" is not what it lists: the overview of
-   * every line puts the account holding each one in the same slot.
-   */
+  /** The filter's name when it lists something other than institutions. */
   institutionLabel?: string;
   emptyLabel: string;
-  /** What qualifies a row's figure: how old the price is, when the balance was stated. */
+  /** What qualifies a row's figure: a price's age, a balance's date. */
   valueNote?: (row: AssetRow) => ReactNode;
-  /**
-   * What pressing the name of a row does, where a row opens something instead of leading
-   * somewhere. Absent leaves the name a link, or plain text on a row that has neither.
-   */
+  /** For rows that open something rather than lead somewhere. */
   onOpenRow?: (row: AssetRow) => void;
-  /**
-   * What the pencil beside a name corrects. Absent on a list of accounts, which are led to
-   * and corrected on their own sheet. A row held in a closed account keeps its name and
-   * loses its pencil, decided here rather than by each caller.
-   */
+  /** The pencil; dropped on rows of a closed account. */
   onRepairRow?: (row: AssetRow) => void;
-  /** What the card ends on, if anything: the way to add a line, on an account. */
   footer?: ReactNode;
 }) {
   const { t } = useTranslation('wealth');
@@ -152,37 +97,18 @@ export function AssetsTable({
     );
   }, [rows, withInstitution]);
 
-  /**
-   * Whether grouping by type is a question worth asking here, and therefore whether the
-   * switch exists at all.
-   *
-   * Derived from the rows and not from what the perimeter is called: a category of
-   * comptes courants and a PEA holding nothing but ETF both carry one type, and one
-   * group header over the whole list tells the reader something they can already see.
-   * A category that gains its first assurance vie gets the switch back on the same
-   * render, and no list of the categories that deserve one has to be kept in step.
-   *
-   * On `rows` and not on the filtered ones, so narrowing the list down to one type does
-   * not take away the control that is showing the reader the types.
-   */
+  // Read off all rows, not the filtered ones, so narrowing to one type keeps the switch.
   const canGroup = typeChoices.length > 1;
   const grouped = canGroup && groupPref;
 
-  // The totals of what is on screen and not of everything the perimeter holds. A heading
-  // claiming a figure its own rows do not add up to is a defect; a reader who has
-  // narrowed the list down is asking what the narrowed list is worth.
+  // Totals of the rows on screen, so a filter moves them.
   const totals = useMemo(() => totalsOf(shown), [shown]);
   const groups = useMemo(
     () => (grouped ? groupAssets(shown, (key) => labelOfType(shown, key)) : []),
     [grouped, shown],
   );
 
-  /**
-   * Which money columns this perimeter has anything to put in, and therefore how much
-   * width the table asks for. The type column goes when the grouping is on: the group
-   * header above the rows already names it, and repeating it on every row of a fold is
-   * how a table earns a column that says the same word forty times.
-   */
+  // No type column when grouped: the group header names it.
   const columns = useMemo(
     () => ({
       type: !grouped,
@@ -201,8 +127,7 @@ export function AssetsTable({
     (columns.ytd ? COLUMN_REM.ytd : 0) +
     (columns.trend ? COLUMN_REM.trend : 0);
 
-  // Measured on the card and not on the window: the sidebar takes 248px of the window
-  // from `md` up, so a 768px window leaves this box narrower than a 767px one does.
+  // The card, not the window: the sidebar appears at `md`.
   const { ref: cardRef, narrow } = useNarrowerThan(minWidth * 16);
 
   const sortOptions = [
@@ -218,9 +143,6 @@ export function AssetsTable({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Wrapping, and every control on it sized for a thumb: at 358px of card the four
-          of them cannot sit on one line, and the one that would be squeezed is the
-          search box, which is the only one a reader types into. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <FilterChip
           label={t('accounts.assets.colType')}
@@ -234,10 +156,6 @@ export function AssetsTable({
           selected={filter.institutions}
           onChange={(institutions) => setFilter((it) => ({ ...it, institutions }))}
         />
-        {/* The search takes the whole width of a phone rather than a share of it: beside
-            two chips and a switch it came out a 44px circle with no room for a word, and
-            "Grouper par type" was cut off the right edge of the bar. From `sm` up the
-            four of them fit on one line and it goes back to sharing. */}
         <AssetSearch
           value={filter.search}
           onChange={(search) => setFilter((it) => ({ ...it, search }))}
@@ -314,12 +232,7 @@ export function AssetsTable({
               <caption className="sr-only">{label}</caption>
               <thead>
                 <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                  {/* No width asked for on any column, and that is deliberate: `w-full`
-                      on this one reads as "give this column the whole table", and the
-                      browser obliges by pushing the last money column past the right
-                      edge of the card, an amount half off screen inside a box that
-                      scrolls, which is the exact defect this shape exists to prevent.
-                      The automatic algorithm sizes each column on its own figures. */}
+                  {/* No column widths: `w-full` on one pushes the last amount past the card. */}
                   <ColumnHead
                     label={t('accounts.assets.colName')}
                     col="name"
@@ -364,9 +277,6 @@ export function AssetsTable({
                       className={clsx('pl-3 text-right', !columns.trend && 'pr-5')}
                     />
                   )}
-                  {/* Not sortable, and it is the one column that could not be: a curve
-                      is not a figure to order forty rows by, and the two columns beside
-                      it, the gain and the year, are the numbers that curve is about. */}
                   {columns.trend && (
                     <th className="py-2.5 pr-5 pl-4 text-right font-medium">
                       {t('positions.colTrend')}
@@ -436,23 +346,10 @@ interface Columns {
   trend: boolean;
 }
 
-/**
- * The width each column asks for, in rem, and so the width under which this stops being a
- * table at all. A fixed minimum would be wrong at both ends: sized for six columns, a
- * category of passbooks drawing four would fall to the record list on a laptop it has
- * room on; sized for four, a category of investment accounts would keep a table whose
- * last column sits past the right edge of the card, which is the defect this whole shape
- * exists to prevent.
- */
+/** Each column's width in rem; the drawn ones sum to the width below which records replace the table. */
 const COLUMN_REM = { name: 11.5, type: 7.5, share: 6, value: 7, gain: 6.5, ytd: 6.5, trend: 7.5 };
 
-/**
- * The Total, above the rows rather than under them.
- *
- * At the top because it is the figure the tab is opened for, and because a list of forty
- * lines would otherwise put it below the fold on the screen that needs it most. It counts
- * the rows on screen, which is what makes it move when a filter does.
- */
+/** The Total, above the rows so it stays above the fold. */
 function TotalRow({
   totals,
   columns,
@@ -489,9 +386,6 @@ function TotalRow({
           <MoveCell abs={totals.ytdAbs} pct={totals.ytdPct} />
         </td>
       )}
-      {/* No curve over a set of lines: the total is a sum of values and the trends are
-          each about one of them. An empty cell rather than no cell, so the row keeps
-          the shape of the header above it. */}
       {columns.trend && <td className="pr-5" />}
     </tr>
   );
@@ -518,13 +412,7 @@ function TotalRecord({ totals, holds }: { totals: AssetTotals; holds: ListedThin
   );
 }
 
-/**
- * How many of them a total answers for, beside the word Total.
- *
- * Named by the caller and never by this file. A badge saying "actifs" whatever it is
- * over totals a category of three comptes as "3 actifs" and two dettes as "2 actifs", on
- * the one screen whose own note reads "Une dette n'est pas un actif".
- */
+/** The count beside Total, in the caller's word: a debt is not an "actif". */
 function CountBadge({ count, holds }: { count: number; holds: ListedThing }) {
   const { t } = useTranslation('wealth');
   return (
@@ -534,14 +422,7 @@ function CountBadge({ count, holds }: { count: number; holds: ListedThing }) {
   );
 }
 
-/**
- * One type of asset, heading the rows it folds away, carrying their totals.
- *
- * The whole header is the click target and it is a real `<button>`, so the fold is
- * reachable by keyboard and announced as expanded or collapsed. Folded, it still says
- * everything it said open: that is the point of a fold on a screen of money, and a group
- * that lost its figures when it closed would be a group nobody closes.
- */
+/** A group header, a real button, keeping its figures when folded. */
 function GroupRow({
   label,
   totals,
@@ -608,14 +489,7 @@ function GroupRow({
   );
 }
 
-/**
- * The same group header, as one line of a list of records.
- *
- * It carries the two moves under the name rather than only the value, which the table
- * above does across its columns. Folded, a group whose figures had been left to the
- * columns it no longer has would say nothing at all about what it holds, and a fold that
- * costs the reader their figures is one they open again immediately.
- */
+/** The group header as a record line, carrying both moves since it has no columns. */
 function GroupRecord({
   label,
   totals,
@@ -745,12 +619,7 @@ function AssetTableRow({
   );
 }
 
-/**
- * One asset, turned on its side for a box too narrow to be a table.
- *
- * The name, what identifies it and the pencil make the head; under it the figures, each
- * under its own caption, so a phone gets two full lines instead of a squeezed column.
- */
+/** One asset as a record, for a box too narrow for the table. */
 function AssetRecord({
   row,
   total,
@@ -811,9 +680,6 @@ function AssetRecord({
         </Stat>
         <MoveStats of={row} />
       </Stats>
-      {/* The trend, at the full width of the record rather than in a 96px column: ten
-          columns do not fit on a phone, and the curve is the one of them a reader can
-          still read when it is the only thing on its line. */}
       {row.spark && (
         <div className="mt-2 h-7 w-full">
           <Sparkline
@@ -844,13 +710,7 @@ function Stat({ caption, children }: { caption: ReactNode; children: ReactNode }
   );
 }
 
-/**
- * The gain and the variation since January, each under the name of its column, written
- * out rather than left to a screen reader: two green figures of the same shape that
- * position alone does not tell apart. Both together take a line of their own, so neither
- * is left alone on a line by the width of the figure before it. A move with nothing to
- * say is absent, so a card never names a figure and then falls silent under it.
- */
+/** Gain and YTD named in words: two green figures of one shape are otherwise ambiguous. */
 function MoveStats({ of }: { of: Pick<AssetTotals, 'gainAbs' | 'gainPct' | 'ytdAbs' | 'ytdPct'> }) {
   const { t } = useTranslation('wealth');
   const shown = [
@@ -878,13 +738,7 @@ function MoveStats({ of }: { of: Pick<AssetTotals, 'gainAbs' | 'gainPct' | 'ytdA
   );
 }
 
-/**
- * The badge a closed account carries wherever it is listed.
- *
- * A component and not a span written at each call site: it is the one sentence telling
- * a reader an account is closed, and `languageSwitch.test.tsx` holds it to reading in
- * the reader's language, which it did not for as long as it was hard-coded French.
- */
+/** The badge a closed account carries wherever it is listed. */
 export function ArchivedBadge() {
   const { t } = useTranslation('wealth');
   return (
@@ -894,15 +748,7 @@ export function ArchivedBadge() {
   );
 }
 
-/**
- * What the asset is called, the way into it, and the way to correct it.
- *
- * Two controls side by side when a row carries both, and each is named after the row rather
- * than after its gesture: forty holdings would otherwise announce forty buttons called
- * "Corriger" with nothing to tell them apart. The pencil is the glyph every other list of
- * this app gives a correction, through `RowIconButton`, so a reader who has learnt it once
- * meets it again here.
- */
+/** The name, the way into the row, and the repair pencil, each labelled after the row. */
 function AssetName({
   row,
   onOpen,
@@ -927,18 +773,12 @@ function AssetName({
       )}
     </>
   );
-  // 36px tall under a coarse pointer, which is what a thumb is given everywhere else on
-  // this screen. `flex-col` and not padding: the padding would move the name away from
-  // the tile beside it. The three layout utilities are what centres the name in that
-  // taller box, so they ride with the floor, not beside it. `w-full` on one line: a button
-  // is as wide as its unbreakable text, and the ellipsis would never come.
+  // `w-full` on one line, or the button grows to its text and the ellipsis never comes.
   const reach = clsx(
     'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:flex pointer-coarse:min-h-9 pointer-coarse:flex-col pointer-coarse:justify-center',
     oneLine && 'w-full',
   );
 
-  // An account is a place and is led to; a held line is a thing to act on and is opened
-  // where it is read. Same box either way, so a reader learns one target.
   const name = row.to ? (
     <Link to={row.to} aria-label={row.toLabel ?? undefined} className={reach}>
       {body}
@@ -946,20 +786,17 @@ function AssetName({
   ) : onOpen ? (
     <button type="button" onClick={() => onOpen(row)} className={reach}>
       {body}
-      {/* After the words on screen, never in their place: a voice-control user says what they see (WCAG 2.5.3). */}
+      {/* After the visible words: voice control says what it sees (WCAG 2.5.3). */}
       {row.toLabel && <span className="sr-only">, {row.toLabel}</span>}
     </button>
   ) : (
     <span className="block min-w-0 text-sm">{body}</span>
   );
 
-  // A closed account is read and not written, so its rows keep the name and lose the pencil.
   const pencil = onRepair && !row.archived;
   if (!pencil && !row.mark) return name;
   return (
-    // `items-start`, so the pencil sits on the first line of a name that wrapped onto three
-    // rather than in the middle of the block. `min-w-0` on the name, or a long name would
-    // push the pencil out of the cell instead of wrapping inside it.
+    // `items-start` keeps the pencil on the first line of a wrapped name.
     <span className="flex items-start gap-1">
       {row.mark && (
         <span className="mr-2 pointer-coarse:py-0.5">
@@ -980,7 +817,6 @@ function AssetName({
   );
 }
 
-/** The kind of asset, as the chip the reference draws it as. */
 function TypeChip({ label }: { label: string }) {
   return (
     <span className="inline-block rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft">
@@ -989,13 +825,7 @@ function TypeChip({ label }: { label: string }) {
   );
 }
 
-/**
- * The share, as a length and as a figure: the ring alone cannot be read under a percent,
- * and the figure alone cannot be compared down a column at a glance.
- *
- * Nothing at all where the share would be zero or less. A debt is not a share of the
- * assets, and an empty ring beside "0 %" would claim it was one worth nothing.
- */
+/** The share as a ring and a figure; nothing at zero or below, since a debt is no share. */
 function ShareCell({ ratio, color }: { ratio: number | null; color: string }) {
   if (ratio === null || ratio <= 0) return null;
   return (
@@ -1006,15 +836,7 @@ function ShareCell({ ratio, color }: { ratio: number | null; color: string }) {
   );
 }
 
-/**
- * A move: what it is worth in euros, and the coloured pill saying what that is as a rate.
- *
- * Silent on both when there is nothing to say, rather than a dash: a passbook has not
- * gained zero, nobody knows what it gained, and an empty cell is the only honest way to
- * write that in a column. The pill appears without the euros never, and the euros appear
- * without the pill often: that is an account whose deposits are not on file, whose
- * variation is true and whose return cannot be stated.
- */
+/** Euros and rate pill; empty when unknown, since a passbook has not gained zero. */
 function MoveCell({
   abs,
   pct,
@@ -1030,29 +852,12 @@ function MoveCell({
       className={clsx('leading-tight', inline ? 'inline-flex items-baseline gap-1.5' : 'block')}
     >
       <SignedEur value={abs} className="text-sm" />
-      {/* The one pill in the app drawn without its caret. This table has 14px of slack at
-          1280 on an account's Actifs tab, and it carries two of these columns: a 14px
-          mark in each is the whole of that margin spent on a direction the colour and the
-          sign already give. `dense` is the same measurement: 11px and tighter padding,
-          because this is a row and not a headline. */}
+      {/* No caret and dense: the table has 14px of slack at 1280. */}
       <SignedPct value={pct} caret={false} dense className={inline ? undefined : 'mt-0.5'} />
     </span>
   );
 }
 
-/**
- * The same move on a record, under the name of the column it came from.
- *
- * The name is written out here rather than left to a screen reader, which is what the
- * other record lists of this app do. It is the one place that rule does not hold: a
- * record here carries two moves of the same shape, an amount and a coloured pill, one of
- * them a gain since purchase and the other a variation since January. Told apart by
- * position alone they are two green figures a reader has to guess between, and the guess
- * is between "my PEA is up 34 %" and "my PEA is up 3 % this year".
- *
- * Absent entirely when there is nothing to say, so a card does not name a column and
- * then fall silent under it.
- */
 function MoveFact({ label, abs, pct }: { label: string; abs: string | null; pct: number | null }) {
   if (abs === null) return null;
   return (
@@ -1061,16 +866,6 @@ function MoveFact({ label, abs, pct }: { label: string; abs: string | null; pct:
       <MoveCell abs={abs} pct={pct} inline />
     </span>
   );
-}
-
-/**
- * A share, in whole percent, except where whole percent would call it nothing. The same
- * rule and the same reason as the category cards: a 0.27 % asset drawn beside a ring that
- * is visibly not empty must not be labelled 0 %.
- */
-function sharePercent(ratio: number): string {
-  const pct = ratio * 100;
-  return formatPercent(pct, pct < 1 ? 1 : 0);
 }
 
 /** The choices a filter offers, each with how many rows carry it. */
