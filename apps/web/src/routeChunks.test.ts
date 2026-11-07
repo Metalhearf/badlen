@@ -34,6 +34,8 @@ describe('preloadRoute', () => {
     const spies = spyAll();
     preloadRoute('/connexion');
     preloadRoute('/nulle-part');
+    // Names every object inherits, which a lookup must not mistake for a page.
+    for (const name of ['constructor', 'toString', '__proto__']) preloadRoute(`/${name}`);
     for (const spy of Object.values(spies)) expect(spy).not.toHaveBeenCalled();
   });
 });

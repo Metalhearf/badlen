@@ -53,5 +53,6 @@ const byFirstSegment: Record<string, Page> = {
 export function preloadRoute(pathname: string): void {
   const [, first = '', second] = pathname.split('/');
   const page = second === 'compte' ? 'Accounts' : byFirstSegment[first];
-  if (page) pages[page]().catch(() => {});
+  // hasOwn: /constructor would otherwise name a member every object inherits.
+  if (page && Object.hasOwn(pages, page)) pages[page]().catch(() => {});
 }
