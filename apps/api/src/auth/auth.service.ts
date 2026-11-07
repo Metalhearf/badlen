@@ -198,11 +198,19 @@ export class AuthService implements OnApplicationBootstrap {
     // "motdepasse1234!" is worthless. See auth/password-strength.ts.
     assertPasswordStrength(dto.password);
 
-    const realUsers = await this.prisma.user.count({ where: { isDemo: false } });
-    const role = realUsers === 0 ? 'admin' : 'user';
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
-    const user = await this.prisma.user.create({
-      data: { email: dto.email, username: dto.username, passwordHash, role },
+    const user = await this.prisma.$transaction(async (tx) => {
+      // Serialises sign-ups, or two at once on a fresh instance would both count none.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('badlen:register'))`;
+      const realUsers = await tx.user.count({ where: { isDemo: false } });
+      return tx.user.create({
+        data: {
+          email: dto.email,
+          username: dto.username,
+          passwordHash,
+          role: realUsers === 0 ? 'admin' : 'user',
+        },
+      });
     });
     return this.toPublic(user);
   }
