@@ -223,25 +223,17 @@ export class DashboardService {
   }
 
   /**
-   * The money the reader moved into or out of the selected categories, on the day they
-   * moved it: dated lots, the only such movement the product records. A buy steps the
-   * category up with no market move, so it comes out of the variation, as the
-   * performance page separates `gainEur` from `apports`.
-   *
-   * Nothing for a whole portfolio: a buy takes cash from a tracked current account, so the
-   * net worth already nets it out. Nothing either for a set mixing dated and undated
-   * categories, which would subtract every coin bought and none of the savings paid in;
-   * `flowsKnown` says so on screen.
+   * The dated lots of the selected categories, so a buy comes out of the variation.
+   * Nothing for the whole portfolio, where the cash side already nets a buy out, nor for a
+   * set mixing dated and undated categories (`flowsKnown` says so on screen).
    */
   private async contributions(
     userId: string,
     categories: string[] | null,
-    /** Exactly the accounts the figures beside the pill are about; resolved by `build`. */
+    /** The accounts the headline was summed from, so membership cannot differ from it. */
     accounts: { id: string }[],
   ): Promise<PeriodFlow[]> {
     if (!categories || !categories.every(categoryRecordsDatedFlows)) return [];
-    // The rows the headline was summed from, not a type list from category names, so
-    // membership cannot differ from the figure it corrects.
     const ids = accounts.map((a) => a.id);
     if (ids.length === 0) return [];
     const trades = await readLots(this.prisma, {

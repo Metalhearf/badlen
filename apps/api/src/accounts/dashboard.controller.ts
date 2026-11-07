@@ -11,7 +11,7 @@ import { periodAsked } from './period-param';
  */
 const NO_FILTER = 'all';
 
-/** The one decomposition `composition` can ask for. See the parameter's own comment. */
+/** The one decomposition `composition` can ask for. */
 const COMPOSITION_ACCOUNTS = 'accounts';
 
 @Controller('dashboard')
@@ -63,10 +63,7 @@ export class DashboardController {
   }
 }
 
-/**
- * The refusal this route's own two parameters make: what was sent, and the accepted
- * values from somebody else's derived list. `never` lets it stand inside an expression.
- */
+/** A 400 naming what was sent and what is accepted; `never` lets it stand in an expression. */
 function refuse(
   key: 'dashboard.unknownCategory' | 'dashboard.unknownComposition',
   sent: string,

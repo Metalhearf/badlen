@@ -35,7 +35,7 @@ export async function latestPriceMap(
   );
 }
 
-/** The two facts about a held line the rule below reads, and nothing else. */
+/** The two facts about a held line the rules below read. */
 export interface HeldLine {
   assetId: string;
   /** The day the reader declared the line dead, absent while they have not. */
