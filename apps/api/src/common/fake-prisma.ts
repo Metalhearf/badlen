@@ -398,6 +398,8 @@ export class FakePrisma {
    */
   client(): any {
     const client: Row = {
+      // An advisory lock: one caller at a time is already the case here.
+      $executeRaw: async () => 0,
       $transaction: async (ops: unknown) =>
         Array.isArray(ops) ? Promise.all(ops) : (ops as (tx: unknown) => unknown)(client),
       // The price statements, with the ownership join both carry (fake-prices.ts).

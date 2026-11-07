@@ -25,8 +25,21 @@ export async function closeBankSessions(
   userId: string,
   sessions: Iterable<string>,
 ): Promise<void> {
+  await (
+    await bankSessionsCloser(prisma, secrets, userId, sessions)
+  )();
+}
+
+/** Reads the key now and closes later, once the rows that hold it may be gone. */
+export async function bankSessionsCloser(
+  prisma: PrismaService,
+  secrets: SecretCryptoService,
+  userId: string,
+  sessions: Iterable<string>,
+): Promise<() => Promise<void>> {
   const ids = [...sessions];
-  if (!ids.length) return;
+  const none = async () => undefined;
+  if (!ids.length) return none;
   const warn = (err: unknown) =>
     logger.warn(
       `bank session close failed: ${err instanceof EnableBankingError ? err.status : (err as Error).name}`,
@@ -35,10 +48,13 @@ export async function closeBankSessions(
     const cred = await prisma.credential.findFirst({
       where: { userId, provider: 'enablebanking' },
     });
-    if (!cred?.label) return;
+    if (!cred?.label) return none;
     const client = new EnableBankingClient(cred.label, secrets.decrypt(cred));
-    for (const id of ids) await client.deleteSession(id).catch(warn);
+    return async () => {
+      for (const id of ids) await client.deleteSession(id).catch(warn);
+    };
   } catch (err) {
     warn(err);
+    return none;
   }
 }

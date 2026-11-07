@@ -26,7 +26,7 @@ import { MailService } from '../mail/mail.service';
 import { SESSION_401 } from './jwt-auth.guard';
 import { refuseLastAdmin } from '../admin/last-admin';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
-import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
+import { bankSessionsCloser, bankSessionsOf } from '../bank-sync/close-sessions';
 
 export interface TokenPair {
   accessToken: string;
@@ -719,21 +719,23 @@ export class AuthService implements OnApplicationBootstrap {
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     await this.requireSecondFactor(user, proof);
-    // Before the key goes with the rest: the bank keeps a consent until told otherwise.
-    await closeBankSessions(
+    // The key is read before it goes with the rest; the bank keeps a consent until told otherwise.
+    const closeBank = await bankSessionsCloser(
       this.prisma,
       this.secrets,
       userId,
       bankSessionsOf(await this.prisma.account.findMany({ where: { userId } })),
     );
     await this.prisma.$transaction(async (tx) => {
-      // The count above is advisory; this locked one stops two administrators leaving at once.
-      if (user.role === 'admin' && !deletion.lastRealUser) {
-        await refuseLastAdmin(tx, userId, 'auth.lastAdminSelfDelete');
-      }
+      // The counts above are advisory. Under the sign-up lock an account opened since is counted,
+      // and the locked admin read stops two administrators leaving at once.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('badlen:register'))`;
+      const others = await tx.user.count({ where: { isDemo: false, id: { not: userId } } });
+      if (others > 0) await refuseLastAdmin(tx, userId, 'auth.lastAdminSelfDelete');
       // Every user-scoped relation cascades on delete.
       await tx.user.delete({ where: { id: userId } });
     });
+    await closeBank();
   }
 
   /** Answers whether the session it was asked from wanted to be remembered. */

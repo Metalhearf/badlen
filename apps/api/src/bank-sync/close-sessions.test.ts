@@ -158,6 +158,18 @@ describe('the security audit of 2026-11-05: every act that ends the key ends its
     both(closed);
   });
 
+  it('leaves the consents open when the deletion is refused', async () => {
+    const db = world();
+    db.seed('user', [{ id: 'root', role: 'admin', isDemo: false }]);
+    const closed = bank();
+    const client = db.client();
+    const admin = new AdminService(client, {} as never, {} as never, {} as never, secrets);
+    // u1 is the last administrator.
+    vi.spyOn(client, '$queryRaw' as never).mockResolvedValue([{ id: 'u1' }] as never);
+    await expect(admin.deleteUser('root', 'u1')).rejects.toThrow();
+    expect(closed).toEqual([]);
+  });
+
   it('closes every session when a sealed restore brings another key, and none for the same key', async () => {
     const db = world();
     const own = await dataIo(db).export('u1', 'personal', { withSecrets: true });

@@ -16,7 +16,7 @@ import { refuseLastAdmin } from './last-admin';
 import { currentLocale } from '../common/request-locale';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
-import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
+import { bankSessionsCloser, bankSessionsOf } from '../bank-sync/close-sessions';
 
 @Injectable()
 export class AdminService implements OnApplicationBootstrap {
@@ -139,8 +139,8 @@ export class AdminService implements OnApplicationBootstrap {
       select: { role: true },
     });
     if (!target) throw new NotFoundException(msg('user.notFound'));
-    // Before the key goes with the reader: the bank keeps a consent until told otherwise.
-    await closeBankSessions(
+    // The key is read before it goes with the reader; the bank keeps a consent until told otherwise.
+    const closeBank = await bankSessionsCloser(
       this.prisma,
       this.secrets,
       targetId,
@@ -150,6 +150,7 @@ export class AdminService implements OnApplicationBootstrap {
       await refuseLastAdmin(tx, targetId, 'admin.lastAdmin');
       await tx.user.delete({ where: { id: targetId } });
     });
+    await closeBank();
   }
 
   async setRole(actingUserId: string, targetId: string, role: 'admin' | 'user'): Promise<void> {

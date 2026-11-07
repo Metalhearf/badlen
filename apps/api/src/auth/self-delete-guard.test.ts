@@ -37,14 +37,20 @@ function matches(row: Row, where: Record<string, unknown>): boolean {
   return true;
 }
 
-function makeService(rows: Row[]) {
+function makeService(rows: Row[], meanwhile?: () => void) {
   const deleted: string[] = [];
   const prisma: Record<string, unknown> = {
+    $executeRaw: () => Promise.resolve(0),
     // The locked read of `refuseLastAdmin`: the real administrators.
     $queryRaw: () => Promise.resolve(rows.filter((r) => r.role === 'admin' && !r.isDemo)),
     $transaction: (run: (tx: unknown) => Promise<unknown>) => run(prisma),
     // Read for the bank sessions a deletion closes; none of these readers has one.
-    account: { findMany: () => Promise.resolve([]) },
+    account: {
+      findMany: () => {
+        meanwhile?.();
+        return Promise.resolve([]);
+      },
+    },
     user: {
       findUnique: ({ where }: { where: { id: string } }) =>
         Promise.resolve(rows.find((r) => r.id === where.id) ?? null),
@@ -125,6 +131,15 @@ describe('deleting your own account as the last administrator', () => {
       demo({ role: 'admin' }),
       user({ id: 'u2', username: 'bill' }),
     ]);
+    await expect(service.deleteAccount('a1', PASSWORD)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(deleted).toEqual([]);
+  });
+
+  it('counts an account opened between the check and the deletion', async () => {
+    const rows = [admin({ id: 'a1' })];
+    const { service, deleted } = makeService(rows, () => {
+      if (rows.length === 1) rows.push(user({ id: 'u2', username: 'bill' }));
+    });
     await expect(service.deleteAccount('a1', PASSWORD)).rejects.toBeInstanceOf(ForbiddenException);
     expect(deleted).toEqual([]);
   });
