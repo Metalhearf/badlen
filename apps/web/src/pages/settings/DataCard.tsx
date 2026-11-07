@@ -191,8 +191,8 @@ export function DataCard() {
   async function exportData() {
     setError(null);
     setRefusedPassphrase(false);
-    /* Sealed with an empty field must never yield a plain file, which the server would
-           serve as a valid request. Whitespace counts as empty; anything else is sent untouched. */
+    // Sealed with an empty field must never yield a plain file, which the server would
+    // serve as a valid request. Whitespace counts as empty; anything else is sent untouched.
     if (encrypt && passphrase.trim() === '') {
       setError(t('data.passphraseRequired'));
       setRefusedPassphrase(true);
@@ -222,8 +222,8 @@ export function DataCard() {
     mutationFn: (data: unknown) =>
       api.post<RestoreReport>('/data/import', data as Record<string, unknown>),
     onSuccess: (r) => {
-      /* The skipped count joins the announced sentence, the only one a screen reader hears;
-               nothing is appended when nothing was skipped. */
+      // The skipped count joins the announced sentence, the only one a screen reader hears;
+      // nothing is appended when nothing was skipped.
       const summary = t('data.imported', r.restored);
       setResult(
         r.skipped.length > 0
@@ -281,8 +281,7 @@ export function DataCard() {
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('data.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('data.description')}</p>
-      {/* The contents are shown, not folded: a plain file holds far more than a short claim
-                would admit, and hiding it fails every reader who does not hover. */}
+      {/* Shown, not folded: a plain file holds far more than a short claim would admit. */}
       <fieldset
         // A bare fieldset is a plain group; `radiogroup` makes the pair one choice.
         role="radiogroup"
@@ -309,8 +308,8 @@ export function DataCard() {
             selected={!encrypt}
             onSelect={() => chooseShape(false)}
           />
-          {/* The secrets travel decrypted inside the envelope, so they depend on the passphrase, not
-                        on this instance's key. Veiled on the demo, whose argon2 is a stand-in. */}
+          {/* Secrets travel decrypted inside the envelope, so they depend on the passphrase,
+              not on this instance's key. Veiled on the demo, whose argon2 is a stand-in. */}
           <DemoLock className="h-full">
             <BackupChoice
               id="backup-sealed"
