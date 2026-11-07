@@ -7,7 +7,9 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { IsString } from 'class-validator';
 import { mountBodyParsers } from './request-body';
+import { ObjectBodyValidationPipe } from './request-pipeline';
 import { CrossSiteWritesGuard, fromAnotherSite } from './cross-site-writes.guard';
 
 const WEB_ORIGIN = 'https://wealth.example';
@@ -83,6 +85,30 @@ describe('the request body', () => {
   it('may be large on a restore', async () => {
     const res = await post('/data/import', JSON.stringify({ blob: 'x'.repeat(200_000) }));
     expect(res.status).toBe(201);
+  });
+});
+
+class NameDto {
+  @IsString()
+  name!: string;
+}
+
+describe('an array sent where a DTO expects an object', () => {
+  const pipe = new ObjectBodyValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
+
+  it('is refused whole, with one sentence instead of one per element', async () => {
+    const refusal = await pipe
+      .transform([{}, {}, {}], { type: 'body', metatype: NameDto })
+      .catch((e: { getResponse(): unknown }) => e.getResponse());
+    expect(refusal).toMatchObject({ statusCode: 400, message: expect.any(String) });
+  });
+
+  it('still passes where the body is not a DTO, as the restore is', async () => {
+    const rows = [{ name: 'a' }];
+    expect(await pipe.transform(rows, { type: 'body', metatype: Object })).toBe(rows);
+    expect(await pipe.transform({ name: 'a' }, { type: 'body', metatype: NameDto })).toEqual({
+      name: 'a',
+    });
   });
 });
 

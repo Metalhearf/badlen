@@ -124,7 +124,7 @@ describe('The schema refusals', () => {
     // A global factory cannot name the field in French, which a reader facing six boxes
     // needs first.
     const pipeline = readSource('common/request-pipeline.ts');
-    expect(pipeline).toContain('new ValidationPipe(');
+    expect(pipeline).toMatch(/new \w*ValidationPipe\(/);
     expect(pipeline).not.toContain('exceptionFactory');
   });
 });
