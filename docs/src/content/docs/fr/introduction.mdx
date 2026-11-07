@@ -1,19 +1,30 @@
 ---
 title: Introduction
-description: 'Badlen en une page : onze types de comptes, les écrans qui les exploitent, et le cours et les simulateurs livrés à côté des chiffres.'
+description: "Badlen en une page : ce qu'il est et n'est pas, onze types de comptes, les écrans qui les exploitent, et le cours et les simulateurs livrés à côté des chiffres."
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-Badlen recense ce que possède un foyer, estime ce qui peut l'être et conserve l'historique. Tout
+Badlen est un outil de suivi du patrimoine d'un foyer, que vous installez vous-même. Il recense ce
+que vous possédez et ce que vous devez, estime ce qui peut l'être et conserve l'historique. Tout
 tourne sur une machine à vous, et rien de ce que vous saisissez n'en sort : la page [D'où viennent
-les données](/fr/how-it-works/data-sources/) liste les services qu'il interroge pour obtenir
-les cours. Onze types de comptes couvrent les cas courants : comptes courants et comptes d'épargne,
-comptes-titres, PEA, assurance-vie, portefeuilles crypto, crowdlending (prêter son argent par une
-plateforme), immobilier, emprunts, objets physiques, et un type fourre-tout. Ils se répartissent en
-dix catégories, chacune avec son écran. Ici, un foyer correspond à un compte : une deuxième personne
-sur la même instance tient son propre patrimoine, et aucune des deux ne voit celui de l'autre (voir
-[Gérer les utilisateurs](/fr/administration/users/)).
+les données](/fr/how-it-works/data-sources/) liste les services qu'il interroge pour obtenir les
+cours. Il est pensé pour les placements et la fiscalité français.
+
+Ce qu'il n'est pas : il n'existe pas de Badlen hébergé où s'inscrire, il ne recommande ni produit
+ni opération, et il ne détient aucun accès bancaire. Un compte courant peut être lu chez sa banque
+par une application que vous enregistrez vous-même ; pour le reste, ce que vous détenez y entre de
+six façons : les formulaires, les fichiers de relevé de votre banque, votre propre assistant, un
+fichier, l'API REST et, pour un portefeuille crypto, la blockchain elle-même. La page [Les six voies
+d'entrée](/fr/getting-data-in/ways-in/) aide à choisir, et la [Roadmap](/fr/start-here/roadmap/)
+liste ce qui a été écarté.
+
+Onze types de comptes couvrent les cas courants : comptes courants et livrets, comptes-titres, PEA,
+assurance-vie, portefeuilles crypto, crowdlending (prêter son argent par une plateforme),
+immobilier, prêts, objets physiques, et un type fourre-tout. Ils se répartissent en dix catégories,
+chacune avec son écran. Ici, un foyer correspond à un compte : une deuxième personne sur la même
+instance tient son propre patrimoine, et aucune des deux ne voit celui de l'autre (voir [Gérer les
+utilisateurs](/fr/administration/users/)).
 
 L'interface existe en français et en anglais ; la langue se choisit dans les Réglages et se change à
 tout moment. Les adresses, elles, restent françaises dans les deux langues : `/patrimoine` mène à
@@ -24,15 +35,15 @@ navigateur les affiche.
 
 **Synthèse** est l'écran d'accueil, à l'adresse `/` : l'évolution du patrimoine net, sa répartition
 entre catégories et les derniers mouvements. La courbe peut s'afficher sur dix périodes, des
-dernières 24 heures à tout l'historique dont vous disposez. C'est aussi là que se trouve le bouton
-**Masquer les montants**, qui cache tous les chiffres de l'application. C'est le seul réglage de
-confidentialité du produit.
+dernières 24 heures à tout l'historique dont vous disposez. **Masquer les montants**, l'œil de la
+barre du haut et celui placé à côté du patrimoine net, cache tous les chiffres de l'application :
+c'est le seul réglage de confidentialité du produit.
 
 **Conseils** applique des règles à votre portefeuille et en tire des cartes, que l'on peut filtrer
 selon qu'il s'agit d'un avertissement, d'une remarque ou d'une confirmation. **Patrimoine** donne
 accès à tout ce que vous possédez : une catégorie par famille, avec pour chacune un onglet de
-comptes et un onglet de mouvements. Chaque compte ouvre sa propre fiche, qui compte de deux à quatre
-onglets selon ce qu'il contient.
+comptes et un onglet de mouvements. Chaque compte ouvre sa propre fiche, dont les onglets dépendent de ce
+qu'il contient.
 
 ## Évolution, Performance, Frais et Projections
 
@@ -78,11 +89,6 @@ Les Réglages rassemblent le profil et le questionnaire investisseur, l'apparenc
 les règles, la sécurité et la double authentification, les clés API qui donnent accès au serveur
 MCP, l'export et l'import des données, ainsi que, pour l'administrateur seulement, les utilisateurs
 et les inscriptions.
-
-Hormis un compte courant que Badlen peut lire chez sa banque si vous le mettez en place, ce que vous détenez y entre de six façons :
-les formulaires, les fichiers de relevé de votre banque, votre propre assistant, un fichier, l'API
-REST et, pour un portefeuille crypto, la blockchain elle-même. [Les six voies d'entrée](/fr/getting-data-in/ways-in/) vous aident à
-choisir selon ce que vous avez.
 
 ## Où aller ensuite
 

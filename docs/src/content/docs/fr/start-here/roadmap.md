@@ -70,7 +70,7 @@ jamais un placement au-dessus d'un autre.
 <summary>Pourquoi ce n'est pas un conseiller, et où le produit le rappelle</summary>
 
 Le produit n'est pas un conseiller réglementé, et il ne sait de vous que ce que vous y avez
-saisi. Le cours le rappelle en tête de ses chapitres, et les simulateurs le répètent sur la
+saisi. Le cours le rappelle sous ses chapitres, et les simulateurs le répètent sur la
 page où un taux de réussite pourrait le plus facilement passer pour une promesse.
 
 </details>

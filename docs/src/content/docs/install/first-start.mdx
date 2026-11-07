@@ -7,9 +7,9 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-The instance is up and the login page is open. What happens next decides who owns it. The account on
-this page is the one you sign in with: the instance's own. The first *bank* account, a passbook or a
-PEA, comes later and is a separate matter: see [Your first
+The first account created on a fresh instance becomes its administrator, so create yours before
+anyone else can reach the login page. The account on this page is the one you sign in with. The
+first *bank* account, a passbook or a PEA, comes later: see [Your first
 account](/first-steps/your-first-account/).
 
 <Aside type="danger" title="The first account becomes the administrator">
@@ -17,9 +17,6 @@ account](/first-steps/your-first-account/).
   instance is given the role `admin`; every account created after it is an ordinary user. Nothing on
   the sign-up form says so, and the role is not offered as a choice.
 </Aside>
-
-After that, an administrator hands out the role with **Make admin**, under each account's role in
-[Managing users](/administration/users/). That is the role the first account gets.
 
 <Steps>
   1. On the login page, follow **Create an account**. Email, username and a password of at
@@ -36,8 +33,9 @@ After that, an administrator hands out the role with **Make admin**, under each 
 
 ## If you registered second
 
-An ordinary user cannot promote themselves, and the Administration tab does not appear for them. An
-administrator names them from that tab, as [Managing users](/administration/users/) describes.
+An ordinary user cannot promote themselves, and the Administration tab does not appear for them.
+An administrator gives them the role with **Make admin**, under their role in [Managing
+users](/administration/users/).
 
 ## Forgotten password
 

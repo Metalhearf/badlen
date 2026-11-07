@@ -5,12 +5,12 @@ sidebar:
   order: 1
 ---
 
-Badlen is under active development: what you install from these pages is built from the
-current sources and moves as they do.
+You need a 64-bit Linux machine with Docker and Docker Compose, close to a gigabyte of free memory
+for the first build, and a few minutes. There is no runtime to install, no database to set up by
+hand and no web server to configure.
 
-You need Docker with Docker Compose, and a few minutes for the first build. There is no
-runtime to install, no database to set up by hand and no web server to configure. The
-section below says which machines qualify.
+Badlen is under active development: what you install from these pages is built from the current
+sources and moves as they do.
 
 ## The machine
 

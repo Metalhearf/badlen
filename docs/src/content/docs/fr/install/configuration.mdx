@@ -20,8 +20,8 @@ dépôt et que lit le `docker-compose.yml` placé à côté.
      cp .env.example .env
      ```
 
-  2. Renseignez [les trois secrets](#les-trois-secrets). La pile ne démarre pas tant qu'ils manquent
-      ; [le reste du fichier](#le-reste-du-fichier) peut rester tel quel.
+  2. Renseignez [les trois secrets](#les-trois-secrets). La pile ne démarre pas tant qu'ils
+     manquent ; [le reste du fichier](#le-reste-du-fichier) peut rester tel quel.
 
      ```bash
      $EDITOR .env
@@ -104,10 +104,14 @@ que l'application perd l'accès à sa propre base.
 | `BANK_SYNC_ENABLED`                      | `false`                          | permet aux lecteurs de relier un compte courant à sa banque (voir [Depuis votre banque](/fr/getting-data-in/from-your-bank/)) |
 | `BANK_SYNC_RELAY_URL`                    | `https://badlen.fr/bank-return/` | la page `https` où la banque renvoie le lecteur, et qui le transmet à cette instance                                          |
 
-Les deux dernières relèvent de l'exploitant et ne se règlent qu'ici : l'écran des réglages n'a de
-champ pour aucune des deux. `REGISTRATION_ENABLED` ne sert que par défaut : l'interrupteur
-équivalent de **Réglages → Administration** est enregistré dans la base et prend le dessus sur
-cette valeur dès sa première utilisation.
+`REGISTRATION_ENABLED` ne sert que par défaut : l'interrupteur équivalent de **Réglages →
+Administration** est enregistré dans la base et prend le dessus sur cette valeur dès sa première
+utilisation. `BANK_SYNC_ENABLED` est au contraire l'interrupteur général de l'exploitant. À `false`,
+aucun lecteur ne se voit proposer de lien bancaire et cet écran n'a rien à basculer ; à `true`, un
+interrupteur **Connexion bancaire** y apparaît, et un administrateur peut couper les liens bancaires
+sans redémarrer. Aucune des deux variables bancaires ne figure dans `.env.example` : ajoutez les
+lignes vous-même. Les deux clés d'intégration ne se règlent qu'ici : l'écran des réglages n'a de
+champ pour aucune des deux.
 
 Dans le conteneur, `PUBLIC_URL` s'appelle `WEB_ORIGIN` : le fichier compose transmet la première
 sous le nom de la seconde, et une image lancée à la main, comme dans [Tester une
@@ -185,7 +189,7 @@ sera ouverte par quelqu'un hors de chez vous, peut-être des années plus tard. 
 en `localhost`. Une adresse du réseau de la maison, `192.168.1.20` par exemple, passe ce contrôle
 mais n'ouvre rien d'ailleurs : un relais utile demande une `PUBLIC_URL` joignable depuis internet.
 
-Comme les deux interrupteurs plus haut, ces variables ne servent que par défaut. **Réglages →
+Comme `REGISTRATION_ENABLED`, ces variables ne servent que par défaut. **Réglages →
 Administration** propose les six mêmes champs, enregistre chiffré ce que vous y sauvegardez et prend
 le dessus sur l'environnement à partir de ce moment : vous pouvez ainsi corriger un port sans
 redémarrer le conteneur. L'écran indique d'où viennent les valeurs en vigueur, et permet d'effacer

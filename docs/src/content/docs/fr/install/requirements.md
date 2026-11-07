@@ -5,13 +5,12 @@ sidebar:
   order: 1
 ---
 
-Badlen est en développement actif : ce que vous installez en suivant ces pages est construit
-à partir des sources du moment et évolue avec elles.
+Il vous faut une machine Linux 64 bits avec Docker et Docker Compose, près d'un gigaoctet de
+mémoire libre pour la première compilation, et quelques minutes. Aucun environnement d'exécution à
+installer, aucune base de données à préparer à la main, aucun serveur web à configurer.
 
-Il vous faut Docker avec Docker Compose, et quelques minutes pour la première compilation.
-Vous n'avez aucun environnement d'exécution à installer, aucune base de données à préparer à
-la main ni aucun serveur web à configurer. La section ci-dessous précise quelle machine
-convient.
+Badlen est en développement actif : ce que vous installez en suivant ces pages est construit à
+partir des sources du moment et évolue avec elles.
 
 ## La machine
 

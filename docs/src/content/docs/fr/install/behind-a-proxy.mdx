@@ -31,9 +31,10 @@ L'amont dépend de l'endroit où tourne le proxy.
     docker network connect badlen_default my-proxy   # avant de le démarrer
     ```
 
-    L'amont devient alors
-    `http://app:3001`. Branchez le conteneur *avant* de le démarrer : nginx ne résout le nom d'un amont qu'une fois, au démarrage, et s'arrête sur `host not found in upstream "app"` s'il n'est pas encore sur le réseau. Dans ce cas, rien n'a besoin
-    d'être publié sur l'hôte.
+    L'amont devient alors `http://app:3001`. Branchez le conteneur *avant* de le démarrer : nginx ne
+    résout le nom d'un amont qu'une fois, au démarrage, et s'arrête sur
+    `host not found in upstream "app"` s'il n'est pas encore sur le réseau. Dans cette
+    configuration, rien n'a besoin d'être publié sur l'hôte.
   </TabItem>
 </Tabs>
 

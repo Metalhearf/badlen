@@ -7,20 +7,16 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-L'instance tourne et la page de connexion est ouverte. Ce que vous faites maintenant décide à qui
-elle appartient. Le compte dont parle cette page est celui avec lequel vous vous connectez, le
-compte de l'instance. Le premier compte *bancaire* (un livret, un PEA) viendra plus tard et n'a rien
-à voir : voir [Votre premier compte](/fr/first-steps/your-first-account/).
+Le premier compte créé sur une instance neuve en devient l'administrateur : créez donc le vôtre
+avant que quiconque d'autre puisse atteindre la page de connexion. Le compte dont parle cette page
+est celui avec lequel vous vous connectez. Le premier compte *bancaire* (un livret, un PEA) viendra
+plus tard : voir [Votre premier compte](/fr/first-steps/your-first-account/).
 
 <Aside type="danger" title="Le premier compte devient l'administrateur">
   Il n'y a ni assistant d'installation ni compte par défaut. Le tout premier compte réel créé sur
   une instance neuve reçoit le rôle `admin` ; tous les comptes créés ensuite sont des utilisateurs
   ordinaires. Le formulaire d'inscription ne le signale nulle part, et le rôle ne se choisit pas.
 </Aside>
-
-Par la suite, c'est un administrateur qui attribue le rôle, avec le bouton **Nommer admin** placé
-sous le rôle de chaque compte dans [Gérer les utilisateurs](/fr/administration/users/). C'est
-ce rôle que reçoit le premier compte.
 
 <Steps>
   1. Sur la page de connexion, cliquez sur **Créer un compte**. Saisissez un email, un nom
@@ -37,9 +33,9 @@ ce rôle que reçoit le premier compte.
 
 ## Si vous vous êtes inscrit en second
 
-Un utilisateur ordinaire ne peut pas se promouvoir lui-même, et l'onglet Administration ne s'affiche
-pas pour lui. C'est un administrateur qui le nomme depuis cet onglet, comme l'explique [Gérer les
-utilisateurs](/fr/administration/users/).
+Un utilisateur ordinaire ne peut pas se promouvoir lui-même, et l'onglet Administration ne
+s'affiche pas pour lui. C'est un administrateur qui lui donne le rôle, avec le bouton **Nommer
+admin** placé sous son rôle dans [Gérer les utilisateurs](/fr/administration/users/).
 
 ## Mot de passe oublié
 

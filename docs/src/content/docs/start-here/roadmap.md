@@ -68,7 +68,7 @@ another.
 <summary>Why this is not an adviser, and where the product says so again</summary>
 
 The product is not a regulated adviser, and it knows nothing about you beyond what you typed
-into it. The course says so above its chapters, and the simulators say it again on the page
+into it. The course says so under its chapters, and the simulators say it again on the page
 where a success rate could most easily read as a promise.
 
 </details>

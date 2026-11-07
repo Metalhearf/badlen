@@ -18,9 +18,7 @@ The upstream depends on where the proxy itself runs.
 <Tabs syncKey="proxy-location">
   <TabItem label="On the host">
     The published port is reached at `127.0.0.1:8080`. With `BIND_ADDRESS=127.0.0.1` it listens on
-    that address
-    only, which closes the instance to
-    everything but the proxy.
+    that address only, which closes the instance to everything but the proxy.
   </TabItem>
 
   <TabItem label="In a container">
@@ -42,7 +40,7 @@ The upstream depends on where the proxy itself runs.
 ## Raise the body size
 
 The application takes requests up to 25 MB, the size a JSON export of a full instance can reach and
-still has to be re-imported at. nginx accepts 1 MB by default and answers anything larger with its
+still be imported again. nginx accepts 1 MB by default and answers anything larger with its
 own `413 Request Entity Too Large` page. The request never reaches Badlen, so the application log
 holds nothing about it. Put `client_max_body_size 25m;` in the proxied location to match the two.
 

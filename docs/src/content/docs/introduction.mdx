@@ -1,18 +1,27 @@
 ---
 title: Introduction
-description: 'Badlen in one page: eleven account types, the screens that read them, and the course and simulators that ship beside the figures.'
+description: 'Badlen in one page: what it is and is not, eleven account types, the screens that read them, and the course and simulators that ship beside the figures.'
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-Badlen records what a household owns, values what it can, and keeps the history. All of it runs on
-one machine of your own, and nothing you record leaves it: [Where the data comes
-from](/how-it-works/data-sources/) names the services it asks for prices. Eleven account types
-cover the ordinary shapes: current and savings accounts, securities accounts (CTO), equity savings
-plans (PEA), life insurance, crypto wallets, crowdlending, property, loans, physical objects, and a
-catch-all. They are filed under ten categories, each with its own screen. A household here is one
-account: a second person on the same instance keeps an estate of their own, and neither of you can
-see the other's (see [Managing users](/administration/users/)).
+Badlen is a wealth tracker for a household that you install yourself. It records what you own and
+what you owe, values what it can, and keeps the history. It runs on one machine of your own, and
+nothing you record leaves it: [Where the data comes from](/how-it-works/data-sources/) names the
+services it asks for prices. It is built around French savings products and French tax rules.
+
+What it is not: there is no hosted Badlen to sign up to, it recommends no product and no trade, and
+it holds no bank access of its own. A current account can be read at its bank through an
+application you register yourself; otherwise what you hold comes in one of six ways: the forms,
+your bank's statement files, your own assistant, a file, the REST API and, for a crypto wallet, the
+chain itself. [The six ways in](/getting-data-in/ways-in/) helps you pick, and the
+[Roadmap](/start-here/roadmap/) lists what was decided against.
+
+Eleven account types cover the ordinary shapes: current and savings accounts, securities accounts
+(CTO), equity savings plans (PEA), life insurance, crypto wallets, crowdlending, property, loans,
+physical objects, and a catch-all. They are filed under ten categories, each with its own screen. A
+household here is one account: a second person on the same instance keeps an estate of their own,
+and neither of you can see the other's (see [Managing users](/administration/users/)).
 
 <Aside type="note" title="Three French names, kept as they are">
   Badlen is a French product, and the rest of this site uses the short French names: an
@@ -36,13 +45,13 @@ language you use, and this site writes them the way the browser shows them.
 
 **Overview** is the landing screen, at `/`: net worth over time, the split across categories, and
 the recent movement. The curve covers ten periods, from the last 24 hours to all the history you
-have. This screen also holds **Hide amounts**, which blanks every figure in the application. It is
-the product's only privacy switch.
+have. **Hide amounts**, the eye in the top bar and beside the net-worth figure, blanks every figure
+in the application: it is the product's only privacy switch.
 
 **Advice** applies rules to your portfolio and returns cards, which you can filter by whether each
 one is a warning, a remark or a confirmation. **Wealth** is the way into what you own: a category
 per family, each opening a tab of accounts and a tab of movements, and each account opening a sheet
-of its own with between two and four tabs depending on what it holds.
+of its own whose tabs depend on what it holds.
 
 ## Evolution, Performance, Fees and Projections
 
@@ -83,10 +92,6 @@ achievements](/first-steps/progress/).
 Settings hold the profile and the investor questionnaire, the appearance, the categories and rules,
 security and two-factor authentication, the API keys that give access to the MCP server, the data
 export and import, plus users and sign-up for an administrator only.
-
-Apart from a current account Badlen can read at its bank once you set that up, what you hold comes in one of six ways: the forms, your bank's
-statement files, your own assistant, a file, the REST API and, for a crypto wallet, the chain
-itself. [The six ways in](/getting-data-in/ways-in/) helps you pick the one that suits what you have.
 
 ## Where to go from here
 

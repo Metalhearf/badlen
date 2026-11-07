@@ -101,9 +101,13 @@ application loses access to its own database.
 | `BANK_SYNC_ENABLED`                      | `false`                          | lets readers link a current account to their bank (see [From your bank](/getting-data-in/from-your-bank/)) |
 | `BANK_SYNC_RELAY_URL`                    | `https://badlen.fr/bank-return/` | the `https` page the bank sends the reader back to, which forwards to this instance                        |
 
-The last two are the operator's and are set here only: the settings screen has no field for either.
 `REGISTRATION_ENABLED` is only a default: the equivalent toggle in **Settings → Administration** is
 stored in the database and takes over from this value the first time it is used.
+`BANK_SYNC_ENABLED` is the operator's master switch instead. Left at `false`, no reader is offered a
+bank link and that screen has nothing to switch; at `true`, a **Bank connection** toggle appears
+there, and an administrator can turn bank links off again without a restart. Neither bank variable
+is in `.env.example`: add the lines yourself. The two integration keys are set here only: the
+settings screen has no field for either.
 
 Inside the container `PUBLIC_URL` is called `WEB_ORIGIN`: the compose file passes one on as the
 other, and an image run by hand, as in [Testing a backup](/administration/backup-drill/),
@@ -177,7 +181,7 @@ someone outside your home, perhaps years later. It refuses a `localhost` address
 your home network, `192.168.1.20` say, passes that check but opens nothing from anywhere else, so a
 relay worth having needs a `PUBLIC_URL` reachable from the internet.
 
-Like the two toggles above, these are only defaults. **Settings → Administration** has the same six
+Like `REGISTRATION_ENABLED`, these are only defaults. **Settings → Administration** has the same six
 fields, stores what you save there encrypted, and takes over from the environment from then on, so
 you can correct a port without restarting the container. The screen shows where the active values
 come from, and lets you drop the saved ones to go back to the environment. **Send a trial** posts
