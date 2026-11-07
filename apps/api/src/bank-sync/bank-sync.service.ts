@@ -493,11 +493,16 @@ export class BankSyncService {
     const rejected = booked.length - lines.length;
     if (rejected)
       this.logger.warn(`${rejected} bank lines skipped: not a transaction the import takes`);
-    const result = await this.imports.importCanonical(userId, account.id, lines);
+    // A disconnect during the read stays one: nothing it brought back is written.
+    const linked =
+      (await this.prisma.account.count({ where: this.stillReading(account, meta) })) > 0;
+    const result = await this.imports.importCanonical(userId, account.id, linked ? lines : []);
     // Booked only: the expected balance (XPCD) counts the pending lines left out above.
-    const closing = balances.find(
-      (b) => b.balance_type === 'CLBD' && b.balance_amount.currency === account.currency,
-    );
+    const closing =
+      linked &&
+      balances.find(
+        (b) => b.balance_type === 'CLBD' && b.balance_amount.currency === account.currency,
+      );
     const gap =
       closing && (await this.settle(userId, account, closing.balance_amount.amount, meta));
     const { reconnect: _, failed: __, ...kept } = meta;

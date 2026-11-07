@@ -865,6 +865,9 @@ describe('the security audit of 2026-11-04', () => {
     });
     await service.sync('u1', 'acc', {});
     expect(db.rows('account').find((a) => a.id === 'acc')!.connectorMeta).toBeNull();
+    // Nor does what that read brought back land in it.
+    expect(db.rows('transaction')).toEqual([]);
+    expect(db.rows('manualBalance')).toEqual([]);
   });
 
   it('F3: every bank call carries a deadline, and a timeout reads as an unavailable bank', async () => {
