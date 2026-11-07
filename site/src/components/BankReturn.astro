@@ -51,16 +51,18 @@ import '../styles/glass.css';
           known = JSON.parse(localStorage.getItem(key)) || [];
         } catch {}
         if (!Array.isArray(known)) known = [];
-        if (known.includes(instance.host)) {
+        // By origin: a host confirmed over https is not thereby confirmed over http.
+        if (known.includes(instance.origin)) {
           location.replace(target);
         } else {
           document.getElementById('fr').hidden = true;
           document.getElementById('en').hidden = true;
-          document.getElementById('host').textContent = instance.host;
+          document.getElementById('host').textContent =
+            instance.protocol === 'https:' ? instance.host : instance.origin;
           document.getElementById('ask').hidden = false;
           document.getElementById('go').addEventListener('click', () => {
             try {
-              localStorage.setItem(key, JSON.stringify([...known, instance.host]));
+              localStorage.setItem(key, JSON.stringify([...known, instance.origin]));
             } catch {}
             location.replace(target);
           });
