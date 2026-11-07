@@ -124,7 +124,10 @@ de courte durée, envoyé dans un cookie HttpOnly, et un jeton de rafraîchissem
 dont seule l'empreinte SHA-256 est stockée en base (`RefreshToken`, avec un `userAgent` et
 une `ip` pour la liste des sessions). Les jetons de rafraîchissement changent à chaque
 utilisation et peuvent être révoqués un par un ou tous ensemble (déconnecter les autres
-sessions). Les durées de vie du jeton d'accès et du jeton de rafraîchissement se
+sessions). Un jeton déjà renouvelé qui revient plus de 30 secondes après son renouvellement
+met fin à la session qui lui a succédé, puisque seule une copie du cookie peut encore le
+présenter (`familyId` relie les lignes d'une même session ; les 30 secondes couvrent deux
+onglets qui renouvellent en même temps). Les durées de vie du jeton d'accès et du jeton de rafraîchissement se
 configurent (`ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`).
 
 ### Les mots de passe

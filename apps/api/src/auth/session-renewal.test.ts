@@ -88,6 +88,47 @@ describe('renewing a session', () => {
     await expect(auth.rotate(opened.refreshToken)).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('ends the session a spent token was renewed into when that token comes back', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(OPENED);
+    const { auth } = makeAuth();
+    const opened = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
+    vi.setSystemTime(RENEWED);
+    const renewed = await auth.rotate(opened.refreshToken);
+
+    // A copy of the old cookie, replayed long after the browser moved on.
+    vi.setSystemTime(new Date(RENEWED.getTime() + 3_600_000));
+    await expect(auth.rotate(opened.refreshToken)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(auth.rotate(renewed.refreshToken)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(await auth.listSessions('u1')).toHaveLength(0);
+  });
+
+  it('keeps the session when two tabs renewed the same token at once', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(OPENED);
+    const { auth } = makeAuth();
+    const opened = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
+    vi.setSystemTime(RENEWED);
+    const renewed = await auth.rotate(opened.refreshToken);
+
+    vi.setSystemTime(new Date(RENEWED.getTime() + 2_000));
+    await expect(auth.rotate(opened.refreshToken)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(auth.rotate(renewed.refreshToken)).resolves.toBeDefined();
+  });
+
+  it('leaves the other sessions of the reader open', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(OPENED);
+    const { auth } = makeAuth();
+    const stolen = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
+    const other = await auth.issueTokens('u1', 'Safari', '198.51.100.4');
+    vi.setSystemTime(RENEWED);
+    await auth.rotate(stolen.refreshToken);
+    vi.setSystemTime(new Date(RENEWED.getTime() + 3_600_000));
+    await expect(auth.rotate(stolen.refreshToken)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(auth.rotate(other.refreshToken)).resolves.toBeDefined();
+  });
+
   it('answers a session that has never been renewed with the day it was opened', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(OPENED);

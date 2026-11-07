@@ -225,6 +225,7 @@ export class AuthService implements OnApplicationBootstrap {
     ip?: string,
     persistent = true,
     openedAt?: Date,
+    familyId?: string,
   ): Promise<TokenPair> {
     const now = new Date();
     const refreshToken = randomBytes(48).toString('hex');
@@ -239,6 +240,7 @@ export class AuthService implements OnApplicationBootstrap {
         createdAt: openedAt ?? now,
         lastUsedAt: openedAt ? now : null,
         persistent,
+        familyId: familyId ?? null,
       },
       select: { id: true },
     });
@@ -329,6 +331,19 @@ export class AuthService implements OnApplicationBootstrap {
         })
       : { count: 0 };
     if (!record || spent.count === 0) {
+      // Spent earlier than two tabs renewing together could explain: a copy of the cookie is
+      // in other hands, so the session it was renewed into ends too.
+      if (record?.revokedAt && now.getTime() - record.revokedAt.getTime() > REUSE_GRACE_MS) {
+        const family = record.familyId ?? record.id;
+        await this.prisma.refreshToken.updateMany({
+          where: {
+            userId: record.userId,
+            revokedAt: null,
+            OR: [{ id: family }, { familyId: family }],
+          },
+          data: { revokedAt: now },
+        });
+      }
       throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
     return this.issueTokens(
@@ -337,6 +352,7 @@ export class AuthService implements OnApplicationBootstrap {
       record.ip ?? undefined,
       record.persistent,
       record.createdAt,
+      record.familyId ?? record.id,
     );
   }
 
@@ -886,6 +902,8 @@ export function hashToken(token: string): string {
 }
 
 const LINK_TTL_MS = 60 * 60 * 1000;
+// Two tabs whose access token lapsed together renew with the same cookie, and one loses.
+const REUSE_GRACE_MS = 30_000;
 
 // An address change was asked for under the password and the sessions of its day: what ends those ends it.
 const NO_PENDING_EMAIL = { pendingEmail: null, emailTokenHash: null, emailTokenExpiresAt: null };

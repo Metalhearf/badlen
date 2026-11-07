@@ -255,6 +255,8 @@ model RefreshToken {
   // renewal reissues the cookie in the same kind.
   persistent Boolean   @default(true)
   createdAt  DateTime  @default(now())
+  // The row the session was opened as, carried by every renewal; NULL on that first row.
+  familyId   String?
 
   @@index([userId])
 }

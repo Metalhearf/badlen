@@ -174,6 +174,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       ip: 'Follows the session above.',
       lastUsedAt: 'Follows the session above.',
       persistent: 'Follows the session above.',
+      familyId: 'Follows the session above.',
       createdAt: CLOCK,
     },
   },

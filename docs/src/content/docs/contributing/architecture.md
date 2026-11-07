@@ -119,7 +119,10 @@ once it is stored.
 Authentication uses Argon2 password hashing. On login the API issues a short-lived JWT access
 token delivered as an HttpOnly cookie, plus an opaque refresh token whose SHA-256 hash is stored
 in the database (`RefreshToken`, with a `userAgent` and an `ip` for the sessions list). Refresh
-tokens rotate on use and can be revoked individually or in bulk (revoke other sessions). Access
+tokens rotate on use and can be revoked individually or in bulk (revoke other sessions). A spent
+refresh token presented again more than 30 seconds after its renewal ends the session it was
+renewed into, since only a copy of the cookie still holds it (`familyId` ties a session's rows
+together; the 30 seconds cover two tabs renewing at once). Access
 token lifetime and refresh lifetime are configurable (`ACCESS_TOKEN_TTL`,
 `REFRESH_TOKEN_TTL_DAYS`).
 

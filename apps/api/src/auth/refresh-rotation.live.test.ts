@@ -187,4 +187,26 @@ describe.skipIf(!LIVE_DB_URL)('renewing one session from several requests at onc
       carried = next as string;
     }
   });
+
+  it('ends the renewed session when a token spent a while ago is presented again', async () => {
+    const { userId, cookie } = await signedInUser(base);
+    const renewed = await fetch(`${base}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { cookie },
+    });
+    expect(renewed.status).toBe(201);
+    // Past the grace two racing tabs get, without waiting it out.
+    await prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: { not: null } },
+      data: { revokedAt: new Date(Date.now() - 3_600_000) },
+    });
+
+    const replayed = await fetch(`${base}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { cookie },
+    });
+    expect(replayed.status).toBe(401);
+    const live = await prisma.refreshToken.count({ where: { userId, revokedAt: null } });
+    expect(live, 'the session the copy was renewed into is over').toBe(0);
+  });
 });
