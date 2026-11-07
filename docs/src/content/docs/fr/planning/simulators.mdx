@@ -8,32 +8,29 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-**Simulateurs**, sur `/outils`, regroupe onze calculatrices : un rail les énumère, celle
-que vous choisissez s'affiche dans le panneau voisin, et l'adresse change en conséquence.
-Chacune a donc sa propre adresse, que vous pouvez mettre en favori ou partager.
-
-Ce sont des outils de calcul qui travaillent sur les chiffres que vous saisissez ; une
-seule d'entre elles lit vos comptes.
+**Simulateurs**, sur `/outils`, regroupe onze calculatrices qui travaillent sur les
+chiffres que vous saisissez. Une seule, Monte-Carlo, lit vos comptes. Un rail les énumère,
+celle que vous choisissez s'affiche dans le panneau voisin, et chacune a sa propre
+adresse, que vous pouvez mettre en favori ou partager.
 
 ## Les onze calculatrices
 
-Le rail les classe selon les trois questions que l'on se pose en arrivant, et le tableau
-ci-dessous suit le même ordre : faire grandir un capital, puis gagner sa vie et préserver
-son pouvoir d'achat, enfin emprunter.
+Le rail les range en trois familles, **Épargner et investir**, **Pouvoir d'achat** et
+**Emprunter**, et le tableau ci-dessous suit le même ordre.
 
-| Famille                    | Simulateur               | À quoi il sert                                                                                          | Adresse                         |
-| -------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Faire grandir un capital   | **Patrimoine futur**     | Estimer le revenu passif mensuel que votre patrimoine pourrait verser, après impôt et inflation.        | `/outils/simulateur-patrimoine` |
-| Faire grandir un capital   | **Intérêts composés**    | Voir ce que deviennent un capital de départ et un effort mensuel à un taux donné.                       | `/outils/interets-composes`     |
-| Faire grandir un capital   | **Objectif d'épargne**   | Calculer l'épargne mensuelle nécessaire pour atteindre une somme à une date donnée.                     | `/outils/objectif-epargne`      |
-| Faire grandir un capital   | **Monte-Carlo**          | Rejouer la même projection sur 3 000 marchés tirés au sort.                                             | `/outils/monte-carlo`           |
-| Faire grandir un capital   | **Règle des 72**         | Estimer le temps qu'il faut à un capital pour doubler.                                                  | `/outils/regle-72`              |
-| Revenus et pouvoir d'achat | **Budget mensuel**       | Représenter un budget sous forme de flux, à partir des chiffres que vous saisissez.                     | `/outils/budget-mensuel`        |
-| Revenus et pouvoir d'achat | **Salaire brut en net**  | Calculer ce qui reste d'un salaire du privé une fois les cotisations salariales retenues.               | `/outils/salaire-brut-net`      |
-| Revenus et pouvoir d'achat | **Salaire et inflation** | Mesurer ce que votre salaire permet encore d'acheter, d'après les prix publiés par l'Insee depuis 1996. | `/outils/salaire-et-inflation`  |
-| Revenus et pouvoir d'achat | **Érosion monétaire**    | Mesurer ce que l'inflation enlève au pouvoir d'achat d'un capital.                                      | `/outils/erosion-monetaire`     |
-| Emprunter                  | **Mensualité de prêt**   | Calculer une mensualité et le coût total d'un crédit.                                                   | `/outils/mensualite-pret`       |
-| Emprunter                  | **Capacité d'emprunt**   | Estimer combien vous pourriez emprunter, selon vos revenus et vos charges.                              | `/outils/capacite-emprunt`      |
+| Famille              | Simulateur               | À quoi il sert                                                                                          | Adresse                         |
+| -------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Épargner et investir | **Patrimoine futur**     | Estimer le revenu passif mensuel que votre patrimoine pourrait verser, après impôt et inflation.        | `/outils/simulateur-patrimoine` |
+| Épargner et investir | **Intérêts composés**    | Voir ce que deviennent un capital de départ et un effort mensuel à un taux donné.                       | `/outils/interets-composes`     |
+| Épargner et investir | **Objectif d'épargne**   | Calculer l'épargne mensuelle nécessaire pour atteindre une somme à une date donnée.                     | `/outils/objectif-epargne`      |
+| Épargner et investir | **Monte-Carlo**          | Rejouer la même projection sur 3 000 marchés tirés au sort.                                             | `/outils/monte-carlo`           |
+| Épargner et investir | **Règle des 72**         | Estimer le temps qu'il faut à un capital pour doubler.                                                  | `/outils/regle-72`              |
+| Pouvoir d'achat      | **Budget mensuel**       | Représenter un budget sous forme de flux, à partir des chiffres que vous saisissez.                     | `/outils/budget-mensuel`        |
+| Pouvoir d'achat      | **Salaire brut en net**  | Calculer ce qui reste d'un salaire du privé une fois les cotisations salariales retenues.               | `/outils/salaire-brut-net`      |
+| Pouvoir d'achat      | **Salaire et inflation** | Mesurer ce que votre salaire permet encore d'acheter, d'après les prix publiés par l'Insee depuis 1996. | `/outils/salaire-et-inflation`  |
+| Pouvoir d'achat      | **Érosion monétaire**    | Mesurer ce que l'inflation enlève au pouvoir d'achat d'un capital.                                      | `/outils/erosion-monetaire`     |
+| Emprunter            | **Mensualité de prêt**   | Calculer une mensualité et le coût total d'un crédit.                                                   | `/outils/mensualite-pret`       |
+| Emprunter            | **Capacité d'emprunt**   | Estimer combien vous pourriez emprunter, selon vos revenus et vos charges.                              | `/outils/capacite-emprunt`      |
 
 Les adresses restent en français : on les met en favori, et le cours intégré au produit,
 sur `/apprendre`, renvoie vers elles (voir [Apprendre](/fr/planning/learn/)).

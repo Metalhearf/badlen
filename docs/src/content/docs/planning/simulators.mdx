@@ -8,31 +8,29 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../components/docs/Screenshot.astro';
 
-**Simulators**, at `/outils`, holds eleven calculators in one place: a rail lists them,
-the selected one fills the panel beside it, and the address names it. Each has its own URL,
-so one can be bookmarked or linked to directly.
-
-They are scratch pads that work on the figures you type, and only one of them reads your
-accounts.
+**Simulators**, at `/outils`, holds eleven calculators: scratch pads that work on the
+figures you type. Only one of them, Monte Carlo, reads your accounts. A rail lists them,
+the selected one fills the panel beside it, and each has its own address, so one can be
+bookmarked or linked to directly.
 
 ## Eleven calculators, one by one
 
-The rail files them under the three questions a reader arrives with, and the table below
-follows it: growing a capital, then an income and what it still buys, then borrowing.
+The rail files them under three families, **Saving and investing**, **Purchasing power**
+and **Borrowing**, and the table below follows its order.
 
-| Family                      | Simulator                    | What it answers                                                                          | Address                         |
-| --------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------- |
-| Growing a capital           | **Wealth simulator**         | The monthly passive income your wealth could pay, after tax and inflation.               | `/outils/simulateur-patrimoine` |
-| Growing a capital           | **Compound interest**        | What an initial capital plus a monthly effort becomes at a given rate.                   | `/outils/interets-composes`     |
-| Growing a capital           | **Savings goal**             | The monthly saving needed to reach a target by a date.                                   | `/outils/objectif-epargne`      |
-| Growing a capital           | **Monte Carlo**              | The same projection, replayed across 3,000 randomly drawn markets.                       | `/outils/monte-carlo`           |
-| Growing a capital           | **Rule of 72**               | Roughly how long a capital takes to double.                                              | `/outils/regle-72`              |
-| Income and purchasing power | **Monthly budget**           | A budget drawn as a flow, from figures you type.                                         | `/outils/budget-mensuel`        |
-| Income and purchasing power | **Gross to net salary**      | What is left of a French private-sector salary once employee contributions are taken.    | `/outils/salaire-brut-net`      |
-| Income and purchasing power | **Salary against inflation** | What your salary still buys, against the consumer prices Insee has published since 1996. | `/outils/salaire-et-inflation`  |
-| Income and purchasing power | **Monetary erosion**         | What inflation takes from a capital's purchasing power.                                  | `/outils/erosion-monetaire`     |
-| Borrowing                   | **Loan payment**             | A monthly payment and what a loan costs in total.                                        | `/outils/mensualite-pret`       |
-| Borrowing                   | **Borrowing capacity**       | How much you could borrow, from your income and your existing debts.                     | `/outils/capacite-emprunt`      |
+| Family               | Simulator                | What it answers                                                                          | Address                         |
+| -------------------- | ------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------- |
+| Saving and investing | **Wealth simulator**     | The monthly passive income your wealth could pay, after tax and inflation.               | `/outils/simulateur-patrimoine` |
+| Saving and investing | **Compound interest**    | What an initial capital plus a monthly effort becomes at a given rate.                   | `/outils/interets-composes`     |
+| Saving and investing | **Savings goal**         | The monthly saving needed to reach a target by a date.                                   | `/outils/objectif-epargne`      |
+| Saving and investing | **Monte Carlo**          | The same projection, replayed across 3,000 randomly drawn markets.                       | `/outils/monte-carlo`           |
+| Saving and investing | **Rule of 72**           | Roughly how long a capital takes to double.                                              | `/outils/regle-72`              |
+| Purchasing power     | **Monthly budget**       | A budget drawn as a flow, from figures you type.                                         | `/outils/budget-mensuel`        |
+| Purchasing power     | **Gross to net salary**  | What is left of a French private-sector salary once employee contributions are taken.    | `/outils/salaire-brut-net`      |
+| Purchasing power     | **Salary and inflation** | What your salary still buys, against the consumer prices Insee has published since 1996. | `/outils/salaire-et-inflation`  |
+| Purchasing power     | **Monetary erosion**     | What inflation takes from a capital's purchasing power.                                  | `/outils/erosion-monetaire`     |
+| Borrowing            | **Loan payment**         | A monthly payment and what a loan costs in total.                                        | `/outils/mensualite-pret`       |
+| Borrowing            | **Borrowing capacity**   | How much you could borrow, from your income and your existing debts.                     | `/outils/capacite-emprunt`      |
 
 The addresses stay French: they are bookmarked and linked from the course shipped with
 the product, at `/apprendre`, which [Learn](/planning/learn/) describes.
@@ -60,7 +58,7 @@ amounts are in today's euros.
 average, and an average almost never happens: two portfolios with the same average return
 end one broke and one rich, depending on whether the bad decade falls early or late.
 
-**Salary against inflation** assumes nothing at all: it is the only simulator whose figures
+**Salary and inflation** assumes nothing at all: it is the only simulator whose figures
 come from measured history rather than from a rate you type. It never projects a future
 price, which is why no inflation field appears on it, and it stops at the last month the
 index has been published for: the screen names that month, and a salary change made after
@@ -123,7 +121,7 @@ written back to your accounts.
 
 ## The one figure that comes from outside
 
-**Salary against inflation** reads a price series published by Insee: *indice des prix à la
+**Salary and inflation** reads a price series published by Insee: *indice des prix à la
 consommation*, series `011814630`, base 2025, all households, one value a month from
 January 1996. It is the French index and not the harmonised European one, which is what a
 reader checking the figure against the news will find; over a seven-year window the two
