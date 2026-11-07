@@ -222,7 +222,7 @@ export class BackupCryptoService {
     const key = await this.deriveKey(passphrase, salt, kdf);
     let plaintext: Buffer;
     try {
-      const decipher = createDecipheriv(CIPHER, key, iv);
+      const decipher = createDecipheriv(CIPHER, key, iv, { authTagLength: 16 });
       decipher.setAuthTag(authTag);
       plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
     } catch {

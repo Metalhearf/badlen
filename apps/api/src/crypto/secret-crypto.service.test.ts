@@ -38,6 +38,16 @@ describe('SecretCryptoService', () => {
     const tampered = { ...enc, authTag: Buffer.from('0'.repeat(16)).toString('base64') };
     expect(() => svc.decrypt(tampered)).toThrow();
   });
+
+  it('refuses a shortened tag, which would check fewer bits', () => {
+    const svc = makeService();
+    const enc = svc.encrypt('sensitive');
+    const short = {
+      ...enc,
+      authTag: Buffer.from(enc.authTag, 'base64').subarray(0, 4).toString('base64'),
+    };
+    expect(() => svc.decrypt(short)).toThrow();
+  });
 });
 
 const REPO = join(__dirname, '..', '..', '..', '..');

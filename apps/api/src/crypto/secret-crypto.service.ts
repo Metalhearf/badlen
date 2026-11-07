@@ -48,7 +48,9 @@ export class SecretCryptoService {
   }
 
   decrypt(secret: EncryptedSecret): string {
-    const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(secret.iv, 'base64'));
+    const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(secret.iv, 'base64'), {
+      authTagLength: 16,
+    });
     decipher.setAuthTag(Buffer.from(secret.authTag, 'base64'));
     const plaintext = Buffer.concat([
       decipher.update(Buffer.from(secret.ciphertext, 'base64')),
