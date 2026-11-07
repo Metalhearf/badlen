@@ -171,6 +171,15 @@ describe('CoinGecko unreachable, slow, or answering anything at all', () => {
     ]);
   });
 
+  it('keeps a restored id inside the coin it names', async () => {
+    const fetch = answers({ prices: [] });
+    vi.stubGlobal('fetch', fetch);
+    await coinGecko().getMarketChartEur('../../simple/price?ids=bitcoin#');
+    expect(String(fetch.mock.calls[0][0])).toMatch(
+      /^https:\/\/api\.coingecko\.com\/api\/v3\/coins\/[^/?#]+\/market_chart\?/,
+    );
+  });
+
   it('does not mistake an empty history for a source that is down', async () => {
     vi.stubGlobal('fetch', refuses());
     await outageOf(coinGecko().getMarketChartEur('bitcoin'));

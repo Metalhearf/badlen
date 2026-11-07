@@ -166,7 +166,7 @@ export class PriceService {
     days = 365,
     retryBudgetMs = 0,
   ): Promise<Array<{ date: string; price: number }>> {
-    const url = `https://api.coingecko.com/api/v3/coins/${coingeckoId}/market_chart?vs_currency=eur&days=${days}&interval=daily`;
+    const url = `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coingeckoId)}/market_chart?vs_currency=eur&days=${days}&interval=daily`;
     const data = await fetchJson<{ prices?: unknown }>(url, {
       headers: this.headers(),
       source: COINGECKO,
