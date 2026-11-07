@@ -6,22 +6,14 @@ import { OpenFigiService } from './openfigi.service';
 import { EtfPriceService } from './etf-price.service';
 import { EtfCompositionService } from './etf-composition.service';
 
-@Module({
-  providers: [
-    BtcService,
-    EthService,
-    PriceService,
-    OpenFigiService,
-    EtfPriceService,
-    EtfCompositionService,
-  ],
-  exports: [
-    BtcService,
-    EthService,
-    PriceService,
-    OpenFigiService,
-    EtfPriceService,
-    EtfCompositionService,
-  ],
-})
+const SERVICES = [
+  BtcService,
+  EthService,
+  PriceService,
+  OpenFigiService,
+  EtfPriceService,
+  EtfCompositionService,
+];
+
+@Module({ providers: SERVICES, exports: SERVICES })
 export class IntegrationsModule {}

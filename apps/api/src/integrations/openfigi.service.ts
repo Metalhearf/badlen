@@ -19,7 +19,7 @@ export interface ResolvedIsin {
   exchCode: string;
 }
 
-// OpenFIGI exchange codes -> Yahoo Finance suffixes. Preference order below favours Euronext Paris.
+// OpenFIGI exchange codes -> Yahoo Finance suffixes, in order of preference.
 const EXCH_SUFFIX: Record<string, string> = {
   FP: '.PA', // Euronext Paris
   NA: '.AS', // Amsterdam
@@ -36,25 +36,9 @@ const EXCH_SUFFIX: Record<string, string> = {
   UW: '',
   UQ: '',
 };
-const PREFERENCE = [
-  'FP',
-  'NA',
-  'BB',
-  'PL',
-  'IM',
-  'GY',
-  'GR',
-  'GF',
-  'SM',
-  'LN',
-  'US',
-  'UN',
-  'UW',
-  'UQ',
-];
+const PREFERENCE = Object.keys(EXCH_SUFFIX);
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 
-/** The name this source answers under, in logs and in what the reader is told. */
 const OPENFIGI = 'OpenFIGI';
 
 /** Resolves an ISIN to a Yahoo Finance symbol via OpenFIGI v3 (mapping cached by callers). */
@@ -82,9 +66,7 @@ export class OpenFigiService {
         source: OPENFIGI,
       },
     );
-    // A listing with no ticker cannot become a Yahoo symbol. Falling back to the ISIN
-    // itself produces an asset Yahoo will never price and a line stuck at no price
-    // forever, with nothing saying why.
+    // A listing with no ticker cannot become a Yahoo symbol; the ISIN would never be priced.
     const data = (Array.isArray(body) ? (body[0]?.data ?? []) : []).filter(
       (d) => typeof d.ticker === 'string' && d.ticker.trim() !== '',
     );
