@@ -107,7 +107,15 @@ async function shape(url: string): Promise<string[]> {
         WHERE table_schema = 'public'
         ORDER BY table_name, column_name`,
     );
-    return rows.map((row) => row.line);
+    // Columns alone would let a squash drop a UNIQUE or an ON DELETE CASCADE unseen.
+    const { rows: rest } = await client.query<{ line: string }>(
+      `SELECT 'index ' || indexdef AS line FROM pg_indexes WHERE schemaname = 'public'
+       UNION ALL
+       SELECT 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid)
+         FROM pg_constraint WHERE connamespace = 'public'::regnamespace
+       ORDER BY line`,
+    );
+    return [...rows, ...rest].map((row) => row.line);
   });
 }
 
