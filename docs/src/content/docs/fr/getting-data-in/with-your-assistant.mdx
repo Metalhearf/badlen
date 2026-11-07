@@ -9,8 +9,10 @@ import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
 import { NODE_MIN, PNPM_VERSION } from '../../../../versions';
 
-Badlen fournit un serveur MCP qui propose huit outils construits sur l'API `/api/v1`. C'est par lui
-qu'un relevé entier peut entrer d'un coup dans le produit.
+Badlen fournit un serveur MCP de huit outils construits sur l'API `/api/v1`, pour que l'assistant
+dont vous vous servez déjà lise vos relevés et y envoie leurs opérations. Il sert quand
+[l'import de relevé](/fr/getting-data-in/from-a-statement/) ne sait pas lire le fichier, un PDF par
+exemple, ou quand vous avez beaucoup de relevés à faire entrer d'un coup.
 
 ```
 Vos relevés ──▶ votre client MCP ──▶ outils MCP ──▶ Badlen /api/v1
@@ -18,7 +20,7 @@ Vos relevés ──▶ votre client MCP ──▶ outils MCP ──▶ Badlen /a
 ```
 
 Votre client lit les fichiers sur votre machine, avec le modèle que vous payez ou faites déjà
-tourner. Le serveur se contente de faire le lien par stdio et n'embarque aucun modèle : Badlen
+tourner. Le serveur ne fait que relayer par stdio et n'embarque aucun modèle : Badlen
 n'appelle donc jamais de fournisseur de modèle, aucune clé de modèle n'est stockée sur le serveur,
 et seules les opérations déjà extraites d'un relevé parviennent à Badlen.
 
@@ -29,9 +31,10 @@ configuration tient en deux variables d'environnement que le client lui transmet
 `BADLEN_API_KEY`, définies à l'endroit où ce client déclare le serveur.
 
 <Aside type="note">
-  Sans client MCP, l'installation ci-dessous ne vous sert à rien : saisissez alors les opérations [à
-  la main](/fr/getting-data-in/by-hand/), ou importez-les [depuis un
-  fichier](/fr/getting-data-in/from-a-file/) que vous écrivez ou convertissez vous-même.
+  Sans client MCP, l'installation ci-dessous ne vous sert à rien : les opérations entrent alors
+  [par le relevé](/fr/getting-data-in/from-a-statement/) que fournit votre banque, [à la
+  main](/fr/getting-data-in/by-hand/), ou [depuis un fichier](/fr/getting-data-in/from-a-file/) que
+  vous écrivez ou convertissez vous-même.
 </Aside>
 
 ## L'installer
@@ -55,12 +58,13 @@ configuration tient en deux variables d'environnement que le client lui transmet
 
   4. Créez une [clé API](/fr/automation/api-keys/) avec exactement ces cinq droits :
      `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` et `transactions:write`.
+     Le formulaire nomme chaque case exactement ainsi.
 
   5. Déclarez le serveur dans votre client. Tous les clients MCP demandent les trois mêmes éléments,
      chacun avec sa syntaxe : la commande `node`, le chemin absolu vers `server.mjs` et les deux
      variables. Le chemin doit être absolu, car le client ne lance pas le serveur depuis le dépôt.
-     Badlen fonctionne avec tout client MCP capable de lancer un serveur local (stdio). Quatre
-     exemples : Claude, Codex, Cursor et VS Code, et Mistral Vibe.
+     Tout client MCP capable de lancer un serveur local (stdio) convient ; les onglets ci-dessous
+     en montrent six.
 
      <Tabs>
        <TabItem label="Claude Code">
@@ -194,10 +198,10 @@ second appel identique :
 
 ## Importer un relevé
 
-Indiquez les fichiers à votre client et demandez-lui explicitement de les importer dans Badlen. Il
-normalise les opérations, appelle `reconcile_transactions` pour repérer les doublons et vous poser
-ses questions, puis appelle `import_transactions` une fois que vous avez répondu. Renvoyer le même
-relevé ne présente aucun risque : les doublons sont écartés. C'est aussi le cas d'un achat envoyé
+Indiquez les fichiers à votre client et demandez-lui, en langage courant, de les importer dans
+Badlen. Il normalise les opérations, appelle `reconcile_transactions` pour repérer les doublons et
+vous poser ses questions, puis appelle `import_transactions` une fois que vous avez répondu.
+Renvoyer le même relevé ne présente aucun risque : les doublons sont écartés. C'est aussi le cas d'un achat envoyé
 deux fois, à condition qu'il ait sa date d'entrée, comme expliqué plus haut.
 
 **Un relevé, un envoi.** Le dédoublonnage s'arrête aux limites d'un envoi : deux opérations
@@ -275,16 +279,14 @@ qu'annonce la simulation est exactement ce que fera l'écriture.
 
 ## Quand un appel échoue
 
-| Message                                                                                        | Signification                                                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `401` sur tous les outils                                                                      | La clé est absente, inconnue, révoquée ou expirée                                                                                                                                   |
-| `403` sur un seul outil                                                                        | La clé a été créée sans le droit dont cet outil a besoin                                                                                                                            |
-| `400` sur un montant                                                                           | Les montants s'écrivent en chaînes décimales ; un nombre JSON est refusé                                                                                                            |
-| `400` sur une date                                                                             | Une date fait dix caractères, `YYYY-MM-DD`, désigne un jour qui existe au calendrier, et pas plus tard que demain                                                                   |
-| `400` nommant une ligne                                                                        | Une ligne de l'envoi a été refusée. Le message donne sa position dans l'envoi et ce qui ne                                                                                          |
-| va pas dans sa valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi   |                                                                                                                                                                                     |
-| `Cannot reach Badlen at …`                                                                     | Rien n'a répondu à cette adresse. Le message cite l'adresse essayée et précise si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et qu'elle |
-| répond bien sur ce port. C'est la panne que la plupart des utilisateurs rencontrent en premier |                                                                                                                                                                                     |
+| Ce que vous voyez          | Ce que cela veut dire                                                                                                                                                                                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401` sur tous les outils  | La clé est absente, inconnue, révoquée ou expirée                                                                                                                                                                                                                            |
+| `403` sur un seul outil    | La clé a été créée sans le droit dont cet outil a besoin                                                                                                                                                                                                                     |
+| `400` sur un montant       | Les montants s'écrivent en chaînes décimales ; un nombre JSON est refusé                                                                                                                                                                                                     |
+| `400` sur une date         | Une date fait dix caractères, `YYYY-MM-DD`, désigne un jour qui existe au calendrier, et pas plus tard que demain                                                                                                                                                            |
+| `400` nommant une ligne    | Une ligne de l'envoi a été refusée. Le message donne sa position dans l'envoi et ce qui ne va pas dans sa valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi                                                                                      |
+| `Cannot reach Badlen at …` | Rien n'a répondu à cette adresse. Le message cite l'adresse essayée et précise si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et qu'elle répond bien sur ce port. C'est la première panne que rencontrent la plupart des lecteurs |
 
 Toutes les routes qu'utilisent ces outils sont décrites dans la [référence de l'API
 REST](/fr/automation/api-reference/), générée à partir du contrôleur plutôt qu'écrite à la

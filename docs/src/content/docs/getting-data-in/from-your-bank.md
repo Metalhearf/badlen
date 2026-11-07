@@ -5,11 +5,14 @@ sidebar:
   order: 6
 ---
 
-Badlen can read a current account's booked operations and balance at its bank, through an
-application of your own at Enable Banking, a reading service that holds the registration banks
-require. It is off until the person running the instance turns it on, and each reader brings their
-own application: its key stays on your instance, and no account of anyone else's goes through it.
-Enable Banking keeps [the list of banks it reaches](https://enablebanking.com/open-banking-apis).
+Badlen can read a current account's booked operations and balance at its bank, four times a day,
+through an application of your own at Enable Banking, a reading service that holds the registration
+banks require. Setting it up takes four steps, below: create the application, turn the reading on
+in the instance, give Badlen the application's key, then link each account. The first two are
+done by the person running the instance; the key and the accounts are each reader's own, and no
+account of anyone else's goes through them. Enable Banking keeps
+[the list of banks it reaches](https://enablebanking.com/open-banking-apis), and
+[How Badlen reads a bank](/how-it-works/reading-a-bank/) explains why it works this way.
 
 ## Current accounts only
 
@@ -42,7 +45,7 @@ The person running the instance does this once:
 1. Set `BANK_SYNC_ENABLED=true` in `.env`, beside the other settings of
    [Configuration](/install/configuration/), and restart.
 2. In **Settings → Administration**, the **Bank connection** switch is on by default. Turning it
-   off closes the reading for every reader without touching the file.
+   off closes the reading for every reader without editing `.env`.
 
 ## 3. Give Badlen the key
 
@@ -64,20 +67,31 @@ bank allows.
 
 ## When something goes wrong
 
-| What Badlen says                                                    | What it means                                                                                              |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| _The bank reading application does not accept the return address…_  | the address the message names is missing from the application's Redirect URLs (`REDIRECT_URI_NOT_ALLOWED`) |
-| _The bank reading service refuses the stored key…_                  | the application id and the private key do not belong together, or the application no longer exists         |
-| _The bank did not grant access. Nothing has changed._               | the approval stopped on the bank's page                                                                    |
-| _The bank opened no current account. Nothing is linked._            | the bank offered only cards, or only accounts already linked                                               |
-| _The bank refuses further reads for now…_                           | the bank's allowance for the day is used up; the next scheduled read tries again                           |
-| _The authorisation given to the bank has expired or was withdrawn…_ | the access ended, or the bank withdrew it early: reconnect the account                                     |
+| What Badlen says                                                            | What it means                                                                                              |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| _Reading bank accounts is turned off on this instance._                     | `BANK_SYNC_ENABLED` is not `true`, or the **Bank connection** switch is off: see step 2                    |
+| _No bank reading key is stored._                                            | the key was never saved, or was removed: see step 3                                                        |
+| The key card says _unreadable_                                              | the key was encrypted with another `SECRET_ENCRYPTION_KEY` than the instance's: choose the `.pem` again    |
+| _The bank reading application does not accept the return address…_          | the address the message names is missing from the application's Redirect URLs (`REDIRECT_URI_NOT_ALLOWED`) |
+| _The bank reading service refuses the stored key…_                          | the application id and the private key do not belong together, or the application no longer exists         |
+| _The bank reading service does not know this bank in this country._         | check the country picked before the bank; a bank missing from the service's list cannot be read            |
+| _The bank did not grant access. Nothing has changed._                       | the approval stopped on the bank's page                                                                    |
+| _Connecting to the bank failed. Nothing has changed; try again._            | the way back from the bank broke off; start again                                                          |
+| _The bank opened no current account. Nothing is linked._                    | the bank offered only cards, or only accounts already linked                                               |
+| _The account can no longer be chosen: the hour the bank allows has passed…_ | the bank opened several accounts and none was picked within the hour: reconnect the account                |
+| _The bank refuses further reads for now…_                                   | the bank's allowance for the day is used up; the next scheduled read tries again                           |
+| _The bank reading service did not answer properly._                         | the service failed this time; the next scheduled read tries again                                          |
+| _The authorisation given to the bank has expired or was withdrawn…_         | the access ended, or the bank withdrew it early: reconnect the account                                     |
+
+On the Syncs tab, an account whose last read failed shows **Read failing** with the reason. When
+the reason is the key, the key card is on that same tab.
 
 ## How the reads work
 
-- **The first read** takes the whole history the bank serves in the hour after you approve. On an
-  account whose operations already came in from statements, it starts the day after the last one,
-  so a line the bank words differently is not written twice.
+- **The first read** takes the whole history the bank serves in the hour after you approve; after
+  that hour, the bank serves 90 days back at most. On an account whose operations already came in
+  from statements, it starts the day after the last one, so a line the bank words differently is
+  not written twice.
 - **Afterwards** Badlen reads each linked account four times a day, at 01:00, 07:00, 13:00 and 19:00
   by the server's clock, which is what the bank allows without you present. **Sync** reads at once.
   Each read starts a week before the previous one, because a bank lists some operations days after

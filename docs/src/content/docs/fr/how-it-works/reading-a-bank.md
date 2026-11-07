@@ -7,7 +7,8 @@ Badlen peut lire un **compte courant** chez sa banque, et d'une seule façon : 
 application que vous créez vous-même chez Enable Banking, un service de lecture agréé pour lire
 les comptes de paiement dans l'Union européenne. Cette lecture est éteinte tant que la personne
 qui gère l'instance ne l'allume pas, chaque lecteur apporte sa propre application et sa clé, et
-elle lit au plus quatre fois par jour. [Depuis votre banque](/fr/getting-data-in/from-your-bank/)
+elle lit quatre fois par jour à heures fixes, plus chaque fois que vous appuyez sur
+**Synchroniser**. [Depuis votre banque](/fr/getting-data-in/from-your-bank/)
 en est le guide de mise en place, et Enable Banking tient
 [la liste des banques qu'il atteint](https://enablebanking.com/open-banking-apis).
 
@@ -42,7 +43,7 @@ l'[article L. 522-11-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI
 du code monétaire et financier.
 
 Jusque-là, ce n'est qu'une affaire de paperasse et de prime d'assurance. C'est une exigence
-technique qui rend la chose impossible.
+technique qui met la chose hors de portée de Badlen.
 
 Le règlement délégué (UE) [2018/389](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32018R0389),
 qui fixe les normes techniques de la DSP2, précise ce qu'une banque vérifie quand on
@@ -156,7 +157,7 @@ paiement seulement, un seul titulaire par application, aucune garantie de durée
 prévu pour un outil personnel ou un prototype, pas pour un produit installé par des milliers
 de personnes.
 
-Pour le public de Badlen, des foyers et non des entreprises, ce dernier mode est la voie :
+Pour le public de Badlen, des foyers et non des entreprises, ce mode restreint est la voie :
 une personne, ses propres comptes, sa propre application. C'est celle que Badlen emprunte.
 
 Reste une dernière façon, qui ne passe par aucune interface officielle : se connecter au

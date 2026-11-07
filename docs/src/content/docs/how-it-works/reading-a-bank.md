@@ -6,7 +6,8 @@ description: 'Why a current account is read through an application of your own a
 Badlen can read a **current account** at its bank, and only in one way: through an
 application you create for yourself at Enable Banking, a reading service registered to read
 payment accounts in the European Union. It is off until the person running the instance turns
-it on, each reader brings their own application and key, and it reads at most four times a day.
+it on, each reader brings their own application and key, and it reads on a schedule four times a
+day, plus whenever you press **Sync**.
 [From your bank](/getting-data-in/from-your-bank/) is the setup guide, and Enable Banking keeps
 [the list of banks it reaches](https://enablebanking.com/open-banking-apis).
 
@@ -38,7 +39,7 @@ the national supervisor, which in France is the ACPR, under
 [article L. 522-11-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035410415)
 of the monetary and financial code.
 
-Up to here, it is paperwork and an insurance premium. What makes it impossible is a
+Up to here, it is paperwork and an insurance premium. What puts it out of Badlen's reach is a
 technical requirement.
 
 Regulation (EU) [2018/389](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32018R0389),
@@ -143,8 +144,8 @@ mode exists for linking your own accounts only. The provider's terms, last updat
 only, one holder per application, no guarantee of how long it lasts, and a mode built for a
 personal tool or a prototype rather than for a product thousands of people install.
 
-For the people Badlen is written for, households rather than businesses, that last mode is
-the route: one person, their own accounts, their own application. It is the one Badlen uses.
+For the people Badlen is written for, households rather than businesses, that restricted mode
+is the route: one person, their own accounts, their own application. It is the one Badlen uses.
 
 One last way involves no official interface at all: signing in to the bank's website with
 your own credentials, as you would yourself. It works for as long as the bank does not

@@ -9,8 +9,10 @@ import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
 import { NODE_MIN, PNPM_VERSION } from '../../../versions';
 
-Badlen ships an MCP server with eight tools built on the `/api/v1` API. It is how a whole statement
-gets into the product at once.
+Badlen ships an MCP server with eight tools built on the `/api/v1` API, so the assistant you
+already use can read your statements and push their operations in. Reach for it when the
+[statement import](/getting-data-in/from-a-statement/) cannot read the file, a PDF for instance,
+or when you have many statements to bring in at once.
 
 ```
 Your statements ──▶ your MCP client ──▶ MCP tools ──▶ Badlen /api/v1
@@ -29,9 +31,10 @@ configuration is two environment variables the client hands it, `BADLEN_URL` and
 set where that client declares the server.
 
 <Aside type="note">
-  Without an MCP client, the setup below is of no use: operations are then typed
-  [by hand](/getting-data-in/by-hand/), or brought in
-  [from a file](/getting-data-in/from-a-file/) you write or convert yourself.
+  Without an MCP client, the setup below is of no use: operations then come in
+  [from a statement](/getting-data-in/from-a-statement/) your bank hands out,
+  [by hand](/getting-data-in/by-hand/), or [from a file](/getting-data-in/from-a-file/) you
+  write or convert yourself.
 </Aside>
 
 ## Set it up
@@ -54,14 +57,13 @@ set where that client declares the server.
 
   4. Issue an [API key](/automation/api-keys/) carrying exactly five permissions:
      `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` and
-     `transactions:write`. The form lists each box under its own name, so these five are
-     the ones to look for.
+     `transactions:write`. The form names each box exactly so.
 
   5. Register the server with your client. Any MCP client takes the same three things
      under its own syntax: the command `node`, the absolute path to `server.mjs`, and the
      two variables. The path has to be absolute, since the client does not start it from
-     inside the repository. Badlen works with any MCP client that can launch a
-     local (stdio) server. Four examples: Claude, Codex, Cursor and VS Code, and Mistral Vibe.
+     inside the repository. Any MCP client that can launch a local (stdio) server works; the
+     tabs below show six of them.
 
      <Tabs>
        <TabItem label="Claude Code">
@@ -155,8 +157,7 @@ set where that client declares the server.
 
      A client driving a model you run yourself, through Ollama for instance, reaches these
      tools the same way and takes the same two variables. Getting such a client to read a
-     statement well is advanced work that this page does not
-     cover.
+     statement well is advanced work that this page does not cover.
 </Steps>
 
 <Aside type="caution" title="A missing permission does not show at once">

@@ -5,17 +5,20 @@ sidebar:
   order: 6
 ---
 
-Badlen peut lire les opérations comptabilisées et le solde d'un compte courant chez sa banque, par
-une application à vous chez Enable Banking, un service de lecture qui détient l'agrément que les
-banques exigent. La lecture est éteinte tant que la personne qui gère l'instance ne l'allume pas,
-et chaque lecteur apporte sa propre application : sa clé reste sur votre instance, et aucun compte
-d'autrui n'y passe. Enable Banking tient [la liste des banques qu'il
-atteint](https://enablebanking.com/open-banking-apis).
+Badlen peut lire les opérations comptabilisées et le solde d'un compte courant chez sa banque,
+quatre fois par jour, par une application à vous chez Enable Banking, un service de lecture qui
+détient l'agrément qu'exigent les banques. La mise en place tient en quatre étapes, détaillées
+ci-dessous : créer l'application, allumer la lecture sur l'instance, donner à Badlen la clé de
+l'application, puis relier chaque compte. Les deux premières reviennent à la personne qui gère
+l'instance ; la clé et les comptes sont propres à chaque lecteur, et aucun compte d'autrui n'y
+passe. Enable Banking tient [la liste des banques qu'il
+atteint](https://enablebanking.com/open-banking-apis), et [Comment Badlen lit une
+banque](/fr/how-it-works/reading-a-bank/) explique pourquoi la lecture prend cette forme.
 
 ## Les comptes courants seulement
 
-Elle lit les **comptes courants** : leurs opérations comptabilisées et leur solde comptable. Les
-opérations en attente sont laissées de côté, parce que leur libellé change une fois comptabilisées.
+La lecture porte sur les **comptes courants** : leurs opérations comptabilisées et leur solde
+comptable. Les opérations en attente sont laissées de côté, parce que leur libellé change une fois comptabilisées.
 Une carte dont les achats sont débités sur son compte courant n'est pas lue comme un compte à part :
 ses dépenses arrivent déjà comme opérations de ce compte courant.
 
@@ -45,7 +48,7 @@ La personne qui gère l'instance le fait une fois :
 1. Mettez `BANK_SYNC_ENABLED=true` dans `.env`, à côté des autres réglages de
    [Configuration](/fr/install/configuration/), et redémarrez.
 2. Dans **Réglages → Administration**, l'interrupteur **Connexion bancaire** est actif par défaut.
-   L'éteindre ferme la lecture pour tous les lecteurs sans toucher au fichier.
+   L'éteindre ferme la lecture pour tous les lecteurs sans modifier `.env`.
 
 ## 3. Donner la clé à Badlen
 
@@ -68,28 +71,38 @@ que la banque accorde.
 
 ## Quand quelque chose bloque
 
-| Ce que dit Badlen                                                      | Ce que cela veut dire                                                                                      |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| _L'application de lecture bancaire n'accepte pas l'adresse de retour…_ | l'adresse que nomme le message manque dans les Redirect URLs de l'application (`REDIRECT_URI_NOT_ALLOWED`) |
-| _Le service de lecture bancaire refuse la clé enregistrée…_            | l'identifiant d'application et la clé privée ne vont pas ensemble, ou l'application n'existe plus          |
-| _La banque n'a pas donné l'accès. Rien n'a changé._                    | l'accord s'est arrêté sur la page de la banque                                                             |
-| _La banque n'a ouvert aucun compte courant. Rien n'est relié._         | la banque n'a proposé que des cartes, ou des comptes déjà reliés                                           |
-| _La banque refuse de nouvelles lectures pour le moment…_               | la banque a épuisé ce qu'elle accorde pour la journée ; la prochaine lecture programmée réessaiera         |
-| _L'autorisation donnée à la banque a expiré ou a été retirée…_         | l'accès est terminé, ou la banque l'a retiré avant son terme : reconnectez le compte                       |
+| Ce que dit Badlen                                                                     | Ce que cela veut dire                                                                                                 |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| _La lecture des comptes bancaires est désactivée sur cette instance._                 | `BANK_SYNC_ENABLED` ne vaut pas `true`, ou l'interrupteur **Connexion bancaire** est éteint : voyez l'étape 2         |
+| _Aucune clé de lecture bancaire enregistrée._                                         | la clé n'a jamais été enregistrée, ou elle a été supprimée : voyez l'étape 3                                          |
+| La carte de la clé affiche _illisible_                                                | la clé a été chiffrée avec un autre `SECRET_ENCRYPTION_KEY` que celui de l'instance : choisissez de nouveau le `.pem` |
+| _L'application de lecture bancaire n'accepte pas l'adresse de retour…_                | l'adresse que nomme le message manque dans les Redirect URLs de l'application (`REDIRECT_URI_NOT_ALLOWED`)            |
+| _Le service de lecture bancaire refuse la clé enregistrée…_                           | l'identifiant d'application et la clé privée ne vont pas ensemble, ou l'application n'existe plus                     |
+| _Le service de lecture bancaire ne connaît pas cette banque dans ce pays._            | vérifiez le pays choisi avant la banque ; une banque absente de la liste du service ne peut pas être lue              |
+| _La banque n'a pas donné l'accès. Rien n'a changé._                                   | l'accord s'est arrêté sur la page de la banque                                                                        |
+| _La connexion à la banque a échoué. Rien n'a changé ; réessayez._                     | le retour depuis la banque s'est interrompu : recommencez                                                             |
+| _La banque n'a ouvert aucun compte courant. Rien n'est relié._                        | la banque n'a proposé que des cartes, ou des comptes déjà reliés                                                      |
+| _Le choix du compte n'est plus possible : l'heure accordée par la banque est passée…_ | la banque a ouvert plusieurs comptes et aucun n'a été choisi dans l'heure : reconnectez le compte                     |
+| _La banque refuse de nouvelles lectures pour le moment…_                              | la banque a épuisé ce qu'elle accorde pour la journée ; la prochaine lecture programmée réessaiera                    |
+| _Le service de lecture bancaire n'a pas répondu correctement._                        | le service a échoué cette fois-ci ; la prochaine lecture programmée réessaiera                                        |
+| _L'autorisation donnée à la banque a expiré ou a été retirée…_                        | l'accès est terminé, ou la banque l'a retiré avant son terme : reconnectez le compte                                  |
+
+Dans l'onglet Synchronisations, un compte dont la dernière lecture a échoué affiche **Lecture en
+échec** avec son motif. Quand le motif est la clé, sa carte se trouve dans ce même onglet.
 
 ## Comment se passent les lectures
 
 - **La première lecture** prend tout l'historique que la banque sert dans l'heure qui suit votre
-  accord. Sur un compte dont les opérations sont déjà arrivées par relevé, elle commence le
-  lendemain de la dernière, pour qu'une ligne que la banque libelle autrement ne soit pas écrite
-  deux fois.
+  accord ; passé cette heure, la banque ne remonte plus que 90 jours en arrière. Sur un compte
+  dont les opérations sont déjà arrivées par relevé, elle commence le lendemain de la dernière,
+  pour qu'une ligne que la banque libelle autrement ne soit pas écrite deux fois.
 - **Ensuite** Badlen lit chaque compte relié quatre fois par jour, à 1 h, 7 h, 13 h et 19 h à
   l'heure du serveur, ce que la banque permet en votre absence. **Synchroniser** lit tout de suite.
   Chaque lecture reprend une semaine avant la précédente, parce qu'une banque liste certaines
   opérations plusieurs jours après leur date comptable ; le contrôle des doublons de l'import de
   relevé les garde en un seul exemplaire.
-- **L'accès dure** ce que la banque l'accorde, 180 jours au plus. Deux semaines avant son terme, un
-  bandeau en haut de chaque page propose de le renouveler. Le renouvellement retourne directement à
+- **L'accès dure** autant que la banque l'accorde, 180 jours au plus. Deux semaines avant son
+  terme, un bandeau en haut de chaque page propose de le renouveler. Le renouvellement retourne directement à
   la même banque, et les comptes qu'il lit gardent leur historique. Une banque qui retire l'accès
   avant son terme est signalée de la même façon, comme un compte à reconnecter.
 

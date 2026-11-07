@@ -5,11 +5,16 @@ sidebar:
   order: 3
 ---
 
-The **Account statement** tile of the add screen, `/ajouter/releve`, reads the file your
-bank lets you download and puts its operations into one of your accounts. Every account has
-the same door on its **Movements** tab, **Import a statement**, which opens the screen with
-that account already chosen. Nothing needs a key or a client: the file goes from your
-browser to your own Badlen server, which reads it and keeps the operations, not the file.
+Download the statement from your bank as OFX, QIF or CSV, then open the **Account statement**
+tile of the add screen, `/ajouter/releve`, or **Import a statement** on the account's **Movements**
+tab, which opens the same screen with that account already chosen. Badlen shows what the file
+holds against what the account already has, and writes nothing until you confirm.
+
+It needs no key and no client: the file goes from your browser to your own Badlen server, which
+keeps the operations, not the file. It works for any account whose bank lets you download a
+statement. A current account can also be read [from your bank](/getting-data-in/from-your-bank/)
+four times a day, and a PDF statement goes through
+[your assistant](/getting-data-in/with-your-assistant/).
 
 ## The formats it reads
 
@@ -26,9 +31,6 @@ Amounts are read with a comma or a point for decimals, with spaces or points bet
 thousands (`1 234,56`, `1.234,56`), and with the minus sign in front, behind or as
 brackets. Dates are read day first (`31/01/2026`), month first (`01/31/2026`) or year first
 (`2026-01-31`), with two- or four-digit years.
-
-A PDF statement is not read here: ask [your assistant](/getting-data-in/with-your-assistant/)
-for that one.
 
 ## The steps
 
@@ -74,11 +76,21 @@ assistant](/getting-data-in/with-your-assistant/#the-import-route) describes it.
   declares, every other file's are in euros.
 - **Splits and categories in the file are ignored.** A QIF split keeps its total, and the
   category a bank or another program wrote is not read: filing is your rules' work.
-- **Dates.** A day the calendar does not have, or one before 1900 or after today, is listed
-  among the unreadable lines rather than written.
+- **Dates and amounts.** A day the calendar does not have, one before 1900 or after tomorrow,
+  or an amount too large to store is listed among the unreadable lines rather than written.
 - **One account per file.** An OFX file holding the statements of several accounts is
   refused, with their numbers named: export them one at a time and import each into its
   own account.
 - **Payments that never happened.** A row a CSV's state column marks as reverted, declined,
   cancelled or pending is listed among the unreadable lines rather than written. A fee
   column is taken off the amount it sits beside.
+
+## When the file is refused
+
+| What Badlen says                                                                                   | What to do                                                                                                                           |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| _This file is over 5 MB: export a shorter period._                                                 | Download the statement again over fewer months                                                                                       |
+| _This file reads neither as an OFX or QIF statement nor as a CSV table of at least three columns._ | The file is something else, a PDF or a spreadsheet's own format: export it again as OFX, QIF or CSV, or give a PDF to your assistant |
+| _This file holds the statements of several accounts…_                                              | Export each account on its own from your bank, then import each into its own account                                                 |
+| _No readable operation in this file: nothing was written._                                         | Every line landed among the unreadable lines: check the column mapping and how dates are written                                     |
+| A line among **Unreadable lines**                                                                  | Its sentence names the line and the value; the other lines still import                                                              |

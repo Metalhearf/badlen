@@ -5,12 +5,16 @@ sidebar:
   order: 3
 ---
 
-La tuile **Relevé de compte** de l'écran d'ajout, `/ajouter/releve`, lit le fichier que
-votre banque vous laisse télécharger et range ses opérations dans l'un de vos comptes.
-Chaque compte offre la même porte dans son onglet **Mouvements**, **Importer un relevé**,
-qui ouvre l'écran avec ce compte déjà choisi. Il ne faut ni clé ni client : le fichier va
-de votre navigateur à votre propre serveur Badlen, qui le lit et garde les opérations, pas
-le fichier.
+Téléchargez le relevé chez votre banque en OFX, QIF ou CSV, puis ouvrez la tuile **Relevé de
+compte** de l'écran d'ajout, `/ajouter/releve`, ou **Importer un relevé** dans l'onglet
+**Mouvements** du compte, qui ouvre le même écran avec ce compte déjà choisi. Badlen montre ce que
+contient le fichier face à ce que le compte contient déjà, et n'écrit rien avant votre accord.
+
+Il ne faut ni clé ni client : le fichier va de votre navigateur à votre propre serveur Badlen, qui
+garde les opérations et pas le fichier. Cela vaut pour tout compte dont la banque laisse
+télécharger un relevé. Un compte courant peut aussi être lu [depuis votre
+banque](/fr/getting-data-in/from-your-bank/) quatre fois par jour, et un relevé en PDF passe par
+[votre assistant](/fr/getting-data-in/with-your-assistant/).
 
 ## Les formats lus
 
@@ -22,15 +26,11 @@ le fichier.
 
 Le fichier peut être en UTF-8, avec ou sans sa marque d'ordre des octets, en Latin-1
 (Windows-1252), ce qu'écrivent encore beaucoup de banques françaises, ou en UTF-16, ce
-qu'enregistre un tableur en texte Unicode ; les lignes peuvent finir à la manière de
-Windows ou d'Unix. Les montants se lisent avec une virgule ou un
-point décimal, avec des espaces ou des points entre les milliers (`1 234,56`, `1.234,56`),
-et avec le signe moins devant, derrière ou sous forme de parenthèses. Les dates se lisent le
-jour d'abord (`31/01/2026`), le mois d'abord (`01/31/2026`) ou l'année d'abord
-(`2026-01-31`), avec une année sur deux ou quatre chiffres.
-
-Un relevé en PDF ne se lit pas ici : confiez-le à [votre
-assistant](/fr/getting-data-in/with-your-assistant/).
+qu'enregistre un tableur en texte Unicode ; les fins de ligne peuvent être celles de Windows
+ou d'Unix. Les montants se lisent avec une virgule ou un point décimal, avec des espaces ou des
+points entre les milliers (`1 234,56`, `1.234,56`), et avec le signe moins devant, derrière ou
+sous forme de parenthèses. Les dates se lisent le jour d'abord (`31/01/2026`), le mois d'abord
+(`01/31/2026`) ou l'année d'abord (`2026-01-31`), avec une année sur deux ou quatre chiffres.
 
 ## Les étapes
 
@@ -38,10 +38,10 @@ assistant](/fr/getting-data-in/with-your-assistant/).
    Il est lu aussitôt, et rien n'est encore écrit.
 2. **Vérifier les colonnes, pour un CSV.** Badlen devine le séparateur, si la première ligne
    nomme les colonnes, quelle colonne porte la date, le libellé et les montants, comment
-   s'écrivent les dates, quel est le séparateur décimal et si une colonne porte des frais. Les lignes écrites au-dessus du
-   tableau, un numéro de compte ou une période, sont ignorées. Si une supposition est
-   fausse, corrigez-la sous **Aperçu avant import** : l'aperçu est relu aussitôt. La
-   correspondance avec laquelle vous importez est retenue pour ce compte, et son relevé
+   s'écrivent les dates, quel est le séparateur décimal et si une colonne porte des frais. Les
+   lignes écrites au-dessus du tableau, un numéro de compte ou une période, sont ignorées. Si une
+   supposition est fausse, corrigez-la sous **Aperçu avant import** : l'aperçu est relu
+   aussitôt. La correspondance avec laquelle vous importez est retenue pour ce compte, et son relevé
    suivant se lit de la même façon quand il a les mêmes colonnes ; un fichier d'une autre
    forme est deviné de nouveau. Un QIF n'a pas de colonnes, mais quand aucune de ses dates ne
    dit si le jour vient avant le mois, l'aperçu le signale et propose l'ordre à choisir.
@@ -79,10 +79,21 @@ assistant](/fr/getting-data-in/with-your-assistant/#la-route-dimport) le décrit
 - **Les ventilations et les catégories du fichier sont ignorées.** Une opération ventilée
   d'un QIF garde son total, et la catégorie qu'a écrite une banque ou un autre logiciel
   n'est pas lue : le classement est l'affaire de vos règles.
-- **Les dates.** Un jour que le calendrier n'a pas, ou une date d'avant 1900 ou d'après
-  aujourd'hui, est listé parmi les lignes illisibles au lieu d'être écrit.
+- **Les dates et les montants.** Un jour que le calendrier n'a pas, une date d'avant 1900 ou
+  d'après demain, ou un montant trop grand pour être enregistré est listé parmi les lignes
+  illisibles au lieu d'être écrit.
 - **Un compte par fichier.** Un fichier OFX qui porte les relevés de plusieurs comptes est
   refusé, avec leurs numéros : exportez-les un par un et importez chacun dans son compte.
 - **Les paiements qui n'ont pas eu lieu.** Une ligne que la colonne d'état d'un CSV marque
-  annulée, refusée ou en attente est listée parmi les lignes illisibles au lieu d'être
-  écrite. Une colonne de frais est retranchée du montant qu'elle accompagne.
+  contre-passée, refusée, annulée ou en attente est listée parmi les lignes illisibles au lieu
+  d'être écrite. Une colonne de frais est retranchée du montant qu'elle accompagne.
+
+## Quand le fichier est refusé
+
+| Ce que dit Badlen                                                                                        | Que faire                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| _Ce fichier dépasse 5 Mo : exportez une période plus courte._                                            | Téléchargez de nouveau le relevé sur moins de mois                                                                                                   |
+| _Ce fichier ne se lit ni comme un relevé OFX ou QIF, ni comme un tableau CSV d'au moins trois colonnes._ | Le fichier est autre chose, un PDF ou le format propre d'un tableur : exportez-le de nouveau en OFX, QIF ou CSV, ou confiez un PDF à votre assistant |
+| _Ce fichier porte les relevés de plusieurs comptes…_                                                     | Exportez chaque compte à part depuis votre banque, puis importez chacun dans son compte                                                              |
+| _Aucune opération lisible dans ce fichier : rien n'a été écrit._                                         | Toutes les lignes sont tombées parmi les lignes illisibles : vérifiez la correspondance des colonnes et l'écriture des dates                         |
+| Une ligne parmi les **Lignes illisibles**                                                                | Sa phrase nomme la ligne et la valeur ; les autres lignes s'importent quand même                                                                     |
