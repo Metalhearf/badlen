@@ -169,6 +169,7 @@ export class AuthController {
 
   // The link mailed to a new address. Public: it may be opened in another browser.
   @Public()
+  @ThrottleAccountRequests()
   @Post('confirm-email')
   async confirmEmail(@Body() dto: ConfirmEmailDto) {
     await this.auth.confirmEmail(dto.token);

@@ -51,7 +51,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     // route by route: ten a minute on the ten routes that check a password, a 2FA
     // code, a recovery code or a backup passphrase (seven in auth.controller.ts, plus the
     // erasure, the export and the restore in data-io.controller.ts), and ten a quarter of an hour on the
-    // three that make or reset an account, only one of which checks a secret. All
+    // four that make, reset or confirm an account, only one of which checks a secret. All
     // three tiers, and why there is no per-account lockout, live in common/throttling.
     ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     PrismaModule,

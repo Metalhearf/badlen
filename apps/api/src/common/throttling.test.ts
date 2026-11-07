@@ -284,6 +284,8 @@ describe('the real authentication routes carry the strict limits', () => {
     ['register', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
     ['forgotPassword', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
     ['resetPassword', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
+    // Spends a mailed token, like the reset.
+    ['confirmEmail', ACCOUNT_LIMIT, ACCOUNT_TTL_MS],
   ];
 
   for (const [route, limit, ttl] of cases) {
@@ -296,10 +298,10 @@ describe('the real authentication routes carry the strict limits', () => {
     });
   }
 
-  it('splits them seven and three, with no eleventh route on either', () => {
+  it('splits them seven and four, with no twelfth route on either', () => {
     // The counts app.module.ts and the architecture page of the documentation site
     // (docs/src/content/docs/contributing/architecture.md, and its French twin)
-    // quote. The list above names ten routes but would not notice an eleventh joining;
+    // quote. The list above names eleven routes but would not notice a twelfth joining;
     // this reads every handler of the controller instead, so a new decorated route
     // fails here until the prose sites are corrected, and an undecorated one fails too.
     //
@@ -327,8 +329,13 @@ describe('the real authentication routes carry the strict limits', () => {
       'regenerateRecoveryCodes',
       'updateProfile',
     ]);
-    expect(named(ACCOUNT_TTL_MS)).toEqual(['forgotPassword', 'register', 'resetPassword']);
-    // Ten in total, so a route given some third window would not slip between the
+    expect(named(ACCOUNT_TTL_MS)).toEqual([
+      'confirmEmail',
+      'forgotPassword',
+      'register',
+      'resetPassword',
+    ]);
+    // Eleven in total, so a route given some third window would not slip between the
     // two lists above unnoticed.
     expect(overridden).toHaveLength(cases.length);
   });
@@ -354,10 +361,21 @@ describe('the real authentication routes carry the strict limits', () => {
           })),
         );
       });
-    const checks = methods((f) => f.endsWith('.service.ts'))
+    const services = methods((f) => f.endsWith('.service.ts'));
+    const checks = services
       .filter((m) => /argon2\.verify\(|requireSecondFactor\(|consumeRecoveryCode\(/.test(m.body))
       .map((m) => m.method);
-    expect(checks).toEqual(expect.arrayContaining(['wipeFinancialData', 'updateProfile']));
+    // And whatever reaches one through a helper of its own class, such as the relay's provedBy.
+    for (let grew = true; grew;) {
+      const via = services.filter(
+        (m) => !checks.includes(m.method) && checks.some((c) => m.body.includes(`this.${c}(`)),
+      );
+      checks.push(...via.map((m) => m.method));
+      grew = via.length > 0;
+    }
+    expect(checks).toEqual(
+      expect.arrayContaining(['wipeFinancialData', 'updateProfile', 'setUp', 'openingCode']),
+    );
     const unguarded = methods((f) => f.endsWith('.controller.ts'))
       .filter((h) => !h.strict && checks.some((name) => h.body.includes(`.${name}(`)))
       .map((h) => h.name);

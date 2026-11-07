@@ -171,7 +171,7 @@ export and restore that can seal or open a file under a passphrase:
 | ---------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
 | Global           | 300 a minute            | every route, counted per route per IP                                                     |
 | Credentials      | 10 a minute             | the ten routes that check a password, a TOTP code, a recovery code or a backup passphrase |
-| Account requests | 10 a quarter of an hour | sign-up and the two ends of a password reset                                              |
+| Account requests | 10 a quarter of an hour | sign-up, the two ends of a password reset, and confirming a new address                   |
 
 The routes of the hand-over relay and the bank's return to Badlen are held to the credentials
 budget too.

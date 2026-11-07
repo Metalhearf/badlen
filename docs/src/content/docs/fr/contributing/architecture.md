@@ -182,7 +182,7 @@ restauration qui scellent ou ouvrent un fichier sous une phrase de passe :
 | ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Global             | 300 par minute       | toutes les routes, comptées par route et par IP                                                                          |
 | Identifiants       | 10 par minute        | les dix routes qui vérifient un mot de passe, un code TOTP, un code de récupération ou une phrase de passe de sauvegarde |
-| Demandes de compte | 10 par quart d'heure | l'inscription et les deux étapes d'une réinitialisation                                                                  |
+| Demandes de compte | 10 par quart d'heure | l'inscription, les deux étapes d'une réinitialisation et la confirmation d'une nouvelle adresse                          |
 
 Les routes du relais de transmission et le retour de la banque vers Badlen relèvent elles
 aussi du budget des identifiants.
