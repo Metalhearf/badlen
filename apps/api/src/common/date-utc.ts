@@ -1,22 +1,18 @@
 import { monthsBefore } from '@badlen/shared';
 
-// The calendar day and the calendar month of a stored instant are the same question on
-// both ends of the product, so they are answered once in `@badlen/shared` and re-exported
-// here: the API reads its UTC date helpers from this one file.
 export { ymd, monthKey } from '@badlen/shared';
 
 /** Today, aligned to UTC midnight. */
 export function utcToday(): Date {
-  const d = new Date();
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  return startOfUtcDay(new Date());
 }
 
-/** Start of the UTC day (00:00:00.000). */
+/** 00:00:00.000 UTC. */
 export function startOfUtcDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
 }
 
-/** End of the UTC day (23:59:59.999). */
+/** 23:59:59.999 UTC. */
 export function endOfUtcDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999));
 }
@@ -36,13 +32,7 @@ export function addMonths(d: Date, n: number): Date {
   return monthsBefore(d, -n);
 }
 
-/**
- * Goes back `n` months keeping the UTC time, with the day of the month clamped to the
- * length of the target month: a month before 31 March is 28 February, not 3 March.
- *
- * The rule lives in `monthsBefore` (packages/shared/src/perf.ts). These two are UTC-named
- * aliases so the budget module reads like the rest of this file, not a second answer.
- */
+/** Goes back `n` months, the day clamped: a month before 31 March is 28 February. */
 export function subMonths(d: Date, n: number): Date {
   return monthsBefore(d, n);
 }
