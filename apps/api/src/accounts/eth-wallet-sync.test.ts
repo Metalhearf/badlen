@@ -312,4 +312,79 @@ describe('a token named after a coin the reader holds', () => {
     });
     expect(db.rows('asset').find((a) => a.id === 'asset-dai')!.contract ?? null).toBeNull();
   });
+
+  it('keeps the cost, lot and price of a token filed by its symbol in two watched wallets', async () => {
+    const { db, svc, reader, lines } = world();
+    reader('u-e', 'acc-w1', ADDR_A, 'key-e');
+    db.seed('account', [
+      {
+        id: 'acc-w2',
+        userId: 'u-e',
+        name: 'Wallet 2',
+        type: 'crypto_wallet',
+        currency: 'EUR',
+        connectorMeta: { chain: 'ETH', address: ADDR_B },
+      },
+    ]);
+    db.seed('asset', [
+      {
+        id: 'asset-usdc',
+        userId: 'u-e',
+        kind: 'crypto',
+        ticker: 'USDC',
+        name: 'USD Coin',
+        currency: 'EUR',
+      },
+    ]);
+    db.seed('holding', [
+      { id: 'h-w1', accountId: 'acc-w1', assetId: 'asset-usdc', quantity: '200', costBasis: '190' },
+      { id: 'h-w2', accountId: 'acc-w2', assetId: 'asset-usdc', quantity: '300', costBasis: '295' },
+    ]);
+    db.seed('trade', [
+      {
+        id: 'lot-w1',
+        userId: 'u-e',
+        accountId: 'acc-w1',
+        assetId: 'asset-usdc',
+        side: 'buy',
+        quantity: '200',
+      },
+      {
+        id: 'lot-w2',
+        userId: 'u-e',
+        accountId: 'acc-w2',
+        assetId: 'asset-usdc',
+        side: 'buy',
+        quantity: '300',
+      },
+    ]);
+    db.seed('priceHistory', [
+      {
+        id: 'p-usdc',
+        assetId: 'asset-usdc',
+        date: new Date('2026-11-01'),
+        price: '0.92',
+        currency: 'EUR',
+      },
+    ]);
+    moralis = () => ({ status: 200, body: { result: [NATIVE, USDC] } });
+
+    for (const acc of ['acc-w1', 'acc-w2', 'acc-w1', 'acc-w2']) await svc.sync('u-e', acc);
+
+    for (const [acc, id, cost, lot] of [
+      ['acc-w1', 'h-w1', '190', 'lot-w1'],
+      ['acc-w2', 'h-w2', '295', 'lot-w2'],
+    ]) {
+      const line = lines(acc!).find((l) => l.asset.ticker === 'USDC')!;
+      expect(line).toMatchObject({ id, costBasis: cost });
+      expect(line.asset.contract).toBe(`ETH:${USDC.token_address.toLowerCase()}`);
+      expect(db.rows('trade').find((t) => t.id === lot)!.assetId).toBe(line.assetId);
+      expect(
+        db
+          .rows('priceHistory')
+          .filter((p) => p.assetId === line.assetId)
+          .map((p) => p.price),
+      ).toContain('0.92');
+    }
+  });
 });

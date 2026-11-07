@@ -49,6 +49,7 @@
  * It needs docker and about twenty seconds. `PG_PORT` and `API_PORT` pin the two ports
  * it would otherwise pick free ones for, and `KEEP=1` leaves the container up to look at.
  */
+import { randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { format, resolveConfig } from 'prettier';
 import { writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -382,7 +383,7 @@ async function main() {
         PORT: apiPort,
         DEMO_SEED_ENABLED: 'true',
         JWT_ACCESS_SECRET: 'ghost-fixtures-access-secret-not-a-real-one',
-        SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+        SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       },
     });
     const log = [];

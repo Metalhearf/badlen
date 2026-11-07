@@ -867,7 +867,6 @@ export class AccountsService {
     bal: { symbol: string; name: string },
   ) {
     const existing = await this.prisma.asset.findFirst({ where: { userId, contract } });
-    if (existing) return existing;
     // A line of this token filed by its symbol stays the line, with its cost and lots.
     const filed = await this.prisma.holding.findFirst({
       where: {
@@ -877,29 +876,40 @@ export class AccountsService {
       select: { assetId: true },
     });
     const elsewhere =
+      !existing &&
       filed &&
       (await this.prisma.holding.findFirst({
         where: { assetId: filed.assetId, accountId: { not: accountId } },
         select: { id: true },
       }));
-    if (filed && !elsewhere) {
+    if (!existing && filed && !elsewhere) {
       return this.prisma.asset.update({ where: { id: filed.assetId }, data: { contract } });
     }
-    const asset = await this.prisma.asset.create({
-      data: {
-        userId,
-        kind: 'crypto',
-        ticker: bal.symbol,
-        name: bal.name,
-        contract,
-        currency: VALUATION_CURRENCY,
-      },
-    });
+    const asset =
+      existing ??
+      (await this.prisma.asset.create({
+        data: {
+          userId,
+          kind: 'crypto',
+          ticker: bal.symbol,
+          name: bal.name,
+          contract,
+          currency: VALUATION_CURRENCY,
+        },
+      }));
     if (filed) {
-      // The symbol also files another account's line: only this wallet's moves.
+      // Only this wallet's line and lots move, and the price history follows or it reads unpriced.
       const moved = { where: { accountId, assetId: filed.assetId }, data: { assetId: asset.id } };
       await this.prisma.holding.updateMany(moved);
       await this.prisma.trade.updateMany(moved);
+      const prices = await this.prisma.priceHistory.findMany({
+        where: { assetId: filed.assetId },
+        select: { date: true, price: true, currency: true },
+      });
+      await this.prisma.priceHistory.createMany({
+        data: prices.map((p) => ({ ...p, assetId: asset.id })),
+        skipDuplicates: true,
+      });
     }
     return asset;
   }

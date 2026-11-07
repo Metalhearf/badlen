@@ -107,7 +107,9 @@ const UNFILTERED_REASON: Record<string, string> = {
     'reader declares worth nothing. It reads a date and never a price, and the currency ' +
     'is precisely what must not narrow it: an American share delisted in March last ' +
     'quoted in March, in dollars, and that day is the answer. Filtering on EUR would ' +
-    'date the death of every foreign line to today instead.',
+    'date the death of every foreign line to today instead. upsertTokenAsset copies a ' +
+    "token's whole series onto the asset its line moves to, and values nothing: a currency " +
+    'left behind would be a point lost.',
   'data-io/data-io.service.ts':
     'exportPrices carries every row of the assets a reader reaches, whatever its currency, ' +
     'and writes the currency onto each point. A backup that dropped them would lose data ' +
@@ -125,6 +127,7 @@ describe('who reads a price filed in another currency', () => {
 
     expect(reads).toEqual([
       { file: 'accounts/account-performance.service.ts', verb: 'findMany', filters: true },
+      { file: 'accounts/accounts.service.ts', verb: 'findMany', filters: false },
       { file: 'accounts/accounts.service.ts', verb: 'findFirst', filters: false },
       { file: 'accounts/counted-cost.ts', verb: '$queryRaw', filters: true },
       { file: 'accounts/snapshots.service.ts', verb: 'findMany', filters: true },
