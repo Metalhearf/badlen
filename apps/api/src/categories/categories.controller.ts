@@ -1,9 +1,9 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { says, saysLimit } from '../common/dto-message';
 import { currentLocale } from '../common/request-locale';
-import { CategoriesService } from './categories.service';
+import { CategoriesService, PRIORITY_MAX } from './categories.service';
 
 class CreateCategoryDto {
   @IsString(says('category.nameNotText'))
@@ -29,7 +29,7 @@ class PatchCategoryDto {
   parentId?: string;
 }
 
-class CreateRuleDto {
+export class CreateRuleDto {
   @IsString(says('rule.patternNotText'))
   @MinLength(1, saysLimit('rule.patternTooShort'))
   @MaxLength(200, saysLimit('rule.patternTooLong'))
@@ -42,11 +42,12 @@ class CreateRuleDto {
   @IsOptional()
   @IsInt(says('rule.priorityNotInteger'))
   @Min(0, saysLimit('rule.priorityTooSmall'))
+  @Max(PRIORITY_MAX, saysLimit('rule.priorityTooLarge'))
   priority?: number;
 }
 
 /** Change where a rule files, or how early it is tried; its pattern is its identity. */
-class PatchRuleDto {
+export class PatchRuleDto {
   @IsOptional()
   @IsString(says('rule.categoryIdNotText'))
   @MinLength(1, saysLimit('rule.categoryIdTooShort'))
@@ -55,6 +56,7 @@ class PatchRuleDto {
   @IsOptional()
   @IsInt(says('rule.priorityNotInteger'))
   @Min(0, saysLimit('rule.priorityTooSmall'))
+  @Max(PRIORITY_MAX, saysLimit('rule.priorityTooLarge'))
   priority?: number;
 }
 

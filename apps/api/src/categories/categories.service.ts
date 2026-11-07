@@ -24,6 +24,8 @@ const UNCATEGORIZED_SEED_KEY = 'uncategorized';
 
 /** Every import runs each operation past every rule, so the list stays a size a reader keeps. */
 export const PERSONAL_RULES_MAX = 500;
+// The ceiling of the Int column a rule's priority is stored in.
+export const PRIORITY_MAX = 2 ** 31 - 1;
 
 /**
  * Counted outflows summed into their top-level category, heaviest first.

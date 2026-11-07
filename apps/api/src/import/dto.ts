@@ -6,6 +6,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -41,29 +42,36 @@ export class StatementTemplateDto implements StatementTemplate {
 
   @IsBoolean(says('statement.headerNotBoolean')) header!: boolean;
   @IsInt(says('statement.columnNotIndex'))
+  @Min(0, saysLimit('statement.columnTooSmall'))
   date!: number;
 
   @IsInt(says('statement.columnNotIndex'))
+  @Min(0, saysLimit('statement.columnTooSmall'))
   label!: number;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
+  @Min(0, saysLimit('statement.columnTooSmall'))
   amount!: number | null;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
+  @Min(0, saysLimit('statement.columnTooSmall'))
   debit!: number | null;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
+  @Min(0, saysLimit('statement.columnTooSmall'))
   credit!: number | null;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
+  @Min(0, saysLimit('statement.columnTooSmall'))
   fee?: number | null;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
+  @Min(0, saysLimit('statement.columnTooSmall'))
   state?: number | null;
 
   @IsIn(STATEMENT_DATE_ORDERS, saysLimit('statement.dateOrderUnknown'))

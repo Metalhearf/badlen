@@ -1635,6 +1635,14 @@ const PARAMETERIZED = {
     fr: (n: string) => `La priorité part de ${n}.`,
     en: (n: string) => `The priority starts at ${n}.`,
   },
+  'rule.priorityTooLarge': {
+    fr: (n: string) => `La priorité va jusqu'à ${n}.`,
+    en: (n: string) => `The priority goes up to ${n}.`,
+  },
+  'statement.columnTooSmall': {
+    fr: (n: string) => `Les colonnes se comptent à partir de ${n}.`,
+    en: (n: string) => `Columns are counted from ${n}.`,
+  },
   // A second rule on one pattern would be dead weight; names where the merchant already goes.
   'rule.duplicate': {
     fr: (pattern: string, where: string) =>
