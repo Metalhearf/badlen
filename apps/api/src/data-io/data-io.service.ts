@@ -42,8 +42,6 @@ import {
   type ImportReport,
 } from './export-format';
 
-// Re-exported so a caller reaches the shape of a backup through the service that
-// produces it, and so the format can move without moving every import of it.
 export {
   EXPORT_SCOPES,
   READABLE_VERSIONS,
@@ -73,14 +71,7 @@ function jsonColumn(v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | 
   return v as Prisma.InputJsonValue;
 }
 
-/**
- * A stored instant, written as short as it can be without losing anything.
- *
- * The columns below are days in the product, so the file says `2024-03-03`, which is what
- * makes it readable and hand-editable. But nothing in the schema forces those columns to
- * midnight, and cutting an instant that is not to ten characters moves the row on every
- * restore, without a word. So the day form is used only at exactly midnight UTC.
- */
+/** A day at exactly midnight UTC, else the full instant: cutting one would move the row on restore. */
 function dayOrInstant(d: Date): string {
   const iso = d.toISOString();
   return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
@@ -113,11 +104,7 @@ function dateColumn(v: string | null | undefined): Date | null | undefined {
   return new Date(v);
 }
 
-/**
- * The version of the file, or a refusal. A file this build cannot read is turned away
- * whole: reading the keys it happens to recognise and ignoring the rest is exactly the
- * half-read this endpoint is being fixed not to do.
- */
+/** The file's version, or a refusal: an unknown version is refused whole, never half-read. */
 function readVersion(file: ImportableExport): number {
   if (!file || typeof file !== 'object' || file.schemaVersion === undefined) {
     throw new BadRequestException(msg('restore.notAFile'));
@@ -130,17 +117,8 @@ function readVersion(file: ImportableExport): number {
 }
 
 /**
- * Every place a Decimal column can be reached from a file: the path to the objects that
- * carry it, then the keys on them.
- *
- * This route takes no DTO. `ImportBody` is an interface, so the global pipe has no
- * decorator metadata to run and nothing is validated beyond the version: the `string` in
- * the type above says what an export writes and never what a hand-edited file holds.
- * Every other route refuses a JSON amount outright (common/decimal-input.ts), and without
- * this list the door left open would be the widest of them.
- *
- * Held to the schema by `data-io.service.test.ts`, which reads schema.prisma and fails on
- * a Decimal column that is exported and missing here.
+ * Where a Decimal column sits in a file. This route has no DTO, so without this list a JSON
+ * number would reach an amount; `data-io.service.test.ts` holds it to schema.prisma.
  */
 const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[]]> = [
   [['goals'], ['targetAmount', 'monthlyExpenses', 'contributionAmount']],
@@ -188,13 +166,7 @@ function reach(node: unknown, path: readonly string[]): Record<string, unknown>[
   return reach((node as Record<string, unknown>)[head], rest);
 }
 
-/**
- * Refuse the whole file over one amount written as a JSON number.
- *
- * Whole, and not that row skipped with a note: a number in the file has already been
- * through a double, so a report naming one dropped operation would let every other one
- * land rounded. The field is named because a hand-edited file is the only way to get here.
- */
+/** Refuse the whole file over one JSON-number amount: it has already been through a double. */
 function refuseJsonNumbers(file: ImportableExport): void {
   for (const [path, keys] of DECIMAL_PATHS) {
     for (const node of reach(file, path)) {
@@ -212,11 +184,7 @@ function refuseJsonNumbers(file: ImportableExport): void {
 /** Past any list an export writes; the restore's cost grows with it, linearly. */
 const MAX_LIST = 100_000;
 
-/**
- * Refuse a file holding a list longer than any export writes: the top-level lists, an
- * account's own and a price's points. Three levels and no deeper, so a hand-nested file
- * cannot take the walk past the stack.
- */
+/** Refuse a list longer than any export writes, three levels deep at most so the walk stays bounded. */
 function refuseLongLists(node: unknown, path = '', depth = 0): void {
   if (depth > 3 || node === null || typeof node !== 'object') return;
   if (Array.isArray(node)) {
@@ -231,22 +199,13 @@ function refuseLongLists(node: unknown, path = '', depth = 0): void {
   }
 }
 
-/**
- * Normalised amount, for the fingerprints below. Through Decimal, never Number: a
- * quantity written `6.00000000` by the export and read back `6` from the column is the
- * same lot, and a float would be neither reliably.
- */
+/** Through Decimal, so `6.00000000` and `6` fingerprint alike. */
 function amountKey(v: string | null | undefined): string {
   if (v === null || v === undefined || v === '') return '';
   return new Decimal(v).toString();
 }
 
-/**
- * Natural key of a buy/sell lot. Trade carries no unique index (two identical lots on
- * one day are a real thing a broker does), so a restore cannot lean on the database to
- * stay idempotent: it counts how many rows of each fingerprint the file names, counts
- * how many the account already holds, and writes the difference.
- */
+/** A lot's natural key: Trade has no unique index, so the restore counts fingerprints instead. */
 function tradeKey(t: {
   date: string;
   side: string;
@@ -315,13 +274,7 @@ export class DataIoService {
     private readonly backupCrypto: BackupCryptoService,
   ) {}
 
-  /**
-   * Export a reader's data, optionally sealed under a passphrase.
-   *
-   * Without one the answer is the same file it has always been: readable, hand-editable,
-   * and carrying no secret. With one it carries the secrets too and the whole thing is
-   * sealed. Both properties are kept; neither is traded for the other.
-   */
+  /** Plain: readable and secret-free. Sealed under a passphrase: secrets included. */
   async exportFile(
     userId: string,
     scope: ExportScope,
@@ -342,9 +295,7 @@ export class DataIoService {
       select: { investorProfile: true, preferences: true, avatarIcon: true, avatarColor: true },
     });
 
-    // Ordered by a natural key rather than left to the table's physical order, here and
-    // on the rules below: a reader comparing the file taken before a restore with the
-    // one taken after should be reading a diff of what changed, not of what moved.
+    // Natural-key order, so two exports diff by what changed, not what moved.
     const categories = await this.prisma.category.findMany({
       where: { userId },
       orderBy: [{ name: 'asc' }, { parentId: 'asc' }],
@@ -359,9 +310,7 @@ export class DataIoService {
       this.prisma.handOver.findUnique({ where: { userId } }),
     ]);
 
-    // Every asset the reader owns, read on its own rather than gathered from the
-    // holdings and trades that happen to point at one: an asset nothing points at is
-    // still an asset the reader typed a name and a TER into.
+    // Read on its own: an asset nothing points at is still the reader's.
     const userAssets = await this.prisma.asset.findMany({
       where: { userId },
       orderBy: [
@@ -386,12 +335,7 @@ export class DataIoService {
     // The loan-to-property link is stored as an id; an export names accounts, so resolve it.
     const accName = new Map(accounts.map((a) => [a.id, a.name]));
 
-    // The lots are read on their own rather than as one more relation of the account
-    // above, because an include carries an `orderBy` written on the spot and the order a
-    // line's lots come back in is not this file's to state. Ordered rather than not,
-    // although nothing here walks them: two orders passed the same day were tied under
-    // `date` alone, so two exports of one untouched portfolio could disagree and a reader
-    // comparing two backups read a difference that was not one.
+    // Read through `readLots`, in its fixed order, so two exports of one portfolio agree.
     const lots = await readLots(this.prisma, {
       where: { userId },
       order: 'walk',
@@ -451,8 +395,6 @@ export class DataIoService {
         parentName: c.parentId ? (catName.get(c.parentId) ?? null) : null,
         seedKey: c.seedKey,
       })),
-      // A rule names its category the way a transaction does, by name alone, which is
-      // the export's shape rather than a shortcut taken here.
       categoryRules: categoryRules
         .filter((r) => catName.has(r.categoryId))
         .map((r) => ({
@@ -505,9 +447,7 @@ export class DataIoService {
           : null,
         platformFeeAnnual: a.platformFeeAnnual ? a.platformFeeAnnual.toString() : null,
         platformFeeAnnualPct: a.platformFeeAnnualPct ? a.platformFeeAnnualPct.toString() : null,
-        // Null and not zero when the reader corrected nothing: the columns are nullable
-        // precisely so that "the ordinary case" and "a rate of zero" stay two answers, and
-        // a reader whose allowance covers their gains may well have stated the second.
+        // Null, not zero: "the ordinary case" and "a rate of zero" differ.
         taxSocialPct: a.taxSocialPct ? a.taxSocialPct.toString() : null,
         taxIncomePct: a.taxIncomePct ? a.taxIncomePct.toString() : null,
         taxMaturedIncomePct: a.taxMaturedIncomePct ? a.taxMaturedIncomePct.toString() : null,
@@ -569,8 +509,7 @@ export class DataIoService {
       })),
     };
 
-    // The secrets belong to both scopes: what `personal` means is "everything that is
-    // lost forever", and a provider key nobody wrote down is exactly that.
+    // Both scopes: an unrecorded provider key is lost forever otherwise.
     if (opts?.withSecrets) base.secrets = await this.exportSecrets(userId);
 
     if (scope === 'personal') return base;
@@ -599,14 +538,7 @@ export class DataIoService {
     };
   }
 
-  /**
-   * The reader's stored secrets, decrypted for the sealed payload.
-   *
-   * Decrypted here and not copied across as ciphertext, because a ciphertext is only
-   * worth what `SECRET_ENCRYPTION_KEY` is worth, and that key lives outside the file.
-   * A row this instance can no longer open is counted rather than skipped in silence:
-   * the count travels in the file and the restore says it out loud.
-   */
+  /** Decrypted, since the ciphertext needs a key the file lacks; unopenable rows are counted, not dropped. */
   private async exportSecrets(userId: string): Promise<ExportedSecrets> {
     const rows = await this.prisma.credential.findMany({
       where: { userId },
@@ -637,14 +569,7 @@ export class DataIoService {
     return { credentials, unreadable };
   }
 
-  /**
-   * Price series for this user's assets. PriceHistory carries no `userId`, so a plain
-   * findMany would hand out every other reader's asset list along with a payload nobody
-   * wants to download; the ids come from the asset list of the file instead.
-   *
-   * Gathering that list from the holdings and the trades instead drops an untouched
-   * fund's whole price series along with the fund itself.
-   */
+  /** Price series for the file's assets: PriceHistory has no `userId`, so the ids come from the asset list. */
   private async exportPrices(userAssets: AssetRow[]): Promise<NonNullable<DataExport['prices']>> {
     const assets = new Map<string, ExportedAsset>(
       userAssets.map((a) => [a.id, assetKey(a)] as const),
@@ -671,8 +596,7 @@ export class DataIoService {
         currency: r.currency,
       });
     }
-    // Sorted by what names the asset, not by the id it happens to have been given: the
-    // ids are new after a restore, and the file would otherwise come back reshuffled.
+    // By the asset's name: ids change on restore.
     return [...byAsset.values()].sort((a, b) =>
       `${a.asset.kind}|${a.asset.isin}|${a.asset.coingeckoId}|${a.asset.contract}|${a.asset.ticker}|${a.asset.name}`.localeCompare(
         `${b.asset.kind}|${b.asset.isin}|${b.asset.coingeckoId}|${b.asset.contract}|${b.asset.ticker}|${b.asset.name}`,
@@ -681,25 +605,12 @@ export class DataIoService {
   }
 
   /**
-   * Merge an export back into the user's data, on two rules.
-   *
-   * Nothing is dropped in silence: every table the export writes is either restored here
-   * or named in the report's `skipped` list with the reason. The version is read first and
-   * an unknown one is refused whole rather than half-read.
-   *
-   * Restoring twice changes nothing: every table is matched on a natural key before it is
-   * written, the unique indexes where there are any and, for the trades, a count of how
-   * many rows of each fingerprint the account already holds.
-   *
-   * The three derived tables are restored rather than skipped. They are said to
-   * recompute and only partly do: a daily point dated two years ago depends on balances
-   * and prices as they were then, an unlock date is not re-derivable from criteria that
-   * merely re-evaluate to true, and a refetch depends on a provider still serving it.
+   * Merge an export back. Nothing is dropped silently: every table is restored or named in
+   * `skipped`. Restoring twice changes nothing: every table matches on a natural key. The
+   * derived tables are restored too, since they do not fully recompute.
    */
   async import(userId: string, body: ImportBody): Promise<ImportReport> {
-    // The two shapes, told apart before anything is read. A sealed file is opened
-    // first and everything below it is the ordinary restore: the encryption is a
-    // wrapper around the same file, never a second format.
+    // A sealed file is opened first; everything below is the ordinary restore.
     let file: ImportableExport;
     let encryption: ImportEncryption;
     if (isEncryptedBackup(body)) {
@@ -714,8 +625,6 @@ export class DataIoService {
     }
 
     const schemaVersion = readVersion(file);
-    // Before a single row is written: an amount that arrived as a JSON number has
-    // already lost what a double loses, and no column can put it back.
     refuseJsonNumbers(file);
     refuseLongLists(file);
     const report: ImportReport = {
@@ -751,31 +660,18 @@ export class DataIoService {
     if (schemaVersion === 1) note('file', 0, msg('restore.legacyFile'));
     if (schemaVersion === 2) note('file', 0, msg('restore.v2File'));
     if (schemaVersion === 3) note('file', 0, msg('restore.v3File'));
-    // Said on every restore, because it is true of every export: one table a reader can
-    // own is not in the file. POST /api-keys writes a row, the browser lists it, and
-    // since the column keeps a SHA-256 and a prefix rather than the token, no restore
-    // could put back a key anyone still holds even if the export carried it, so a client
-    // that used one needs a new one. Nothing else belongs in this line: a table that no
-    // longer exists sends a reader looking for something they never had.
+    // API keys are never in a file: only their hash is stored.
     note('apiKeys', 0, msg('restore.neverCarried'));
-    // And the second factor, for the same reason and with the same silence to break: the
-    // secret is encrypted at rest under SECRET_ENCRYPTION_KEY and no export decrypts it,
-    // not even a sealed one, which only ever opens the provider keys. So a reader who had
-    // two-factor authentication comes out of a restore without it, and hears that here
-    // rather than the next time they are asked for a code that no longer exists.
+    // Nor the second factor, whose secret no export decrypts.
     note('secondFactor', 0, msg('restore.secondFactor'));
-    // And the third one, which is now a property of the file rather than of the format:
-    // a plain file carries no secret, and the reader hears why here rather than when a
-    // connector goes quiet a week later. Only when the file is what it says: one that
-    // arrived plain and carries a secrets block all the same is named by `restoreSecrets`.
+    // A plain file carries no secret; a plain file with a secrets block is `restoreSecrets`' case.
     if (encryption === 'none' && !file.secrets) {
       note('credentials', 0, msg('restore.plainFileNoSecrets'));
     }
 
     await this.restoreSecrets(userId, file, encryption, report, note);
     await this.restoreUser(userId, file, report, note);
-    // Before the accounts, so an asset the file carries exists whether or not a holding
-    // or a trade reaches it. A version 3 file has no such list and nothing happens here.
+    // Before the accounts, so an asset exists whether or not anything reaches it.
     for (const a of file.assets ?? []) {
       if (!a?.kind || !a.name) continue;
       await this.resolveAsset(userId, a);
@@ -783,23 +679,19 @@ export class DataIoService {
     const catByName = await this.restoreCategories(userId, file, report, note);
     await this.restoreCategoryRules(userId, file, catByName, report, note);
     const restoredAccounts = await this.restoreAccounts(userId, file, encryption, report, note);
-    // After the accounts, since a goal names the accounts that fund it and they have to
-    // exist before they can be pointed at.
     await this.restoreGoals(userId, file, restoredAccounts.idByName, report, note);
     await this.restoreLifeEvents(userId, file, restoredAccounts.idByName, report, note);
 
     // Aggregated across accounts: one line per reason beats one line per account.
     let buried = 0;
     let repeated = 0;
-    // By the line of the file and not by the name on it: two accounts may share a name,
-    // and their balances and operations belong to one each.
+    // By file line, not name: two accounts may share one.
     for (const [i, acc] of (file.accounts ?? []).entries()) {
       const accountId = restoredAccounts.ids[i];
       if (!accountId) continue;
       await this.restoreHoldings(userId, accountId, acc, report);
       await this.restoreBalances(accountId, acc, report);
-      // Before the transactions, so a gravestone the file carries buries a line the
-      // same file carries. A restore must not resurrect what the user deleted.
+      // Gravestones first, so they bury the file's own lines too.
       const graves = await this.restoreTombstones(accountId, acc, report);
       const dropped = await this.restoreTransactions(accountId, acc, catByName, graves, report);
       buried += dropped.buried;
@@ -814,16 +706,8 @@ export class DataIoService {
   }
 
   /**
-   * The provider API keys a sealed file carries, and only those: a wallet address rides in
-   * `accounts.connectorMeta`, in the clear, in every file.
-   *
-   * They come out of the file in the clear and go back into their columns encrypted with
-   * this instance's `SECRET_ENCRYPTION_KEY`, which is what makes a backup restorable on a
-   * machine that never saw the old key.
-   *
-   * Idempotent on (user, provider). The provider is written as the file names it, even one
-   * this build does not offer: a restore is not the place to decide a reader's stored key
-   * is no longer interesting.
+   * Provider keys from a sealed file, re-encrypted under this instance's key. Idempotent on
+   * (user, provider); a provider this build does not offer is still written.
    */
   private async restoreSecrets(
     userId: string,
@@ -834,9 +718,7 @@ export class DataIoService {
   ): Promise<void> {
     const secrets = file.secrets;
     if (!secrets || typeof secrets !== 'object') return;
-    // An export writes this block into a sealed file and nowhere else, so a plain file
-    // carrying one did not come out of here. Writing it would replace a key the reader
-    // pasted themselves while the line above says the file carries none.
+    // Only a sealed file carries this block; a plain one with it did not come from an export.
     if (encryption !== 'passphrase') {
       note('credentials', (secrets.credentials ?? []).length, msg('restore.secretsInPlainFile'));
       return;
@@ -863,8 +745,6 @@ export class DataIoService {
         where: { userId, provider: c.provider },
       });
       if (existing) {
-        // A different bank key ends the consents the stored one opened; the reader's own
-        // backup, carrying the same key, keeps them.
         if (
           c.provider === 'enablebanking' &&
           (existing.label !== columns.label || !this.sameSecret(existing, c.secret))
@@ -877,8 +757,7 @@ export class DataIoService {
         await this.prisma.credential.create({
           data: { userId, provider: c.provider, ...columns },
         });
-        // Counted as written only when the row was not already there, so a second
-        // restore of the same file reports nothing new, like every other table here.
+        // New rows only, so a second restore reports nothing.
         report.restored.credentials++;
       }
     }
@@ -893,11 +772,7 @@ export class DataIoService {
     }
   }
 
-  /**
-   * The questionnaire and the display preferences: two Json columns on User, each
-   * unrecoverable by definition, and each replaced whole rather than merged. A restore
-   * puts back what the file says, and a half-merged palette is not what the file says.
-   */
+  /** Questionnaire and preferences, each replaced whole: a half-merged palette is not the file's. */
   private async restoreUser(
     userId: string,
     file: ImportableExport,
@@ -906,8 +781,6 @@ export class DataIoService {
   ): Promise<void> {
     const investorProfile = jsonColumn(file.investorProfile);
     const preferences = jsonColumn(boundedPreferences(file.preferences, note));
-    // Absent (an older file) leaves the account's own; a value no longer offered falls back
-    // to the default, the initial or the main colour, and says so.
     const offered = (list: readonly string[], v: unknown) =>
       v === undefined || v === null || list.includes(v as string) ? v : null;
     const avatarIcon = offered(AVATAR_ICONS, file.avatarIcon) as string | null | undefined;
@@ -922,8 +795,6 @@ export class DataIoService {
     if (file.preferences) report.restored.preferences = 1;
     else if (file.schemaVersion !== 1) note('preferences', 0, msg('restore.noPreferences'));
 
-    // The course place, replaced whole for the same reason as the two above: a merged
-    // reading position is nobody's reading position.
     const course = file.courseProgress;
     if (course && typeof course === 'object') {
       // A file from before the lessons has none: the browser then converts the two maps.
@@ -959,14 +830,7 @@ export class DataIoService {
     }
   }
 
-  /**
-   * The reader's own categorization rules. They point at a category by name, like a
-   * transaction does, and a rule whose category is in neither the file nor the database
-   * is named rather than written against nothing.
-   *
-   * Idempotent on (pattern, category): the table has no unique index, so a second
-   * restore is stopped by this lookup and not by the database.
-   */
+  /** Rules, by category name; idempotent on (pattern, category) by lookup, there being no unique index. */
   private async restoreCategoryRules(
     userId: string,
     file: ImportableExport,
@@ -1008,15 +872,8 @@ export class DataIoService {
   }
 
   /**
-   * Goals, the safety cushion included, with the accounts that fund them resolved by name
-   * the way the loan-to-property link is.
-   *
-   * Idempotent on (kind, name) rather than on a fingerprint of every column, so a reader
-   * who has since raised their target keeps the figure they raised it to. The cushion has
-   * one name of its own so the pair is unique for it too.
-   *
-   * A named account in neither the file nor the database is dropped and counted: putting
-   * the goal back one account short is worth more than refusing it.
+   * Goals, idempotent on (kind, name), so a raised target survives. A funding account found
+   * nowhere is dropped and counted rather than refusing the goal.
    */
   private async restoreGoals(
     userId: string,
@@ -1030,9 +887,7 @@ export class DataIoService {
     const held = new Set(
       (await this.prisma.goal.findMany({ where: { userId } })).map((g) => `${g.kind}|${g.name}`),
     );
-    // An account funds at most one goal, and the file is not trusted to have kept that:
-    // an edited export could name the same account under two goals, and the first goal
-    // to claim it here is the one that keeps it.
+    // One goal per account, whatever an edited file says: the first claim wins.
     const claimed = new Set<string>();
     let orphans = 0;
     for (const g of wanted) {
@@ -1132,16 +987,7 @@ export class DataIoService {
     if (orphans) note('lifeEvents', orphans, msg('restore.lifeEventWithoutAccount'));
   }
 
-  /**
-   * Categories, roots before children so a child can point at a parent this same
-   * restore just created. Flattening the tree here brings every category back at the root
-   * and drops `parentName`, which the export has always written, without a word.
-   *
-   * Returns the name-to-id map the transactions resolve their category through. That
-   * lookup is by name alone because a transaction names its category by name alone,
-   * which is a limit of the export's shape, not of this restore: where two categories
-   * share a name the first one wins.
-   */
+  /** Roots before children. Returns the name map transactions resolve through; on a shared name, the first wins. */
   private async restoreCategories(
     userId: string,
     file: ImportableExport,
@@ -1172,30 +1018,8 @@ export class DataIoService {
       if (c.parentName && !parentId) orphans++;
       const k = key(parentId ? c.parentName : null, c.name);
       if (idByKey.has(k)) continue;
-      // The key the file carries, when the tree carries it too.
-      //
-      // Checked, where the rest of this file is taken as it comes, because a key is the
-      // product's own identity for a row: no screen shows one, and nothing re-judges a row
-      // that has one, since `adoptSeedKeys` only writes onto a null key. A key this build
-      // never handed out would sit there for good, hold the row out of every lookup, and
-      // leave the catch-up to build a second copy of it beside the reader's.
-      //
-      // Nothing is refused. An unknown key falls back to null, which is how a backup taken
-      // before the key travelled is restored, and `adoptSeedKeys` gives the row the right
-      // key back off its name or its shape.
-      //
-      // Same fallback where the account already holds a row with that key:
-      // `@@unique([userId, seedKey])` binds one key to one row, and two backups merged
-      // into one account will name the same one.
-      //
-      // And the same question again about the level, because a key names a place in the
-      // tree and not just a row: `mouvements-internes/cheque` on a root, or under a
-      // parent that is not `Mouvements internes`, is a key nothing downstream can read
-      // the way it reads every other one. The second is reachable without editing a file
-      // by hand: merging two backups leaves `Logement` keyless because the key is taken
-      // while its `Énergie` still asks for `logement/energie`. So a composed key is only
-      // taken when the parent this row resolved to carries its first segment, and a
-      // family key only on a root.
+      // A key only if this build issued it, no row already holds it, and its level matches the
+      // resolved parent; otherwise null, and `adoptSeedKeys` sets it from the name.
       const fromFile = typeof c.seedKey === 'string' && SEED_KEYS.has(c.seedKey) ? c.seedKey : null;
       const family = fromFile?.split('/')[0];
       const levelFits =
@@ -1214,37 +1038,14 @@ export class DataIoService {
       report.restored.categories++;
     }
     if (orphans) note('categories', orphans, msg('restore.orphanParent'));
-    // A file written before the key travelled names categories and nothing else, so what
-    // this restore wrote from one is a tree of names. This is where those get their keys,
-    // by the one rule that establishes a key anywhere.
     await adoptSeedKeys(this.prisma.category, userId);
     return idByName;
   }
 
   /**
-   * Accounts, in two passes: every account first, then the loan-to-property links,
-   * which name an account that may only exist once the first pass is through.
-   *
-   * An account already in the database has its columns refreshed from the file rather
-   * than left as they are: the file is the restore's truth, and leaving a stale opening
-   * date or a stale DPE behind would be the same silent drop under another name. Only
-   * the keys the file actually carries are written, so a version 1 file, which knows
-   * nothing of those columns, blanks none of them.
-   *
-   * **Each row of the database is taken by at most one line of the file.** Nothing
-   * anywhere makes an account's name unique, and two of the same product at two banks is
-   * an ordinary thing to own: two `Livret A` and two `PEL` on one file. Matching each
-   * file line against the whole table by name and type hands all of them the same row, so
-   * the second `Livret A` merges into the first and its balances land on the wrong
-   * account, while `restored.accounts` counts a success and `skipped` stays empty. A row
-   * already taken is passed over here, so the second line
-   * either finds the second row or creates it, and a second restore of the same file
-   * pairs them the same way round: the candidates come back in a fixed order, and the
-   * institution decides between them when the file names one.
-   *
-   * What that still cannot fix is the reference: a goal, or a loan, names an account by
-   * its name alone, and two accounts of the same name make that name ambiguous. It lands
-   * on the first, and the reader is told rather than left to find out.
+   * Accounts, then the loan-to-property links. Columns the file carries are refreshed.
+   * Each database row is taken by at most one file line, in a fixed order, so two
+   * `Livret A` stay two. A goal or loan naming a shared name lands on the first, and says so.
    */
   private async restoreAccounts(
     userId: string,
@@ -1273,10 +1074,7 @@ export class DataIoService {
     }
     if (sharedNames) note('accounts', sharedNames, msg('restore.sharedAccountName'));
 
-    // The reader's accounts read once, ordered rather than left to the table's physical
-    // order, so a second restore of the same file pairs the same lines with the same rows.
-    // One query per line read back every row the file had just created: 38 s for 1 600
-    // lines of one name.
+    // Read once, in a fixed order: a query per line took 38 s for 1 600 lines.
     type Queue = { rows: Account[]; at: number };
     const queues = new Map<string, Queue>();
     const queue = (key: string) =>
@@ -1354,8 +1152,6 @@ export class DataIoService {
       }
       claimed.add(id);
       ids.push(id);
-      // First one wins, so a name two accounts share resolves the same way on every
-      // restore rather than following the file's order.
       if (!idByName.has(acc.name)) idByName.set(acc.name, id);
     }
 
@@ -1396,12 +1192,8 @@ export class DataIoService {
       const existing = await this.prisma.holding.findFirst({
         where: { accountId, assetId: asset.id },
       });
-      // `feesTotal` is absent from a version 1 or 2 file and left alone there, present
-      // and written from a version 3 one. `worthlessAt` and `entryDate` read the same
-      // three ways, and absent has to mean "leave it alone" for both: a file written
-      // before the key existed says nothing about the state, and turning that silence
-      // into "alive" would resurrect a dead line at its last quote on every restore,
-      // while turning it into "entered today" would cut the rebuilt history short.
+      // Absent means leave alone: an older file says nothing, and reading it as "alive" or
+      // "entered today" would rewrite the line.
       const columns = present({
         quantity: h.quantity,
         costBasis: h.costBasis,
@@ -1434,19 +1226,14 @@ export class DataIoService {
     );
     for (const b of rows) {
       const date = new Date(b.date);
-      // Handed over as it arrived, told apart the three ways a held line's own columns
-      // are: absent leaves the column alone, because a file written before the key
-      // existed says nothing about what a step was; null is an answer taken back and
-      // clears it; a value is written. Absent lands as undefined here, which Prisma
-      // skips on the update and defaults to null on the create.
+      // Absent leaves it, null clears it, a value writes it.
       const changeKind = b.changeKind;
       await this.prisma.manualBalance.upsert({
         where: { accountId_date: { accountId, date } },
         create: { accountId, date, balance: b.balance, currency: b.currency, changeKind },
         update: { balance: b.balance, currency: b.currency, changeKind },
       });
-      // Counted as written only when the row was not already there, so a second
-      // restore of the same file reports nothing new.
+      // New rows only, so a second restore reports nothing.
       if (!known.has(b.date.slice(0, 10))) {
         known.add(b.date.slice(0, 10));
         report.restored.balances++;
@@ -1454,11 +1241,7 @@ export class DataIoService {
     }
   }
 
-  /**
-   * The gravestones, and the reason they are restored before anything else on the
-   * account: the transactions that follow are filtered against them. Returns every
-   * fingerprint this account has buried, the file's and the database's together.
-   */
+  /** Gravestones, before the transactions they filter; returns every buried fingerprint. */
   private async restoreTombstones(
     accountId: string,
     acc: Partial<ExportedAccount>,
@@ -1502,31 +1285,18 @@ export class DataIoService {
       currency: t.currency,
       label: t.label,
       type: t.type,
-      // The provenance the file names, including none. Forcing it to 'import' makes a
-      // restored line claim it came from a bank statement it never came from: a field the
-      // export writes, quietly rewritten on the way back.
       fee: t.fee ?? null,
       tax: t.tax ?? null,
-      // The hand-written annotation, put back verbatim. Nothing recomputes it, so a file
-      // that carries one is the only thing that can restore it.
       note: t.note ?? null,
-      // Recomputed rather than carried in the file, because it is not a value the reader
-      // owns: it is `label` and `note` folded, and a stored fold restored beside sources it
-      // no longer matches would be a row the search cannot find. Folding here is what keeps
-      // a restore's operations as searchable as the ones that never left.
+      // Recomputed: a stale stored fold would hide the row from search.
       searchText: transactionSearchText(t.label, t.note ?? null),
       source: t.source ?? null,
       categoryId: t.categoryName ? (catByName.get(t.categoryName) ?? null) : null,
-      // The fingerprint the file carries, and only a recomputed one when the file is
-      // too old to carry it. A hand-entered row's fingerprint is a uuid that hashes
-      // nothing, so recomputing it from the content collapses two identical operations
-      // into one and leaves every gravestone naming a manual row pointing at nothing.
+      // The file's fingerprint; recomputing a manual row's uuid would merge identical rows.
       dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
     }));
     const rows = all.filter((r) => !buried.has(r.dedupHash));
-    // The unique index is (accountId, dedupHash), so a file naming one fingerprint
-    // twice can only ever land one of them. Counted here rather than lost in the
-    // difference between what was sent and what arrived.
+    // A fingerprint named twice lands once; count the difference.
     const repeated = rows.length - tally(rows.map((r) => r.dedupHash)).size;
 
     if (rows.length) {
@@ -1538,13 +1308,7 @@ export class DataIoService {
     return { buried: all.length - rows.length, repeated };
   }
 
-  /**
-   * Buy/sell lots. Trade has no unique index, on purpose: two identical lots on one day
-   * are something a broker really does. So idempotence is counted rather than enforced
-   * by the database. Each fingerprint the file names is created only as many times as
-   * the account is short of it, which restores a genuine pair of identical lots once
-   * and only once.
-   */
+  /** Lots: each fingerprint is created only as often as the account is short of it. */
   private async restoreTrades(
     userId: string,
     accountId: string,
@@ -1553,8 +1317,6 @@ export class DataIoService {
   ): Promise<void> {
     const wanted = acc.trades ?? [];
     if (!wanted.length) return;
-    // Unordered: this counts the lots an account already carries, by fingerprint, so a
-    // file restored twice creates each of them once. A tally of a bag of rows.
     const held = await readLots(this.prisma, { where: { accountId }, order: 'unordered' });
     const remaining = tally(
       held.map((t) =>
@@ -1601,11 +1363,7 @@ export class DataIoService {
     }
   }
 
-  /**
-   * The three tables a `full` export adds. Restored, not skipped, and the reasoning is
-   * at `import` above; each one has a unique index to land on, so a second restore
-   * writes nothing.
-   */
+  /** The three tables a `full` export adds; each lands on a unique index. */
   private async restoreDerived(
     userId: string,
     file: ImportableExport,
@@ -1700,9 +1458,7 @@ export class DataIoService {
           : { userId, kind: a.kind, ticker: a.ticker, contract: null };
     const existing = await this.prisma.asset.findFirst({ where });
     if (existing) {
-      // The TER is not part of the identity above, so an asset found by its ISIN can
-      // still be carrying a different charge than the file says. The file wins, as it
-      // does on the account columns, and a file too old to carry one changes nothing.
+      // The TER is not in the identity: the file's wins.
       if (a.ter !== undefined && amountKey(a.ter) !== amountKey(existing.ter?.toString())) {
         return this.prisma.asset.update({ where: { id: existing.id }, data: { ter: a.ter } });
       }
