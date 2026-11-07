@@ -14,13 +14,7 @@ import {
   IconHome,
 } from '../icons';
 
-// The simulators are loaded on demand, not with the registry. This list is
-// imported for its metadata alone by `App` (the /outils redirect needs the first
-// slug) and by the Learn bridges (slug, label and icon of a linked tool), both of
-// which are in the eagerly loaded graph. A static import here would therefore put
-// every calculator, and with them recharts, in the first payload of every page,
-// the sign-in screen included. `lazy` keeps the metadata eager and defers the
-// component to the moment `Tools` actually renders it.
+// Lazy: this list is in the eager graph for its metadata, and the calculators carry recharts.
 const CompoundInterest = retryingLazy(() =>
   import('./CompoundInterest').then((m) => ({ default: m.CompoundInterest })),
 );
@@ -47,30 +41,12 @@ const SalaryInflation = retryingLazy(() =>
   import('./SalaryInflation').then((m) => ({ default: m.SalaryInflation })),
 );
 
-/**
- * The three questions a reader arrives with, which is what the rail groups by.
- *
- * Not what the calculators share in code: `Monte-Carlo` and `Patrimoine futur` run the
- * same projection and sit together, but `Érosion monétaire` and `Salaire et inflation`
- * share no line of arithmetic and belong side by side all the same, because both answer
- * "what does my money still buy". The families are read off the question, never off the
- * module graph.
- */
+/** The question a reader arrives with, not what the calculators share in code. */
 export type ToolFamily = 'grow' | 'income' | 'borrow';
 
 /**
- * The families in the order the rail draws them, each with the key that names it.
- *
- * Declared here rather than derived from `TOOLS`, so the order of the headings is a
- * decision in one place and not a side effect of where a calculator was inserted.
- * `registry.test.ts` holds the two together: every family named here carries at least
- * one tool, and `TOOLS` is sorted by this order.
- *
- * A family's name is a label and has one line to say itself in. The rail is `sm:w-52`
- * from `sm` up and no wider at any window (`RAIL_LAYOUTS` in `ui.tsx`), so the heading
- * has 175px of text column at every width the app is drawn at - about 23 characters of
- * the uppercase it is set in. Longer than that and the name wraps onto a second line,
- * which is why these read as three short labels and not as three sentences.
+ * The rail's headings, in order. A label must fit one line of the 175px rail column.
+ * `registry.test.ts` holds every family to a tool and `TOOLS` to this order.
  */
 export const TOOL_FAMILIES: { key: ToolFamily; labelKey: string }[] = [
   { key: 'grow', labelKey: 'registry.family.grow' },
@@ -90,18 +66,7 @@ export interface ToolDef {
   render: () => ReactNode;
 }
 
-/**
- * Addresses that used to be a calculator and now point at one.
- *
- * `/outils/pret-immobilier` was one entry holding both halves of the property question
- * behind a mode chip, and the chip is gone: each half is its own calculator, its own
- * address and its own line in the rail. The old address stays answerable because it is
- * published - bookmarked, and written into the documentation site - and because the
- * fallback it would otherwise take lands on the first calculator of the hub, which is
- * the wealth simulator and has nothing to do with a loan.
- *
- * It redirects to the instalment, which is the half the old page opened on.
- */
+/** Published addresses that now point at another calculator. */
 export const TOOL_ALIASES: Record<string, string> = {
   'pret-immobilier': 'mensualite-pret',
 };
@@ -109,12 +74,7 @@ export const TOOL_ALIASES: Record<string, string> = {
 // Slugs are the user-visible /outils/:slug URL: they stay French on purpose,
 // bookmarked and linked from the course. Do not "fix" one to match its component.
 export const TOOLS: ToolDef[] = [
-  // Within a family, the order is the one the rail had when it was a flat list: by
-  // everyday usefulness, the long-horizon and goal calculators first, the rule of
-  // thumb last. Across families, `TOOL_FAMILIES` above decides.
-  //
-  // The first entry of the first family is where /outils lands a reader who typed the
-  // bare address (`App.tsx`), so it stays the one a newcomer should meet first.
+  // By everyday usefulness within a family; the very first is where bare /outils lands.
   {
     slug: 'simulateur-patrimoine',
     labelKey: 'registry.sim.label',
@@ -142,8 +102,6 @@ export const TOOLS: ToolDef[] = [
     icon: IconTrophy,
     render: () => <SavingsGoal />,
   },
-  // Straight after the two that project a capital forward, because it is what they
-  // leave out: they compound one average, this one draws thousands of markets around it.
   {
     slug: 'monte-carlo',
     labelKey: 'registry.monteCarlo.label',
@@ -171,9 +129,6 @@ export const TOOLS: ToolDef[] = [
     icon: IconCalculator,
     render: () => <BudgetSankey />,
   },
-  // Gross to net before salary against inflation, because it answers what the salary is
-  // before the other asks what it still buys; monetary erosion closes the family, asking
-  // the same question of any sum rather than of a salary.
   {
     slug: 'salaire-brut-net',
     labelKey: 'registry.netSalary.label',
@@ -201,10 +156,6 @@ export const TOOLS: ToolDef[] = [
     icon: IconTrendDown,
     render: () => <Inflation />,
   },
-  // The two halves of the property question, which were one entry and a mode chip until
-  // the chip hid the second half from the rail: a reader scanning the list of
-  // calculators could not see that borrowing capacity was among them. The instalment
-  // first, because it is the half the old entry opened on.
   {
     slug: 'mensualite-pret',
     labelKey: 'registry.mortgage.label',

@@ -36,24 +36,14 @@ interface RuleSuggestion {
   } | null;
 }
 
-/**
- * An amount as typed, turned into the decimal string the API takes, read by
- * `decimalInput`; everything else has to be digits, because nothing on this path is
- * allowed to go through Number(). Null when the text is not an amount.
- */
+/** The typed amount as the API's decimal string, never through Number(); null if not an amount. */
 function toDecimal(text: string, signed: boolean): string | null {
   const cleaned = decimalInput(text, activeLocale()) ?? '';
   const shape = signed ? /^-?\d+(\.\d{1,2})?$/ : /^\d+(\.\d{1,2})?$/;
   return shape.test(cleaned) ? cleaned : null;
 }
 
-/**
- * Enter an operation, or edit one that already exists. The full field set both ways, so an
- * imported line is as editable as a hand-entered one.
- *
- * Two fields cannot be reached from here: the fingerprint, frozen at birth so a re-import
- * still recognises an edited row, and the provenance. Both rules live in the API.
- */
+/** Enter or edit an operation; the fingerprint and provenance stay out of reach. */
 export function TransactionDialog({
   tx,
   recent,
@@ -77,21 +67,8 @@ export function TransactionDialog({
   const editing = tx !== null;
   const openAccounts = accounts.filter((a) => !a.archived);
 
-  /* ---- What the previous entry leaves behind -------------------------------
-   *
-   * Seven Saturday receipts used to be seven times the same account and the same day,
-   * because the form closes on every save and opens again on today and the first
-   * account. They are the two fields a run of entries repeats and the app cannot guess,
-   * so a new entry opens on the one before it.
-   *
-   * Not the category, which is the third repeat and the dangerous one: carried silently
-   * it files ten rows wrong, and `MerchantRuleOffer` below already fills that field from
-   * what the reader filed under this merchant, which is knowledge rather than inertia.
-   *
-   * `recent` dies with the page that holds it (`OperationsOverview`), which is where
-   * remembering stops being a kindness: next month's reader gets today, not last
-   * month's day.
-   */
+  // A new entry opens on the previous one's account and day; never its category, which
+  // would file a run wrong silently.
   const rememberedAccount = openAccounts.find((a) => a.id === recent?.accountId)?.id;
   const [accountId, setAccountId] = useState(
     // Only a lone account goes without saying: the first of several is a guess.
@@ -115,31 +92,14 @@ export function TransactionDialog({
     tax?: string;
   }>({});
 
-  /* ---- Remembering the merchant --------------------------------------------
-   *
-   * Filing an operation by hand teaches the app something, and no keyword ruleset reaches
-   * the long tail of merchants that appear exactly once. What reaches it is that a
-   * merchant filed once stays filed.
-   *
-   * Two rules, neither negotiable:
-   *
-   *  - Only ever shown for an operation that had NO category. A row already filed was
-   *    filed by the reader or by a rule, and offering to re-file it is how a
-   *    categorization feature loses its reader's trust.
-   *  - The pattern is always visible and always editable before it is saved. A bank label
-   *    is not a merchant name, the extraction is a guess, and two different things
-   *    sometimes arrive under one label.
-   */
+  // The merchant offer appears only for an operation that had no category, and its pattern
+  // is always editable: a bank label is a guess at a merchant.
   const hadNoCategory = tx === null || tx.categoryId === null;
   const [remember, setRemember] = useState(true);
   const [fileOthers, setFileOthers] = useState(false);
   /** The pattern as the reader typed it, or null while it is still the offered one. */
   const [patternDraft, setPatternDraft] = useState<string | null>(null);
-  /**
-   * The pattern the count and the duplicate check were asked about, committed when the
-   * field is left rather than on every keystroke: the figure the offer quotes should not
-   * flicker through the counts of every prefix of what is being typed.
-   */
+  // Committed on blur, so the quoted count does not flicker through every prefix.
   const [askedPattern, setAskedPattern] = useState<string | null>(null);
 
   const trimmedLabel = label.trim();
@@ -153,10 +113,7 @@ export function TransactionDialog({
       return api.get<RuleSuggestion>(`/transactions/rule-suggestion?${params.toString()}`);
     },
     enabled: offerable,
-    // Editing the pattern changes the key, and without this the answer for the previous
-    // one is dropped: `data` goes back to undefined, the whole block disappears from
-    // under the reader's cursor and reappears when the new count lands. The stale count
-    // for a fraction of a second is the better of the two.
+    // Keep the old count while the new one loads, rather than the block vanishing.
     placeholderData: keepPreviousData,
   });
 
@@ -167,22 +124,7 @@ export function TransactionDialog({
     offerable && remember && !alreadyFiled && offeredPattern.trim() !== '' && !!suggestion?.pattern;
   const otherMatches = suggestion?.otherUncategorized ?? 0;
 
-  /* ---- Which way the money goes ---------------------------------------------
-   *
-   * The sign of the amount, said out loud. An amount typed with no sign is a receipt,
-   * which is right for a salary and wrong for the twenty groceries of a month, and
-   * nothing on this form used to say so: the whole statement was a placeholder in the
-   * box, gone as soon as a digit was typed.
-   *
-   * Read off the amount rather than held beside it. One question has one answer, and a
-   * second piece of state for the direction would be a second answer to disagree with the
-   * first; the two buttons state the sign and set it. They are the two the filter bar
-   * directly above the list already has, because a form and the filter it feeds should
-   * ask the same question the same way.
-   *
-   * Zero is neither way, and so is an amount that is not an amount yet: neither button is
-   * on, and the form says nothing it does not know.
-   */
+  // The direction is read off the amount's sign, never held beside it; zero is neither.
   const signedAmount = toDecimal(amount, true);
   const direction =
     signedAmount === null || !/[1-9]/.test(signedAmount)
@@ -201,8 +143,7 @@ export function TransactionDialog({
   const [form, refused] = useRefusalFocus();
   const save = useMutation({
     mutationFn: async () => {
-      // Null clears a column, an absent key would leave it alone: the form shows every
-      // field, so it always states all of them.
+      // Null clears a column; the form states every field.
       const body = {
         date,
         amount: signedAmount!,
@@ -217,20 +158,12 @@ export function TransactionDialog({
       else await api.post('/transactions', { accountId, ...body });
 
       if (!willCreateRule) return { ruleError: null };
-      // The rule comes after the operation, never before: one created first would
-      // outlive a save that failed and file a merchant the reader never filed.
-      //
-      // Its own failure does not undo the save, so it is carried back rather than
-      // thrown. A refused rule and a refused operation are two different pieces of
-      // news, and telling the reader their operation was not saved when it was is the
-      // worse of the two mistakes.
+      // The rule after the operation, so a failed save files nothing. Its own failure is
+      // carried back, not thrown: the operation was saved.
       const pattern = offeredPattern.trim();
       try {
         await api.post('/categories/rules', { pattern, categoryId });
-        // The other uncategorized matches, filed through the ordinary rule path: the
-        // same endpoint the Categories page button calls, narrowed to this pattern. It
-        // touches no row that already has a category, which is why it is the one asked
-        // rather than a second mechanism written for this offer.
+        // The Categories page's own rule path, which never touches a filed row.
         if (fileOthers && otherMatches > 0) {
           await api.post('/transactions/auto-categorize', { pattern });
         }
@@ -244,8 +177,7 @@ export function TransactionDialog({
     onSuccess: ({ ruleError }) => {
       onSaved(editing ? undefined : { accountId, date });
       void qc.invalidateQueries({ queryKey: qk.categories() });
-      // The dialog stays open when the rule was refused, so the reason is read rather
-      // than flashed. The operation is already saved and the list already refreshed.
+      // Stay open so the refusal is read; the operation is already saved.
       if (ruleError) {
         setError(t('transactions.merchantRule.ruleRefused', { reason: ruleError }));
         refused();
@@ -300,8 +232,6 @@ export function TransactionDialog({
         >
           <div className="flex flex-col gap-3">
             {editing ? (
-              // The account is what the row hangs off; moving an operation between accounts
-              // is a different gesture and is not offered here.
               <p className="text-xs text-ink-faint">
                 {t('transactions.form.onAccount', { name: tx.accountName })}
               </p>
@@ -416,9 +346,7 @@ export function TransactionDialog({
                 ariaLabel={t('transactions.form.category')}
                 options={[
                   { value: '', label: t('transactions.uncategorized') },
-                  // Named after its parent: `Assurance` and `Eau` say nothing on
-                  // their own, and the list is alphabetical, so a child sorted far
-                  // from its family is otherwise offered with no family at all.
+                  // Prefixed with the parent: `Eau` alone says nothing in an alphabetical list.
                   ...categoryOptions(categories),
                 ]}
               />
@@ -436,10 +364,6 @@ export function TransactionDialog({
                 alreadyFiled={alreadyFiled}
               />
             )}
-            {/* The row's one free-text field, and the only one nothing but a person can
-            fill. Here as well as in the list because this form states every column of the
-            row, and a form that showed all of them but this one would read as though the
-            note were not one. */}
             <label className="flex flex-col gap-1.5 text-sm" htmlFor="tx-note">
               <span className="text-ink-soft">{t('transactions.form.note')}</span>
               <textarea
@@ -469,18 +393,8 @@ export function TransactionDialog({
 }
 
 /**
- * The offer to remember a merchant, shown when a category is set on an operation that
- * had none.
- *
- * It is an offer and not an action: the pattern it proposes sits in a field the reader
- * can rewrite, and nothing is saved until they press Save on the form itself.
- *
- * The two switches default differently, on purpose. Remembering the merchant starts on,
- * because that is the whole point of the block, it writes one line the reader can
- * delete from the Categories page, and a reader working through hundreds of
- * uncategorized rows would never notice a box they had to find and tick. Filing the
- * other matches starts off, because it writes to rows the reader is not looking at: the
- * count is what makes that a considered click, and the count is why it is worth asking.
+ * The offer to remember a merchant. Remembering starts on, since it writes one deletable
+ * rule; filing the other matches starts off, since it writes rows the reader is not looking at.
  */
 function MerchantRuleOffer({
   pattern,
@@ -508,9 +422,7 @@ function MerchantRuleOffer({
   const headingId = 'tx-merchant-rule-heading';
   const patternId = 'tx-merchant-rule-pattern';
 
-  // A merchant the reader already has a rule for. Said rather than offered: a second
-  // rule on one pattern could never apply, and where the merchant already goes is the
-  // one thing worth answering here.
+  // Already ruled: a second rule on one pattern could never apply.
   if (alreadyFiled) {
     const where = alreadyFiled.parentName
       ? `${alreadyFiled.parentName} / ${alreadyFiled.categoryName}`
