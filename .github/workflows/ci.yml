@@ -100,7 +100,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # Throwaway values; the two secrets come from the boot-secrets step below.
+      # Throwaway values; the two secrets are made by the boot-secrets step below.
       DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
       COOKIE_SECURE: 'false'
       # playwright.config.ts reads WEB_PORT; vite.config.ts proxies /api to API_TARGET.
@@ -121,9 +121,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/boot-secrets
-        with:
-          jwt: ${{ secrets.JWT_ACCESS_SECRET }}
-          key: ${{ secrets.SECRET_ENCRYPTION_KEY }}
 
       - uses: ./.github/actions/node-toolchain
 
@@ -214,9 +211,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/boot-secrets
-        with:
-          jwt: ${{ secrets.JWT_ACCESS_SECRET }}
-          key: ${{ secrets.SECRET_ENCRYPTION_KEY }}
 
       - name: Build the image
         run: docker build --file Dockerfile.api --target runtime --tag badlen:ci .

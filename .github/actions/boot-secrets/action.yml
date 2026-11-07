@@ -1,19 +1,9 @@
 name: The two secrets this run needs
-description: JWT_ACCESS_SECRET and SECRET_ENCRYPTION_KEY, from the repository or made for the run.
+description: JWT_ACCESS_SECRET and SECRET_ENCRYPTION_KEY, made for the run.
 
-# From the repository secrets: nothing called a secret sits in the open in a public
-# repository. A fork's pull request gets none, and an empty JWT_ACCESS_SECRET fails the
-# boot, so a missing one is generated for the job with the commands configuration.ts
-# names. Written to $GITHUB_ENV so every later step reads them as plain environment;
-# values from `secrets.*` stay masked.
-inputs:
-  jwt:
-    description: secrets.JWT_ACCESS_SECRET, or the empty string on a fork.
-    default: ''
-  key:
-    description: secrets.SECRET_ENCRYPTION_KEY, or the empty string on a fork.
-    default: ''
-
+# Generated for every run, with the commands configuration.ts names: they guard only the
+# job's throwaway instance, so no repository secret has to sit in an environment that
+# every later step reads (dependency installs, browser download, the e2e suite).
 runs:
   using: composite
   steps:
@@ -21,12 +11,5 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        jwt="${FROM_SECRETS_JWT:-$(openssl rand -hex 32)}"
-        key="${FROM_SECRETS_KEY:-$(openssl rand -base64 32)}"
-        # Stripped of newlines: a stray one in a repository secret would write the rest
-        # into $GITHUB_ENV as further variables.
-        printf 'JWT_ACCESS_SECRET=%s\n' "$(printf %s "$jwt" | tr -d '\r\n')" >> "$GITHUB_ENV"
-        printf 'SECRET_ENCRYPTION_KEY=%s\n' "$(printf %s "$key" | tr -d '\r\n')" >> "$GITHUB_ENV"
-      env:
-        FROM_SECRETS_JWT: ${{ inputs.jwt }}
-        FROM_SECRETS_KEY: ${{ inputs.key }}
+        printf 'JWT_ACCESS_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+        printf 'SECRET_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" >> "$GITHUB_ENV"

@@ -189,10 +189,9 @@ It needs no server and no database; it builds the TypeScript program of `apps/ap
 [tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md#api-referencemjs--the-reference-for-the-surface-a-key-opens)
 says where each half of that file comes from, and what makes the generator stop rather than guess.
 
-Nothing you have to arrange to open a pull request from a fork: the two jobs that boot the app read
-`JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY` from the repository secrets, and generate a
-throwaway value for this run when there are none, which is what a fork always sees. Both secrets are
-optional and the run is green without them.
+Nothing you have to arrange to open a pull request from a fork: the two jobs that boot the app
+generate a throwaway `JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY` for each run, and read no
+repository secret.
 
 End-to-end tests (Playwright) are not part of the gate, because they need a running instance with
 data. Their sources are: `apps/web/e2e` is linted by `pnpm -r lint` and typed by `pnpm -r typecheck`
