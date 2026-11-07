@@ -1,6 +1,6 @@
 ---
 title: Tableau de bord
-description: L'écran d'accueil présente tout votre patrimoine d'un coup d'œil, sur dix périodes, et abrite l'interrupteur qui masque tous les montants de l'application.
+description: L'écran d'accueil montre tout votre patrimoine d'un coup d'œil, sur dix périodes, et porte l'interrupteur qui masque tous les montants de l'application.
 sidebar:
   order: 1
 ---
@@ -8,14 +8,13 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-Le tableau de bord est la page d'accueil de l'application, à `/`. On n'y crée rien : il présente de
-quatre façons ce que vous détenez déjà, et abrite un interrupteur qu'on ne trouve sur aucune autre
-page.
+Le tableau de bord est la page d'accueil de l'application, à `/`. On n'y crée rien : il montre de
+quatre façons ce que vous détenez déjà, et porte un interrupteur qu'aucune autre page n'a.
 
 ## Le patrimoine dans le temps
 
-La grande carte de gauche affiche le montant, sa variation sur la période et la courbe. On y trouve
-quatre commandes :
+La grande carte de gauche affiche le montant, sa variation sur la période et la courbe, avec quatre
+commandes :
 
 <Screenshot
   name="dashboard-cartes"
@@ -38,9 +37,8 @@ quatre commandes :
   revenir à cet état, choisissez *Toutes les catégories* au-dessus de la liste (il n'y a pas de
   onzième case).
 
-  À côté, **Repères** place sous la courbe les dates de votre
-  [parcours](/fr/planning/journey/), avec pour chacune l'évolution du patrimoine net avant et
-  après.
+À côté, **Repères** place sous la courbe les dates de votre [parcours](/fr/planning/journey/),
+avec pour chacune l'évolution du patrimoine net avant et après.
 
 La variation affichée à côté du montant exclut vos versements et vos retraits : verser 1 000 € ne
 compte pas comme un gain de 1 000 €.

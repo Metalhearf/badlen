@@ -1,6 +1,6 @@
 ---
 title: Lignes
-description: Les deux endroits où vos titres et vos cryptos sont listés, comment rafraîchir un cours en retard, à quoi sert la poche d'espèces, et comment corriger une ligne.
+description: Les deux endroits où vos titres et vos cryptos sont listés, la poche d'espèces, que faire d'un cours manquant ou en retard, et comment corriger une ligne.
 sidebar:
   order: 4
 ---
@@ -32,7 +32,7 @@ nomme.
 
 Un clic sur une ligne ouvre un panneau sans rien à saisir, qui montre deux choses qu'aucun autre
 écran ne donne : l'évolution de la valeur de la ligne, avec ses ordres marqués sur la courbe, et sa
-composition par secteur et par principales positions.
+composition par secteur et par principales lignes.
 
 ## La poche d'espèces
 
@@ -52,25 +52,39 @@ enveloppe est vide*.
 Un contrat d'assurance-vie n'a pas de poche d'espèces. Il a à la place un solde saisi à la main, qui
 s'ajoute à ses lignes, comme le rappelle une mention sous le tableau.
 
-## Quand un cours est ancien
+## Un cours manquant ou faux
 
-Badlen valorise les lignes à partir de sources extérieures, et signale quand il n'y est pas parvenu.
-Sous un total, une mention peut indiquer qu'une ligne n'a aucun cours connu et n'est pas comptée, ou
-que le plus ancien cours retenu date de tel jour. Deux boutons permettent d'y remédier :
+Badlen valorise les lignes chaque nuit à partir de sources extérieures. Dans l'onglet **Lignes**
+d'un compte, la mention sous la valeur d'une ligne signale ce qui n'a pas marché :
 
-- **Rafraîchir ce cours**, sur la ligne elle-même, à côté de la date qui signale l'ancienneté du
-  cours. Son usage est limité : deux rafraîchissements de suite donnent *Déjà rafraîchi :
-  réessayez dans n secondes*. Un cours obtenu dans une autre devise est stocké mais pas
-  converti, et n'entre dans aucun total.
-- **Relancer le rattrapage**, quand des points d'historique ont été enregistrés alors qu'une
-  ligne n'avait pas de cours. Ces points apparaissent en pointillé et en creux, et
-  sous-estiment le total.
+- **Cours indisponible** : aucune source n'a renvoyé de cours. La ligne sort de tous les totaux
+  au lieu d'y compter pour zéro, et le total indique combien de lignes lui manquent.
+- **Une date entre parenthèses** : le dernier cours est plus ancien que ce qu'admet son type,
+  2 jours pour une crypto, 5 pour une action ou un ETF, 8 pour un fonds. Sous un total, *Le cours
+  le plus ancien retenu date du…* dit la même chose.
+- **Coté en USD, non converti** (ou une autre devise) : la source répond dans une devise que
+  Badlen ne convertit pas, et aucun total ne lit ce cours.
+
+La flèche à côté de la valeur d'une ligne, **Rafraîchir ce cours**, interroge de nouveau les
+sources pour cette seule ligne. Elle attend ensuite deux minutes, en décomptant les secondes. Si
+aucune source ne répond, elle l'indique : *Aucune source n'a de cours pour cette ligne*.
+
+Un cours qui reste introuvable, ou faux parce que le titre a été rapproché d'une autre place ou
+d'une autre devise, se corrige dans **Réglages → Administration → Cours et sources**, que seul
+l'administrateur de l'instance voit : on peut y imposer le symbole demandé à la source, ou saisir
+un cours à la main pour un fonds qu'aucune source ne cote. [Cours et
+sources](/fr/administration/prices-and-sources/) détaille cet écran.
+
+Tant qu'une ligne n'a pas de cours, les points enregistrés dans votre historique sous-estiment
+votre patrimoine ; la courbe les dessine en pointillé, avec un point creux. Une fois les cours
+revenus, **Relancer le rattrapage**, sous la courbe d'[Évolution](/fr/planning/evolution/), les
+recalcule et indique ceux qu'il n'a toujours pas pu valoriser.
 
 ## Corriger une ligne
 
-**Corriger**, sur une rangée, ouvre ce qui a été déclaré à la main : quantité, montant investi,
-frais payés, frais courants, et la date à laquelle la ligne est entrée dans votre patrimoine. Un
-champ vide signifie "inconnu", pas zéro.
+**Corriger**, le crayon à côté du nom d'une ligne, ouvre ce qui a été déclaré à la main :
+quantité, montant investi, frais payés, frais courants, et la date à laquelle la ligne est entrée
+dans votre patrimoine. Un champ vide signifie "inconnu", pas zéro.
 
 <Aside type="note" title="Les ordres datés l'emportent">
   Dès qu'une ligne a des ordres datés, sa quantité et son coût en sont déduits, et le formulaire le
@@ -82,6 +96,7 @@ champ vide signifie "inconnu", pas zéro.
 </Aside>
 
 C'est aussi ici qu'on déclare une ligne qui ne vaut plus rien (action radiée, fonds liquidé, jeton
-abandonné) : elle vaut alors zéro, et la perte reste comptée.
+mort), avec **Cette ligne ne vaut plus rien** : elle vaut alors zéro, la perte reste comptée, et la
+ligne affiche *Sans valeur, déclaré*.
 
 {/* Tenu par apps/web/src/lib/accounts.ts et packages/shared/src/domain.ts. */}

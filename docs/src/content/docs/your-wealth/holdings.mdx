@@ -1,6 +1,6 @@
 ---
 title: Holdings
-description: The two places your securities and coins are listed, how a stale price is refreshed, the use of the cash pocket, and how a line is corrected.
+description: The two places your securities and coins are listed, the cash pocket, what to do about a missing or stale price, and how a line is corrected.
 sidebar:
   order: 4
 ---
@@ -49,24 +49,39 @@ bin removes it. An empty pocket says so: *this envelope's cash account is empty*
 A life insurance contract has no cash pocket. It carries a hand-stated balance instead,
 added to its lines, and the account says so under the table.
 
-## When a price is old
+## A missing or wrong price
 
-Badlen prices lines from outside sources, and tells you when it could not. Under a total you may
-read that a line has no known price and is left out, or that the oldest price used is from such a
-day. Two controls deal with it:
+Badlen prices lines from outside sources every night. On an account's **Lines** tab, the note
+under a line's value says when that went wrong:
 
-- **Refresh this price**, on the line itself, next to the date that says the price is old.
-  It is rate-limited: refreshing twice in a row answers *Just refreshed: try again in n
-  seconds*. A quote that comes back in another currency is stored but not converted, and no
-  total uses it.
-- **Rebuild the missing history**, where history points were recorded while a line had no
-  price. Those points are drawn dashed and hollow, and they understate the total.
+- **Price unavailable**: no source returned a price for it. The line is left out of every total
+  rather than counted at zero, and the total says how many lines it is missing.
+- **A date in brackets**: the last price is older than its kind allows, 2 days for a coin, 5
+  for a share or an ETF, 8 for a fund. Under a total, *The oldest price used is from…* says
+  the same.
+- **Quoted in USD, not converted** (or another currency): the source answers in a currency
+  Badlen does not convert, so no total uses the price.
+
+The arrow beside a line's value, **Refresh this price**, asks the sources again for that line
+alone. Once used, it waits two minutes and counts the seconds down. If no source answers, it
+says *No source has a price for this line*.
+
+A price that stays missing, or one that is wrong because the security was matched to another
+exchange or currency, is fixed on **Settings → Administration → Prices and sources**, which only
+the instance's administrator sees: it can force the symbol a source is asked for, or take a price
+by hand for a fund no source quotes. [Prices and sources](/administration/prices-and-sources/)
+covers it.
+
+While a line has no price, the points your history records understate your wealth; the curve
+draws them dashed and hollow. Once prices are back, **Rebuild the missing history**, under the
+curve on [Evolution](/planning/evolution/), recomputes them and says which ones it still could
+not price.
 
 ## Correcting a line
 
-**Correct** on a row opens what was declared by hand: quantity, amount invested, fees
-paid, ongoing charges, and the day the line entered your wealth. An empty field means
-unknown, not zero.
+**Correct**, the pencil beside a line's name, opens what was declared by hand: quantity, amount
+invested, fees paid, ongoing charges, and the day the line entered your wealth. An empty field
+means unknown, not zero.
 
 <Aside type="note" title="Dated orders win over typed figures">
   Once a line carries dated orders, its quantity and cost are deduced from them and the form
@@ -77,7 +92,8 @@ unknown, not zero.
   lot is deleted.
 </Aside>
 
-A line that is worth nothing (a delisted share, a wound-up fund, a dead token) is declared here too:
-it is valued at zero and the loss keeps counting.
+A line that is worth nothing (a delisted share, a wound-up fund, a dead token) is declared here
+too, with **This line is worth nothing any more**: it is valued at zero, the loss keeps counting,
+and the line reads *Worth nothing, declared*.
 
 {/* Held by apps/web/src/lib/accounts.ts and packages/shared/src/domain.ts. */}

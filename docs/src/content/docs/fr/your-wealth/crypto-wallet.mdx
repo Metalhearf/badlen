@@ -14,15 +14,14 @@ la source des quantités détenues.
 - Un portefeuille **manuel** se remplit à la main, ligne par ligne : une plateforme d'échange, un
   portefeuille matériel, tout ce dont vous consultez le solde ailleurs pour le reporter ici.
 - Une **adresse suivie** se déclare avec une chaîne et une adresse publique, et Badlen récupère
-  le solde directement sur la blockchain. C'est la seule façon d'alimenter
-  votre patrimoine sans saisir un seul chiffre.
+  le solde directement sur la blockchain : vous ne saisissez aucune quantité.
 
 ## En créer un
 
-La vignette **Portefeuille crypto** de l'écran d'ajout (`/ajouter/crypto-wallet`), dont [Votre
-premier compte](/fr/first-steps/your-first-account/) explique l'accès, ouvre un formulaire
-unique, avec en haut une puce pour choisir le type. Les deux demandent un nom et, en option, le
-support concerné.
+La vignette **Portefeuille crypto** de l'écran d'ajout (`/ajouter/crypto-wallet`) ouvre un seul
+formulaire, avec en haut une puce pour choisir le type ; [Votre premier
+compte](/fr/first-steps/your-first-account/) explique comment atteindre cet écran. Les deux types
+demandent un nom et, en option, la plateforme qui le tient.
 
 **Manuel** s'arrête là et vous emmène directement ajouter une ligne : un ticker et une quantité, le
 prix de revient et la date d'entrée dans votre patrimoine étant facultatifs. Le cours vient de Yahoo
@@ -55,7 +54,7 @@ Aucune lecture n'est programmée : une adresse n'est lue que quand vous le dema
 **Réglages → Synchronisations** (`/reglages/synchronisations`) liste toutes les adresses suivies,
 avec leur chaîne, leurs lignes, la date des cours sur lesquels repose leur valeur et le même bouton.
 
-Il en découle deux conséquences :
+Deux conséquences en découlent :
 
 - une ligne ajoutée à la main dans un portefeuille suivi disparaît à la
   synchronisation suivante, puisqu'elle n'existe pas sur la chaîne. Les lignes
@@ -89,8 +88,8 @@ saisissez.
 
 ## Les jetons Ethereum et leur clé
 
-Pour une adresse Bitcoin suivie, Badlen récupère le solde en BTC, calculé comme la somme des sorties
-reçues moins celles qui ont été dépensées.
+Pour une adresse Bitcoin suivie, Badlen récupère le solde en BTC : la somme des sorties reçues,
+moins celles déjà dépensées.
 
 Pour une adresse Ethereum suivie, l'ether est récupéré auprès d'un RPC public qui n'exige aucune
 clé. Les **jetons ERC-20**, eux, en exigent une : une clé Moralis, à coller dans **Réglages →
