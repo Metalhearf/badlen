@@ -8,62 +8,31 @@ import { BlockList, isIP } from 'node:net';
 import type { AppConfig } from '../config/configuration';
 import { formatRetryDelay, msgWith } from './errors';
 
-/**
- * Rate limiting, in three tiers, keyed per route per address: a generous global tier
- * (a cold dashboard fires many requests at once), one for routes that check a secret, and
- * one for the routes that make or reset an account.
- *
- * Deliberately absent: per-account lockout. Freezing an account on failures hands an
- * attacker a denial of service against an owner who has no support desk to call.
- *
- * The counters live in memory, so a restart clears them.
- */
+// Rate limiting in three tiers, per route per address, counted in memory. No per-account
+// lockout: it would hand an attacker a denial of service against the owner.
 
-/** Generous global budget: ordinary reads must never hit a wall. */
+/** Generous: a cold dashboard fires many requests at once. */
 export const GLOBAL_TTL_MS = 60_000;
 export const GLOBAL_LIMIT = 300;
 
-/**
- * Interactive secret checks (password, 2FA code, recovery code). A person who mistypes
- * has room for several tries; a script is left with a rate that argon2id makes pointless.
- */
+/** Secret checks: room to mistype, a rate argon2id makes pointless for a script. */
 export const CREDENTIAL_TTL_MS = 60_000;
 export const CREDENTIAL_LIMIT = 10;
 
-/**
- * Account-level requests nobody repeats quickly: sign-up, and both ends of a password
- * reset. Wide enough to set up accounts for a family or fumble the sign-up form, tight
- * enough to stop bulk account creation and reset-link farming.
- */
+/** Sign-up and the reset pair: room for a family, not for bulk accounts or reset farming. */
 export const ACCOUNT_TTL_MS = 900_000;
 export const ACCOUNT_LIMIT = 10;
 
-/**
- * Marks a route whose 429 is about failed secret attempts rather than ordinary
- * traffic, so the message the user reads matches what they were doing.
- */
+/** Marks a route whose 429 is about failed secret attempts, for the message to say so. */
 export const CREDENTIAL_ROUTE = 'badlen:credential-route';
 
-/**
- * Who spends a budget behind a reverse proxy; without it one person mistyping a password
- * locks out everybody behind the same nginx.
- *
- * The trust comes from the operator (TRUSTED_PROXY_HOPS), never from the header alone:
- * a client writes whatever it likes in `X-Forwarded-For` and would get a fresh budget per
- * request. Each hop appends what it received from, so the address is read from the right,
- * `hops` entries in; the first entry is exactly the one a client controls.
- *
- * A client can prepend entries, so a declaration above one is believed only while the
- * entries to the right of the one read are proxies the operator named in
- * TRUSTED_PROXY_ADDRESSES. A private address is not enough: a client on the household
- * network has one too. Otherwise the counter falls back to the connecting address and
- * says so in the log.
- */
+// Behind a proxy, the budget is spent by the forwarded address, or everybody shares one.
+// Trust comes from the operator (TRUSTED_PROXY_HOPS), never from the client-written header:
+// read from the right, `hops` entries in, and above one hop only while every entry to its right
+// is named in TRUSTED_PROXY_ADDRESSES (a private address is not enough). Otherwise the
+// connecting address is charged, and the log says so.
 
-/**
- * The address `hops` trusted proxies away from this process, or undefined when the
- * chain does not carry one. Pure, so the reading itself is testable without a server.
- */
+/** The address `hops` trusted proxies away, or undefined when the chain does not carry one. */
 export function trustedForwardedIp(
   header: string | string[] | undefined,
   hops: number,
@@ -112,10 +81,7 @@ export function parseProxyAddresses(raw: string): BlockList {
   return list;
 }
 
-/**
- * The same answer for a whole request. The sessions list must not judge trust a second
- * way; `session-ip.test.ts` fails when another reader of the header appears.
- */
+/** The same for a request; `session-ip.test.ts` fails when another reader of the header appears. */
 export function trustedRequestIp(
   headers: IncomingHttpHeaders | undefined,
   hops: number,
@@ -158,10 +124,7 @@ export function ThrottleAccountRequests(): MethodDecorator & ClassDecorator {
   );
 }
 
-/**
- * Says what was blocked and how long to wait, in the request's language, and decides
- * which address the count is charged to.
- */
+/** Says what was blocked and how long to wait, and picks the address the count is charged to. */
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
   /** Optional so a testing module without ConfigModule works: no config, no proxy. */
@@ -171,11 +134,9 @@ export class AppThrottlerGuard extends ThrottlerGuard {
 
   /** Overrides the base guard's logger (6.7.1+) so both its warnings carry this name. */
   protected override readonly logger = new Logger(AppThrottlerGuard.name);
-  /** When the fallback last wrote a line, and how many requests it has covered since. */
   private lastForwardedWarningAt = 0;
   private unforwardedSinceWarning = 0;
 
-  /** The address this request's budget is spent from. */
   protected override async getTracker(req: Record<string, unknown>): Promise<string> {
     const hops = this.appConfig?.get('TRUSTED_PROXY_HOPS', { infer: true }) ?? 0;
     // Delegate rather than re-read `req.ip`, so this cannot drift from the stock guard.

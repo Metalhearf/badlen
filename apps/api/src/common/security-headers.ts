@@ -1,25 +1,13 @@
 import type { RequestHandler } from 'express';
 import { isApiPath } from '../static/spa';
 
+// Sent on everything this process serves, API and app alike (one origin, see static/spa.ts).
+// No `Strict-Transport-Security` and no `upgrade-insecure-requests`: either would lock out a
+// self-host reached over plain HTTP.
+
 /**
- * The response headers this process sends on everything it serves, API and app alike:
- * one container serves both off one origin (see static/spa.ts), with no web server.
- *
- * Deliberately absent: `Strict-Transport-Security`. It sticks for its max-age, which
- * locks a self-hoster out of an instance reached over plain HTTP on their own network.
- */
-/**
- * The content security policy.
- *
- * `style-src` allows inline styles because components set computed values (chart
- * geometry, progress widths, category colours) no stylesheet can hold.
- *
- * `img-src data:` is the 2FA QR code and the budget chart's PNG export. `font-src data:`
- * because Vite inlines font subsets under 4 KB into the stylesheet; refusing them drops
- * those subsets silently. The service worker inherits this policy from its own response,
- * which keeps its `importScripts` of workbox working.
- *
- * No `upgrade-insecure-requests`: it would fight a plain-HTTP self-host.
+ * Inline styles carry computed values (chart geometry, widths, colours). `img-src data:` is the
+ * 2FA QR code and the chart PNG export; `font-src data:` is Vite's inlined font subsets.
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -44,10 +32,8 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Sets the headers above on every response. Installed first in main.ts, ahead of the body
- * parsers: those refuse an oversized or malformed body by handing the error straight to
- * Nest, skipping every middleware mounted after them, so the 413 and 400 would carry no
- * header. security-headers.test.ts pins the order.
+ * Installed first in main.ts: the body parsers' 413 and 400 skip every middleware mounted after
+ * them. security-headers.test.ts pins the order.
  */
 export function securityHeaders(): RequestHandler {
   const entries = Object.entries(SECURITY_HEADERS);

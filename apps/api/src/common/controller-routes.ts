@@ -2,26 +2,9 @@ import ts from 'typescript';
 import { sources } from './sources';
 
 /**
- * Every route this API declares, read off the controller sources rather than off a list
- * somebody maintains.
- *
- * Two guards rest on it, and both are about the route that gets added tomorrow: the
- * isolation suite fails when a route carrying an identifier has no proof that it refuses
- * another reader's row, and the repairability inventory fails when a line a reader can
- * create has no stated answer on whether it can be corrected or deleted. Reading the
- * sources is what makes either one impossible to forget: a decorator is enough to be
- * seen, no registration step is involved.
- *
- * Read off the syntax tree and not with a regular expression, which the quality review
- * walked past twice. `@Get(":id/leak")` with double quotes was invisible to a pattern
- * written for single ones, so a route with an identifier joined the API and the isolation
- * suite stayed green; and `// @Get(':id/ghost')` written in a comment invented a route
- * that does not exist, so an ordinary sentence about a route made the same suite red. A
- * decorator is a node, a comment is not, and a quote is not part of a string's value.
- *
- * Returned as `VERB /path`, the path being the controller prefix joined with the method
- * path, so `@Controller('accounts')` plus `@Patch(':id/holdings/:holdingId')` reads
- * `PATCH /accounts/:id/holdings/:holdingId`.
+ * Every route this API declares, as `VERB /prefix/path`, read off the controllers' syntax
+ * trees so the guards built on it (isolation, repairability) see tomorrow's route with no
+ * registration step. A syntax tree, not a pattern: it ignores comments and either quote.
  */
 export function collectRoutes(): string[] {
   const controllers = sources((file) => file.endsWith('.controller.ts')).sort((a, b) =>
@@ -63,10 +46,7 @@ function decoratorName(node: ts.Node, names: readonly string[]): string | undefi
   return call && ts.isIdentifier(call.expression) ? call.expression.text : undefined;
 }
 
-/**
- * The path the decorator was given, as a value. A decorator called with no argument
- * declares the prefix itself (`@Get()`), which is an empty path and not a missing one.
- */
+/** The path the decorator was given; no argument is an empty path, not a missing one. */
 function decoratorArgument(node: ts.Node, names: readonly string[]): string | undefined {
   const call = decoratorOf(node, names);
   if (!call) return undefined;
