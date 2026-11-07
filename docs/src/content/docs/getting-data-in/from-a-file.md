@@ -5,30 +5,32 @@ sidebar:
   order: 5
 ---
 
-**Settings → Data → Your data → Import a file** is the restore button, and it is also the
-one bulk way in that needs neither an API key nor an MCP client. It reads a JSON file in
-the format [Export your data](/settings-and-security/export-your-data/) writes, and
-merges its contents into the account you are signed in as. The file does not have to
-come from an export: one written by hand, or converted by a script from whatever your
-bank or a spreadsheet gives you, goes in the same way.
+**Settings → Data → Your data → Import a file** reads a JSON file in the format
+[Export your data](/settings-and-security/export-your-data/) writes, and merges it into
+the account you are signed in as. It is the restore button, and also the one bulk way in
+that needs neither an API key nor an MCP client: a file written by hand, or converted by a
+script from whatever your bank or a spreadsheet gives you, goes in the same way.
 
-Only the file's version is checked. Its contents are written as they stand, so getting
-the format below right is up to you, and the report the page prints afterwards tells you
-what was taken and what was not.
+Before anything is written, only the version, the amounts and the length of each list are
+checked. The rest is written as it stands, so getting the format below right is up to you,
+and the report the page prints afterwards tells you what was taken and what was not.
 
-## The limits
+## When the file is refused
 
-- **Version.** The file carries `schemaVersion`, and this build reads `1`, `2`, `3` and
-  `4`. An export today writes `4`, and a file you write should say `4` too. A file with no
-  version, or another one, is refused whole, with nothing written.
-- **Size.** 25 MB at most. The page refuses a larger file before reading it, and the API
-  refuses a larger body for the same reason; an export of years of operations stays far
-  below it.
-- **Amounts.** Every amount, quantity and price is a decimal string, `"1234.56"`, never a
-  JSON number. A file containing one is refused before a single row is written, because a
-  JSON number has already lost digits by the time it is read.
-- **Encryption.** A sealed export asks for its passphrase first. A file you write yourself
-  is a plain one.
+A refused file writes nothing, and the page says why in one sentence:
+
+| The page says                                                  | Cause                                                                         | Fix                                                                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| _Invalid JSON file_                                            | The browser could not parse it                                                | Run it through a JSON validator: a trailing comma or an unquoted key is enough                          |
+| _This file is over 25 MB_                                      | 25 MB is the limit, in the page and in the API alike                          | Split it into several files, one or a few accounts each                                                 |
+| _This file is not a Badlen export_                             | No `schemaVersion` key                                                        | Add `"schemaVersion": 4` at the top level                                                               |
+| _Unknown export version_                                       | A version other than `1`, `2`, `3` or `4`, or one written as a string (`"4"`) | Write the number `4`: an export today writes `4`                                                        |
+| _The file carries an amount written as a JSON number at "..."_ | An amount, quantity or price written `12.34` instead of `"12.34"`             | Quote it. The message names the field, and a JSON number has already lost digits by the time it is read |
+| _This file is encrypted: its passphrase is needed to read it_  | A sealed export                                                               | Type the passphrase chosen at export time                                                               |
+| _Wrong passphrase, or a damaged file_                          | The passphrase does not open it                                               | There is no other way in: the passphrase is stored nowhere                                              |
+| _The import stopped partway_                                   | The server failed while writing, so part of the file may already be in        | Reload the page, check, then send the same file again: the merge below makes that safe                  |
+
+A file you write yourself is a plain one, never a sealed one.
 
 ## The file format
 
@@ -74,9 +76,9 @@ recognised on a second import and is written again.
 Dates are written `YYYY-MM-DD`. An operation may also carry a `fee`, a `tax`, a `note` and
 a `categoryName`, which files it under the category of that name if you have one; one
 with no category lands filed nowhere, and **Recategorize** on **Settings → Categories**
-files it by your rules afterwards. The quickest way to see every other key, and the exact spelling
-of each, is to export your own account and open the file: the plain export is meant to be
-read in a text editor.
+files it by your rules afterwards. The quickest way to see every other key, and the exact
+spelling of each, is to export your own account and open the file: the plain export is
+meant to be read in a text editor.
 
 ## Matched, never written twice
 
@@ -107,13 +109,28 @@ collapse into one, and the report counts the one it dropped. To keep both, give 
 operation typed by hand.
 
 Merging also means a file never removes anything. A row the file leaves out stays in
-your account, and an operation can only be deleted in one place: its own tab.
+your account, and an operation can only be deleted in one place: its own tab. Once
+deleted, it stays deleted: a file that names it again skips it and says so in the report.
 
 :::danger[Restore one file, not two that overlap]
 Two different files describing the same account merge rather than replace each other.
 Accounts and operations line up on their keys, but a balance the second file states for a
 day overwrites the first one's, and you are left reading a mix of both.
 :::
+
+## Reading the report
+
+After a restore the page prints one line of counts (accounts, balances, operations, lots
+and the rest), then, when something was left out, how many items were not restored and a
+list giving the reason for each. The reasons a hand-written file meets most often:
+
+| The list says                                                                     | Why, and the fix                                                                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| _An account with no name or no type_                                              | Give the account both keys                                                                                   |
+| _Deleted by the user: a tombstone on this account still carries this fingerprint_ | You deleted that operation earlier, and a restore never brings it back. Type it again by hand if you want it |
+| _The file names the same operation twice_                                         | Two operations with the same date, amount and label: give each its own `dedupHash`, as described above       |
+
+A count of zero on a second import is not a failure: those rows were already there.
 
 ## When it is a backup
 

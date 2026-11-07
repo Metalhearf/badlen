@@ -5,9 +5,10 @@ sidebar:
   order: 1
 ---
 
-Apart from the optional [reading of a current account at its bank](/getting-data-in/from-your-bank/),
-everything you own reaches Badlen one of six ways. Which one
-depends on what you have in front of you, not on the account it belongs to.
+Apart from the optional
+[reading of a current account at its bank](/getting-data-in/from-your-bank/), everything
+you own reaches Badlen one of six ways. Which one depends on what you have in front of
+you, not on the account it belongs to.
 
 A statement your bank lets you download as an OFX, QIF or CSV file goes in through the
 statement screen; one that only exists as a PDF goes in through an assistant that reads it

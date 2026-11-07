@@ -5,8 +5,10 @@ sidebar:
   order: 1
 ---
 
-Hormis la [lecture facultative d'un compte courant chez sa banque](/fr/getting-data-in/from-your-bank/),
-tout ce que vous possédez entre dans Badlen par l'une de six voies. Le choix dépend de ce que vous avez sous les yeux, pas du compte concerné.
+Hormis la
+[lecture facultative d'un compte courant chez sa banque](/fr/getting-data-in/from-your-bank/),
+tout ce que vous possédez entre dans Badlen par l'une de six voies. Le choix dépend de ce
+que vous avez sous les yeux, pas du compte concerné.
 
 Un relevé que votre banque vous laisse télécharger en OFX, en QIF ou en CSV entre par
 l'écran d'import de relevé ; un relevé qui n'existe qu'en PDF entre par un assistant qui
