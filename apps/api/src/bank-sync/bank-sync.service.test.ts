@@ -926,6 +926,22 @@ describe('the security audit of 2026-11-04', () => {
     expect(warn.mock.calls.flat().join(' ')).not.toContain('77.70');
   });
 
+  it('F4: a refusal is logged by its status and code, never by the message the bank wrote', async () => {
+    const { service } = setup({ connectorMeta: linked() });
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    bank({
+      [READ]: () =>
+        reply(422, {
+          error: 'WRONG_TRANSACTIONS_PERIOD',
+          message: 'FR7630001007941234567890185\nforged',
+        }),
+    });
+    await expect(service.sync('u1', 'acc', {})).rejects.toBeDefined();
+    const logged = warn.mock.calls.flat().join(' ');
+    expect(logged).toContain('422 WRONG_TRANSACTIONS_PERIOD');
+    expect(logged).not.toContain('FR76');
+  });
+
   it('F4: only a key problem reads as one; a refusal of anything else does not', async () => {
     const { service, imports } = setup({ connectorMeta: linked() });
     imports.importCanonical.mockRejectedValue(new BadRequestException('not a key problem'));

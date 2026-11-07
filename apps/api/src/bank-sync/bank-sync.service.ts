@@ -646,7 +646,7 @@ export class BankSyncService {
       return await fn();
     } catch (err) {
       if (!(err instanceof EnableBankingError)) throw err;
-      this.logger.warn(err.message);
+      this.logger.warn(`bank refused: ${err.status} ${err.code ?? ''}`.trim());
       if (err.status === 429) {
         throw new HttpException(msg('bankSync.rateLimited'), HttpStatus.TOO_MANY_REQUESTS);
       }
