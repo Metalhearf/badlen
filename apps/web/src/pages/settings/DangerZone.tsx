@@ -22,10 +22,7 @@ import { DemoLock } from '../../components/DemoLock';
 import { STATIC_DEMO } from '../../demo/staticDemo';
 import { SecondFactorFields, useSecondFactor, useTotpEnabled } from './SecondFactor';
 
-/**
- * Signed up, and nothing more: ticked for every account that exists, so counting it would
- * show a reader who has done nothing yet an achievement they never worked for.
- */
+/** Given to every account on sign-up, so it is not counted as progress. */
 const GIVEN_ON_SIGN_UP = 'account_created';
 
 /** What DELETE /data/financial answers with: what went, table by table. */
@@ -40,11 +37,7 @@ interface AccountDeletion {
   lastRealUser: boolean;
 }
 
-/**
- * What a confirmation asks for on top of the click that opened it. `confirm` is not one of
- * them and is never declared: it is what a row with no demand at all still gets, and the
- * reason no button on this card destroys anything on a single press.
- */
+/** What a confirmation asks for beyond the click; a row with none still confirms. */
 type Demand = 'password' | 'username' | 'secondFactor';
 
 /** The body an action's request carries: whatever its own demands produced, and nothing else. */
@@ -54,18 +47,13 @@ interface Proof {
   recoveryCode?: string;
 }
 
-/**
- * One destructive gesture, as data. The whole card is a list of these and reads nothing
- * else, so what a row owes the reader is fixed here, what disappears, what stays, what it
- * will ask for, and how to do it, and no entry can ship without one of them.
- */
+/** One destructive gesture: what it erases, what it keeps, what it asks for, and the call. */
 interface DangerAction {
   id: string;
   /** The name of the gesture, and the label of the button that opens it. */
   title: string;
   action: string;
-  /** What disappears, and what survives. Both, always: the second is why a reader picks
-   *  one row over the one below it. */
+  /** What disappears and what survives: the second is how a reader picks a row. */
   loses: string;
   keeps: string;
   /** Announced on the row, before anything is opened. */
@@ -89,32 +77,15 @@ interface DangerAction {
 }
 
 /**
- * Where the reader stands, inside the confirmation that would erase it. Nobody decides to
- * start over without knowing how far they had got.
- *
- * It shows what those rows touch and nothing else: their "what stays" line promises that
- * accounts, transactions and settings are untouched, and a recap that spoke of them would
- * make that promise read as a warning about figures that are not at risk.
- *
- * The ring is the one the sidebar chip and the progression page draw, so this is a third
- * place a reader meets the same object rather than a third way of drawing the same idea.
- *
- * The course counts come from `courseOutline.ts` rather than from the course text: this
- * card is not in the Learn area and must not pull the whole course into the settings chunk
- * to print two numbers.
- *
- * It hangs inside the open confirmation rather than on the row: a ring on every row would
- * be a dashboard where the reader is meant to be comparing sentences, and the figures
- * matter at the moment of the decision.
+ * The reader's progress, shown inside the confirmation that would erase it. Course counts
+ * come from `courseOutline.ts` so the settings chunk does not pull in the course.
  */
 function ProgressRecap() {
   const { t } = useTranslation('settings');
   const { t: tp } = useTranslation('progress');
   const { data } = useAchievements();
   const progress = useProgress();
-  // The place in the course lives in this browser and mirrors to the API. A reader who
-  // lands here without opening Learn first would otherwise be shown their local copy
-  // alone, which on a second device is an empty course they did read.
+  // The course position mirrors to the API; without this a second device shows it empty.
   useCourseSync();
 
   if (!data) return null;
@@ -124,9 +95,7 @@ function ProgressRecap() {
     .flatMap((x) => x.achievements)
     .filter((a) => a.done && a.key !== GIVEN_ON_SIGN_UP).length;
 
-  // Nothing started is a sentence, not a ring at nothing: an empty arc above a
-  // destructive button reads as a panel that failed to load. Same box either way, so the
-  // recap is one object a reader learns once rather than two.
+  // A sentence, not an empty ring that reads as a failed load.
   if (!earned && !lessonsRead) {
     return (
       <p className="mt-3 w-fit max-w-full rounded-[var(--radius-sm)] bg-surface px-3 py-2.5 text-sm text-ink-soft">
@@ -135,9 +104,6 @@ function ProgressRecap() {
     );
   }
 
-  // `w-fit`, so the recap stays the small object it is: stretched to the panel it became
-  // a band of empty surface on a wide screen, which is the shape a dashboard has and this
-  // block must not grow into.
   return (
     <div className="mt-3 flex w-fit max-w-full items-center gap-4 rounded-[var(--radius-sm)] bg-surface px-3 py-2.5">
       <TierRing pct={data.pct} size={48} stroke={4}>
@@ -163,24 +129,8 @@ function ProgressRecap() {
 }
 
 /**
- * The second half of every gesture on this card: what the row announced, now asked for.
- *
- * One component for all of them, driven by `action.demands`, and that is what keeps the
- * gradation honest. The old three cards each wrote their own confirmation, so the lightest
- * of them ended up with a browser `window.confirm()`, a native box in the system font
- * that a single Enter dismisses, while the two below it asked for a password and a code.
- * Here the panel is the same object every time and a row can only differ in what it
- * declares, so nothing can be forgotten by being written somewhere else.
- *
- * It is mounted only while its row is open, which is the whole of the "one row at a time"
- * rule: opening another row unmounts this one, and the password, the typed name and the
- * one-time code go with it. A confirmation that kept its fields behind a closed row would
- * leave a password sitting in a panel nobody can see.
- *
- * A disclosure and not a modal. The reader is comparing four rows and the decision is
- * *which* of them, so the confirmation opens where the row is rather than covering the
- * comparison it came from. `Escape` still closes it and hands focus back to the button
- * that opened it, because a keyboard visitor tries that key on anything that opened.
+ * Every row's confirmation, driven by `action.demands`. Mounted only while its row is open,
+ * so a closed row's password and code are discarded rather than kept hidden.
  */
 function DangerConfirm({
   action,
@@ -200,14 +150,10 @@ function DangerConfirm({
   const [backedUp, setBackedUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, refused] = useRefusalFocus();
-  // Asked for only by the rows that declare it. A row that does not gets `enabled` false
-  // whatever the account carries, so no code is demanded and none is sent.
   const needs = (d: Demand) => action.demands.includes(d);
   const factor = useSecondFactor(needs('secondFactor'));
 
-  // The same full-scope backup the export card offers, at the moment it is most wanted,
-  // and so under the same name: the bytes are the same, and the name says what the file
-  // holds rather than which button took it.
+  // The export card's full-scope backup, under the same name.
   async function downloadBackup() {
     setError(null);
     try {
@@ -253,9 +199,7 @@ function DangerConfirm({
         e.preventDefault();
         if (ready && !run.isPending) run.mutate();
       }}
-      // `bg-surface-2` at full strength and not a wash of it: a translucent tint over
-      // the card has no measured ground of its own, and every ink in this app sits at
-      // its floor on `--surface-2` already.
+      // Full `--surface-2`: a translucent wash has no measured ground.
       className="mt-4 rounded-[var(--radius-sm)] border border-line bg-surface-2 p-4"
     >
       {action.notes.map((note) => (
@@ -263,8 +207,6 @@ function DangerConfirm({
           {note}
         </p>
       ))}
-      {/* Nobody else to strand, so this one is warned rather than refused. Announced: it
-          is the one sentence of this panel that must be heard. */}
       {action.warning && (
         <p
           role="alert"
@@ -285,8 +227,6 @@ function DangerConfirm({
         </button>
       )}
 
-      {/* Every field of a confirmation in one box, never one screen each: an extra step
-          gets clicked through, a field where somebody is already thinking gets read. */}
       {action.demands.length > 0 && (
         <div className="mt-4 flex flex-col gap-3">
           {needs('password') && (
@@ -309,8 +249,6 @@ function DangerConfirm({
               autoComplete="off"
             />
           )}
-          {/* The password says somebody knew a secret once; the code says somebody is
-              here now. Renders nothing for an account that carries no second factor. */}
           <SecondFactorFields id={action.id} state={factor} />
         </div>
       )}
@@ -356,44 +294,13 @@ function Demands({ demands }: { demands: Demand[] }) {
   );
 }
 
-/**
- * The danger zone: everything on this instance that destroys something, in one list.
- *
- * It was three cards (reset the progress, erase the figures, delete the account) sitting
- * one under the other and looking like three unrelated features. They are one family, and
- * the reader's real question is which of the three they want, so the answer has to be
- * readable by comparing them. A list does that and three cards did not: the "what stays"
- * line runs down the same column and shrinks as you go, from *your accounts and
- * transactions are untouched* to *the account itself stays and you are not signed out* to
- * *nothing*, and that gradation is the whole of what a reader is here to weigh.
- *
- * ## The floor rises, no ceiling drops
- *
- * One list may make the lightest gesture harder and may make none of them easier.
- * Deleting the account wants the password, the account name typed out and the one-time
- * code; erasing the figures wants the password and the code; the difference in weight
- * between those two is the typed name, and it is there because that one leaves the reader
- * able to sign in and restore the file they just took. The progress reset unfolds the
- * same confirmation every other row does, where a browser `window.confirm()` would be one
- * native box and one Enter. No native dialog is left on this card.
- *
- * ## One row at a time
- *
- * Opening a row closes whichever was open, and the closed one is unmounted rather than
- * hidden, so its password, its typed name and its code are gone rather than kept. A
- * confirmation half-filled behind a row nobody can see is a trap: the reader believes they
- * cancelled, and a secret is sitting in the page.
- *
- * ## Adding a fifth
- *
- * Everything about a gesture is one `DangerAction` in the array below. A new one is an
- * entry: its title, what it takes, what it leaves, what it demands, and the call that does
- * it. There is no component to write, and the demands it declares are the demands the
- * confirmation asks for, so the two cannot drift apart.
- */
 /** The one the seed hashes (apps/api demo-seed.service.ts); the API still checks it. */
 const DEMO_PASSWORD = 'demo';
 
+/**
+ * Everything that destroys something, as one list so the rows can be compared. Each row
+ * asks at least as much as the one above it, and opens one at a time.
+ */
 export function DangerZoneCard() {
   const { t } = useTranslation('settings');
   const { user, logout } = useAuth();
@@ -405,15 +312,11 @@ export function DangerZoneCard() {
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const baseId = useId();
 
-  // Announced on the rows that will ask for it, before anything opens: a row promising a
-  // code to an account that carries none would be describing somebody else's dialog.
   const hasTotp = useTotpEnabled(!isDemo);
-  // The tab's own database holds the visitor's figures and nobody else's, so its resets
-  // are theirs; the visitor was never given the demonstration's password, so none is asked.
+  // The static demo's resets touch only the visitor's own tab, so no password is asked.
   const ownTab = isDemo && STATIC_DEMO;
 
-  // Asked here rather than discovered on submit: whether this account may go is a
-  // question about the whole instance, which the session alone cannot answer.
+  // Whether this account may go depends on the whole instance.
   const deletion = useQuery({
     queryKey: qk.accountDeletion(),
     queryFn: () => api.get<AccountDeletion>('/auth/me/deletion'),
@@ -502,8 +405,7 @@ export function DangerZoneCard() {
   function close() {
     const id = openId;
     setOpenId(null);
-    // The panel goes away with the focus inside it, and a focus that falls to the body
-    // sends the reader back to the top of the document.
+    // The panel leaves with the focus inside it; give it back to its trigger.
     if (id) triggers.current[id]?.focus();
   }
 
@@ -513,8 +415,6 @@ export function DangerZoneCard() {
       close();
       return;
     }
-    // Whatever was open closes here, and its fields die with it: the panel is unmounted,
-    // not hidden.
     setOpenId(id);
   }
 
@@ -523,18 +423,12 @@ export function DangerZoneCard() {
       <h2 className="mb-4 font-display text-lg tracking-tight text-negative">
         {t('danger.title')}
       </h2>
-      {/* A sentence of this card's own ("Le compte de démonstration ne peut rien
-          détruire.") would say twice, in two shapes, what the veil below already says in
-          the same words as every other locked setting. The four action buttons stay
-          drawn under it: a list of four gestures with an empty right-hand column shows
-          nothing of what this card is for. */}
       <DemoLock className="mt-4" local>
         <ul>
           {actions.map((a) => {
             const panelId = `${baseId}-${a.id}`;
             const open = openId === a.id;
-            // Only the account's row stays veiled in the static demonstration; elsewhere the
-            // card-wide veil above already covers it, and a second would stack on it.
+            // In the static demo only the account row is veiled; elsewhere the card-wide veil covers all.
             const Row = STATIC_DEMO && a.id === 'account' ? DemoLock : Fragment;
             return (
               <li
@@ -558,14 +452,7 @@ export function DangerZoneCard() {
                       ) : (
                         <Button
                           variant="danger"
-                          // The ink of a refusal, on the house control boundary. `danger`
-                          // draws no fill and no line of its own, which is right beside two
-                          // other buttons and wrong here: four bare labels down the right of
-                          // a list read as links, and the thing a reader must not press by
-                          // accident is the last one to leave looking unpressable. The ring
-                          // is an inset shadow and not a border because `* { border-color }`
-                          // in the stylesheet outranks every border colour utility, so a
-                          // bordered spelling would silently paint `--line` instead.
+                          // Inset ring, not a border, which the unlayered border rule would repaint.
                           className="shadow-[inset_0_0_0_1px_var(--line-strong)]"
                           ref={(el) => {
                             triggers.current[a.id] = el;

@@ -11,11 +11,7 @@ import { Button, Card, TextField } from '../../components/ui';
 import { DemoLock } from '../../components/DemoLock';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
-/**
- * What POST /data/import answers with: what it wrote, table by table, and everything it
- * declined to write with the reason. The second list is the point of the shape, a restore
- * that came back short has to say so somewhere.
- */
+/** What POST /data/import wrote, table by table, and what it declined to write and why. */
 interface RestoreReport {
   schemaVersion: number;
   scope: string;
@@ -35,29 +31,9 @@ function isSealed(file: unknown): boolean {
 }
 
 /**
- * One side of the choice a passphrase makes, and the control that makes it: what the file
- * this option produces holds, what it does not, and the radio that picks it.
- *
- * The description and the control are one object. A switch above deciding and these boxes
- * describing what it decided would scatter one decision over two widgets and leave a box
- * that can be read but not picked.
- *
- * A real radio inside a real label, and not a div with an onClick, because the whole
- * keyboard contract falls out of that structure: one tab stop for the pair, arrows moving
- * between them, Space and Enter choosing, and "1 of 2" plus the option's name and state
- * announced. The radio is `sr-only` rather than hidden, only a focusable control carrying
- * that contract.
- *
- * The `+` and the `-` mean present and absent, and nothing else. The same absence is the
- * reader's protection on the left and the same presence is their exposure on the right, so
- * a hue read as *good* and *bad* would mean opposite things in the two boxes at once. The
- * word above each list says which, and it is what a screen reader reaches; the glyph stays
- * out of the accessible tree and stays drawn, so the two lists tell themselves apart with
- * the colour removed.
- *
- * Only the picked box is coloured: this is the third channel of the same promotion the
- * border and the pill already perform, and colouring both would spend the emphasis on the
- * comparison instead of on the file about to be written.
+ * One backup option and the radio that picks it: a real radio in a real label, for the
+ * keyboard contract. The `+`/`-` glyphs mean present/absent, never good/bad, and stay drawn
+ * so the lists differ without colour.
  */
 function BackupChoice({
   id,
@@ -75,12 +51,7 @@ function BackupChoice({
   has: string[];
   lacks: string[];
   note: string;
-  /**
-   * Whether this is the file the export button would produce right now. Promoting the
-   * picked one rather than dimming the other: the comparison is the whole point, so the
-   * option not taken is put in retreat by the other being lifted, never by an opacity or a
-   * grey that would take its contrast with it.
-   */
+  /** The picked option is lifted; the other is never dimmed. */
   selected: boolean;
   onSelect: () => void;
   /** What belongs to this option and to no other. The passphrase field, for one. */
@@ -97,13 +68,7 @@ function BackupChoice({
               aria-hidden
               className={clsx(
                 'mt-px grid h-4 w-4 shrink-0 place-items-center rounded-[3px] font-mono text-xs leading-none',
-                // Filled in the sign's colour with the glyph knocked out, rather than the
-                // colour on the glyph over a grey chip. Both clear the contrast floor, so
-                // the choice is not a contrast one: the chip stays filled because it gains
-                // weight where the quiet box keeps its grey.
-                //
-                // The figures live in backupChoiceContrast.test.ts, which reads them off
-                // the stylesheet, so a palette moving under them fails there.
+                // Contrast figures: backupChoiceContrast.test.ts.
                 selected
                   ? clsx('text-surface', sign === '+' ? 'bg-positive' : 'bg-negative')
                   : 'bg-surface-2 text-ink',
@@ -121,25 +86,15 @@ function BackupChoice({
     <div
       data-shape={id}
       style={{
-        // Set here rather than by a `border-brand` class: index.css closes with an
-        // unlayered `* { border-color: var(--line) }`, and unlayered CSS beats every
-        // layered rule whatever its specificity, so the class version draws --line on both
-        // boxes. Undefined leaves that global rule to supply --line, which is what the
-        // quiet option wants.
+        // Inline: the unlayered border rule in index.css beats `border-brand`.
         borderColor: selected ? 'var(--brand)' : undefined,
-        // The second pixel, and what actually carries the choice: --brand against --line
-        // is the whole difference between the two borders, and on a high-contrast palette
-        // where both tokens are black a hue-only highlight does not exist at all. A ring
-        // hugging the border doubles its thickness, which is a difference of form. Not a
-        // wider `border-2`, which would reflow the box every time the reader changes their
-        // mind. Measured in backupChoiceContrast.test.ts.
+        // A ring doubling the border, so the choice is not hue alone; no reflow, unlike `border-2`.
         boxShadow: selected ? '0 0 0 1px var(--brand)' : undefined,
       }}
       className={clsx(
         'flex h-full min-w-0 flex-col rounded-[var(--radius-sm)] border',
         'transition-[border-color,box-shadow] duration-[160ms] motion-reduce:transition-none',
-        // The focus ring belongs to the box, because the control it is drawn for is
-        // one pixel wide and invisible. `:has` is what lets the box wear it.
+        // The radio is one invisible pixel, so the box wears its focus ring.
         'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand',
       )}
     >
@@ -150,14 +105,11 @@ function BackupChoice({
           className="sr-only"
           checked={selected}
           onChange={onSelect}
-          // The name is the title alone and not everything the label wraps, which is ten
-          // lines of comparison: `aria-labelledby` outranks the wrapping label, and the
-          // detail follows as the description, which a reader can take or skip.
+          // Named by the title alone; the ten lines of detail are the description.
           aria-labelledby={`${id}-title`}
           aria-describedby={`${id}-lists ${id}-note`}
         />
-        {/* The lists take the slack, so the two notes end up on the same line whatever
-            the lists above them weigh. They are the sentence the reader compares. */}
+        {/* Takes the slack, so both notes align. */}
         <div className="grow">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h3
@@ -185,30 +137,17 @@ function BackupChoice({
           {note}
         </p>
       </label>
-      {/* Outside the label and not inside it: a label may wrap exactly one labelable
-          control, and the passphrase field is a second one. Inside the box all the
-          same, which is the point of putting it here. */}
+      {/* Outside the label, which may wrap only one control. */}
       {children}
     </div>
   );
 }
 
-/**
- * The largest file this screen will read, matching the API's own body limit
- * (`useBodyParser('json', { limit: '25mb' })` in apps/api/src/main.ts). Kept as one
- * number so the sentence the reader gets and the size that is refused cannot drift.
- */
+/** The API's body limit (`main.ts`), named in the refusal. */
 const MAX_IMPORT_MB = 25;
 const MAX_IMPORT_BYTES = MAX_IMPORT_MB * 1024 * 1024;
 
-/**
- * The ids the passphrase controls point at each other with.
- *
- * Fixed rather than generated because they are wiring, not decoration: the field has
- * to name the sentence that refused it, and the focus move that refusal performs has
- * to find the field from outside React. One DataCard is on screen at a time, so fixed
- * ids collide with nothing.
- */
+/** Fixed ids: the refusal's focus move finds the field from outside React. */
 const SHAPE_LEGEND_ID = 'data-shape-legend';
 const PASSPHRASE_ID = 'data-passphrase';
 const PASSPHRASE_ERROR_ID = 'data-passphrase-error';
@@ -222,19 +161,10 @@ export function DataCard() {
   const [shape, setShape] = useState<RestoreReport['encryption'] | null>(null);
   const [skipped, setSkipped] = useState<RestoreReport['skipped']>([]);
   const [error, setError] = useState<string | null>(null);
-  /**
-   * Whether the export will be sealed, chosen rather than inferred.
-   *
-   * A passphrase field standing there always, with an empty one meaning a plain file,
-   * never has the reader pick the mode: it is deduced from their inaction. The two
-   * boxes below are the choice. It starts on the plain file, so nobody meets a
-   * mandatory passphrase they never asked for.
-   */
+  // Chosen, never inferred from an empty field; starts on the plain file.
   const [encrypt, setEncrypt] = useState(false);
   /** Set when the refusal below is about the passphrase, so it can be said beside it. */
   const [refusedPassphrase, setRefusedPassphrase] = useState(false);
-  // The passphrase the export will be sealed with. Only ever reachable, and only ever
-  // sent, while `encrypt` is on.
   const [passphrase, setPassphrase] = useState('');
   // The sealed file carries the provider keys, so it is handed out against the password.
   const [password, setPassword] = useState('');
@@ -244,23 +174,8 @@ export function DataCard() {
   const [openWith, setOpenWith] = useState('');
 
   /**
-   * Picking the sealed option reveals the field; picking the plain one takes the field
-   * and its contents away together.
-   *
-   * The clearing is not tidiness. A passphrase left in state while the screen says
-   * plain is a value the reader believes they put away, and the one thing this whole
-   * change exists to remove is a mode that disagrees with what the screen says.
-   *
-   * What deliberately does *not* happen here is a focus move into the revealed field.
-   * Behind a switch, with the field appearing elsewhere on the card, that move is right:
-   * revealing a field far from the control is half a gesture. Here it is wrong. These
-   * are two radios in one group, so a reader
-   * on the keyboard reaches the pair with one Tab and moves between them with the
-   * arrows; stealing the focus on the way to the sealed option would drop them into a
-   * text field from which no arrow can bring them back to the plain one. The keyboard
-   * contract of a radio group is worth more than the head start. The field now sits
-   * inside the option it belongs to and is the very next Tab stop, which is the whole
-   * reason it was moved there.
+   * Leaving the sealed option clears the passphrase, so no hidden secret disagrees with the
+   * screen. No focus move into the field: it would break the radio group's arrow keys.
    */
   function chooseShape(next: boolean) {
     setEncrypt(next);
@@ -276,24 +191,8 @@ export function DataCard() {
   async function exportData() {
     setError(null);
     setRefusedPassphrase(false);
-    /*
-      The trap this choice opens, and the reason it is closed here rather than left to
-      the server.
-
-      With the sealed option picked, an empty field must never produce a plain file.
-      Someone who picks encryption, types nothing because they were interrupted, and
-      downloads would hold a file they believe is sealed and which is in fact naked JSON
-      carrying their salary, their birth date and every account they have. The server
-      cannot catch it:
-      an absent passphrase is a legitimate request for a plain export, and that is
-      exactly what it would return, with a 200 and a download. So the disagreement
-      between what the screen says and what the file is has to be refused here.
-
-      Whitespace alone counts as empty. Ten spaces clear the server's ten-character
-      minimum and would seal a backup behind a passphrase nobody can retype. What is
-      typed is otherwise sent untouched, spaces and all: trimming a passphrase silently
-      changes the reader's secret and breaks the restore that types it back.
-    */
+    /* Sealed with an empty field must never yield a plain file, which the server would
+           serve as a valid request. Whitespace counts as empty; anything else is sent untouched. */
     if (encrypt && passphrase.trim() === '') {
       setError(t('data.passphraseRequired'));
       setRefusedPassphrase(true);
@@ -301,41 +200,18 @@ export function DataCard() {
       return;
     }
     try {
-      // The full scope, and one button. A reader who clicks this is taking their
-      // backup, and a backup that quietly leaves out the daily snapshots, the price
-      // history and the achievement dates is not one: those three recompute, but not
-      // identically. A point dated two years ago rests on balances and prices of two
-      // years ago, and an unlock date does not re-derive from a criterion that merely
-      // happens to still be true. The price of that is a much larger file for someone
-      // with years of prices, and it is the price of the word "backup".
-      //
-      // Through a body and never a query string: a passphrase in a URL is a passphrase
-      // in the access log and in the browser history.
-      // Read off the chosen option and never off the field: the option is the
-      // decision, and the field only exists while the sealed one is picked.
+      // The full scope: snapshots, prices and achievement dates do not recompute identically.
+      // In a body, never a query string, which would log the passphrase.
       const data = await api.post<unknown>('/data/export', {
         scope: 'full',
         ...(encrypt ? { passphrase, password, ...factor.proof } : {}),
       });
-      // Named off the same choice the request is read from, so what the file holds and
-      // what its name says can never part: a sealed file is the only one whose lost
-      // passphrase has no recourse, and it announces itself in the folder.
       downloadBlob(
         backupFileName({ encrypted: encrypt }),
         JSON.stringify(data, null, 2),
         'application/json',
       );
-      // The route records this criterion itself, for every account it may write to. The
-      // demonstration is not one of them: it gets its file and the row is deliberately
-      // skipped, so the tick is remembered in the browser instead, beside the nine the
-      // visitor reports from a page. Without it the milestone stays grey on the one
-      // account whose whole purpose is to show what the application does.
-      //
-      // On an account the row was written for, nothing is needed here: the answer
-      // holding it is asked for again by the write layer, which sees this very request
-      // go through (`onApiWrite` in `lib/apiWrites.ts`, subscribed from
-      // `lib/achievements.ts`). No gesture in the app asks by hand: the fourteen criteria
-      // the API derives from the reader's own rows all wait for the next read.
+      // The API records this milestone itself, except for the demo, which keeps it in the browser.
       if (isDemo) rememberDemoAchievement('data_exported');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('data.exportFailed'));
@@ -346,23 +222,8 @@ export function DataCard() {
     mutationFn: (data: unknown) =>
       api.post<RestoreReport>('/data/import', data as Record<string, unknown>),
     onSuccess: (r) => {
-      /*
-        The count of what came back short belongs in the announced sentence, not only in
-        the list below it.
-
-        `result` is the one `role="status"` region on this card, so it is the only thing
-        a screen reader hears after a restore. The list of skipped entries is ordinary
-        markup: readable, reachable, and silent. Someone who heard "Restored: 4 accounts,
-        ..." and nothing else has been told their backup came back whole when it did not.
-
-        So the count joins the sentence, and the list stays where it is. Reading the whole
-        list aloud was the other option and is worse: it is long, it arrives at the tensest
-        moment of the operation, and it interrupts nothing the reader can act on yet. A
-        number tells them to look; the list tells them what at their own pace.
-
-        Nothing is appended when nothing was skipped: an "0 items not restored" tacked
-        onto a clean restore turns a plain success into a sentence about failure.
-      */
+      /* The skipped count joins the announced sentence, the only one a screen reader hears;
+               nothing is appended when nothing was skipped. */
       const summary = t('data.imported', r.restored);
       setResult(
         r.skipped.length > 0
@@ -387,11 +248,7 @@ export function DataCard() {
     setOpenWith('');
     const file = e.target.files?.[0];
     if (!file) return;
-    // Refused here rather than after the read, because the read is what hurts: a file
-    // this size is pulled whole into memory and parsed on the main thread, so the tab
-    // froze for as long as it took and then met a 500 at the far end. The limit is the
-    // one the API's body parser enforces, and it is named in the sentence: a reader who
-    // hits it has a choice to make about their own server.
+    // Before reading: a file this size freezes the tab, then meets the API's limit anyway.
     if (file.size > MAX_IMPORT_BYTES) {
       setError(t('data.fileTooLarge', { limit: MAX_IMPORT_MB }));
       e.target.value = '';
@@ -399,8 +256,7 @@ export function DataCard() {
     }
     try {
       const parsed: unknown = JSON.parse(await file.text());
-      // A sealed file cannot be sent yet: it needs the passphrase beside it, and the
-      // passphrase is never in the file. So it waits here until the reader types one.
+      // A sealed file waits for its passphrase, which is never in the file.
       if (isSealed(parsed)) setSealed(parsed);
       else importMut.mutate(parsed);
     } catch {
@@ -411,17 +267,8 @@ export function DataCard() {
 
   /** Written once, drawn in the action row or inside the veil under it. */
   const importControl = (
-    // `sr-only` and not `hidden`, for the reason the radio above gives: `display: none`
-    // takes the input out of the tab order and out of the accessible tree, leaving a
-    // label a mouse can press and nothing a keyboard can reach. The words stayed on
-    // screen and in the tree, so the page read as complete while restoring a backup --
-    // the thing a reader does on the day something went wrong -- had no keyboard path
-    // at all. Shrunk to a pixel instead, the input is a tab stop, Enter and Space open
-    // the file chooser, and the label names it.
-    //
-    // An inline label's box is its line: 20px, whatever the padded span inside it draws.
-    // `inline-flex` gives it the span's box, which is what makes it the right place for
-    // the ring the one-pixel input cannot draw, and the floor goes on the span.
+    // `sr-only`, not `hidden`, keeps the input a tab stop. `inline-flex` gives the label the
+    // span's box, for the ring the one-pixel input cannot draw.
     <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
       <span className="inline-flex items-center rounded-[var(--radius-sm)] border px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-9">
         {importMut.isPending ? t('data.importing') : t('data.import')}
@@ -434,30 +281,10 @@ export function DataCard() {
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('data.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('data.description')}</p>
-      {/*
-        The decision, made rather than deduced, and made on the thing being chosen.
-
-        A field that is always shown, with an empty one meaning plain, has the reader
-        choose the mode by not touching something. A switch above two boxes that merely
-        describe it puts the click beside the thing it picks. The boxes are the control,
-        and one radio group is all of it.
-
-        Contents shown rather than folded behind an (i), and that is the decision these
-        two boxes exist to make. A short paragraph in their place would say a plain file
-        "carries no secret", which is true of provider keys and false of everything a
-        reader risks: DataExport in data-io.service.ts puts the investor profile with
-        the salary and the birth date, the categorization rules naming the reader's own
-        merchants, and every account, position and operation into a file anyone can
-        open in a text editor. Such a claim misleads precisely because it is short, so
-        hiding these lists behind a hover target would reproduce the failure for every
-        reader who does not hover. Two lists of four and two lines are not the density
-        that warrants folding.
-      */}
+      {/* The contents are shown, not folded: a plain file holds far more than a short claim
+                would admit, and hiding it fails every reader who does not hover. */}
       <fieldset
-        // The role and the name are spelled out rather than left to the fieldset: a
-        // bare fieldset maps to a plain group, and `radiogroup` is what makes an
-        // assistive technology treat the pair as one choice. Saying the role means
-        // the legend no longer names it on its own, hence aria-labelledby.
+        // A bare fieldset is a plain group; `radiogroup` makes the pair one choice.
         role="radiogroup"
         aria-labelledby={SHAPE_LEGEND_ID}
         className="mt-4 min-w-0"
@@ -469,11 +296,7 @@ export function DataCard() {
           <BackupChoice
             id="backup-plain"
             title={t('data.plainTitle')}
-            // The wallet addresses lead the list, and they are not there to be
-            // complete: `connectorMeta` travels in `accounts` (data-io.service.ts:516),
-            // so a plain file carries them, and an address is the one thing in it that
-            // cannot be revoked once it is seen. Under "does not contain" it would
-            // read as a reason not to worry.
+            // Wallet addresses first: carried in plain files, and never revocable once seen.
             has={[
               t('data.plainHas1'),
               t('data.plainHas2'),
@@ -486,12 +309,8 @@ export function DataCard() {
             selected={!encrypt}
             onSelect={() => chooseShape(false)}
           />
-          {/* The argument the old paragraph left out, and the one thing a passphrase is
-              actually bought for: the secrets travel decrypted inside the envelope, so
-              they depend on the passphrase and never on this instance's
-              SECRET_ENCRYPTION_KEY. A plain copy of those columns would only ever open
-              on the machine that wrote them. Veiled on the demonstration account, and in
-              the static one its argon2 is a stand-in that derives no real key. */}
+          {/* The secrets travel decrypted inside the envelope, so they depend on the passphrase, not
+                        on this instance's key. Veiled on the demo, whose argon2 is a stand-in. */}
           <DemoLock className="h-full">
             <BackupChoice
               id="backup-sealed"
@@ -502,10 +321,6 @@ export function DataCard() {
               selected={encrypt}
               onSelect={() => chooseShape(true)}
             >
-              {/* Inside the option and not under the pair, which is the second half of
-                  merging the two objects: the passphrase belongs to this file and to no
-                  other, and a field sitting below both boxes needed an arrow drawn
-                  between them to say so. Here nothing has to say it. */}
               {encrypt && (
                 <div className="border-t border-line p-4 pt-3">
                   <TextField
@@ -524,8 +339,6 @@ export function DataCard() {
                       }
                     }}
                   />
-                  {/* Said beside the field it is about, rather than at the foot of the
-                      card where the reader was just sent away from. */}
                   {refusedPassphrase && error && (
                     <p
                       id={PASSPHRASE_ERROR_ID}
@@ -561,12 +374,7 @@ export function DataCard() {
         <Button onClick={exportData}>{t('data.export')}</Button>
         {!isDemo && importControl}
       </div>
-      {/* The one half-locked card in the settings, and deliberately so: the export works
-          on the demonstration account and taking a backup is one of the things a visitor
-          is meant to try, milestone included. Restoring a file over it is the write that
-          would take the demonstration away from the next reader, so it is the restore
-          alone that goes behind the veil, and it leaves the action row to get there,
-          rather than sitting hatched beside a button that works. */}
+      {/* On the demo, only the restore is locked: exporting is something a visitor should try. */}
       {isDemo && <DemoLock className="mt-4 flex flex-col items-end">{importControl}</DemoLock>}
       {/* A sealed file that has been chosen and not yet opened. */}
       {sealed !== null && (
@@ -609,15 +417,11 @@ export function DataCard() {
           {result}
         </p>
       )}
-      {/* Which of the two shapes came back, said rather than left to be guessed from
-          the counts: the two files carry different things. */}
       {shape && (
         <p className="mt-1 text-sm text-ink-soft">
           {shape === 'passphrase' ? t('data.restoredSealed') : t('data.restoredPlain')}
         </p>
       )}
-      {/* What the restore did not put back. Shown next to what it did, because a
-          backup that comes back short is only useful if it says where. */}
       {skipped.length > 0 && (
         <ul className="mt-2 space-y-1 text-sm text-ink-soft">
           {skipped.map((s, i) => (
@@ -628,8 +432,7 @@ export function DataCard() {
           ))}
         </ul>
       )}
-      {/* One alert at a time: the passphrase refusal already said itself beside the
-          field, so repeating it here would have a reader hear it twice. */}
+      {/* The passphrase refusal already spoke beside its field. */}
       {error && !refusedPassphrase && (
         <p role="alert" className="mt-3 text-sm text-negative">
           {error}
