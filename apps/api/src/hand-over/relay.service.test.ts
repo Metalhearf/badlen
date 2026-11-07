@@ -57,9 +57,11 @@ function world(origin = 'https://wealth.example') {
   const mail = new MailService(prisma, secrets, config);
   const sent: MailMessage[] = [];
   let refusing = false;
+  let during: (() => Promise<void>) | null = null;
   mail.status = async () =>
     ({ source: 'environment' }) as Awaited<ReturnType<MailService['status']>>;
   mail.send = async (m) => {
+    await during?.();
     if (refusing) return false;
     sent.push(m);
     return true;
@@ -86,6 +88,7 @@ function world(origin = 'https://wealth.example') {
     events,
     at,
     refuse: (v: boolean) => (refusing = v),
+    during: (fn: (() => Promise<void>) | null) => (during = fn),
   };
 }
 
@@ -327,6 +330,19 @@ describe('the calendar, one step a night', () => {
     w.refuse(false);
     await w.at(112);
     expect(w.db.rows('relay')[0]!.stage).toBe(5);
+  });
+
+  it('starts over on a sign of life given while a send that then fails was under way', async () => {
+    const w = await armed();
+    for (const n of [90, 93, 97, 104]) await w.at(n);
+    w.refuse(true);
+    w.during(() => recordLifeSign(w.prisma, 'u1', 'login'));
+    await w.at(111);
+    w.during(null);
+    w.refuse(false);
+    expect(w.db.rows('relay')[0]!.stage).toBe(0);
+    await w.at(112);
+    expect(w.db.rows('relay')[0]!.stage).toBe(0);
   });
 
   it('no longer starts over once the letter has left', async () => {

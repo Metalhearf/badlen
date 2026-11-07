@@ -401,8 +401,9 @@ export class RelayService implements OnModuleInit {
       await this.sendStep({ ...relay, stage: next, stageAt: now }, link);
     } catch (err) {
       // Put back, so tomorrow's run tries the same step again.
-      await this.prisma.relay.updateMany({
-        where: { id: relay.id, stage: next, stageAt: now },
+      const claimed = { id: relay.id, stage: next, stageAt: now };
+      const { count: putBack } = await this.prisma.relay.updateMany({
+        where: { ...claimed, ...(next === SENT && { lastAliveAt: relay.lastAliveAt }) },
         data: {
           stage: relay.stage,
           stageAt: relay.stageAt,
@@ -410,6 +411,13 @@ export class RelayService implements OnModuleInit {
           dossierTokenHash: relay.dossierTokenHash,
         },
       });
+      // The reader showed a sign of life while the letter that never left was being sent.
+      if (!putBack && next === SENT) {
+        await this.prisma.relay.updateMany({
+          where: claimed,
+          data: { stage: 0, stageAt: new Date(), aliveTokenHash: null, dossierTokenHash: null },
+        });
+      }
       await journal(this.prisma, relay.userId, 'send_failed', String(next));
       throw err;
     }

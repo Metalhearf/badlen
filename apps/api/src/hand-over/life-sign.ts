@@ -21,6 +21,8 @@ export async function recordLifeSign(
     data: { stage: 0, stageAt: now, lastAliveAt: now, aliveTokenHash: null },
   });
   if (count) await journal(prisma, userId, 'alive', channel);
+  // Seen by a send of the letter still under way, which starts over if it fails.
+  else await prisma.relay.updateMany({ where: { userId }, data: { lastAliveAt: now } });
 }
 
 export async function journal(
