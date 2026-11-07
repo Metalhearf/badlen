@@ -70,7 +70,7 @@ Enregistrez la phrase dans votre gestionnaire de mots de passe dès que vous la 
 Un `pg_dump` contient la version chiffrée de ces trois colonnes, mais pas la clé : si vous
 le restaurez dans une instance qui utilise une autre clé, vous récupérez tous vos chiffres,
 mais aucune des trois informations chiffrées. [Restaurer sous une autre
-clé](/fr/administration/encryption-key/) traite ce cas en détail et explique comment
+clé](/fr/administration/reload-dump/#sous-une-autre-clé) traite ce cas en détail et explique comment
 s'en sortir. C'est pour cela qu'il faut conserver `SECRET_ENCRYPTION_KEY` avec le dump,
 mais à un autre endroit, et c'est pour cela qu'un export JSON chiffré par une phrase de
 passe n'a pas ce problème.

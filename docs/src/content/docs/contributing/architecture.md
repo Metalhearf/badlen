@@ -418,18 +418,8 @@ operations arrives by, and the scoped surface a program drives.
 
 ### Integrations
 
-External providers are keyless where possible, with optional keys to raise rate limits.
-
-| Fetched                       | Source                          | Key                           |
-| ----------------------------- | ------------------------------- | ----------------------------- |
-| BTC balances                  | mempool.space, blockstream.info | none                          |
-| ETH native balance            | a public RPC                    | none                          |
-| ERC-20 tokens                 | Moralis                         | the reader's own              |
-| ETF prices and history        | OpenFIGI, then Yahoo chart data | optional `OPENFIGI_API_KEY`   |
-| Fund composition              | Yahoo `quoteSummary`            | none                          |
-| Crypto prices, recent history | CoinGecko, in EUR               | optional `COINGECKO_DEMO_KEY` |
-| Crypto history past 365 days  | Binance daily EUR klines        | none                          |
-| Current account operations    | Enable Banking                  | the reader's own application  |
+[Where the data comes from](/how-it-works/data-sources/) lists every provider, what each is sent
+and the keys that raise their limits.
 
 A BTC balance is its funded outputs minus its spent ones. OpenFIGI resolves an ISIN to a Yahoo
 symbol, adding the exchange suffix, for example `.PA` for Euronext Paris, and Yahoo answers the

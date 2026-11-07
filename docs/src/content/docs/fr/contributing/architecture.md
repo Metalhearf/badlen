@@ -477,19 +477,8 @@ peut piloter.
 
 ### Intégrations
 
-Les fournisseurs externes sont utilisés sans clé quand c'est possible, avec des clés
-facultatives pour relever les limites de débit.
-
-| Donnée                                 | Source                                | Clé                              |
-| -------------------------------------- | ------------------------------------- | -------------------------------- |
-| Soldes BTC                             | mempool.space, blockstream.info       | aucune                           |
-| Solde ETH natif                        | un RPC public                         | aucune                           |
-| Jetons ERC-20                          | Moralis                               | celle du lecteur                 |
-| Cours et historique des ETF            | OpenFIGI, puis Yahoo                  | `OPENFIGI_API_KEY` facultative   |
-| Composition des fonds                  | Yahoo `quoteSummary`                  | aucune                           |
-| Cours et historique récent des cryptos | CoinGecko, en euros                   | `COINGECKO_DEMO_KEY` facultative |
-| Historique crypto au-delà de 365 jours | bougies quotidiennes Binance en euros | aucune                           |
-| Opérations d'un compte courant         | Enable Banking                        | l'application du lecteur         |
+[D'où viennent les données](/fr/how-it-works/data-sources/) liste chaque fournisseur, ce qui
+lui est envoyé et les clés qui relèvent ses limites.
 
 Un solde BTC se calcule comme les sorties reçues moins les sorties dépensées. OpenFIGI
 convertit un ISIN en symbole Yahoo, en ajoutant le suffixe de la place de cotation, par

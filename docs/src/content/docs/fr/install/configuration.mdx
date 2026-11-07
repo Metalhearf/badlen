@@ -75,7 +75,8 @@ openssl rand -base64 32     # à coller après SECRET_ENCRYPTION_KEY=
   clés API de fournisseurs, et l'application n'en garde aucune autre copie. La changer ne rechiffre
   pas ces colonnes : elles restent scellées sous une clé qui n'existe plus. Sauvegardez-la au même
   endroit que la sauvegarde de la base. [Restaurer sous une autre
-  clé](/fr/administration/encryption-key/) explique ce qu'une restauration récupère sans elle.
+  clé](/fr/administration/reload-dump/#sous-une-autre-clé) explique ce qu'une restauration
+  récupère sans elle.
 </Aside>
 
 Un export JSON scellé par une phrase de passe ne dépend volontairement pas de cette clé : le fichier
@@ -109,8 +110,7 @@ Administration** est enregistré dans la base et prend le dessus sur cette valeu
 utilisation. `BANK_SYNC_ENABLED` est au contraire l'interrupteur général de l'exploitant. À `false`,
 aucun lecteur ne se voit proposer de lien bancaire et cet écran n'a rien à basculer ; à `true`, un
 interrupteur **Connexion bancaire** y apparaît, et un administrateur peut couper les liens bancaires
-sans redémarrer. Aucune des deux variables bancaires ne figure dans `.env.example` : ajoutez les
-lignes vous-même. Les deux clés d'intégration ne se règlent qu'ici : l'écran des réglages n'a de
+sans redémarrer. Les deux clés d'intégration ne se règlent qu'ici : l'écran des réglages n'a de
 champ pour aucune des deux.
 
 Dans le conteneur, `PUBLIC_URL` s'appelle `WEB_ORIGIN` : le fichier compose transmet la première

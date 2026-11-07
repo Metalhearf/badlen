@@ -36,9 +36,8 @@ leaves a large, normal-looking file behind, and only the completion marker tells
 
 Keep a copy of `.env` with the dump, or at least its `SECRET_ENCRYPTION_KEY` line. The dump holds
 four secrets encrypted under that key (second factors, provider keys, relay opening codes and the
-mail server password), and
-[Restoring under another key](/administration/encryption-key/) says what a restore without it
-loses.
+mail server password), and [Restoring under another
+key](/administration/reload-dump/#under-another-key) says what a restore without it loses.
 
 ## How often
 

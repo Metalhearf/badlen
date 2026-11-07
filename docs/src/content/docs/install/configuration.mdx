@@ -71,8 +71,8 @@ openssl rand -base64 32     # paste after SECRET_ENCRYPTION_KEY=
   It is the AES-256-GCM key that encrypts the database columns holding your 2FA secret and your
   provider API keys, and the application keeps no second copy. Changing it does not re-encrypt those
   columns: they stay sealed under a key that no longer exists. Back the value up wherever you keep
-  the database backup. [Restoring under another key](/administration/encryption-key/) explains
-  what a restore recovers without it.
+  the database backup. [Restoring under another
+  key](/administration/reload-dump/#under-another-key) explains what a restore recovers without it.
 </Aside>
 
 A passphrase-sealed JSON export is deliberately not tied to that key: the file carries its own
@@ -102,12 +102,11 @@ application loses access to its own database.
 | `BANK_SYNC_RELAY_URL`                    | `https://badlen.fr/bank-return/` | the `https` page the bank sends the reader back to, which forwards to this instance                        |
 
 `REGISTRATION_ENABLED` is only a default: the equivalent toggle in **Settings → Administration** is
-stored in the database and takes over from this value the first time it is used.
-`BANK_SYNC_ENABLED` is the operator's master switch instead. Left at `false`, no reader is offered a
-bank link and that screen has nothing to switch; at `true`, a **Bank connection** toggle appears
-there, and an administrator can turn bank links off again without a restart. Neither bank variable
-is in `.env.example`: add the lines yourself. The two integration keys are set here only: the
-settings screen has no field for either.
+stored in the database and takes over from this value the first time it is used. `BANK_SYNC_ENABLED`
+is the operator's master switch instead. Left at `false`, no reader is offered a bank link and that
+screen has nothing to switch; at `true`, a **Bank connection** toggle appears there, and an
+administrator can turn bank links off again without a restart. The two integration keys are set here
+only: the settings screen has no field for either.
 
 Inside the container `PUBLIC_URL` is called `WEB_ORIGIN`: the compose file passes one on as the
 other, and an image run by hand, as in [Testing a backup](/administration/backup-drill/),

@@ -78,10 +78,9 @@ is matched on a natural key, so what landed is skipped and what did not is writt
 
 ## Two things a restored instance cannot open
 
-An instance restored under a different `SECRET_ENCRYPTION_KEY` holds a provider key and a
-two-factor secret it cannot read, while every figure around them comes back.
-[Restoring under another key](/administration/encryption-key/) explains how to recover from
-both.
+An instance restored under a different `SECRET_ENCRYPTION_KEY` holds a provider key and a two-factor
+secret it cannot read, while every figure around them comes back. [Restoring under another
+key](/administration/reload-dump/#under-another-key) explains how to recover from both.
 
 ## The interface is one build behind
 

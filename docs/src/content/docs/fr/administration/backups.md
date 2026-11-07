@@ -36,10 +36,11 @@ données sur le réseau de la pile. La ligne `grep` est la vérification à gard
 interrompu laisse quand même un gros fichier d'apparence normale, et seule la marque de
 fin garantit qu'il est complet.
 
-Gardez une copie du `.env` avec le dump, ou au moins sa ligne `SECRET_ENCRYPTION_KEY`. Le
-dump contient quatre secrets chiffrés avec cette clé (seconds facteurs, clés de fournisseur,
-codes d'ouverture des relais et mot de passe du serveur de messagerie), et [Restaurer sous une autre
-clé](/fr/administration/encryption-key/) dit ce qu'une restauration sans elle fait perdre.
+Gardez une copie du `.env` avec le dump, ou au moins sa ligne `SECRET_ENCRYPTION_KEY`. Le dump
+contient quatre secrets chiffrés avec cette clé (seconds facteurs, clés de fournisseur, codes
+d'ouverture des relais et mot de passe du serveur de messagerie), et [Restaurer sous une autre
+clé](/fr/administration/reload-dump/#sous-une-autre-clé) dit ce qu'une restauration sans elle fait
+perdre.
 
 ## À quelle fréquence
 

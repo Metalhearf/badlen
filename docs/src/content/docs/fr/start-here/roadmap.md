@@ -1,5 +1,5 @@
 ---
-title: Roadmap
+title: Feuille de route
 description: Les idées à l'étude aujourd'hui, et ce qui a été écarté, avec la raison de chaque refus.
 ---
 

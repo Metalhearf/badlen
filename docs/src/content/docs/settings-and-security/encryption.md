@@ -58,8 +58,8 @@ your password manager the moment you type it.
 
 ## Restoring under a different key
 
-A `pg_dump` carries the ciphertext of those three columns and none of the key, so a restore into
-an instance holding a different key gives every figure back but none of the sealed values.
-[Restoring under another key](/administration/encryption-key/) covers that case and the way
-out of it. It is why `SECRET_ENCRYPTION_KEY` belongs beside the dump, in a different
-place, and why a passphrase-sealed JSON export has none of the problem.
+A `pg_dump` carries the ciphertext of those three columns and none of the key, so a restore into an
+instance holding a different key gives every figure back but none of the sealed values. [Restoring
+under another key](/administration/reload-dump/#under-another-key) covers that case and the way out
+of it. It is why `SECRET_ENCRYPTION_KEY` belongs beside the dump, in a different place, and why a
+passphrase-sealed JSON export has none of the problem.

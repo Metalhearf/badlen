@@ -89,6 +89,8 @@ export default defineConfig({
     '/fr/how-it-works/why-no-bank-sync': '/fr/how-it-works/reading-a-bank/',
     '/automation/import-statements': '/getting-data-in/with-your-assistant/#the-import-route',
     '/fr/automation/import-statements': '/fr/getting-data-in/with-your-assistant/#la-route-dimport',
+    '/administration/encryption-key': '/administration/reload-dump/#under-another-key',
+    '/fr/administration/encryption-key': '/fr/administration/reload-dump/#sous-une-autre-clé',
   },
   // The application's own two families, served from this site (`@badlen/brand/fonts.ts`).
   // The Starlight pages load them through `src/components/docs/Head.astro`.
@@ -256,7 +258,7 @@ export default defineConfig({
         },
         {
           // Written out for the folded sub-group at the end: the daily gestures first, then
-          // three procedures run once or never. Grouping only; addresses unchanged, and pages carry no `sidebar.order`.
+          // two procedures run once or never. Grouping only; addresses unchanged, and pages carry no `sidebar.order`.
           label: 'Administration',
           translations: { fr: 'Administration' },
           items: [
@@ -271,11 +273,7 @@ export default defineConfig({
               label: 'Advanced procedures',
               translations: { fr: 'Procédures avancées' },
               collapsed: true,
-              items: [
-                'administration/reload-dump',
-                'administration/encryption-key',
-                'administration/backup-drill',
-              ],
+              items: ['administration/reload-dump', 'administration/backup-drill'],
             },
           ],
         },

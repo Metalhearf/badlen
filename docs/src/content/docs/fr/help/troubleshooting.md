@@ -83,10 +83,10 @@ fichier est refusé](/fr/getting-data-in/from-a-file/#quand-le-fichier-est-refus
 
 ## Deux choses qu'une instance restaurée ne peut pas ouvrir
 
-Une instance restaurée avec une autre `SECRET_ENCRYPTION_KEY` contient une clé de fournisseur
-et un secret de double authentification qu'elle ne peut pas lire, alors que tous les chiffres
-autour reviennent. [Restaurer sous une autre clé](/fr/administration/encryption-key/) explique
-comment se sortir de l'un comme de l'autre.
+Une instance restaurée avec une autre `SECRET_ENCRYPTION_KEY` contient une clé de fournisseur et un
+secret de double authentification qu'elle ne peut pas lire, alors que tous les chiffres autour
+reviennent. [Restaurer sous une autre clé](/fr/administration/reload-dump/#sous-une-autre-clé)
+explique comment se sortir de l'un comme de l'autre.
 
 ## L'interface a une version de retard
 
