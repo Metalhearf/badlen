@@ -12,7 +12,11 @@ const row = (migration_name: string, checksum = 'x') => ({
   finished_at: done as Date | null,
   rolled_back_at: null as Date | null,
 });
-const oldHistory = () => SQUASHED.map((name) => row(name, name === '0_init' ? SQUASHED_INIT : 'x'));
+const sumOf = (name: string) =>
+  createHash('sha256')
+    .update(readFileSync(join(__dirname, 'pre-squash', name, 'migration.sql')))
+    .digest('hex');
+const oldHistory = () => SQUASHED.map((name) => row(name, sumOf(name)));
 
 describe('reading the bookkeeping', () => {
   it('names the fixture the live test builds the old history from', () => {
@@ -28,6 +32,14 @@ describe('reading the bookkeeping', () => {
     const rows = oldHistory();
     rows.push({ ...row('20261029190000_relay'), finished_at: null, rolled_back_at: done });
     expect(readHistory(rows, carried)).toBe('adopt');
+  });
+
+  it('refuses to adopt a history one of whose files was edited, naming it', () => {
+    const rows = oldHistory();
+    rows[5] = { ...rows[5]!, checksum: 'edited' };
+    expect(() => readHistory(rows, carried)).toThrow(
+      new RegExp(`${rows[5]!.migration_name} was applied from a different file`),
+    );
   });
 
   it('continues once adopted, so a second start adopts nothing', () => {
