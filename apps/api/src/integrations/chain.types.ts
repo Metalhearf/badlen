@@ -1,8 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { msgWith } from '../common/errors';
 
-/** Normalised on-chain balance shapes returned by the chain adapters. */
-
 type Chain = 'BTC' | 'ETH';
 
 const ADDRESS: Record<Chain, RegExp> = {

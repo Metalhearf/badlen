@@ -24,31 +24,19 @@ interface HistoryPoint {
 }
 
 /**
- * Closes always travel with the currency they are quoted in. Returned bare, a caller
- * storing them assumes EUR: a US listing's dollars and an LSE listing's pence land in
- * price history labelled EUR, and the valuation selects EUR rows and takes them for
- * euros.
- *
- * `currency` is null when Yahoo did not state one, and `points` is then empty:
- * closes we cannot label are closes we refuse to hand back, because the only
- * thing the caller could do with them is guess, and the guess would be EUR.
+ * Closes travel with their currency, or a caller would store dollars and pence as EUR.
+ * When Yahoo states none, `points` is empty rather than left for the caller to guess.
  */
 export interface EtfHistory {
   currency: string | null;
   points: HistoryPoint[];
 }
 
-/** The name this source answers under, in logs and in what the reader is told. */
 export const YAHOO = 'Yahoo Finance';
 
 /**
- * ETF / stock prices from Yahoo Finance's public chart endpoint (keyless).
- * Unofficial endpoint: fine for personal self-hosted use, documented in the README.
- *
- * Both methods throw SourceUnavailableError when Yahoo is unreachable, slow or
- * answering a rate-limit page, and answer "no quote" only when Yahoo answered
- * properly and has nothing. The caller needs that difference: one means the
- * ticker is wrong, the other means the line has to keep its last known price.
+ * ETF / stock prices from Yahoo Finance's keyless, unofficial chart endpoint. An outage
+ * throws, "no quote" means Yahoo has nothing: a wrong ticker, not a line to freeze.
  */
 @Injectable()
 export class EtfPriceService {
@@ -73,14 +61,7 @@ export class EtfPriceService {
     return { price, currency };
   }
 
-  /**
-   * Daily closes over a range (e.g. "1y", "2y", "max") for backfilling price history,
-   * with the currency the symbol is quoted in, the same `meta.currency` getQuote
-   * reads.
-   *
-   * `retryBudgetMs` is how long the call may wait out a refusal Yahoo states itself,
-   * for the same reason the CoinGecko chart takes one: the backfill asks per symbol.
-   */
+  /** Daily closes over a range ("1y", "max"...) for backfilling, with their currency. */
   async getHistory(yahooSymbol: string, range = '1y', retryBudgetMs = 0): Promise<EtfHistory> {
     const data = await fetchJson<YahooChart>(
       `${this.base}/${encodeURIComponent(yahooSymbol)}?interval=1d&range=${range}`,

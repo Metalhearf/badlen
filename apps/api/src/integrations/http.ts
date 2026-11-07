@@ -1,16 +1,8 @@
 /** Minimal fetch helpers with timeout, shared by the data-source adapters. */
 
-/**
- * The longest any single outbound request to an external source may take. A
- * self-hosted instance on a domestic line loses Yahoo, CoinGecko and OpenFIGI
- * regularly, and a request that never comes back holds a page, a nightly job or
- * a reader's click open for as long as the socket stays alive. Twelve seconds is
- * long enough for a slow answer and short enough that a reader waits once, not
- * forever.
- */
+/** A request that never comes back would hold a page, a job or a click open for as long as the socket lives. */
 export const SOURCE_TIMEOUT_MS = 12_000;
 
-/** Why a source did not give us an answer we can use. */
 type OutageReason =
   | 'timeout' // it did not answer inside SOURCE_TIMEOUT_MS
   | 'network' // the connection failed (DNS, refused, reset)
@@ -18,25 +10,15 @@ type OutageReason =
   | 'malformed'; // it answered 200 with something that is not the JSON we asked for
 
 /**
- * A source is unreachable, or answered something we cannot read.
- *
- * This is deliberately distinct from "the source answered and has nothing for
- * this symbol": the two look the same from the outside and must not. A missing
- * instrument is the reader's problem (wrong ISIN), an outage is ours, and a
- * price absent because Yahoo is down must never be presented as a price of
- * zero, nor as an unknown ticker.
+ * A source is unreachable, or answered something we cannot read. Distinct from "no such
+ * symbol": a price absent because the source is down is never a zero nor an unknown ticker.
  */
 export class SourceUnavailableError extends Error {
   constructor(
     readonly source: string,
     readonly reason: OutageReason,
     detail: string,
-    /**
-     * How long the source itself asked to be left alone, in milliseconds, or null
-     * when it asked for nothing. Only a source that states a delay produces a
-     * number here: a caller that may wait waits exactly that long, and nothing in
-     * this file ever invents one.
-     */
+    /** The delay the source itself stated, never an invented one. */
     readonly retryAfterMs: number | null = null,
   ) {
     super(`${source} unavailable (${reason}): ${detail}`);
@@ -47,14 +29,7 @@ export class SourceUnavailableError extends Error {
 /** The longest delay a source may ask for and still be waited out rather than reported. */
 const MAX_RETRY_AFTER_MS = 5 * 60_000;
 
-/**
- * The delay a refusal states, in milliseconds, or null when it states none.
- *
- * `Retry-After` is either a number of seconds or an HTTP date, and both are in the
- * field. A source asking for longer than `MAX_RETRY_AFTER_MS` is read as asking for
- * nothing: an hour-long wait is not a wait, it is an outage, and it belongs in the
- * report rather than inside a job holding its breath.
- */
+/** `Retry-After` in ms (seconds or an HTTP date); past `MAX_RETRY_AFTER_MS` it is an outage, not a wait. */
 function retryAfterOf(res: { headers?: { get(name: string): string | null } }): number | null {
   const raw = res.headers?.get('retry-after');
   if (!raw) return null;
@@ -65,20 +40,11 @@ function retryAfterOf(res: { headers?: { get(name: string): string | null } }): 
 }
 
 /**
- * When each source told us to come back, as an epoch in milliseconds.
- *
- * Held per source (and per key, for a source counting each reader's key apart) and in
- * memory, like the rate-limiter counters in `throttling.ts`:
- * one process, nothing to run alongside it, and losing it on a restart costs one
- * extra refused request. What it buys is the request that is not sent: CoinGecko
- * refuses a keyless caller for a whole minute, so once it has refused once, every
- * call made inside that minute is known to fail before it leaves the machine. The
- * nightly backfill walks a coin at a time and would spend its whole window being
- * refused; a reader clicking down a column of crypto rows would do the same, faster.
+ * When each source (or source and key) told us to come back, as an epoch. In memory: a
+ * restart costs one refused request, and every call inside a stated refusal is known to fail.
  */
 const refusedUntil = new Map<string, number>();
 
-/** Milliseconds left on this source's stated refusal, zero when it may be called now. */
 function sourceRefusedForMs(source: string): number {
   const until = refusedUntil.get(source);
   if (until === undefined) return 0;
@@ -99,12 +65,7 @@ function detailOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/**
- * `retryBudgetMs` is the total time this call may spend waiting out a refusal the
- * source stated itself. Zero, the default, is today's behaviour: a refusal comes
- * straight back as an error. A caller nobody is waiting for hands a budget and the
- * call sits out the delay instead of losing the answer.
- */
+/** `retryBudgetMs`: how long the call may wait out refusals the source stated; zero throws at once. */
 export async function fetchJson<T>(
   url: string,
   init: RequestInit & {
@@ -125,9 +86,6 @@ export async function fetchJson<T>(
   const refusalKey = refusalScope ? `${source}\u0000${refusalScope}` : source;
   let budget = retryBudgetMs;
   for (;;) {
-    // A source that has already said when to come back has said it about every call,
-    // not only the one that met the refusal: one sent inside that window is known to
-    // fail before it is made.
     const refused = sourceRefusedForMs(refusalKey);
     if (refused > 0) {
       if (refused > budget) {
@@ -150,7 +108,6 @@ export async function fetchJson<T>(
   }
 }
 
-/** One request: the answer, or the outage it was. */
 async function attemptJson<T>(
   url: string,
   init: RequestInit & { timeoutMs: number; source: string; refusalKey: string },
@@ -181,8 +138,7 @@ async function attemptJson<T>(
     try {
       return { value: (await res.json()) as T };
     } catch (err) {
-      // A rate-limit or captcha page is served as HTML with a 200: reading it as
-      // JSON is where that shows up, and it is an outage, not a real answer.
+      // A rate-limit or captcha page comes as HTML with a 200.
       const reason = controller.signal.aborted ? 'timeout' : 'malformed';
       return { error: new SourceUnavailableError(source, reason, detailOf(err)) };
     }
@@ -191,11 +147,7 @@ async function attemptJson<T>(
   }
 }
 
-/**
- * Try each async factory in order, returning the first that resolves. When they
- * all fail the source is down as a whole, and says so with every mirror's reason
- * rather than only the last one's.
- */
+/** The first attempt that resolves; when all fail, the error carries every mirror's reason. */
 export async function firstOk<T>(source: string, attempts: Array<() => Promise<T>>): Promise<T> {
   const failures: string[] = [];
   for (const attempt of attempts) {
@@ -209,30 +161,14 @@ export async function firstOk<T>(source: string, attempts: Array<() => Promise<T
 }
 
 /**
- * A quoted price, or null when what came back cannot be one.
- *
- * All three sources answer with a placeholder rather than an absence when they
- * have nothing: CoinGecko omits the currency or sends null, Yahoo sends 0 (the
- * ongoing-charge reader already worked around that one), and a rate-limited
- * answer can carry a string. A zero written into price history is
- * indistinguishable from a real zero and enters totals as one, so the only
- * values that pass here are finite and strictly positive.
- *
- * The cost of that choice: an asset genuinely worth nothing is reported as
- * having no known price rather than as being worth zero. That is the prudent
- * side of the trade, and it is the side where a wrong total is impossible.
+ * A quoted price, or null. Sources send 0, null or a string for "nothing", and a stored
+ * zero would enter totals as one, so only finite positive values pass.
  */
 export function quotedPrice(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
 }
 
-/**
- * The currency a price is quoted in, or null when the source did not say.
- *
- * The case is kept exactly as the source wrote it: Yahoo quotes London in
- * "GBp", pence, and upper-casing that to "GBP" would multiply a holding by a
- * hundred. Only the three-letter shape is checked.
- */
+/** The quote currency, case kept: "GBp" is pence, and "GBP" would multiply a holding by a hundred. */
 export function quotedCurrency(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const code = value.trim();

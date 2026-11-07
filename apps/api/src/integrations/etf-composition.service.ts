@@ -17,25 +17,13 @@ export interface EtfComposition {
   source: string;
 }
 
-/**
- * Fund composition (sector weightings + top holdings) from Yahoo Finance's
- * keyless quoteSummary `topHoldings` module. No API key; yahoo-finance2 handles
- * the cookie/crumb handshake. Geography is not available here (see the optional
- * keyed provider). Best-effort: returns null when Yahoo has nothing for a symbol.
- */
+/** Fund composition and TER from Yahoo's keyless quoteSummary; null when Yahoo has nothing. */
 @Injectable()
 export class EtfCompositionService {
   private readonly logger = new Logger(EtfCompositionService.name);
   private readonly yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
-  /**
-   * yahoo-finance2 ships with its request timeout commented out of its defaults,
-   * so a Yahoo that accepts the connection and then says nothing holds the call
-   * open for as long as the socket lives. This library is reached from a page
-   * load (a fund's composition) and from the nightly refresh, so both were an
-   * unbounded wait. A fresh deadline per call, covering the cookie/crumb
-   * handshake the library makes first.
-   */
+  /** yahoo-finance2 sets no request timeout, so each call (handshake included) gets one. */
   private async withDeadline<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
@@ -46,11 +34,7 @@ export class EtfCompositionService {
     }
   }
 
-  /**
-   * Fund ongoing charge (TER) as a percentage, from Yahoo's keyless `fundProfile`
-   * module (`annualReportExpenseRatio`). Yahoo returns 0 when it has no data, so a
-   * non-positive value is treated as "unknown" (null) rather than a real 0 %.
-   */
+  /** Ongoing charge (TER) in percent; Yahoo's 0 for "no data" reads as null. */
   async fetchExpenseRatio(yahooSymbol: string): Promise<number | null> {
     try {
       const r = await this.withDeadline((signal) =>
@@ -97,9 +81,7 @@ export class EtfCompositionService {
       return { sectors, holdings, source: 'yahoo' };
     } catch (err) {
       const msg = (err as Error).message;
-      // Plain stocks and thinly covered funds have no `topHoldings` module on
-      // Yahoo, which surfaces as "No fundamentals data found". That is expected,
-      // not a failure, so keep it at debug; only warn on unexpected errors.
+      // Plain stocks and thinly covered funds have no `topHoldings`: expected, not a failure.
       if (/no fundamentals data found|quote not found|not found for symbol/i.test(msg)) {
         this.logger.debug(`No composition available for ${yahooSymbol}: ${msg}`);
       } else {
