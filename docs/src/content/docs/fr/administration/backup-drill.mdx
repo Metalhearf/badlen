@@ -5,11 +5,10 @@ description: Restaurer une sauvegarde dans une instance jetable, sans toucher à
 
 import { Steps } from '@astrojs/starlight/components';
 
-Tant qu'une sauvegarde n'a pas été restaurée, rien ne prouve qu'elle fonctionne. La tester
-ne touche pas à votre instance, mais vous ne pouvez pas pour autant relancer
-`docker compose up` : le fichier compose fixe son nom de projet, et un second lancement
-recréerait la pile en service au lieu d'en monter une copie à côté. Construisez l'image
-sous un nom de votre choix et lancez les deux conteneurs à la main.
+Tant qu'une sauvegarde n'a pas été restaurée, rien ne prouve qu'elle fonctionne. Testez-la
+dans deux conteneurs jetables, construits sous un nom de votre choix et lancés à la main.
+Un second `docker compose up` ne convient pas : le fichier compose fixe son nom de projet,
+et un second lancement recréerait la pile en service au lieu d'en monter une copie à côté.
 
 ## Monter une copie à côté de votre instance
 
@@ -23,7 +22,7 @@ sous un nom de votre choix et lancez les deux conteneurs à la main.
        -v badlen-restore-test-pgdata:/var/lib/postgresql postgres:18-alpine
      ```
 
-  2. L'application, sur un port libre. Elle applique elle-même les migrations avant de
+  2. L'application, sur un port que rien d'autre n'utilise. Elle applique elle-même les migrations avant de
      démarrer : il n'y a pas d'étape séparée pour le schéma. Lancée à la main, elle attend
      l'adresse dans `WEB_ORIGIN`, le nom que le fichier compose donne à
      [`PUBLIC_URL`](/fr/install/configuration/#le-reste-du-fichier).

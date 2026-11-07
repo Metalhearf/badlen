@@ -3,17 +3,15 @@ title: Taking backups
 description: The two copies a Badlen instance can produce, how to take the pg_dump one, and how often each is worth taking.
 ---
 
-There are two ways to get your data out of a Badlen instance, and they do different jobs.
+Take both: the JSON export survives a schema change, and the dump restores a whole instance
+without anyone signing up again.
 
 |                       | JSON export                                                            | `pg_dump`                                                  |
 | --------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
 | What it holds         | one reader's data, in a readable and editable file                     | the whole database, every reader, byte for byte            |
 | Where it goes back    | any Badlen, including a newer one, into an account that already exists | the same major version of PostgreSQL, into an empty volume |
-| What it does not hold | API keys, your second factor                                           | nothing                                                    |
+| What it does not hold | API access keys, your second factor; provider keys unless sealed       | the `SECRET_ENCRYPTION_KEY` that opens its secrets         |
 | Who it is for         | moving your data, keeping a copy you can read                          | restoring the machine                                      |
-
-Take both. The JSON export is the one that survives a schema change; the dump is the one that
-restores an instance without you signing up again.
 
 Each reader takes the JSON export with their own button, under Settings → Data. This page covers
 the operator's copy. [Restoring an export](/administration/restore/) and [Reloading a
@@ -33,8 +31,14 @@ docker compose start app
 ```
 
 `badlen` is the `POSTGRES_USER` from your `.env`, and `db` is the database service's name on the
-stack's own network. The last line is the check worth keeping: a dump that was cut short still
+stack's own network. The `grep` line is the check worth keeping: a dump that was cut short still
 leaves a large, normal-looking file behind, and only the completion marker tells you it is whole.
+
+Keep a copy of `.env` with the dump, or at least its `SECRET_ENCRYPTION_KEY` line. The dump holds
+four secrets encrypted under that key (second factors, provider keys, relay opening codes and the
+mail server password), and
+[Restoring under another key](/administration/encryption-key/) says what a restore without it
+loses.
 
 ## How often
 
@@ -51,16 +55,16 @@ Neither is a backup while it sits on the same disk as the database.
 
 ## Before erasing your figures
 
-Settings → Data offers a third thing, between resetting the progress and deleting the account:
-erasing every figure and keeping the account. It takes the accounts, positions, balances,
-transactions, categories, snapshots, provider keys and the investor questionnaire, and leaves your
-email, your password, your second factor, your API keys and your achievements, so you stay signed in
+**Erase my financial data**, under Settings → Data between the resets and **Delete my account**,
+empties the account and keeps it. It removes the accounts with their lines, balances,
+operations and lots, the securities and their prices, the categories and rules, the history
+points, the goals, the provider keys and the investor questionnaire. It keeps your email, password,
+second factor, API access keys, preferences, course progress and achievements, so you stay signed in
 and can restore a file straight afterwards.
 
-Its confirmation offers the same full export. Take it, because one thing the erasure removes cannot
-be typed back in: the price history goes with the securities, so a portfolio held for
-years loses years of daily quotes, one provider call per day to get back. An export taken a minute
-earlier hands them back at once.
+Take the full export its confirmation offers. The price history goes with the securities, so a
+portfolio held for years loses years of daily quotes, one provider call per day to get back; an
+export taken a minute earlier hands them back at once.
 
 Until a copy has been restored once, you do not know it works;
 [Testing a backup](/administration/backup-drill/) shows how to check one.

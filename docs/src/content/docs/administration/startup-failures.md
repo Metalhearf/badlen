@@ -3,10 +3,10 @@ title: Startup failures
 description: A misconfigured stack that still reports the app as Up, the log to read instead, and the five lines that account for most first starts.
 ---
 
-The application container applies its migrations and then serves, and it stops itself rather than
-run against a schema or a configuration it does not match. Docker restarts it, so a stack
-that is misconfigured still looks alive: `docker compose ps` goes on reporting the app as `Up`, with
-its health check `starting`, because the container never lives long enough to fail one.
+A misconfigured stack still looks alive: `docker compose ps` goes on reporting the app as `Up`,
+with its health check `starting`. The application container stops itself rather than run against
+a configuration or a schema it does not match, Docker restarts it, and it never lives long enough
+to fail a health check.
 
 **Read the log instead:**
 
@@ -19,7 +19,7 @@ docker compose logs app | tail -30
 A stack whose `.env` still has an empty secret does not even get that far: `docker compose up` refuses
 to interpolate the file and prints `required variable SECRET_ENCRYPTION_KEY is missing a value:
 empty in .env; fill it with openssl rand -base64 32`. It names every empty variable in one pass
-rather than one per run, so a `.env` copied and not edited prints all three at once, and
+rather than one per run, so a `.env` copied and not edited prints all three secrets at once, and
 `POSTGRES_PASSWORD` twice because both services read it. Fill them and run the command again;
 nothing is built until they are all there.
 
@@ -31,9 +31,9 @@ all and `docker compose ps` shows the database alone. Set `WEB_PORT` in `.env` t
 
 ## The half-started stack that follows
 
-That last failure leaves a stack half up, and nothing says so. Compose starts the database first and
-the application after it, and it does not take the first back down when the second will not start:
-the command exits 1 having named only the container it stopped on, and the database goes on running.
+The port failure leaves a stack half up, and nothing says so. Compose starts the database first and
+the application after it, and does not take the first back down when the second will not start: the
+command exits 1 having named only the container it stopped on, and the database goes on running.
 
 ```bash
 docker compose ps      # what survived the failure: the database, without the app
@@ -65,6 +65,10 @@ Only `down -v` deletes what the database holds.
 | `P1000: Authentication failed against database server`   | `POSTGRES_PASSWORD` was changed after the first start; the database still holds the old one  |
 
 For that last one, put the old password back.
+
+A line that names a migration rather than a variable comes after an update, or from a dump older
+than the build: [A database the new build refuses](/administration/updating/) lists those three
+messages and the way through each.
 
 :::danger
 Starting from an empty database instead is `docker compose down -v`, which deletes everything it

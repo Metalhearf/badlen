@@ -5,9 +5,10 @@ description: Restoring a backup into a throwaway instance that touches nothing, 
 
 import { Steps } from '@astrojs/starlight/components';
 
-You do not know a backup works until someone has restored it. Testing it does not touch your
-instance, but it cannot be a second `docker compose up` either: the compose file pins its project
-name, so a second run recreates the stack you are running instead of starting a copy beside it. Build the image under a name of your own and run the pair by hand.
+You do not know a backup works until someone has restored it. Test it in a throwaway pair of
+containers built under a name of your own and run by hand. A second `docker compose up` will not
+do: the compose file pins its project name, so a second run recreates the stack you are running
+instead of starting a copy beside it.
 
 ## Running a copy beside your instance
 

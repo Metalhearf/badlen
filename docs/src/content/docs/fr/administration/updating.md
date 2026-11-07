@@ -1,25 +1,25 @@
 ---
 title: Mettre à jour une instance
-description: Les deux commandes d'une mise à jour ordinaire, la durée réelle de la reconstruction, et pourquoi un onglet déjà ouvert a ensuite une visite de retard.
+description: Les deux commandes d'une mise à jour ordinaire, la durée réelle de la reconstruction, que faire quand la base refuse la nouvelle version, et pourquoi un onglet déjà ouvert a ensuite une visite de retard.
 ---
 
-Une mise à jour ordinaire tient en deux commandes :
+:::danger
+Faites d'abord une sauvegarde, avec celle des deux méthodes de
+[Sauvegarder](/fr/administration/backups/) que vous utilisez. Une mise à jour apporte
+les migrations dont elle a besoin, une migration réécrit vos tables, et une migration ne
+s'annule pas.
+:::
+
+Une mise à jour ordinaire tient ensuite en deux commandes :
 
 ```bash
 git pull
 docker compose up -d --build
 ```
 
-L'application applique d'elle-même ses nouvelles migrations avant de redémarrer. Une
+L'application applique d'elle-même ses nouvelles migrations avant de répondre. Une
 instance installée avant le 4 novembre 2026 adopte aussi d'elle-même la migration unique qui a
-remplacé les précédentes ; elle l'annonce par une ligne dans `docker compose logs app`.
-
-:::danger
-Faites une sauvegarde avant, avec celle des deux méthodes de
-[Sauvegarder](/fr/administration/backups/) que vous utilisez. Une mise à jour apporte
-les migrations dont elle a besoin, une migration réécrit vos tables, et une migration ne
-s'annule pas.
-:::
+remplacé les précédentes, et l'annonce par une ligne dans `docker compose logs app`.
 
 L'installation ne se fait qu'une fois, comme l'explique [Premier
 démarrage](/fr/install/first-start/). Cette page décrit ce qui se répète.
@@ -35,23 +35,57 @@ encore tourner l'ancienne image. L'interruption n'a lieu qu'à la toute fin, au 
 remplacement : pendant quelques secondes, l'adresse ne répond plus, le temps que le
 nouveau conteneur démarre et applique les nouvelles migrations.
 
+## Une base que la nouvelle version refuse
+
+Avant d'appliquer quoi que ce soit, l'application lit les migrations que la base porte
+déjà, et s'arrête plutôt que de toucher un historique qu'elle ne reconnaît pas. Le
+conteneur redémarre alors en boucle, comme le décrit [Échecs au
+démarrage](/fr/administration/startup-failures/), et `docker compose logs app` nomme le cas.
+Ces messages sont en anglais :
+
+| Le journal dit                                                                 | Que faire                                                                                                                       |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `The database carries the migration …, from before the baseline of 2026-08-17` | passez d'abord par une version construite entre le 17 août et le 4 novembre 2026, démarrez-la une fois, puis revenez à celle-ci |
+| `The database stopped part-way through the migrations replaced by 0_init`      | même remède : laissez une version antérieure au 4 novembre 2026 les terminer, puis redémarrez celle-ci                          |
+| `The database carries the migration …, which this build does not`              | cette version est plus ancienne que la base : revenez aux sources plus récentes au lieu de rétrograder                          |
+
+Aucune étiquette n'existe encore : la version intermédiaire est un commit choisi par sa
+date. Construisez-la, attendez que `docker compose ps` affiche l'application en `healthy`,
+puis revenez à `main` :
+
+```bash
+git checkout "$(git rev-list -1 --before=2026-11-03 main)"
+docker compose up -d --build
+git checkout main
+docker compose up -d --build
+```
+
+La dernière ligne du tableau est ce que produit un retour à une version plus ancienne après
+une mise à jour. Une migration ne s'annule pas : le seul chemin vers une version antérieure
+est une sauvegarde faite avant la mise à jour.
+
 ## L'onglet qui a une visite de retard
 
-Un navigateur où l'instance était déjà ouverte a une visite de retard, et il vous le
-signale désormais. Badlen installe un service worker : après une mise à jour, un
-chargement de page vient du cache de ce navigateur et affiche encore l'ancienne version,
-qui dialogue avec une API à jour. L'onglet ouvert demande à l'instance quelle version elle
-sert, environ toutes les demi-heures et chaque fois qu'il repasse au premier plan ; si la
-réponse diffère de la version de la page elle-même, une ligne apparaît en bas de l'écran
-et propose de recharger.
+Aujourd'hui, rechargez vous-même chaque onglet ouvert après une mise à jour. Un navigateur où
+l'instance était déjà ouverte continue d'afficher l'ancienne version : Badlen installe un
+service worker, si bien qu'un chargement de page vient du cache de ce navigateur, et cette
+ancienne interface dialogue avec une API à jour.
 
-Cette ligne ne prend pas le focus, et elle passe sous les fenêtres de dialogue pour ne
-jamais recouvrir un formulaire en cours de saisie. Son bouton **Plus tard** la masque
-définitivement pour cette version, dans cet onglet comme dans les suivants. Le
-rechargement qu'elle propose vaut la peine : il met d'abord à jour le service worker, si
-bien que la page qui revient est bien la nouvelle version et non celle du cache, et vous
-ne perdez ni votre session ni vos chiffres. L'ignorer ne coûte rien d'autre que de rester
-sur l'ancienne interface jusqu'au prochain rechargement.
+L'application prévoit une alerte pour ce cas, qui ne se déclenche pas encore. L'onglet ouvert
+demande à l'instance quelle version elle sert, environ toutes les demi-heures et chaque fois
+qu'il repasse au premier plan ; si la réponse diffère de la version de la page elle-même,
+une ligne apparaît en bas de l'écran et propose de recharger. Or le numéro ne change qu'à la
+publication d'une version, et aucune n'a encore été publiée : toutes les constructions depuis
+`main` portent le même numéro, et l'onglet n'a rien à comparer. L'alerte fonctionnera à
+partir de la première version publiée, et c'est aussi à partir de là que vous pourrez
+choisir de suivre les étiquettes.
+
+Quand elle s'affichera, cette ligne ne prendra pas le focus et passera sous les fenêtres de
+dialogue, pour ne jamais recouvrir un formulaire en cours de saisie. **Plus tard** la masque
+définitivement pour cette version, dans cet onglet comme dans les suivants. Le rechargement
+qu'elle propose met d'abord à jour le service worker, si bien que la page qui revient est
+bien la nouvelle version et non celle du cache, et vous ne perdez ni votre session ni vos
+chiffres.
 
 ## La version en service
 
@@ -63,21 +97,9 @@ porte le suffixe `-dev`, qui signale une construction faite depuis `main` plutô
 depuis une étiquette ; `docker compose logs app` cite toujours chaque migration appliquée
 au démarrage.
 
-Ce suffixe fixe aussi la limite du mécanisme décrit plus haut. Le numéro ne change qu'à la
-publication d'une version : deux reconstructions depuis `main` entre deux publications
-portent le même numéro, et un onglet ouvert n'a rien à comparer. Il ne proposera pas de
-recharger, et le premier chargement de page sera encore servi depuis le cache du
-navigateur.
-
-C'est aujourd'hui le cas de toutes les mises à jour. Le dépôt n'a encore aucune étiquette
-et aucune version n'a été publiée : construire depuis `main` est la seule façon de mettre
-à jour, et il faut alors recharger l'onglet vous-même. Le mécanisme fonctionnera à partir
-de la première version publiée, et c'est aussi à partir de là que vous pourrez choisir de
-suivre les étiquettes.
-
 ## L'ancienne image
 
 Chaque mise à jour laisse sur la machine l'image remplacée, sans étiquette, puisque seule
-l'étiquette est passée à la nouvelle, et elle garde toute sa taille : près de 800 Mo
+l'étiquette est passée à la nouvelle, et elle garde toute sa taille : près de 800 Mo
 chacune. `docker image prune` supprime les images sans étiquette et rien d'autre ; aucune
 image utilisée par un conteneur n'en est dépourvue.

@@ -3,13 +3,15 @@ title: Managing users
 description: The administration tab lists every account on the instance, what each one holds, who administers it, and the two deletions it refuses.
 ---
 
-**Settings → Administration.** The tab is shown only to an account whose role is `admin`;
-[Open registration](/administration/registration/) says where that role comes from and why the
-tab may not be there at all.
+**Settings → Administration**, the **Users** card. The tab is shown only to an account whose role
+is `admin`; [Open registration](/administration/registration/) says where that role comes from and
+why the tab may not be there at all. The same tab holds the registration switch, the bank
+connection switch, the [mail server](/install/configuration/#the-mail-server) and
+[Prices and sources](/administration/prices-and-sources/).
 
 ## One row per account
 
-One row per account on the instance, oldest first:
+Oldest first:
 
 | Column       | Contents                                                                |
 | ------------ | ----------------------------------------------------------------------- |
@@ -22,22 +24,26 @@ One row per account on the instance, oldest first:
 | Accounts     | how many wealth accounts it owns                                        |
 | Transactions | how many operations across those accounts                               |
 
-A session counts while its refresh token is neither revoked nor expired, so that figure is live
-sessions rather than sign-ins ever made. An account that has never signed in reads `Never`.
+The session count is live sessions, not sign-ins ever made: a session counts while its refresh
+token is neither revoked nor expired. An account that has never signed in reads `Never`.
+
+Nothing on this tab turns off someone else's second factor. A reader locked out by a lost phone
+gets back in with a recovery code or, without one, through the database command that
+[A lost phone](/settings-and-security/security/) gives the person running the server.
 
 ## Naming an administrator
 
-Under the role of every other real account there is one action: **Make admin** on an ordinary user,
+Under the role of every other account there is one action: **Make admin** on an ordinary user,
 **Remove admin** on an administrator. Each asks you to confirm and names the username. An
-administrator can do everything you can on this tab, including remove the role from you.
+administrator can do everything you can on this tab, including take the role away from you.
 
 Two changes are refused:
 
 - **Your own role.** `You cannot change your own role.` Have another administrator do it.
 - **The last administrator.** `The last administrator cannot be made an ordinary user.`
 
-This is also how an administrator who wants to leave does so: name somebody else, then delete your
-own account from Settings → Data.
+To leave as an administrator, name somebody else first, then delete your own account from
+Settings → Data.
 
 ## Deleting an account
 
@@ -53,24 +59,24 @@ Two deletions are refused outright:
 
 ## The automatic promotion at start
 
-On every start the application counts the administrators, and when there
-are none it promotes the oldest account on the instance and says so in `docker compose logs app`:
+On every start the application counts the administrators. When there are none, it promotes the
+oldest account on the instance and says so in `docker compose logs app`:
 
 ```
 Promoted "<username>" to admin (no admin existed)
 ```
 
-That is how a single-reader install older than this screen ends up with one. The check is skipped
-rather than fatal when the database is not up yet, and runs again at the next start.
+That is how a single-reader install older than this screen ends up with one. When the database is
+not up yet, the check is skipped rather than fatal, and runs again at the next start.
 
 ## The routes behind the tab
 
-| Route                           | What it does                                           |
-| ------------------------------- | ------------------------------------------------------ |
-| `GET /api/admin/users`          | the table above                                        |
-| `PUT /api/admin/users/:id/role` | `{ "role": "admin" }` or `"user"`, with three refusals |
-| `DELETE /api/admin/users/:id`   | one deletion, with the two refusals                    |
-| `GET /api/admin/settings`       | the two switches on this tab                           |
-| `PUT /api/admin/settings`       | moves whichever switch was sent                        |
+| Route                           | What it does                                                               |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `GET /api/admin/users`          | the table above                                                            |
+| `PUT /api/admin/users/:id/role` | `{ "role": "admin" }` or `"user"`, with the refusals above                 |
+| `DELETE /api/admin/users/:id`   | one deletion, with the two refusals                                        |
+| `GET /api/admin/settings`       | the registration and bank connection switches, and the mail server's state |
+| `PUT /api/admin/settings`       | moves whichever switch was sent                                            |
 
-All five answer `403 Administrators only` to anyone else, whatever the session carries.
+All five answer `403 Administrators only` to any other account, whatever the session carries.
