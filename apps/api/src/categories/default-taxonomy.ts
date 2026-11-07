@@ -1,50 +1,6 @@
 import { LOCALES, type Locale } from '@badlen/shared';
 
-/**
- * The categories a new account is given, on two levels, taken from the taxonomy a French
- * bank exports and normalized: no "X - Others" suffix, since an operation filed under the
- * parent alone is the other case; no explanatory parentheses in a name that is read on
- * every row, every dropdown and every legend; and one spelling of "et", with a single
- * leading capital.
- *
- * There is no catch-all category: an operation with no category already is the catch-all,
- * and the breakdown and the budget both name that bucket. Seeding one would put two
- * identical lines in front of the reader, one holding what was filed nowhere and one
- * holding what was filed there on purpose.
- *
- * Cheques, withdrawals and transfers sit under `Mouvements internes` because they are
- * means of payment rather than natures of spending: a cheque pays a plumber as readily as
- * a gift. Putting money on a savings book is a move too, so `Épargne et placements` is
- * not an expense either; both are named in NON_EXPENSE_KEYS.
- *
- * Every node carries a name per language, and `seedDefaultCategories` writes one of them
- * on the day the account is seeded. That is the only moment the language of a category is
- * decided: a category is the reader's data rather than the product's wording, so it is
- * displayed in whatever language it was created in and is never retranslated afterwards
- * (see the SYNTHETIC_LABELS note in budget.service.ts, the five labels the product does
- * own).
- *
- * Which is why every node also carries a `key`, written into `Category.seedKey` when the
- * tree is seeded: the name is the reader's, the key is the product's, and the key is what
- * the keyword ruleset, the income guard and the non-expense exclusion name. A rule naming
- * a category by name breaks the day the reader renames it, and the catch-up then makes a
- * filled duplicate beside it in silence.
- *
- * A key is the slug of the name it was born with, which is a fact about the day it was
- * written and not a rule held afterwards: nothing checks a key against its name, because
- * that check is the link this column exists to cut. Renaming a default name is free;
- * changing a key is a data migration.
- *
- * The order below is the one the taxonomy was agreed in: spending first, then income,
- * then the moves that are neither. `list()` sorts by name, so the screen does not show it.
- */
-/**
- * What a node is called, in each language the product ships.
- *
- * A record and not a French literal with an English one beside it, so adding a language
- * to `Locale` is a type error on all 106 nodes rather than a silent half-translation,
- * which is the defect this second language exists to close.
- */
+/** A record, so adding a `Locale` is a type error on every node rather than a half-translation. */
 export type TaxonomyName = Record<Locale, string>;
 
 /** A second-level category: the stable key it is seeded with, and the name it is shown under. */
@@ -54,26 +10,23 @@ interface TaxonomyChild {
 }
 
 export interface TaxonomyNode {
-  /**
-   * The stable identity of this category, written to `seedKey` on the row and never
-   * read off the name again. Unique across the whole tree, children included, which is
-   * what lets `@@unique([userId, seedKey])` hold in one index; a child's stored key is
-   * `parent/child`, composed by `seedKeyOf` and never spelled out below.
-   */
+  /** Unique across the tree; a child is stored as `parent/child`, composed by `seedKeyOf`. */
   key: string;
   name: TaxonomyName;
-  /**
-   * Set on the parents of the income section below, so the section survives as data and
-   * not only as the comment that opens it. Read by INCOME_CATEGORIES, which the keyword
-   * ruleset consults before it files anything under one of these names.
-   *
-   * Only the parents carry it: a rule always names a parent, and every child of an income
-   * parent is income by construction.
-   */
+  /** On income parents only, read by INCOME_CATEGORIES; their children are income by construction. */
   income?: true;
   children?: TaxonomyChild[];
 }
 
+/**
+ * The two-level categories a new account is given. No catch-all: an uncategorized
+ * operation already is one. Cheques, withdrawals and transfers are means of payment, so
+ * they sit under `Mouvements internes`, a non-expense family like savings.
+ *
+ * A seeded category is the reader's data: written once in the seeding language, never
+ * retranslated. Rules, guards and exclusions name it by `key`, which survives renaming;
+ * changing a key is a data migration.
+ */
 export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
   // --- Dépenses ---
   {
@@ -371,8 +324,7 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
         key: 'placements-immobiliers',
         name: { fr: 'Placements immobiliers', en: 'Property investments' },
       },
-      // Buying a coin is buying an asset, so it belongs here and not under
-      // `Numérique`, which covers games and hosting, not the purchase of a holding.
+      // A holding bought, not a digital service, so not under `Numérique`.
       { key: 'cryptoactifs', name: { fr: 'Cryptoactifs', en: 'Crypto-assets' } },
     ],
   },
@@ -395,32 +347,12 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
   },
 ];
 
-/**
- * The tree's two families that are movement rather than consumption, by seed key.
- *
- * Written out rather than derived, unlike INCOME_CATEGORIES below: "does this come in?"
- * is a property of a family, and the `income` marker states it on the node; "is this
- * consumption?" is a judgement about two particular families, and there is nothing on a
- * node for it to be read off.
- *
- * By key and not by name, which is what the whole column is for. Everything downstream
- * of `isNonExpense` drops what carries one of these: the donut, the budget, the
- * recurring charges, the insights, the recommendations, the profile. A reader who calls
- * `Mouvements internes` something of their own has not turned their transfers into
- * spending, which is what naming them by label does.
- */
+/** The two families that are movement, not consumption, by key so a rename changes nothing. */
 export const NON_EXPENSE_KEYS = new Set(['epargne-et-placements', 'mouvements-internes']);
 
 /**
- * Every key those two families hand out: the family keys themselves, and the composed
- * key of each of their children.
- *
- * A child's key already names its family in its first segment, which is what lets the
- * exclusion read the answer off the row itself. Asking only the two family keys made it
- * depend on the child still having a parent to ask, and `onDelete: SetNull` on the tree
- * means it may not: deleting `Mouvements internes` leaves its five children at the root
- * with their keys intact, and every cash withdrawal and every transfer filed under one of
- * them then read as spending.
+ * Those families' keys and their children's, so a child left at the root by its parent's
+ * deletion still answers.
  */
 const NON_EXPENSE_SEED_KEYS = new Set(
   DEFAULT_TAXONOMY.filter((n) => NON_EXPENSE_KEYS.has(n.key)).flatMap((n) => [
@@ -429,20 +361,8 @@ const NON_EXPENSE_SEED_KEYS = new Set(
   ]),
 );
 
-// Money-movement categories that are not consumption: excluded from the Dépenses
-// view so it reflects actual spending, not transfers between your own accounts.
-//
-// The two families of the tree are named by their seed key in NON_EXPENSE_SEED_KEYS, so
-// the exclusion survives a rename: a reader who calls `Mouvements internes` something
-// else has not turned their transfers into spending, and naming them by label here made
-// that exactly what happened. Every key of those families is in that set, a child's
-// included, so a child left at the root by the deletion of its parent still answers.
-//
-// Below is the same pair by name, for the accounts no key has reached: the ten flat
-// categories, whose two names are on the second line, and any account whose categories
-// `adoptSeedKeys` has not run over yet. An account created before the taxonomy has
-// thousands of operations filed under these names, and dropping them from this set would
-// move every one of those into its owner's spending overnight.
+// The same families by name, for accounts no key has reached yet: dropping a name here
+// would move years of transfers into their owner's spending overnight.
 export const NON_EXPENSE_CATEGORIES = new Set([
   'Épargne et placements',
   'Mouvements internes',
@@ -451,18 +371,8 @@ export const NON_EXPENSE_CATEGORIES = new Set([
 ]);
 
 /**
- * Is this the category of a move rather than of spending? Key first, then name.
- *
- * The one form of the question, always asked of a top-level row: every caller hands it
- * the answer of `topLevelCategory`.
- *
- * Writing the same rule a second time as a Prisma `where`, so a query can filter in the
- * database, costs more than it saves. Renaming is cosmetic and moving is semantic, so a
- * child the reader moved has to answer through whoever it now hangs from on both sides,
- * or the same euro is spending on one screen and a move on the other. A `where` is also
- * only half the rule: it excludes the categories and says nothing about a transfer
- * between the reader's own accounts, which is the half that makes a figure a third too
- * high.
+ * Is this top-level category a move rather than spending? Key first, then name. Not also a
+ * Prisma `where`: that would be half the rule, and would drift.
  */
 export function isNonExpense(
   category: { name: string; seedKey?: string | null } | null | undefined,
@@ -473,68 +383,27 @@ export function isNonExpense(
 }
 
 /**
- * The tree's income families, by the seed key of the parent.
- *
- * Money coming in, and only that: a salary, a benefit, a pension, a bonus, a dividend,
- * a rent received, a refund. None of them ever leaves the account, which is what makes
- * the set usable as a guard on the sign (see `matchCategory` in auto-categorize.ts).
- *
- * Derived from the `income` markers above rather than written out again, so a family
- * added to the "Recettes" section is protected the day it is added and cannot be
- * protected by half.
- *
- * NOT the same set as NON_EXPENSE_KEYS, and the two must not be merged: that one
- * holds `Épargne et placements` and `Mouvements internes`, the third section, whose
- * whole nature is to run in both directions. Putting money on a savings book is
- * negative, taking it back off is positive, and a transfer between the reader's own
- * accounts is one of each. A sign guard built on that set would refuse every deposit
- * the ruleset files under `Épargne et placements`. The two sets are disjoint on purpose
- * and answer different questions: "is this consumption?" and "does this come in?".
+ * Income families by parent key, derived from the `income` markers. A sign guard for the
+ * ruleset; never merge with NON_EXPENSE_KEYS, whose families run in both directions.
  */
 export const INCOME_CATEGORIES = new Set(
   DEFAULT_TAXONOMY.filter((n) => n.income).map((n) => n.key),
 );
 
 /**
- * Every name the tree hands out on the second level, in one flat list.
- *
- * Read by the `sub_category` achievement, which rewards making one and can only
- * tell a made one from a given one by its name. By its name and not by its key on
- * purpose, and the badge says why: "a name the seeding never wrote is one the reader
- * typed, including a default one they renamed". A renamed sub-category counts as a made
- * one there, which is a decision about the badge and not the accident this key is
- * closing everywhere else.
- *
- * Every language's name, not the one the account was seeded in: this list is asked
- * whether a name was ever handed out, and an account seeded in English holds names
- * French seeding never wrote.
+ * Every second-level name in every language, for the `sub_category` achievement, which
+ * tells a made category from a given one by name: a renamed default counts as made.
  */
 export const DEFAULT_SUB_CATEGORY_NAMES = DEFAULT_TAXONOMY.flatMap((n) =>
   (n.children ?? []).flatMap((c) => LOCALES.map((locale) => c.name[locale])),
 );
 
-/**
- * The key a child is stored under: its parent's, then its own.
- *
- * Qualified rather than bare, for the reason the resolver looks a child up under its
- * parent and never by name alone: the tree has an `Assurance` under the car and an
- * `Hébergement` under travel, and two of those bare keys would be one row of
- * `@@unique([userId, seedKey])`. Composed here and never spelled out in the tree, so
- * the two halves cannot drift.
- */
+/** Qualified, since bare child keys repeat across parents (`Assurance`). */
 export function seedKeyOf(parentKey: string, childKey?: string): string {
   return childKey ? `${parentKey}/${childKey}` : parentKey;
 }
 
-/**
- * Every key the tree hands out, parents and children alike, children under the composed
- * form `parent/child` that `Category.seedKey` actually stores.
- *
- * Derived here rather than written out, for the reason everything else in this file is:
- * a second list would be a second thing to keep in step. Read where a key arrives from
- * outside the build, a backup file, and the question is whether it came from this tree
- * at all.
- */
+/** Every key as stored, to check one arriving in a backup file. */
 export const SEED_KEYS = new Set(
   DEFAULT_TAXONOMY.flatMap((n) => [
     n.key,
@@ -548,21 +417,8 @@ function taxonomyNode(parentKey: string): TaxonomyNode | undefined {
 }
 
 /**
- * The name the tree gives a key in one language, for the one thing a key cannot do: be
- * shown.
- *
- * Read where a category has to be *created* from a rule that names a key, and by the
- * tests that state a path in the words the screen uses. Everywhere a category already
- * exists, its own name is the one to show, whatever it was seeded as: the reader
- * renamed it because they wanted to read their own word.
- *
- * The language is the caller's and has no default, so a caller creating a row beside a
- * tree that was seeded in English has to say so rather than fall through to French.
- *
- * Total, and it throws rather than answering nothing: every caller comes here holding a
- * key the tree gave it, so a key with no name is a tree and a ruleset that have fallen
- * out of step, not an input to accept. Answering a fallback name there would file the
- * reader's operations under a category nobody wrote, in silence.
+ * The default name of a key, to create a category from a rule. No default language, and it
+ * throws on an unknown key: a fallback name would file operations under nobody's category.
  */
 export function defaultName(locale: Locale, parentKey: string, childKey?: string): string {
   const node = taxonomyNode(parentKey);
@@ -573,11 +429,7 @@ export function defaultName(locale: Locale, parentKey: string, childKey?: string
   return name[locale];
 }
 
-/**
- * Enough of Prisma to write the tree, so the two callers that seed it, a fresh
- * account and the demonstration one, lay down the same categories from the same
- * list rather than each carrying its own copy of it.
- */
+/** Enough of Prisma for both seeders, a new account and the demo, to share one tree. */
 interface CategoryWriter {
   createMany(args: {
     data: { userId: string; name: string; parentId?: string | null; seedKey?: string | null }[];
@@ -590,20 +442,8 @@ interface CategoryWriter {
 }
 
 /**
- * Writes the default tree for a user, parents first so the children have an id to
- * hang from. Two round trips, never more: the parents go down in one `createMany`,
- * are read back once to learn their ids, and every child of every parent goes down
- * in the second.
- *
- * It only ever creates. Nothing here reads, renames or removes a category the
- * account already has, which is what lets an account seeded with the older flat
- * names keep them untouched.
- *
- * `locale` is where the language of a tree is decided, once and for the life of the
- * account. A seeded category is the reader's data from the moment it is written: they
- * may rename it, and nothing here or anywhere else may translate it afterwards. So
- * switching the interface to English leaves a French tree French, restoring a backup
- * restores the names it carries, and this is the only place the question is asked.
+ * Writes the default tree in two round trips, parents first. Only ever creates, so an
+ * existing tree is left untouched; `locale` fixes its language for good.
  */
 export async function seedDefaultCategories(
   category: CategoryWriter,
@@ -623,9 +463,7 @@ export async function seedDefaultCategories(
     where: { userId, parentId: null },
     select: { id: true, name: true, seedKey: true },
   });
-  // Read back by key and not by name, which is the whole point of the key: this same
-  // function runs against an account that already carries part of the tree, and one of
-  // those parents may have been renamed since it was written.
+  // By key: a parent already present may have been renamed.
   const idByKey = new Map(parents.filter((p) => p.seedKey).map((p) => [p.seedKey!, p.id]));
   const children = DEFAULT_TAXONOMY.flatMap((node) =>
     (node.children ?? []).map((child) => ({
