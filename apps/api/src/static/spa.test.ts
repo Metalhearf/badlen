@@ -64,6 +64,7 @@ describe('API paths', () => {
   it('are recognised exactly, so a lookalike route stays on the SPA', () => {
     expect(isApiPath('/api')).toBe(true);
     expect(isApiPath('/api/health')).toBe(true);
+    expect(isApiPath('/API/health')).toBe(true);
     expect(isApiPath('/apidocs')).toBe(false);
     expect(isApiPath('/patrimoine')).toBe(false);
   });

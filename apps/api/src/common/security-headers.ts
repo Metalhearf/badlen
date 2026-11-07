@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { isApiPath } from '../static/spa';
 
 /**
  * The response headers this process sends on everything it serves, API and app alike:
@@ -53,7 +54,7 @@ export function securityHeaders(): RequestHandler {
   return (req, res, next) => {
     for (const [name, value] of entries) res.setHeader(name, value);
     // Every API answer is one reader's: a shared cache in front must never hand it to another.
-    if (/^\/api(\/|$)/.test(req.path)) res.setHeader('Cache-Control', 'no-store');
+    if (isApiPath(req.path)) res.setHeader('Cache-Control', 'no-store');
     next();
   };
 }

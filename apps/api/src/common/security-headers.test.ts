@@ -105,7 +105,8 @@ describe('the security headers', () => {
   });
 
   it('forbid any cache from keeping an API answer, error included, and nothing else', async () => {
-    for (const path of ['/api/health', '/api/nope']) {
+    // The router matches /API as /api, so the header has to as well.
+    for (const path of ['/api/health', '/api/nope', '/API/health']) {
       expect((await fetch(`${base}${path}`)).headers.get('cache-control')).toBe('no-store');
     }
     for (const path of ['/patrimoine', '/assets/index-abc123.js', '/apiculture']) {

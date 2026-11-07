@@ -22,9 +22,9 @@ const NEVER_CACHE = new Set(['/index.html', '/sw.js', '/registerSW.js']);
 const IMMUTABLE_PREFIX = '/assets/';
 const ONE_YEAR_SECONDS = 31_536_000;
 
-/** True for the API's own paths, which must reach the Nest router untouched. */
+/** True for the API's own paths, which must reach the Nest router untouched. Case-blind, as that router is. */
 export function isApiPath(path: string): boolean {
-  return path === '/api' || path.startsWith('/api/');
+  return /^\/api(\/|$)/i.test(path);
 }
 
 /**
