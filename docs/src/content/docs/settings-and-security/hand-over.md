@@ -69,8 +69,8 @@ Badlen hears nothing from you for a long time. It needs two things from the inst
 when one is missing: a mail server ([The mail server](/install/configuration/#the-mail-server))
 and a `PUBLIC_URL` your relative can open from their own home.
 
-**Setting it up** asks for your relative's name and email address, then your password and, when two
-factor authentication is on, a code: the same proof a change of email address asks for. Changing
+**Setting it up** asks for your relative's name and email address, then your password and, when two-factor
+authentication is on, a code: the same proof a change of email address asks for. Changing
 the relative, the code or the silence later asks for it again, and so does stopping the relay. Each change is
 confirmed by email at your own address and written to the card's journal. A relative you replace
 is not told.

@@ -23,7 +23,8 @@ keyboard walk, a date, a repeated fragment. `motdepasse12345` is fifteen charact
 turned down.
 
 Changing the password **revokes every other session**, on every device, and keeps the one you
-are using. That is the fastest way to end a session you are not sure about.
+are using. If you think someone else knows your password, this is the change to make: it signs
+them out as well.
 
 ## Two-factor authentication
 
@@ -51,20 +52,47 @@ every sign-in. It is off until you turn it on.
   second factor; the old set stops working the moment the new one is drawn.
 </Aside>
 
-Each recovery code works once, in place of the app, and the card says how many are left. Sign in
-with one when your phone is gone, then regenerate the set.
+Each recovery code works once, in place of the app, and the card says how many are left.
 
 A code from the app works once too: signing in again within the thirty seconds it stays on screen,
 the sign-in says it has just been used and waits for the next one.
 
-To turn 2FA off, press **Disable** and enter a current code. The stored secret and any unused
-recovery codes are erased with it.
+To turn 2FA off, press **Disable** and enter a current code from the app; a recovery code is not
+accepted there. The stored secret and any unused recovery codes are erased with it.
 
 <Aside type="note" title="When no code can be checked">
   An instance restored under a different `SECRET_ENCRYPTION_KEY` holds a secret it cannot read, so
   no code could ever pass. That one case asks for your **password** instead of a code, and
   [Restoring under another key](/administration/encryption-key/) is the page for it.
 </Aside>
+
+## A lost phone
+
+At sign-in, after the password, press **Use a recovery code** and type one of yours. Once in,
+**Regenerate the codes** with another of them, so the set you hold is whole again.
+
+Moving 2FA to a new phone needs a code from the old one, because **Disable** takes only an app
+code and a new QR code is offered only once 2FA is off. So when you change phones on purpose,
+turn 2FA off with the old one before you wipe it, and on again with the new one. If the phone is
+already gone, you have two ways on:
+
+- If you kept the key printed under the QR code, add it to the new phone's app: its codes work
+  at once.
+- Otherwise, keep signing in with recovery codes, regenerating the set before it runs out, or
+  have 2FA turned off on the server, as below.
+
+With neither the phone nor a recovery code, nothing in the app lets you in: an administrator has
+no button to turn your 2FA off, and a password reset leaves it on. Whoever runs the server can,
+by writing in the database what **Disable** writes. With the database names of the shipped
+`docker-compose.yml`:
+
+```sh
+docker compose exec db psql -U badlen -d badlen -c \
+  "UPDATE \"User\" SET \"totpEnabled\" = false, \"totpSecret\" = NULL, \"recoveryCodes\" = '{}' WHERE username = 'your-username'"
+```
+
+It answers `UPDATE 1` when the username matched. Sign in with the password alone, then turn 2FA
+on again.
 
 ## Connected devices
 

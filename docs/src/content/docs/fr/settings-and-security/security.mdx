@@ -23,8 +23,8 @@ un mot courant, une suite de touches du clavier, une date, un motif répété.
 `motdepasse12345` fait quinze caractères et sera refusé.
 
 Changer de mot de passe **ferme toutes les autres sessions**, sur tous les appareils, et
-conserve celle que vous utilisez. C'est le moyen le plus rapide de couper une session qui
-vous paraît suspecte.
+garde celle que vous utilisez. Si vous pensez que quelqu'un d'autre connaît votre mot de passe,
+c'est ce changement qu'il faut faire : il le déconnecte du même coup.
 
 ## Double authentification
 
@@ -37,8 +37,8 @@ désactivé tant que vous ne l'activez pas.
      clair, pour les applications qui ne savent pas scanner.
 
   2. Scannez-le, saisissez votre **mot de passe actuel** et le code à six chiffres affiché
-     par l'application, puis confirmez. Le mot de passe empêche qui ne détient que votre
-     session de vous enfermer dehors. Le code est vérifié avant toute activation : si le QR
+     par l'application, puis confirmez. Le mot de passe empêche quelqu'un qui n'aurait
+     que votre session de vous priver de votre compte. Le code est vérifié avant toute activation : si le QR
      code a été mal scanné, l'erreur apparaît tout de suite, et pas à votre prochaine
      connexion.
 
@@ -57,15 +57,15 @@ désactivé tant que vous ne l'activez pas.
 </Aside>
 
 Chaque code de récupération ne sert qu'une fois, à la place de l'application, et la carte
-indique combien il vous en reste. Utilisez-en un pour vous connecter si vous avez perdu
-votre téléphone, puis régénérez la série.
+indique combien il vous en reste.
 
-Un code de l'application ne sert qu'une fois, lui aussi : pour vous reconnecter dans les trente
-secondes où il reste affiché, la connexion vous dit qu'il vient de servir et attend le suivant.
+Un code de l'application ne sert qu'une fois, lui aussi : si vous vous reconnectez dans les
+trente secondes où il reste affiché, la connexion vous dit qu'il vient de servir et attend le
+suivant.
 
-Pour désactiver la double authentification, appuyez sur **Désactiver** et saisissez un
-code de l'application. Le secret enregistré et les codes de récupération restants sont
-effacés en même temps.
+Pour désactiver la double authentification, appuyez sur **Désactiver** et saisissez un code de
+l'application ; un code de récupération n'est pas accepté ici. Le secret enregistré et les codes
+de récupération restants sont effacés en même temps.
 
 <Aside type="note" title="Quand aucun code ne peut être vérifié">
   Une instance restaurée avec une autre `SECRET_ENCRYPTION_KEY` contient un secret qu'elle
@@ -74,6 +74,38 @@ effacés en même temps.
   [Restaurer sous une autre clé](/fr/administration/encryption-key/) explique la
   marche à suivre.
 </Aside>
+
+## Téléphone perdu
+
+À la connexion, après le mot de passe, appuyez sur **Utiliser un code de récupération** et
+saisissez l'un des vôtres. Une fois connecté, **Régénérez les codes** avec un autre, pour
+retrouver une série complète.
+
+Passer la double authentification sur un nouveau téléphone demande un code de l'ancien :
+**Désactiver** n'accepte qu'un code de l'application, et un nouveau QR code ne s'obtient
+qu'une fois la double authentification désactivée. Si vous changez de téléphone, désactivez-la
+donc avec l'ancien avant de l'effacer, puis réactivez-la avec le nouveau. Si le téléphone a déjà
+disparu, deux solutions :
+
+- Si vous avez gardé la clé écrite sous le QR code, ajoutez-la dans l'application du nouveau
+  téléphone : ses codes fonctionnent aussitôt.
+- Sinon, continuez à vous connecter avec vos codes de récupération, en régénérant la série
+  avant qu'elle s'épuise, ou faites désactiver la double authentification sur le serveur, comme
+  ci-dessous.
+
+Sans le téléphone et sans code de récupération, rien dans l'application ne vous fait entrer :
+un administrateur n'a aucun bouton pour désactiver votre double authentification, et une
+réinitialisation du mot de passe la laisse active. La personne qui fait tourner le serveur peut
+le faire, en écrivant dans la base ce qu'écrit **Désactiver**. Avec les noms de base du
+`docker-compose.yml` fourni :
+
+```sh
+docker compose exec db psql -U badlen -d badlen -c \
+  "UPDATE \"User\" SET \"totpEnabled\" = false, \"totpSecret\" = NULL, \"recoveryCodes\" = '{}' WHERE username = 'votre-nom-utilisateur'"
+```
+
+La commande répond `UPDATE 1` si le nom d'utilisateur existe. Connectez-vous avec le seul mot de
+passe, puis réactivez la double authentification.
 
 ## Appareils connectés
 

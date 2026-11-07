@@ -48,12 +48,12 @@ un proche se tromperait :
 
 **Montrer les montants** imprime la dernière valeur de chaque compte et un total des avoirs et
 des dettes, avec une phrase qui dit que ce sont vos chiffres, au jour de l'impression, et que
-les relevés des établissements font foi. Désactivé, la lettre ne porte aucun chiffre.
+les relevés des établissements font foi. Si vous le désactivez, la lettre ne porte aucun chiffre.
 
 ## L'imprimer
 
 **Ouvrir la lettre** enregistre ce que vous avez tapé et ouvre la lettre en PDF dans un nouvel
-onglet, où le navigateur l'imprime ou l'enregistre. Elle est rédigée dans la langue de l'app.
+onglet, où le navigateur l'imprime ou l'enregistre. Elle est rédigée dans la langue de l'application.
 
 Imprimez-la et rangez-la avec vos papiers, ou confiez-en une copie à votre notaire. La lettre
 imprimée est la seule copie qui ne dépend pas de ce serveur : une instance auto-hébergée
@@ -106,7 +106,7 @@ lettre seule et le dit.
 
 **Papier du code** affiche le code de nouveau, après votre mot de passe et votre code de double
 authentification, avec un bouton qui l'imprime sur une page A4 : un papillon à découper selon le
-pointillé et à plier le code vers l'intérieur. Il dit à qui il est destiné, de votre part, à quoi
+pointillé et à plier le code vers l'intérieur. Il dit à qui il est destiné, qu'il vient de vous, à quoi
 sert le code et comment s'en servir (le PDF, la page en ligne, l'export s'il est joint), et rien
 d'autre : ni montant, ni liste de comptes.
 
@@ -131,19 +131,19 @@ essais par jour. Sans serveur d'envoi, la carte le dit et l'essai n'est pas prop
 
 ### Le calendrier
 
-Chaque étape attend un nombre de jours fixe après celle qui l'a précédée pour de bon. Le
+Chaque étape attend un nombre de jours fixe après que la précédente a réellement eu lieu. Le
 tableau suit le silence par défaut, de 90 jours :
 
-| Jour | Ce qui se passe                                                          |
-| ---- | ------------------------------------------------------------------------ |
-| 0    | votre dernier signe de vie                                               |
-| 83   | un bandeau sur chaque page de l'app : _Un signe de vie, s'il vous plaît_ |
-| 90   | premier e-mail à votre adresse                                           |
-| 93   | deuxième e-mail                                                          |
-| 97   | troisième e-mail                                                         |
-| 104  | dernier avis : _Dans 7 jours, votre proche recevra votre dossier_        |
-| 111  | la lettre part chez votre proche, en PDF joint, et un e-mail vous le dit |
-| 201  | la copie en ligne se ferme ; le PDF déjà reçu reste lisible              |
+| Jour | Ce qui se passe                                                                  |
+| ---- | -------------------------------------------------------------------------------- |
+| 0    | votre dernier signe de vie                                                       |
+| 83   | un bandeau sur chaque page de l'application : _Un signe de vie, s'il vous plaît_ |
+| 90   | premier e-mail à votre adresse                                                   |
+| 93   | deuxième e-mail                                                                  |
+| 97   | troisième e-mail                                                                 |
+| 104  | dernier avis : _Dans 7 jours, votre proche recevra votre dossier_                |
+| 111  | la lettre part chez votre proche, en PDF joint, et un e-mail vous le dit         |
+| 201  | la copie en ligne se ferme ; le PDF déjà reçu reste lisible                      |
 
 **Le silence avant la première relance** est de 60, 90 ou 180 jours, au choix, dans le même
 formulaire **Modifier** que le reste du relais et sous la même preuve. Relances et dernier avis
@@ -158,8 +158,8 @@ paie s'arrête souvent avant, et le relais avec elle : c'est à cela que sert l
 ou un appui sur **Je suis là**, dans le bandeau ou sur la page où mène une relance. L'un ou
 l'autre remet le relais au jour 0. Une clé d'API, le serveur MCP ou un script ne comptent pas,
 puisqu'ils tournent sans vous, pas plus qu'une session qui se renouvelle seule dans un onglet
-resté ouvert. Ouvrir le lien d'une relance ne fait rien tant que le bouton de sa page n'est pas
-pressé, parce que certaines messageries ouvrent seules les liens.
+resté ouvert. Ouvrir le lien d'une relance ne fait rien tant que vous n'avez pas appuyé sur le bouton de
+sa page, parce que certaines messageries ouvrent seules les liens.
 
 Rien de ce que fait votre proche ne peut avancer l'envoi : ses deux pages confirment une adresse
 ou ouvrent une lettre déjà envoyée, rien d'autre.
@@ -202,6 +202,6 @@ pas :
 - **le mandat de protection future**, l'outil prévu pour une personne qui ne peut plus gérer
   ses affaires, et non pour une personne décédée.
 
-Ce que la lettre apporte, c'est ce que ces fichiers voient mal : un portefeuille crypto que
+Ce que la lettre apporte, c'est ce qui leur échappe : un portefeuille crypto que
 vous gardez vous-même, un compte à l'étranger, des biens de valeur, et à qui s'adresser.
 :::

@@ -8,8 +8,8 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../components/docs/Screenshot.astro';
 
-**Settings → Data → Your data.** One press gives you a file holding everything this account
-has: accounts, holdings, balances, operations, lots, categories, rules, your investor
+**Settings → Data → Your data.** **Export my data** downloads one file holding everything this
+account has: accounts, holdings, balances, operations, lots, categories, rules, your investor
 questionnaire, your preferences, your course progress, and the three tables a running instance
 only half rebuilds: the daily net worth points, the price history and the achievement dates.
 
@@ -47,15 +47,17 @@ folder, that marker is the only thing that tells them apart.
   design rather than an oversight.
 </Aside>
 
-## API keys, second factor and provider keys
+## Left out of every export
 
-- **Your API keys.** A key is shown once when issued; a restored hash would name a secret nobody
-  holds. Issue new ones.
-- **Your second factor**, its secret and its recovery codes. A restored account has 2FA off, and
-  turning it back on means enrolling afresh.
-- **Your provider API keys**, in a plain file only. Export with a passphrase to carry them.
+- **Your API keys.** Badlen keeps only a hash of each, and a restored hash would name a secret
+  nobody holds. Issue new ones after the restore.
+- **Your second factor**, its secret and its recovery codes. A restored account has 2FA off;
+  turning it back on means enrolling an app afresh.
+- **Your provider API keys**, when the file is plain. A sealed file carries them.
+- **Your [relay](/settings-and-security/hand-over/)**, which is set up again by hand, with your
+  password and a fresh confirmation from your relative.
 
-A restore lists all of these every time, so you do not need to remember them.
+The restore names the first three every time, so you do not need to remember them.
 
 ## Scope and format
 

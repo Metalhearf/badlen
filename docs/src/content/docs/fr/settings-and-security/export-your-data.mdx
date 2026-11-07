@@ -8,11 +8,11 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-**Réglages → Données → Vos données.** Un seul clic vous donne un fichier avec tout le
-contenu de ce compte : les comptes, les lignes, les soldes, les opérations, les lots, les
-catégories, les règles, votre questionnaire investisseur, vos préférences, votre
-avancement dans le cours, et les trois tables qu'une instance en service ne sait
-reconstruire qu'à moitié : les points quotidiens de patrimoine net, l'historique des
+**Réglages → Données → Vos données.** **Exporter mes données** télécharge un fichier qui
+contient tout ce que détient ce compte : les comptes, les lignes, les soldes, les opérations,
+les lots, les catégories, les règles, votre questionnaire investisseur, vos préférences, votre
+avancement dans le cours, et les trois tables qu'une instance en service ne sait reconstruire
+qu'à moitié : les points quotidiens de patrimoine net, l'historique des
 cours et les dates des succès.
 
 ## Choisir d'abord le type de fichier
@@ -53,18 +53,19 @@ Six mois plus tard, dans un dossier, c'est la seule façon de les distinguer.
   conception et non un oubli.
 </Aside>
 
-## Clés d'API, second facteur et clés de fournisseur
+## Absent de tout export
 
-- **Vos clés d'accès API.** Une clé ne s'affiche qu'une fois, à sa création ; une
-  empreinte restaurée correspondrait à un secret que plus personne ne connaît. Créez-en de
-  nouvelles.
-- **Votre second facteur**, son secret et ses codes de récupération. Sur un compte
-  restauré, la double authentification est désactivée, et pour la réactiver, il faut
-  associer de nouveau une application.
-- **Vos clés de fournisseur**, seulement dans un fichier en clair. Pour les conserver,
-  exportez avec une phrase de passe.
+- **Vos clés d'accès API.** Badlen n'en garde que l'empreinte, et une empreinte restaurée
+  correspondrait à un secret que plus personne ne détient. Créez-en de nouvelles après la
+  restauration.
+- **Votre second facteur**, son secret et ses codes de récupération. Un compte restauré a la
+  double authentification désactivée ; pour la réactiver, il faut associer de nouveau une
+  application.
+- **Vos clés de fournisseur**, quand le fichier est en clair. Un fichier chiffré les emporte.
+- **Votre [relais](/fr/settings-and-security/hand-over/)**, qui se remet en place à la main,
+  avec votre mot de passe et une nouvelle confirmation de votre proche.
 
-Chaque restauration vous rappelle tous ces éléments : inutile de les retenir.
+La restauration rappelle les trois premiers à chaque fois : inutile de les retenir.
 
 ## Portée et format
 

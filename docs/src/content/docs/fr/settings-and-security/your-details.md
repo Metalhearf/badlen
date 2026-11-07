@@ -24,8 +24,8 @@ l'icône, ou trois couleurs de ses graphiques, qui teintent la pastille derrièr
 pastille change à mesure que vous choisissez, et ce choix s'enregistre avec le reste de la
 carte, part dans vos exports et revient avec une restauration.
 
-C'est à l'adresse email que part le lien de réinitialisation du mot de passe : la changer
-est donc protégé comme le mot de passe. Dès que l'adresse diffère, la carte demande votre
+C'est à l'adresse email que part le lien de réinitialisation du mot de passe : en changer
+demande donc les mêmes preuves que le mot de passe. Dès que l'adresse diffère, la carte demande votre
 **mot de passe actuel**, et un code de votre application d'authentification si la double
 authentification est active. La nouvelle adresse reçoit ensuite un lien, valable une heure,
 et le compte garde l'ancienne tant que ce lien n'est pas ouvert ; en attendant, la carte
