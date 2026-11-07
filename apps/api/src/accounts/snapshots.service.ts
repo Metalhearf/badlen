@@ -17,9 +17,7 @@ import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { readLots } from '../common/lot-quantity';
 import { recordQuote } from '../positions/quote-refresh.service';
 
-// CoinGecko id -> Binance EUR symbol, for long price history. Each pair reaches back
-// to the day it opened: 2020-01-03 for BTC and ETH, 2020-11-06 for LTC, 2021-05-28 for
-// SOL, against the 365 days CoinGecko's free tier serves.
+// CoinGecko id -> Binance EUR symbol: years of history against CoinGecko's free 365 days.
 export const BINANCE_EUR: Record<string, string> = {
   bitcoin: 'BTCEUR',
   ethereum: 'ETHEUR',
@@ -28,30 +26,18 @@ export const BINANCE_EUR: Record<string, string> = {
 };
 
 /**
- * What a backfill did, and what it could not do. `unavailable` is empty on a run
- * where every source answered; one entry per source that did not, named and with the
- * reason, because a curve that starts later than it should is not something the
- * shape of the answer would otherwise reveal.
+ * What a backfill did, and what it could not do. `unavailable` names each source that did
+ * not answer: a curve starting late would otherwise look like a fact.
  */
 export interface BackfillReport {
   points: number;
   unavailable: Array<{ source: string; reason: string }>;
   /**
-   * Lines the rebuilt points could not price, one entry per security, with how many
-   * points it understated and over which stretch.
-   *
-   * `unavailable` is about a source that did not answer, and it is empty on the run that
-   * matters most here: a source answering perfectly well with a history that does not
-   * reach back far enough leaves every one of those points marked, and a report of no
-   * outages reads as a run that fixed everything. What a reader re-running a backfill
-   * asks is why the marks are still there, and this is the answer.
+   * Lines the rebuilt points could not price, with how many points and over which stretch:
+   * a source can answer fine with a history too short, and leave the marks in place.
    */
   unpriced: UnpricedLine[];
-  /**
-   * Days the walk valued past what a money column holds, and therefore did not write.
-   * Counted for the same reason `unavailable` is: a curve with a hole in it is not
-   * something the shape of the answer would otherwise reveal.
-   */
+  /** Days valued past what a money column holds, and therefore not written. */
   outOfRange: number;
 }
 
@@ -66,13 +52,8 @@ export interface UnpricedLine {
 }
 
 /**
- * Whether today's point was recorded, and why it was not.
- *
- * A point is one thing this application derives rather than one thing a reader typed,
- * and it is taken on the way out of a dozen writes that have already succeeded. So it
- * answers rather than throws: the caller who asked for the point says so to the reader
- * (`POST /snapshots/run`), the caller who asked for something else notes it and answers
- * the success that actually happened.
+ * Whether today's point was recorded, and why not. It answers rather than throws because
+ * it is taken after writes that already succeeded.
  */
 export type SnapshotOutcome = { recorded: true } | { recorded: false; reason: string };
 
@@ -97,20 +78,15 @@ export class SnapshotsService {
       byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(a.valueEur);
     }
     const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
-    // What the point rested on when it was taken. A snapshot recorded while a
-    // source was down is understated for good, and nothing later can tell that
-    // from a genuine drop unless the freshness is written down with the figure.
+    // Freshness is stored with the figure: a point taken during an outage is understated for good.
     const breakdown = toJson({
       byCat: byCatStr,
       allocation: v.allocation,
       accounts: v.accounts,
       pricing: v.pricing,
     });
-    // A net worth is a sum of products of columns each of which was accepted on its own,
-    // so it reaches widths no field of it could. Refused here rather than in PostgreSQL,
-    // which answers a numeric overflow that reads as a broken server; and refused rather
-    // than clamped, because a point pinned at the ceiling is a figure nobody typed
-    // sitting in the history chart, indistinguishable ever after from a real one.
+    // A sum of products outgrows any one column. Refused here rather than as a PostgreSQL
+    // overflow, and never clamped: a point pinned at the ceiling would pass for a real one.
     const outsized = (
       [
         ['gross', v.netWorth.gross],
@@ -123,44 +99,29 @@ export class SnapshotsService {
       this.logger.warn(`Snapshot out of range for user ${userId}: ${outsized[0]}=${outsized[1]}`);
       return { recorded: false, reason };
     }
+    const point = {
+      gross: v.netWorth.gross,
+      liabilities: v.netWorth.liabilities,
+      net: v.netWorth.net,
+      breakdown,
+    };
     await this.prisma.netWorthSnapshot.upsert({
       where: { userId_date: { userId, date } },
-      create: {
-        userId,
-        date,
-        gross: v.netWorth.gross,
-        liabilities: v.netWorth.liabilities,
-        net: v.netWorth.net,
-        breakdown,
-      },
-      update: {
-        gross: v.netWorth.gross,
-        liabilities: v.netWorth.liabilities,
-        net: v.netWorth.net,
-        breakdown,
-      },
+      create: { userId, date, ...point },
+      update: point,
     });
     return { recorded: true };
   }
 
   /**
-   * The whole time the nightly run may spend waiting out refusals the price sources
-   * state themselves, shared by every user it walks.
-   *
-   * Keyless, CoinGecko refuses the sixth distinct call made inside a minute and asks
-   * for the rest of that minute back. The walk below asks per coin, so a portfolio of
-   * six coins Binance does not cover loses the sixth one's history outright, and a
-   * longer one loses every coin after the fifth: the run finishes inside the minute it
-   * was refused in. Nobody is waiting for this job at two in the morning, so it waits
-   * rather than coming back short. Bounded all the same, because a job with no end is
-   * a job still running at nine.
+   * Time the nightly run may spend, across all users, waiting out a source's own refusals:
+   * keyless CoinGecko refuses the sixth call in a minute, and nobody waits on this job.
    */
   private static readonly NIGHTLY_RETRY_BUDGET_MS = 15 * 60_000;
 
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async runForAll(): Promise<void> {
-    // The demo account is sample data, re-anchored by its own seed: never refresh its
-    // prices or snapshots, which would drift the numbers and call external APIs.
+    // The demo is re-anchored by its own seed; refreshing it would drift it and call out.
     const users = await this.prisma.user.findMany({
       where: { isDemo: false },
       select: { id: true },
@@ -177,24 +138,12 @@ export class SnapshotsService {
   }
 
   /**
-   * Reconstruct historical net worth so the chart reaches back to the oldest price data.
-   * Backfills daily price history for held crypto/ETF assets, then values *current* holdings
-   * at each past date. Still an approximation on a line without dated lots, which is valued
-   * at today's quantity, but a bounded one: that line is only drawn from the day it entered
-   * the portfolio (`entryDate`, or `createdAt` when the reader stated nothing).
-   * Real snapshots already recorded are never overwritten.
+   * Fetches daily price history for held assets, then rebuilds past net worth from it. A
+   * line without dated lots is valued at today's quantity, but only from the day it entered
+   * the portfolio (`entryDate`, else `createdAt`). Real snapshots are never overwritten, and
+   * every source outage is reported rather than swallowed.
    *
-   * A source that was down is named in the answer rather than swallowed. The whole
-   * point of this job is depth, and a source that did not answer produces a curve that
-   * starts later, which is indistinguishable from a reader who simply owns nothing
-   * older. Every outage met on the way is reported alongside the count, so a short
-   * history has a reason attached to it instead of looking like a fact.
-   *
-   * `retryBudgetMs` is the whole time this run may spend waiting out a refusal a source
-   * states itself, and zero is the answer for every caller a reader is waiting behind:
-   * the three account routes and `POST /snapshots/backfill` report the refusal instead
-   * of holding the request open for the minute CoinGecko asks for. The nightly run is
-   * the one caller that waits.
+   * `retryBudgetMs` is zero for every caller a reader waits behind; only the nightly run waits.
    */
   async backfillForUser(
     userId: string,
@@ -208,7 +157,7 @@ export class SnapshotsService {
     const unavailable = new Map<string, string>();
     for (const asset of assets) {
       try {
-        // Whether the source had anything, null for an asset no source is asked about.
+        // null for an asset no source is asked about.
         let answered: boolean | null = null;
         if (asset.kind === 'crypto' && asset.coingeckoId) {
           // Prefer Binance long history (EUR pairs, years deep); fall back to CoinGecko 365d.
@@ -225,7 +174,6 @@ export class SnapshotsService {
           await this.storePrices(asset.id, hist, VALUATION_CURRENCY);
           answered = hist.length > 0;
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
-          // 'max' reaches back to the fund's inception.
           answered = await this.storeEtfHistory(asset.id, asset.ticker, budget());
         } else if (asset.kind === 'crypto' && asset.ticker && !asset.contract) {
           // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history. Never a
@@ -251,13 +199,7 @@ export class SnapshotsService {
     };
   }
 
-  /**
-   * The securities a walk could not price, as the reader knows them.
-   *
-   * Names are read here rather than carried down from the holdings, because the walk
-   * needs none: a run that priced everything asks nothing, which is every run on a
-   * healthy portfolio.
-   */
+  /** The securities a walk could not price, by name; read only when there are some. */
   private async nameAssets(
     unpriced: Map<string, { points: number; from: number; to: number }>,
   ): Promise<UnpricedLine[]> {
@@ -278,30 +220,12 @@ export class SnapshotsService {
   }
 
   /**
-   * Recompute every stored point from a corrected day onward.
+   * Recompute every stored point from a corrected day onward, so a balance corrected on
+   * 15 January reaches the point of 20 January (a backfill only fills absent dates).
    *
-   * Without this, a balance corrected on 15 January leaves the point of 20 January
-   * computed from the wrong figure: a repair route takes the point of the day and leaves
-   * the history as it was taken, and `backfillForUser` only ever fills dates that are
-   * absent. A reader who corrected an error keeps seeing it, on the curve and in every
-   * figure drawn from the curve, with nothing to tell them why.
-   *
-   * The first cost is the recomputation of every point from that day on, which is the
-   * same work as a backfill: one ordered pass over the price history rather than a
-   * rescan per date, so the time grows with the data and not with its square. That half
-   * is held by `common/page-cost.live.test.ts` alone, on a wall clock over years of
-   * daily prices, because a rescan sends exactly the statements a walk sends and is
-   * instant on anything smaller. What `common/page-cost.test.ts` holds of this path,
-   * without a database, is the other half of the same cost: the rewrite sends nine
-   * statements whatever the length of the history it walks, so a read added per date
-   * reddens the ordinary suite instead of waiting for somebody to run the live file.
-   *
-   * The second is the loss of what the rewritten point recorded about the day it
-   * was taken. That loss is not blind: the rewritten point records the freshness of the
-   * *recomputation* instead, so a line the stored price history still cannot reach at
-   * that date keeps a mark, freshly earned and true, and one the history can now price
-   * loses it, which is the only honest outcome. A point recomputed from complete data
-   * is not a point taken during an outage, and drawing it as one would be a new lie.
+   * One ordered pass, a fixed nine statements whatever the history's length
+   * (`common/page-cost.test.ts`). A rewritten point records the freshness of the
+   * recomputation, not of the day it was first taken.
    */
   async rewriteFrom(userId: string, from: Date): Promise<{ rewritten: number }> {
     const { rewritten } = await this.reconstruct(userId, startOfUtcDay(from));
@@ -309,13 +233,9 @@ export class SnapshotsService {
   }
 
   /**
-   * Yahoo history for one symbol. A history whose currency Yahoo did not state
-   * is dropped rather than stored: defaulting the label to EUR files a dollar close as a
-   * euro one, and the valuation reads it as a euro one.
-   *
-   * No caller chooses that label: this method takes a symbol and nothing else, reads
-   * the currency off Yahoo's own answer, and hands it down to `storePrices`. Answers
-   * whether Yahoo had any close for it.
+   * Yahoo history for one symbol, filed in the currency Yahoo states; dropped when it states
+   * none, since defaulting to EUR would pass a dollar close for a euro one. Answers whether
+   * Yahoo had any close.
    */
   private async storeEtfHistory(
     assetId: string,
@@ -336,16 +256,8 @@ export class SnapshotsService {
   }
 
   /**
-   * The currency is passed in rather than assumed. Hard-coded to EUR, it mislabels the
-   * history of anything not quoted in euros, and the valuation, which reads EUR rows,
-   * then takes dollars or pence for euros. The daily-quote path stores the real
-   * currency, so the two would disagree about the very same asset and the nightly
-   * backfill would win.
-   *
-   * The two callers say it two different ways, and both are inside this file: the
-   * crypto branch of `backfillForUser` names `VALUATION_CURRENCY` outright, because
-   * both of its sources are EUR pairs by construction, and `storeEtfHistory` forwards
-   * what Yahoo stated. Neither of them can reach this method without saying something.
+   * The currency is passed in rather than assumed: hard-coded to EUR, a dollar history would
+   * be valued as euros, against the daily-quote path that stores the real currency.
    */
   private async storePrices(
     assetId: string,
@@ -360,18 +272,13 @@ export class SnapshotsService {
         price: p.price,
         currency,
       })),
-      skipDuplicates: true, // keep any existing (e.g. today's synced) price
+      skipDuplicates: true, // keeps today's synced price
     });
   }
 
   /**
-   * Value current holdings + manual balances at every date we have prices for.
-   *
-   * `rewriteFrom` turns the walk into a correction: every point already stored from
-   * that day on is thrown away and recomputed here rather than skipped, which is what
-   * makes a balance corrected on 15 January reach the point of 20 January. Without it
-   * the walk behaves exactly as it always has, and a date already recorded is left
-   * untouched.
+   * Value holdings and manual balances at every priced date, leaving recorded dates alone;
+   * from `rewriteFrom` on, stored points are dropped and recomputed instead.
    */
   private async reconstruct(
     userId: string,
@@ -404,21 +311,12 @@ export class SnapshotsService {
       orderBy: { date: 'asc' },
       select: { assetId: true, date: true, price: true },
     });
-    // A reader whose accounts are all dated balances has no price row at all, and
-    // their whole history is live points. Their correction still has to reach it, so
-    // the walk only gives up early when there is nothing to rewrite either.
+    // A history of dated balances alone has no price row, yet its correction must still land.
     if (prices.length === 0 && !rewriteFrom)
       return { points: 0, rewritten: 0, outOfRange: 0, unpriced: [] };
 
-    // Real quantity over time from dated lots (the Trade table). For a line with lots we
-    // hold qty(date) = cumulative signed lots up to that date, so history ramps up with
-    // purchases instead of assuming today's quantity was always held.
-    //
-    // Keyed by line, one account and one security, and never by security alone. A fund
-    // held on a PEA and on a securities account is two lines, and a series keyed by the
-    // security alone gives each of them the sum of both: two lines of ten shares each are
-    // drawn as two lines of twenty, and the rebuilt history of that fund reads double for
-    // as long as the reader holds it twice.
+    // Dated lots give a line its real quantity over time. Keyed by account and security, never
+    // security alone, or a fund held on two accounts draws each line at the sum of both.
     const trades = await readLots(this.prisma, {
       where: { account: { userId }, assetId: { not: null } },
       order: 'walk',
@@ -427,17 +325,8 @@ export class SnapshotsService {
 
     const dates = [...new Set(prices.map((p) => p.date.getTime()))].sort((a, b) => a - b);
 
-    // What one day was worth, line by line, is `historyValuer` in common: every rule about
-    // an entry date, a worthless declaration, a dated quantity against an assumed one and
-    // a price the history cannot reach lives there, with the reasons. It moved out of this
-    // loop the day one account's own curve had to be drawn on the accounts screen: the
-    // stored point below breaks a day down by category and by nothing finer, so that
-    // screen has to value the account, and valuing it a second way is how two curves of
-    // one holding come to disagree.
-    //
-    // The parts come back keyed by account and are filed under the category of *that*
-    // account here. The category of the last account found holding the security is the
-    // wrong one for a fund held on a PEA and on a CTO at once.
+    // `historyValuer` is the one rule for a past day, shared with one account's own curve.
+    // Its parts are filed under their own account's category, right for a fund held twice.
     const valueDay = historyValuer({
       holdings,
       balances: balances.map((b) => ({ ...b, accountType: b.account.type })),
@@ -452,9 +341,7 @@ export class SnapshotsService {
       accountCat.set(b.accountId, storedCategoryOf(b.account));
     }
 
-    // The days a correction made stale, read before they are dropped: they have to
-    // stay in the walk even when no price row falls on them, which is the case of a
-    // history made only of dated balances.
+    // Read before they are dropped: they stay in the walk even with no price row on them.
     const stale = rewriteFrom
       ? await this.prisma.netWorthSnapshot.findMany({
           where: { userId, date: { gte: rewriteFrom } },
@@ -480,41 +367,23 @@ export class SnapshotsService {
     const walked = [...new Set([...dates, ...staleTimes])].sort((a, b) => a - b);
 
     const rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
-    // Counted over the points actually written, and not over the days walked: a day
-    // whose point was dropped carries no mark and is nothing the reader can see.
+    // Counted over the points written, not the days walked.
     const unpriced = new Map<string, { points: number; from: number; to: number }>();
     let outOfRange = 0;
     for (const [n, t] of walked.entries()) {
       if (existingTimes.has(t)) continue;
       // A long walk hands the loop back now and then, so other readers' requests interleave.
       if (n % 100 === 99) await new Promise((resolve) => setImmediate(resolve));
-      // What the quantities and the prices behind this point are, counted by the valuer
-      // because only the writer knows: the figure an assumed quantity produces cannot be
-      // told from a genuine one afterwards, and a line whose stored prices do not reach
-      // that far weighs zero here exactly as an unpriceable line weighs zero in a live
-      // point. That record is what lets a rewritten point earn back the mark it lost.
+      // Assumed quantities and unpriced lines are recorded now: afterwards the figure cannot tell.
       const day = valueDay(t);
       let net = new Decimal(0);
-      // Assets and debts are tracked apart, so a reconstructed point stores the same
-      // three honest columns as a live one. Written gross = net, they make the header's
-      // gross curve read the net worth over the whole reconstructed history of anyone
-      // holding a loan.
+      // Kept apart so a rebuilt point stores gross, liabilities and net like a live one.
       let assets = new Decimal(0);
       let debts = new Decimal(0);
       const byCat: Record<string, Decimal> = {};
-      // Part by part rather than account by account, so the sign that sorts an asset from
-      // a debt is the sign of each figure.
-      //
-      // Which is NOT the rule the live point applies, and the two answer differently on
-      // exactly one shape: an overdrawn account whose type is not a loan. Here its
-      // negative balance is a debt and raises `liabilities`; in `ValuationService` only
-      // `isLiabilityAccount` makes a debt, so the same balance lowers `gross` and leaves
-      // `liabilities` at zero. `net` agrees either way, which is why nothing has ever
-      // shown it; `gross` does not, so the header's gross curve steps on the day a live
-      // point meets a reconstructed one, on any reader who has ever been overdrawn.
-      // Neither rule is written down anywhere as the product's answer, and picking one
-      // rewrites stored history, so this says what the two do rather than pretending
-      // they do the same thing.
+      // A negative part is a debt here. The live point differs on an overdrawn non-loan
+      // account (`isLiabilityAccount` alone makes a debt there, so it lowers `gross`): `net`
+      // agrees, `gross` steps where the two meet. Unresolved, since picking one rewrites history.
       for (const part of day.parts) {
         const cat = accountCat.get(part.accountId) ?? 'autre';
         net = net.plus(part.value);
@@ -522,15 +391,9 @@ export class SnapshotsService {
         else assets = assets.plus(part.value);
         byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(part.value);
       }
-      // Nothing to record: no holding priced yet at that date and no balance. Read as
-      // `net.lte(0)`, this also throws away every date where the net is genuinely
-      // negative: the reconstructed history of anyone carrying more debt than assets
-      // begins the day they surfaced, while the live daily point above has no such
-      // threshold and records their net as it is.
+      // Nothing priced and no balance yet. Not `net.lte(0)`, which would drop a genuinely negative net.
       if (assets.isZero() && debts.isZero()) continue;
-      // The same ceiling the live point above is held to, for the same reason: this
-      // walk sums the same products of the same columns, so a day it values past what
-      // a money column writes is a day it cannot record. Dropped rather than clamped.
+      // The live point's ceiling, for the same reason: dropped rather than clamped.
       if (![assets, debts, net].every((figure) => fitsAmountColumn(figure))) {
         outOfRange += 1;
         continue;
@@ -555,10 +418,7 @@ export class SnapshotsService {
           reconstructed: true,
           byCat: byCatStr,
           quantities: { assumed: day.assumedQuantities, dated: day.datedQuantities },
-          // The same block a live point writes, and read back by the same reader. A
-          // rebuilt point is not exempt from saying what its figure rested on: it
-          // rests on stored prices rather than on a source answering, and a line those
-          // prices cannot reach that far back understates it just as plainly.
+          // The same block a live point writes: stored prices that do not reach back understate too.
           pricing: {
             unpricedHoldings: day.unpricedHoldings,
             asOf: day.oldestPriceUsed === null ? null : ymd(new Date(day.oldestPriceUsed)),
@@ -580,8 +440,3 @@ export class SnapshotsService {
     };
   }
 }
-
-/* What a past day was worth, line by line, is `historyValuer` in common/history-valuation.ts,
- * and the quantity a line was held in that day is `lotAccumulator` in common/lot-quantity.ts.
- * Both are one rule read from one place: the rebuilt history above, the live valuation and
- * one account's own curve on the accounts screen all ask them rather than each other. */
