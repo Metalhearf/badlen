@@ -223,6 +223,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
           name={onSheet.name}
           kind={onSheet.kind}
           ticker={onSheet.ticker}
+          contract={onSheet.contract}
           holdingId={onSheet.id}
           onClose={closeLine}
         />
@@ -243,6 +244,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
           name={onCorrection.name}
           kind={onCorrection.kind}
           ticker={onCorrection.ticker}
+          contract={onCorrection.contract}
           accountId={account.id}
           holdingId={onCorrection.id}
           // The declared state is on the row rather than inside `editable`, exactly as

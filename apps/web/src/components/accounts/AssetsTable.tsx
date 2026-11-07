@@ -963,7 +963,7 @@ function AssetName({
     <span className="flex items-start gap-1">
       {row.mark && (
         <span className="mr-2 pointer-coarse:py-0.5">
-          <AssetMark kind={row.mark.kind} ticker={row.mark.ticker} name={row.name} />
+          <AssetMark {...row.mark} name={row.name} />
         </span>
       )}
       <span className="min-w-0 flex-1">{name}</span>

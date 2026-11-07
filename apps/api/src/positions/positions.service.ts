@@ -49,6 +49,7 @@ interface PositionRow {
   name: string;
   ticker: string | null;
   isin: string | null;
+  contract: string | null; // a chain token's `<chain>:<contract>`
   kind: string; // 'etf' | 'crypto' | 'fund' | 'stock'
   accountId: string;
   accountName: string;
@@ -535,6 +536,7 @@ function valueLine(
     name: h.asset.name,
     ticker: h.asset.ticker,
     isin: h.asset.isin,
+    contract: h.asset.contract,
     kind: h.asset.kind,
     accountId: h.accountId,
     accountName: h.account.name,

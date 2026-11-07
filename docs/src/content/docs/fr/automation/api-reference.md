@@ -568,6 +568,7 @@ Response:
     name: string
     ticker: string | null
     isin: string | null
+    contract: string | null
     kind: string
     accountId: string
     ter: number | null

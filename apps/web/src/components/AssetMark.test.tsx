@@ -23,6 +23,17 @@ describe('AssetMark', () => {
     expect(img.className).not.toMatch(/invert/);
   });
 
+  it('never lends a coin logo to a chain token that took its ticker', () => {
+    const el = tile({
+      kind: 'crypto',
+      ticker: 'BTC',
+      contract: `ETH:0x${'d'.repeat(40)}`,
+      name: 'Bitcoin',
+    });
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.textContent).toBe('BTC');
+  });
+
   it('gives a logo drawn only in black or only in white the ink of the theme', () => {
     expect(
       tile({ kind: 'crypto', ticker: 'XLM', name: 'Stellar' }).querySelector('img')!.className,

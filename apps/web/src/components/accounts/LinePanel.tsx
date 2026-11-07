@@ -69,6 +69,7 @@ export function LinePanel({
   name,
   kind,
   ticker,
+  contract,
   holdingId,
   onClose,
 }: {
@@ -76,6 +77,7 @@ export function LinePanel({
   name: string;
   kind: string;
   ticker: string | null;
+  contract?: string | null;
   holdingId: string;
   onClose: () => void;
 }) {
@@ -105,7 +107,7 @@ export function LinePanel({
           {/* The security names the panel, and the two readings under it are headings: the
               panel is about a line, not about one of the two charts it holds. */}
           <div className="flex min-w-0 items-center gap-3">
-            <AssetMark kind={kind} ticker={ticker} name={name} />
+            <AssetMark kind={kind} ticker={ticker} contract={contract} name={name} />
             <h2 id={titleId} className="min-w-0 break-words font-display text-lg tracking-tight">
               {name}
             </h2>

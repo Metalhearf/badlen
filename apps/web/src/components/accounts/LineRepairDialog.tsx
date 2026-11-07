@@ -28,6 +28,7 @@ export function LineRepairDialog({
   name,
   kind,
   ticker,
+  contract,
   onClose,
   ...form
 }: HoldingRepairProps & {
@@ -35,6 +36,7 @@ export function LineRepairDialog({
   name: string;
   kind: string;
   ticker: string | null;
+  contract?: string | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation('wealth');
@@ -60,7 +62,7 @@ export function LineRepairDialog({
                 and the security says what it is being done to. Two lines, so the name of a
                 fund that runs to sixty characters does not push the gesture out of sight. */}
             <div className="mt-2 flex min-w-0 items-center gap-2.5">
-              <AssetMark kind={kind} ticker={ticker} name={name} />
+              <AssetMark kind={kind} ticker={ticker} contract={contract} name={name} />
               <p className="min-w-0 break-words text-sm text-ink-soft">{name}</p>
             </div>
           </div>

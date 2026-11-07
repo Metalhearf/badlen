@@ -166,6 +166,7 @@ export function HeldLinesOverview() {
           name={onSheet.name}
           kind={onSheet.kind}
           ticker={onSheet.ticker}
+          contract={onSheet.contract}
           holdingId={onSheet.id}
           onClose={closeLine}
         />
@@ -176,6 +177,7 @@ export function HeldLinesOverview() {
           name={onRepair.name}
           kind={onRepair.kind}
           ticker={onRepair.ticker}
+          contract={onRepair.contract}
           accountId={onRepair.accountId}
           holdingId={onRepair.id}
           // The declared state travels on the row rather than inside `editable`, exactly

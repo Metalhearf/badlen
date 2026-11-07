@@ -38,16 +38,19 @@ const TILE =
 export function AssetMark({
   kind,
   ticker,
+  contract,
   name,
 }: {
   kind: string;
   ticker: string | null;
+  /** A chain token names itself: one calling itself BTC does not get bitcoin's logo. */
+  contract?: string | null;
   name: string;
 }) {
   const symbol = ticker?.toUpperCase() ?? '';
   // A logo the offline app has never fetched fails to load: the tile falls back to the ticker.
   const [failed, setFailed] = useState(false);
-  if (kind === 'crypto' && CRYPTO_LOGOS.has(symbol) && !failed) {
+  if (kind === 'crypto' && !contract && CRYPTO_LOGOS.has(symbol) && !failed) {
     return (
       <span aria-hidden className={clsx(TILE, 'bg-surface-2')}>
         <img

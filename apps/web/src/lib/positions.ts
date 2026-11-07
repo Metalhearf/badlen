@@ -19,6 +19,8 @@ export interface PositionRow {
   name: string;
   ticker: string | null;
   isin: string | null;
+  /** A chain token's `<chain>:<contract>`: its ticker is its contract's choice. */
+  contract: string | null;
   kind: string;
   accountId: string;
   accountName: string;
