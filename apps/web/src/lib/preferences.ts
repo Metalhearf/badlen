@@ -179,6 +179,19 @@ export function claimStoreFor(reader: string): void {
 }
 
 /**
+ * Calls `onOther` when another tab of this browser claims the store for someone other than
+ * `reader`: this tab's memory, and every write it would send with the new cookie, are then
+ * the previous reader's.
+ */
+export function watchOwner(reader: string, onOther: () => void): () => void {
+  const listener = (e: StorageEvent) => {
+    if (e.key === OWNER_KEY && e.newValue !== null && e.newValue !== reader) onOther();
+  };
+  window.addEventListener('storage', listener);
+  return () => window.removeEventListener('storage', listener);
+}
+
+/**
  * The transport, imported on the first write: `lib/api` reads `readLangPref`, and a
  * circular import between two modules that run code at load hangs a suite. One promise
  * kept, so two writes a click apart reach the server in the order they were made.

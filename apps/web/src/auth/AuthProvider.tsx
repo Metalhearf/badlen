@@ -5,6 +5,7 @@ import {
   adoptServerPreferences,
   claimStoreFor,
   clearPreferences,
+  watchOwner,
   type Preferences,
 } from '../lib/preferences';
 import { queryClient } from '../lib/queryClient';
@@ -130,6 +131,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearPreferences();
     }
   }, [user]);
+
+  // A reload starts this tab over as whoever the cookies now name.
+  const readerId = user?.id;
+  useEffect(
+    () => (readerId ? watchOwner(readerId, () => window.location.reload()) : undefined),
+    [readerId],
+  );
 
   useEffect(() => {
     let cancelled = false;

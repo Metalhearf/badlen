@@ -32,6 +32,7 @@ beforeEach(() => {
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('the preferences store: the synchronous cache', () => {
@@ -284,6 +285,23 @@ describe('the preferences store: a browser another account left', () => {
     store.claimStoreFor('reader-a');
     expect(stored()).toEqual(left);
     expect(store.getPreferences().skin).toBe('dracula');
+  });
+
+  it('tells a tab still on one reader that another has signed in elsewhere', async () => {
+    // A window that only dispatches events, which is all this needs of a browser.
+    vi.stubGlobal('window', new EventTarget());
+    const store = await freshStore(left);
+    const other = vi.fn();
+    const stop = store.watchOwner('reader-a', other);
+    const claimed = (newValue: string) =>
+      window.dispatchEvent(Object.assign(new Event('storage'), { key: 'badlen:owner', newValue }));
+    claimed('reader-a');
+    expect(other).not.toHaveBeenCalled();
+    claimed('reader-b');
+    expect(other).toHaveBeenCalledTimes(1);
+    stop();
+    claimed('reader-c');
+    expect(other).toHaveBeenCalledTimes(1);
   });
 
   it('is adopted whole when no account has claimed it yet', async () => {
