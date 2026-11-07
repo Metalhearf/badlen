@@ -3,16 +3,8 @@ import { isValidBic, isValidIban } from '@badlen/shared';
 import { msg, type MessageKey } from './errors';
 
 /**
- * The two bank identifiers a write route accepts, held to the shared checks.
- *
- * `@Matches` covers neither: a BIC's shape is a regex, but the message and the empty
- * case would then be spelled once per route, and an IBAN is not a shape at all: it
- * carries a mod-97 checksum, which is the whole reason a mistyped digit is caught here
- * rather than by a bank three days later. Both read `packages/shared`, so what the API
- * stores and what the form lets a reader type are one rule.
- *
- * The empty string passes both, because it is how every optional text field on the
- * accounts route is cleared. Absent leaves the column alone; empty empties it.
+ * A bank identifier held to the shared check the form also runs (an IBAN's mod-97 is not a
+ * shape). The empty string passes: it is how an optional text field is cleared.
  */
 function bankIdentifier(
   isValid: (value: string) => boolean,
@@ -31,12 +23,12 @@ function bankIdentifier(
     });
 }
 
-/** An IBAN, or the empty string that clears one. Shape and checksum both. */
+/** An IBAN, or the empty string that clears one. */
 export function IbanString(options?: ValidationOptions): PropertyDecorator {
   return bankIdentifier(isValidIban, 'account.ibanInvalid', options);
 }
 
-/** A BIC, or the empty string that clears one. Shape only: a BIC has no checksum. */
+/** A BIC, or the empty string that clears one. */
 export function BicString(options?: ValidationOptions): PropertyDecorator {
   return bankIdentifier(isValidBic, 'account.bicInvalid', options);
 }

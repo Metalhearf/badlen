@@ -1,20 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * The one walk of a source tree, for the guards that ask a question about files rather
- * than code. Guards about code read a syntax tree instead (controller-routes.ts). The web
- * app has its own copy in apps/web/src/test/sources.ts, since it cannot import from here.
- */
+// The one walk of a source tree for the guards; the web app keeps its own copy.
 const ROOT = join(__dirname, '..');
 
-/** Directories no walk of this repository ever has business in. */
 const SKIPPED = new Set(['generated', 'node_modules', 'dist', 'dev-dist', '.git', 'coverage']);
 
 export interface Source {
   /** Path under the walked root, with forward slashes: what a failure names. */
   file: string;
-  /** Its absolute path, for a caller that has to hand it to something else. */
   path: string;
   text: string;
 }
@@ -27,12 +21,7 @@ export function readSource(file: string): string {
 /** Where `apps/api/src` is, for a caller walking a sibling tree beside it. */
 export const API_SRC = ROOT;
 
-/**
- * Every file under `root`, read, with generated output and dependencies left out.
- *
- * `keep` is the one filter, applied to the path relative to `root`, so which files a guard
- * is about stays written at its own call site instead of inside a walk of its own.
- */
+/** Every file under `root` that `keep` accepts (by its relative path), generated output skipped. */
 export function tree(root: string, keep: (file: string) => boolean = () => true): Source[] {
   const found: Source[] = [];
   const walk = (dir: string, prefix: string) => {
