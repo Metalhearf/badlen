@@ -364,6 +364,17 @@ describe("the relative's copy", () => {
     expect(await w.relay.dossierLetter(w.linkIn(letter))).toBeInstanceOf(Buffer);
   });
 
+  it('outlives the invitation: declining once the letter has left closes nothing', async () => {
+    const w = world();
+    await w.relay.setUp('u1', SETUP, {});
+    const invite = w.linkIn(w.sent[0]!);
+    await w.relay.confirm(invite);
+    for (const n of [90, 93, 97, 104, 111]) await w.at(n);
+    const link = w.linkIn(w.sent.find((m) => m.to === 'claire@example.test' && m.attachments)!);
+    await expect(w.relay.decline(invite)).rejects.toThrow();
+    expect((await w.relay.dossier(link)).needsCode).toBe(true);
+  });
+
   it('is closed by its owner stopping the relay', async () => {
     const w = await armed();
     for (const n of [90, 93, 97, 104, 111]) await w.at(n);

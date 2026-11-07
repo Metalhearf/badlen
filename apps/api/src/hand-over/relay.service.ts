@@ -299,7 +299,11 @@ export class RelayService implements OnModuleInit {
 
   async decline(link: string): Promise<void> {
     const relay = await this.byInvite(link);
-    await this.prisma.relay.delete({ where: { id: relay.id } });
+    // Once the letter has left, the role was held: declining would only close the relative's copy.
+    const { count } = await this.prisma.relay.deleteMany({
+      where: { id: relay.id, stage: { lt: SENT } },
+    });
+    if (count === 0) throw new GoneException(msg('relay.linkInvalid'));
     await journal(this.prisma, relay.userId, 'declined', relay.relativeEmail);
     const user = await this.auth.requireUser(relay.userId);
     await this.tell(user, msg('relay.changedSubject', storedLocale(user)), [

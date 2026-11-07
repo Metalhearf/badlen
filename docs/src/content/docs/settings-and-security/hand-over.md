@@ -77,8 +77,8 @@ is not told.
 
 Badlen then writes to your relative once, to confirm the address: a typing error must never send
 your letter to a stranger one day. The relay waits until the address is confirmed. The same page
-lets your relative decline the role, which stops the relay and tells you. That message names you
-in its body only, and three of them a day at most leave for new addresses.
+lets your relative decline the role until the letter leaves, which stops the relay and tells you.
+That message names you in its body only, and three of them a day at most leave for new addresses.
 
 **The opening code** is optional. Tick it and Badlen draws twenty characters, in five groups of
 four, with no letter or digit that reads as another (no I, L, O, 0 or 1). The PDF your relative
