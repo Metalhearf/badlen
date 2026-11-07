@@ -53,16 +53,7 @@ interface DemoAccounts {
 
 const DEMO_EMAIL = 'demo@badlen.fr';
 
-/**
- * The demonstration cushion: what a month costs this household, and how many of those
- * months it holds. Six lands in the middle band, the one the page has the most to say
- * about, and the figure is above the questionnaire's fixed expenses because a cushion
- * covers a whole month and not only what cannot be cut.
- *
- * Six times 1 800 is 10 800, under the Livret A that funds it, so the demonstration
- * shows a cushion that is met and a project that is not: the two states a reader most
- * needs to be able to tell apart at a glance.
- */
+/** Six months of 1 800 sits under the Livret A funding it: a cushion met beside projects not yet. */
 const DEMO_CUSHION_EXPENSES = 1800;
 const DEMO_CUSHION_MONTHS = 6;
 
@@ -81,13 +72,7 @@ const DEMO_CUSHION_MONTHS = 6;
 export class DemoSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DemoSeedService.name);
 
-  /**
-   * The language the demonstration is written in, decided once for the life of the
-   * account the way a reader's own is: every name this service writes -- categories,
-   * accounts, operations, goals -- is read out of a record in this language, and nothing
-   * retranslates one afterwards. `DEMO_SEED_LOCALE` is what the English showcase is
-   * photographed against; the online demo passes the visitor's language.
-   */
+  /** Fixed for the account's life, like a reader's own: nothing retranslates the seeded names. */
   private readonly locale: Locale;
 
   constructor(
@@ -97,9 +82,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     private readonly secrets?: SecretCryptoService,
   ) {
     const locale = this.config.get('DEMO_SEED_LOCALE', { infer: true });
-    // Refused here because it is read nowhere else: an unknown value travels as far as
-    // `name: undefined` in a Prisma write 300 lines away, which names neither the
-    // variable nor the language it was asked for.
+    // Refused here, or it surfaces as `name: undefined` far away in a Prisma write.
     if (!LOCALES.includes(locale)) {
       throw new Error(
         `demo seed: DEMO_SEED_LOCALE is ${String(locale)}, not one of ${LOCALES.join(', ')}`,
@@ -113,18 +96,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     return name[this.locale];
   }
 
-  /**
-   * Seeding is bookkeeping, and bookkeeping does not get to decide whether the API
-   * comes up.
-   *
-   * The first read of the demo account, with the database not yet accepting connections,
-   * throws out of the bootstrap hook. Left to escape, it kills the process, and a
-   * stack whose Postgres is a few seconds behind gets a container that restarts for
-   * ever and a Prisma stack trace for an explanation. The API comes up perfectly well
-   * without a database: `/api/health` says `db: down` and the web app has a stated wait
-   * for exactly that. So a database that is not there is one line in the log, and the
-   * seeding happens on the next start.
-   */
+  /** A database not yet up must not kill the boot: seeding waits for the next start. */
   async onApplicationBootstrap(): Promise<void> {
     try {
       await this.seedOnBoot();
@@ -195,8 +167,6 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await p.account.deleteMany({ where: { userId } });
     await p.asset.deleteMany({ where: { userId } });
     await p.category.deleteMany({ where: { userId } });
-    // The goals point at accounts by id, so they go with the accounts and come back
-    // with them: a goal left behind would name accounts the regeneration just replaced.
     await p.goal.deleteMany({ where: { userId } });
     await p.lifeEvent.deleteMany({ where: { userId } });
   }
@@ -225,8 +195,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
         avatarIcon: 'Rocket',
         avatarColor: 'gold',
         investorProfile: {
-          // Counted back from the anchor like every other date here, so "bought his house
-          // at 27" stays true on every regeneration.
+          // Counted back from the anchor, so his age at each event survives regeneration.
           birthDate: ymd(
             new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - BIRTH_AGE, 15)),
           ),
@@ -237,8 +206,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           fixedExpenses: 1400,
           taxRate: 9,
           retirementAge: 64,
-          // No number of months here: the cushion goal seeded below states it, and
-          // GET /profile reads it off that row for the Synthèse tile.
+          // The months live on the cushion goal seeded below.
         },
       },
     });
@@ -270,28 +238,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
     });
   }
 
-  /**
-   * The defaults a new account gets, and the way to name one of them afterwards.
-   *
-   * French, because the demonstration is one account with one ledger and its categories
-   * are its data: a visitor reading it in English reads a French reader's budget, the
-   * way they would read a real one. The showcase is the English reader's own tree, and
-   * `tools/demo-series.mjs` writes its panels from the taxonomy in both languages.
-   */
+  /** French: the demo's categories are its reader's data, read as such in English too. */
   private async seedCategories(userId: string): Promise<CategoryLookup> {
     await seedDefaultCategories(this.prisma.category, userId, this.locale);
     const cats = await this.prisma.category.findMany({ where: { userId } });
-    /**
-     * A category by its seed key, which is a whole key and never a name: the tree has an
-     * `Assurance` under the car and an `Hébergement` under travel, so a lookup by name
-     * would pick whichever came back first, and it would answer nothing at all the day a
-     * default label is reworded. `seedKeyOf` composes the two levels the same way the
-     * seeding wrote them.
-     *
-     * Throws rather than answering null, because null here is an operation of the
-     * demonstration filed nowhere: the screens it exists to fill would come up short and
-     * nothing would say why.
-     */
+    /** By seed key, never by name; throws, since null would file an operation nowhere. */
     const catId = (parent: string, child?: string) => {
       const key = seedKeyOf(parent, child);
       const row = cats.find((c) => c.seedKey === key);
@@ -305,13 +256,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
   private async seedAssets(userId: string): Promise<Record<PriceKey, string>> {
     const asset = (kind: string, name: string, extra: Record<string, unknown>) =>
       this.prisma.asset.create({ data: { userId, kind, name, ...extra } });
-    // Every name, ticker and ISIN here is invented, and the ISINs are built so they stay
-    // invented: `ZZ` is user-assigned in ISO 3166, so no numbering agency can ever issue
-    // a code under it and none of these can turn out to name a real security. The check
-    // digit is still correct, so they keep the shape a typed ISIN is held to.
-    // The two funds state their ongoing charge and the three other lines state none: see
-    // the rates in `demo-model.ts` for why a share and a coin are left undeclared rather
-    // than at zero.
+    // Invented names; the ISINs use the user-assigned `ZZ` prefix, so none can name a real
+    // security, with a valid check digit. Only the funds state an ongoing charge.
     const etf = await asset('etf', 'Mappemonde Actions UCITS ETF', {
       isin: 'ZZMAPMONDE17',
       ticker: 'MAPM.ZZ',
@@ -337,13 +283,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     return assetId;
   }
 
-  /**
-   * Monthly over the whole span, then daily over the recent window, so a one-month
-   * chart has a point per day instead of a lone dot.
-   */
+  /** Monthly over the span, then daily recently, so a one-month chart has a point per day. */
   private async seedPrices(assetId: Record<PriceKey, string>, m: DemoModel): Promise<void> {
-    // --- price history: monthly over the whole span, then daily over the recent
-    // window, so a one-month chart has a point per day instead of a lone dot ---
     const priceRows: { assetId: string; date: Date; price: string }[] = [];
     for (const key of Object.keys(assetId) as PriceKey[]) {
       const oldest = key === 'btc' || key === 'eth' ? CRYPTO_AGE : MONTHS - 1;
@@ -360,21 +301,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const { monthDate } = m;
     const acc = (name: DemoLabel, type: string, extra: Record<string, unknown> = {}) =>
       this.prisma.account.create({ data: { userId, name: this.say(name), type, ...extra } });
-    // Every brand below is a parody, so the demonstration names no real company. What is
-    // kept as it stands is the regulated category, Livret A, LDDS, PEA, assurance-vie,
-    // SCPI, crowdlending, which is a legal kind of product and nobody's trademark:
-    // renaming one would make the screens wrong rather than anonymous.
-    // The bank accounts carry an IBAN and a BIC, so the Details tab of the demonstration
-    // shows what the tab is for rather than two dashes. Neither can name a real bank: the
-    // bank and branch codes are all zeroes, which is allotted to nobody, and the BIC
-    // carries a `0` in the position SWIFT forbids one in. They still pass mod-97 and the
-    // shape a write route holds a real one to. A demonstration reader sees the sheet
-    // masked, exactly as a reader of their own account does.
-    // Four of the thirteen accounts say what their platform charges a year, in euros, as a
-    // rate or as a stated zero, and the others say nothing: the Frais screen draws all
-    // four states. `platformFeeAnnual` on this account is the very eighteen euros the
-    // `Frais de tenue de compte` operation shows leaving it, so the declaration and the
-    // ledger corroborate one fact.
+    // Parody brands; regulated product names (Livret A, PEA…) are kept. IBANs and BICs are
+    // valid in shape but use bank codes allotted to nobody. Four accounts declare platform
+    // fees in each state the Frais screen draws.
     const checking = await acc({ fr: 'Compte courant', en: 'Current account' }, 'checking', {
       institution: 'Banque du Toucan',
       iban: 'FR7600000000001234567890134',
@@ -410,8 +339,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const cto = await acc({ fr: 'Compte-titres', en: 'Securities account' }, 'cto', {
       institution: 'Parquet Direct',
       openedAt: monthDate(CTO_AGE),
-      // Droits de garde, which a securities account really pays and which appear on no
-      // operation: exactly the fee the platform card exists for.
+      // Custody fees appear on no operation: what the platform card is for.
       platformFeeAnnual: '12.00',
     });
     const crypto = await acc({ fr: 'Portefeuille crypto', en: 'Crypto wallet' }, 'crypto_wallet', {
@@ -420,8 +348,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     });
     const crowd = await acc({ fr: 'Crowdlending', en: 'Crowdlending' }, 'crowdlending', {
       institution: 'Brique par Brique',
-      // No IBAN: a crowdlending platform holds a wallet rather than a bank account, and
-      // the sheet says so with a dash. Which is the point of drawing the row anyway.
+      // No IBAN: a crowdlending wallet is not a bank account.
       bic: 'BRIQFR0PXXX',
       costBasis: '5000.00',
       openedAt: monthDate(CROWD_AGE),
@@ -547,11 +474,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     assetId: Record<PriceKey, string>,
     m: DemoModel,
   ): Promise<void> {
-    // `feesTotal` is left unstated on purpose. A line carrying dated orders is read off
-    // those orders, so a figure in that column is ignored everywhere and shown on no
-    // screen: the fees page prints "0,00 EUR paid" while the correction form prefills a
-    // total nothing agrees with. The brokerage is stated on each order below, which is
-    // where it is really paid.
+    // No `feesTotal`: a line with dated orders reads its fees off them.
     for (const key of Object.keys(assetId) as PriceKey[]) {
       await this.prisma.holding.create({
         data: {
@@ -566,14 +489,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
 
   /** Every balance the demonstration states by hand, on the day it was stated. */
   private async seedManualBalances(accounts: DemoAccounts, m: DemoModel): Promise<void> {
-    // The PEA's compte espèces, on the day the transfer landed rather than today: a
-    // stated balance on an account that also holds lines is the cash beside them, which
-    // is the whole of what the Espèces card draws, and a demonstration that never showed
-    // one left the card with nothing to demonstrate. The crypto wallet is a Grimoire, keys
-    // in hand and no exchange behind it, and the compte-titres keeps its pocket empty:
-    // between the three, a visitor meets cash stated, cash absent, and cash impossible.
-    // One reading and not a run, and that is the same rule as below rather than an
-    // exception to it: nothing about those espèces moves until the visitor moves them.
+    // One cash reading on the PEA, none on the wallet or the compte-titres: the Espèces card's
+    // three states.
     await this.prisma.manualBalance.create({
       data: {
         accountId: accounts.pea,
@@ -583,26 +500,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
     });
 
     /**
-     * Every account valued by hand carries all the days its balance was typed on.
-     *
-     * One figure is not a history. An account read once has a Performance tab that says
-     * "no history over this period" and a Mouvements tab that says nothing ever moved,
-     * because a movement there is a step between two typed balances: seven of the nine
-     * accounts below were in that state, on a portfolio the demonstration says is sixteen
-     * years old. It is the seeding that was thin, not the screens, and this is where that
-     * is repaired.
-     *
-     * Every run comes from the model, so each account's curve is the very figure the
-     * stored history holds for its category on the same day, and every run ends on today's
-     * figure, the one every other screen already shows, so no total moves. What each run
-     * says between two days is the account's own nature: a run computed from the rate for
-     * the LDDS, where the schedule knows what moved the money and says so in the two words
-     * the movement list asks for; the category's own curve read every month or every
-     * quarter for the eight others, where nobody knows and no step is qualified.
+     * Each hand-valued account gets a history of typed balances from the model, ending on
+     * today's figure, so its Performance and Mouvements tabs have something to show.
      */
-    // `accounts.typed` is a `Record` over the model's own key type and not a list, so the
-    // pairing is checked rather than remembered: a run added to the model with no account
-    // named for it stops the build, which is the only place that mistake could hide.
+    // A `Record` over the model's keys, so a run without an account fails the build.
     for (const [key, accountId] of Object.entries(accounts.typed) as [DemoBalanceKey, string][]) {
       await this.prisma.manualBalance.createMany({
         data: m.typedBalances[key].map((point) => ({
@@ -639,12 +540,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     });
   }
 
-  /**
-   * The ledger of `demo-transactions.ts`, written onto the checking account.
-   *
-   * What each row is, when it lands and why none of it is round is that file's; what is
-   * left here is the three columns a row only has once it belongs to a reader.
-   */
+  /** The ledger of `demo-transactions.ts`, on the checking account. */
   private async seedTransactions(
     accounts: DemoAccounts,
     catId: CategoryLookup,
@@ -657,9 +553,6 @@ export class DemoSeedService implements OnApplicationBootstrap {
         date: row.date,
         amount: row.amount.toFixed(2),
         label: this.say(row.label),
-        // The demonstration is where the accent folding is easiest to see: half these
-        // labels carry one (`Cinéma`, `Intérêts crowdlending`, `Taxe foncière`), and a
-        // visitor typing `cinema` has to find them.
         searchText: transactionSearchText(this.say(row.label)),
         categoryId: catId(row.parent, row.child),
         dedupHash: `demo-${n}`,
@@ -668,17 +561,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
   }
 
   /**
-   * A funded cushion and seven projects: every label a goal row can wear, on a plan a
-   * household earning what this one earns could really hold.
-   *
-   * The page draws two things about a project and the demonstration has to show both.
-   * Its **standing** is where the goal is in its own life: reached, past its date,
-   * undated, or still running. Its **trajectory** is the subtraction between the rhythm
-   * the reader stated and the date they set, which only exists while the goal is still
-   * running: on time, a thin margin (`close`), or landing after the date. `none` below is
-   * the goal that states no rhythm, and so is not projected at all. The trajectory speaks
-   * in place of the standing wherever there is one, so the two families compose into
-   * exactly seven labels a row can show, and there is one goal here for each.
+   * A funded cushion and seven projects, one per label a goal row can show:
    *
    * | goal                       | from    | held  | target | set    | months | /month | shows   |
    * |----------------------------|---------|-------|--------|--------|--------|--------|---------|
@@ -690,53 +573,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * | Changer la voiture         | -       | 0     | 6 000  | 36 ago | 24     | -      | overdue |
    * | Remplacer le lave-linge    | -       | 0     | 700    | 1 ago  | -      | 40     | undated |
    *
-   * **A passed date survives the re-anchor**, which is the one thing this screen
-   * could not show without thinking about it: a goal stores a horizon in months, not a
-   * date, so the date it falls due is read off the day it was created. Both ends move
-   * together here. `monthDate` counts back from the anchor the whole demonstration is
-   * rebuilt against, so `Changer la voiture` is created thirty-six months before today
-   * and falls due twenty-four months after that: twelve months behind, this morning and
-   * every morning after it. Nothing is back-dated by hand and no field is diverted, which
-   * is why the row cannot heal itself overnight.
-   *
-   * **`Surfinancé` is already on this screen and is not one of the seven.** It is
-   * `funding.state`, what the linked accounts hold against the target, and the cushion
-   * card is the only thing on the page that writes it down: twelve thousand euros of
-   * Livret A against a ten thousand eight hundred euro target. A project row draws its
-   * standing and its trajectory and never its funding state, so a project holding more
-   * than its target and one landing exactly on it read the same - `Acheter un vélo
-   * électrique` holds two thousand five hundred against two thousand two hundred and says
-   * `Objectif atteint`. Seeding a second over-funded project would have added a row and
-   * no state, at the price of an account the model does not have to spare.
-   *
-   * **Which account funds which goal** is the constraint everything else bends around: an
-   * account funds at most one goal, so the demonstration cannot show the same euros
-   * twice. The cushion holds the Livret A, which leaves the checking account, the LDDS
-   * and the crowdlending wallet, and that is three goals with a bar worth reading out of
-   * seven. The four others name no account on purpose rather than for want of one: a plan
-   * the reader has made and not yet decided where to keep is an ordinary goal, and the
-   * row that says "Aucun compte lié" beside a 0 % bar is one a visitor should meet. The
-   * two added for a passed date and a missing one name none either, and they could not:
-   * the four accounts the model types a balance on are spoken for, and a fifth would be a
-   * balance run invented to carry a label rather than to be part of the portfolio.
-   *
-   * No goal is funded by an account whose value is a priced line. The three it uses are
-   * all read off a typed balance the model lands exactly on today's figure, so each state
-   * above is the same state tomorrow; a goal funded by the PEA would change band whenever
-   * the market the model draws moved under it.
-   *
-   * **The rhythms add up to 360 € a month.** This household takes in 3 080 € and its
-   * operations spend all of it and 85 € more on an average month of the eighteen the
-   * ledger holds, so what it can really put aside is the 550 € of standing orders already
-   * leaving for the two livrets and the PEA, less that overspend: 465 €. A demonstration
-   * declaring a thousand euros a month of contributions would be contradicted by its own
-   * operations, and `demo-seed.test.ts` computes that ceiling off them rather than
-   * trusting this paragraph.
-   *
-   * **Each goal is dated before today**, as a plan made at some point rather than seven
-   * plans made this morning, which is also what makes the trajectory worth computing: a
-   * goal set a year ago with a four-year horizon has three years left, and the months
-   * still ahead of it are what its rhythm has to land inside.
+   * Creation dates count back from the anchor, so an overdue goal stays overdue. An account
+   * funds at most one goal, and only typed-balance accounts do, so states never drift with
+   * the market. The rhythms total 360 € a month, under what the ledger can spare
+   * (`demo-seed.test.ts` checks it).
    */
   private async seedGoals(userId: string, accounts: DemoAccounts, m: DemoModel): Promise<void> {
     const { monthDate } = m;
@@ -762,9 +602,6 @@ export class DemoSeedService implements OnApplicationBootstrap {
           createdAt: monthDate(2),
         },
         {
-          // Nothing set aside yet and fifteen months of contributions to cover it, inside
-          // the twenty-three still ahead: the comfortable state, where the row says the
-          // plan holds and asks for nothing.
           userId,
           kind: 'project',
           name: this.say({ fr: 'Remplacer le canapé', en: 'Replace the sofa' }),
@@ -777,9 +614,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           createdAt: monthDate(1),
         },
         {
-          // 6 700 € left at 120 € a month is fifty-six months, against the sixty the
-          // reader asked for: it lands, with four months to spare on a five-year plan,
-          // which is inside the last tenth of it and is the whole of what "thin" means.
+          // 56 months to cover against 60: lands within the last tenth.
           userId,
           kind: 'project',
           name: this.say({ fr: 'Rénover les fenêtres', en: 'Replace the windows' }),
@@ -792,9 +627,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           createdAt: monthDate(0),
         },
         {
-          // 4 000 € left at 100 € a month is forty months, against the thirty-six still
-          // ahead of a four-year plan made a year ago: four months past the date, which
-          // is a measured gap and not a plan that was never arithmetically possible.
+          // 40 months against 36 left: four months late.
           userId,
           kind: 'project',
           name: this.say({ fr: 'Sécuriser un apport', en: 'Build a deposit' }),
@@ -807,9 +640,6 @@ export class DemoSeedService implements OnApplicationBootstrap {
           createdAt: monthDate(12),
         },
         {
-          // The one goal whose money is already there, which is why it names the checking
-          // account: a purchase waiting to be made rather than an envelope being filled.
-          // It states no rhythm, and needs none, having nothing left to cover.
           userId,
           kind: 'project',
           name: this.say({ fr: 'Acheter un vélo électrique', en: 'Buy an electric bike' }),
@@ -820,12 +650,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           createdAt: monthDate(6),
         },
         {
-          // Three years ago, with two years to do it in, and nothing ever put aside: the
-          // date went by a year back and the row says so rather than quietly projecting
-          // past it. It states no rhythm on purpose, and that is the whole of its
-          // honesty - a goal declaring 50 € a month for three years and holding zero
-          // would be a row contradicting its own arithmetic in front of the reader,
-          // since no account is left to have received those euros.
+          // No rhythm: 50 € a month for three years and zero held would contradict itself.
           userId,
           kind: 'project',
           name: this.say({ fr: 'Changer la voiture', en: 'Change the car' }),
@@ -836,12 +661,6 @@ export class DemoSeedService implements OnApplicationBootstrap {
           createdAt: monthDate(36),
         },
         {
-          // The goal with no date at all, which is an ordinary thing to have and which
-          // nothing here showed: an appliance replaced when it gives up rather than on a
-          // month chosen in advance. A rhythm without a date still projects, so the row
-          // carries the one sentence a horizon would have made redundant - at 40 € a
-          // month this lands in eighteen - and wears `Sans échéance` instead of a
-          // trajectory, since there is no second term to subtract from.
           userId,
           kind: 'project',
           name: this.say({ fr: 'Remplacer le lave-linge', en: 'Replace the washing machine' }),
