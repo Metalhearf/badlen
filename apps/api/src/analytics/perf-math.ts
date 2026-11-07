@@ -4,31 +4,13 @@ import { lotSign, type LotRow } from '../common/lot-quantity';
 import type { AnnualPerfRow } from './dto';
 
 /**
- * Everything the performance page computes once its rows are read: month-end values and
- * dated money-in on one side, the four figures and the annual table on the other.
- *
- * It was the lower half of `analytics.service.ts` and it is here because this arithmetic
- * now has two callers. The service is one. The other is `tools/demo-series.mjs`, which
- * freezes the demonstration household into the JSON the front page of `docs/` draws, and
- * which cannot reach a Nest provider: Node strips the types off a `.ts` file on its own and
- * refuses a decorator. So the formulas moved to a file that carries none, and the two
- * callers share them rather than each holding a copy -- a second copy of a Modified Dietz
- * being exactly the thing a page drawn from the product may not have.
- *
- * Nothing here reads a database, a clock or a locale. What it takes is month ends and
- * flows; what it gives back is numbers.
+ * The performance page's arithmetic, from month ends and dated flows to its figures. No
+ * database, clock, locale or decorator, because `tools/demo-series.mjs` imports it too.
  */
 
-// Minimal shape read from a Trade row: the contributions want the dated amounts.
-type TradeRow = LotRow;
-
 /**
- * The annual risk-free rate the Sharpe ratio is measured against, in percent.
- *
- * A placeholder: a real risk-free rate is read at a maturity and moves, and this names no
- * maturity, so `?rate=` takes a better one from any caller. Beside its one reader rather
- * than in `@badlen/shared`, the rule `external-rules.ts` states. The response carries the
- * rate it used and the tile interpolates it, so the two cannot part company.
+ * The annual risk-free rate for the Sharpe ratio, in percent: a placeholder naming no
+ * maturity, overridden by `?rate=`. The response carries the rate it used.
  */
 export const DEFAULT_RISK_FREE_PCT = 2;
 
@@ -41,13 +23,7 @@ export function lastPerMonth<T extends { date: Date }>(rows: T[]): T[] {
   return [...byMonth.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
-/**
- * One point per calendar month, with that month's flows read onto it.
- *
- * It takes the two figures and not the row they came from: the service reads them out of a
- * stored breakdown, `tools/demo-series.mjs` out of the demonstration model, and what the
- * returns below need is the pair.
- */
+/** One point per calendar month, with that month's flows read onto it. */
 export function monthGrid(
   points: { date: Date; net: number; invested: number }[],
   flows: DatedFlows,
@@ -89,13 +65,13 @@ export interface DatedFlows {
 }
 
 /** Net investment contributions: a buy is money in (+), a sell is money out (-). */
-export function datedFlows(trades: TradeRow[], heldAssetIds: Set<string>): DatedFlows {
+export function datedFlows(trades: LotRow[], heldAssetIds: Set<string>): DatedFlows {
   const byMonth = new Map<string, number>();
   const weightedByMonth = new Map<string, number>();
   const byYear = new Map<number, number>();
   let total = 0;
   for (const t of trades) {
-    // Skip lots of securities no longer held (not in the value series).
+    // A security no longer held is not in the value series.
     if (!t.assetId || !heldAssetIds.has(t.assetId)) continue;
     const amount = Math.abs(Number(t.amount.toString()));
     const signed = lotSign(t.side) * amount;
@@ -104,9 +80,7 @@ export function datedFlows(trades: TradeRow[], heldAssetIds: Set<string>): Dated
     byMonth.set(key, (byMonth.get(key) ?? 0) + signed);
     const year = t.date.getUTCFullYear();
     byYear.set(year, (byYear.get(year) ?? 0) + signed);
-    // w = (D - day) / D: a euro paid in on the last day of the month earns nothing that
-    // month and weighs nothing, one paid in on the first weighs almost the whole month.
-    // The lot carries that day and this is the only place it is read.
+    // w = (D - day) / D: paid in on the last day, a euro weighs nothing that month.
     const daysInMonth = new Date(Date.UTC(year, t.date.getUTCMonth() + 1, 0)).getUTCDate();
     const weight = (daysInMonth - t.date.getUTCDate()) / daysInMonth;
     weightedByMonth.set(key, (weightedByMonth.get(key) ?? 0) + signed * weight);
@@ -135,11 +109,8 @@ function dietzReturns(months: PerfMonth[], firstContribIdx: number): (number | n
 }
 
 /**
- * The monthly returns chained, then annualized over the days the chain spans.
- *
- * Over the days and not over the number of chained returns, which is a count and not a
- * length of time: the last month is the running one, and a dropped month leaves the
- * elapsed time in place while lowering the count.
+ * The monthly returns chained, then annualized over the days the chain spans, not over
+ * their count: the last month is partial and a dropped month still elapsed.
  */
 function chainedTwr(months: PerfMonth[], returns: (number | null)[]): number | null {
   const chained = returns.filter((r): r is number => r !== null);
@@ -151,16 +122,9 @@ function chainedTwr(months: PerfMonth[], returns: (number | null)[]): number | n
 }
 
 /**
- * The dispersion of the monthly returns on an annual footing. Two conventions the
- * tile carries: the sample deviation (n-1), and a base of twelve months.
- *
- * Over WHOLE months only: the last sampled point is today, so the trailing return
- * covers part of a month and, scaled as a whole one, lowers the spread of a set of
- * long observations. Leaving it out until the month closes is what makes two readings
- * a week apart comparable.
- *
- * Fewer than two whole months is no dispersion to measure and not a portfolio that
- * never moved: a zero reads as perfect stability.
+ * The sample deviation (n-1) of the monthly returns, times sqrt(12). Whole months only: a
+ * partial trailing month scaled as whole would lower the spread. Null under two months,
+ * since zero would read as perfect stability.
  */
 function annualVolatility(months: PerfMonth[], returns: (number | null)[]): number | null {
   const wholeMonthReturns = trailingMonthIsPartial(months) ? returns.slice(0, -1) : returns;
@@ -169,17 +133,9 @@ function annualVolatility(months: PerfMonth[], returns: (number | null)[]): numb
 }
 
 /**
- * IRR cashflows over the investment era only, so the rate is not diluted over the
- * pre-investment years. The dated lots and nothing else: an IRR is a rate over time,
- * so a money-in with no date cannot enter it.
- *
- * On a calendar grid and not on the sampled points: the k-th cashflow is discounted by
- * (1+i)^k, so k has to be a number of months elapsed, and a month with no stored point
- * would otherwise shorten the history for every flow after it.
- *
- * That the grid is monthly is a convention the tile carries: every flow is discounted
- * as if paid on its month's last day. The returns above do read the day, because their
- * denominator is a capital and not a discount.
+ * Annual IRR over the investment era only, from dated lots alone. On a calendar grid, not
+ * the sampled points, since k in (1+i)^k must count months elapsed; each flow is taken as
+ * paid on its month's last day.
  */
 function annualIrr(
   flows: DatedFlows,
@@ -188,8 +144,6 @@ function annualIrr(
   investedValue: number,
 ): number | null {
   if (!(flows.total > 0) || !firstContribKey) return null;
-  // A book can carry purchases and no stored month end at all, and a grid needs both
-  // ends: no last month, no cashflows, no rate.
   const lastMonth = months.at(-1);
   if (lastMonth === undefined) return null;
   const cashflows: number[] = [];
@@ -206,8 +160,6 @@ function annualIrr(
   return Number.isFinite(annual) ? round2(annual * 100) : null;
 }
 
-// The first and last month end a year holds, both figures together: a year the months
-// carry has all four, which is what spares the lookups below their assertions.
 interface YearBounds {
   firstNet: number;
   endNet: number;
@@ -249,9 +201,7 @@ export function annualTable(
       const endInvested = b.endInvested;
       const startInvested = previous?.endInvested ?? b.firstInvested;
       const contributions = contribByYear.get(year) ?? 0;
-      // Without the lots there is no way to tell a market gain from money paid in:
-      // the whole rise of the invested value would be booked as gain and the
-      // household savings column would fall to zero.
+      // Without lots a market gain cannot be told from money paid in.
       const gainEur = flowsKnown ? endInvested - startInvested - contributions : null;
       const householdFlow = gainEur === null ? null : endNet - startNet - gainEur;
       const perfPct = gainEur !== null && startNet > 0 ? round2((gainEur / startNet) * 100) : null;
@@ -267,15 +217,8 @@ export function annualTable(
 }
 
 /**
- * The days a chain of monthly returns actually spans: from the month end its first
- * return is measured from to the month end of its last one.
- *
- * A chained return of index i compares month i to month i-1, so the chain starts at the
- * point BEFORE the first non-null return and ends on the point of the last one. Null
- * months inside carry the index forward (the drawdown does the same), so they stay
- * inside the span: they are time the reader lived through, not time removed.
- *
- * Null when nothing is chained, and null rather than zero: no elapsed time is no rate.
+ * The days a chain of monthly returns spans: from the point before its first return to the
+ * point of its last, null months inside included. Null when nothing is chained.
  */
 export function ttwrSpanDays(months: { date: Date }[], returns: (number | null)[]): number | null {
   const first = returns.findIndex((r) => r !== null);
@@ -287,8 +230,6 @@ export function ttwrSpanDays(months: { date: Date }[], returns: (number | null)[
       break;
     }
   }
-  // The two arrays are read side by side, and nothing in the signature says they are the
-  // same length: a return with no point against it spans nothing.
   const fromMonth = months[first - 1];
   const toMonth = months[last];
   if (fromMonth === undefined || toMonth === undefined) return null;
@@ -298,18 +239,9 @@ export function ttwrSpanDays(months: { date: Date }[], returns: (number | null)[
 }
 
 /**
- * Whether the last chained return covers less than a whole month, which is the running
- * month of a live book: the series is sampled to one point a month and its last point is
- * today, so on any day but the last of the month that trailing return is a stub.
- *
- * Measured on the interval and not on the day of the month, because the sampling only
- * promises the LAST point of each calendar month and a history can be stored on the
- * first: the demonstration book carries month starts for its seeded years, and a point on
- * the 1st closes a whole month of the point on the 1st before it. What the deviation
- * needs to know is whether a month of time elapsed, so that is what is asked.
- *
- * The day of the month is clamped to the length of the following month, or a point on a
- * 31st would call the 28 February after it partial when it is a whole month.
+ * Whether the last return covers less than a whole month (the running month, its point
+ * being today). Asks whether a month elapsed, not the day: a history may sit on the 1st.
+ * The day is clamped to the next month's length, so 31 January to 28 February is whole.
  */
 export function trailingMonthIsPartial(months: { date: Date }[]): boolean {
   const previous = months.at(-2);
@@ -344,11 +276,10 @@ function stdev(values: number[]): number {
 // sign change can be bracketed or the search does not converge.
 function solveIrr(cashflows: number[]): number | null {
   const npv = (i: number) => cashflows.reduce((acc, cf, k) => acc + cf / Math.pow(1 + i, k), 0);
-  // Start the lower bracket at -90%/month and walk it toward 0 until the NPV is
-  // finite: for a long history, (1+i)^k underflows near -100%/month and blows the
-  // NPV up to Infinity, which would otherwise abort the solve.
-  let lo = -0.9; // -90% monthly (practically -100% annual)
-  let hi = 1.0; // 100% monthly, expanded below if needed
+  // Walk the lower bracket toward 0 until the NPV is finite: near -100%/month, (1+i)^k
+  // underflows over a long history.
+  let lo = -0.9;
+  let hi = 1.0;
   let fLo = npv(lo);
   let shrink = 0;
   while (!Number.isFinite(fLo) && shrink < 40) {
@@ -370,8 +301,7 @@ function solveIrr(cashflows: number[]): number | null {
     const fMid = npv(mid);
     if (!Number.isFinite(fMid)) return null;
     if (Math.abs(fMid) < 1e-7) return mid;
-    // Only the low end of the bracket carries its NPV forward: the sign test above
-    // reads fLo alone, so tracking fHi past this point would be dead bookkeeping.
+    // The sign test reads fLo alone.
     if (fLo * fMid < 0) {
       hi = mid;
     } else {
@@ -398,17 +328,8 @@ export interface PerfMeasures {
 }
 
 /**
- * The whole chain, from a month grid and its flows to the four figures the page prints.
- *
- * One function rather than four exported ones because the four are not independent: the
- * Sharpe divides the TWR by the volatility, and both of those read the same returns, which
- * read the same first-purchase index. Handed out separately they would be four chances to
- * chain them in a different order, which is how a demonstration page and a product start
- * disagreeing about the same book.
- *
- * The Sharpe is computed from the two sides as they are and not as they print: rounding a
- * numerator and dividing it by an unrounded denominator moves the ratio by a visible
- * hundredth on a quiet book.
+ * From a month grid and its flows to the four figures, in one function because they chain
+ * on each other. The Sharpe divides unrounded figures, never printed ones.
  */
 export function derivedMeasures(
   months: PerfMonth[],

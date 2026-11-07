@@ -156,8 +156,8 @@ interface PerformanceSummary {
   sharpe: number | null; // (annualized TWR - riskFree) / volatility, dated lots only
   // The rate the Sharpe above used, so the tooltip can name it.
   riskFreePct: number;
-  // Sum of the typed Holding.feesTotal of the invested lines. Fund ongoing charges are
-  // not in it, so this is a floor on what holding the book cost.
+  // Brokerage paid on the invested lines (lot fees, else the typed total). Ongoing charges
+  // are not in it, so this is a floor on what holding the book cost.
   feesTotal: number;
 }
 

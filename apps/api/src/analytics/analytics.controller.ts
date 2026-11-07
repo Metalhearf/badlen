@@ -8,11 +8,8 @@ import { currentLocale } from '../common/request-locale';
 export class AnalyticsController {
   constructor(private readonly analytics: AnalyticsService) {}
 
-  // Both DTOs keep declaring `lang`: the app sends it and the global pipe runs with
-  // forbidNonWhitelisted, so dropping the property would answer 400 rather than
-  // ignore it. Reading it is what moved: `currentLocale()` has already resolved that
-  // same parameter, and falls back to the `Accept-Language` a caller outside the app
-  // is likelier to set.
+  // The DTOs still declare `lang` (forbidNonWhitelisted would refuse it), but
+  // `currentLocale()` is what reads it, with an `Accept-Language` fallback.
   @Get()
   get(@CurrentUser() user: AuthUser, @Query() query: AnalyticsQueryDto) {
     return this.analytics.build(user.id, query.rate, currentLocale());
