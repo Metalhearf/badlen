@@ -64,11 +64,11 @@ openssl rand -hex 32        # à coller après JWT_ACCESS_SECRET=
 openssl rand -base64 32     # à coller après SECRET_ENCRYPTION_KEY=
 ```
 
-| Variable                | À quoi elle sert                                                      | Contrainte                              |
-| ----------------------- | --------------------------------------------------------------------- | --------------------------------------- |
-| `POSTGRES_PASSWORD`     | le mot de passe de la base de données                                 | lettres et chiffres seulement           |
-| `JWT_ACCESS_SECRET`     | signe le jeton de session                                             | au moins 16 caractères                  |
-| `SECRET_ENCRYPTION_KEY` | chiffre votre secret 2FA et les clés API de fournisseurs enregistrées | doit se décoder en exactement 32 octets |
+| Variable                | À quoi elle sert                                                      | Contrainte                                                   |
+| ----------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `POSTGRES_PASSWORD`     | le mot de passe de la base de données                                 | lettres et chiffres seulement                                |
+| `JWT_ACCESS_SECRET`     | signe le jeton de session                                             | au moins 16 caractères                                       |
+| `SECRET_ENCRYPTION_KEY` | chiffre votre secret 2FA et les clés API de fournisseurs enregistrées | doit se décoder en exactement 32 octets, pas tous identiques |
 
 <Aside type="danger" title="SECRET_ENCRYPTION_KEY se génère une seule fois">
   C'est la clé AES-256-GCM qui chiffre les colonnes de la base contenant votre secret 2FA et vos

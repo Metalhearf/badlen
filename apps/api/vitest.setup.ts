@@ -10,5 +10,7 @@ process.env.DATABASE_URL ??= 'postgresql://nobody:nobody@127.0.0.1:1/nowhere?sch
 
 process.env.JWT_ACCESS_SECRET ??= 'test-only-jwt-secret-not-a-real-one';
 
-// Thirty-two zero bytes, the shape AES-256-GCM demands.
-process.env.SECRET_ENCRYPTION_KEY ??= 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+// Thirty-two bytes, the shape AES-256-GCM demands; one byte repeated is refused at boot.
+process.env.SECRET_ENCRYPTION_KEY ??= Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString(
+  'base64',
+);

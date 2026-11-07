@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +14,7 @@ import { API_SRC } from '../common/sources';
 const base = {
   DATABASE_URL: 'postgresql://badlen:secret@db:5432/badlen?schema=public',
   JWT_ACCESS_SECRET: 'x'.repeat(32),
-  SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+  SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
 };
 
 describe('validateEnv', () => {
@@ -112,6 +113,14 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...base, SECRET_ENCRYPTION_KEY: hex })).toThrow(
       /SECRET_ENCRYPTION_KEY.*32 bytes/s,
     );
+  });
+
+  it('refuses an encryption key that is one byte repeated, an all-zero one first', () => {
+    for (const key of [Buffer.alloc(32), Buffer.alloc(32, 7)]) {
+      expect(() => validateEnv({ ...base, SECRET_ENCRYPTION_KEY: key.toString('base64') })).toThrow(
+        /SECRET_ENCRYPTION_KEY/,
+      );
+    }
   });
 
   it.each([

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { ConfigModule } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -77,7 +78,7 @@ async function startStack(hops: number): Promise<Stack> {
             validateEnv({
               DATABASE_URL: 'postgresql://badlen:secret@db:5432/badlen?schema=public',
               JWT_ACCESS_SECRET: 'x'.repeat(32),
-              SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+              SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
               // The declaration under test, spelled the way an operator spells it.
               TRUSTED_PROXY_HOPS: String(hops),
               // The inner proxy of the two-hop stack below, as its operator names it.

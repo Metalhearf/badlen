@@ -69,6 +69,10 @@ const envSchema = z.object({
     .refine(
       (v) => Buffer.from(v, 'base64').length === 32,
       'must be 32 bytes base64-encoded. Set it in .env with `openssl rand -base64 32`',
+    )
+    .refine(
+      (v) => new Set(Buffer.from(v, 'base64')).size > 1,
+      'is one byte repeated, which anyone can guess. Set it in .env with `openssl rand -base64 32`',
     ),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   // Directory holding the compiled SPA; absent means next to the compiled API

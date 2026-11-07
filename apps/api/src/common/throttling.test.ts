@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Controller, Get, Logger, Post } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -566,7 +567,7 @@ describe('behind a declared reverse proxy', () => {
               validateEnv({
                 DATABASE_URL: 'postgresql://badlen:secret@db:5432/badlen?schema=public',
                 JWT_ACCESS_SECRET: 'x'.repeat(32),
-                SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+                SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
                 // The declaration under test, spelled the way an operator spells it.
                 TRUSTED_PROXY_HOPS: '1',
               }),
@@ -728,7 +729,7 @@ describe('with more proxies declared than are in front', () => {
               validateEnv({
                 DATABASE_URL: 'postgresql://badlen:secret@db:5432/badlen?schema=public',
                 JWT_ACCESS_SECRET: 'x'.repeat(32),
-                SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+                SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
                 // One nginx in front, two declared.
                 TRUSTED_PROXY_HOPS: '2',
               }),

@@ -61,11 +61,11 @@ openssl rand -hex 32        # paste after JWT_ACCESS_SECRET=
 openssl rand -base64 32     # paste after SECRET_ENCRYPTION_KEY=
 ```
 
-| Variable                | What it is for                                        | Constraint                      |
-| ----------------------- | ----------------------------------------------------- | ------------------------------- |
-| `POSTGRES_PASSWORD`     | the database password                                 | letters and digits only         |
-| `JWT_ACCESS_SECRET`     | signs the session token                               | at least 16 characters          |
-| `SECRET_ENCRYPTION_KEY` | encrypts your 2FA secret and stored provider API keys | must decode to exactly 32 bytes |
+| Variable                | What it is for                                        | Constraint                                        |
+| ----------------------- | ----------------------------------------------------- | ------------------------------------------------- |
+| `POSTGRES_PASSWORD`     | the database password                                 | letters and digits only                           |
+| `JWT_ACCESS_SECRET`     | signs the session token                               | at least 16 characters                            |
+| `SECRET_ENCRYPTION_KEY` | encrypts your 2FA secret and stored provider API keys | must decode to exactly 32 bytes, not all the same |
 
 <Aside type="danger" title="SECRET_ENCRYPTION_KEY is generated once and never again">
   It is the AES-256-GCM key that encrypts the database columns holding your 2FA secret and your
