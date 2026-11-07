@@ -185,7 +185,8 @@
   "insights": {
     "empty": "Not enough data yet. Add accounts and operations.",
     "customize": "Customize",
-    "customizeHidden": "Customize ({{count}} hidden)",
+    "customizeHidden_one": "Customize ({{count}} hidden)",
+    "customizeHidden_other": "Customize ({{count}} hidden)",
     "done": "Done",
     "hide": "Hide",
     "show": "Show",

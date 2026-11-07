@@ -428,7 +428,7 @@
   "categories.rule.save": "Save",
   "categories.toast.ruleAdded": "Rule added",
   "categories.toast.ruleChanged": "Rule changed",
-  "data.fileTooLarge": "This file is over {{limit}} MB. Take a more recent export, or raise the limit.",
+  "data.fileTooLarge": "This file is over {{limit}} MB, the most an import accepts. Take a more recent export.",
   "letter.title": "A letter to your family",
   "letter.reviewed": "reviewed {{date}}",
   "letter.intro": "What your family will need to know, on pages they can read without Badlen: where your accounts are, who to call, where the papers are. Write for someone who knows neither Badlen nor your accounts; the list of accounts adds itself.",

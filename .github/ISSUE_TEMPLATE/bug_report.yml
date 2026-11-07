@@ -40,6 +40,7 @@ body:
         - API
         - Import (MCP transactions, JSON export and restore)
         - Prices and integrations (ETF, crypto, on-chain)
+        - Bank sync (linking a current account, reading its operations)
         - Auth, 2FA or sessions
         - Deployment (Docker, migrations)
         - Other or not sure

@@ -185,7 +185,8 @@
   "insights": {
     "empty": "Pas encore assez de données. Ajoutez des comptes et des opérations.",
     "customize": "Personnaliser",
-    "customizeHidden": "Personnaliser ({{count}} masquée)",
+    "customizeHidden_one": "Personnaliser ({{count}} masquée)",
+    "customizeHidden_other": "Personnaliser ({{count}} masquées)",
     "done": "Terminé",
     "hide": "Masquer",
     "show": "Afficher",

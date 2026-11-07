@@ -275,7 +275,7 @@ const FR = {
   // out on purpose: a reader on someone else's instance cannot read an environment
   // variable, and the one who can knows which key the instance runs on.
   'credential.unreadable':
-    'La clé enregistrée est illisible\u202f: elle a été chiffrée avec une autre clé de chiffrement que celle de cette instance. Saisissez-la à nouveau dans Réglages > Accès.',
+    'La clé enregistrée est illisible\u202f: elle a été chiffrée avec une autre clé de chiffrement que celle de cette instance. Saisissez-la à nouveau dans Réglages > Synchronisations.',
   'bankSync.bankNotText': 'Le nom de la banque doit être du texte.',
   'bankSync.countryFormat': "Le pays de la banque s'écrit en deux lettres majuscules, comme FR.",
   'bankSync.disabled': 'La lecture des comptes bancaires est désactivée sur cette instance.',
@@ -614,7 +614,7 @@ const FR = {
   'server.unexpected':
     "Le serveur n'a pas pu traiter cette demande. Réessayez dans un instant ; si cela se répète, regardez les journaux du serveur.",
   'body.tooLarge':
-    "Ce fichier est trop volumineux pour être envoyé d'un seul tenant (25 Mo au maximum). Reprenez un export plus récent, ou augmentez la limite du serveur.",
+    "Ce fichier est trop volumineux pour être envoyé d'un seul tenant (25 Mo au maximum). Reprenez un export plus récent.",
   'body.notJson': "Ce fichier n'est pas lisible\u202f: le contenu envoyé n'est pas du JSON valide.",
   'body.compressed': "Le serveur n'accepte pas de contenu compressé\u202f: envoyez-le tel quel.",
 } as const;
@@ -623,7 +623,7 @@ const EN: Record<keyof typeof FR, string> = {
   'server.unexpected':
     'The server could not handle this request. Try again in a moment; if it keeps happening, check the server logs.',
   'body.tooLarge':
-    'This file is too large to be sent in one go (25 MB at most). Take a more recent export, or raise the limit on the server.',
+    'This file is too large to be sent in one go (25 MB at most). Take a more recent export.',
   'body.notJson': 'This file cannot be read: what was sent is not valid JSON.',
   'body.compressed': 'The server does not accept compressed content: send it as it is.',
 
@@ -830,7 +830,7 @@ const EN: Record<keyof typeof FR, string> = {
   'credential.emptyValue': 'Empty value',
   'credential.notFound': 'No key stored for this provider',
   'credential.unreadable':
-    'The stored key is unreadable: it was encrypted with an encryption key other than the one this instance runs on. Enter it again under Settings > Access.',
+    'The stored key is unreadable: it was encrypted with an encryption key other than the one this instance runs on. Enter it again under Settings > Syncs.',
   'bankSync.bankNotText': 'The name of the bank must be text.',
   'bankSync.countryFormat': "The bank's country is written in two capital letters, such as FR.",
   'bankSync.disabled': 'Reading bank accounts is turned off on this instance.',

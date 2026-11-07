@@ -153,7 +153,7 @@
   "syncs.lastRead": "Last read",
   "syncs.neverRead": "Not read yet",
   "syncs.nextRead": "Next read",
-  "syncs.failure.key": "the bank reading key is missing, unreadable or was refused. Check it in Settings > Access.",
+  "syncs.failure.key": "the bank reading key is missing, unreadable or was refused. Check it in Settings > Syncs.",
   "syncs.failure.busy": "the bank refuses further reads for now. The next scheduled read will try again.",
   "syncs.failure.unavailable": "the bank reading service did not answer properly. The next scheduled read will try again.",
   "syncs.state.ok": "Up to date",

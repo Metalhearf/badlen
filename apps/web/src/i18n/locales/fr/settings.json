@@ -428,7 +428,7 @@
   "categories.rule.save": "Enregistrer",
   "categories.toast.ruleAdded": "Règle ajoutée",
   "categories.toast.ruleChanged": "Règle modifiée",
-  "data.fileTooLarge": "Ce fichier dépasse {{limit}} Mo. Reprenez un export plus récent, ou levez la limite.",
+  "data.fileTooLarge": "Ce fichier dépasse {{limit}} Mo, le maximum accepté à l'import. Reprenez un export plus récent.",
   "letter.title": "Lettre à vos proches",
   "letter.reviewed": "relue le {{date}}",
   "letter.intro": "Ce que vos proches auront besoin de savoir, sur des pages qu'ils liront sans Badlen : où sont vos comptes, qui appeler, où sont les papiers. Écrivez pour quelqu'un qui ne connaît ni Badlen ni vos comptes ; la liste des comptes s'ajoute d'elle-même.",
