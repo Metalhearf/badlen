@@ -2,12 +2,8 @@ import type { Locale } from '@badlen/shared';
 import { currentLocale } from './request-locale';
 
 /**
- * Every message the API can put in front of a user, in both languages.
- *
- * These strings are read by a person, in the interface, so they follow the
- * reader's language like the rest of the interface does; only logs and code stay
- * English. They are gathered here rather than inlined at the throw site so that a
- * missing translation is a type error instead of a surprise in production.
+ * Every message the API can put in front of a user, in both languages. Gathered here so a
+ * missing translation is a type error rather than a surprise in production.
  */
 const FR = {
   // Authentication and sessions
@@ -27,13 +23,7 @@ const FR = {
   'auth.noDemoAccount': 'Aucun compte de démonstration',
   'auth.demoDisabled': 'La démonstration est désactivée',
   'auth.demoCannotBeDeleted': 'Le compte de démonstration ne peut pas être supprimé',
-  /**
-   * The two halves of a refusal for weakness: what is wrong, and what to do instead.
-   *
-   * The advice is separate because it is the same sentence whatever the pattern was, and
-   * the fallback because a refusal has to say something even when the estimate found no
-   * pattern worth naming. See auth/password-strength.ts.
-   */
+  /** A weak password's advice, the same whatever the pattern; the fallback when none is named. */
   'auth.passwordGuessable': 'Ce mot de passe se devine trop vite.',
   'auth.lastAdminSelfDelete':
     "Vous êtes le dernier administrateur\u202f: nommez un autre utilisateur administrateur depuis l'onglet Administration avant de supprimer votre compte.",
@@ -43,26 +33,16 @@ const FR = {
   'auth.invalidCode': 'Code invalide',
   'auth.codeSpent': 'Ce code vient de servir\u202f: attendez le suivant dans votre application.',
   'auth.codeRequired': 'Code requis',
-  // Said instead of "code invalide" to whoever tries to turn 2FA off on an account whose
-  // stored secret no longer decrypts: their code may well be the right one, and it is the
-  // secret this instance holds that can no longer be opened. Naming the password here is
-  // not an offer made to the caller, it is what the server has already decided to accept.
+  // The stored secret no longer decrypts, so the code may be right; the server accepts the password instead.
   'auth.totpSecretUnreadable':
     'Le secret de double authentification enregistré est illisible\u202f: il a été chiffré avec une autre clé de chiffrement que celle de cette instance. Aucun code ne peut plus être vérifié; saisissez votre mot de passe pour désactiver la double authentification.',
-  // Said in one sentence because the two cases cannot be told apart: only the hashes of
-  // the codes still standing are kept, so a spent code leaves nothing to recognise it by.
+  // One sentence: only unspent codes' hashes are kept, so a spent code cannot be told from a wrong one.
   'auth.recoveryCodeSpent': 'Code de récupération inconnu ou déjà utilisé',
   'auth.sessionNotFound': 'Session introuvable',
-  // The token is well signed but the row it names is gone: a restored backup, a
-  // rebuilt database. That is a session that is over, not a failure, so the sentence
-  // says the only thing the reader can do about it.
+  // A well-signed token whose row is gone (restored backup, rebuilt database): a session that is over.
   'auth.sessionUserGone': 'Votre session ne correspond à aucun compte\u202f: reconnectez-vous.',
 
-  // What the sign-up and password forms refuse, and why. These are the only
-  // shape checks a reader meets before they own an account, and the browser
-  // does not pre-check the username, so they are read far more often than the
-  // rest of the schema. The ones that quote a length live under PARAMETERIZED,
-  // where the figure comes from the decorator instead of being typed twice.
+  // What the sign-up and password forms refuse; those quoting a length live under PARAMETERIZED.
   'auth.emailInvalid': 'Adresse email invalide',
   'auth.usernameFormat': "L'identifiant n'accepte que lettres, chiffres, point, tiret bas et tiret",
   'auth.identifierNotText': "L'identifiant se transmet en texte.",
@@ -118,12 +98,7 @@ const FR = {
 
   // Accounts, holdings and positions
   'account.notFound': 'Compte introuvable',
-  /**
-   * Said about any day a write surface takes, wherever the shape alone is not the rule.
-   * A string shaped like a day is not a day: `2026-02-31` is a real-looking date that
-   * `new Date` rolls forward to the 3rd of March without a word, so a statement whose 28
-   * was mis-read as 31 lands a month later and nothing says so.
-   */
+  /** A day-shaped string that is not a day: `new Date` silently rolls `2026-02-31` to 3 March. */
   'date.notADay': "Ce jour n'existe pas au calendrier.",
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
   'account.openedAtInTheFuture': 'Cette date ne peut pas être dans le futur.',
@@ -133,9 +108,7 @@ const FR = {
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Ligne introuvable',
   'holding.quantityZero': 'Une quantité nulle ne se garde pas\u202f: supprimez la ligne',
-  // Once a line carries a lot, its quantity, cost basis and fees come from the lots.
-  // Taking one of those figures here would file it in a column nothing reads any longer,
-  // and the reader would watch their correction have no effect.
+  // A line with lots reads these figures from them, so a typed one would have no effect.
   'holding.quantityFromLots':
     'La quantité de cette ligne se déduit de ses lots datés\u202f: corrigez le lot concerné.',
   'holding.costBasisFromLots':
@@ -151,9 +124,7 @@ const FR = {
   'balance.notFound': 'Solde introuvable',
   'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
   'transaction.notFound': 'Opération introuvable',
-  // Two filters that cannot both hold. Refused rather than resolved in one direction or
-  // the other: keeping one in silence answers a question nobody asked, and an empty list
-  // reads as "you hold nothing of the kind" when it means the request makes no sense.
+  // Refused: keeping either filter in silence answers a question nobody asked.
   'transaction.categoryFilterConflict':
     'Choisissez une catégorie ou les opérations sans catégorie, pas les deux',
   'period.reversed': 'La fin de la période précède son début',
@@ -170,15 +141,7 @@ const FR = {
   // Import
   'import.noClaudeKey': 'Aucune clé Claude configurée (voir Réglages)',
   'import.badFormat': 'Opérations au mauvais format (schéma canonique attendu)',
-  /**
-   * Said at the end of every refusal of a batch, and it is the half the caller acts on.
-   *
-   * Whoever receives this is usually a model that has just read a statement for somebody:
-   * told only that the batch is wrong, it cannot know whether half of it landed, and the
-   * safe thing it then does is ask its reader to start over. The write is one
-   * transaction and a refused batch writes nothing, so saying so turns the refusal into
-   * an instruction: correct the lines named above and send the same batch again.
-   */
+  /** Ends every batch refusal: a refused batch writes nothing, so the caller corrects and resends. */
   'import.nothingWritten': "Rien n'a été écrit\u202f: corrigez ces lignes et renvoyez le lot.",
 
   // Restore (POST /data/import). Reasons a restore states instead of dropping in silence.
@@ -267,13 +230,8 @@ const FR = {
   // Provider credentials
   'credential.emptyValue': 'Valeur vide',
   'credential.notFound': 'Aucune clé enregistrée pour ce fournisseur',
-  // A stored key that no longer opens: the row was written under another
-  // SECRET_ENCRYPTION_KEY, which is what a restored dump looks like on a machine that
-  // never had the old key. Saying the key is this instance's own is the whole message:
-  // without it the reader reads an outage at the provider and goes looking for a fault
-  // that is not theirs, and there is nothing to wait for. The variable's name is left
-  // out on purpose: a reader on someone else's instance cannot read an environment
-  // variable, and the one who can knows which key the instance runs on.
+  // Written under another SECRET_ENCRYPTION_KEY (a restored dump). Says the key is this instance's,
+  // or the reader suspects the provider; the variable is not named, few readers can set it.
   'credential.unreadable':
     'La clé enregistrée est illisible\u202f: elle a été chiffrée avec une autre clé de chiffrement que celle de cette instance. Saisissez-la à nouveau dans Réglages > Synchronisations.',
   'bankSync.bankNotText': 'Le nom de la banque doit être du texte.',
@@ -299,9 +257,7 @@ const FR = {
   'credential.notPrivateKey': "Ce fichier n'est pas une clé privée au format PEM.",
   'admin.bankSyncEnabledNotBoolean': "L'ouverture de la connexion bancaire se transmet en booléen.",
 
-  // The mail server, configured in Settings > Administration or in the environment, and
-  // what it says when it refuses. Each sentence names the kind of failure only: the
-  // server's own words follow it verbatim, and they are the half that says 535 or 550.
+  // The mail server. Each sentence names the kind of failure; the server's own words follow it.
   'mail.notConfigured':
     "Aucun serveur de messagerie n'est configuré sur cette instance : renseignez-le dans Réglages > Administration.",
   'mail.unreachable':
@@ -310,13 +266,10 @@ const FR = {
   'mail.tlsRefused':
     'La connexion chiffrée a échoué. Le port 465 attend du TLS dès le premier octet (case cochée), le port 587 attend STARTTLS (case décochée), et un certificat auto-signé est refusé.',
   'mail.sendFailed': "Le message n'a pas pu être envoyé.",
-  // Same situation as credential.unreadable, and said the same way: the stored row was
-  // written under another SECRET_ENCRYPTION_KEY and nothing can open it again.
+  // As credential.unreadable.
   'mail.passwordUnreadable':
     'Le mot de passe du serveur de messagerie est illisible : il a été chiffré avec une autre clé de chiffrement que celle de cette instance. Saisissez-le à nouveau dans Réglages > Administration.',
-  // Read by an administrator who changed the server and left the password field empty.
-  // The stored secret is never read back, so it cannot be shown to be sent again: it
-  // opens the one destination it was typed for and travels to no other.
+  // A changed server with an empty password: the stored secret only goes to the host it was typed for.
   'mail.passwordNotCarried':
     'Le mot de passe enregistré vaut pour le serveur précédent : saisissez celui de ce serveur, de son port et de son identifiant pour enregistrer.',
 
@@ -348,18 +301,10 @@ const FR = {
   'ai.unparsable': "Réponse de l'IA non parsable",
   'ai.offSchema': "Réponse de l'IA hors schéma",
 
-  /*
-   * What a schema refuses, field by field.
-   *
-   * class-validator renders these and they land verbatim in a form's red banner, often
-   * several at once, so each one names its own field: "Le libellé est trop long" reads in
-   * front of six fields, "Ce champ est trop long" points at none. The ones quoting a bound
-   * live under PARAMETERIZED, where the figure comes from the decorator instead of being
-   * typed a second time.
-   */
+  // What a schema refuses. Several land in one banner, so each names its own field; those
+  // quoting a bound live under PARAMETERIZED.
 
-  // An amount, a quantity, a price. The expected shape is under PARAMETERIZED, one
-  // sentence per column; this one answers the single refusal that is not about shape.
+  // An amount, a quantity, a price; the shapes are under PARAMETERIZED.
   'decimal.numberRefused':
     'Cette valeur se transmet en texte et non en nombre JSON\u202f: "12.34" et non 12.34. ' +
     "Un nombre JSON est un flottant à l'arrivée, et il aurait déjà perdu ses derniers " +
@@ -369,8 +314,7 @@ const FR = {
   'account.nameNotText': 'Le nom du compte se transmet en texte.',
   'account.institutionNotText': "L'établissement se transmet en texte.",
   'account.currencyNotText': 'La devise se transmet en texte.',
-  // The check digits are named because the reader can verify them: an IBAN refused here
-  // carries a typo, and it can be read back digit by digit.
+  // Names the check digits: the reader can find the typo digit by digit.
   'account.ibanInvalid':
     "Cet IBAN n'est pas valide\u202f: vérifiez sa clé de contrôle. Laissez le champ vide pour " +
     'ne pas le renseigner.',
@@ -412,8 +356,7 @@ const FR = {
   'transaction.uncategorizedNotBoolean': 'Le filtre "sans catégorie" se transmet en booléen.',
   'period.fromFormat': "Le début de la période s'écrit au format AAAA-MM-JJ.",
   'period.toFormat': "La fin de la période s'écrit au format AAAA-MM-JJ.",
-  // A period is one question with two shapes, and naming both is two questions. Refused
-  // rather than resolved by precedence, for the reason `windowAsked` is refused on.
+  // Both shapes of a period at once: refused rather than resolved by precedence.
   'period.windowAndRange':
     'Une période se donne par une fenêtre ou par deux jours, jamais par les deux.',
   'period.halfRange': 'Une période donnée en jours porte ses deux bornes, "from" et "to".',
@@ -509,9 +452,7 @@ const FR = {
   'lifeEvent.outOfReach': 'Cette date est trop lointaine pour un événement de votre vie.',
   'goal.notFound': 'Objectif introuvable',
   'goal.cushionNotFound': 'Aucun matelas de sécurité à supprimer',
-  // The cushion is written by its own route, which owns the two figures that produce
-  // its target. Letting the project routes reach it would give the same row two ways
-  // in, one of which cannot state months.
+  // The cushion has its own route, the one that can state months.
   'goal.cushionIsNotAProject':
     'Le matelas de sécurité se modifie depuis sa propre page, pas comme un objectif ordinaire.',
   'goal.nameNotText': "Le nom de l'objectif se transmet en texte.",
@@ -519,8 +460,7 @@ const FR = {
   'goal.monthsNotNumber': 'Le nombre de mois couverts se transmet en nombre entier.',
   'goal.horizonNotNumber': "L'horizon se transmet en nombre entier de mois.",
   'goal.accountIdsNotText': 'Un compte lié se désigne par son identifiant, en texte.',
-  // Both halves of the optional effort or neither: an amount with no rhythm cannot be
-  // projected, and a rhythm with no amount says nothing.
+  // Both halves of the optional effort or neither.
   'goal.contributionIncomplete':
     'Un versement régulier demande un montant et une fréquence, ou ni l’un ni l’autre.',
   'goal.accountNotYours': "Un des comptes liés n'existe pas dans votre patrimoine.",
@@ -608,9 +548,7 @@ const FR = {
     'sans sa phrase de récupération, il est perdu\u202f: voir "Où sont les papiers"',
   'letter.filename': 'lettre-a-mes-proches.pdf',
 
-  // The failure nobody planned for: what an exception that was not an answer says. It
-  // does not name the cause, which is in the logs and means nothing here, and it does not
-  // let the reader leave with nothing to do.
+  // An unplanned exception: the cause stays in the logs, the reader still gets something to do.
   'server.unexpected':
     "Le serveur n'a pas pu traiter cette demande. Réessayez dans un instant ; si cela se répète, regardez les journaux du serveur.",
   'body.tooLarge':
@@ -1105,12 +1043,7 @@ const EN: Record<keyof typeof FR, string> = {
   'letter.filename': 'letter-to-my-family.pdf',
 };
 
-/**
- * How many of a thing, in one language each, so a bound of 1 does not read as a plural.
- *
- * The count is always the decorator's own argument, which is why these exist at all: a
- * sentence that spells the figure out is a sentence that can outlive it.
- */
+/** How many of a thing, so a bound of 1 does not read as a plural; the count is the decorator's. */
 const frChars = (n: string): string => `${n} caractère${Number(n) > 1 ? 's' : ''}`;
 const enChars = (n: string): string => `${n} character${Number(n) > 1 ? 's' : ''}`;
 const frEntries = (n: string): string => `${n} entrée${Number(n) > 1 ? 's' : ''}`;
@@ -1119,21 +1052,8 @@ const enEntries = (n: string): string => `${n} entr${Number(n) > 1 ? 'ies' : 'y'
 /** Messages that need a value from the failure itself. */
 const PARAMETERIZED = {
   /**
-   * Why a password was refused, naming the piece of it that gives it away.
-   *
-   * The refusal says what is wrong with *this* password rather than a score. A score tells
-   * a reader to add an exclamation mark; "« motdepasse » est un mot courant" tells them
-   * what to stop doing. The entries below are one sentence per shape zxcvbn can name,
-   * chosen in auth/password-strength.ts from the longest pattern in the estimate.
-   *
-   * There is no wrapper: nothing appends a method for choosing a password, here or on the
-   * sign-up form, because that is not what a refusal is for. Nor is there an entry for a
-   * password that holds the reader's own name: that is not turned down at all, it is
-   * remarked upon by the browser while it is still being typed.
-   *
-   * The fragment is quoted, in straight double quotes, because it is the reader's own text
-   * appearing inside a sentence and the boundary has to be visible: a password may end in
-   * a full stop.
+   * Why a password was refused, quoting the fragment that gives it away (one sentence per zxcvbn
+   * pattern, picked in auth/password-strength.ts). Straight quotes: a password may end in a full stop.
    */
   'auth.passwordIsLeaked': {
     fr: (fragment: string) => `"${fragment}" figure dans les listes de mots de passe déjà éventés.`,
@@ -1179,9 +1099,7 @@ const PARAMETERIZED = {
     fr: (symbol: string) => `Ticker crypto "${symbol}" introuvable (ex. BTC, ETH, SOL, ADA, XRP).`,
     en: (symbol: string) => `Crypto ticker "${symbol}" not found (e.g. BTC, ETH, SOL, ADA, XRP).`,
   },
-  // Nothing here converts money, so an account declared in another currency would
-  // have its balances added to a euro total one for one. Refused rather than stored
-  // and quietly taken for euros.
+  // Nothing converts money: refused rather than quietly taken for euros.
   'account.currencyNotConverted': {
     fr: (currency: string) =>
       `Les comptes en ${currency} ne sont pas gérés\u202f: aucune conversion de devise n'est faite, ` +
@@ -1198,17 +1116,14 @@ const PARAMETERIZED = {
     fr: (isin: string) => `Aucun instrument trouvé pour ${isin}`,
     en: (isin: string) => `No instrument found for ${isin}`,
   },
-  // An external price source did not answer. Named, and separate from "we looked
-  // and there is nothing": a reader who is told the ticker is unknown while Yahoo
-  // is merely down goes looking for a mistake that is not theirs.
+  // Separate from "unknown ticker", so an outage is not read as the reader's mistake.
   'source.unavailable': {
     fr: (source: string) =>
       `${source} est injoignable pour l'instant. Aucune valeur n'a été inventée\u202f: réessayez plus tard.`,
     en: (source: string) =>
       `${source} is unreachable right now. No value was made up: try again later.`,
   },
-  // A hand-made refresh asked for again before its wait was up. The remaining delay is
-  // the whole message: a click that changed nothing has to say when one will.
+  // A refresh asked again too soon: says when one will work.
   'price.refreshTooSoon': {
     fr: (delay: string) => `Ce cours vient d'être rafraîchi. Réessayez dans ${delay}.`,
     en: (delay: string) => `This price was just refreshed. Try again in ${delay}.`,
@@ -1232,24 +1147,8 @@ const PARAMETERIZED = {
     en: (detail: string) => `Claude API error: ${detail}`,
   },
   /**
-   * A query parameter carrying a value the route does not understand, refused rather
-   * than replaced.
-   *
-   * One shape for all of them because the failure is one failure. Each names what was
-   * sent and enumerates what is accepted, and the enumeration is handed in by the caller
-   * from a derived list rather than typed here: the categories the application really
-   * files an account under, the windows the shared package defines, so a refusal cannot
-   * come to advertise a value the route no longer serves, or omit one it gained.
-   *
-   * They exist because every one of these used to fall back in silence. An unknown
-   * category became the whole net worth, which is how the Pierre-papier screen showed a
-   * reader 234 000 EUR and a variation of 20 995,17 EUR for one SCPI: `papier` is a
-   * category the application displays and the route did not know the word.
-   *
-   * The window one is not the dashboard's own any more: `GET /accounts/variations` and
-   * `GET /accounts/:id/performance` read the same parameter against the same list and
-   * used to land an unknown one on `1y`, so the sentence names no route and the three
-   * refuse alike (`accounts/window-param.ts`).
+   * A query value the route does not understand, refused rather than replaced by a fallback.
+   * The accepted list is handed in from the derived source, so it cannot drift from the route.
    */
   'accounts.unknownWindow': {
     fr: (sent: string, accepted: string) =>
@@ -1268,22 +1167,19 @@ const PARAMETERIZED = {
     en: (sent: string, accepted: string) =>
       `Unknown decomposition: ${sent}. This dashboard decomposes ${accepted}.`,
   },
-  // A signal the registry does not declare. Named, because the caller is a line of
-  // web code that spelled a key: the value is the whole diagnosis.
+  // Names the value: the caller is web code that misspelled a key.
   'achievement.unknownSignal': {
     fr: (key: string) => `Succès inconnu\u202f: ${key}`,
     en: (key: string) => `Unknown achievement: ${key}`,
   },
-  // A file from a version this build cannot read. Refused whole rather than half-read:
-  // the keys it does not recognise are exactly the ones it would drop in silence.
+  // Refused whole: a half-read would drop the unknown keys in silence.
   'restore.unknownVersion': {
     fr: (version: string) =>
       `Version d'export inconnue\u202f: ${version}. Cette version de Badlen lit les versions 1, 2, 3 et 4.`,
     en: (version: string) =>
       `Unknown export version: ${version}. This build of Badlen reads versions 1, 2, 3 and 4.`,
   },
-  // A hand-edited file with an amount written as a JSON number. Refused whole rather
-  // than row by row: the figure has already been through a double before it got here.
+  // An amount as a JSON number has already been through a double.
   'restore.amountAsNumber': {
     fr: (field: string) =>
       `Le fichier porte un montant en nombre JSON sur "${field}". Un montant se transmet ` +
@@ -1294,9 +1190,7 @@ const PARAMETERIZED = {
       `as text: "12.34" and not 12.34, or its last digits are gone before anything reads it. ` +
       'Nothing was restored.',
   },
-  // A net worth wider than the column that records it. Said to whoever asked for the
-  // point, and written into the restore report for whoever did not: the figure is the
-  // whole diagnosis, since nothing about the rows that produced it looks wrong.
+  // A net worth wider than its column; the figure is the diagnosis.
   'snapshot.outOfRange': {
     fr: (figure: string, ceiling: string) =>
       `Le patrimoine calculé (${figure}) dépasse ${ceiling}, le montant le plus large que ` +
@@ -1308,8 +1202,7 @@ const PARAMETERIZED = {
       'place: only that point is missing.',
   },
 
-  // Rate limiting. The value is a rendered delay ("30 secondes", "2 minutes"), so the
-  // reader knows how long to wait instead of facing a bare 429 (see formatRetryDelay).
+  // Rate limiting; the value is a delay rendered by formatRetryDelay.
   'throttle.tooManyAttempts': {
     fr: (delay: string) => `Trop de tentatives. Réessayez dans ${delay}.`,
     en: (delay: string) => `Too many attempts. Try again in ${delay}.`,
@@ -1319,19 +1212,8 @@ const PARAMETERIZED = {
     en: (delay: string) => `Too many requests. Try again in ${delay}.`,
   },
 
-  /*
-   * The schema refusals that quote a threshold.
-   *
-   * Every figure below arrives from the decorator that refused, through `saysLimit`
-   * in dto-message.ts, and never from this file. That is the whole point of the
-   * section: a `@MaxLength(80)` whose column grows to 120 leaves no sentence behind
-   * claiming eighty, because no sentence here holds a number of its own. The five
-   * decimal shapes work the same way through `DecimalString`, quoting the two counts
-   * that built their pattern.
-   *
-   * `@IsIn` lands here too. Its constraint is the accepted set rather than a bound,
-   * and naming what is accepted is the only useful thing that refusal can say.
-   */
+  // The schema refusals that quote a threshold or an accepted set. Every figure comes from the
+  // refusing decorator (`saysLimit`, `DecimalString`), so no sentence here can outlive its bound.
 
   // The shapes an amount, a quantity or a rate is allowed to take (decimal-input.ts).
   'decimal.amount': {
@@ -1453,8 +1335,7 @@ const PARAMETERIZED = {
     fr: (formats: string) => `Le format de date se choisit parmi\u202f: ${formats}.`,
     en: (formats: string) => `The date format is one of: ${formats}.`,
   },
-  // One sentence for two doors onto the same closed list: the preference itself, and the
-  // `?benchmark=` of GET /analytics/performance, which names an index for one answer.
+  // Shared by the preference and the `?benchmark=` of GET /analytics/performance.
   'preferences.benchmarkUnknown': {
     fr: (keys: string) => `L'indice de référence se choisit parmi\u202f: ${keys}.`,
     en: (keys: string) => `The reference index is one of: ${keys}.`,
@@ -1754,11 +1635,7 @@ const PARAMETERIZED = {
     fr: (n: string) => `La priorité part de ${n}.`,
     en: (n: string) => `The priority starts at ${n}.`,
   },
-  // A merchant the reader has already filed. Two rules on one pattern do nothing that
-  // one does not: the first in priority order wins and the second is dead weight the
-  // reader would keep meeting on the rules list. Naming where the merchant already
-  // goes is the whole message, because that is the question a reader who reaches this
-  // refusal is actually asking.
+  // A second rule on one pattern would be dead weight; names where the merchant already goes.
   'rule.duplicate': {
     fr: (pattern: string, where: string) =>
       `Ce motif est déjà enregistré\u202f: "${pattern}" classe ces opérations dans "${where}". ` +
@@ -2060,8 +1937,7 @@ const PARAMETERIZED = {
     fr: (n: string) => `Un objectif lie ${n} comptes au maximum.`,
     en: (n: string) => `A goal links ${n} accounts at the most.`,
   },
-  // The cushion is the one goal with a bound of one: splitting a reserve across
-  // several accounts buys nothing, so the reader names the account holding it.
+  // The cushion sits on one account.
   'goal.cushionOneAccount': {
     fr: (n: string) => `Le matelas de sécurité se finance sur ${n} compte, pas davantage.`,
     en: (n: string) => `The safety cushion is funded from ${n} account, no more.`,
@@ -2121,9 +1997,7 @@ const PARAMETERIZED = {
     en: (n: string) => `The server password is ${enChars(n)} at the longest.`,
   },
 
-  // The foot of every message this product sends, naming the instance it left, since a
-  // reader may run two. The value is the host of WEB_ORIGIN, which is also what the
-  // reset link is built on.
+  // The foot of every mail, naming the instance (the host of WEB_ORIGIN).
   // Sent to the address being left, once the new one has opened its link.
   'mail.emailChangedBody': {
     fr: (address: string) =>
@@ -2136,13 +2010,8 @@ const PARAMETERIZED = {
     en: (host: string) => `Sent by the instance ${host}`,
   },
 
-  // Passphrase-encrypted backup. The two bounds are one sentence when the service
-  // checks them together, and one each when a decorator refuses on one of them.
-  //
-  // The scope is said by both doors of the export in these very words: the POST's
-  // `@IsIn` renders it from its own accepted set, and the GET, which has no schema to
-  // refuse for it, throws it by hand off the same list. A sentence each would let the
-  // two doors of one export describe one refusal differently.
+  // Passphrase-encrypted backup. The scope sentence is shared by the export's POST schema and
+  // its GET, which throws it by hand off the same list.
   'backup.scopeUnknown': {
     fr: (scopes: string) => `La portée de l'export se choisit parmi\u202f: ${scopes}.`,
     en: (scopes: string) => `The scope of the export is one of: ${scopes}.`,
@@ -2155,11 +2024,7 @@ const PARAMETERIZED = {
     fr: (n: string) => `La phrase de passe fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The passphrase is ${enChars(n)} at the longest.`,
   },
-  /**
-   * A file asking for a heavier derivation than this build ever writes. It names the
-   * three figures rather than saying no, because the reader holding such a file has
-   * exactly one thing to do with it: open it on the build that sealed it.
-   */
+  /** A heavier derivation than this build writes; names the figures, to open it on the sealing build. */
   'backup.derivationTooCostly': {
     fr: (memory: string, time: string, parallelism: string) =>
       `Cette sauvegarde demande une dérivation plus coûteuse que celle de cette version\u202f: ` +
@@ -2177,30 +2042,13 @@ const PARAMETERIZED = {
       `The passphrase is ${enChars(min)} at the shortest and ${max} at the longest.`,
   },
 
-  /**
-   * A day outside the window a figure may be stated for, quoting the window.
-   *
-   * The sentence names both ends because the two mistakes it catches are different: a
-   * year typed 2999 instead of 2026, and a year read 1066 off something that was never a
-   * statement. Said by the balance routes, where the cost is the highest in the product:
-   * an account is valued at its newest dated balance, so one posted in the year 2999 is
-   * the newest one for ever and the account shows that figure until somebody finds the
-   * row and deletes it by hand.
-   */
+  /** A day outside the stated window; a balance dated 2999 would value its account for ever. */
   'date.outOfReach': {
     fr: (from: string, to: string) =>
       `Cette date sort de la fenêtre acceptée, du ${from} au ${to}.`,
     en: (from: string, to: string) => `This date is outside the accepted window, ${from} to ${to}.`,
   },
-  /**
-   * The questions the dry run raises for the reader before a batch is written.
-   *
-   * In the reader's language like every other sentence the API puts in front of someone,
-   * and these are read further from here than most: the caller is an assistant that
-   * repeats them to its own reader word for word. They were French whatever the request
-   * asked for, so an English reader was handed French to relay — the one place where
-   * sending `Accept-Language` buys nothing unless the sentences follow it.
-   */
+  /** The dry run's questions, relayed word for word by an assistant to its reader. */
   'reconcile.duplicatesAsk': {
     fr: (n: string) =>
       `${n} transaction(s) sont déjà présentes (doublons exacts) et seront ignorées à l'import. Confirmer ?`,
@@ -2219,8 +2067,7 @@ const PARAMETERIZED = {
     en: (n: string) =>
       `${n} transaction(s) carry the same date and amount as an existing entry under a different label (a possible relabeled duplicate). Import anyway?`,
   },
-  // The day the stored entries reach is not named: it is the ledger's and not the
-  // batch's, and the caller is a key that is refused every read route.
+  // The ledger's own day is not named: the caller is a key refused every read route.
   'reconcile.overlap': {
     fr: (from: string) =>
       `Le lot démarre le ${from} alors que le compte a déjà des écritures sur cette période\u202f: risque de chevauchement.`,
@@ -2228,16 +2075,8 @@ const PARAMETERIZED = {
       `The batch starts on ${from} while the account already holds entries over that period: they may overlap.`,
   },
   /**
-   * Why the key surface turned down a purchase of a security the account already holds,
-   * sent without the day it was bought.
-   *
-   * With that day the call carries a fingerprint, so the same call arriving twice is
-   * recognised and the purchase is written once. Without it there is only the security,
-   * and a client retrying after a dropped connection sends exactly what a reader buying
-   * the same fund a second time sends. The caller is a program relaying this to somebody
-   * who never saw the account: the lines are quoted, quantity then entry day, because
-   * "already held" alone is not something they can act on, and the remedy is one field
-   * rather than a trip to the application.
+   * A purchase of a held security sent without its day, which is what tells a retry from a second
+   * purchase. Quotes the held lines (quantity, entry day) to a caller that cannot see the account.
    */
   'holding.alreadyOnAccount': {
     fr: (isin: string, lines: string) =>
@@ -2252,15 +2091,7 @@ const PARAMETERIZED = {
     en: (isin: string) =>
       `This account already holds ${isin}. Nothing was written: without an entry day, nothing tells this call from a call made again after a dropped connection. Send the purchase again with its entryDate and it is written once, however many times it arrives. For a second identical purchase on the same day, add occurrence: 2.`,
   },
-  /**
-   * Why a purchase declaring a rank the account cannot place was turned down.
-   *
-   * The rank is what tells a real second purchase of the same thing on the same day from
-   * the same call arriving twice, so it has to name the next one: granted a gap, a client
-   * repeating itself would write one more line on every attempt, which is the accident
-   * this surface exists to stop. Both figures are quoted because the caller cannot see
-   * the account and the difference is the whole of the correction.
-   */
+  /** A rank that is not the next one: a gap would let a repeating client write a line per attempt. */
   'holding.occurrenceAhead': {
     fr: (rank: string, held: string) =>
       `Cet appel se déclare comme l'achat numéro ${rank} de ce titre, et le compte en porte ${held} de cette empreinte. Rien n'a été écrit\u202f: un rang au-delà du suivant ne se place pas, et le renvoyer écrirait une ligne de plus à chaque fois. Envoyez le prochain achat sans occurrence, ou lisez d'abord ce que le compte détient.`,
@@ -2268,16 +2099,8 @@ const PARAMETERIZED = {
       `This call declares itself purchase number ${rank} of that security, and the account carries ${held} of that fingerprint. Nothing was written: a rank beyond the next one cannot be placed, and sending it again would write one more line every time. Send the next purchase without occurrence, or read what the account holds first.`,
   },
   /**
-   * One refused line of an imported batch, named by its rank and by what is wrong with
-   * it. There is one sentence per check the canonical schema makes, because this is read
-   * by a caller that has to repeat it to somebody who never saw the batch: "line 24, the
-   * day 2026-02-31 is not on the calendar" is a correction they can make, and "wrong
-   * format" about forty lines is not.
-   *
-   * The rank is one-based and counts the batch as it was sent, which is the only
-   * numbering the caller shares with the API. The offending value is quoted, in
-   * straight double quotes, because it is the caller's own text inside a sentence and a
-   * label can end in a full stop.
+   * One refused line of a batch, one sentence per schema check. The rank is one-based over the batch
+   * as sent; the value is in straight quotes since a label may end in a full stop.
    */
   'import.lineDateFormat': {
     fr: (line: string, value: string) =>
@@ -2336,12 +2159,7 @@ const PARAMETERIZED = {
     en: (line: string, value: string, allowed: string) =>
       `Line ${line}: the type "${value}" is not one of ${allowed}.`,
   },
-  /**
-   * The line is wrong in a way no check above names: a field that is absent, a number
-   * where a string belongs, an object instead of a line. zod's own English sentence
-   * comes through as the reason, because a reader told WHICH line and WHICH field is at
-   * fault can act even when the last clause is not in their language.
-   */
+  /** A fault no check above names; zod's own English sentence is the reason. */
   'import.lineField': {
     fr: (line: string, field: string, reason: string) =>
       `Ligne ${line} : le champ "${field}" est refusé (${reason}).`,
@@ -2357,11 +2175,7 @@ const PARAMETERIZED = {
       `Ligne ${line} : cette ligne n'est pas une opération (${reason}).`,
     en: (line: string, reason: string) => `Line ${line}: this is not an operation (${reason}).`,
   },
-  /**
-   * The tail of a refusal that names only its first few lines. A batch whose every line
-   * is mis-dated would otherwise answer with a message as long as the batch, and the
-   * caller that reads it pays for every one of those words.
-   */
+  /** The tail of a refusal naming only its first few lines. */
   'import.andMoreLines': {
     fr: (n: string) =>
       `… et ${n} autre${Number(n) > 1 ? 's' : ''} ligne${Number(n) > 1 ? 's' : ''} en cause.`,
@@ -2380,12 +2194,8 @@ export function msg(key: MessageKey, locale: Locale = currentLocale()): string {
 }
 
 /**
- * The same, for the messages that quote a value from the failure.
- *
- * One value is by far the common case and stays a bare string. The few sentences that
- * quote two (a decimal shape names both its digit counts) pass an array instead, which
- * is why the renderers are variadic and why the lookup below needs a cast: indexing a
- * mixed-arity table by a union of keys does not resolve to a callable type on its own.
+ * The same, for the messages that quote values. Two values come as an array; the cast is because
+ * indexing a mixed-arity table by a key union does not resolve to a callable type.
  */
 type Renderer = (...values: string[]) => string;
 
@@ -2398,11 +2208,7 @@ export function msgWith(
   return render(...(typeof value === 'string' ? [value] : value));
 }
 
-/**
- * A wait time a person can read: seconds under a minute, whole minutes above it,
- * rounded up so the message never tells someone to come back too early. Used by the
- * rate limiter, whose delays are the only ones the interface has to spell out.
- */
+/** Seconds under a minute, whole minutes above, rounded up so nobody comes back too early. */
 export function formatRetryDelay(seconds: number, locale: Locale = currentLocale()): string {
   const s = Math.max(1, Math.ceil(seconds));
   if (s < 60) {

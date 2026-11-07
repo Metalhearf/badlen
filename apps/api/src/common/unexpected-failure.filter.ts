@@ -11,14 +11,8 @@ import { Prisma } from '../generated/prisma/client';
 import { msg } from './errors';
 
 /**
- * The refusals the body parser raises before any route runs.
- *
- * They are plain express errors and not HttpExceptions, so Nest called them unknown
- * and answered 500 "Internal server error" for them. None is a server fault and each
- * is a thing the reader did: a restore file over the limit, a body that is not the JSON
- * it claims to be, or a compressed one. They are named here rather than left to the branch
- * below because "réessayez dans un instant" is useless advice for a file that will be
- * exactly as large the second time.
+ * The body parser's refusals: plain express errors, not HttpExceptions, and the reader's doing,
+ * so not answered "try again in a moment" like the unexpected 500 below.
  */
 const PARSER_REFUSALS: Record<
   string,
@@ -30,21 +24,8 @@ const PARSER_REFUSALS: Record<
 };
 
 /**
- * What a reader is told when something failed that nobody wrote an answer for.
- *
- * Nest's own answer to an unhandled throw is `{"statusCode":500,"message":"Internal
- * server error"}`, and the web app renders `message` as is. So a self-hoster whose
- * database container was not up read the words "Internal server error" on the
- * sign-in screen of a French application: English, technical, and silent about the
- * one thing they could do. Every other sentence this API puts in front of a person
- * goes through errors.ts in both languages; this is the one that escaped, because it
- * is the framework's and not ours.
- *
- * A thrown HttpException already carries a written answer and is passed through
- * untouched, shape and status alike, so validation lists and every `msg()` sentence
- * reach the client exactly as before. Only the rest is rewritten, and the real error
- * is logged with its stack: the cause belongs in the journal the operator reads, not
- * in a sentence the reader can do nothing with.
+ * Replaces Nest's English "Internal server error" with a sentence in the reader's language,
+ * logging the real cause. An HttpException already carries its answer and passes untouched.
  */
 @Catch()
 export class UnexpectedFailureFilter implements ExceptionFilter {

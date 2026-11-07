@@ -23,13 +23,9 @@ export function runWithLocale<T>(locale: Locale, fn: () => T): T {
 }
 
 /**
- * Resolves the locale from the `lang` query parameter, then `Accept-Language`, then the
- * default.
- *
- * The web app sends the header, and `?lang=` only on a page the browser opens itself (the
- * letter's PDF): the global pipe's forbidNonWhitelisted answers 400 on a DTO that does not
- * declare it. The parameter is for scripts and MCP clients. No handler should read `@Query('lang')` itself, or a header-only request falls
- * through to the default.
+ * The locale from `?lang=`, then `Accept-Language`, then the default. `?lang=` is for scripts and
+ * pages the browser opens itself; a DTO not declaring it answers 400. Handlers read
+ * `currentLocale()`, never the query, or a header-only request falls to the default.
  */
 export function localeContext() {
   return (req: Request, _res: Response, next: NextFunction): void => {
