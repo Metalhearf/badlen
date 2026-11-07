@@ -23,21 +23,20 @@ scope and what a useful report contains.
 
 ## Before you write
 
-Read [Troubleshooting](/help/troubleshooting/) for what breaks in a running application, and
-[Startup failures](/administration/startup-failures/) for a stack that will not come up.
-Most first reports are one of those, and both name the log line to look at.
+Most first reports are already answered. [Troubleshooting](/help/troubleshooting/) covers what
+breaks in a running application, [Startup failures](/administration/startup-failures/) a stack
+that will not come up, and the [FAQ](/help/faq/) the questions that are not failures.
 
 ## A bug report
 
-The template asks for five things, and the last three decide whether anybody can act on
-it:
+The template asks for five things, all required:
 
 - **What happened**, and what you expected instead.
 - **Steps to reproduce**, numbered from a screen you can name.
 - **Area**: the interface, accessibility, the API, import and restore, prices and
   integrations, auth and sessions, deployment, or not sure.
-- **Version**, as **Settings → About** reports it. A `-dev` suffix means a build made from
-  `main` rather than from a release, which is worth saying as it stands.
+- **Version**, as **Settings → About** reports it. Copy it as it stands: a `-dev` suffix means
+  a build made from `main` rather than from a release.
 - **Environment**: how you run it, and the browser if the problem is in the interface.
 
 A logs box takes the output of `docker compose logs app` or the browser console, where either is relevant.

@@ -31,11 +31,15 @@ apps/web         l'application web React
 packages/shared  les types du domaine, le schéma d'import canonique, la monnaie en Decimal,
                  les fonctions de valorisation et de performance
 packages/mcp     le serveur MCP qu'un client MCP pilote
+packages/brand   ce que partagent les deux sites ci-dessous
+apps/demo        la démo, toute l'application dans le navigateur du visiteur
 docs             ce site de documentation
+site             la page d'accueil de badlen.fr
+tools/           les balayages lancés sur une instance en marche
 ```
 
-Dans la base, tout est rattaché à un `userId` : l'application, conçue pour un utilisateur,
-peut en accueillir plusieurs sans réécriture. Les montants sont stockés en `Decimal`,
+Dans la base, tout est rattaché à un `userId` : une même instance sert plusieurs lecteurs,
+chacun ne voyant que ses propres données. Les montants sont stockés en `Decimal`,
 jamais en nombres à virgule flottante, et l'euro sert de devise de valorisation.
 
 ## Ports et adaptateurs
@@ -48,35 +52,39 @@ calculs communs dans un paquet que l'API et l'application web appellent toutes d
 L'API compte un module NestJS par domaine. `app.module.ts` en donne la liste, reprise ici
 avec le préfixe de chemin de chacun :
 
-| Module            | Préfixe                                   |
-| ----------------- | ----------------------------------------- |
-| `auth`            | `/auth`                                   |
-| `accounts`        | `/accounts`, `/dashboard`, `/snapshots`   |
-| `transactions`    | `/transactions`                           |
-| `movements`       | `/movements`                              |
-| `categories`      | `/categories`                             |
-| `budget`          | `/budget`                                 |
-| `analytics`       | `/analytics`                              |
-| `insights`        | `/insights`                               |
-| `positions`       | `/positions`                              |
-| `real-estate`     | `/real-estate`                            |
-| `fees`            | `/fees`                                   |
-| `scope-analysis`  | `/analysis`                               |
-| `recommendations` | `/recommendations`                        |
-| `goals`           | `/goals`                                  |
-| `profile`         | `/profile`                                |
-| `course`          | `/course`                                 |
-| `achievements`    | `/achievements`                           |
-| `credentials`     | `/credentials`                            |
-| `api-keys`        | `/api-keys`, et la surface `/v1` plus bas |
-| `data-io`         | `/data`                                   |
-| `admin`           | `/admin`                                  |
-| `import`          | aucun en propre ; appelé par `/v1`        |
-| `integrations`    | aucun ; les adaptateurs de fournisseurs   |
-| `crypto`          | aucun ; les deux chiffrements             |
-| `demo`            | aucun ; le jeu de départ et son recalage  |
-| `settings`        | aucun ; lit et écrit `AppSetting`         |
-| `prisma`          | aucun ; le client de base de données      |
+| Module            | Préfixe                                    |
+| ----------------- | ------------------------------------------ |
+| `auth`            | `/auth`                                    |
+| `accounts`        | `/accounts`, `/dashboard`, `/snapshots`    |
+| `transactions`    | `/transactions`                            |
+| `movements`       | `/movements`                               |
+| `categories`      | `/categories`                              |
+| `budget`          | `/budget`                                  |
+| `analytics`       | `/analytics`                               |
+| `insights`        | `/insights`                                |
+| `positions`       | `/positions`                               |
+| `real-estate`     | `/real-estate`                             |
+| `fees`            | `/fees`                                    |
+| `scope-analysis`  | `/analysis`                                |
+| `recommendations` | `/recommendations`                         |
+| `goals`           | `/goals`                                   |
+| `profile`         | `/profile`                                 |
+| `course`          | `/course`                                  |
+| `achievements`    | `/achievements`                            |
+| `credentials`     | `/credentials`                             |
+| `api-keys`        | `/api-keys`, et la surface `/v1` plus bas  |
+| `data-io`         | `/data`                                    |
+| `admin`           | `/admin`                                   |
+| `bank-sync`       | `/bank-sync`                               |
+| `hand-over`       | `/hand-over`                               |
+| `timeline`        | `/timeline`                                |
+| `import`          | `/import/statement`, et `/v1` plus bas     |
+| `integrations`    | aucun ; les adaptateurs de fournisseurs    |
+| `crypto`          | aucun ; les deux chiffrements              |
+| `demo`            | aucun ; le jeu de départ et son recalage   |
+| `mail`            | aucun ; l'envoi des e-mails et son serveur |
+| `settings`        | aucun ; lit et écrit `AppSetting`          |
+| `prisma`          | aucun ; le client de base de données       |
 
 `/health` et `/version` sont déclarés directement sur `AppModule` et n'appartiennent à
 aucun module.
@@ -173,6 +181,9 @@ restauration qui scellent ou ouvrent un fichier sous une phrase de passe :
 | Identifiants       | 10 par minute        | les dix routes qui vérifient un mot de passe, un code TOTP, un code de récupération ou une phrase de passe de sauvegarde |
 | Demandes de compte | 10 par quart d'heure | l'inscription et les deux étapes d'une réinitialisation                                                                  |
 
+Les routes du relais de transmission et le retour de la banque vers Badlen relèvent elles
+aussi du budget des identifiants.
+
 Le budget global est volontairement large, et compté par route et par IP plutôt que pour
 toute l'API, ce qui convient à l'auto-hébergement et se resserre facilement en cas
 d'exposition publique. Derrière un reverse proxy, l'adresse IP retenue dépend de ce que
@@ -186,9 +197,11 @@ pourrait se connecter en se faisant passer pour le propriétaire, sur l'écran m
 
 ### Chiffré au repos
 
-Deux informations sont chiffrées au repos en AES-256-GCM, avec la clé
-`SECRET_ENCRYPTION_KEY` : le secret TOTP d'un compte où la 2FA est activée, et les clés API
-de fournisseur qu'un lecteur colle dans l'écran des réglages. L'adresse d'un portefeuille
+Quatre informations sont chiffrées au repos en AES-256-GCM, avec la clé
+`SECRET_ENCRYPTION_KEY` : le secret TOTP d'un compte où la 2FA est activée, les clés de
+fournisseur qu'un lecteur donne dans l'écran des réglages, le code d'ouverture d'un relais de
+transmission, et le mot de passe du serveur de messagerie quand l'écran d'administration en a
+enregistré un. L'adresse d'un portefeuille
 crypto n'en fait pas partie : publique par nature, elle est stockée en clair.
 
 ### Administration et compte de démonstration
@@ -278,8 +291,9 @@ appartiennent toutes les autres entités, par des relations en cascade.
   le lier ailleurs le retire du précédent, ce qui empêche de compter un même euro pour deux
   cibles. `GoalsService` impose cette règle à chaque écriture.
 - **Credential** : une clé de fournisseur par lecteur, stockée sous forme de `ciphertext`,
-  `iv` et `authTag`. L'écran des réglages en propose une, Moralis, utilisée à la
-  synchronisation d'un portefeuille. Il proposait aussi CoinGecko et OpenFIGI, mais ces
+  `iv` et `authTag`. L'écran des réglages en propose deux : Moralis, utilisée à la
+  synchronisation d'un portefeuille, et la clé de l'application Enable Banking, qui signe chaque
+  lecture bancaire. Il proposait aussi CoinGecko et OpenFIGI, mais ces
   deux lignes n'ont jamais été lues : les clés réellement envoyées à ces deux API viennent
   de `COINGECKO_DEMO_KEY` et `OPENFIGI_API_KEY`, dans l'environnement, et ces champs
   promettaient donc une limite de débit plus haute qu'ils ne pouvaient pas offrir.
@@ -294,9 +308,18 @@ appartiennent toutes les autres entités, par des relations en cascade.
   donc jamais la référence pour un critère. Il date le déblocage, retient si la
   célébration a été affichée, et enregistre les faits que seul le navigateur connaît (un
   thème choisi, un simulateur ouvert).
+- **LifeEvent** : un fait daté de la vie du lecteur, qu'il déclare lui-même (un enfant, un
+  emploi, un déménagement), ponctuel ou étalé sur une période. Ce que les comptes, les prêts
+  et les objectifs datent déjà est déduit à chaque lecture par `TimelineService`, jamais
+  recopié ici.
+- **HandOver**, **Relay** et **RelayEvent** : la lettre aux proches du lecteur, le relais qui
+  l'envoie après un long silence (son calendrier est dans `hand-over/relay.service.ts`), et
+  l'historique de ce relais. Un relais n'est jamais exporté.
 - **AppSetting** : une petite table clé/valeur pour les réglages d'instance qu'un
-  administrateur peut modifier à chaud (pour l'instant, l'ouverture des inscriptions) ; c'est pourquoi chaque réglage l'emporte sur
-  sa valeur par défaut définie dans l'environnement.
+  administrateur peut modifier à chaud (l'ouverture des inscriptions, l'interrupteur de
+  connexion bancaire, le serveur de messagerie, les symboles imposés dans Cours et sources) ;
+  c'est pourquoi chaque réglage l'emporte sur sa valeur par défaut définie dans
+  l'environnement.
 
 :::note[Pas de table d'attente]
 Rien ne conserve un fichier entre son aperçu et son import. L'écran de relevé envoie deux fois
@@ -466,6 +489,7 @@ facultatives pour relever les limites de débit.
 | Composition des fonds                  | Yahoo `quoteSummary`                  | aucune                           |
 | Cours et historique récent des cryptos | CoinGecko, en euros                   | `COINGECKO_DEMO_KEY` facultative |
 | Historique crypto au-delà de 365 jours | bougies quotidiennes Binance en euros | aucune                           |
+| Opérations d'un compte courant         | Enable Banking                        | l'application du lecteur         |
 
 Un solde BTC se calcule comme les sorties reçues moins les sorties dépensées. OpenFIGI
 convertit un ISIN en symbole Yahoo, en ajoutant le suffixe de la place de cotation, par

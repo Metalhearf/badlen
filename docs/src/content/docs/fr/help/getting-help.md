@@ -25,15 +25,14 @@ précise le périmètre et le contenu d'un rapport utile.
 
 ## Avant d'écrire
 
-Consultez [Dépannage](/fr/help/troubleshooting/) si quelque chose ne fonctionne pas dans
-l'application en marche, et [Échecs au démarrage](/fr/administration/startup-failures/)
-si la pile refuse de démarrer. La plupart des premiers signalements relèvent de l'un ou de
-l'autre, et les deux pages indiquent la ligne du journal à vérifier.
+La plupart des premiers signalements ont déjà leur réponse. [Dépannage](/fr/help/troubleshooting/)
+couvre ce qui casse dans une application en marche, [Échecs au
+démarrage](/fr/administration/startup-failures/) une pile qui refuse de démarrer, et la
+[FAQ](/fr/help/faq/) les questions qui ne sont pas des pannes.
 
 ## Un rapport de bug
 
-Le modèle demande cinq informations, et ce sont les trois dernières qui permettent à
-quelqu'un d'agir :
+Le modèle demande cinq informations, toutes obligatoires :
 
 - **Ce qui s'est passé**, et ce que vous attendiez à la place.
 - **Les étapes pour reproduire le problème**, numérotées, à partir d'un écran que vous savez

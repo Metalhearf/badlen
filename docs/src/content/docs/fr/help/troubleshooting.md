@@ -1,15 +1,12 @@
 ---
 title: Dépannage
-description: "Les problèmes d'une application en marche : des refus, des cours qui ne bougent pas et une session qui ne tient pas, avec la façon de régler chacun."
+description: "Ce qui coince dans une application en marche : des refus, un relevé qui ne s'importe pas, un cours manquant, une banque qui ne lit plus, un second facteur perdu, une restauration, et où se règle chacun."
 sidebar:
   order: 2
 ---
 
 Cette page concerne une instance **démarrée et qui répond**. Une pile qui ne démarre pas du
-tout est un autre sujet, traité dans [Échecs au
-démarrage](/fr/administration/startup-failures/) : les deux pannes qui n'apparaissent
-jamais dans le journal de l'application, et les cinq lignes qui expliquent la plupart des
-premiers démarrages ratés.
+tout relève d'[Échecs au démarrage](/fr/administration/startup-failures/).
 
 | Message affiché                                                                       | Explication                                                                                        |
 | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -23,55 +20,81 @@ premiers démarrages ratés.
 ## La connexion vous ramène à la page de connexion
 
 La connexion réussit, l'application s'ouvre, et la première navigation vous ramène à la page
-de connexion, sans aucune explication. C'est `COOKIE_SECURE=true` utilisé avec une adresse
-en clair : le navigateur accepte le cookie sur une origine HTTPS et le jette sur une origine
-non chiffrée, sauf `localhost`. Passez par le proxy, ou réglez la variable à `false` tant
-qu'aucun HTTPS n'est en place, comme l'explique
-[Derrière un proxy](/fr/install/behind-a-proxy/).
+de connexion, sans explication. C'est `COOKIE_SECURE=true` sur une adresse en clair : le
+navigateur garde le cookie sur une origine HTTPS et le jette sur une origine non chiffrée,
+sauf `localhost`. Passez par le proxy, ou réglez la variable à `false` tant qu'aucun HTTPS
+n'est en place, comme l'explique [Derrière un proxy](/fr/install/behind-a-proxy/).
 
 ## Une faute de frappe bloque toute la maison
 
 La limite ci-dessus se compte par adresse, et derrière un reverse proxy toutes les requêtes
-semblent venir du proxy : tout le foyer se partage donc les mêmes dix tentatives. Pour la
-même raison, toutes les sessions affichées dans **Réglages → Sécurité** ont la même adresse.
-`TRUSTED_PROXY_HOPS` rétablit la bonne adresse dans les deux cas, et [Derrière un
+arrivent du proxy : tout le foyer se partage donc les mêmes dix tentatives. Pour la même
+raison, toutes les sessions de **Réglages → Sécurité** affichent la même adresse.
+`TRUSTED_PROXY_HOPS` rétablit la vraie adresse dans les deux cas, et [Derrière un
 proxy](/fr/install/behind-a-proxy/) explique quelle valeur choisir et ce qu'une valeur
 positive suppose de votre réseau.
 
-## Un cours ne bouge pas
+## Téléphone perdu avec le second facteur
 
-Sur une ligne, trois situations différentes se ressemblent. Un **rafraîchissement demandé
-deux fois** impose un délai de deux minutes et indique le temps restant. Une **source en
-panne** est nommée, et aucun chiffre n'est inventé à sa place. Un **cours dans une autre
-devise** est enregistré mais jamais converti : il n'entre dans aucun total, et la devise
-est affichée à côté de la ligne.
+Connectez-vous avec un code de récupération, puis régénérez la série. Passer la double
+authentification sur un nouveau téléphone, ou entrer sans téléphone ni code, relève de
+[Téléphone perdu](/fr/settings-and-security/security/#téléphone-perdu).
 
-Une ligne sans aucun cours reste une ligne : elle vaut zéro jusqu'à l'arrivée d'un cours,
-et le compte la signale à part au lieu de glisser discrètement un zéro dans un total.
-[Lignes](/fr/your-wealth/holdings/) présente les deux boutons utiles.
+## Un relevé ne s'importe pas
 
-## Deux choses qu'une instance restaurée ne peut pas ouvrir
+Les lignes écartées comme **Déjà dans le compte** ou **Supprimées auparavant** ne sont pas des
+échecs. Pour une ligne parmi les **Lignes illisibles** ou un fichier refusé en entier, voyez
+[Quand le fichier est refusé](/fr/getting-data-in/from-a-statement/#quand-le-fichier-est-refusé).
 
-Une instance restaurée avec une autre `SECRET_ENCRYPTION_KEY` contient une clé de
-fournisseur et un secret de double authentification qu'elle ne peut pas lire, alors que
-tous les chiffres autour sont bien restaurés. [Restaurer sous une autre
-clé](/fr/administration/encryption-key/) explique comment se sortir de l'un comme de
-l'autre.
+## Un cours manque ou ne bouge pas
+
+Sur une ligne, trois situations se ressemblent. Un **rafraîchissement demandé deux fois**
+impose un délai de deux minutes et affiche le temps restant. Une **source en panne** est
+nommée, et aucun chiffre n'est inventé à sa place. Un **cours dans une autre devise** est
+enregistré mais jamais converti : aucun total ne l'utilise, et la devise est affichée à côté
+de la ligne.
+
+Une ligne sans aucun cours sort de tous les totaux au lieu d'y compter pour zéro, et le total
+indique combien de lignes lui manquent. Quand le titre a été rapproché de la mauvaise cotation,
+ou qu'aucune source ne le cote, l'administrateur impose son symbole ou saisit son cours dans
+[Cours et sources](/fr/administration/prices-and-sources/).
+[Un cours manquant ou faux](/fr/your-wealth/holdings/#un-cours-manquant-ou-faux) passe en
+revue chaque mention qu'une ligne peut porter.
+
+## La banque ne lit plus un compte
+
+**Réglages → Synchronisations** affiche l'état de chaque compte relié et, quand une lecture
+échoue, son motif. L'accès accordé par une banque dure 180 jours au plus : deux semaines avant
+son terme, un bandeau au-dessus de chaque page propose de le renouveler, et une fois l'accès
+terminé, le compte est signalé à reconnecter. Une banque qui refuse d'autres lectures pour la
+journée est interrogée de nouveau à la lecture programmée suivante.
+[Depuis votre banque](/fr/getting-data-in/from-your-bank/#quand-quelque-chose-bloque) liste
+chaque message. Si aucune lecture bancaire n'est proposée, c'est que l'instance ne l'a pas
+allumée.
 
 ## Une restauration arrêtée à mi-chemin
 
-Une restauration n'est pas atomique : elle écrit les tables l'une après l'autre. Si elle
-est interrompue, certaines tables sont restaurées et d'autres non, sans page d'erreur.
-**Importez de nouveau le même fichier** : chaque ligne est rapprochée de l'existant par une
-clé naturelle, si bien que ce qui a déjà été écrit est ignoré et que le reste est écrit. [Restaurer un export](/fr/administration/restore/).
+Une restauration n'est pas atomique : elle écrit les tables l'une après l'autre, et une
+restauration interrompue laisse certaines tables restaurées et d'autres non, sans page
+d'erreur. **Importez de nouveau le même fichier** : chaque rangée est rapprochée par une clé
+naturelle, si bien que ce qui est arrivé est ignoré et que le reste est écrit. [Restaurer un
+export](/fr/administration/restore/). Un fichier Badlen refusé d'emblée relève de [Quand le
+fichier est refusé](/fr/getting-data-in/from-a-file/#quand-le-fichier-est-refusé).
+
+## Deux choses qu'une instance restaurée ne peut pas ouvrir
+
+Une instance restaurée avec une autre `SECRET_ENCRYPTION_KEY` contient une clé de fournisseur
+et un secret de double authentification qu'elle ne peut pas lire, alors que tous les chiffres
+autour reviennent. [Restaurer sous une autre clé](/fr/administration/encryption-key/) explique
+comment se sortir de l'un comme de l'autre.
 
 ## L'interface a une version de retard
 
-Après une mise à jour, un onglet déjà ouvert est servi depuis le cache par son service
-worker, et une ligne en bas de l'écran propose de recharger. Acceptez : le worker est mis à
-jour d'abord, et c'est donc bien la nouvelle version qui s'affiche. [Mettre à jour une
-instance](/fr/administration/updating/) explique dans quels cas cette proposition ne
-peut pas apparaître.
+Après une mise à jour, un onglet déjà ouvert est servi depuis le cache par son service worker,
+et une ligne en bas de l'écran propose de recharger. Acceptez : le worker est mis à jour
+d'abord, et c'est donc bien la nouvelle version qui revient. [Mettre à jour une
+instance](/fr/administration/updating/) explique quand cette proposition ne peut pas
+apparaître.
 
-Si votre problème ne figure pas ici, signalez-le comme l'explique [Obtenir de
-l'aide](/fr/help/getting-help/).
+Si votre problème ne figure pas ici, [Obtenir de l'aide](/fr/help/getting-help/) explique où
+le signaler.

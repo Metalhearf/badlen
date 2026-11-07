@@ -31,11 +31,15 @@ apps/web         React web app
 packages/shared  domain types, the canonical import schema, Decimal money,
                  valuation and performance helpers
 packages/mcp     the MCP server an MCP client drives
+packages/brand   what the two sites below share
+apps/demo        the demo, the whole application running in the visitor's browser
 docs             this documentation site
+site             the front page at badlen.fr
+tools/           the sweeps run against a live instance
 ```
 
-Everything is scoped by `userId` in the database, so the mono-user app can become multi-user
-without a rewrite. Amounts are stored as `Decimal`, never as floats, with EUR as the valuation
+Everything is scoped by `userId` in the database, so one instance serves several readers, each
+seeing only their own data. Amounts are stored as `Decimal`, never as floats, with EUR as the valuation
 base.
 
 ## Ports and adapters
@@ -71,10 +75,14 @@ with the path prefix each one answers on:
 | `api-keys`        | `/api-keys`, and the `/v1` surface below |
 | `data-io`         | `/data`                                  |
 | `admin`           | `/admin`                                 |
-| `import`          | nothing of its own; driven by `/v1`      |
+| `bank-sync`       | `/bank-sync`                             |
+| `hand-over`       | `/hand-over`                             |
+| `timeline`        | `/timeline`                              |
+| `import`          | `/import/statement`, and `/v1` below     |
 | `integrations`    | nothing; the provider adapters below     |
 | `crypto`          | nothing; the two ciphers                 |
 | `demo`            | nothing; the seed and its re-anchor      |
+| `mail`            | nothing; outgoing mail and its server    |
 | `settings`        | nothing; reads and writes `AppSetting`   |
 | `prisma`          | nothing; the database client             |
 
@@ -162,6 +170,9 @@ export and restore that can seal or open a file under a passphrase:
 | Credentials      | 10 a minute             | the ten routes that check a password, a TOTP code, a recovery code or a backup passphrase |
 | Account requests | 10 a quarter of an hour | sign-up and the two ends of a password reset                                              |
 
+The routes of the hand-over relay and the bank's return to Badlen are held to the credentials
+budget too.
+
 The global budget is generous on purpose, counted per route per IP rather than across the whole
 API, suitable for self-hosting and easy to tighten if exposed publicly. Which IP that is behind a
 reverse proxy is the operator's declaration and not the header's word: `TRUSTED_PROXY_HOPS` counts
@@ -173,9 +184,10 @@ the screen built to notice.
 
 ### Encrypted at rest
 
-Two things are encrypted at rest with AES-256-GCM, keyed by `SECRET_ENCRYPTION_KEY`: the TOTP
-secret of an account with 2FA on, and the provider API keys a reader pastes in the settings
-screen. A crypto wallet address is not one of them; it is public by construction and is stored in
+Four things are encrypted at rest with AES-256-GCM, keyed by `SECRET_ENCRYPTION_KEY`: the TOTP
+secret of an account with 2FA on, the provider keys a reader gives in the settings screen, the
+opening code of a hand-over relay, and the mail server's password when the administration screen
+saved one. A crypto wallet address is not one of them; it is public by construction and is stored in
 the clear.
 
 ### Administration and the demonstration account
@@ -250,7 +262,8 @@ entity through cascading relations.
   detaches it, which is what keeps a euro from being counted under two targets. `GoalsService`
   enforces that on every write.
 - **Credential**: a per-user provider key stored as `ciphertext`, `iv` and `authTag`. The settings
-  screen offers one, Moralis, read back on a wallet sync. It offered CoinGecko and OpenFIGI too,
+  screen offers two: Moralis, read back on a wallet sync, and the Enable Banking application key
+  that signs each bank read. It offered CoinGecko and OpenFIGI too,
   and neither row was ever opened: the keys those two APIs actually receive come from
   `COINGECKO_DEMO_KEY` and `OPENFIGI_API_KEY` in the environment, so the fields promised a rate
   limit they could not raise. `CREDENTIAL_PROVIDERS` now refuses both names, while `list` and
@@ -262,8 +275,15 @@ entity through cascading relations.
   re-evaluated on every read, so `UserAchievement` never becomes the source of truth for one: it
   dates the unlock, remembers whether the celebration was shown, and holds the facts only the browser
   knows (a theme picked, a simulator opened).
+- **LifeEvent**: a dated fact of the reader's life they state themselves (a child, a job, a move),
+  a moment or a period. What accounts, loans and goals already date is derived on every read by
+  `TimelineService` and never copied here.
+- **HandOver**, **Relay** and **RelayEvent**: the letter to the reader's relatives, the relay that
+  sends it after a long silence (its calendar is in `hand-over/relay.service.ts`), and what
+  happened to that relay. A relay is never exported.
 - **AppSetting**: a tiny key/value table for instance-wide settings an admin can change at runtime
-  (currently whether registration is open), which is why each setting overrides its env default.
+  (whether registration is open, the bank connection switch, the mail server, the symbols forced
+  under Prices and sources), which is why each setting overrides its env default.
 
 :::note[No staging table]
 Nothing stores a file between its review and its import. The statement screen sends the same
@@ -409,6 +429,7 @@ External providers are keyless where possible, with optional keys to raise rate 
 | Fund composition              | Yahoo `quoteSummary`            | none                          |
 | Crypto prices, recent history | CoinGecko, in EUR               | optional `COINGECKO_DEMO_KEY` |
 | Crypto history past 365 days  | Binance daily EUR klines        | none                          |
+| Current account operations    | Enable Banking                  | the reader's own application  |
 
 A BTC balance is its funded outputs minus its spent ones. OpenFIGI resolves an ISIN to a Yahoo
 symbol, adding the exchange suffix, for example `.PA` for Euronext Paris, and Yahoo answers the

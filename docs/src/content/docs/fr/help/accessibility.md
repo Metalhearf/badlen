@@ -48,6 +48,6 @@ sans objet ici.
 ## Si quelque chose ne marche pas
 
 Si quelque chose ne fonctionne pas avec votre technologie d'assistance, ouvrez une
-[issue](https://github.com/Metalhearf/badlen/issues) : le modèle de rapport de bogue propose
+[issue](https://github.com/Metalhearf/badlen/issues) : le modèle de rapport de bug propose
 un domaine "accessibilité", et [Obtenir de l'aide](/fr/help/getting-help/) explique ce
 qui rend un signalement exploitable.

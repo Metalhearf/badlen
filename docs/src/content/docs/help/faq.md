@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-Each answer is short and ends with a link: when a question needs more than a few lines, the
-linked page answers it in full.
+Each answer is short and ends on the page that develops it. An error message, or something that
+stopped working, starts in [Troubleshooting](/help/troubleshooting/) instead.
 
 ## Before you install
 
@@ -14,10 +14,11 @@ linked page answers it in full.
 coin or a wallet, the server sends its ISIN, ticker or public address to a few public services.
 [Where the data comes from](/how-it-works/data-sources/) names each one.
 
-**Is it free, and under what licence?** Yes, and open source, under the GNU AGPL-3.0: use it, study it, modify it and share it.
-Anyone who distributes Badlen or offers it as an online service must publish their changes under the
-same licence. For a different arrangement, write to license@badlen.fr.
-[The licence](https://github.com/Metalhearf/badlen/blob/main/LICENSE) has the full text.
+**Is it free, and under what licence?** Yes, and open source, under the GNU AGPL-3.0: use it,
+study it, modify it and share it. Anyone who distributes Badlen or offers it as an online service
+must publish their changes under the same licence. For a different arrangement, write to
+license@badlen.fr. [The licence](https://github.com/Metalhearf/badlen/blob/main/LICENSE) has the
+full text.
 
 **Does it work outside France?** It runs anywhere, but every total is in euros, and the course
 and several simulators follow French tax rules and French figures.
@@ -39,11 +40,22 @@ two containers of Docker Compose, and no other way is tested.
 shows what it found before writing anything. [From a statement](/getting-data-in/from-a-statement/)
 describes it, and [The six ways in](/getting-data-in/ways-in/) the other ways.
 
+**Some lines of my statement did not come in.** The preview lists them under **Unreadable lines**,
+each with its line number and the value it could not read; lines **Already in the account** or
+**Deleted earlier** are skipped on purpose. A file refused whole says why.
+[When the file is refused](/getting-data-in/from-a-statement/#when-the-file-is-refused) gives each
+message and what to do.
+
 **Does Badlen sync with my bank?** A current account, yes, if the instance turns it on: through
 an application you create yourself at Enable Banking, up to four times a day, set up as
 [From your bank](/getting-data-in/from-your-bank/) describes. Savings, brokerage and life
 insurance stay on the balances you state. [How Badlen reads a bank](/how-it-works/reading-a-bank/)
 explains what the law asks and why it takes your own application.
+
+**My bank stopped syncing.** **Settings → Syncs** gives each linked account's state and the reason
+a read failed. Most often the access the bank granted, 180 days at most, has ended and the account
+is to reconnect. [From your bank](/getting-data-in/from-your-bank/#when-something-goes-wrong) lists
+every message.
 
 **Can I hold an account in dollars?** No. Nothing here converts money, so such an account is
 refused at creation and a foreign quote enters no total. [How it stays current](/how-it-works/limits/#not-yet)
@@ -64,8 +76,9 @@ value is that amount plus its lines. [The amount field](/first-steps/the-amount-
 box expects what.
 
 **A line is worth nothing.** The price source could not answer, or the quote came back in a
-currency nothing converts. Unpriced lines are counted separately. [Holdings](/your-wealth/holdings/)
-says where they show up.
+currency nothing converts. Unpriced lines are left out of totals and counted separately, and the
+administrator can fix a wrong match or type a price by hand.
+[A missing or wrong price](/your-wealth/holdings/#a-missing-or-wrong-price) covers both.
 
 **I wrote a rule and nothing moved.** Recategorize reads only what is filed nowhere; an operation
 already filed is never rewritten. [Categories and rules](/your-wealth/categories-and-rules/)
@@ -85,7 +98,10 @@ says what it needs.
 ## Keeping your data
 
 **Backup or export?** Two copies: the JSON export is one reader's data, the `pg_dump` is the whole
-machine. Take both. [Taking backups](/administration/backups/) sets them side by side.
+machine. Take both. [Taking backups](/administration/backups/) sets them side by side, and
+[Restoring an export](/administration/restore/) brings one back, and
+[When the file is refused](/getting-data-in/from-a-file/#when-the-file-is-refused) explains a
+refusal.
 
 **How do I take my data with me if I leave?** Settings → Data → Your data downloads everything
 your account holds as one JSON file, readable or sealed by a passphrase. There is no CSV export.
@@ -102,9 +118,9 @@ printed as a PDF, and can send it by email if you stop answering for a long time
 account and replaces neither a will nor a notary. [Hand over to your
 family](/settings-and-security/hand-over/) explains both.
 
-**Is my data encrypted?** Three columns are, your two-factor secret, your provider API keys and a
-relay's opening code. The rest is in the clear. [What is encrypted](/settings-and-security/encryption/) names every one of
-them.
+**Is my data encrypted?** Three columns are: your two-factor secret, your provider API keys and a
+relay's opening code. The rest is in the clear.
+[What is encrypted](/settings-and-security/encryption/) explains each one.
 
 **My simulator figures are gone on another device.** Every simulator but Monte Carlo keeps what
 you type in that browser alone, in no export. [Simulators](/planning/simulators/) says which is
@@ -115,6 +131,11 @@ which.
 **Where is the Administration tab?** It appears only for an account whose role is `admin`, which on a
 fresh instance is whoever registered first. [Open registration](/administration/registration/)
 explains the rule.
+
+**I lost the phone that holds my second factor.** Sign in with a recovery code, then regenerate
+the set. Moving 2FA to a new phone needs a code from the old one or the key printed under the QR
+code; with neither the phone nor a code, only whoever runs the server can turn it off.
+[A lost phone](/settings-and-security/security/#a-lost-phone) gives each way out.
 
 **I forgot my password.** With a mail server configured the reset link is emailed to the account;
 with none, which is how an instance starts, it goes to the application log, where somebody with

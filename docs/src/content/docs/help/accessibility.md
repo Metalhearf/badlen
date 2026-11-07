@@ -1,6 +1,6 @@
 ---
 title: Accessibility
-description: 'No conformance level is claimed here: what four tools measure on every page of a running instance, what one run of them reported, and the whole half of an audit none of it covers.'
+description: 'No conformance level is claimed here: what four tools measure on every page of a running instance, what one run of them reported, and what none of it covers.'
 ---
 
 No conformance level is claimed here, whether WCAG A, AA or AAA. Nobody who depends on a
