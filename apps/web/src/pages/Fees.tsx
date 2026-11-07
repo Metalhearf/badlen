@@ -32,13 +32,10 @@ interface FeesData {
   holdingsFees: number;
   transactionFees: number;
   investedValue: number;
-  // Null when no invested line is valued: there is nothing to divide by, and a zero
-  // there reads as a portfolio that costs nothing.
+  // Null when nothing invested is valued: zero would read as costing nothing.
   pctOfInvested: number | null;
   avgTer: number | null;
-  // `amount` is the funds' ongoing charges and the declared platform fees together, and
-  // the only one of the three a tile prints; the two parts travel so the note under it can
-  // name what it is made of.
+  // Funds' charges plus declared platform fees; the parts name what the total is made of.
   projected: {
     years: number;
     amount: number;
@@ -54,13 +51,10 @@ interface FeesData {
     name: string;
     accountName: string;
     ter: number | null;
-    // Null when the line has no known price: neither its value nor the annual
-    // cost its TER stands for can be stated.
     value: number | null;
     annualCost: number | null;
   }[];
-  // What the reader declared their platforms take, account by account. Null and not zero
-  // on an account they have said nothing about: unknown fees, never no fees.
+  // Null, never zero, on an account the reader said nothing about.
   platform: {
     accounts: {
       accountId: string;
@@ -79,42 +73,16 @@ interface FeesData {
 
 const num2 = (n: number) => formatNumber(n, { decimals: 2 });
 
-/**
- * What the funds table needs before it is worth drawing as a table: three of its four
- * columns cannot give any width back, being a TER field and two euro amounts, which mean
- * nothing shortened.
- */
+/** Three of the four columns cannot shrink: a TER field and two amounts. */
 const FUNDS_MIN_WIDTH = 26 * 16;
 
 /**
- * The share of the table one column of figures claims, once the card is wide enough to
- * give it away.
- *
- * A `w-full` table with one column of words and four of figures hands every pixel of
- * slack to the words: at 1912px the account column came out 757px wide around 134px of
- * name, so the reader met a name, then 460px of nothing, then "PAR AN". That is the
- * same defect as a paragraph held to a third of its card, content laid out for a width
- * it was never asked to use.
- *
- * So the figure columns claim their share instead, and the slack is spread over the four
- * gaps rather than piled into one. Measured at 1912px: the account column falls to 452px
- * and each figure column takes 291px, with the widest name still on one line.
- *
- * Only above 66rem OF CARD, and that threshold is the whole subtlety. A percentage in an
- * auto table layout is not a hint the browser can overrule, the column takes its share
- * and the content wraps inside it. At a 982px card (a 1280px window) the same
- * percentages pushed the tallest row from 51px to 61px, and at 778px to 81px. 66rem is
- * above both, and a container query and not a breakpoint because the sidebar takes 72px
- * or 248px of the window: what this card has is not what the window has.
+ * Figure columns claim their share so wide-card slack is spread, not piled on the name.
+ * Only from 66rem of card: below it, a percentage width makes the rows wrap taller.
  */
 const FUNDS_FIGURE_COL = '@[66rem]:w-[22%]';
 
-/**
- * The shape a declared platform fee is accepted in, and the whole of it: a positive amount
- * with at most two decimals, which is `POSITIVE_AMOUNT` on the API's side. This application
- * does not know what any platform charges, so there is no plausible range to hold a figure
- * to, only the shape of the column it lands in.
- */
+/** `POSITIVE_AMOUNT` on the API side; no plausible range exists for a platform's fee. */
 const PLATFORM_AMOUNT = /^\d{1,36}(\.\d{1,2})?$/;
 /** And as a rate of the account's value: `PERCENT` on the API's side. */
 const PLATFORM_PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
@@ -127,20 +95,14 @@ export function Fees() {
     queryFn: () => api.get<FeesData>('/fees'),
   });
 
-  // The error is asked about before the absence of data, because with the API down
-  // both are true and only one of them is worth saying: this page sat on "Chargement
-  // des frais…" for as long as the reader was willing to watch it.
+  // The error first: with the API down there is no data either.
   if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
   if (!data) return <Loading label={t('loading')} />;
 
-  /* Whether any euro of what was paid carries no date, to the cent: the bars hold the
-     dated brokerage and the fees and taxes of the operations, the tile holds those plus
-     every amount typed on a line, and only the second knows about the difference. */
+  /* Whether fees typed on lines, which carry no date, leave the bars short of the total. */
   const undated = data.totalPaid - data.byYear.reduce((s, y) => s + y.fees, 0) >= 0.01;
 
-  /* And what the reader declared their platforms take counts as something declared: a
-     portfolio with no line and no operation but a stated account fee has a cost to show,
-     and an empty state over it would hide the one figure its owner had typed. */
+  /* Declared platform fees alone are something to show. */
   const blank =
     data.totalPaid === 0 &&
     data.byAccount.length === 0 &&
@@ -181,11 +143,7 @@ export function Fees() {
               sub={t('kpi.totalNote')}
               subClass="text-ink-faint"
             />
-            {/* A ratio with no base is a dash and a sentence, never a zero: a reader
-                holding no fund at all has still paid fees, and 0,00 % over that portfolio
-                says their money costs them nothing. The note under the figure says what
-                the ratio is made of, one percentage on a tile otherwise reading as an
-                annual rate where this is years of fees over the value of one day. */}
+            {/* A ratio with no base is a dash, never 0 %. */}
             <StatTile
               card
               large
@@ -199,11 +157,6 @@ export function Fees() {
               card
               large
               money
-              /* One sentence under the figure, the rate its funds' half ran at, and the
-                 rest behind the mark. What the platform fees add to it and what makes
-                 this total a floor are both true and both said again in full on the
-                 platform card below, where the count and the amounts are. Three
-                 sentences here made the tile a paragraph. */
               info={[
                 t('kpi.projectedInfo'),
                 data.projected.platformAmount > 0 ? t('kpi.projectedPlatform') : null,
@@ -245,36 +198,21 @@ export function Fees() {
                 <ChartFrame className="h-56" name={t('byYear.title')}>
                   <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                     <XAxis dataKey="year" {...AXIS} />
-                    {/* Through the shared euro axis, which the privacy switch blanks.
-                        Bare ticks here printed the yearly figures beside a masked page. */}
+                    {/* The shared euro axis, which the privacy switch blanks. */}
                     <YAxis {...eurAxis(pf, 44)} />
-                    {/* The series is named, and not left to be the column it is read
-                        from: a formatter answering the amount alone leaves recharts to
-                        label the row with the `dataKey`, and the hovered bar said
-                        « fees : 28,00 € » to a French reader. It is the same word as
-                        the table beside it puts over its own column. */}
+                    {/* Named, or recharts labels the row with the `dataKey`. */}
                     <Tooltip
                       isAnimationActive={false}
                       content={<ChartTooltip />}
                       formatter={eurTooltip(t('byAccount.fees'))}
                       cursor={BAR_CURSOR}
                     />
-                    {/* The colour on the series and not on a `<Cell>` per year: every
-                        year was already the same terracotta, so the loop said nothing,
-                        and a series that declares no colour of its own leaves the hover
-                        bubble with no swatch to draw. */}
+                    {/* On the series, so the tooltip has a swatch to draw. */}
                     <Bar dataKey="fees" fill="var(--negative)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ChartFrame>
               )}
-              {/* Why the bars do not add up to the figure at the top of the page, said
-                  only when they do not. A fee typed on a line is a cumulative amount
-                  carrying no date, so it counts in "Frais payés" and in no year; on an
-                  imported portfolio that is most of what has been paid, and the reader
-                  adding the bars up would otherwise find a total several times smaller
-                  with nothing on the page accounting for it. The gap is stated in words
-                  and never in euros: the amount is already on the tile above, and a
-                  second copy of it here would be one more figure to blur. */}
+              {/* Fees typed on a line carry no date, so they count in the total and in no year. */}
               {undated && <p className="mt-3 text-xs text-ink-faint">{t('byYear.undated')}</p>}
             </Card>
           </div>
@@ -283,35 +221,12 @@ export function Fees() {
         </>
       )}
 
-      {/* Outside the empty state on purpose, and the only block on this page that is.
-          It is where the reader declares something rather than where the page reports
-          something, and a reader whose whole portfolio is one checking account billed a
-          yearly fee has fees to state and nothing yet to show. */}
+      {/* Outside the empty state: a reader can declare fees before there is anything to show. */}
       {data.platform.accounts.length > 0 && <PlatformCard platform={data.platform} />}
     </div>
   );
 }
 
-/**
- * What the platform takes, declared by the reader, account by account.
- *
- * This card exists because nothing in this database could answer it. Droits de garde and
- * frais de tenue de compte are charged by name on a statement, they appear on no operation
- * and on no order, and no bareme is shipped to fall back on: what a platform charges
- * differs between two brokers, is renegotiated, and a self-hoster has neither of this
- * repository's own banks. So every figure here is the reader's, and the fields are empty
- * until they type one, no default, no example, and a dash for a placeholder, because
- * "12 EUR/an" written in grey is a rate suggested.
- *
- * Every account is listed, including the ones nothing is declared for, and those say
- * "Non renseigné" where the others say what they cost. That is the whole point of listing
- * them: an account with no figure has unknown fees, not no fees. The footer says the same
- * thing once more as a count, because it is what makes the projection above a floor.
- *
- * One list at every width rather than a table: two columns of it once the card is wide,
- * since a row is a name, a short field and a figure, and a single column left most of a
- * wide card empty between the name and its field.
- */
 /** Each account's fees with its share of the total, said over the span it is a share of. */
 function ByAccountList({ rows }: { rows: FeesData['byAccount'] }) {
   const { t } = useTranslation('fees');
@@ -355,6 +270,7 @@ function ByAccountList({ rows }: { rows: FeesData['byAccount'] }) {
   );
 }
 
+/** Platform fees the reader declares account by account; nothing ships a tariff to fall back on. */
 function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
   const { t } = useTranslation('fees');
   const open = platform.accounts.filter((a) => !a.archived);
@@ -394,17 +310,12 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
       )}
 
       <div className="flex flex-col gap-2 px-5 pb-5 pt-4 text-xs text-ink-faint">
-        {/* What is declared, then what is not. Read in that order because the reader
-            arrives at this card from a projection, and the first thing they need is
-            whether the figure above them was complete. */}
         {platform.annual !== null && (
           <p className="measure-note">
             <Money>{t('platform.totalAnnual', { amount: formatEur(platform.annual) })}</Money>
           </p>
         )}
-        {/* The unanswered accounts, said as a count and never as a zero. `role="status"`
-            because it is the state of the reading and not a fact about the portfolio: a
-            reader who has just typed the last of their accounts should hear it go away. */}
+        {/* A status, so it is heard going away when the last account is filled. */}
         {platform.undeclared > 0 && (
           <p role="status" className="measure-note">
             {t(platform.annual === null ? 'platform.noneDeclared' : 'platform.floor', {
@@ -419,18 +330,8 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
 }
 
 /**
- * One account: its name, the declared fee in euros or as a percentage of the account's
- * value, and what that comes to a year, on the account's own repair route.
- *
- * The field opens on the stored figure and commits on blur, exactly as the TER field of
- * the funds table above does: this is a tariff being corrected, not a new statement being
- * added to a running total, so what is in the box is what is on file. Emptying it clears
- * the column, which puts the row back to saying it was not told. Changing the unit with a
- * figure in the box saves it in the new unit, and the API clears the other.
- *
- * The placeholder is a dash. Anything else, a plausible amount, a unit, a range, would
- * be this application suggesting a rate it has no way of knowing, which is the one thing
- * this whole card was built not to do.
+ * One account's declared fee, in euros or as a percentage of its value, committed on blur
+ * like the TER field. The placeholder is a dash: anything else would suggest a rate.
  */
 function PlatformRow({ account }: { account: FeesData['platform']['accounts'][number] }) {
   const { t } = useTranslation('fees');
@@ -470,8 +371,6 @@ function PlatformRow({ account }: { account: FeesData['platform']['accounts'][nu
       </span>
     );
 
-  /* Name and cost on the first line and the field under them while the row is narrow; the
-     field moves between the two once there is room, beside the name it belongs to. */
   return (
     <li className="@container break-inside-avoid border-b border-line px-5 py-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 @[26rem]:grid-cols-[minmax(0,1fr)_auto_8.5rem]">
@@ -521,21 +420,11 @@ function PlatformRow({ account }: { account: FeesData['platform']['accounts'][nu
 /** The running costs of every fund held, and the one field a reader edits from here. */
 function FundsCard({ funds }: { funds: FeesData['funds'] }) {
   const { t } = useTranslation('fees');
-  // Which of the two shapes there is room for. Measured on the card, not on the
-  // window: from `md` up the sidebar takes 72px or 248px of it, so what this box has
-  // does not follow the viewport. The card carries no padding of its own for the same
-  // reason the accounts and performance ones do not: the measurement then answers for
-  // the box the table really gets, and the rows put back the 20px edges themselves.
+  // The card, not the window, carries the measure; the rows put back the 20px edges.
   const { ref: cardRef, narrow } = useNarrowerThan(FUNDS_MIN_WIDTH);
   return (
     <Card className="@container animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="px-5 pt-5">
-        {/* The card's name and what it holds sit on one line only while there is a line
-            for both. Without the wrap they each shrank into a column of their own at a
-            phone's width: at 390px the three words of the title broke over three lines
-            beside a subtitle broken over three of its own, and the two read as one
-            block of interleaved text. Wrapping puts the subtitle underneath instead,
-            and leaves every width that already had the room untouched. */}
         <SectionTitle
           className="mb-4"
           title={t('funds.title')}
@@ -546,27 +435,14 @@ function FundsCard({ funds }: { funds: FeesData['funds'] }) {
       {funds.length === 0 ? (
         <p className="px-5 pb-4 text-sm text-ink-faint">{t('funds.empty')}</p>
       ) : narrow ? (
-        /* Four columns of which three are fixed put "Coût annuel" over the card's own
-           edge at 390px, and an amount a reader can only half read is the one thing
-           `components/recordList.tsx` exists to prevent. So the row turns on its side:
-           the fund and its value share the first line, and what the other two columns
-           said drops underneath, in the order they had. Both names are drawn rather
-           than left to a screen reader, for the reason the annual table gives: a
-           second euro figure with no word on it says nothing, and the TER is a field
-           somebody types into, which owes a label whoever is reading. */
+        /* Too narrow for four columns: each fund becomes a record, figures labelled. */
         <RecordList label={t('funds.title')}>
           {funds.map((f) => (
             <FundRow key={f.holdingId} fund={f} narrow />
           ))}
         </RecordList>
       ) : (
-        /* `overflow-x-auto` clips on both axes, and the mark in the head sits 8px under
-           the top of it while its tap square reaches 16px above its icon: the square came
-           out 46 by 38. Eight pixels of padding inside the scroller is where the missing
-           eight come from, since a scroller clips at its padding box and not at its
-           content box. Under `pointer-coarse:` only, the square being drawn nowhere for a
-           mouse. The annual table on /performance carries the same line for the same
-           reason. */
+        /* Room inside the scroller for the head mark's tap square, which `overflow-x-auto` clips. */
         <div className="overflow-x-auto pointer-coarse:pt-2">
           <table className="w-full min-w-[26rem] text-sm">
             <thead>
@@ -612,8 +488,7 @@ function FundRow({ fund, narrow }: { fund: FeesData['funds'][number]; narrow: bo
   });
   const commit = () => {
     const raw = decimalInput(ter, activeLocale()) ?? '';
-    // The shape the API accepts: a percentage from 0 to 100, four decimals. Sent as the
-    // string that was typed, so the value that lands in the column is the one read here.
+    // The shape the API accepts: 0 to 100, four decimals, sent as typed.
     if (raw !== '' && !/^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/.test(raw)) return;
     const next = raw === '' ? null : raw;
     if (next === (fund.ter != null ? String(fund.ter) : null)) return;
@@ -621,8 +496,7 @@ function FundRow({ fund, narrow }: { fund: FeesData['funds'][number]; narrow: bo
   };
   const value = fund.value !== null ? <Money>{formatEur(fund.value)}</Money> : '—';
   const annualCost = fund.annualCost != null ? <Money>{formatEur(fund.annualCost)}</Money> : '—';
-  // One field, drawn in both shapes. Named by the column head where there is one and by
-  // the word beside it where there is not, so it is never the unlabelled box it was.
+  // Named by the column head, or by the word beside it in the narrow shape.
   const terField = (
     <input
       id={terId}
