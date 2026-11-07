@@ -1837,6 +1837,21 @@ describe('DataIoService.import, what it restores', () => {
     expect(String(rows.asset.find((a) => a.name === 'Fund sold last year')!.ter)).toBe('1.7500');
   });
 
+  it('files a restored price on its day, as every live quote is', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('full');
+    const series = file.prices![0]!;
+    series.points = [
+      { ...series.points[0]!, date: '2026-01-05T13:37:00.000Z' },
+      { ...series.points[0]!, date: '2026-01-05T18:00:00.000Z' },
+    ];
+    file.prices = [series];
+    await restore(service, file);
+    expect(rows.priceHistory.map((p) => (p.date as Date).toISOString())).toEqual([
+      '2026-01-05T00:00:00.000Z',
+    ]);
+  });
+
   it('restores the three recomputable tables of a full file, and says so on a personal one', async () => {
     const full = fakeDb();
     const fullReport = await restore(full.service, await exportedFile('full'));

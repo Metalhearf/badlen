@@ -34,7 +34,7 @@ import {
   isEncryptedBackup,
   type EncryptedBackup,
 } from '../crypto/backup-crypto.service';
-import { ymd } from '../common/date-utc';
+import { startOfUtcDay, ymd } from '../common/date-utc';
 import {
   READABLE_VERSIONS,
   type DataExport,
@@ -1440,7 +1440,8 @@ export class DataIoService {
       const written = await this.prisma.priceHistory.createMany({
         data: series.points.map((p) => ({
           assetId: asset.id,
-          date: new Date(p.date),
+          // Midnight, as every live quote is: an instant would be a day of its own in the walk.
+          date: startOfUtcDay(new Date(p.date)),
           price: p.price,
           currency: p.currency,
         })),
