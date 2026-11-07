@@ -42,8 +42,7 @@ const EMPTY_FORM: Form = {
   taxRate: '',
   retirementAge: '',
 };
-// In the order they sit on the card, so a refusal names the first one the reader meets;
-// `true` marks a whole count.
+// In card order, so a refusal names the first one met; `true` marks a whole count.
 const NUMBER_FIELDS = [
   ['salary', false],
   ['fixedExpenses', false],
@@ -79,19 +78,8 @@ const sameForm = (a: Form, b: Form) =>
   (Object.keys(EMPTY_FORM) as (keyof Form)[]).every((k) => a[k] === b[k]);
 
 /**
- * Which figures read this field, and where each one can be seen at work.
- *
- * The shape says which figure and the colour never does. `--brand` is the one
- * verdict-free accent clearing 3:1 on all twenty-four appearances; the asset-class ramp
- * fails that floor on up to eleven of them, and `--positive`, `--negative` and `--gold`
- * are this app's three bands of a verdict, which a form field has not earned. So a second
- * figure gets a second shape rather than a second hue, which also tells the two apart for
- * a reader who cannot separate two tints.
- *
- * Ten pixels and not the eight the rest of the app spends on a dot: measured in Chromium,
- * a square of 8px keeps one fully opaque pixel per corner against the disc it has to
- * differ from, which is antialiasing rather than a corner, and 10px keeps three.
- * `usageMarks.test.ts` holds the colour, the shapes and the size.
+ * Which figures read a field: told apart by shape, in `--brand`, since other hues fail 3:1
+ * or carry a verdict. 10px, since 8px antialiases a square into a disc.
  */
 const FIGURES = {
   cushion: { shape: 'rounded-full' },
@@ -134,14 +122,7 @@ interface Draft {
 }
 const DRAFT_KEY = qk.profileDraft();
 
-/**
- * Settings > You: only the personal situation questionnaire, stored server-side.
- *
- * The safety cushion is not asked here as a number of months: it is a goal, and it lives
- * on /objectifs with its own figures and its funding account. What it writes,
- * `targetMonthsOverride`, is what the Synthèse tile reads, so this form carries no field
- * for it and the tile still has its number.
- */
+/** The personal situation questionnaire; the safety cushion lives on /objectifs. */
 export function ProfileTab() {
   const { t } = useTranslation('profile');
   const qc = useQueryClient();
@@ -150,15 +131,7 @@ export function ProfileTab() {
     queryKey: qk.profile(),
     queryFn: () => api.get<ProfileData>('/profile'),
   });
-  /**
-   * The typing that has not been saved yet, kept for as long as the session lasts.
-   *
-   * Saving on click rather than on blur protects the stored value from a mistyped figure,
-   * and this closes the hole that opens: a reader who types and walks away to another
-   * settings tab. The query cache is the store because it lives exactly as long as it
-   * should, emptied on logout, so a second reader on the same browser never inherits the
-   * first one's unsaved figures. `beforeunload` below covers the tab going away entirely.
-   */
+  // Unsaved typing survives tab changes in the query cache, which logout empties.
   const restored = qc.getQueryData<Draft>(DRAFT_KEY) ?? null;
   const [form, setForm] = useState<Form>(restored?.form ?? EMPTY_FORM);
   const [firstName, setFirstName] = useState(restored?.firstName ?? user?.firstName ?? '');
@@ -186,11 +159,8 @@ export function ProfileTab() {
     firstName !== (user?.firstName ?? '') ||
     lastName !== (user?.lastName ?? '');
 
-  // Kept in step with every keystroke, so the draft is already there whichever way the
-  // reader leaves: an unmount runs no cleanup we could rely on for this.
+  // On every keystroke: an unmount cleanup is not reliable for this.
   useEffect(() => {
-    // No expiry on it: a draft nobody is watching is still the reader's own typing, and
-    // the default five minutes would drop it while they read another tab.
     qc.setQueryDefaults(DRAFT_KEY, { gcTime: Infinity });
     if (dirty) qc.setQueryData<Draft>(DRAFT_KEY, { form, firstName, lastName });
     else qc.removeQueries({ queryKey: DRAFT_KEY });
@@ -205,17 +175,14 @@ export function ProfileTab() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  /** A refusal stops on the card next to the button, in the state the reader typed: saved
-   * on blur, a refusal that says nothing leaves them believing the value was kept. */
+  /** A refusal, said next to the button. */
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState(false);
   /** The figure the last save could not read, and the sentence said under it. */
   const [unreadable, setUnreadable] = useState<{ key: string; text: string } | null>(null);
   const [formRef, refused] = useRefusalFocus();
 
-  // The names live on the user and the questionnaire on the profile, so one click is two
-  // requests. They are sent together and reported together: a reader who edits a first
-  // name and a salary and presses one button has made one change, whatever the routes.
+  // Names and questionnaire are two routes, sent and reported as one change.
   const save = useMutation({
     mutationFn: async () => {
       if (firstName !== (user?.firstName ?? '') || lastName !== (user?.lastName ?? '')) {
@@ -254,9 +221,7 @@ export function ProfileTab() {
     refused();
   };
   const unreadableOn = (key: string) => (unreadable?.key === key ? unreadable.text : undefined);
-  // Any edit puts the card back in the "holding something" state: an answer to the
-  // previous click, whether a refusal or a confirmation, no longer describes what is on
-  // screen once a figure has moved.
+  // Any edit makes the last click's answer stale.
   const touched = () => {
     setSavedMsg(false);
     setSaveError(null);
@@ -278,11 +243,8 @@ export function ProfileTab() {
 
   const age = ageFrom(form.birthDate);
   const legal = age === null ? null : legalRetirementAge(Number(form.birthDate.slice(0, 4)));
-  // Said on the field rather than once over the card: a single sentence covering eight
-  // boxes was what the employment status quietly contradicted.
   const optional = <span className="ml-auto shrink-0">{t('situation.optional')}</span>;
-  /* A screen's name inside a sentence says nothing about what opens it once it is read
-     out alone, so each link's accessible name carries the figure too, as LearnLink does. */
+  /* Each link's name carries the figure too, as LearnLink does. */
   const screenLinks = (f: Figure) =>
     Object.fromEntries(
       Object.entries(SCREENS).map(([tag, screen]) => [
@@ -301,14 +263,8 @@ export function ProfileTab() {
   return (
     <Card>
       <h2 className="font-display text-lg tracking-tight">{t('situation.title')}</h2>
-      {/* What these fields are for: on a new account this card is a row of empty boxes
-          asking for a salary and a birth date, and the reason to fill them is what a
-          reader needs first. Where they are kept used to be said here too, and is not
-          any more: an account that syncs is what a reader already expects. */}
       <p className="mt-1 text-sm text-ink-soft">{t('situation.purpose')}</p>
-      {/* The title and the sentence stay outside the veil: `inert` would take them
-          out of the accessibility tree along with the fields. What is locked is the
-          figures and the button, which are the demonstration's own numbers. */}
+      {/* The heading stays outside: `inert` would silence it. */}
       <DemoLock className="mt-4" local>
         <form
           ref={formRef}
@@ -349,8 +305,6 @@ export function ProfileTab() {
               onChange={(iso) => set({ birthDate: iso })}
               mark={<UsageMarks figures={['cushion']} />}
             />
-            {/* Its own label row because the control is not an `<input>` with an `htmlFor`
-              to point at, written in the type `TextField` gives the rest of the grid. */}
             <label className="block">
               <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('situation.pro')}
@@ -358,14 +312,10 @@ export function ProfileTab() {
               </span>
               <Select
                 fullWidth
-                /* The mark is inside the label, which has no `htmlFor` to leave it out of:
-                 named here, the control announces the field and not the figure too. */
                 ariaLabel={t('situation.pro')}
                 value={form.pro}
                 onChange={(v) => set({ pro: v })}
-                /* An answer for the reader who has none, and the one the list opens on: a
-                 silent 'cdi' cut a month off their cushion target and had the app quote
-                 a contract they never claimed. */
+                /* An explicit "none": a silent default contract changed the cushion target. */
                 options={[
                   { value: '', label: t('situation.pro.unset') },
                   ...PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) })),
@@ -425,12 +375,7 @@ export function ProfileTab() {
               mark={optional}
             />
           </div>
-          {/* The state of the card, then the button, both at the right edge: a form that
-          saves on click has to say out loud whether it is holding anything, or the
-          button becomes the opposite trap: the reader typed, saw no complaint, and
-          believes it went. A refusal takes that place rather than the head of the card,
-          because it answers the click and the click happened here; it replaces the
-          unsaved mark rather than joining it, the two saying the same thing. */}
+          {/* Says whether the card holds unsaved typing; a refusal takes that place. */}
           <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
             {saveError ? (
               <Refusal>{saveError}</Refusal>
@@ -453,10 +398,6 @@ export function ProfileTab() {
       </DemoLock>
       <div className="mt-5 border-t border-line pt-4 text-xs text-ink-soft">
         <p className="font-medium text-ink">{t('situation.uses.title')}</p>
-        {/* Each entry names its figure, and the screen names already written in the
-            sentence are what opens them: a reader asking what an answer is for gets to go
-            and see it rather than be told, and a figure read on two screens says so
-            twice. Underlined and not only tinted, so the link is a link without colour. */}
         <ul className="mt-2 flex flex-col gap-2">
           {(Object.keys(FIGURES) as Figure[]).map((f) => (
             <li key={f} className="flex gap-2">
