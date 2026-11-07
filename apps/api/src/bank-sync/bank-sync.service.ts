@@ -243,6 +243,8 @@ export class BankSyncService {
     const seconds = (aspsp.maximum_consent_validity ?? 90 * 86_400) - 3_600;
     // The browser keeps the nonce in a cookie; the state and the database only its hash.
     const nonce = randomBytes(32).toString('base64url');
+    // Here too, or starts left unfinished pile up between two reading slots.
+    await this.dropStaleNonces();
     await this.prisma.appSetting.create({
       data: { key: NONCE + hash(nonce), value: new Date().toISOString() },
     });
@@ -302,10 +304,7 @@ export class BankSyncService {
   // A slot that outlasts the gap to the next one is not joined by a second run.
   @Cron(`0 ${READ_HOURS.join(',')} * * *`, { waitForCompletion: true })
   async readAll() {
-    const stale = (await this.prisma.appSetting.findMany({ where: { key: { startsWith: NONCE } } }))
-      .filter((n) => Date.now() - Date.parse(n.value) > HOUR)
-      .map((n) => n.key);
-    if (stale.length) await this.prisma.appSetting.deleteMany({ where: { key: { in: stale } } });
+    await this.dropStaleNonces();
     if (!(await this.enabled())) return;
     // A 429 or a refused key speaks for one reader's application: their other accounts wait
     // for the next slot.
@@ -583,6 +582,14 @@ export class BankSyncService {
 
   // The state travels through the bank and the relay page, which reads `o` to find this
   // instance; the signature is what makes the rest of it believable on the way back.
+  private async dropStaleNonces() {
+    // ISO stamps sort as the instants they spell.
+    const before = new Date(Date.now() - HOUR).toISOString();
+    await this.prisma.appSetting.deleteMany({
+      where: { key: { startsWith: NONCE }, value: { lt: before } },
+    });
+  }
+
   private signState(userId: string, accountId: string, nonceHash: string): string {
     const body = Buffer.from(
       JSON.stringify({

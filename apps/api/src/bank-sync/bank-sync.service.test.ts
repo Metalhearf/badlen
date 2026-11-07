@@ -194,6 +194,17 @@ describe('toCanonical', () => {
 });
 
 describe('the authorisation round trip', () => {
+  it('drops the starts left unfinished for an hour each time another one begins', async () => {
+    const { service, db } = setup();
+    bank();
+    const old = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    db.seed('appSetting', [{ key: 'bank_sync_nonce:stale', value: old }]);
+    await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
+    const left = db.rows('appSetting').map((r) => r.key as string);
+    expect(left.filter((k) => k.startsWith('bank_sync_nonce:'))).toHaveLength(1);
+    expect(left).not.toContain('bank_sync_nonce:stale');
+  });
+
   it('sends the reader to the bank, then links the current account and reads its whole history on the way back', async () => {
     const { service, imports, db } = setup();
     const { calls } = bank();
