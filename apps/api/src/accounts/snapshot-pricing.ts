@@ -61,17 +61,28 @@ export interface SeriesGap {
  * are left out, or every install predating the record would carry a permanent caveat.
  */
 export function seriesGapOf(points: { date: string; breakdown: unknown }[]): SeriesGap | null {
-  let incompletePoints = 0;
+  const stretch = stretchOf(points, isIncomplete);
+  if (!stretch) return null;
+  const { count, ...dates } = stretch;
+  return { incompletePoints: count, ...dates };
+}
+
+/** How many points match, and the first and last date among them; null when none does. */
+function stretchOf(
+  points: { date: string; breakdown: unknown }[],
+  matches: (breakdown: unknown) => boolean,
+): { count: number; firstDate: string; lastDate: string } | null {
+  let count = 0;
   let firstDate: string | null = null;
   let lastDate: string | null = null;
   for (const point of points) {
-    if (!isIncomplete(point.breakdown)) continue;
-    incompletePoints++;
+    if (!matches(point.breakdown)) continue;
+    count++;
     if (firstDate === null || point.date < firstDate) firstDate = point.date;
     if (lastDate === null || point.date > lastDate) lastDate = point.date;
   }
   if (firstDate === null || lastDate === null) return null;
-  return { incompletePoints, firstDate, lastDate };
+  return { count, firstDate, lastDate };
 }
 
 /**
@@ -132,17 +143,11 @@ export interface SeriesAssumption {
 export function seriesAssumptionOf(
   points: { date: string; breakdown: unknown }[],
 ): SeriesAssumption | null {
-  let assumedPoints = 0;
-  let firstDate: string | null = null;
-  let lastDate: string | null = null;
-  for (const point of points) {
-    const q = readSnapshotQuantities(point.breakdown);
-    if (!q.reconstructed) continue;
-    if (q.recorded && q.assumedLines === 0) continue;
-    assumedPoints++;
-    if (firstDate === null || point.date < firstDate) firstDate = point.date;
-    if (lastDate === null || point.date > lastDate) lastDate = point.date;
-  }
-  if (firstDate === null || lastDate === null) return null;
-  return { assumedPoints, firstDate, lastDate };
+  const stretch = stretchOf(points, (breakdown) => {
+    const q = readSnapshotQuantities(breakdown);
+    return q.reconstructed && !(q.recorded && q.assumedLines === 0);
+  });
+  if (!stretch) return null;
+  const { count, ...dates } = stretch;
+  return { assumedPoints: count, ...dates };
 }

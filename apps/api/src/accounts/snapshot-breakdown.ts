@@ -32,22 +32,29 @@ export type WealthCategory = (typeof WEALTH_CATEGORIES)[number];
  */
 export function readByCat(breakdown: unknown): Partial<Record<WealthCategory, Decimal>> {
   const out: Partial<Record<WealthCategory, Decimal>> = {};
-  if (!breakdown || typeof breakdown !== 'object') return out;
-  const byCat = (breakdown as { byCat?: unknown }).byCat;
-  if (!byCat || typeof byCat !== 'object') return out;
+  const byCat = storedByCat(breakdown);
+  if (!byCat) return out;
   for (const key of WEALTH_CATEGORIES) {
-    const raw = (byCat as Record<string, unknown>)[key];
-    if (raw === undefined || raw === null) continue;
-    let value: Decimal;
-    try {
-      value = new Decimal(typeof raw === 'string' ? raw : String(raw));
-    } catch {
-      continue;
-    }
-    if (!value.isFinite()) continue;
-    out[key] = value;
+    const value = decimalOf(byCat[key]);
+    if (value) out[key] = value;
   }
   return out;
+}
+
+function storedByCat(breakdown: unknown): Record<string, unknown> | null {
+  if (!breakdown || typeof breakdown !== 'object') return null;
+  const byCat = (breakdown as { byCat?: unknown }).byCat;
+  return byCat && typeof byCat === 'object' ? (byCat as Record<string, unknown>) : null;
+}
+
+function decimalOf(raw: unknown): Decimal | null {
+  if (raw === undefined || raw === null) return null;
+  try {
+    const value = new Decimal(typeof raw === 'string' ? raw : String(raw));
+    return value.isFinite() ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -88,21 +95,11 @@ export function sumOfCategories(
 ): { gross: Decimal; net: Decimal } {
   let gross = new Decimal(0);
   let net = new Decimal(0);
-  const byCat =
-    breakdown && typeof breakdown === 'object'
-      ? (breakdown as { byCat?: unknown }).byCat
-      : undefined;
-  if (!byCat || typeof byCat !== 'object') return { gross, net };
+  const byCat = storedByCat(breakdown);
+  if (!byCat) return { gross, net };
   for (const key of categories) {
-    const raw = (byCat as Record<string, unknown>)[key];
-    if (raw === undefined || raw === null) continue;
-    let value: Decimal;
-    try {
-      value = new Decimal(typeof raw === 'string' ? raw : String(raw));
-    } catch {
-      continue;
-    }
-    if (!value.isFinite()) continue;
+    const value = decimalOf(byCat[key]);
+    if (!value) continue;
     net = net.plus(value);
     if (value.isPositive()) gross = gross.plus(value);
   }
