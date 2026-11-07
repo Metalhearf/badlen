@@ -24,6 +24,9 @@ apps/api/src/generated/
 # from a commit. Anchored to the root, so the migrations' own .sql files stay tracked.
 /badlen-*.sql
 
+# Personal financial data, which .dockerignore already keeps out of every image.
+/data/
+
 # logs
 *.log
 npm-debug.log*
