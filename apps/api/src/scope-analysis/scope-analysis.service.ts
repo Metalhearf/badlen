@@ -172,9 +172,10 @@ export class ScopeAnalysisService {
       },
     });
 
+    const lineOf = new Map(priced.map((p) => [p.id, p]));
     const bySecurity = new Map<string, { asset: CompositionAsset; value: Decimal }>();
     for (const h of holdings) {
-      const line = priced.find((p) => p.id === h.id);
+      const line = lineOf.get(h.id);
       if (!line) continue;
       const seen = bySecurity.get(h.asset.id);
       if (seen) seen.value = seen.value.plus(line.value!);

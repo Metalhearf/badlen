@@ -504,21 +504,31 @@ export class AccountPerformanceService {
       },
     });
 
-    const pricesOf = (own: typeof holdings) => {
-      const wanted = new Set(own.map((h) => h.assetId));
-      return prices.filter((p) => wanted.has(p.assetId));
-    };
-    return accounts.map((account) => {
-      const own = holdings.filter((h) => h.accountId === account.id);
-      return {
-        id: account.id,
-        type: account.type,
-        holdings: own,
-        balances: balances.filter((b) => b.accountId === account.id),
-        prices: pricesOf(own),
-        lots: lots.filter((l) => l.accountId === account.id),
-      };
-    });
+    // Split in one pass per table: a filter per account costs accounts × rows.
+    const facts = new Map(
+      accounts.map((a) => [
+        a.id,
+        {
+          id: a.id,
+          type: a.type,
+          holdings: [] as typeof holdings,
+          balances: [] as typeof balances,
+          prices: [] as typeof prices,
+          lots: [] as typeof lots,
+        },
+      ]),
+    );
+    const holders = new Map<string, Set<AccountFacts>>();
+    for (const h of holdings) {
+      const own = facts.get(h.accountId)!;
+      own.holdings.push(h);
+      const set = holders.get(h.assetId) ?? new Set();
+      holders.set(h.assetId, set.add(own));
+    }
+    for (const b of balances) facts.get(b.accountId)?.balances.push(b);
+    for (const l of lots) facts.get(l.accountId)?.lots.push(l);
+    for (const p of prices) for (const own of holders.get(p.assetId) ?? []) own.prices.push(p);
+    return [...facts.values()];
   }
 }
 

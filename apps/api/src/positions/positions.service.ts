@@ -25,6 +25,10 @@ import { ymd } from '../common/date-utc';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// A symbol the source had nothing for, or failed on, is not asked again for an hour: a
+// plain stock never has a composition, and every GET would otherwise ask once more.
+const COMPOSITION_MISS_TTL_MS = 60 * 60 * 1000;
+const COMPOSITION_MISSES_MAX = 10_000;
 
 export interface CompositionResponse extends EtfComposition {
   fetchedAt: string;
@@ -192,6 +196,9 @@ interface PriceRow {
 /** Per-security positions: holdings valued at the latest EUR price, with per-line gain. */
 @Injectable()
 export class PositionsService {
+  /** Yahoo symbol -> time before which a miss is not asked again. */
+  private readonly compositionMisses = new Map<string, number>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly composition: EtfCompositionService,
@@ -220,6 +227,7 @@ export class PositionsService {
       ? { ...(asset.composition as unknown as EtfComposition), fetchedAt: cachedAt.toISOString() }
       : null;
     if (cachedAt && Date.now() - cachedAt.getTime() < COMPOSITION_TTL_MS) return stored;
+    if (Date.now() < (this.compositionMisses.get(asset.ticker) ?? 0)) return stored;
 
     // A write and an outbound call during a GET: the demo account makes neither, since
     // the online demo has no network and its seeded composition is the one it shows.
@@ -230,7 +238,12 @@ export class PositionsService {
     if (owner?.isDemo) return stored;
 
     const data = await this.composition.fetch(asset.ticker);
-    if (!data) return stored;
+    if (!data) {
+      // shortcut: forgets every miss at once past the cap, which only costs calls again.
+      if (this.compositionMisses.size >= COMPOSITION_MISSES_MAX) this.compositionMisses.clear();
+      this.compositionMisses.set(asset.ticker, Date.now() + COMPOSITION_MISS_TTL_MS);
+      return stored;
+    }
 
     const now = new Date();
     await this.prisma.asset.update({

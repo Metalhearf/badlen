@@ -37,7 +37,7 @@ const account = (id: string, userId: string, type: string) => ({
  * securities it holds dated lots on, one valued from balances somebody typed, and one
  * belonging to somebody else.
  */
-function world() {
+function world(extra?: (db: FakePrisma) => void) {
   const db = new FakePrisma();
   db.seed('user', [
     { id: 'alice', email: 'a@b.test', role: 'user' },
@@ -94,6 +94,7 @@ function world() {
     { id: 'b1', accountId: 'acc-livret', date: day('2026-01-05'), balance: '7500' },
     { id: 'b2', accountId: 'acc-livret', date: day('2026-05-05'), balance: '7620' },
   ]);
+  extra?.(db);
   return new AccountPerformanceService(db.client());
 }
 
@@ -116,6 +117,31 @@ describe("Every account's variation, read in one pass", () => {
       const alone = await svc.forAccount('alice', row.accountId, overWindow('ytd'));
       expect(row.flowsKnown).toBe(alone.flowsKnown);
       expect(row.change).toEqual(alone.change);
+    }
+  });
+
+  it('hands a security held on two accounts its prices on both', async () => {
+    const svc = world((db) => {
+      db.seed('account', [account('acc-cto', 'alice', 'cto')]);
+      db.seed('holding', [
+        {
+          id: 'hold-3',
+          accountId: 'acc-cto',
+          assetId: 'asset-1',
+          quantity: '2',
+          entryDate: null,
+          createdAt: day('2025-06-01'),
+          worthlessAt: null,
+        },
+      ]);
+    });
+
+    const batch = await svc.forAllAccounts('alice', 'ytd');
+
+    for (const id of ['acc-pea', 'acc-cto']) {
+      const row = batch.accounts.find((it) => it.accountId === id)!;
+      expect(row.change).not.toBeNull();
+      expect(row.change).toEqual((await svc.forAccount('alice', id, overWindow('ytd'))).change);
     }
   });
 

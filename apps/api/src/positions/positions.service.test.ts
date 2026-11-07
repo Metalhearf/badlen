@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakePriceReads } from '../common/fake-prices';
 import { Decimal } from 'decimal.js';
 import { PositionsService } from './positions.service';
@@ -493,5 +493,38 @@ describe('PositionsService.compositionForAsset, on the demonstration account', (
     expect(composition.fetch).toHaveBeenCalledWith('CW8');
     expect(prisma.asset.update).toHaveBeenCalledTimes(1);
     expect(answer!.sectors).toEqual(FETCHED.sectors);
+  });
+});
+
+describe('PositionsService.compositionForAsset, when the source has nothing', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('asks again only once the hour is up', async () => {
+    vi.useFakeTimers();
+    const prisma = {
+      user: { findUnique: vi.fn().mockResolvedValue({ isDemo: false }) },
+      asset: { update: vi.fn() },
+    };
+    const composition = { fetch: vi.fn().mockResolvedValue(null) };
+    const svc = new PositionsService(prisma as never, composition as never);
+    const asset = {
+      id: 'a-stock',
+      userId: 'u1',
+      kind: 'stock',
+      ticker: 'AIR.PA',
+      composition: null,
+      compositionFetchedAt: null,
+    };
+
+    expect(await svc.compositionForAsset(asset)).toBeNull();
+    expect(await svc.compositionForAsset(asset)).toBeNull();
+    expect(composition.fetch).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(60 * 60 * 1000);
+    await svc.compositionForAsset(asset);
+    expect(composition.fetch).toHaveBeenCalledTimes(2);
+    expect(prisma.asset.update).not.toHaveBeenCalled();
   });
 });
