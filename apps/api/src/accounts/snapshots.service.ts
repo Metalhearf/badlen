@@ -227,8 +227,9 @@ export class SnapshotsService {
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
           // 'max' reaches back to the fund's inception.
           answered = await this.storeEtfHistory(asset.id, asset.ticker, budget());
-        } else if (asset.kind === 'crypto' && asset.ticker) {
-          // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history.
+        } else if (asset.kind === 'crypto' && asset.ticker && !asset.contract) {
+          // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history. Never a
+          // chain token, whose ticker is its contract's choice (see `yahooSymbol`).
           answered = await this.storeEtfHistory(asset.id, `${asset.ticker}-EUR`, budget());
         }
         if (answered !== null)

@@ -344,6 +344,8 @@ model Asset {
   isin        String?
   ticker      String?
   coingeckoId String?
+  // A chain token's identity, `<chain>:<contract address>`: its symbol is whatever its contract says.
+  contract    String?
   name        String
   currency    String   @default("EUR")
   // Fund ongoing charges (TER), annual percentage, entered by the user.

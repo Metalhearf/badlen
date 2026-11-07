@@ -38,9 +38,12 @@ export interface QuoteLine {
 }
 
 /** Which rows are one security: the same ISIN, coin or ticker, whoever holds it. */
-function keyOf(a: Pick<Asset, 'id' | 'kind' | 'isin' | 'ticker' | 'coingeckoId'>): string {
+function keyOf(
+  a: Pick<Asset, 'id' | 'kind' | 'isin' | 'ticker' | 'coingeckoId' | 'contract'>,
+): string {
   if (a.isin) return `isin:${a.isin}`;
   if (a.coingeckoId) return `coingecko:${a.coingeckoId}`;
+  if (a.contract) return `contract:${a.contract}`;
   if (a.ticker) return `${a.kind}:${a.ticker}`;
   return `asset:${a.id}`;
 }

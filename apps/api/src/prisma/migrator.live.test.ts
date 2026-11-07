@@ -229,12 +229,14 @@ describe.skipIf(!LIVE_DB_URL)('migrating without the CLI', () => {
     await oldInstance(urlFor(OLD_CLI));
     const before = await reader(urlFor(OLD_US));
 
-    expect(await applyMigrations(urlFor(OLD_US))).toBe(0);
+    // Adopted, then whatever came after 0_init applied like on any other database.
+    expect(await applyMigrations(urlFor(OLD_US))).toBe(carriedMigrations().length - 1);
     expect(await applyMigrations(urlFor(OLD_US))).toBe(0);
 
     // The documented adoption by hand, which this has to leave word for word.
     await withClient(urlFor(OLD_CLI), (client) => client.query('DELETE FROM "_prisma_migrations"'));
     expect(cli(urlFor(OLD_CLI), 'migrate', 'resolve', '--applied', '0_init').status).toBe(0);
+    expect(cliDeploy(urlFor(OLD_CLI)).status).toBe(0);
     expect(await bookkeeping(urlFor(OLD_US))).toEqual(await bookkeeping(urlFor(OLD_CLI)));
 
     expect(await shape(urlFor(OLD_US))).toEqual(await shape(urlFor(BY_CLI)));

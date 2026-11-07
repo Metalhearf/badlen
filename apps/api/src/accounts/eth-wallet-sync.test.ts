@@ -1,0 +1,315 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { randomBytes } from 'node:crypto';
+import { ServiceUnavailableException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
+import { FakePrisma } from '../common/fake-prisma';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { EthService } from '../integrations/eth.service';
+import { clearSourceRefusals } from '../integrations/http';
+import { yahooSymbol } from '../positions/quote-refresh.service';
+import { AccountsService } from './accounts.service';
+
+/**
+ * A watched Ethereum address synced through the real EthService and fetch layer, with
+ * Moralis and the public RPC answered by a stubbed fetch: nothing leaves the machine.
+ */
+
+const ADDR_A = '0x' + 'a'.repeat(40);
+const ADDR_B = '0x' + 'b'.repeat(40);
+const FAKE_BTC_CONTRACT = '0xdead00000000000000000000000000000000beef';
+const FAKE_ETH_CONTRACT = '0xdead00000000000000000000000000000000e7e7';
+
+interface Token {
+  symbol: string;
+  name: string;
+  balance: string;
+  decimals: number;
+  token_address: string;
+  possible_spam?: boolean;
+  native_token?: boolean;
+}
+
+const NATIVE: Token = {
+  symbol: 'ETH',
+  name: 'Ether',
+  balance: '1000000000000000000',
+  decimals: 18,
+  token_address: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+  native_token: true,
+};
+const USDC: Token = {
+  symbol: 'USDC',
+  name: 'USD Coin',
+  balance: '250000000',
+  decimals: 6,
+  token_address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+};
+const token = (symbol: string, units: string, address: string): Token => ({
+  symbol,
+  name: symbol,
+  balance: units + '0'.repeat(18),
+  decimals: 18,
+  token_address: address,
+  possible_spam: false,
+});
+
+type Answer = { status: number; headers?: Record<string, string>; body?: unknown };
+let moralis: (key: string) => Answer;
+let sentWith: string[];
+
+beforeEach(() => {
+  clearSourceRefusals();
+  sentWith = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (String(url).startsWith('https://deep-index.moralis.io/')) {
+        const key = (init.headers as Record<string, string>)['X-API-Key']!;
+        sentWith.push(key);
+        const a = moralis(key);
+        const body = a.body === undefined ? 'refused' : JSON.stringify(a.body);
+        return new Response(body, { status: a.status, headers: a.headers });
+      }
+      // The keyless RPC: one ether at any address.
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0xde0b6b3a7640000' }));
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearSourceRefusals();
+});
+
+function world() {
+  const key = randomBytes(32).toString('base64');
+  const config = { get: () => key, getOrThrow: () => key } as unknown as ConfigService;
+  const secrets = new SecretCryptoService(config as never);
+  const db = new FakePrisma();
+  const reader = (user: string, account: string, address: string, moralisKey: string) => {
+    db.seed('user', [{ id: user, email: `${user}@example.test`, role: 'user' }]);
+    db.seed('account', [
+      {
+        id: account,
+        userId: user,
+        name: 'Wallet',
+        type: 'crypto_wallet',
+        currency: 'EUR',
+        connectorMeta: { chain: 'ETH', address },
+      },
+    ]);
+    db.seed('credential', [
+      { id: `cred-${user}`, userId: user, provider: 'moralis', ...secrets.encrypt(moralisKey) },
+    ]);
+  };
+  const svc = new AccountsService(
+    db.client(),
+    secrets,
+    null as never,
+    new EthService(),
+    { getCryptoPricesEur: async () => ({ ethereum: 3000, bitcoin: 90000 }) } as never,
+    null as never,
+    null as never,
+    null as never,
+  );
+  const lines = (account: string) =>
+    db
+      .rows('holding')
+      .filter((h) => h.accountId === account)
+      .map((h) =>
+        Object.assign({}, h, { asset: db.rows('asset').find((a) => a.id === h.assetId)! }),
+      );
+  return { db, svc, reader, lines };
+}
+
+describe('a Moralis failure on an ETH wallet sync', () => {
+  it("keeps reader B's tokens and their cost basis when reader A's key was refused", async () => {
+    const { db, svc, reader, lines } = world();
+    reader('u-a', 'acc-a', ADDR_A, 'key-a');
+    reader('u-b', 'acc-b', ADDR_B, 'key-b');
+    moralis = (key) =>
+      key === 'key-a'
+        ? { status: 429, headers: { 'retry-after': '60' } }
+        : { status: 200, body: { result: [NATIVE, USDC] } };
+
+    await svc.sync('u-b', 'acc-b');
+    const usdc = lines('acc-b').find((l) => l.asset.ticker === 'USDC')!;
+    await db.client().holding.update({ where: { id: usdc.id }, data: { costBasis: '240.00' } });
+
+    await expect(svc.sync('u-a', 'acc-a')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    sentWith = [];
+    await svc.sync('u-b', 'acc-b');
+
+    expect(sentWith).toEqual(['key-b']);
+    expect(lines('acc-b').find((l) => l.asset.ticker === 'USDC')).toMatchObject({
+      id: usdc.id,
+      costBasis: '240.00',
+    });
+  });
+
+  it.each<[string, Answer]>([
+    ['a refusal', { status: 401 }],
+    ['an outage', { status: 503 }],
+    ['an answer that is not a token list', { status: 200, body: { result: 'nope' } }],
+  ])('after %s, answers as an unavailable source and writes nothing', async (_, answer) => {
+    const { db, svc, reader, lines } = world();
+    reader('u-b', 'acc-b', ADDR_B, 'key-b');
+    moralis = () => ({ status: 200, body: { result: [NATIVE, USDC] } });
+    await svc.sync('u-b', 'acc-b');
+    const before = structuredClone(db.rows('holding'));
+
+    moralis = () => answer;
+    await expect(svc.sync('u-b', 'acc-b')).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+    expect(db.rows('holding')).toEqual(before);
+    expect(
+      lines('acc-b')
+        .map((l) => l.asset.ticker)
+        .sort(),
+    ).toEqual(['ETH', 'USDC']);
+  });
+});
+
+describe('a token named after a coin the reader holds', () => {
+  it('is never quoted as the coin its ticker names', () => {
+    const coin = { kind: 'crypto', ticker: 'BTC', coingeckoId: null };
+    expect(yahooSymbol(coin)).toBe('BTC-EUR');
+    expect(yahooSymbol({ ...coin, contract: `ETH:${FAKE_BTC_CONTRACT}` })).toBeNull();
+  });
+
+  it('files a non-native BTC and ETH as assets of their own, leaving bitcoin and ether alone', async () => {
+    const { db, svc, reader, lines } = world();
+    reader('u-c', 'acc-c', ADDR_A, 'key-c');
+    db.seed('account', [
+      { id: 'acc-btc', userId: 'u-c', name: 'Cold', type: 'crypto_wallet', currency: 'EUR' },
+      { id: 'acc-exch', userId: 'u-c', name: 'Exchange', type: 'crypto_wallet', currency: 'EUR' },
+    ]);
+    db.seed('asset', [
+      {
+        id: 'asset-btc',
+        userId: 'u-c',
+        kind: 'crypto',
+        ticker: 'BTC',
+        name: 'Bitcoin',
+        coingeckoId: 'bitcoin',
+        currency: 'EUR',
+      },
+      // Typed by ticker on an exchange: no CoinGecko id, the widest net a symbol could fall in.
+      {
+        id: 'asset-sol',
+        userId: 'u-c',
+        kind: 'crypto',
+        ticker: 'SOL',
+        name: 'SOL',
+        currency: 'EUR',
+      },
+    ]);
+    db.seed('holding', [
+      { id: 'h-btc', accountId: 'acc-btc', assetId: 'asset-btc', quantity: '0.05' },
+      { id: 'h-sol', accountId: 'acc-exch', assetId: 'asset-sol', quantity: '3' },
+    ]);
+    moralis = () => ({
+      status: 200,
+      body: {
+        result: [
+          NATIVE,
+          token('BTC', '1000', FAKE_BTC_CONTRACT),
+          token('ETH', '500', FAKE_ETH_CONTRACT),
+          token('SOL', '42', '0x' + '5'.repeat(40)),
+        ],
+      },
+    });
+
+    await svc.sync('u-c', 'acc-c');
+
+    const held = lines('acc-c');
+    expect(held.map((l) => l.assetId)).not.toContain('asset-btc');
+    expect(held.map((l) => l.assetId)).not.toContain('asset-sol');
+    const ether = held.filter((l) => l.asset.coingeckoId === 'ethereum');
+    expect(ether).toHaveLength(1);
+    expect(ether[0]!.quantity).toBe('1.000000000000000000');
+    const fakes = held.filter((l) => l.asset.contract);
+    expect(
+      fakes.map((l) => [l.asset.ticker, l.asset.coingeckoId ?? null, l.asset.contract]),
+    ).toEqual([
+      ['BTC', null, `ETH:${FAKE_BTC_CONTRACT}`],
+      ['ETH', null, `ETH:${FAKE_ETH_CONTRACT}`],
+      ['SOL', null, `ETH:0x${'5'.repeat(40)}`],
+    ]);
+    expect(db.rows('holding').find((h) => h.id === 'h-btc')).toMatchObject({ quantity: '0.05' });
+    expect(db.rows('holding').find((h) => h.id === 'h-sol')).toMatchObject({ quantity: '3' });
+
+    // The next sync finds each token again by its contract, not a twin of it.
+    const assets = db.rows('asset').length;
+    await svc.sync('u-c', 'acc-c');
+    expect(db.rows('asset')).toHaveLength(assets);
+  });
+
+  it('keeps the line and its cost basis of a token filed by its symbol before contracts were kept', async () => {
+    const { db, svc, reader, lines } = world();
+    reader('u-d', 'acc-d', ADDR_B, 'key-d');
+    db.seed('account', [
+      { id: 'acc-exch', userId: 'u-d', name: 'Exchange', type: 'crypto_wallet', currency: 'EUR' },
+    ]);
+    db.seed('asset', [
+      {
+        id: 'asset-usdc',
+        userId: 'u-d',
+        kind: 'crypto',
+        ticker: 'USDC',
+        name: 'USD Coin',
+        currency: 'EUR',
+      },
+      {
+        id: 'asset-dai',
+        userId: 'u-d',
+        kind: 'crypto',
+        ticker: 'DAI',
+        name: 'DAI',
+        currency: 'EUR',
+      },
+    ]);
+    db.seed('holding', [
+      {
+        id: 'h-usdc',
+        accountId: 'acc-d',
+        assetId: 'asset-usdc',
+        quantity: '200',
+        costBasis: '190',
+      },
+      // One asset shared with an exchange line, as the symbol lookup used to file it.
+      { id: 'h-dai', accountId: 'acc-d', assetId: 'asset-dai', quantity: '10', costBasis: '9' },
+      { id: 'h-dai-exch', accountId: 'acc-exch', assetId: 'asset-dai', quantity: '7' },
+    ]);
+    db.seed('trade', [
+      {
+        id: 'lot-dai',
+        userId: 'u-d',
+        accountId: 'acc-d',
+        assetId: 'asset-dai',
+        side: 'buy',
+        quantity: '10',
+      },
+    ]);
+    const DAI = token('DAI', '12', '0x' + 'd'.repeat(40));
+    moralis = () => ({ status: 200, body: { result: [NATIVE, USDC, DAI] } });
+
+    await svc.sync('u-d', 'acc-d');
+
+    const byTicker = new Map(lines('acc-d').map((l) => [l.asset.ticker, l]));
+    expect(byTicker.get('USDC')).toMatchObject({
+      id: 'h-usdc',
+      assetId: 'asset-usdc',
+      costBasis: '190',
+    });
+    expect(byTicker.get('USDC')!.asset.contract).toBe(`ETH:${USDC.token_address.toLowerCase()}`);
+    expect(byTicker.get('DAI')).toMatchObject({ id: 'h-dai', costBasis: '9' });
+    expect(byTicker.get('DAI')!.assetId).not.toBe('asset-dai');
+    expect(db.rows('trade')[0]!.assetId).toBe(byTicker.get('DAI')!.assetId);
+    expect(db.rows('holding').find((h) => h.id === 'h-dai-exch')).toMatchObject({
+      assetId: 'asset-dai',
+    });
+    expect(db.rows('asset').find((a) => a.id === 'asset-dai')!.contract ?? null).toBeNull();
+  });
+});

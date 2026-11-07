@@ -67,7 +67,8 @@ function retryAfterOf(res: { headers?: { get(name: string): string | null } }): 
 /**
  * When each source told us to come back, as an epoch in milliseconds.
  *
- * Held per source and in memory, like the rate-limiter counters in `throttling.ts`:
+ * Held per source (and per key, for a source counting each reader's key apart) and in
+ * memory, like the rate-limiter counters in `throttling.ts`:
  * one process, nothing to run alongside it, and losing it on a restart costs one
  * extra refused request. What it buys is the request that is not sent: CoinGecko
  * refuses a keyless caller for a whole minute, so once it has refused once, every
@@ -106,20 +107,28 @@ function detailOf(err: unknown): string {
  */
 export async function fetchJson<T>(
   url: string,
-  init: RequestInit & { timeoutMs?: number; source?: string; retryBudgetMs?: number } = {},
+  init: RequestInit & {
+    timeoutMs?: number;
+    source?: string;
+    retryBudgetMs?: number;
+    /** Whose quota a refusal spends, for a source that counts per key rather than per caller. */
+    refusalScope?: string;
+  } = {},
 ): Promise<T> {
   const {
     timeoutMs = SOURCE_TIMEOUT_MS,
     source = new URL(url).host,
     retryBudgetMs = 0,
+    refusalScope,
     ...rest
   } = init;
+  const refusalKey = refusalScope ? `${source}\u0000${refusalScope}` : source;
   let budget = retryBudgetMs;
   for (;;) {
     // A source that has already said when to come back has said it about every call,
     // not only the one that met the refusal: one sent inside that window is known to
     // fail before it is made.
-    const refused = sourceRefusedForMs(source);
+    const refused = sourceRefusedForMs(refusalKey);
     if (refused > 0) {
       if (refused > budget) {
         throw new SourceUnavailableError(
@@ -132,7 +141,7 @@ export async function fetchJson<T>(
       budget -= refused;
       await sleep(refused);
     }
-    const attempt = await attemptJson<T>(url, { ...rest, timeoutMs, source });
+    const attempt = await attemptJson<T>(url, { ...rest, timeoutMs, source, refusalKey });
     if ('value' in attempt) return attempt.value;
     const wait = attempt.error.retryAfterMs;
     if (wait === null || wait > budget) throw attempt.error;
@@ -144,9 +153,9 @@ export async function fetchJson<T>(
 /** One request: the answer, or the outage it was. */
 async function attemptJson<T>(
   url: string,
-  init: RequestInit & { timeoutMs: number; source: string },
+  init: RequestInit & { timeoutMs: number; source: string; refusalKey: string },
 ): Promise<{ value: T } | { error: SourceUnavailableError }> {
-  const { timeoutMs, source, ...rest } = init;
+  const { timeoutMs, source, refusalKey, ...rest } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -159,7 +168,7 @@ async function attemptJson<T>(
     }
     if (!res.ok) {
       const retryAfterMs = retryAfterOf(res);
-      if (retryAfterMs !== null) refusedUntil.set(source, Date.now() + retryAfterMs);
+      if (retryAfterMs !== null) refusedUntil.set(refusalKey, Date.now() + retryAfterMs);
       return {
         error: new SourceUnavailableError(
           source,

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { Decimal } from 'decimal.js';
-import { fetchJson, firstOk } from './http';
+import { fetchJson, firstOk, SourceUnavailableError } from './http';
 import { refuseMalformedAddress, type ChainBalanceResult, type TokenBalance } from './chain.types';
 
 interface RpcResponse {
@@ -19,10 +20,12 @@ interface MoralisToken {
 }
 
 const WEI_PER_ETH = new Decimal(10).pow(18);
+const MORALIS = 'Moralis';
 
 /**
- * ETH balances. Native ETH always via keyless public RPC (with fallbacks).
- * ERC-20 tokens are added when a Moralis key is provided (single call for native + all tokens).
+ * ETH balances. Native ETH via keyless public RPC (with fallbacks) when there is no key;
+ * with a Moralis key, one call answers native + all tokens, and a Moralis failure is an
+ * outage: an answer without the tokens would read as the address no longer holding them.
  */
 @Injectable()
 export class EthService {
@@ -37,13 +40,7 @@ export class EthService {
     opts: { moralisKey?: string } = {},
   ): Promise<ChainBalanceResult> {
     refuseMalformedAddress('ETH', address);
-    if (opts.moralisKey) {
-      try {
-        return await this.viaMoralis(address, opts.moralisKey);
-      } catch {
-        // Fall back to native-only if Moralis fails.
-      }
-    }
+    if (opts.moralisKey) return this.viaMoralis(address, opts.moralisKey);
     return this.nativeOnly(address);
   }
 
@@ -78,21 +75,34 @@ export class EthService {
   private async viaMoralis(address: string, key: string): Promise<ChainBalanceResult> {
     const data = await fetchJson<{ result: MoralisToken[] }>(
       `https://deep-index.moralis.io/api/v2.2/wallets/${address}/tokens?chain=eth`,
-      { headers: { 'X-API-Key': key, accept: 'application/json' } },
+      {
+        headers: { 'X-API-Key': key, accept: 'application/json' },
+        source: MORALIS,
+        // Moralis counts quota per key: one reader's refused key says nothing about another's.
+        refusalScope: createHash('sha256').update(key).digest('hex'),
+      },
     );
 
     const balances: TokenBalance[] = [];
-    for (const t of data.result) {
-      if (t.possible_spam) continue;
-      const qty = new Decimal(t.balance).div(new Decimal(10).pow(t.decimals));
-      if (qty.isZero()) continue;
-      balances.push({
-        symbol: t.symbol,
-        name: t.name,
-        quantity: qty.toFixed(Math.min(t.decimals, 18)),
-        coingeckoId: t.native_token ? 'ethereum' : undefined,
-        contract: t.native_token ? undefined : t.token_address,
-      });
+    try {
+      if (!Array.isArray(data.result)) throw new Error('no token list');
+      for (const t of data.result) {
+        if (t.possible_spam) continue;
+        const qty = new Decimal(t.balance).div(new Decimal(10).pow(t.decimals));
+        if (qty.isZero()) continue;
+        if (!t.native_token && !/^0x[0-9a-fA-F]{40}$/.test(t.token_address)) {
+          throw new Error(`token ${t.symbol} without a contract address`);
+        }
+        balances.push({
+          symbol: t.symbol,
+          name: t.name,
+          quantity: qty.toFixed(Math.min(t.decimals, 18)),
+          coingeckoId: t.native_token ? 'ethereum' : undefined,
+          contract: t.native_token ? undefined : t.token_address.toLowerCase(),
+        });
+      }
+    } catch (err) {
+      throw new SourceUnavailableError(MORALIS, 'malformed', String(err));
     }
     return { chain: 'ETH', address, source: 'moralis', balances };
   }

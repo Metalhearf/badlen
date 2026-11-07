@@ -189,6 +189,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         isin: a.isin,
         ticker: a.ticker,
         coingeckoId: a.coingeckoId,
+        contract: a.contract,
         name: a.name,
         currency: a.currency,
         ter: str(a.ter),

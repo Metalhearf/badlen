@@ -286,6 +286,7 @@ interface AssetRow {
   isin: string | null;
   ticker: string | null;
   coingeckoId: string | null;
+  contract: string | null;
   name: string;
   currency: string;
   ter?: { toString(): string } | null;
@@ -297,6 +298,7 @@ function assetKey(a: Omit<AssetRow, 'id'>): ExportedAsset {
     isin: a.isin,
     ticker: a.ticker,
     coingeckoId: a.coingeckoId,
+    contract: a.contract,
     name: a.name,
     currency: a.currency,
     ter: a.ter ? a.ter.toString() : null,
@@ -362,7 +364,13 @@ export class DataIoService {
     // still an asset the reader typed a name and a TER into.
     const userAssets = await this.prisma.asset.findMany({
       where: { userId },
-      orderBy: [{ kind: 'asc' }, { isin: 'asc' }, { coingeckoId: 'asc' }, { ticker: 'asc' }],
+      orderBy: [
+        { kind: 'asc' },
+        { isin: 'asc' },
+        { coingeckoId: 'asc' },
+        { contract: 'asc' },
+        { ticker: 'asc' },
+      ],
     });
 
     const accounts = await this.prisma.account.findMany({
@@ -666,8 +674,8 @@ export class DataIoService {
     // Sorted by what names the asset, not by the id it happens to have been given: the
     // ids are new after a restore, and the file would otherwise come back reshuffled.
     return [...byAsset.values()].sort((a, b) =>
-      `${a.asset.kind}|${a.asset.isin}|${a.asset.coingeckoId}|${a.asset.ticker}|${a.asset.name}`.localeCompare(
-        `${b.asset.kind}|${b.asset.isin}|${b.asset.coingeckoId}|${b.asset.ticker}|${b.asset.name}`,
+      `${a.asset.kind}|${a.asset.isin}|${a.asset.coingeckoId}|${a.asset.contract}|${a.asset.ticker}|${a.asset.name}`.localeCompare(
+        `${b.asset.kind}|${b.asset.isin}|${b.asset.coingeckoId}|${b.asset.contract}|${b.asset.ticker}|${b.asset.name}`,
       ),
     );
   }
@@ -1682,11 +1690,14 @@ export class DataIoService {
     userId: string,
     a: Omit<ExportedAsset, 'ter'> & { ter?: string | null },
   ) {
+    const contract = typeof a.contract === 'string' ? a.contract : null;
     const where: Prisma.AssetWhereInput = a.isin
       ? { userId, isin: a.isin }
       : a.coingeckoId
         ? { userId, coingeckoId: a.coingeckoId }
-        : { userId, kind: a.kind, ticker: a.ticker };
+        : contract
+          ? { userId, contract }
+          : { userId, kind: a.kind, ticker: a.ticker, contract: null };
     const existing = await this.prisma.asset.findFirst({ where });
     if (existing) {
       // The TER is not part of the identity above, so an asset found by its ISIN can
@@ -1704,6 +1715,7 @@ export class DataIoService {
         isin: a.isin,
         ticker: a.ticker,
         coingeckoId: a.coingeckoId,
+        contract,
         name: a.name,
         currency: a.currency,
         ter: a.ter ?? null,

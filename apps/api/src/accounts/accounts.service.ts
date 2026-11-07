@@ -474,7 +474,9 @@ export class AccountsService {
     const keptAssetIds: string[] = [];
 
     for (const bal of result.balances) {
-      const asset = await this.upsertCryptoAsset(userId, bal.symbol, bal.name, bal.coingeckoId);
+      const asset = bal.contract
+        ? await this.upsertTokenAsset(userId, id, `${result.chain}:${bal.contract}`, bal)
+        : await this.upsertCryptoAsset(userId, bal.symbol, bal.name, bal.coingeckoId);
       keptAssetIds.push(asset.id);
 
       // Two lines of one coin typed by hand become the one line the chain reports: the oldest.
@@ -962,7 +964,7 @@ export class AccountsService {
       const yahooSymbol = ['etf', 'stock', 'fund'].includes(h.asset.kind)
         ? h.asset.ticker
         : // Crypto added by ticker (no CoinGecko id) is priced via Yahoo `<TICKER>-EUR`.
-          h.asset.kind === 'crypto' && !h.asset.coingeckoId && h.asset.ticker
+          h.asset.kind === 'crypto' && !h.asset.coingeckoId && !h.asset.contract && h.asset.ticker
           ? `${h.asset.ticker}-EUR`
           : null;
       if (!yahooSymbol) continue;
@@ -1056,14 +1058,16 @@ export class AccountsService {
     coingeckoId?: string,
   ) {
     const existing = await this.prisma.asset.findFirst({
-      where: coingeckoId ? { userId, coingeckoId } : { userId, kind: 'crypto', ticker: symbol },
+      where: coingeckoId
+        ? { userId, coingeckoId }
+        : { userId, kind: 'crypto', ticker: symbol, contract: null },
     });
     if (existing) return existing;
     // A coin first typed by ticker is the one a chain later reports: it gains its id
     // rather than a twin, so a wallet given an address keeps its line and that line's past.
     if (coingeckoId) {
       const typed = await this.prisma.asset.findFirst({
-        where: { userId, kind: 'crypto', ticker: symbol, coingeckoId: null },
+        where: { userId, kind: 'crypto', ticker: symbol, coingeckoId: null, contract: null },
       });
       if (typed)
         return this.prisma.asset.update({ where: { id: typed.id }, data: { coingeckoId } });
@@ -1078,6 +1082,55 @@ export class AccountsService {
         currency: VALUATION_CURRENCY,
       },
     });
+  }
+
+  /**
+   * A chain token, found by its contract and never by its symbol, which its contract chose:
+   * a token anyone sent to the address calling itself BTC is not the reader's bitcoin.
+   */
+  private async upsertTokenAsset(
+    userId: string,
+    accountId: string,
+    contract: string,
+    bal: { symbol: string; name: string },
+  ) {
+    const existing = await this.prisma.asset.findFirst({ where: { userId, contract } });
+    if (existing) return existing;
+    // This wallet's line of a token filed by its symbol before contracts were kept stays
+    // the line, with its cost basis and its lots.
+    const filed = await this.prisma.holding.findFirst({
+      where: {
+        accountId,
+        asset: { kind: 'crypto', ticker: bal.symbol, coingeckoId: null, contract: null },
+      },
+      select: { assetId: true },
+    });
+    const elsewhere =
+      filed &&
+      (await this.prisma.holding.findFirst({
+        where: { assetId: filed.assetId, accountId: { not: accountId } },
+        select: { id: true },
+      }));
+    if (filed && !elsewhere) {
+      return this.prisma.asset.update({ where: { id: filed.assetId }, data: { contract } });
+    }
+    const asset = await this.prisma.asset.create({
+      data: {
+        userId,
+        kind: 'crypto',
+        ticker: bal.symbol,
+        name: bal.name,
+        contract,
+        currency: VALUATION_CURRENCY,
+      },
+    });
+    if (filed) {
+      // The symbol also files another account's line: only this wallet's moves.
+      const moved = { where: { accountId, assetId: filed.assetId }, data: { assetId: asset.id } };
+      await this.prisma.holding.updateMany(moved);
+      await this.prisma.trade.updateMany(moved);
+    }
+    return asset;
   }
 
   /**

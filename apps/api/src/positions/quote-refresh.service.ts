@@ -213,15 +213,17 @@ export class QuoteRefreshService {
 /**
  * The symbol Yahoo knows this asset by, or null when nothing here can price it. Same
  * mapping as the account refresh: a coin entered by ticker and without a CoinGecko id
- * is quoted as `<TICKER>-EUR`.
+ * is quoted as `<TICKER>-EUR`. A chain token never is: its ticker is whatever its contract
+ * chose, and `BTC-EUR` would price anyone's token named BTC as bitcoin.
  */
 export function yahooSymbol(asset: {
   kind: string;
   ticker: string | null;
   coingeckoId: string | null;
+  contract?: string | null;
 }): string | null {
   if (['etf', 'stock', 'fund'].includes(asset.kind)) return asset.ticker;
-  if (asset.kind === 'crypto' && !asset.coingeckoId && asset.ticker) {
+  if (asset.kind === 'crypto' && !asset.coingeckoId && !asset.contract && asset.ticker) {
     return `${asset.ticker}-EUR`;
   }
   return null;

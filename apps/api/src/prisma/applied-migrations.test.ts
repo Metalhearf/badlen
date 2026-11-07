@@ -10,6 +10,8 @@ const PRISMA = join(__dirname, '..', '..', 'prisma');
 const SHIPPED: Record<string, string> = {
   'migrations/0_init/migration.sql':
     'da41706b5cb28e53fcf69498e07a8972ccd3c5e388b6cd23e84572946c0fdbe7',
+  'migrations/20261107120000_asset_contract/migration.sql':
+    '52ba65338df40351a6abdaa3c77a7b0baa21c98cb1587e8d201c1899fd80a224',
 };
 
 const onDisk = readdirSync(join(PRISMA, 'migrations'), { withFileTypes: true })

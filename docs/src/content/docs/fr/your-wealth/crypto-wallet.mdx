@@ -96,6 +96,14 @@ clé. Les **jetons ERC-20**, eux, en exigent une : une clé Moralis, à coller 
 Synchronisations**, sous les portefeuilles. Sans elle, seul l'ether est récupéré ; avec elle, les jetons
 arrivent avec leur symbole et leur quantité, et ceux signalés comme indésirables sont ignorés.
 
+Avec une clé, Moralis répond pour l'ether et les jetons à la fois : un Moralis qui refuse la clé ou
+ne répond pas est une source en panne comme une autre, la synchronisation la nomme et rien n'est
+enregistré.
+
+Un jeton est reconnu à l'adresse de son contrat, jamais à son symbole, que le contrat choisit
+librement. Un jeton qui se fait appeler BTC ou ETH, envoyé par n'importe qui à l'adresse, devient
+une ligne à part, à côté de votre bitcoin et de votre ether, et ne prend jamais leur place.
+
 Ces jetons arrivent sans cours. Seul l'ether est coté ici : pour les jetons, l'adresse fournit la
 quantité, et ils sont comptés parmi les lignes sans cours connu. La clé est stockée chiffrée, comme
 toutes celles que vous collez ; [Chiffrement](/fr/settings-and-security/encryption/) explique

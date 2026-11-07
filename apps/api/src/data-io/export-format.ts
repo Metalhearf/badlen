@@ -19,6 +19,8 @@ export interface ExportedAsset {
   isin: string | null;
   ticker: string | null;
   coingeckoId: string | null;
+  /** A chain token's `<chain>:<contract>`. Optional: older files restore by ticker. */
+  contract?: string | null;
   name: string;
   currency: string;
   ter: string | null;

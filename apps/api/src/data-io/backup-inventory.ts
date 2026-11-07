@@ -226,6 +226,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       isin: '',
       ticker: '',
       coingeckoId: '',
+      contract: '',
       name: '',
       currency: '',
       ter: 'assets[].ter',
