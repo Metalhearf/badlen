@@ -5,25 +5,9 @@ import { useEscapeLayer } from '../../lib/useDialogFocus';
 import { GOAL_ICONS, GoalGlyph, type GoalIcon } from './goalIcons';
 
 /**
- * The mark a goal wears, chosen from a dropdown rather than from a grid laid out in the
- * form: open on the page the grid took two fifths of the dialog's height for a field most
- * readers leave alone, and pushed the name away from the mark it goes with.
- *
- * The square is built from the input's own recipe rather than from a chosen number, so the
- * two align because they are the same sum and keep aligning if that sum changes.
- *
- * Still a radio group inside, which is what makes it walkable: arrow keys move through the
- * choices, each announces its own name, and a screen reader hears one control with a
- * chosen value instead of twenty unrelated toggles.
- *
- * That is also why selecting does not always close the panel, and why the two paths name
- * the choice in two different places. A keyboard arrow moves the selection through a click
- * the browser dispatches with `detail` at 0, and closing on that would end the walk on its
- * first step. A pointer click does close the panel, which unmounts the input inside the
- * same gesture: the label's activation then flips `checked` on a node React has already
- * removed and no `change` is emitted at all, so a selection left to `onChange` never
- * reaches the group. The pointer therefore names its own choice in the label's click,
- * before the close, while the keyboard keeps the radio's own `change`.
+ * A goal's mark, from a dropdown holding a radio group. A keyboard arrow selects without
+ * closing; a pointer click closes, unmounting the input before its `change`, so it names
+ * its choice in the label's click.
  */
 export function IconPicker({
   value,
@@ -36,8 +20,6 @@ export function IconPicker({
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  // A disclosure rather than a menu: `aria-expanded` and `aria-controls` say what the
-  // square opens, and the grid inside keeps the radio group's own semantics.
   const panelId = useId();
 
   const close = () => {
@@ -45,8 +27,6 @@ export function IconPicker({
     triggerRef.current?.focus();
   };
 
-  // Opening puts the focus on the chosen mark, so the arrow keys start from where the
-  // reader is rather than from the top left.
   useEffect(() => {
     if (!open) return;
     const panel = panelRef.current;
@@ -55,14 +35,10 @@ export function IconPicker({
     target?.focus();
   }, [open]);
 
-  // `Escape` closes the panel and leaves the goal dialog around it alone. Through the
-  // dialogs' own stack, because a listener of this component's own was never reached:
-  // `useDialogFocus` answers on the document in the capture phase, and that answer was
-  // closing the whole dialog, with everything typed into it.
+  // Through the dialogs' stack, or `useDialogFocus` would close the whole goal dialog.
   useEscapeLayer(open, close);
 
-  // Narrowed by lookup rather than by cast, so a mark this build no longer offers falls
-  // back to the empty square instead of asking for a glyph that is not there.
+  // By lookup, so a mark no longer offered falls back to the empty square.
   const chosen = GOAL_ICONS.find((name) => name === value) ?? null;
 
   return (
@@ -80,13 +56,7 @@ export function IconPicker({
         })}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
-          // Above the backdrop while the panel is open, so a click meant for the square
-          // reaches the square. Under the backdrop it still closed the panel, by landing
-          // on the backdrop instead, but the square was then not hoverable, not a target
-          // for anything that aims at it, and a press that reads as one thing did
-          // another. A disclosure closes from its own button.
-          // 42 square on `p-2.5` around an 18px glyph, which is two pixels short of the
-          // floor. The square stays square: the minimum applies to both sides.
+          // Above the backdrop, so a click on the square reaches the square.
           'relative z-20 flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors pointer-coarse:min-h-9 pointer-coarse:min-w-9',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           chosen ? 'bg-brand-soft text-brand' : 'bg-surface text-ink-soft hover:bg-surface-2',
@@ -96,9 +66,6 @@ export function IconPicker({
       </button>
       {open && (
         <>
-          {/* Closing on an outside click hands the focus back to the square rather than
-              dropping it on the body, which is where it would land when the panel
-              holding it unmounts. */}
           <div className="fixed inset-0 z-10" onClick={close} />
           <div
             id={panelId}
@@ -120,9 +87,7 @@ export function IconPicker({
                     key={name}
                     title={t(`icons.${name}`)}
                     onClick={(e) => {
-                      // A pointer click, which is about to unmount this input: say the
-                      // choice here, where the input is still React's, rather than
-                      // leaving it to a `change` the close makes sure never happens.
+                      // A pointer click: the close unmounts the input before any `change`.
                       if (e.detail === 0) return;
                       onChange(name);
                       close();
