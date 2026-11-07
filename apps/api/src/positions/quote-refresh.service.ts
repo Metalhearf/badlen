@@ -14,18 +14,7 @@ import { msg, msgWith, formatRetryDelay } from '../common/errors';
 import { utcToday, ymd } from '../common/date-utc';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 
-/**
- * How long a security waits between two hand-made refreshes.
- *
- * A button on every row is a door onto the price sources from any click, and they count
- * requests: without a wait, a reader clicking down a column of thirty lines hits a rate
- * limit and gets a page full of nothing, which is worse than the stale price they were
- * replacing. Long enough that clicking down a column is pointless, short enough that a
- * reader watching one line on a moving day is not locked out of it.
- *
- * The single place the number lives: anything else offering to fetch a quote on demand
- * reads it here rather than choosing a second value.
- */
+/** Between two hand-made refreshes of one security, so clicking down a column cannot exhaust a source's rate limit. */
 export const QUOTE_REFRESH_COOLDOWN_MS = 120_000;
 
 /** What one hand-made refresh did, or how long is left before it may be tried. */
@@ -36,21 +25,11 @@ export interface QuoteRefreshResult {
   priceDate: string | null;
   /** The currency the quote came back in, when it is not the one totals are read in. */
   quoteCurrency: string | null;
-  /**
-   * Seconds until this security may be refreshed by hand again, and zero when no wait
-   * was started because no source was asked. Zero is the honest answer there rather
-   * than the cooldown's length: the browser starts its countdown from this number.
-   */
+  /** Zero when no source was asked: the browser starts its countdown from this. */
   cooldownSeconds: number;
 }
 
-/**
- * The 429 a click during the wait gets.
- *
- * It carries the seconds left as a number as well as in words: the browser forgets the
- * wait when the page is reloaded, and the number is what lets it pick the countdown back
- * up instead of leaving the reader to click again to find out.
- */
+/** The 429 during the wait, with the seconds left as a number so a reload can resume the countdown. */
 class TooSoonException extends HttpException {
   constructor(seconds: number) {
     super(
@@ -65,20 +44,8 @@ class TooSoonException extends HttpException {
 }
 
 /**
- * Refreshing one security's price, from its own row: the warning that a price is stale
- * sits on the row, so the way out of it has to be there too.
- *
- * Deliberately narrow. It refreshes the quote of one asset and writes nothing else: no
- * chain sync, no TER backfill, no reaching back for history the line never had. Those
- * belong to the account refresh.
- *
- * What it cannot skip is the point of the day, because a quote is what a line, its
- * account and the net worth are valued from. It says whether one was written, and the
- * route takes the point.
- *
- * The wait is held in memory, per asset, like the rate-limiter counters in
- * `throttling.ts`: one process, no Redis to run, and losing it on a restart costs one
- * extra request.
+ * Refreshes one security's quote from its row, and nothing else. The wait is held in
+ * memory per asset, like `throttling.ts`: a restart costs one extra request.
  */
 @Injectable()
 export class QuoteRefreshService {
@@ -93,13 +60,8 @@ export class QuoteRefreshService {
   ) {}
 
   /**
-   * Refresh the quote of the security behind one held line.
-   *
-   * The line is read on its owner first, so another reader's line is a 404 before any
-   * network call, and the cooldown is checked next, so a click during the wait costs
-   * nothing. The wait starts only when a fetch was actually made: a call refused for
-   * being too soon must not push its own deadline further away, and a source that did
-   * not answer leaves nothing to wait for.
+   * Ownership is checked before any network call, then the cooldown. The wait starts only
+   * once a fetch was actually made.
    */
   async refreshForHolding(
     userId: string,
@@ -117,16 +79,13 @@ export class QuoteRefreshService {
     const asset = holding.asset;
     const { asked, quote } = await this.refreshAssets([asset]).catch((err: unknown) => {
       if (!(err instanceof SourceUnavailableError)) throw err;
-      // A source that did not answer is a 503 naming it, never a made-up value. The
-      // cooldown does not start: nothing was fetched, so nothing has to be waited for,
-      // and a reader whose source was briefly down may click again straight away.
+      // A 503 naming the source, never a made-up value; no wait starts.
       this.logger.warn(`Holding ${holdingId}: ${asset.name} kept its price: ${err.message}`);
       throw new ServiceUnavailableException(msgWith('source.unavailable', err.source));
     });
     if (asked) this.lastRefresh.set(asset.id, Date.now());
 
-    // Read back rather than echoed: what the row will show is what is stored, and a
-    // quote filed in another currency leaves the euro price of the line untouched.
+    // Read back: a quote in another currency leaves the euro price untouched.
     const latest = await this.prisma.priceHistory.findFirst({
       where: { assetId: asset.id, currency: VALUATION_CURRENCY },
       orderBy: { date: 'desc' },
@@ -162,8 +121,6 @@ export class QuoteRefreshService {
         asked = true;
         const prices = await this.price.getCryptoPricesEur([asset.coingeckoId]);
         const found = prices[asset.coingeckoId];
-        // CoinGecko is asked for euros and answers in euros, so a coin priced here is
-        // priced in the currency every total reads.
         if (found !== undefined) quote = { price: found, currency: VALUATION_CURRENCY };
       } else {
         const symbol = yahooSymbol(asset);
