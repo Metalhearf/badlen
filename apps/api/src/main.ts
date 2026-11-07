@@ -11,11 +11,8 @@ import { AppModule } from './app.module';
 import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
 
-/**
- * Production logs warnings and errors only, so Nest's route map does not bury the line
- * that says why a container restarted. Read from `process.env` because the logger is
- * chosen before the config exists.
- */
+// Warnings and errors only in production, so the route map does not bury why a container
+// restarted. Read from `process.env`: the logger is chosen before the config exists.
 const PRODUCTION = process.env.NODE_ENV === 'production';
 const LOG_LEVELS: LogLevel[] = ['warn', 'error'];
 
@@ -27,9 +24,7 @@ async function bootstrap(): Promise<void> {
   });
   const config = app.get(ConfigService<AppConfig, true>);
 
-  // First, above the body parsers: they refuse an oversized or malformed body by handing
-  // the error straight to Nest, skipping every middleware mounted after them, and the 413
-  // and 400 would go out bare.
+  // Above the body parsers: their 413 and 400 skip every middleware mounted after them.
   app.use(securityHeaders());
 
   mountBodyParsers(app);
@@ -37,8 +32,7 @@ async function bootstrap(): Promise<void> {
   // This process faces the client, so nothing else in the stack would compress.
   app.use(compression());
 
-  // The container serves the compiled SPA from this process; in development Vite owns
-  // :5173 and proxies /api here.
+  // In development Vite serves the SPA and proxies /api here.
   const webRoot = resolveWebRoot(__dirname, config.get('WEB_DIST', { infer: true }));
   if (webRoot) app.use(spaHandler(webRoot));
 
@@ -50,8 +44,7 @@ async function bootstrap(): Promise<void> {
 
   const port = config.get('PORT', { infer: true });
   await app.listen(port);
-  // The one line a quiet production start prints, so `docker compose logs` shows the
-  // process came up.
+  // The one line a quiet production start prints, so the logs show the process came up.
   new ConsoleLogger('Bootstrap', { logLevels: ['log', ...LOG_LEVELS] }).log(
     webRoot
       ? `Badlen listening on http://localhost:${port} (API under /api, app from ${webRoot})`
