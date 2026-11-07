@@ -19,12 +19,7 @@ import { useQuietToasts } from '../../components/progress/AchievementToasts';
 interface TotpStatus {
   enabled: boolean;
   recoveryCodesLeft: number;
-  /**
-   * False when the stored secret no longer decrypts, which is what a restore under
-   * another `SECRET_ENCRYPTION_KEY` leaves behind. The server computes it from the row;
-   * the card reads it to know which of the two proofs turning 2FA off will accept, and
-   * never to decide anything itself.
-   */
+  /** False when the stored secret no longer decrypts (a restore under another key). */
   secretReadable: boolean;
 }
 interface RecoveryCodesResponse {
@@ -52,8 +47,7 @@ interface AgentInfo {
   mobile: boolean;
 }
 
-// Parse a user-agent into a browser + OS. Best-effort; UAs are messy, so this only aims
-// to be readable, not exhaustive.
+// Best-effort: readable, not exhaustive.
 function parseAgent(ua: string | null, t: TFunction): AgentInfo {
   if (!ua) return { browser: t('device.unknown'), os: '', mobile: false };
   const browser = /Firefox/.test(ua)
@@ -96,9 +90,7 @@ export function SecurityTab() {
     queryKey: qk.sessions(),
     queryFn: () => api.get<Session[]>('/auth/sessions'),
   });
-  // A refusal both buttons can meet, and one a reader has to be told about: the
-  // demonstration account may not revoke anything, and a button that answers nothing
-  // at all reads as a session that went away.
+  // The demo may not revoke; a silent button would read as a vanished session.
   const [revokeError, setRevokeError] = useState<string | null>(null);
   const revokeFailed = (e: unknown) =>
     setRevokeError(e instanceof ApiError ? e.message : t('common:actionError'));
@@ -121,12 +113,7 @@ export function SecurityTab() {
   const visible = showAll ? all : all.slice(0, SESSIONS_SHOWN);
   const isDemo = user?.isDemo ?? false;
 
-  /**
-   * Written once and placed twice, because the demonstration account puts it somewhere
-   * else. It belongs at the right of the heading, where an account that may press it
-   * finds it; under the veil it has to be inside the locked region instead, and a
-   * second spelling of the same button is how the two would drift apart.
-   */
+  // Placed in the heading, or under the veil on the demo.
   const revokeOthersButton =
     others > 0 ? (
       <button
@@ -157,12 +144,7 @@ export function SecurityTab() {
             {revokeError}
           </p>
         )}
-        {/* The heading and the sentence above stay outside: `inert` takes its subtree
-            out of the accessibility tree, and a card that named itself and then went
-            silent would be worse than the blur it replaces. What is locked is the two
-            gestures that write, signing the other devices out and the bin on each row,
-            and the list they act on comes with them, since a bin veiled on its own
-            beside a live row reads as a drawing rather than a refusal. */}
+        {/* The heading stays outside: `inert` would silence it too. */}
         <DemoLock>
           {isDemo && revokeOthersButton && (
             <div className="flex justify-end border-b border-line px-5 py-3">
@@ -229,9 +211,6 @@ export function SecurityTab() {
               {all.length > SESSIONS_SHOWN && (
                 <button
                   onClick={() => setShowAll((v) => !v)}
-                  // 41px on `py-3` around a line of `text-xs`, three short of the floor.
-                  // It is only drawn once there are more sessions than the card shows,
-                  // which is why no earlier sweep had it in view.
                   className="w-full border-t border-line px-5 py-3 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
                 >
                   {showAll ? t('sessions.showLess') : t('sessions.showAll', { count: all.length })}
@@ -239,15 +218,10 @@ export function SecurityTab() {
               )}
             </>
           ) : sessionsFailed ? (
-            /* "Aucune autre session active" is a claim about who is signed in to this
-            account, and printing it because a request failed is how a reader stops
-            looking for the session they came here to revoke. */
+            /* Never the empty-list sentence on a failure: it is a claim about who is signed in. */
             <LoadError inline onRetry={() => void refetchSessions()} retrying={sessionsFetching} />
           ) : sessionsLoading ? (
-            /* The same sentence, and the same reason to withhold it, while the list is
-            still on the wire: this reader is signed in, so the answer holds at least
-            their own session and "aucune autre session active" cannot be true yet. It
-            was printed all the same, for as long as the request took. */
+            /* Nor while loading: this reader's own session is at least in the answer. */
             <PendingRows label={t('sessions.loading')} className="px-5 py-5" />
           ) : (
             <p className="px-5 py-5 text-sm text-ink-faint">{t('sessions.empty')}</p>
@@ -262,11 +236,7 @@ function TwoFactorCard() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
   const { user } = useAuth();
-  // The demonstration account is one account behind one password, handed to everybody
-  // who visits. A visitor who turned a second factor on would hold the door shut behind
-  // them for every visitor after. The server already refuses the write, so this changes
-  // nothing about what can happen; it changes what is promised. The card still says the
-  // feature exists, and says why it cannot be started here.
+  // A visitor's second factor would lock out every visitor after; the server refuses too.
   const isDemo = user?.isDemo ?? false;
   const {
     data: status,
@@ -281,18 +251,13 @@ function TwoFactorCard() {
   // Local flow state: the pending setup (secret + QR) and the code being typed.
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [code, setCode] = useState('');
-  // Asked to turn the factor on, and to turn it off on the account whose stored secret no
-  // longer opens, where it stands in for the code.
+  // Also stands in for the code when the stored secret no longer opens.
   const [password, setPassword] = useState('');
   const [disabling, setDisabling] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
-  // The proof a fresh set of recovery codes now costs: a current code, or one of the
-  // codes being replaced for the reader whose authenticator is the thing that is gone.
-  // The same pair of fields the irreversible confirmations ask with, and the same
-  // cached status query, so nothing is asked twice.
+  // A current code, or one of the codes being replaced.
   const regenerateProof = useSecondFactor();
-  // `error` covers the card-level failures (setup). The code checks get their own
-  // messages, rendered against the input they are about.
+  // Card-level failures; code checks report against their own input.
   const [error, setError] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [card, refused] = useRefusalFocus<HTMLDivElement>();
@@ -306,16 +271,13 @@ function TwoFactorCard() {
   };
   // Freshly minted recovery codes, shown exactly once until dismissed.
   const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
-  // Which step just succeeded, so the outcome is stated rather than inferred
-  // from the screen swapping underneath the user.
+  // Which step just succeeded, so it is said rather than inferred.
   const [confirmed, setConfirmed] = useState<'enabled' | 'disabled' | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.totpStatus() });
 
-  // The account whose stored secret this instance can no longer decrypt: no code it can
-  // be shown will ever be accepted, so the card asks for the password instead. Unread
-  // status counts as readable, so a slow or failed call never offers the degraded field
-  // to somebody whose authenticator works; the server decides either way.
+  // Ask for the password instead of a code that can never match. An unread status counts as
+  // readable; the server decides either way.
   const secretLost = (status?.enabled ?? false) && status?.secretReadable === false;
 
   const startSetup = useMutation({
@@ -342,14 +304,11 @@ function TwoFactorCard() {
       setFreshCodes(r.recoveryCodes);
       void invalidate();
     },
-    // The typed code stays put: a rejected code is almost always a stale one, so
-    // the user only has to overwrite it, not restart the setup.
+    // Keep the typed code: a rejected one is usually stale, so overwriting is enough.
     onError: codeFailed,
   });
 
   const disable = useMutation({
-    // One field or the other, never both: the server reads the stored secret to decide
-    // which it requires, and sending the one it did not ask for buys nothing.
     mutationFn: () => api.post('/auth/2fa/disable', secretLost ? { password } : { code }),
     onSuccess: () => {
       setDisabling(false);
@@ -365,8 +324,6 @@ function TwoFactorCard() {
   });
 
   const regenerate = useMutation({
-    // A fresh set is a second-factor proof of its own, so the server asks for the
-    // current one before minting it, exactly as it does to turn the factor off.
     mutationFn: () =>
       api.post<RecoveryCodesResponse>('/auth/2fa/recovery-codes', regenerateProof.proof),
     onSuccess: (r) => {
@@ -394,15 +351,12 @@ function TwoFactorCard() {
     setCodeError(null);
   }
 
-  // Retyping clears the rejection so the message never outlives the code it judged.
-  // The value arrives normalised: CodeField strips before it slices.
+  // Retyping clears the rejection; the value arrives normalised.
   function onCodeChange(v: string) {
     setCode(v);
     if (codeError) setCodeError(null);
   }
 
-  // Same rule for the password the degraded path asks for: the refusal it earned goes
-  // as soon as the value it judged changes.
   function onPasswordChange(v: string) {
     setPassword(v);
     if (codeError) setCodeError(null);
@@ -410,11 +364,7 @@ function TwoFactorCard() {
 
   const enabled = status?.enabled ?? false;
 
-  // An unread status is not a known one. Falling back to `false` printed
-  // "désactivée" next to an "Activer" button on an account whose second factor was
-  // on, which is the one thing a security card must never be wrong about: a reader
-  // believing themselves unprotected changes their password for nothing, and one
-  // reading it the other way leaves an account they think is protected.
+  // An unread status is not `false`: a security card must never misstate it.
   if (statusFailed && !status)
     return (
       <Card className="animate-rise">
@@ -423,11 +373,7 @@ function TwoFactorCard() {
       </Card>
     );
 
-  /**
-   * The one control this card offers right now, whichever of the two it is. Named
-   * rather than written twice, because the demonstration account draws it somewhere
-   * else and two spellings of one button drift apart.
-   */
+  // Placed in the heading row, or under the veil on the demo.
   const action =
     enabled && !disabling ? (
       <Button className="ml-auto" variant="outline" onClick={() => setDisabling(true)}>
@@ -441,10 +387,6 @@ function TwoFactorCard() {
 
   return (
     <Card className="animate-rise" ref={card}>
-      {/* From `sm` up the description shrinks rather than pushing the control onto a
-          line of its own; below it the row wraps and `ml-auto` keeps that control at the
-          right edge. Not `flex-1` at every width: on a phone it broke this title over
-          three lines to seat one button beside it. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 sm:flex-1">
           <div className="flex items-center gap-2">
@@ -460,9 +402,7 @@ function TwoFactorCard() {
             )}
           </div>
           <p className="mt-1 text-sm text-ink-soft">{t('twoFactor.description')}</p>
-          {/* Said on arrival and not only once the disable step is open: this reader's
-              authenticator has been refused at every sign-in since the restore, and
-              nothing on this screen told them why. */}
+          {/* Said on arrival: this reader's codes have been refused since the restore. */}
           {secretLost && (
             <p role="status" className="measure mt-1 text-sm text-negative">
               {t('twoFactor.secretLost')}
@@ -472,12 +412,7 @@ function TwoFactorCard() {
         {!isDemo && action}
       </div>
 
-      {/* A sentence in the place of the button ("Désactivé en mode démonstration.")
-          says the right thing and shows nothing: a visitor weighing whether to run this
-          app on their own machine cannot see that it offers a second factor at all. The
-          button is drawn under the veil every other locked setting wears, and it leaves
-          the heading row to get there so the sentence can read across the card instead
-          of into its right-hand column. */}
+      {/* The button stays drawn under the veil, so the demo shows the feature exists. */}
       {isDemo && action && <DemoLock className="mt-4">{action}</DemoLock>}
 
       {/* Setup step: show the QR + secret, then confirm with a code. */}
@@ -524,10 +459,7 @@ function TwoFactorCard() {
                   describedBy={codeError ? 'totp-enable-code-error' : undefined}
                 />
               </div>
-              {/* The pair in a box of its own, so they wrap together: loose in the
-                  row, the short one squeezed in beside the shrunk field and left the
-                  long one alone on the next line. `ml-auto` and not `justify-end` on
-                  the row, which would push the field right along with them. */}
+              {/* Boxed so the pair wraps together; `ml-auto` leaves the field where it is. */}
               <div className="ml-auto flex items-center gap-3">
                 <Button variant="ghost" onClick={cancel}>
                   {t('twoFactor.cancel')}
@@ -542,8 +474,6 @@ function TwoFactorCard() {
         </div>
       )}
 
-      {/* Disable step: confirm with a code, or with the password when the stored
-          secret can no longer be opened and no code could ever be right. */}
       {enabled && disabling && (
         <div className="mt-5 border-t border-line pt-5">
           {secretLost && (
@@ -599,8 +529,6 @@ function TwoFactorCard() {
         </div>
       )}
 
-      {/* The step that just completed, said out loud. Without this the screen
-          simply swaps and the user is left to infer that the code was accepted. */}
       {confirmed && (
         <div
           role="status"
@@ -654,9 +582,6 @@ function TwoFactorCard() {
               </Button>
             )}
           </div>
-          {/* The reader whose stored secret no longer opens is not stuck here: the link
-              under the field swaps it for a recovery code, which is the proof that
-              still works on that account. */}
           {regenerating && (
             <form
               onSubmit={(e) => {
@@ -687,10 +612,7 @@ function TwoFactorCard() {
   );
 }
 
-/**
- * A rejected code belongs under the field it was typed in, not at the foot of the
- * card. `role="alert"` announces it, and the id is what the input points at.
- */
+/** A rejected code, under its field; the input points at the id. */
 function CodeError({ id, message }: { id: string; message: string }) {
   const { t } = useTranslation('settings');
   return (
@@ -705,8 +627,7 @@ function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: ()
   const { t } = useTranslation('settings');
   const [copied, setCopied] = useState(false);
   useQuietToasts();
-  // Closing this box destroys the only copy of these codes, so the acknowledgement
-  // has to be an act rather than a stray click on the nearest control.
+  // Closing destroys the only copy of the codes, so acknowledging is an explicit act.
   const [acknowledged, setAcknowledged] = useState(false);
   const text = codes.join('\n');
 
@@ -751,8 +672,6 @@ function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: ()
           <span>{t('recoveryBox.ackCheckbox')}</span>
         </label>
         <p className="mt-1 pl-6 text-xs text-ink-soft">{t('recoveryBox.ackWhy')}</p>
-        {/* Full width on a phone, and at the right edge from `sm` up: the wrapper
-            carries the alignment, an inline-flex button having no box to push. */}
         <div className="mt-3 sm:flex sm:justify-end">
           <Button
             className="w-full px-6 py-3 sm:w-auto"

@@ -13,10 +13,7 @@ import type { EditableHolding } from '../lib/positions';
 import { decimalInput } from '../lib/decimal';
 import { activeLocale } from '../lib/format';
 
-/**
- * A figure the lots answer, in place of a field: the value, and why it is not typed here.
- * That second half is the whole reason this reads as information rather than as a loss.
- */
+/** A figure the lots answer, shown in place of its field with where it comes from. */
 function DerivedValue({
   label,
   value,
@@ -30,8 +27,6 @@ function DerivedValue({
 }) {
   return (
     <div>
-      {/* Where the figure comes from, and what became of the one that was typed, behind
-          the mark: two sentences under every read-only box turned this form into prose. */}
       <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
         <span className="min-w-0">{label}</span>
         <InfoDot text={kept ? `${why}\n\n${kept}` : why} title={label} />
@@ -48,18 +43,9 @@ export interface HoldingRepairProps {
   accountId: string;
   holdingId: string;
   editable: EditableHolding;
-  /**
-   * True when the line carries dated lots, which are then what it holds and what it cost.
-   * Both are shown and not offered in that state: a write would land in a column nothing
-   * reads, and the API refuses it outright.
-   */
+  /** Dated lots decide quantity and cost; the API refuses a write to either. */
   fromLots: boolean;
-  /**
-   * The same, for the brokerage alone, and a second flag because it is a second question:
-   * a lot always carries a quantity and an amount but only carries a fee when whoever
-   * filed it had one, so a line whose lots decide what it holds can still owe its fees to
-   * the box below.
-   */
+  /** Lots decide the fees only once one of them states a fee. */
   feesFromLots: boolean;
   /** The quantity, the amount and the fees the lots answer, ready to display. */
   heldQuantity: string;
@@ -71,14 +57,8 @@ export interface HoldingRepairProps {
 }
 
 /**
- * Repair a line already held, or delete it.
- *
- * The fields and nothing around them: no heading, no rule above, no name of the line it is
- * about. `LinePanel` is the frame that names the security and heads this block.
- *
- * Every value travels as the string that was typed, punctuation normalised, and lands in
- * its Decimal column untouched. Nothing here goes through a float: eighteen decimals of a
- * crypto quantity do not survive one.
+ * Repair a held line, or delete it; `LinePanel` frames and names it. Values travel as typed
+ * strings into their Decimal columns, never through a float.
  */
 export function HoldingRepairForm({
   accountId,
@@ -95,19 +75,13 @@ export function HoldingRepairForm({
   const qc = useQueryClient();
   const [quantity, setQuantity] = useState(editable.quantity);
   const [costBasis, setCostBasis] = useState(editable.costBasis ?? '');
-  // True as soon as the reader has typed in the amount box themselves. From then on a
-  // corrected quantity never touches it again: the inverse mistake exists, a right
-  // amount beside a wrong quantity, and there the figure they entered has to survive.
+  // Once typed by hand, the amount is never rescaled: a right amount beside a wrong quantity is real.
   const [amountOverwritten, setAmountOverwritten] = useState(false);
-  // True while the amount in the box was computed from a corrected quantity, which is
-  // the only state where the form has to say where that figure comes from.
   const [amountScaled, setAmountScaled] = useState(false);
   const [feesTotal, setFeesTotal] = useState(editable.feesTotal ?? '');
   const [ter, setTer] = useState(editable.ter ?? '');
   const [worthless, setWorthless] = useState(editable.worthlessAt !== null);
-  // The raw text and not the ISO day `DateField` hands back: an empty box means the reader
-  // takes the statement back, a half-typed date means they are still typing, and
-  // `DateField` answers the empty string for both.
+  // The raw text: `DateField` answers '' for both a blank and an unfinished date.
   const [entryText, setEntryText] = useState(renderDateInput(editable.entryDate));
   const [error, setError] = useState<string | null>(null);
   /** A box the last save refused, and why, said under that box. */
@@ -125,8 +99,7 @@ export function HoldingRepairForm({
   };
   const refusalOn = (field: string) => (refusal?.field === field ? refusal.sentence : undefined);
 
-  // The line's own answer included: this form opens over the panel drawn from it, so a
-  // repair that left it alone put the corrected quantity beside the old one on one screen.
+  // The line's own query too, since this form opens over its panel.
   const invalidate = () => invalidateValuation(qc, holdingId);
 
   const save = useMutation({
@@ -149,36 +122,20 @@ export function HoldingRepairForm({
   });
 
   const norm = (s: string) => decimalInput(s, activeLocale()) ?? '';
-  // The shapes the API accepts, checked here so a typo answers next to the field
-  // rather than as a 400 whose wording is about a schema.
+  // The API's shapes, so a typo is answered beside the field.
   const QUANTITY = /^\d+(\.\d{1,18})?$/;
   const AMOUNT = /^\d+(\.\d{1,2})?$/;
   const PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
 
   /**
-   * A corrected quantity, and the invested amount it implies.
-   *
-   * Correcting only the quantity moves the cost basis per unit by the whole ratio: a
-   * quantity divided by ten multiplied what each unit apparently cost by ten, and the
-   * latent gain at the top of the positions page read as a massive loss that never
-   * happened, until the reader thought of coming back here for the amount.
-   *
-   * So the amount is offered, not applied: it lands in the box the reader can see and
-   * overwrite, with the sentence below explaining it. Adjusting it silently was the
-   * rejected option, because a right amount beside a wrong quantity is a real case and
-   * rewriting the reader's figure there would destroy something correct.
-   *
-   * The ratio is always taken from the stored pair, never from the box's last value, so
-   * typing a quantity digit by digit cannot compound a rounding; and a quantity typed
-   * back to the one on file puts the stored amount back, sentence gone, because undoing
-   * a keystroke has to leave nothing behind.
+   * A corrected quantity offers the amount it implies, in the visible box: scaling the
+   * quantity alone moves the cost per unit by the whole ratio. Always from the stored pair,
+   * so typing digit by digit cannot compound a rounding.
    */
   const onQuantityTyped = (typed: string) => {
     setQuantity(typed);
     if (amountOverwritten || editable.costBasis === null) return;
     const q = norm(typed);
-    // Only a quantity the API would accept deserves a ratio. A half-typed one leaves
-    // the amount exactly where it is rather than flickering on every keystroke.
     if (!QUANTITY.test(q)) return;
     if (q === norm(editable.quantity)) {
       setCostBasis(editable.costBasis);
@@ -204,11 +161,7 @@ export function HoldingRepairForm({
     const cb = norm(costBasis);
     const ft = norm(feesTotal);
     const tr = norm(ter);
-    // Zero is caught here as a shape, not through Number(): the API refuses it too, and
-    // its message says the same thing, that a line of nothing is a line to delete.
-    // Not checked at all on a line whose lots decide its quantity: the field is not
-    // offered there and the value below is not sent, so the box the reader last saw is
-    // not a reason to refuse a correction to the TER.
+    // Zero caught as a shape, not through Number(); skipped where the lots decide the quantity.
     if (!fromLots && (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q))) {
       return refuse('quantity', 'badQuantity');
     }
@@ -219,23 +172,13 @@ export function HoldingRepairForm({
     const entryIso = entry === '' ? null : (parseDateInput(entry) ?? null);
     if (entry !== '' && entryIso === null) return refuse('entry', 'badEntryDate');
     save.mutate({
-      // Omitted, not sent empty, on a line whose lots decide them: the API answers 400 to
-      // either there, and it is right to: the reader has to see where those figures come
-      // from rather than watch a correction do nothing.
+      // Omitted where the lots decide them: the API refuses either.
       ...(fromLots ? {} : { quantity: q, costBasis: cb === '' ? null : cb }),
-      // The fees ask their own question and are sent under their own answer: the lots
-      // decide them only once one of them states a fee, and a line whose lots are silent
-      // about brokerage keeps this box because the typed amount is the figure every total
-      // reads. Sent as an error the reader reads when the lots do answer, never as a value
-      // stored where no total picks it up.
       ...(feesFromLots ? {} : { feesTotal: ft === '' ? null : ft }),
       ter: tr === '' ? null : tr,
-      // Sent in both states, like `worthless` below: an emptied box is how the reader
-      // takes the statement back, and an omitted key would leave the old date in place.
+      // Always sent: an emptied box takes the statement back.
       entryDate: entryIso,
-      // Sent on every save, in both states: this is the one field whose value the
-      // reader can only express by leaving a box unticked, so omitting it when it is
-      // false would make undeclaring a line impossible.
+      // Always sent, or undeclaring a line would be impossible.
       worthless,
     });
   };
@@ -250,14 +193,6 @@ export function HoldingRepairForm({
     >
       <p className="text-xs text-ink-faint">{t('positions.repair.hint')}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {/* The fields of this form that can stop being fields. As soon as the line carries a
-            dated lot, the lots are what it holds and what it cost, so each is shown with
-            where it comes from and what became of the figure that was typed, and the boxes
-            are gone: an editable box over a value nothing would read is the trap this
-            replaces. The fees stop being a field on their own condition, one lot stating a
-            fee, because that is the only thing that makes the lots answer about brokerage;
-            the TER, the entry date and the worthless declaration below come from no purchase
-            history and stay fields whatever the lots say. */}
         {fromLots ? (
           <>
             <DerivedValue
@@ -270,8 +205,6 @@ export function HoldingRepairForm({
               label={t('positions.repair.costBasis')}
               value={heldCostBasis}
               why={t('positions.repair.costBasisFromLots')}
-              // A line whose amount was never typed has nothing to hand back, and saying
-              // "your figure is kept" about an empty box would be a promise about nothing.
               kept={
                 editable.costBasis === null
                   ? null
@@ -299,11 +232,6 @@ export function HoldingRepairForm({
                 onChange={(e) => onCostBasisTyped(e.target.value)}
                 error={refusalOn('costBasis')}
               />
-              {/* Not a warning: the sentence explains a figure already in the box above,
-                  and names the one it was computed from, which is the figure the reader
-                  loses sight of the moment the box is filled in for them. Whoever wanted
-                  exactly this can save without reading it; whoever did not can see what
-                  to type over. */}
               {amountScaled && (
                 <p className="mt-1 text-xs text-ink-soft">
                   {t('positions.repair.costBasisScaled', { amount: editable.costBasis })}
@@ -347,9 +275,7 @@ export function HoldingRepairForm({
           onChange={(e) => setTer(e.target.value)}
           error={refusalOn('ter')}
         />
-        {/* Optional, and the only field here that changes the past rather than the
-            present: it is where the rebuilt curve of this line is allowed to begin.
-            Left empty, the curve begins the day the line was created. */}
+        {/* Where the line's rebuilt curve may begin; empty, it begins at the line's creation. */}
         <DateField
           id="repair-entry-date"
           label={t('positions.repair.entryDate')}
@@ -359,9 +285,7 @@ export function HoldingRepairForm({
           error={refusalOn('entry')}
         />
       </div>
-      {/* A state, not a value: it is the reader saying what no source can say, since
-          all three answer zero when they have nothing and a zero from a source is
-          refused for that very reason. */}
+      {/* The reader's declaration: a source's zero is refused, since sources answer zero for nothing. */}
       <label className="mt-4 flex items-start gap-2 text-sm text-ink-soft">
         <input
           type="checkbox"
@@ -380,11 +304,6 @@ export function HoldingRepairForm({
               {t('positions.repair.worthlessSince', { date: formatDate(editable.worthlessAt) })}
             </span>
           )}
-          {/* Where that date comes from, said only while the box is ticked, which is
-              when the question arises. It also names what happens to a declaration
-              made before the rule existed: the stored day is left exactly as it was
-              rather than silently recomputed, and the reader is told how to recompute
-              it themselves. */}
           {worthless && <InfoDot text={t('positions.repair.worthlessDated')} />}
         </span>
       </label>
