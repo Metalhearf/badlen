@@ -29,6 +29,7 @@ import type { AchievementsService } from '../achievements/achievements.service';
 import type { AuthUser } from '../auth/decorators';
 import { isNonExpense } from '../categories/default-taxonomy';
 import { PERSONAL_RULES_MAX } from '../categories/categories.service';
+import { HAND_OVER_FIELD_MAX } from '@badlen/shared';
 
 /** Stands for a Prisma Decimal column: the export must read it through toString(), never Number(). */
 class Dec {
@@ -2185,6 +2186,21 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     expect(report.skipped.find((s) => s.what === 'categoryRules')).toMatchObject({ count: 11 });
   });
 
+  it('leaves out a rule the rules screen would refuse, and counts it', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    file.categoryRules = [
+      { pattern: 'x'.repeat(201), categoryName: 'Livret A', priority: 0 },
+      { pattern: '   ', categoryName: 'Livret A', priority: 0 },
+      { pattern: 'trop haut', categoryName: 'Livret A', priority: 2 ** 31 },
+      { pattern: 'pas un entier', categoryName: 'Livret A', priority: '3' as never },
+      { pattern: '  boulangerie  ', categoryName: 'Livret A', priority: 2 },
+    ];
+    const report = await restore(service, file);
+    expect(rows.categoryRule.map((r) => r.pattern)).toEqual(['boulangerie']);
+    expect(report.skipped.find((s) => s.what === 'categoryRules')).toMatchObject({ count: 4 });
+  });
+
   it('restores where the reader had got to in the course', async () => {
     const { service, rows } = fakeDb();
     const report = await restore(service, await exportedFile('personal'));
@@ -2206,6 +2222,16 @@ describe('DataIoService, the columns a round trip used to lose', () => {
       expect.objectContaining({ userId: MINE, papers: 'Classeur bleu.', showAmounts: false }),
     ]);
     expect(report.restored.handOver).toBe(1);
+  });
+
+  it('leaves a letter longer than its screen allows as it was, and says so', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    file.handOver!.note = 'x'.repeat(HAND_OVER_FIELD_MAX + 1);
+    const report = await restore(service, file);
+    expect(rows.handOver).toEqual([]);
+    expect(report.restored.handOver).toBe(0);
+    expect(report.skipped.find((s) => s.what === 'handOver')).toMatchObject({ count: 1 });
   });
 
   it('names what an export never carries, on every restore, in both languages', async () => {

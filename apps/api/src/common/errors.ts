@@ -194,6 +194,10 @@ const FR = {
     'été dérivée.',
   'restore.ruleWithoutCategory':
     'Règle de catégorisation dont la catégorie ne figure ni dans le fichier ni dans la base\u202f: non restaurée.',
+  'restore.ruleUnreadable':
+    "Règle de catégorisation au motif vide ou trop long, ou à la priorité qui n'est pas un entier accepté\u202f: non restaurée.",
+  'restore.handOverTooLong':
+    "Lettre aux proches dont une partie dépasse ce que l'écran Transmission accepte\u202f: la lettre déjà enregistrée est conservée.",
   'restore.goalWithoutAccount':
     "Compte lié à un objectif et absent du fichier comme de la base\u202f: l'objectif est restauré sans lui.",
   'restore.lifeEventUnreadable':
@@ -731,6 +735,10 @@ const EN: Record<keyof typeof FR, string> = {
     'derived.',
   'restore.ruleWithoutCategory':
     'A categorization rule whose category is in neither the file nor the database: not restored.',
+  'restore.ruleUnreadable':
+    'A categorization rule with an empty or overlong pattern, or a priority that is not an accepted whole number: not restored.',
+  'restore.handOverTooLong':
+    'A letter to relatives with a part longer than the Hand-over screen accepts: the letter already saved is kept.',
   'restore.goalWithoutAccount':
     'An account funding a goal and present in neither the file nor the database: the goal is ' +
     'restored without it.',

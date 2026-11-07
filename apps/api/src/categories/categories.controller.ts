@@ -3,7 +3,7 @@ import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'cla
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { says, saysLimit } from '../common/dto-message';
 import { currentLocale } from '../common/request-locale';
-import { CategoriesService, PRIORITY_MAX } from './categories.service';
+import { CategoriesService, PRIORITY_MAX, RULE_PATTERN_MAX } from './categories.service';
 
 class CreateCategoryDto {
   @IsString(says('category.nameNotText'))
@@ -32,7 +32,7 @@ class PatchCategoryDto {
 export class CreateRuleDto {
   @IsString(says('rule.patternNotText'))
   @MinLength(1, saysLimit('rule.patternTooShort'))
-  @MaxLength(200, saysLimit('rule.patternTooLong'))
+  @MaxLength(RULE_PATTERN_MAX, saysLimit('rule.patternTooLong'))
   pattern!: string;
 
   @IsString(says('rule.categoryIdNotText'))

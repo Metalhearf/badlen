@@ -8,6 +8,7 @@ import {
   AVATAR_ICONS,
   DATE_PRECISIONS,
   dedupKey,
+  HAND_OVER_FIELD_MAX,
   isRealDay,
   LIFE_EVENT_NOTE_MAX,
   LOAN_TERM_MAX_MONTHS,
@@ -21,7 +22,11 @@ import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { SEED_KEYS } from '../categories/default-taxonomy';
 import { adoptSeedKeys } from '../categories/seed-keys';
-import { PERSONAL_RULES_MAX } from '../categories/categories.service';
+import {
+  PERSONAL_RULES_MAX,
+  PRIORITY_MAX,
+  RULE_PATTERN_MAX,
+} from '../categories/categories.service';
 import { UpdatePreferencesDto } from '../auth/dto';
 import {
   BackupCryptoService,
@@ -821,6 +826,11 @@ export class DataIoService {
         untracked: text(letter.untracked),
         showAmounts: letter.showAmounts !== false,
       };
+      const parts = [row.note, row.contacts, row.papers, row.untracked];
+      if (parts.some((part) => part.length > HAND_OVER_FIELD_MAX)) {
+        note('handOver', 1, msg('restore.handOverTooLong'));
+        return;
+      }
       await this.prisma.handOver.upsert({
         where: { userId },
         create: { userId, ...row },
@@ -847,7 +857,21 @@ export class DataIoService {
     );
     let orphans = 0;
     let pastCap = 0;
-    for (const r of wanted) {
+    let unreadable = 0;
+    for (const raw of wanted) {
+      // What the rules screen accepts, or Prisma refuses it part-way through a restore.
+      const pattern = typeof raw.pattern === 'string' ? raw.pattern.trim() : '';
+      if (
+        !pattern ||
+        pattern.length > RULE_PATTERN_MAX ||
+        !Number.isInteger(raw.priority) ||
+        raw.priority < 0 ||
+        raw.priority > PRIORITY_MAX
+      ) {
+        unreadable++;
+        continue;
+      }
+      const r = { ...raw, pattern };
       const categoryId = catByName.get(r.categoryName);
       if (!categoryId) {
         orphans++;
@@ -866,6 +890,7 @@ export class DataIoService {
       report.restored.categoryRules++;
     }
     if (orphans) note('categoryRules', orphans, msg('restore.ruleWithoutCategory'));
+    if (unreadable) note('categoryRules', unreadable, msg('restore.ruleUnreadable'));
     if (pastCap) {
       note('categoryRules', pastCap, msgWith('restore.rulesPastCap', String(PERSONAL_RULES_MAX)));
     }

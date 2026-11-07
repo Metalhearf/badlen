@@ -26,6 +26,7 @@ const UNCATEGORIZED_SEED_KEY = 'uncategorized';
 export const PERSONAL_RULES_MAX = 500;
 // The ceiling of the Int column a rule's priority is stored in.
 export const PRIORITY_MAX = 2 ** 31 - 1;
+export const RULE_PATTERN_MAX = 200;
 
 /**
  * Counted outflows summed into their top-level category, heaviest first.
