@@ -195,6 +195,11 @@ call does:
   connection. A real second identical purchase on one day is declared with `occurrence: 2`,
   which is itself as replayable as the first call.
 
+`get_positions` also answers with names nobody on your side wrote: a token sent to a watched
+wallet names itself, and its name reaches the model as it is. Leave the four tools that write
+(`create_account`, `set_balance`, `add_holding`, `import_transactions`) asking for your approval
+on each call rather than allowing them once and for all.
+
 ## Importing a statement
 
 Point your client at the files and ask it, in plain words, to import them into Badlen. It
