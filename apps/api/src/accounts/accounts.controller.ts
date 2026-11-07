@@ -51,28 +51,15 @@ export class AccountsController {
     return { ok: true };
   }
 
-  // Every account's variation over one window, in one figure each and without the curves.
-  // It is what a table of accounts needs to fill a "Var. YTD" column, and it exists as a
-  // route of its own because the alternative is that table asking the one below it once
-  // per row. Same rule, same function, same reading of the window as the one below.
-  //
-  // Both read it through `windowAsked`, which is `GET /dashboard`'s own reading: a year
-  // when none is named, and a 400 naming the value and the windows when one is named that
-  // this application has no window for. Landing an unknown window on `1y` instead is what
-  // lets a reader compare a figure over a week with a figure over a year and never know.
+  // Every account's variation as one figure, so a table does not ask the route below per row.
   @Get('variations')
   variations(@CurrentUser() user: AuthUser, @Query('window') windowParam?: string) {
     const window: TimeWindow = windowAsked(windowParam, '1y');
     return this.performance.forAllAccounts(user.id, window);
   }
 
-  // One account's own value curve and its Modified Dietz return over a period, for the
-  // Performance tab of the accounts screen. A category answers the same question from
-  // the dashboard route, which already reads the stored per-category history; an account
-  // has no stored history of its own and is valued instead, by the rule that history is
-  // written with. The period is a shortcut or two days the reader typed, read exactly as
-  // the dashboard reads it (`periodAsked`); the route above serves a table of one figure
-  // per row, which no plage drives, and takes the shortcut alone.
+  // One account's curve and Modified Dietz return. An account has no stored history of its
+  // own, so it is valued by the rule the stored history is written with.
   @Get(':id/performance')
   accountPerformance(
     @CurrentUser() user: AuthUser,
@@ -121,15 +108,8 @@ export class AccountsController {
     @Body() dto: AddBalanceDto,
   ) {
     const res = await this.accounts.addBalance(user.id, id, dto);
-    // From the day the figure is stated for, exactly as the two routes below do when a
-    // figure moves. `runForUser` alone only takes today's point, and the walk that
-    // rebuilds the history never overwrites a point that was taken live ("Don't overwrite
-    // real snapshots" in `SnapshotsService.reconstruct`): a balance stated for the 31st of
-    // last month therefore reached today's point and left every live point in between
-    // resting on the figure that came before it, for ever. Measured on a real history: a
-    // current account fell 2 473,83 EUR on a day nobody moved money, and stayed there for
-    // twenty-one stored points. `rewriteFrom` throws those away and recomputes them, which
-    // is the whole of the difference.
+    // From the stated day: the backfill never overwrites a live point, so a past balance
+    // would leave every live point since resting on the figure before it.
     await this.snapshots.rewriteFrom(user.id, res.date);
     await this.snapshots.runForUser(user.id);
     return res;
@@ -147,10 +127,6 @@ export class AccountsController {
     return res;
   }
 
-  // Repair a line already held: quantity, amount invested, fees, TER, the declaration
-  // that it is worth nothing, and the day it entered the portfolio. Six fields, held one
-  // by one in line-repair.test.ts. Replaces the route that could only set the TER, which
-  // left a quantity typed wrong with no way back other than deleting the account.
   @Patch(':id/holdings/:holdingId')
   async patchHolding(
     @CurrentUser() user: AuthUser,
@@ -190,20 +166,12 @@ export class AccountsController {
     return result;
   }
 
-  // What the buy orders of this account add up to, for a reader about to state what they
-  // have paid into it. Read-only and written nowhere: the reader corrects it and states
-  // their own figure through PATCH :id, whose `contributions` field is the stored one.
-  // Its own route rather than a field of the accounts list, because it walks the orders
-  // of one account and the list answers for every account of a reader.
+  // Read-only: the reader states their own figure through the account's `contributions`.
   @Get(':id/contributions/estimate')
   contributionEstimate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.accounts.contributionEstimate(user.id, id);
   }
 
-  // The dated balance history, and the two routes that repair one of its lines. Both
-  // rewrite the stored history from the day they changed and then re-take the point of
-  // today: an account's current value is its most recent balance, and every point since
-  // the corrected day was computed from the figure that has just been replaced.
   @Get(':id/balances')
   listBalances(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.accounts.listBalances(user.id, id);
@@ -217,10 +185,7 @@ export class AccountsController {
     @Body() dto: PatchBalanceDto,
   ) {
     const { result, from } = await this.accounts.updateBalance(user.id, id, balanceId, dto);
-    // Only when a figure moved. A call that named what a step was made of and nothing
-    // else leaves every stored point resting on the same balances it always did, and
-    // this is the route the movements list qualifies a step through: at one click per
-    // step, a recomputation of the whole history each time would be the gesture's cost.
+    // Only when a figure moved: labelling a step is one click and recomputes nothing.
     if (from) {
       await this.snapshots.rewriteFrom(user.id, from);
       await this.snapshots.runForUser(user.id);

@@ -11,11 +11,9 @@ import { windowAsked } from './window-param';
  * the last day. Naming both shapes is refused rather than resolved by precedence.
  */
 export interface AskedPeriod {
-  /** The shortcut asked for, and null when two days were named instead. */
   window: TimeWindow | null;
-  /** Lower bound, and null for everything on file. */
+  /** Null for everything on file. */
   start: Date | null;
-  /** Upper bound, and null for "up to now". */
   end: Date | null;
 }
 
