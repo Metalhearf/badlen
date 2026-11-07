@@ -38,15 +38,10 @@ interface AccountSeriesPoint {
   incomplete: boolean;
 }
 
-/**
- * What one account answers about its own variation over a window, and nothing else.
- *
- * The head of `AccountPerformance` without its curve: a table listing thirty accounts
- * needs one figure per row and would carry thirty curves nobody draws across the wire.
- */
+/** `AccountPerformance` without its curve, for a table that needs one figure per row. */
 interface AccountVariation {
   accountId: string;
-  /** The same meaning as below, and the same consequence: no `pct` may be shown without it. */
+  /** As in `AccountPerformance`: no `pct` may be shown without it. */
   flowsKnown: boolean;
   change: WindowChange | null;
 }
@@ -63,11 +58,9 @@ export interface AccountPerformance {
   window: TimeWindow | null;
   accountId: string;
   /**
-   * Whether the money the reader moved in and out of this account is on file with dates,
-   * and therefore whether a return can be stated at all. False makes `change.pct` and
-   * `change.contributions` meaningless, which is why the surface withholds both and says
-   * so; the euro difference between the two ends of the curve stays true either way, and
-   * it is the variation of a value rather than a performance.
+   * Whether the money moved in and out is on file with dates. False makes `change.pct` and
+   * `change.contributions` meaningless: the euro difference is then a variation of value,
+   * not a performance.
    */
   flowsKnown: boolean;
   series: AccountSeriesPoint[];
@@ -76,39 +69,22 @@ export interface AccountPerformance {
   seriesAssumption: SeriesAssumption | null;
 }
 
-/**
- * One band of a category's composition: one account, or the fold that stands for the rest.
- *
- * Not exported: it is reached through `AccountComposition` and through the payload the
- * dashboard puts it in, and an export nothing imports is a line the dead-code report has
- * to be told to ignore.
- */
+/** One band of a category's composition: one account, or the fold that stands for the rest. */
 interface CompositionBand {
   /** The account's id, or `STACK_FOLD_KEY`. */
   key: string;
-  /** The account's own name, and null on the fold, which has no one account to name. */
+  /** Null on the fold. */
   name: string | null;
-  /**
-   * Who holds it, when the reader said. Sent apart from the name and never joined into
-   * it: two accounts of one category carrying the same name is ordinary, two Livret A,
-   * two PEL, and the institution is the only thing that tells them apart in a legend.
-   */
+  /** Kept apart from the name: it is what tells two same-named accounts apart in a legend. */
   institution: string | null;
   /** How many accounts the band stands for: one, except on the fold. */
   accounts: number;
   /** True for a closed account, which the legend badges: its band is still drawn. */
   archived: boolean;
   /**
-   * The first drawn day from which this band rests on a figure nothing will ever update,
-   * and null when it rests on a measurement throughout.
-   *
-   * The one case this application can prove: an account archived while its whole value was
-   * a typed balance, whose last typed figure is not zero. The valuer holds the last stated
-   * balance and none is coming on a closed account, so the band is drawn as solid as a
-   * measured one for years. A settled account falls to zero and tells no such story.
-   *
-   * Not claimed of an archived account still holding a line: its quotes keep arriving, so
-   * the figure is a valuation of held units and not a held-flat memory.
+   * The first drawn day from which this band rests on a figure nothing will ever update:
+   * an archived account valued only by a typed, non-zero balance, which the valuer holds
+   * flat for ever. An archived account still holding a line keeps receiving quotes.
    */
   staleFrom: string | null;
 }
@@ -133,7 +109,7 @@ interface BandCurve {
 interface CompositionAccount {
   id: string;
   type: string;
-  /** Read because a category is `accountCategoryOf`, which asks the kind as well as the type. */
+  /** `accountCategoryOf` asks the kind as well as the type. */
   realEstateKind: string | null;
   name: string;
   institution: string | null;
@@ -143,16 +119,10 @@ interface CompositionAccount {
 /**
  * One account's value over time, and its performance over a window.
  *
- * The stored net-worth history breaks a day down by category and by nothing finer, so
- * there is no per-account curve to read: this service values the account through
- * `historyValuer`, the rule the stored history is itself written with, so a reader
- * following a total down from the wealth curve to a category to their PEA does not meet
- * three curves that disagree.
- *
- * The performance is `computeWindowChange` from the shared package, Modified Dietz, the
- * same function the wealth curve's variation pill rests on and with the same flows: the
- * dated lots of the account, a buy money in and a sell money out. There is one definition
- * of performance here, and it has to be corrected once.
+ * Stored points stop at the category, so accounts are valued through `historyValuer`, the
+ * rule the stored history is written with, and the curves agree at every level. The
+ * performance is `computeWindowChange` (Modified Dietz) over the account's dated lots,
+ * the same function and flows as the wealth curve's pill.
  */
 @Injectable()
 export class AccountPerformanceService {
@@ -163,8 +133,7 @@ export class AccountPerformanceService {
     accountId: string,
     period: AskedPeriod,
   ): Promise<AccountPerformance> {
-    // Scoped by user on the way in, like every other route that takes an identifier:
-    // an account id is guessable and belongs to exactly one reader.
+    // Scoped by user: an account id is guessable.
     const account = await this.prisma.account.findFirst({
       where: { id: accountId, userId },
       select: { id: true, type: true },
@@ -173,9 +142,7 @@ export class AccountPerformanceService {
 
     const [facts] = await this.factsOf([account]);
     const { series, records } = curveOf(facts!);
-    // Cut at the period's upper end before anything is measured: the change reads the
-    // end of the period off the last point it is handed, so a plage ending in March must
-    // not be measured to today's.
+    // Cut before measuring: the change reads the period's end off the last point it is handed.
     const endStr = period.end ? ymd(period.end) : null;
     const measured = endStr ? series.filter((s) => s.date <= endStr) : series;
     const { flowsKnown, change } = variationOf(facts!, measured, period.start);
@@ -197,13 +164,8 @@ export class AccountPerformanceService {
   }
 
   /**
-   * Every account of one reader, measured over the same window, in one pass: the tables
-   * are read once for the whole set and split by account in memory, rather than four round
-   * trips per row. Each account is then valued by exactly the walk above, so the figure a
-   * row carries and the figure its Performance tab draws are one answer.
-   *
-   * An account with nothing on file comes back with `change: null` rather than a zero,
-   * which is what a table draws as an empty cell.
+   * Every account of one reader over one window, with the tables read once for the set and
+   * each account valued by the walk above. Nothing on file gives `change: null`, not zero.
    */
   async forAllAccounts(userId: string, window: TimeWindow): Promise<AccountVariations> {
     const accounts = await this.prisma.account.findMany({
@@ -224,27 +186,12 @@ export class AccountPerformanceService {
   }
 
   /**
-   * A category's curve taken apart into the accounts filed under it, on the days that
-   * curve is drawn on.
+   * A category's curve taken apart into its accounts, on the drawn `dates` (ascending; the
+   * valuer walks forwards only). Null when fewer than two bands would carry anything.
    *
-   * A stored point breaks a day down by category and by nothing finer, so the accounts are
-   * valued here by `historyValuer`, the rule that history is written with, and the sum of
-   * the bands is the category's own curve rather than a second reading of it.
-   *
-   * `dates` are the days the caller draws, ascending, and they are the whole grid: the
-   * valuer walks forwards only, and answering on the drawn days puts a band under every
-   * point of the curve it decomposes and no band anywhere else.
-   *
-   * Null rather than an empty answer when there is nothing to decompose, the rule
-   * `DashboardService` applies to the wealth stack one level up: a single band the width
-   * of the curve is not a decomposition.
-   *
-   * Past `MAX_STACK_BANDS`, the accounts keeping a band of their own are those taking up
-   * the most of the drawing: ranked by the largest figure they ever reach over the drawn
-   * days, unsigned, the rest added into one folded band. On the peak and not on the last
-   * day, because an account emptied halfway through is worth nothing today and is most of
-   * what the reader is looking at. Ties break by the last day, then the name, then the id,
-   * so the same window never folds a different account between two renders.
+   * Past `MAX_STACK_BANDS`, the bands with the largest peak keep their own and the rest
+   * fold into one: on the peak, because an account emptied halfway is still most of the
+   * drawing (see `rankBands`).
    */
   async compositionOf(
     userId: string,
@@ -260,12 +207,7 @@ export class AccountPerformanceService {
     const times = dates.map((d) => Date.parse(`${d}T00:00:00.000Z`));
     const curves: BandCurve[] = facts.map((it, i) => {
       const account = accounts[i]!;
-      const valueDay = historyValuer({
-        holdings: it.holdings,
-        balances: it.balances.map((b) => ({ ...b, accountType: it.type })),
-        prices: it.prices,
-        lots: it.lots,
-      });
+      const valueDay = valuerOf(it);
       let peak = new Decimal(0);
       const values = times.map((t) => {
         let value = new Decimal(0);
@@ -298,12 +240,8 @@ export class AccountPerformanceService {
         name: null,
         institution: null,
         accounts: folded.length,
-        // A fold of closed accounts is not a closed account, and a fold that mixes them
-        // is neither: the badge belongs to a band that names one account.
+        // Both marks name one account's figure, which a sum of several does not have.
         archived: false,
-        // Nor is the mark: it says one named figure is a memory, and a sum of several has
-        // no one figure to point at. What the fold hides it hides, which is the price of
-        // folding and the reason the cap is ten rather than four.
         staleFrom: null,
       });
     }
@@ -327,28 +265,12 @@ export class AccountPerformanceService {
   }
 
   /**
-   * What a set of categories was worth day by day, valued rather than read off the stored
-   * points, for the categories those points cannot be read for.
+   * What a set of categories was worth day by day, valued from the dated facts, for the
+   * categories stored points cannot answer: a snapshot files an account by its type alone,
+   * the application by type and kind. Stored points are left as written.
    *
-   * A snapshot files an account by its type alone and the application files it by its type
-   * and its kind, so summing the stored breakdown for either half of that disagreeing pair
-   * answers a different question: one is a key no stored point ever carried and sums to a
-   * flat zero under a heading naming a real holding, the other sums to the walls plus the
-   * shares the reader clicked away from them.
-   *
-   * It rewrites nothing. The stored points stay as written, and the net-worth stack keeps
-   * counting the shares with the walls, because a band re-split inside the history would
-   * appear on the day of a deployment instead of the day of a purchase. A curve valued
-   * here is built from the dated facts, so the shares appear on the day they were bought,
-   * with nothing stored and nothing to migrate.
-   *
-   * `historyValuer` and not a valuation of its own, so this curve and the stored one
-   * answer the same way about everything they agree about.
-   *
-   * `dates` are the days the caller draws, ascending, the same grid as the stored points.
-   * Gross and net are split by the rule the stored reading uses (`sumOfCategories`): per
-   * category, with the negative ones left out of the gross, so the day this serves a
-   * category holding a debt it does not have to be decided again.
+   * `dates` are the drawn days, ascending. Gross leaves out negative categories, as
+   * `sumOfCategories` does.
    */
   async curveOfCategories(
     userId: string,
@@ -359,16 +281,10 @@ export class AccountPerformanceService {
     const facts = await this.factsOf(accounts);
     const valuers = facts.map((it, i) => ({
       category: accountCategoryOf(accounts[i]!),
-      valueDay: historyValuer({
-        holdings: it.holdings,
-        balances: it.balances.map((b) => ({ ...b, accountType: it.type })),
-        prices: it.prices,
-        lots: it.lots,
-      }),
+      valueDay: valuerOf(it),
     }));
 
-    // Day by day on the outside and account by account on the inside, so each valuer sees
-    // the days in the order it requires (it walks forwards only; see its own docblock).
+    // Days on the outside: each valuer walks forwards only.
     return dates.map((date) => {
       const time = Date.parse(`${date}T00:00:00.000Z`);
       const byCategory = new Map<string, Decimal>();
@@ -386,9 +302,7 @@ export class AccountPerformanceService {
         net = net.plus(value);
         if (value.isPositive()) gross = gross.plus(value);
       }
-      // The same claim a stored point makes about itself, made about this day instead: a
-      // line no price row reaches weighs zero in the figure, and a curve that does not say
-      // so draws the hole exactly as it draws a fall.
+      // An unpriced line weighs zero, which would otherwise draw as a fall.
       return { date, gross: gross.toFixed(2), net: net.toFixed(2), incomplete: unpriced > 0 };
     });
   }
@@ -410,14 +324,7 @@ export class AccountPerformanceService {
       (a) => isLiabilityAccount(a.type) && a.linkedAccountId && properties.has(a.linkedAccountId),
     );
     if (loans.length === 0) return null;
-    const valuers = (await this.factsOf(loans)).map((it) =>
-      historyValuer({
-        holdings: it.holdings,
-        balances: it.balances.map((b) => ({ ...b, accountType: it.type })),
-        prices: it.prices,
-        lots: it.lots,
-      }),
-    );
+    const valuers = (await this.factsOf(loans)).map(valuerOf);
     return dates.map((date) => {
       const time = Date.parse(`${date}T00:00:00.000Z`);
       let owed = new Decimal(0);
@@ -428,15 +335,7 @@ export class AccountPerformanceService {
     });
   }
 
-  /**
-   * One reader's accounts, filed the way that reader sees them filed: `accountCategoryOf`
-   * and not the coarse table, which answers from the type alone and would file a share of
-   * paper real estate with a set of walls.
-   *
-   * Every account read and then filtered here rather than a `where` on the type: the
-   * membership rule is a function of the row, and a query would be a second spelling of it
-   * that agrees until the next refinement. The table is one row per envelope.
-   */
+  /** One reader's accounts in these categories, by `accountCategoryOf` (type and kind). */
   private async accountsIn(userId: string, categories: string[]): Promise<CompositionAccount[]> {
     const accounts = await this.prisma.account.findMany({
       where: { userId },
@@ -453,13 +352,7 @@ export class AccountPerformanceService {
     return accounts.filter((a) => categories.includes(accountCategoryOf(a)));
   }
 
-  /**
-   * The four tables the walk reads, for a set of accounts, in four queries whatever the
-   * size of the set. The prices are asked for once over every security the set holds and
-   * then handed to each account already narrowed to its own: the valuer indexes them by
-   * security, so passing the whole set would be correct and would also make every account
-   * carry the memory of every other one's quotes.
-   */
+  /** The four tables the walk reads, in four queries whatever the set, split per account. */
   private async factsOf(accounts: { id: string; type: string }[]): Promise<AccountFacts[]> {
     const ids = accounts.map((a) => a.id);
     if (ids.length === 0) return [];
@@ -489,8 +382,7 @@ export class AccountPerformanceService {
             select: { assetId: true, date: true, price: true },
           })
         : [];
-    // One read of the lot table for the two questions it answers here: how many units an
-    // account held on a past day, and how much money the reader moved through it and when.
+    // Lots answer both the units held on a day and the money moved.
     const lots = await readLots(this.prisma, {
       where: { accountId: { in: ids } },
       order: 'walk',
@@ -542,12 +434,17 @@ interface AccountFacts {
   lots: Pick<LotRow, 'accountId' | 'assetId' | 'date' | 'side' | 'quantity' | 'amount'>[];
 }
 
-/**
- * Which of two bands takes up more of the drawing, and a stable answer when they take up
- * the same. The peak first, because that is what "most of the drawing" means over a
- * window; then the last day, the name and the id, so the comparator ends on a total order
- * and the fold cannot swap two equal accounts between renders.
- */
+/** The type rides with each balance because a loan's stated balance comes back negative. */
+function valuerOf(facts: AccountFacts) {
+  return historyValuer({
+    holdings: facts.holdings,
+    balances: facts.balances.map((b) => ({ ...b, accountType: facts.type })),
+    prices: facts.prices,
+    lots: facts.lots,
+  });
+}
+
+/** Peak, then last day, name and id: a total order, so the fold never swaps two equal bands. */
 function rankBands(a: BandCurve, b: BandCurve): number {
   const peak = b.peak.comparedTo(a.peak);
   if (peak !== 0) return peak;
@@ -558,12 +455,7 @@ function rankBands(a: BandCurve, b: BandCurve): number {
   return a.account.name.localeCompare(b.account.name) || a.account.id.localeCompare(b.account.id);
 }
 
-/**
- * The first drawn day from which one account's band rests on a figure nothing will ever
- * update again, or null. See `CompositionBand.staleFrom` for what this claims. The three
- * conditions are provable from what is on file: the account is closed, its whole value is
- * a typed balance, and that last figure is not zero.
- */
+/** See `CompositionBand.staleFrom`. */
 function staleFromOf(
   account: CompositionAccount,
   facts: AccountFacts,
@@ -579,26 +471,14 @@ function staleFromOf(
 }
 
 /**
- * One account's value over the days it has anything to say about, and what each of those
- * figures rests on.
- *
- * The days are every day a price of one of its securities is stored and every day a
- * balance was stated on it. Both, because an account can carry lines and a stated balance
- * at once and the valuation of the day adds the two.
+ * One account's value on every day a price of its securities or a balance is on file, and
+ * what each figure rests on.
  */
 function curveOf(facts: AccountFacts): {
   series: AccountSeriesPoint[];
   records: { date: string; breakdown: unknown }[];
 } {
-  const valueDay = historyValuer({
-    holdings: facts.holdings,
-    // The type travels with the balance for one reason: a loan's stated balance is a
-    // debt and has to come back negative, which is the valuer's rule and not this
-    // caller's.
-    balances: facts.balances.map((b) => ({ ...b, accountType: facts.type })),
-    prices: facts.prices,
-    lots: facts.lots,
-  });
+  const valueDay = valuerOf(facts);
 
   const days = [
     ...new Set([
@@ -608,9 +488,7 @@ function curveOf(facts: AccountFacts): {
   ].sort((a, b) => a - b);
 
   const series: AccountSeriesPoint[] = [];
-  // The same two records a stored point carries about what its figure rested on, built
-  // here from the same counters the writer of a stored point uses, so the sentence under
-  // the chart is rolled up by the one function that rolls up the stored ones.
+  // Shaped like a stored point's breakdown, so `seriesGapOf` rolls both up the same way.
   const records: { date: string; breakdown: unknown }[] = [];
   for (const t of days) {
     const day = valueDay(t);
@@ -634,23 +512,14 @@ function curveOf(facts: AccountFacts): {
   return { series, records };
 }
 
-/**
- * What that curve did over the window, once the money the reader moved is taken out.
- *
- * A buy is money in, a sell money out, and the stored amount is unsigned on both: the
- * same reading `DashboardService.contributions` does of the same table, because a
- * contribution is one thing whichever screen subtracts it.
- */
+/** What the curve did over the window, net of buys (money in) and sells (money out). */
 function variationOf(
   facts: AccountFacts,
   series: AccountSeriesPoint[],
   start: Date | null,
 ): { flowsKnown: boolean; change: WindowChange | null } {
   const flowsKnown = recordsDatedFlows(facts.type);
-  // An account carrying a typed balance has none on file. Handing in an empty list
-  // leaves `computeWindowChange` measuring the raw difference between two values,
-  // which is exactly why `flowsKnown` travels with the answer: that difference is
-  // the variation of a value and the surface must not call it a performance.
+  // No flows on a typed-balance account: the change is then a raw difference, hence `flowsKnown`.
   const flows: PeriodFlow[] = flowsKnown
     ? facts.lots.map((t) => ({ date: t.date, amount: signedAmount(t).toString() }))
     : [];
