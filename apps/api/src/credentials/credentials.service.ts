@@ -3,7 +3,7 @@ import { createPrivateKey } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
-import { msg, msgWith } from '../common/errors';
+import { msg, msgWith, type MessageKey } from '../common/errors';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 
 // The one provider the settings screen offers a key field for, and the whole of what
@@ -84,17 +84,8 @@ export class CredentialsService {
     }
     const trimmed = value.trim();
     if (!trimmed) throw new BadRequestException(msg('credential.emptyValue'));
-    // The application id signs every call as the JWT's `kid`, and the key has to open.
-    if (provider === 'enablebanking') {
-      if (!/^[\w-]{8,80}$/.test(label ?? '')) {
-        throw new BadRequestException(msg('credential.appIdFormat'));
-      }
-      try {
-        createPrivateKey(trimmed);
-      } catch {
-        throw new BadRequestException(msg('credential.notPrivateKey'));
-      }
-    }
+    const refusal = provider === 'enablebanking' ? bankKeyRefusal(label, trimmed) : null;
+    if (refusal) throw new BadRequestException(msg(refusal));
 
     const enc = this.secrets.encrypt(trimmed);
     const meta = toJson(provider === 'enablebanking' ? {} : { hint: trimmed.slice(-4) });
@@ -144,5 +135,16 @@ export class CredentialsService {
       iv: cred.iv,
       authTag: cred.authTag,
     });
+  }
+}
+
+// The application id signs every call as the JWT's `kid`, and the key has to open.
+export function bankKeyRefusal(label: string | null | undefined, pem: string): MessageKey | null {
+  if (!/^[\w-]{8,80}$/.test(label ?? '')) return 'credential.appIdFormat';
+  try {
+    createPrivateKey(pem);
+    return null;
+  } catch {
+    return 'credential.notPrivateKey';
   }
 }

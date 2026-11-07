@@ -15,6 +15,7 @@ import {
   transactionSearchText,
 } from '@badlen/shared';
 import { compositeKey } from '../common/composite-key';
+import { bankKeyRefusal } from '../credentials/credentials.service';
 import { readLots } from '../common/lot-quantity';
 import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
@@ -736,6 +737,11 @@ export class DataIoService {
     for (const c of secrets.credentials ?? []) {
       if (!c || typeof c.provider !== 'string' || typeof c.secret !== 'string' || !c.secret) {
         nameless++;
+        continue;
+      }
+      const refusal = c.provider === 'enablebanking' ? bankKeyRefusal(c.label, c.secret) : null;
+      if (refusal) {
+        note('credentials', 1, msg(refusal));
         continue;
       }
       const enc = this.secrets.encrypt(c.secret);

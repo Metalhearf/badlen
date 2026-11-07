@@ -189,6 +189,24 @@ describe('the security audit of 2026-11-05: every act that ends the key ends its
     both(closed);
   });
 
+  it('keeps the stored key when the file brings one the key screen would refuse', async () => {
+    const db = world();
+    const own = await dataIo(db).export('u1', 'personal', { withSecrets: true });
+    for (const bad of [
+      { label: 'bad id', secret: pem() },
+      { label: 'app-file-0003', secret: 'not a key' },
+    ]) {
+      const other = structuredClone(own);
+      other.secrets!.credentials[0] = { ...other.secrets!.credentials[0]!, ...bad };
+      const closed = bank();
+      const report = await dataIo(db).import('u1', sealed(other) as never);
+      expect(closed).toEqual([]);
+      expect(db.rows('credential')[0]!.label).toBe('app-old-0001');
+      expect(report.skipped.find((s) => s.what === 'credentials')).toMatchObject({ count: 1 });
+      vi.restoreAllMocks();
+    }
+  });
+
   it('creates no bank link from a plain file', async () => {
     const db = world();
     const own = await dataIo(db).export('u1', 'personal', { withSecrets: true });
