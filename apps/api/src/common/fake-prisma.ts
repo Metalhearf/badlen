@@ -1,27 +1,13 @@
 /**
- * An in-memory stand-in for PrismaService, written for one purpose: proving that a
- * service refuses a row belonging to somebody else.
+ * An in-memory PrismaService that *applies* each `where`, to prove a service refuses another
+ * reader's row: a `vi.fn()` double answers the same row whether `userId` was filtered or not.
  *
- * The usual `vi.fn()` double cannot prove that. It answers whatever the test told it
- * to answer, so a service that forgot `userId` in its `where` gets the same row as
- * one that remembered, and the test passes either way. What is needed instead is a
- * double that *applies* the filter, like the database would: when the filter is
- * complete the foreign row is invisible, and when it is missing the foreign row comes
- * straight back and the assertion fails. The proof lives in the filtering, so that is
- * the part implemented faithfully here.
+ * Supported in `where`: scalar equality (null included), `in`, `not`, `lt/lte/gt/gte`,
+ * `contains` (with `mode: 'insensitive'`), `startsWith`, a Json `path` with `equals`,
+ * `AND`/`OR`/`NOT`, `is`, and a nested relation such as `{ account: { userId } }`.
  *
- * Supported in `where`: scalar equality (including null), `in`, `not`, `lt/lte/gt/gte`,
- * `contains` (with `mode: 'insensitive'`), `startsWith`, a Json `path` with `equals`, `AND`/`OR`/`NOT`, `is` on a relation, and a
- * nested relation object such as
- * `{ account: { userId } }`, which is the shape most of the ownership guards in this
- * codebase are written in. Everything else is out of scope on purpose; this is a
- * filter, not a database.
- *
- * What is deliberately absent is the referential actions: `Cascade`, `Restrict` and
- * `SetNull` live in the schema and are enforced by PostgreSQL, so a deletion that reaches
- * too far or not far enough cannot be seen here at all. That half is proved in
- * tenant-isolation.live.test.ts against a real database, and a test written against this
- * double must not claim it.
+ * Referential actions (`Cascade`, `Restrict`, `SetNull`) are PostgreSQL's and absent here; they
+ * are proved in tenant-isolation.live.test.ts, and a test on this double must not claim them.
  */
 
 import { fakePriceReads } from './fake-prices';
@@ -51,8 +37,6 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
   trade: {
     user: { model: 'user', from: 'userId' },
     asset: { model: 'asset', from: 'assetId' },
-    // The list of recent orders names the account each lot is on, so the relation has to
-    // resolve here as well as in a `where`.
     account: { model: 'account', from: 'accountId' },
   },
   netWorthSnapshot: { user: { model: 'user', from: 'userId' } },
@@ -68,11 +52,7 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
   },
 };
 
-/**
- * The other side of the same relations: which table's rows point back at this one, and
- * through which column. A foreign key answers "the account of this line"; only this
- * answers "the lines of this account", which is what the valuation asks for.
- */
+/** The other side of the same relations: the rows of a child table pointing back at this one. */
 const CHILDREN: Record<string, Record<string, { model: string; from: string }>> = {
   account: {
     holdings: { model: 'holding', from: 'accountId' },
@@ -100,8 +80,6 @@ const MODELS = [
   'apiKey',
   'refreshToken',
   'credential',
-  // A table the financial erasure names, which nothing else in this codebase reads per
-  // row: what it has to be asked is whether each `where` carries the reader.
   'netWorthSnapshot',
   'courseProgress',
   'userAchievement',
@@ -110,8 +88,6 @@ const MODELS = [
   'handOver',
   'relay',
   'relayEvent',
-  // Keyed by `key` and not by `id`, which the double handles because every filter it
-  // is given is matched column by column.
   'appSetting',
 ] as const;
 
@@ -120,28 +96,17 @@ type ModelName = (typeof MODELS)[number];
 function sameValue(a: unknown, b: unknown): boolean {
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
   if (a instanceof Date && typeof b === 'string') return a.toISOString() === b;
-  // A column a `create` left out is NULL in the database, so `{ revokedAt: null }`
-  // finds the row it just wrote there as well as one seeded with the column spelled out.
+  // A column a `create` left out is NULL in the database.
   if (b === null) return a === null || a === undefined;
   return a === b;
 }
 
-/**
- * Where a query names its relations. Prisma resolves a relation named in a `select`
- * exactly as it resolves one named in an `include`, so the double has to look in both:
- * a service that writes `select: { account: { select: { name: true } } }` otherwise
- * reads `undefined.name` and crashes inside itself rather than failing an assertion.
- */
+/** Where a query names its relations: Prisma resolves one in a `select` as in an `include`. */
 function asRelations(args: Row): Row | undefined {
   return (args.include ?? args.select) as Row | undefined;
 }
 
-/**
- * A decimal column as the double holds it. Prisma hands back a `Decimal`, and a test that
- * seeds one writes the string the column would carry, so `'-12.00'` has to compare as a
- * number and not as text: sorted as text, `'-12.00'` sits below `'0'` by luck of the minus
- * sign and `'9.00'` sits above `'150.00'` by no luck at all.
- */
+/** A seeded decimal string, compared as a number: as text, `'9.00'` sorts above `'150.00'`. */
 const NUMERIC = /^-?\d+(\.\d+)?$/;
 
 function compare(a: unknown, b: unknown): number {
@@ -199,12 +164,7 @@ export class FakePrisma {
         if (this.matches(model, row, cond)) return false;
         continue;
       }
-      // `{ category: { is: {...} } }`, the spelling Prisma requires on a nullable
-      // relation. The relation has already been walked when this is reached, so `is`
-      // only wraps the conditions on the row now in hand. Left unknown it fell
-      // through to "no column named is, nothing to check, true", which made every
-      // filter written this way pass on every row and quietly answer the opposite of
-      // what it asked under a `NOT`.
+      // `{ category: { is: {...} } }` on a nullable relation, already walked: `is` only wraps.
       if (key === 'is') {
         if (!this.matches(model, row, cond)) return false;
         continue;
@@ -224,9 +184,7 @@ export class FakePrisma {
         const c = cond as Row;
         if ('in' in c && !(c.in as unknown[]).some((v) => sameValue(value, v))) return false;
         if ('notIn' in c && (c.notIn as unknown[]).some((v) => sameValue(value, v))) return false;
-        // `hasSome` on a scalar list column, which is what asks "does this goal name any
-        // of these accounts". The mirror of `in`: there the column is one value and the
-        // condition a list, here the column is the list.
+        // `hasSome`: the mirror of `in`, the column being the list.
         if ('hasSome' in c) {
           const held = Array.isArray(value) ? value : [];
           if (!(c.hasSome as unknown[]).some((v) => held.some((h) => sameValue(h, v))))
@@ -244,9 +202,7 @@ export class FakePrisma {
         if ('lte' in c && !(compare(value, c.lte) <= 0)) return false;
         if ('gt' in c && !(compare(value, c.gt) > 0)) return false;
         if ('gte' in c && !(compare(value, c.gte) >= 0)) return false;
-        // `contains`, with `mode: 'insensitive'` meaning the ILIKE PostgreSQL runs: case
-        // folded, accents left alone. A null column contains nothing, which is how a row
-        // carrying no note stays out of a search that only its note could have matched.
+        // `insensitive` is PostgreSQL's ILIKE: case folded, accents kept. A null column contains nothing.
         if ('contains' in c) {
           if (typeof value !== 'string') return false;
           const fold = (s: string) => (c.mode === 'insensitive' ? s.toLowerCase() : s);
@@ -277,14 +233,7 @@ export class FakePrisma {
     return out;
   }
 
-  /**
-   * Attach related rows named by an `include` or by a `select`. Nested `select` is
-   * ignored: the whole related row is attached, and a superset is enough for every
-   * assertion here. The `select` half matters as much as the other: a route that names
-   * a relation inside a `select` rather than in an `include` gets the related row from
-   * Prisma just the same, and leaving it out gave the caller an `undefined` where a row
-   * belonged, which is a crash in the service and not in the double.
-   */
+  /** Attach related rows named by an `include` or a `select`, whole: a superset is enough here. */
   private hydrate(model: string, row: Row, include: Row | undefined): Row {
     if (!include) return { ...row };
     const out: Row = { ...row };
@@ -297,11 +246,7 @@ export class FakePrisma {
           fk == null ? null : (this.table(relation.model).find((r) => r.id === fk) ?? null);
         continue;
       }
-      // A list of children, which is the half a foreign key cannot answer: the rows of
-      // another table pointing back at this one. The nested `where`, `orderBy` and `take`
-      // are honoured because the callers rely on them to mean something: the valuation
-      // asks an account for its newest balance and one only, and the nested include is
-      // resolved in turn, since a held line arrives with its asset or not at all.
+      // A list of children, with its nested `where`, `orderBy`, `take` and include honoured.
       const children = CHILDREN[model]?.[key];
       if (!children) continue;
       const spec = (typeof want === 'object' ? want : {}) as Row;

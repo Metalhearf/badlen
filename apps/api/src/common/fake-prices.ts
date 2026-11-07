@@ -1,19 +1,8 @@
 /**
- * The two price statements of the valuation and the positions page, answered from a flat
- * list of rows the way the database answers them. Test-only, like fake-prisma.ts next to it.
- *
- * Both are `$queryRaw` (Prisma has no LATERAL), so this stands in for `prisma.$queryRaw`
- * and tells them apart by their text. The currency each binds is applied for real: a
- * stand-in that ignored it would value a line quoted in dollars and make the very case it
- * exists to describe unprovable. What the SQL itself picks (one row, forty rows) is proven
- * against PostgreSQL in positions/price-reads.live.test.ts.
- *
- *  - `latestPriceMap`: the newest row per asset in the bound currency;
- *  - `pricesByLine`: every row of each line's asset in that currency, newest first, which
- *    `sparklineOf` then narrows exactly as it narrows the database's forty.
- *
- * `ownerOf`, when given, keeps a row only when its asset belongs to the bound user, the
- * join both statements carry.
+ * Test-only `prisma.$queryRaw` for the two price statements (`latestPriceMap`, newest row per
+ * asset; `pricesByLine`, every row per line, newest first), told apart by their text. The bound
+ * currency and, with `ownerOf`, the owner join are applied for real; what the SQL picks is
+ * proven in positions/price-reads.live.test.ts.
  */
 
 interface Row {
