@@ -8,11 +8,16 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-`/frais` fait le total de ce que vous coûte votre portefeuille : les frais déjà
-enregistrés sur vos lignes et vos opérations, les frais courants que vos fonds prélèvent
-chaque année, et ce que votre banque ou votre courtier facture en plus. Le chiffre
-principal projette ces coûts sur vingt ans, au taux de frais courants moyen de ce que
-vous détenez.
+`/frais` additionne ce que vous coûte votre portefeuille : les frais déjà enregistrés
+sur vos lignes et vos opérations, les frais courants que vos fonds prélèvent chaque année,
+et ce que votre banque ou votre courtier facture en plus.
+
+Le chiffre principal, **Projection sur 20 ans**, applique vingt fois à votre valeur
+investie d'aujourd'hui, supposée stable, les frais courants moyens de vos fonds, puis y
+ajoute les frais de plateforme que vous avez saisis. La moyenne est pondérée par la valeur
+des lignes dont les frais sont connus, puis appliquée à toutes ; si aucune ligne n'en
+porte, la page retient 0,20 %, le taux d'un ETF large, et l'écrit sous le chiffre. C'est
+un ordre de grandeur, pas une facture.
 
 <Aside type="danger" title="Cet écran n'a aucun bouton Enregistrer">
   Chaque champ de cette page s'enregistre dès que vous **le quittez** : en cliquant
@@ -20,7 +25,7 @@ vous détenez.
   surbrillance ne le confirme. Si vous tapez un chiffre puis cherchez *Enregistrer*, vous
   ne trouverez rien et croirez votre saisie perdue, alors qu'elle est déjà enregistrée.
 
-  Vider un champ efface le chiffre, et la ligne redevient "non renseignée".
+  Vider un champ efface le chiffre, et la ligne affiche de nouveau **Non renseigné**.
 </Aside>
 
 ## Frais déjà enregistrés

@@ -8,10 +8,15 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../components/docs/Screenshot.astro';
 
-`/frais` adds up the cost of owning your portfolio: the fees already recorded on your
-lines and operations, the ongoing charges your funds take every year, and whatever your
-bank or broker bills on top. The headline figure projects those costs over twenty years,
-at the average ongoing charge of what you hold.
+`/frais` adds up what your portfolio costs: the fees already recorded on your lines and
+operations, the ongoing charges your funds take every year, and what your bank or broker
+bills on top.
+
+The headline **Projection over 20 years** is today's invested value, held flat, charged
+twenty times at your funds' average ongoing charge, plus the platform fees you entered. The
+average is weighted by value over the lines that carry a charge, then applied to every
+line; with no charge entered anywhere, the page assumes 0.20 %, a broad ETF, and says so
+under the figure. It is an order of magnitude, not a bill.
 
 <Aside type="danger" title="This screen has no Save button">
   Every box on this page saves when you **leave it**: click elsewhere, press Tab, or press

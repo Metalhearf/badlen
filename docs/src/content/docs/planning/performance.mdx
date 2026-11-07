@@ -8,15 +8,13 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../components/docs/Screenshot.astro';
 
-`/performance` measures one thing: your **invested portfolio**, meaning the lines held in
-a PEA, a life-insurance contract or a securities account. Crypto is a category of its own
-and counts in none of these figures. Neither does a passbook, a property or a loan.
+`/performance` measures your **invested portfolio**: the lines held in a PEA, a
+life-insurance contract or a securities account. Crypto, passbooks, property and loans count
+in none of its figures. Money paid in and taken out is neutralised, so what is left is the
+market's doing. That is the difference from [Evolution](/planning/evolution/) and the
+[dashboard](/your-wealth/dashboard/), which read your whole net worth.
 
-That is the difference from [Evolution](/planning/evolution/) and from the
-[dashboard](/your-wealth/dashboard/), which read your whole net worth. Here, money moving
-in and out is neutralised, so what is left is the market's doing.
-
-## The six metrics
+## The headline figures
 
 | Metric                                | What it answers                                                                                                                                                           |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,9 +28,9 @@ in and out is neutralised, so what is left is the market's doing.
 <Aside type="caution" title="These figures need dated lots">
   IRR, TWR, volatility and the index comparison all need to know what you paid and when. Lines
   entered with a cost price but no dated lot leave those cells blank, and the card says how many:
-  *"N invested lines of M carry no dated lot."* An unpriced line counts as zero and is left out of
-  the amounts entirely. Orders are entered from an account's Movements tab, as
-  [Holdings](/your-wealth/holdings/) describes.
+  *"N invested lines of M carry no dated lot."* A line with no price is left out of every
+  amount, its cost price with it, so it never reads as a total loss. Orders are entered from
+  an account's Movements tab, as [Holdings](/your-wealth/holdings/) describes.
 </Aside>
 
 ## Against an index, and against its own peak
@@ -46,10 +44,17 @@ which bears that fund's ongoing charges; the bare index does not.
 water mark, and **Worst drawdown**, the deepest fall so far. Both are measured on performance,
 so a withdrawal never shows up as a drop.
 
-## Monthly performance, in euros and in percent
+## Year by year, with your savings put back
 
-The **Monthly performance** grid is the one card on this page that can leave the invested
-portfolio, and it opens on the wider of the two:
+The last three cards bring the whole net worth back in, and split each change between
+the market and the money you added.
+
+**Contributions vs gains per year** draws one pair of bars a year: **Net contribution**
+(what you paid in less what you took out, across all your wealth) and **Market gain** (what
+the invested portfolio gained or lost). Whatever took value away is hatched; a withdrawal
+stays grey, never red, because taking money out is not a loss.
+
+The **Monthly performance** grid has two readings, and opens on the wider one:
 
 <Screenshot
   name="performance-mensuelle"
@@ -61,15 +66,13 @@ portfolio, and it opens on the wider of the two:
 - **Invested portfolio (%)**: the chained return of the invested lines, contributions
   excluded. This is "did my investments do well in March".
 
-A month where you paid in €2,000 and the market fell will be green in euros and red in
-percent. Both are correct; they answer different questions. The grid starts at your first
-invested month either way. On a phone each year folds to a band of its twelve months and its
-total, newest first; tap a year to open it. A band is shaded against its own year's biggest
-month, so a year of small moves still shows its shape, and the total beside it keeps one
-scale for every year.
+A month where you paid in €2,000 while the market fell is green in euros and red in
+percent. Both are correct; they answer different questions. Either way the grid starts at
+your first invested month. On a phone each year folds to a band of its twelve months and
+its total, newest first; tap a year to open it. A band is shaded against its own year's
+biggest month, so a quiet year still shows its shape, while the totals share one scale.
 
-The **Annual summary** at the foot takes the euro view one step further and splits each
-year into **Market gain** and **Savings / added**, which add up to the net worth change.
-Only the first column measures your investments. Fees are not here: they are on
-[Fees](/planning/fees/). On a phone it shows the last three years, and **Show** brings
-back the older ones.
+The **Annual summary** at the foot gives each year's **Start** and **End**, and splits the
+**Net worth change** into **Market gain** and **Savings / added**. Only **Market gain**
+measures your investments. Fees are not here: see [Fees](/planning/fees/). On a phone it
+shows the last three years, and the **Show** button under it brings back the older ones.

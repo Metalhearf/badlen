@@ -8,16 +8,14 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-`/performance` ne mesure qu'une chose : votre **portefeuille investi**, c'est-à-dire les
-lignes détenues dans un PEA, un contrat d'assurance-vie ou un compte-titres. La crypto,
-qui forme une catégorie à part, n'entre dans aucun de ces chiffres, pas plus qu'un livret,
-un bien immobilier ou un crédit.
+`/performance` mesure votre **portefeuille investi** : les lignes détenues dans un PEA,
+un contrat d'assurance-vie ou un compte-titres. La crypto, les livrets, l'immobilier et
+les crédits n'entrent dans aucun de ses chiffres. Les versements et les retraits sont
+neutralisés : il ne reste que l'effet du marché. C'est ce qui la distingue
+d'[Évolution](/fr/planning/evolution/) et du [tableau de bord](/fr/your-wealth/dashboard/),
+qui portent sur tout votre patrimoine.
 
-C'est la différence avec [Évolution](/fr/planning/evolution/) et le [tableau de
-bord](/fr/your-wealth/dashboard/), qui portent sur tout votre patrimoine. Ici, les
-versements et les retraits sont neutralisés : il ne reste que l'effet du marché.
-
-## Les six indicateurs
+## Les indicateurs du haut
 
 | Indicateur                            | Ce qu'il mesure                                                                                                                                                                                                             |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -31,10 +29,10 @@ versements et les retraits sont neutralisés : il ne reste que l'effet du march
 <Aside type="caution" title="Ces chiffres demandent des lots datés">
   Pour calculer le TRI, le TWR, la volatilité et la comparaison à l'indice, Badlen doit savoir
   combien vous avez payé et quand. Les lignes saisies avec un prix de revient mais sans lot daté
-  laissent ces cases vides, et la carte les compte explicitement : "N lignes investies sur M n'ont
-  aucun lot daté." Une ligne sans cours vaut zéro et n'entre dans aucun montant. Les ordres se
-  saisissent depuis l'onglet Mouvements d'un compte, comme l'explique
-  [Lignes](/fr/your-wealth/holdings/).
+  laissent ces cases vides, et la carte en donne le nombre : "N lignes investies sur M
+  n'ont aucun lot daté." Une ligne sans cours sort de tous les montants, son prix de revient
+  avec elle, pour ne jamais passer pour une perte totale. Les ordres se saisissent depuis
+  l'onglet Mouvements d'un compte, comme l'explique [Lignes](/fr/your-wealth/holdings/).
 </Aside>
 
 ## Comparé à un indice, et à son propre sommet
@@ -42,40 +40,46 @@ versements et les retraits sont neutralisés : il ne reste que l'effet du march
 **Performance vs indice** ramène votre portefeuille et un indice de référence en base 100
 au premier mois où vous étiez investi. Vous choisissez l'indice, et votre choix est
 conservé dans vos préférences. La note en dessous précise que la comparaison se fait avec
-le *cours d'un tracker* coté en euros, qui supporte les frais de gestion de ce fonds,
+le *cours d'un fonds indiciel* coté en euros, qui porte les frais de gestion du fonds,
 contrairement à l'indice brut.
 
 **Baisse depuis le sommet** donne deux chiffres : **Aujourd'hui**, l'écart actuel avec
 votre plus haut historique, et **Pire baisse**, la plus forte chute subie jusqu'ici. Tous
 deux se calculent sur la performance : un retrait n'apparaît donc jamais comme une baisse.
 
-## Performances mensuelles, en euros et en pourcentage
+## Année par année, épargne comprise
 
-La grille **Performances mensuelles** est la seule carte de la page qui peut sortir du
-portefeuille investi, et elle s'ouvre sur la vue la plus large des deux :
+Les trois dernières cartes réintègrent tout le patrimoine et partagent chaque variation
+entre le marché et l'argent que vous avez ajouté.
+
+**Apports vs gains par année** trace deux barres par an : l'**Apport net** (ce que vous
+avez versé moins ce que vous avez retiré, sur tout le patrimoine) et le **Gain marché** (ce
+que le portefeuille investi a gagné ou perdu). Ce qui a retiré de la valeur est hachuré ;
+un retrait reste gris, jamais rouge, car sortir de l'argent n'est pas une perte.
+
+La grille **Performances mensuelles** se lit de deux façons, et s'ouvre sur la plus large :
 
 <Screenshot
   name="performance-mensuelle"
   alt="La grille des performances mensuelles : une rangée par année et une case par mois, verte pour un mois en hausse, rouge pour un mois en baisse, avec au-dessus le sélecteur entre les deux vues."
 />
 
-- **Tout le patrimoine (€)** : la variation d'un mois à l'autre de tout ce que vous
-  possédez, épargne et apports compris. Elle répond à "mon patrimoine a-t-il augmenté en
+- **Tout le patrimoine (€)** : la variation d'un mois sur l'autre de tout ce que vous
+  possédez, épargne et apports compris. Elle répond à "mon patrimoine a-t-il grossi en
   mars ?".
 - **Portefeuille investi (%)** : le rendement chaîné des lignes investies, hors apports.
   Elle répond à "mes placements ont-ils bien marché en mars ?".
 
-Un mois où vous avez versé 2 000 € alors que le marché baissait sera vert en euros et
-rouge en pourcentage. Les deux sont justes, mais ne répondent pas à la même question.
-Dans les deux cas, la grille commence au premier mois où vous étiez investi. Sur
-téléphone, chaque année se replie en une bande de ses douze mois et de son total, la plus
-récente en premier ; touchez une année pour l'ouvrir.
-Chaque bande est teintée par rapport au plus gros mois de son année, pour qu'une année de
-petits mouvements montre quand même sa forme ; le total à côté garde la même échelle pour
-toutes les années.
+Un mois où vous avez versé 2 000 € pendant que le marché baissait sera vert en euros et
+rouge en pourcentage. Les deux sont justes : ils ne répondent pas à la même question.
+Dans les deux cas, la grille commence au premier mois investi. Sur téléphone, chaque année
+se replie en une bande de ses douze mois et de son total, la plus récente en tête ;
+touchez une année pour l'ouvrir. Chaque bande est teintée par rapport au plus gros mois de
+son année, pour qu'une année calme montre quand même sa forme ; les totaux, eux,
+partagent une seule échelle.
 
-Le **Bilan annuel**, en bas de la page, va plus loin dans la vue en euros : il découpe
-chaque année entre **Gain marché** et **Épargne / apports**, dont la somme donne la
-variation du patrimoine. Seule la première colonne mesure vos placements. Les frais n'y
-figurent pas : ils ont leur propre page, [Frais](/fr/planning/fees/). Sur
-téléphone, il montre les trois dernières années, et **Voir** affiche les plus anciennes.
+Le **Bilan annuel**, en bas de page, donne pour chaque année le **Début** et la **Fin**, et
+découpe la **Variation du patrimoine** en **Gain marché** et **Épargne / apports**. Seul le
+**Gain marché** mesure vos placements. Les frais n'y figurent pas : voyez
+[Frais](/fr/planning/fees/). Sur téléphone, il montre les trois dernières années, et le
+bouton **Voir**, en dessous, affiche les plus anciennes.

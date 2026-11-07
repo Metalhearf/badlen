@@ -17,14 +17,14 @@ ajouter un. Les filtres n'apparaissent qu'ensuite, puisqu'il n'y aurait rien à 
 
 ## Période, comptes et mois entiers
 
-| Commande                        | Ce qu'elle fait                                                                                                                 |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **1M · 3M · 6M · 1A · Perso**   | La période, en remontant depuis aujourd'hui. *Perso* ajoute deux champs de date, et la page attend que les deux soient remplis. |
-| La liste des comptes            | **Tous les comptes courants**, ou l'un d'eux. Les totaux et le bloc de tendances suivent ce choix.                              |
-| **Aligné sur le début de mois** | Cale la période sur des mois civils entiers : le début au 1er, la fin au dernier jour.                                          |
+| Commande                        | Ce qu'elle fait                                                                                                                                                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| La liste des périodes           | **1 mois** (à l'ouverture), **3 mois**, **6 mois** ou **1 an**, en remontant depuis aujourd'hui. **Choisir les dates…** ouvre deux champs, **Du** et **Au**, et **Appliquer** reste grisé tant que les deux ne sont pas remplis. |
+| La liste des comptes            | **Tous les comptes courants**, ou l'un d'eux. Les totaux et le bloc de tendances suivent ce choix.                                                                                                                               |
+| **Aligné sur le début de mois** | Cale la période sur des mois civils entiers : le début au 1er, la fin au dernier jour.                                                                                                                                           |
 
-Sans cet interrupteur, *1M* couvre une trentaine de jours glissants, à cheval sur deux
-mois civils. Activez-le pour comparer des mois complets entre eux.
+Sans cet interrupteur, *1 mois* couvre une trentaine de jours glissants, à cheval sur
+deux mois civils. Activez-le pour comparer des mois complets entre eux.
 
 ## Entrées, sorties et taux d'épargne
 
@@ -50,9 +50,10 @@ déjà écoulés.
 Quand vous déplacez votre propre argent, rien n'entre ni ne sort vraiment. Deux règles
 écartent donc ces mouvements avant de calculer les totaux :
 
-- **Un virement entre deux de vos comptes.** Deux opérations du même montant, sur deux
-  comptes différents, à moins de quatre jours d'écart, forment une paire, et aucune des
-  deux n'est comptée.
+- **Un virement entre deux de vos comptes.** Un débit et un crédit forment une paire quand
+  leurs deux libellés désignent un virement (ils contiennent *VIR* ou *VIREMENT*), que leurs
+  montants sont égaux, et qu'ils tombent sur deux comptes différents à quatre jours d'écart
+  au plus. Aucun des deux n'est compté.
 - **Tout ce qui est classé dans une famille de mouvements d'argent** (*Mouvements
   internes* et *Épargne et placements*). Cette règle rattrape les virements que la
   première ne peut pas apparier, quand l'autre compte n'a jamais été importé. Elle
@@ -105,7 +106,7 @@ la carte, sous un bouton qui en donne le nombre ; chacune s'y rétablit d'un cl
 ## Tendances
 
 Le dernier bloc trace les revenus, les dépenses et le taux d'épargne mois par mois. Il
-suit les boutons de période, mais n'affiche jamais moins de six mois, car une tendance
-plus courte ne se lit pas : *1M* et *3M* en tracent donc six. Avec une période
+suit la période choisie, mais n'affiche jamais moins de six mois, car une tendance plus
+courte ne se lit pas : *1 mois* et *3 mois* en tracent donc six. Avec une période
 personnalisée, il ne peut pas deviner combien de mois vous voulez voir et en trace
 vingt-quatre. Le bloc indique toujours la durée qu'il couvre.

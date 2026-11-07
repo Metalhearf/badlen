@@ -10,7 +10,7 @@ import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 `/projections` répond à une seule question : à un taux de croissance de votre choix, où
 mènera votre patrimoine net actuel, et quand franchira-t-il les montants qui comptent ?
-La page fait fructifier le dernier chiffre connu, et rien d'autre : elle ne suppose
+La page fait fructifier le dernier chiffre connu, et lui seul : elle ne suppose
 aucun nouvel apport.
 
 Si votre patrimoine net est nul ou négatif, il n'y a rien à faire fructifier, et la page
@@ -18,8 +18,9 @@ vous le dit au lieu d'afficher une liste de tirets.
 
 ## Le taux, et ce qu'il change
 
-Le taux se règle dans un seul champ numérique, **Croissance %/an**, en haut à droite de la
-page, à côté du titre. Il vaut **5 %** au départ et avance par demi-point.
+Le taux se règle dans un seul champ, **Croissance %/an**, en haut à droite de la page, à
+côté du titre. Il vaut **5 %** au départ et accepte le taux que vous tapez, décimales
+comprises.
 
 Il vaut pour toute la page : la courbe de projection, la date de chaque jalon que vous
 n'avez pas encore atteint, et le délai de l'[indépendance

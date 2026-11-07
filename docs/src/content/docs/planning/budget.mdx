@@ -17,14 +17,14 @@ appear only once there is an account for them to filter.
 
 ## Period, accounts and whole months
 
-| Control                        | What it does                                                                                                |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| **1M · 3M · 6M · 1A · Custom** | The period, counted back from today. *Custom* adds two date boxes and holds the page until both are filled. |
-| The account dropdown           | **All checking accounts**, or one of them. It narrows the totals and the trend block together.              |
-| **Aligned on start of month**  | Snaps the period to whole calendar months: the start to the 1st, the end to the last day.                   |
+| Control                       | What it does                                                                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The period list               | **1 month** (where the page opens), **3 months**, **6 months** or **1 year**, counted back from today. **Pick dates…** opens **From** and **To** boxes, and **Apply** stays off until both are filled. |
+| The account list              | **All checking accounts**, or one of them. It narrows the totals and the trend block together.                                                                                                         |
+| **Aligned on start of month** | Snaps the period to whole calendar months: the start to the 1st, the end to the last day.                                                                                                              |
 
-Without that switch, *1M* means the last thirty-odd days, straddling two calendar months.
-Turn it on to compare like with like.
+Without that switch, *1 month* means the last thirty-odd days, straddling two calendar
+months. Turn it on to compare like with like.
 
 ## Inflows, outflows and the savings rate
 
@@ -49,8 +49,9 @@ last month of the period. A month still running counts only for the days elapsed
 Moving your own money is not cashflow, so two rules take it out before anything is
 totalled:
 
-- **A transfer between two of your own accounts.** The two legs are paired by the same
-  amount on two different accounts within four days of each other, and neither one counts.
+- **A transfer between two of your own accounts.** A debit and a credit are paired when
+  both labels read as a transfer (they contain *VIR* or *VIREMENT*), the amounts are equal,
+  and they sit on two different accounts no more than four days apart. Neither leg counts.
 - **Anything filed under a money-movement family** (*Mouvements internes* and *Épargne et
   placements*), which catches the transfers the pairing cannot see, where the other
   account was never imported. The exclusion is tied to the family itself, so renaming it
@@ -89,8 +90,8 @@ not bring it back. The rows set aside wait at the foot of the card, under a butt
 gives their number, and each one is restored there with a click.
 
 <Aside type="note" title="What it will not call recurring">
-  A merchant charged several times a month off a weekly beat is not a subscription, a charge
-  that comes back on no steady cycle is not one either. Two card payments a year apart, two
+  A merchant charged several times a month off a weekly beat is not a subscription, and
+  neither is a charge that comes back on no steady cycle. Two card payments a year apart, two
   meals at the same restaurant say, do not make a yearly expense, nor do two charges two
   years apart. Bills that swing by more than
   40 % of their usual amount drop out. When a charge is in doubt, the card leaves it out.
@@ -99,6 +100,6 @@ gives their number, and each one is restored there with a click.
 ## Trends
 
 The last block draws income, expenses and savings rate month by month. It follows the
-period chips, with a floor of six months: below that, a trend has too few points to read,
-so *1M* and *3M* both draw six. A custom period gives no hint of how many months to
+period, with a floor of six months: below that, a trend has too few points to read, so
+*1 month* and *3 months* both draw six. A custom period gives no hint of how many months to
 show, so it draws twenty-four. The block always states the span it covers.
