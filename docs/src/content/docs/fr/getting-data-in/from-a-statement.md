@@ -79,8 +79,8 @@ assistant](/fr/getting-data-in/with-your-assistant/#la-route-dimport) le décrit
 - **Les ventilations et les catégories du fichier sont ignorées.** Une opération ventilée
   d'un QIF garde son total, et la catégorie qu'a écrite une banque ou un autre logiciel
   n'est pas lue : le classement est l'affaire de vos règles.
-- **Les dates et les montants.** Un jour que le calendrier n'a pas, une date d'avant 1900 ou
-  d'après demain, ou un montant trop grand pour être enregistré est listé parmi les lignes
+- **Les dates et les montants.** Un jour que le calendrier n'a pas, une date antérieure à 1900 ou
+  postérieure à demain, ou un montant trop grand pour être enregistré est listé parmi les lignes
   illisibles au lieu d'être écrit.
 - **Un compte par fichier.** Un fichier OFX qui porte les relevés de plusieurs comptes est
   refusé, avec leurs numéros : exportez-les un par un et importez chacun dans son compte.

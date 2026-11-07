@@ -14,18 +14,20 @@ other seals a file you downloaded. Neither can stand in for the other.
 instance refuses to start without it. Everything it encrypts is encrypted with AES-256-GCM, at
 rest, in the database.
 
-It seals exactly three things:
+It seals exactly four things:
 
 - **Your two-factor secret**, written when you enrol an authenticator app and opened again on
   every code check.
-- **Your provider API keys**, today the Moralis key, used to find the tokens held at a wallet
-  address.
+- **Your provider API keys**: the Moralis key, used to find the tokens held at a wallet
+  address, and the key of your Enable Banking application, used to read a bank.
 - **The opening code of your [relay](/settings-and-security/hand-over/)**, when you chose
   one. The relay seals the letter without you, so the instance has to be able to read it. That
   weakens nothing: whoever holds the database and the `.env` already reads your accounts in the
   clear.
+- **The SMTP password** an administrator saves on the administration screen, so the
+  instance can send mail.
 
-It seals nothing else, so those three are all a leaked key would expose.
+It seals nothing else, so those four are all a leaked key would expose.
 
 Everything else is stored in the clear: your accounts, balances, operations, holdings, lots,
 prices, daily net worth points, categories, rules, preferences and achievements. So are your

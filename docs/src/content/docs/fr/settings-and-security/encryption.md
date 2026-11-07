@@ -15,18 +15,21 @@ téléchargé. Aucune ne peut remplacer l'autre.
 32 octets, encodés en base64, et l'instance refuse de démarrer sans elle. Tout ce qu'elle
 protège est chiffré en AES-256-GCM, au repos, dans la base de données.
 
-Elle chiffre exactement trois choses :
+Elle chiffre exactement quatre choses :
 
 - **Votre secret de double authentification**, enregistré quand vous associez une
   application d'authentification, et déchiffré à chaque vérification de code.
-- **Vos clés de fournisseur**, pour l'instant la clé Moralis, qui sert à retrouver les
-  tokens détenus à une adresse de portefeuille.
+- **Vos clés de fournisseur** : la clé Moralis, qui sert à retrouver les tokens détenus
+  à une adresse de portefeuille, et la clé de votre application Enable Banking, qui sert à
+  lire une banque.
 - **Le code d'ouverture de votre [relais](/fr/settings-and-security/hand-over/)**, si
   vous en avez choisi un. Le relais scelle la lettre sans vous : l'instance doit donc pouvoir
   le lire. Cela n'affaiblit rien : qui détient la base et le `.env` lit déjà vos comptes en
   clair.
+- **Le mot de passe SMTP** qu'un administrateur enregistre sur l'écran d'administration
+  pour que l'instance envoie des e-mails.
 
-Elle ne chiffre rien d'autre : si cette clé fuitait, seules ces trois informations
+Elle ne chiffre rien d'autre : si cette clé fuitait, seules ces quatre informations
 seraient exposées.
 
 Tout le reste est stocké en clair : vos comptes, vos soldes, vos opérations, vos lignes,
