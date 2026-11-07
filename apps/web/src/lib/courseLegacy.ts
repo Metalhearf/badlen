@@ -490,13 +490,16 @@ export const RETIRED: Record<
 export const questionId = (lesson: string, index: number) => `${lesson}#${index}`;
 
 const lessonOf = (question: string) => question.slice(0, question.lastIndexOf('#'));
+// Stored ids are the reader's: `constructor` must not find an Object member.
+const retiredAs = (lesson: string) =>
+  Object.hasOwn(RETIRED, lesson) ? RETIRED[lesson] : undefined;
 
 /** Moves whatever sits on a retired lesson onto its successors; anything else stays. */
 export function upgrade(p: Progress): Progress {
-  const done = [...new Set(p.done.flatMap((id) => RETIRED[id]?.lessons ?? [id]))];
+  const done = [...new Set(p.done.flatMap((id) => retiredAs(id)?.lessons ?? [id]))];
   const answers: Progress['answers'] = {};
   const reviews: Progress['reviews'] = {};
-  for (const [q, pick] of Object.entries(p.answers)) if (!RETIRED[lessonOf(q)]) answers[q] = pick;
+  for (const [q, pick] of Object.entries(p.answers)) if (!retiredAs(lessonOf(q))) answers[q] = pick;
 
   const sources = new Map<string, { from: string; answer: number; right: number }[]>();
   for (const [id, r] of Object.entries(RETIRED)) {
@@ -513,7 +516,7 @@ export function upgrade(p: Progress): Progress {
   }
 
   for (const [q, review] of Object.entries(p.reviews)) {
-    const retired = RETIRED[lessonOf(q)];
+    const retired = retiredAs(lessonOf(q));
     const to = retired ? retired.questions[Number(q.slice(q.lastIndexOf('#') + 1))]?.to : q;
     if (to) reviews[to] ??= review;
   }

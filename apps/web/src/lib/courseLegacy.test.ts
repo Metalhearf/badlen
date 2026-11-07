@@ -194,4 +194,13 @@ describe('upgrading stored lesson progress', () => {
     expect(once.reviews).toEqual({ 'versements-reguliers#0': { step: 1, due: '2026-11-02' } });
     expect(upgrade(once)).toEqual(once);
   });
+
+  it('keeps ids named like an object member as they are', () => {
+    const stored = {
+      done: ['constructor', 'toString'],
+      answers: { 'constructor#0': 1 },
+      reviews: { 'constructor#0': { step: 1, due: '2026-11-02' } },
+    };
+    expect(upgrade(stored)).toEqual(stored);
+  });
 });
