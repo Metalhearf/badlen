@@ -4,7 +4,7 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService, type SecondFactorProof } from '../auth/auth.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
-import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
+import { bankSessionsCloser, bankSessionsOf } from '../bank-sync/close-sessions';
 import { msg } from '../common/errors';
 
 /**
@@ -104,8 +104,8 @@ export class WipeService {
       this.prisma.goal.count({ where: { userId } }),
     ]);
 
-    // Before the key goes with the rest: the bank keeps a consent until told otherwise.
-    await closeBankSessions(
+    // The key is read before it goes with the rest; the bank keeps a consent until told otherwise.
+    const closeBank = await bankSessionsCloser(
       this.prisma,
       this.secrets,
       userId,
@@ -137,6 +137,7 @@ export class WipeService {
       ],
       { timeout: 120_000 },
     );
+    await closeBank();
 
     // Irreversible, and the rows that would prove it just went.
     this.logger.warn(

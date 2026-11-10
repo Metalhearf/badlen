@@ -91,7 +91,11 @@ export class CredentialsService {
     const meta = toJson(provider === 'enablebanking' ? {} : { hint: trimmed.slice(-4) });
     const existing = await this.prisma.credential.findFirst({ where: { userId, provider } });
     // A session belongs to the key that opened it: closed with it, before it is gone.
-    if (existing && provider === 'enablebanking') {
+    if (
+      existing &&
+      provider === 'enablebanking' &&
+      isAnotherBankKey(this.secrets, existing, label, trimmed)
+    ) {
       const accounts = await this.prisma.account.findMany({ where: { userId } });
       await closeBankSessions(this.prisma, this.secrets, userId, bankSessionsOf(accounts));
     }
@@ -135,6 +139,21 @@ export class CredentialsService {
       iv: cred.iv,
       authTag: cred.authTag,
     });
+  }
+}
+
+/** Whether a bank key replaces the stored one by another, which ends every consent it opened. */
+export function isAnotherBankKey(
+  secrets: SecretCryptoService,
+  stored: { label: string | null; ciphertext: string; iv: string; authTag: string },
+  label: string | null | undefined,
+  pem: string,
+): boolean {
+  if (stored.label !== (label ?? null)) return true;
+  try {
+    return secrets.decrypt(stored).trim() !== pem.trim();
+  } catch {
+    return true;
   }
 }
 

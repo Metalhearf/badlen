@@ -221,6 +221,42 @@ describe('the security audit of 2026-11-05: every act that ends the key ends its
   });
 });
 
+describe('the state machine audit of 2026-11-10: a consent closed is a link to reconnect', () => {
+  const reconnect = (db: FakePrisma) =>
+    db.rows('account').map((a) => (a.connectorMeta as { reconnect?: boolean }).reconnect);
+
+  it('keeps the consents open when the same key is set again', async () => {
+    const db = world();
+    const closed = bank();
+    await new CredentialsService(db.client(), secrets).set(
+      'u1',
+      'enablebanking',
+      PEM,
+      'app-old-0001',
+    );
+    expect(closed).toEqual([]);
+    expect(reconnect(db)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('leaves every account read through a closed consent to reconnect', async () => {
+    const db = world();
+    bank();
+    await new CredentialsService(db.client(), secrets).remove('u1', 'enablebanking');
+    expect(reconnect(db)).toEqual([true, true, true]);
+  });
+
+  it('closes no consent when the erasure fails', async () => {
+    const db = world();
+    const closed = bank();
+    const client = db.client();
+    vi.spyOn(client, '$transaction' as never).mockRejectedValue(new Error('rolled back') as never);
+    await expect(
+      new WipeService(client, auth(db), secrets).wipeFinancialData('u1', PASSWORD),
+    ).rejects.toThrow('rolled back');
+    expect(closed).toEqual([]);
+  });
+});
+
 describe('I1: the bank identifiers stay on the server', () => {
   it('answers an account without its connector metadata', async () => {
     const db = world();

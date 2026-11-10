@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { toJson } from '../common/json';
 import { EnableBankingClient, EnableBankingError } from './enable-banking.client';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,7 +31,10 @@ export async function closeBankSessions(
   )();
 }
 
-/** Reads the key now and closes later, once the rows that hold it may be gone. */
+/**
+ * Reads the key now and closes later, once the rows that hold it may be gone. Whatever the bank
+ * answers, an account still reading through a closed session is left to reconnect.
+ */
 export async function bankSessionsCloser(
   prisma: PrismaService,
   secrets: SecretCryptoService,
@@ -38,8 +42,27 @@ export async function bankSessionsCloser(
   sessions: Iterable<string>,
 ): Promise<() => Promise<void>> {
   const ids = [...sessions];
+  if (!ids.length) return async () => undefined;
+  const close = await deleter(prisma, secrets, userId, ids);
+  return async () => {
+    await close();
+    for (const a of await prisma.account.findMany({ where: { userId } })) {
+      if (!ids.some((id) => bankSessionsOf([a]).has(id))) continue;
+      await prisma.account.updateMany({
+        where: { id: a.id, connectorMeta: { equals: toJson(a.connectorMeta) } },
+        data: { connectorMeta: toJson({ ...(a.connectorMeta as object), reconnect: true }) },
+      });
+    }
+  };
+}
+
+async function deleter(
+  prisma: PrismaService,
+  secrets: SecretCryptoService,
+  userId: string,
+  ids: string[],
+): Promise<() => Promise<void>> {
   const none = async () => undefined;
-  if (!ids.length) return none;
   const warn = (err: unknown) =>
     logger.warn(
       `bank session close failed: ${err instanceof EnableBankingError ? err.status : (err as Error).name}`,

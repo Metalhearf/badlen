@@ -162,6 +162,10 @@ export default tseslint.config(
               takes: 'the seed writes the demo history itself, and it is frozen',
             },
             {
+              file: 'bank-sync/close-sessions.ts',
+              takes: 'nothing to take: it flags a bank link to reconnect, not a figure',
+            },
+            {
               file: 'hand-over/hand-over.service.ts',
               takes: 'nothing to take: it flags which accounts the letter lists, not a figure',
             },

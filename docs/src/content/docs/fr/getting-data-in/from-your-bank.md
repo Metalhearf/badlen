@@ -131,9 +131,10 @@ une fois terminé, déconnectez un compte, l'ouvrez, ou en connectez un autre. L
 ligne sont des icônes, nommées pour un lecteur d'écran et au survol ; reconnecter un accès terminé
 est écrit en toutes lettres, puisque c'est alors la seule chose à faire sur cette carte. Déconnecter
 arrête les lectures et garde toutes les opérations déjà importées ; quand plus aucun compte ne passe
-par cet accès, la banque est priée de le fermer. Retirer ou remplacer la clé, supprimer votre
-compte, ou restaurer une sauvegarde scellée qui porte une autre clé ferme tous les accès ouverts par
-l'ancienne ; une sauvegarde sans phrase de passe ne ramène aucun lien bancaire.
+par cet accès, la banque est priée de le fermer. Retirer la clé ou la remplacer par une autre,
+supprimer votre compte, ou restaurer une sauvegarde scellée qui porte une autre clé ferme tous les
+accès ouverts par l'ancienne, et les comptes qui les lisaient sont à reconnecter ; une sauvegarde sans
+phrase de passe ne ramène aucun lien bancaire.
 
 Le même onglet liste les [adresses crypto](/fr/your-wealth/crypto-wallet/) que Badlen suit. L'onglet
 **Réglages** d'un compte garde une ligne qui dit si une banque le lit, avec un lien vers cet

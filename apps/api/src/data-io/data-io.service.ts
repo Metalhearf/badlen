@@ -15,7 +15,7 @@ import {
   transactionSearchText,
 } from '@badlen/shared';
 import { compositeKey } from '../common/composite-key';
-import { bankKeyRefusal } from '../credentials/credentials.service';
+import { bankKeyRefusal, isAnotherBankKey } from '../credentials/credentials.service';
 import { readLots } from '../common/lot-quantity';
 import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
@@ -758,7 +758,7 @@ export class DataIoService {
       if (existing) {
         if (
           c.provider === 'enablebanking' &&
-          (existing.label !== columns.label || !this.sameSecret(existing, c.secret))
+          isAnotherBankKey(this.secrets, existing, c.label, c.secret)
         ) {
           const accounts = await this.prisma.account.findMany({ where: { userId } });
           await closeBankSessions(this.prisma, this.secrets, userId, bankSessionsOf(accounts));
@@ -773,14 +773,6 @@ export class DataIoService {
       }
     }
     if (nameless) note('credentials', nameless, msg('restore.namelessSecret'));
-  }
-
-  private sameSecret(cred: { ciphertext: string; iv: string; authTag: string }, secret: string) {
-    try {
-      return this.secrets.decrypt(cred) === secret;
-    } catch {
-      return false;
-    }
   }
 
   /** Questionnaire and preferences, each replaced whole: a half-merged palette is not the file's. */
