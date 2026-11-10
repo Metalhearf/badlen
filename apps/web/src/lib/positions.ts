@@ -74,7 +74,7 @@ export interface PositionsData {
   pricing: Pricing;
 }
 
-/** A quantity of shares or coins: up to 4 decimals, in the reader's punctuation. */
+/** A quantity of shares or coins: up to 8 decimals, a satoshi, in the reader's punctuation. */
 export function formatQty(q: string): string {
-  return formatNumber(Number(q), { maxDecimals: 4 });
+  return formatNumber(Number(q), { maxDecimals: 8 });
 }
