@@ -66,3 +66,55 @@ describe('course progress belongs to the account that made it', () => {
     expect(put).not.toHaveBeenCalled();
   });
 });
+
+// "On all your devices": a device that loaded after a reset elsewhere merged its old place back in.
+describe('course progress after a reset on another device', () => {
+  const lessons = (done: string[], resets?: number) => ({
+    done,
+    answers: {},
+    reviews: {},
+    ...(resets && { resets }),
+  });
+
+  async function signIn(id: string, stored: ReturnType<typeof lessons>) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path === '/course/progress' ? { read: {}, quiz: {}, lessons: stored } : {}),
+    );
+    user = { id, isDemo: false };
+    setReader(id);
+    const hook = renderHook(() => {
+      course.useCourseSync();
+      return course.useProgress();
+    });
+    return hook;
+  }
+
+  it('drops the place this browser kept from before the reset, and pushes nothing back', async () => {
+    setReader('elsewhere');
+    renderHook(() => course.useProgress()).unmount();
+    course.completeLesson('a1');
+    put.mockClear();
+
+    const hook = await signIn('elsewhere', lessons([], 1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(hook.result.current.done).toEqual([]);
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('adopts the reset the server answers a push with', async () => {
+    const hook = await signIn('stale-tab', lessons(['a1']));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    put.mockResolvedValue({ read: {}, quiz: {}, lessons: lessons([], 1) });
+    act(() => void course.completeLesson('a2'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(put).toHaveBeenCalled();
+    expect(hook.result.current).toEqual(lessons([], 1));
+  });
+});

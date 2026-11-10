@@ -133,6 +133,37 @@ describe('CourseService.put, the lessons', () => {
 });
 
 /**
+ * "On all your devices": a reset deleted the row, so the next device to load merged its own
+ * copy back in, and two tabs each replaced the whole state, losing the other's lessons.
+ */
+describe('CourseService, a reset and several devices', () => {
+  const lessons = (done: string[], resets?: number) => ({
+    done,
+    answers: {},
+    reviews: {},
+    ...(resets && { resets }),
+  });
+
+  it('keeps every lesson two devices sent', async () => {
+    const { service } = makeService();
+    await service.put(USER, { lessons: lessons(['a']) });
+    const out = await service.put(USER, { lessons: lessons(['b']) });
+    expect(out.lessons?.done).toEqual(['a', 'b']);
+  });
+
+  it('counts the reset, and refuses what a device kept from before it', async () => {
+    const { service } = makeService();
+    await service.put(USER, { lessons: lessons(['a']) });
+    expect((await service.reset(USER)).lessons).toEqual(lessons([], 1));
+
+    const out = await service.put(USER, { lessons: lessons(['a', 'b']) });
+    expect(out.lessons).toEqual(lessons([], 1));
+    await service.put(USER, { lessons: lessons(['c'], 1) });
+    expect((await service.get(USER)).lessons).toEqual(lessons(['c'], 1));
+  });
+});
+
+/**
  * The four caps at the head of course.service.ts open on a sentence about the real
  * course, and the whole worth of that sentence is that no reader can ever meet one of
  * them. It said 'a few dozen sections each' where every chapter has six, which read as

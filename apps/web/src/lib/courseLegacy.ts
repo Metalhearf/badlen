@@ -520,7 +520,7 @@ export function upgrade(p: Progress): Progress {
     const to = retired ? retired.questions[Number(q.slice(q.lastIndexOf('#') + 1))]?.to : q;
     if (to) reviews[to] ??= review;
   }
-  return { done, answers, reviews };
+  return { ...p, done, answers, reviews };
 }
 
 /** Progress stored by section, before the course had lessons. */

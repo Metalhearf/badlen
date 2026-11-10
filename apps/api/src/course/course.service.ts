@@ -12,6 +12,8 @@ interface LessonState {
   done: string[];
   answers: Record<string, number>;
   reviews: Record<string, { step: number; due: string; seen?: string }>;
+  /** Resets so far, absent before the first: a state carrying another count predates one. */
+  resets?: number;
 }
 
 export interface CourseProgressPayload {
@@ -91,8 +93,9 @@ const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2
 /** The same tolerance for the lesson state: what does not fit the shape goes, alone. */
 export function sanitizeLessons(input: unknown): LessonState | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-  const { done, answers, reviews } = input as Record<string, unknown>;
+  const { done, answers, reviews, resets } = input as Record<string, unknown>;
   const out: LessonState = { done: [], answers: {}, reviews: {} };
+  if (Number.isSafeInteger(resets) && (resets as number) > 0) out.resets = resets as number;
   if (Array.isArray(done)) out.done = [...new Set(done.filter(isId))].sort().slice(0, MAX_LESSONS);
   if (answers && typeof answers === 'object') {
     for (const [q, pick] of Object.entries(answers).slice(0, MAX_LESSONS)) {
@@ -110,6 +113,12 @@ export function sanitizeLessons(input: unknown): LessonState | null {
   }
   return out;
 }
+
+const payload = (row: { read: unknown; quiz: unknown; lessons: unknown }) => ({
+  read: sanitizeRead(row.read),
+  quiz: sanitizeQuiz(row.quiz),
+  lessons: sanitizeLessons(row.lessons),
+});
 
 /**
  * The reader's place in the course, stored server-side so it follows them across
@@ -133,18 +142,39 @@ export class CourseService {
   /**
    * Replaces what the body carries and leaves the rest: a lesson-aware browser sends
    * `lessons` alone, so the older maps stay as they were for a rollback, and a browser
-   * still on the old bundle sends `read` and `quiz`. The client owns the merge (it holds
-   * the full state in memory), so each part it sends is whole.
+   * still on the old bundle sends `read` and `quiz`.
+   *
+   * `lessons` is merged into what is stored, since another tab or device may have written
+   * since this one loaded: lessons by union, answers and reviews key by key. One that
+   * carries another reset count is from before a reset and changes nothing; the answer
+   * hands the browser the state to adopt instead.
    */
   async put(
     userId: string,
     body: { read?: unknown; quiz?: unknown; lessons?: unknown },
   ): Promise<CourseProgressPayload> {
+    let lessons: LessonState | null | undefined;
+    if (body.lessons !== undefined) {
+      const row = await this.prisma.courseProgress.findUnique({ where: { userId } });
+      const stored = sanitizeLessons(row?.lessons);
+      lessons = sanitizeLessons(body.lessons);
+      if ((lessons?.resets ?? 0) !== (stored?.resets ?? 0)) {
+        return payload(row ?? { read: {}, quiz: {}, lessons: null });
+      }
+      if (stored && lessons) {
+        lessons = {
+          ...lessons,
+          done: [...new Set([...stored.done, ...lessons.done])].sort(),
+          answers: { ...stored.answers, ...lessons.answers },
+          reviews: { ...stored.reviews, ...lessons.reviews },
+        };
+      }
+    }
     const data = {
       ...(body.read !== undefined && { read: sanitizeRead(body.read) }),
       ...(body.quiz !== undefined && { quiz: sanitizeQuiz(body.quiz) }),
-      ...(body.lessons !== undefined && {
-        lessons: (sanitizeLessons(body.lessons) as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
+      ...(lessons !== undefined && {
+        lessons: (lessons as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
       }),
     };
     const row = await this.prisma.courseProgress.upsert({
@@ -152,16 +182,23 @@ export class CourseService {
       create: { userId, ...data },
       update: data,
     });
-    return {
-      read: sanitizeRead(row.read),
-      quiz: sanitizeQuiz(row.quiz),
-      lessons: sanitizeLessons(row.lessons),
-    };
+    return payload(row);
   }
 
-  /** Back to a blank course: the reader keeps the text, loses their place. */
+  /**
+   * Back to a blank course: the reader keeps the text, loses their place. The row stays,
+   * counting the reset, so a device still holding the old place drops it rather than send it back.
+   */
   async reset(userId: string): Promise<CourseProgressPayload> {
-    await this.prisma.courseProgress.deleteMany({ where: { userId } });
-    return { read: {}, quiz: {}, lessons: null };
+    const row = await this.prisma.courseProgress.findUnique({ where: { userId } });
+    const resets = (sanitizeLessons(row?.lessons)?.resets ?? 0) + 1;
+    const data = { read: {}, quiz: {}, lessons: { done: [], answers: {}, reviews: {}, resets } };
+    return payload(
+      await this.prisma.courseProgress.upsert({
+        where: { userId },
+        create: { userId, ...data },
+        update: data,
+      }),
+    );
   }
 }

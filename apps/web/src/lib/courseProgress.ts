@@ -38,6 +38,8 @@ export interface Progress {
   /** Option last picked, by question id (`lesson#index`). */
   answers: Record<string, number>;
   reviews: Record<string, Review>;
+  /** Resets the server has counted, absent before the first. */
+  resets?: number;
 }
 
 /** Days before a missed question comes back, step by step; right at the last step retires it. */
@@ -70,7 +72,8 @@ function sanitize(raw: unknown): Progress {
       reviews[q] = { step: r.step as number, due: r.due, ...(isDay(r.seen) && { seen: r.seen }) };
     }
   }
-  return upgrade({ done, answers, reviews });
+  const resets = Number.isSafeInteger(raw.resets) && (raw.resets as number) > 0;
+  return upgrade({ done, answers, reviews, ...(resets && { resets: raw.resets as number }) });
 }
 
 let state: Progress = sanitize(readStoredJson(KEY));
@@ -121,9 +124,16 @@ function schedulePush() {
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(() => {
     pushTimer = null;
-    void api.put('/course/progress', { lessons: state }).catch(() => {
-      // Offline or a restarting API: the local copy stands, and the next answer retries.
-    });
+    void api
+      .put<Stored | undefined>('/course/progress', { lessons: state })
+      .then((stored) => {
+        // Refused as older than a reset made elsewhere: the server's state replaces this one.
+        const remote = sanitize(stored?.lessons);
+        if (remote.resets !== state.resets) commit(remote, { push: false });
+      })
+      .catch(() => {
+        // Offline or a restarting API: the local copy stands, and the next answer retries.
+      });
   }, 800);
 }
 
@@ -136,12 +146,15 @@ const reviewRank = (r: Review) => (r.step >= REVIEW_DAYS.length ? '9999-12-31' :
  * scheduled furthest out, which is the one answered last.
  */
 function mergeProgress(local: Progress, remote: Progress): Progress {
+  // Kept from before a reset made elsewhere: the reset wins.
+  if (local.resets !== remote.resets) return remote;
   const reviews = { ...remote.reviews };
   for (const [q, r] of Object.entries(local.reviews)) {
     const other = reviews[q];
     if (!other || reviewRank(r) >= reviewRank(other)) reviews[q] = r;
   }
   return {
+    ...remote,
     done: [...new Set([...remote.done, ...local.done])].sort(),
     answers: { ...remote.answers, ...local.answers },
     reviews,
@@ -203,8 +216,8 @@ function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> 
 
 /** Clears the reader's place, here and on the server. The course text is untouched. */
 export async function resetCourseProgress(): Promise<void> {
-  await api.del('/course/progress');
-  commit(EMPTY, { push: false });
+  const stored = await api.del<Stored | undefined>('/course/progress');
+  commit(sanitize(stored?.lessons), { push: false });
 }
 
 /** Mounted once by the Learn area: pulls the stored progress, then mirrors answers. */
