@@ -1,8 +1,12 @@
+import type { Prisma } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /** The stage at which the letter has left; nothing the reader does after it calls it back. */
 export const SENT = 5;
 const KEPT_EVENTS = 100;
+const DAY = 86_400_000;
+/** What a daily cap counts: the trim leaves them until their day is over. */
+const COUNTED = ['armed', 'trial_sent', 'code_failed'];
 
 type Channel = 'login' | 'button' | 'link';
 
@@ -25,16 +29,29 @@ export async function recordLifeSign(
   else await prisma.relay.updateMany({ where: { userId }, data: { lastAliveAt: now } });
 }
 
-export async function journal(
+/** A cap's count and the event it lets through, one reader at a time. */
+export function underRelayLock<T>(
   prisma: PrismaService,
+  userId: string,
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`badlen:relay:${userId}`}))`;
+    return fn(tx);
+  });
+}
+
+export async function journal(
+  prisma: Prisma.TransactionClient,
   userId: string,
   kind: string,
   detail?: string,
 ) {
   // Stamped here rather than by the database, so the day it counts in is the app's own clock.
-  await prisma.relayEvent.create({ data: { userId, kind, detail, at: new Date() } });
+  const at = new Date();
+  await prisma.relayEvent.create({ data: { userId, kind, detail, at } });
   const old = await prisma.relayEvent.findMany({
-    where: { userId },
+    where: { userId, NOT: { kind: { in: COUNTED }, at: { gt: new Date(at.getTime() - DAY) } } },
     orderBy: { at: 'desc' },
     skip: KEPT_EVENTS,
     select: { id: true },

@@ -92,6 +92,14 @@ function world(origin = 'https://wealth.example') {
   };
 }
 
+/** Presses on "I am here", a second apart so the journal can order them. */
+async function presses(w: ReturnType<typeof world>, n: number) {
+  for (let i = 0; i < n; i++) {
+    vi.setSystemTime(Date.now() + 1000);
+    await w.relay.alive('u1');
+  }
+}
+
 const SETUP = {
   relativeName: 'Claire Lionnaire',
   relativeEmail: 'claire@example.test',
@@ -156,6 +164,17 @@ describe('setting up the relay', () => {
 
     vi.setSystemTime(Date.now() + 86_400_000 + 1);
     await w.relay.setUp('u1', { ...SETUP, relativeEmail: 'r4@example.test' }, {});
+  });
+
+  it('keeps its count through a hundred signs of life the same day', async () => {
+    const w = world();
+    for (const n of [1, 2, 3]) {
+      await w.relay.setUp('u1', { ...SETUP, relativeEmail: `r${n}@example.test` }, {});
+    }
+    await presses(w, 100);
+    await expect(
+      w.relay.setUp('u1', { ...SETUP, relativeEmail: 'r4@example.test' }, {}),
+    ).rejects.toMatchObject({ status: 429 });
   });
 
   it('keeps the code on the paper for the same relative, and draws one for a new relative', async () => {
@@ -472,6 +491,8 @@ describe('the trial', () => {
     const w = await armed();
     await expect(w.relay.trial('u1', 'wrong', {})).rejects.toThrow();
     for (let i = 0; i < 3; i++) await w.relay.trial('u1', 'correct horse', {});
+    await expect(w.relay.trial('u1', 'correct horse', {})).rejects.toThrow(/Trois essais/);
+    await presses(w, 100);
     await expect(w.relay.trial('u1', 'correct horse', {})).rejects.toThrow(/Trois essais/);
     vi.setSystemTime(day(1.1));
     await expect(w.relay.trial('u1', 'correct horse', {})).resolves.toBeUndefined();

@@ -30,7 +30,7 @@ import { msg, msgWith } from '../common/errors';
 import { storedLocale } from '../common/request-locale';
 import { failureLine } from '../common/unexpected-failure.filter';
 import { HandOverService, holderName } from './hand-over.service';
-import { SENT, journal, recordLifeSign } from './life-sign';
+import { SENT, journal, recordLifeSign, underRelayLock } from './life-sign';
 
 // What each stage waits, in days after the one before: with the default silence of 90,
 // reminders on day 90, 93 and 97, the last notice on day 104, the letter on day 111, and its
@@ -175,13 +175,6 @@ export class RelayService implements OnModuleInit {
     const prior = await this.prisma.relay.findUnique({ where: { userId } });
     const same = prior?.relativeEmail.toLowerCase() === email.toLowerCase();
     const invite = same ? null : token();
-    if (invite) {
-      const armed = await this.prisma.relayEvent.count({
-        where: { userId, kind: 'armed', at: { gt: new Date(Date.now() - DAY) } },
-      });
-      if (armed >= INVITES_PER_DAY)
-        throw new HttpException(msg('relay.inviteLocked'), HttpStatus.TOO_MANY_REQUESTS);
-    }
     const kept = same && prior?.code && this.opens(prior.code) ? prior.code : null;
     const code = dto.useCode && !kept ? newOpeningCode() : null;
     const now = new Date();
@@ -200,12 +193,21 @@ export class RelayService implements OnModuleInit {
       dossierTokenHash: null,
       ...(invite && { confirmedAt: null, inviteTokenHash: hashToken(invite) }),
     };
-    await this.prisma.relay.upsert({
-      where: { userId },
-      create: { userId, inviteTokenHash: hashToken(invite ?? token()), ...fields },
-      update: fields,
+    await underRelayLock(this.prisma, userId, async (tx) => {
+      if (invite) {
+        const armed = await tx.relayEvent.count({
+          where: { userId, kind: 'armed', at: { gt: new Date(Date.now() - DAY) } },
+        });
+        if (armed >= INVITES_PER_DAY)
+          throw new HttpException(msg('relay.inviteLocked'), HttpStatus.TOO_MANY_REQUESTS);
+      }
+      await tx.relay.upsert({
+        where: { userId },
+        create: { userId, inviteTokenHash: hashToken(invite ?? token()), ...fields },
+        update: fields,
+      });
+      await journal(tx, userId, 'armed', email);
     });
-    await journal(this.prisma, userId, 'armed', email);
     if (prior && prior.silenceDays !== dto.silenceDays)
       await journal(this.prisma, userId, 'silence', String(dto.silenceDays));
 
@@ -339,19 +341,24 @@ export class RelayService implements OnModuleInit {
     const relay = await this.byDossier(link);
     const user = await this.auth.requireUser(relay.userId);
     const locale = storedLocale(user);
-    if (relay.code !== null) {
-      const failures = await this.prisma.relayEvent.count({
-        where: {
-          userId: relay.userId,
-          kind: 'code_failed',
-          at: { gt: new Date(Date.now() - DAY) },
-        },
+    const stored = relay.code;
+    if (stored !== null) {
+      const failures = await underRelayLock(this.prisma, relay.userId, async (tx) => {
+        const before = await tx.relayEvent.count({
+          where: {
+            userId: relay.userId,
+            kind: 'code_failed',
+            at: { gt: new Date(Date.now() - DAY) },
+          },
+        });
+        if (before >= TRIES_PER_DAY)
+          throw new HttpException(msg('relay.locked'), HttpStatus.TOO_MANY_REQUESTS);
+        if (sameCode(this.open(stored), typed ?? '')) return null;
+        await journal(tx, relay.userId, 'code_failed');
+        return before + 1;
       });
-      if (failures >= TRIES_PER_DAY)
-        throw new HttpException(msg('relay.locked'), HttpStatus.TOO_MANY_REQUESTS);
-      if (!sameCode(this.open(relay.code), typed ?? '')) {
-        await journal(this.prisma, relay.userId, 'code_failed');
-        if (failures + 1 === TRIES_PER_DAY)
+      if (failures !== null) {
+        if (failures === TRIES_PER_DAY)
           await this.tell(user, msg('relay.viewedSubject', locale), [
             msg('relay.lockedBody', locale),
           ]);
