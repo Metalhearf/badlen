@@ -31,8 +31,9 @@ the change is waiting for confirmation, beside a **Cancel this change** button. 
 no mail server, the link is written to the server log instead, where the person with server access
 can read it, like a reset link.
 
-A change still waiting also ends when the password changes, when it is reset, and when you sign the
-other devices out: someone who asked for it with your password loses it along with their session.
+A change still waiting also ends when the password changes, when it is reset, when you sign out
+one device or all the others, when you turn two-factor authentication on and when you draw new
+recovery codes: someone who asked for it with your password loses it along with their session.
 Once the new address is confirmed, the old one receives a message saying so.
 
 The address is also where the [relay](/settings-and-security/hand-over/) writes to you, when you set one up. Badlen sends it nothing else.

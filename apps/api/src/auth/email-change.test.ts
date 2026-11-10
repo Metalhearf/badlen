@@ -76,7 +76,7 @@ function makeAuth(totpSecret?: string) {
   const email = () => db.rows('user').find((u) => u.id === 'u1')!.email as string;
   // The link leaves the service only through the mail, as it would for a reader.
   const token = () => new URL(sent.at(-1)!.text).searchParams.get('token')!;
-  return { auth, db, sent, email, token };
+  return { auth, db, sent, email, token, secrets };
 }
 
 describe('changing the email address', () => {
@@ -193,6 +193,46 @@ describe('a pending address change', () => {
       },
     ],
     ['signing the other devices out', ({ auth }) => auth.revokeOtherSessions('u1')],
+    [
+      'signing one device out',
+      ({ auth, db }) => {
+        db.seed('refreshToken', [{ id: 's1', userId: 'u1', tokenHash: 'h', revokedAt: null }]);
+        return auth.revokeSession('u1', 's1');
+      },
+    ],
+    [
+      'a spent session cookie coming back',
+      ({ auth, db }) => {
+        db.seed('refreshToken', [
+          {
+            id: 's1',
+            userId: 'u1',
+            tokenHash: hashToken('stolen'),
+            revokedAt: new Date(Date.now() - 60_000),
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        ]);
+        return auth.rotate('stolen').catch(() => undefined);
+      },
+    ],
+    [
+      'turning the second factor on',
+      async ({ auth }) => {
+        const { secret } = await auth.setupTotp('u1');
+        await auth.enableTotp('u1', generateSync({ secret, guardrails }), PASSWORD);
+      },
+    ],
+    [
+      'new recovery codes',
+      async ({ auth, db, secrets }) => {
+        const secret = generateTotpSecret();
+        await (db.client() as PrismaService).user.update({
+          where: { id: 'u1' },
+          data: { totpEnabled: true, totpSecret: JSON.stringify(secrets.encrypt(secret)) },
+        });
+        return auth.regenerateRecoveryCodes('u1', { code: generateSync({ secret, guardrails }) });
+      },
+    ],
     ['the owner cancelling it', ({ auth }) => auth.cancelPendingEmail('u1')],
   ];
 
@@ -205,6 +245,16 @@ describe('a pending address change', () => {
       expect(ctx.db.rows('user').find((u) => u.id === 'u1')!.pendingEmail).toBeNull();
     });
   }
+
+  it('dies with a remediation landing while its link is being opened', async () => {
+    const { auth, email, link } = await pending();
+    const between = auth as unknown as { refuseTakenIdentity: () => Promise<void> };
+    between.refuseTakenIdentity = async () => {
+      await auth.revokeOtherSessions('u1');
+    };
+    await expect(auth.confirmEmail(link)).rejects.toBeInstanceOf(GoneException);
+    expect(email()).toBe('owner@example.test');
+  });
 
   it('tells the address being left once the new one is confirmed', async () => {
     const { auth, sent, link } = await pending();

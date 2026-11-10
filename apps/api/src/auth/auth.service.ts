@@ -287,6 +287,7 @@ export class AuthService implements OnApplicationBootstrap {
     });
     // Another's, already revoked or missing: one 404, so no device shows signed out that is not.
     if (res.count === 0) throw new NotFoundException(msg('auth.sessionNotFound'));
+    await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL });
   }
 
   async revokeOtherSessions(userId: string, currentToken?: string): Promise<void> {
@@ -343,6 +344,7 @@ export class AuthService implements OnApplicationBootstrap {
           },
           data: { revokedAt: now },
         });
+        await this.prisma.user.update({ where: { id: record.userId }, data: NO_PENDING_EMAIL });
       }
       throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
@@ -396,7 +398,11 @@ export class AuthService implements OnApplicationBootstrap {
     // Only on the secret the code was checked against: a setup since then replaced it.
     const { count } = await this.prisma.user.updateMany({
       where: { id: userId, totpEnabled: false, totpSecret: user.totpSecret },
-      data: { totpEnabled: true, recoveryCodes: await hashRecoveryCodes(recoveryCodes) },
+      data: {
+        totpEnabled: true,
+        recoveryCodes: await hashRecoveryCodes(recoveryCodes),
+        ...NO_PENDING_EMAIL,
+      },
     });
     if (!count) throw new ConflictException(msg('auth.totpSetupChanged'));
     return { recoveryCodes };
@@ -453,7 +459,7 @@ export class AuthService implements OnApplicationBootstrap {
     const recoveryCodes = generateRecoveryCodes();
     await this.prisma.user.update({
       where: { id: userId },
-      data: { recoveryCodes: await hashRecoveryCodes(recoveryCodes) },
+      data: { recoveryCodes: await hashRecoveryCodes(recoveryCodes), ...NO_PENDING_EMAIL },
     });
     return { recoveryCodes };
   }
@@ -634,8 +640,13 @@ export class AuthService implements OnApplicationBootstrap {
     });
     if (!user?.pendingEmail) throw new GoneException(msg('auth.emailLinkInvalid'));
     await this.refuseTakenIdentity(user.id, user.pendingEmail);
-    await this.prisma.user.update({
-      where: { id: user.id },
+    // On the link just read: a remediation since then has taken it back.
+    const { count } = await this.prisma.user.updateMany({
+      where: {
+        id: user.id,
+        emailTokenHash: user.emailTokenHash,
+        emailTokenExpiresAt: { gt: new Date() },
+      },
       data: {
         email: user.pendingEmail,
         pendingEmail: null,
@@ -646,6 +657,7 @@ export class AuthService implements OnApplicationBootstrap {
         resetTokenExpiresAt: null,
       },
     });
+    if (!count) throw new GoneException(msg('auth.emailLinkInvalid'));
     // The address being left is told, so a change its owner did not make does not go unseen.
     const locale = storedLocale(user);
     void this.mail

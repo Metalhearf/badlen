@@ -35,8 +35,9 @@ du serveur, où la personne qui administre le serveur peut le lire, comme un lie
 réinitialisation.
 
 Un changement encore en attente prend fin aussi quand le mot de passe change, quand il est
-réinitialisé et quand vous déconnectez les autres appareils : celui qui l'a demandé avec votre
-mot de passe le perd en même temps que sa session. Une fois la nouvelle adresse confirmée,
+réinitialisé, quand vous déconnectez un appareil ou tous les autres, quand vous activez la double
+authentification et quand vous tirez de nouveaux codes de récupération : celui qui l'a demandé
+avec votre mot de passe le perd en même temps que sa session. Une fois la nouvelle adresse confirmée,
 l'ancienne reçoit un message qui le dit.
 
 C'est aussi l'adresse où vous écrit le [relais](/fr/settings-and-security/hand-over/), si vous en mettez un en place. Badlen n'y envoie rien d'autre.
