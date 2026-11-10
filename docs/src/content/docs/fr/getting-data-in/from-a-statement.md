@@ -43,8 +43,9 @@ sous forme de parenthèses. Les dates se lisent le jour d'abord (`31/01/2026`), 
    supposition est fausse, corrigez-la sous **Aperçu avant import** : l'aperçu est relu
    aussitôt. La correspondance avec laquelle vous importez est retenue pour ce compte, et son relevé
    suivant se lit de la même façon quand il a les mêmes colonnes ; un fichier d'une autre
-   forme est deviné de nouveau. Un QIF n'a pas de colonnes, mais quand aucune de ses dates ne
-   dit si le jour vient avant le mois, l'aperçu le signale et propose l'ordre à choisir.
+   forme est deviné de nouveau. Les dates sont lues sur toutes les lignes : quand aucune ne dit si
+   le jour vient avant le mois, ou qu'elles contredisent l'ordre retenu pour ce compte, l'aperçu
+   le signale. Un QIF n'a pas de colonnes, mais l'aperçu propose alors l'ordre à choisir.
 3. **Lire l'aperçu.** Quatre décomptes : les opérations **À importer**, celles **Déjà dans
    le compte**, celles **Supprimées auparavant**, et les **Lignes illisibles**, chacune
    nommée par son numéro de ligne et ce qui n'a pas pu être lu. Les cent premières

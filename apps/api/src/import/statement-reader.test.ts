@@ -122,6 +122,18 @@ describe('readStatement: CSV', () => {
     const read = readStatement(debitCredit, template);
     expect(read.lines[0]).toMatchObject({ date: '2026-01-03' });
   });
+
+  it('reads the date order from every line, and leaves a stored order that disagrees open', () => {
+    const early = [...Array(40).keys()].map(
+      (i) => `${String((i % 12) + 1).padStart(2, '0')}/01/2026;COFFEE ${i};-1`,
+    );
+    const csv = ['Date;Label;Amount', ...early, '01/15/2026;COFFEE LATE;-1'].join('\n');
+    const read = readStatement(csv);
+    expect(read).toMatchObject({ dateOrder: 'mdy', dateOrderSettled: true });
+    expect(read.unread).toEqual([]);
+    const stored = readStatement(csv, { ...read.template!, dateOrder: 'dmy' });
+    expect(stored.dateOrderSettled).toBe(false);
+  });
 });
 
 describe('readStatement: OFX', () => {

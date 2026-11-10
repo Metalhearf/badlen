@@ -339,9 +339,9 @@ function guessTemplate(
   delimiter: StatementTemplate['delimiter'],
 ): StatementTemplate {
   const first = table[0]?.cells ?? [];
-  const body = table.slice(1, 40).map((r) => r.cells);
   const anyDay = (v: string) => toDay(v, 'dmy') ?? toDay(v, 'mdy');
   const header = !first.some((c) => anyDay(c));
+  const body = table.slice(header ? 1 : 0).map((r) => r.cells);
   const names = header ? first.map(fold) : [];
   const named = (re: RegExp, not?: RegExp) => names.findIndex((n) => re.test(n) && !not?.test(n));
   const share = (col: number, test: (v: string) => boolean) =>
@@ -449,6 +449,7 @@ function readCsv(text: string, given: StatementTemplate | null): StatementRead {
     }
     push(row, toDay(rawDate, template.dateOrder), rawDate, amount, rawAmount, label);
   }
+  const dateGuess = guessDateOrder(rows.map((r) => cell(r.cells, template.date)));
   return {
     format: 'csv',
     lines,
@@ -456,8 +457,7 @@ function readCsv(text: string, given: StatementTemplate | null): StatementRead {
     columns: table[0]?.cells ?? [],
     template,
     dateOrder: template.dateOrder,
-    dateOrderSettled: guessDateOrder(rows.slice(0, 200).map((r) => cell(r.cells, template.date)))
-      .settled,
+    dateOrderSettled: dateGuess.settled && dateGuess.order === template.dateOrder,
     accounts: [],
   };
 }

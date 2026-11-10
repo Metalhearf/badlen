@@ -143,7 +143,9 @@ describe('ImportStatementCard', () => {
     });
     wrap();
     await drop('releve.qif', '!Type:Bank\nD10/01/2026\nT-1.00\nPX\n^\n');
-    await screen.findByText(/^Aucune date de ce fichier ne dit si le jour vient avant le mois/);
+    await screen.findByText(
+      /^Rien dans ce fichier ne confirme l'ordre dans lequel ses dates sont lues/,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /^jour, mois, année/ }));
     fireEvent.click(screen.getByRole('option', { name: /^mois, jour, année/ }));
