@@ -6,7 +6,6 @@ import {
   IsObject,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
@@ -29,7 +28,6 @@ import {
   AMOUNT,
   ClearableDecimalString,
   DecimalString,
-  ISO_DAY,
   PERCENT,
   POSITIVE_AMOUNT,
   QUANTITY,
@@ -260,7 +258,7 @@ export class PatchHoldingDto {
 
   /** Where the line's rebuilt history begins; `null` falls back to its creation day. */
   @IsOptional()
-  @Matches(ISO_DAY, says('holding.entryDateFormat'))
+  @StatableDay('holding.entryDateFormat')
   entryDate?: string | null;
 }
 
@@ -296,7 +294,7 @@ export class AddCryptoHoldingDto {
   costBasis?: string;
 
   @IsOptional()
-  @Matches(ISO_DAY, says('holding.entryDateFormat'))
+  @StatableDay('holding.entryDateFormat')
   entryDate?: string;
 }
 
@@ -325,7 +323,7 @@ export class AddHoldingDto {
 
   // Without it the rebuilt history begins the day the line was created.
   @IsOptional()
-  @Matches(ISO_DAY, says('holding.entryDateFormat'))
+  @StatableDay('holding.entryDateFormat')
   entryDate?: string;
 
   /**

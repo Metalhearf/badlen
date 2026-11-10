@@ -5,7 +5,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
@@ -25,9 +24,9 @@ import {
   type TransactionSort,
   type TransactionType,
 } from '@badlen/shared';
-import { AMOUNT, DecimalString, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
+import { AMOUNT, DecimalString, POSITIVE_AMOUNT } from '../common/decimal-input';
 import { says, saysLimit } from '../common/dto-message';
-import { RealDay } from '../common/day-input';
+import { RealDay, StatableDay } from '../common/day-input';
 
 /**
  * What filing one operation by hand would be worth on the rest of the account.
@@ -163,7 +162,7 @@ export class CreateTransactionDto {
   @IsString(says('transaction.accountIdNotText'))
   accountId!: string;
 
-  @Matches(ISO_DAY, says('transaction.dateFormat'))
+  @StatableDay('transaction.dateFormat')
   date!: string;
 
   @DecimalString(AMOUNT)
@@ -224,7 +223,7 @@ export class PatchTransactionDto {
   // back a 500. Running the rule whenever the key is present makes all three the 400 a
   // body that names a column and hands it nothing always was.
   @ValidateIf((o: PatchTransactionDto) => o.date !== undefined)
-  @Matches(ISO_DAY, says('transaction.dateFormat'))
+  @StatableDay('transaction.dateFormat')
   date?: string;
 
   @ValidateIf((o: PatchTransactionDto) => o.amount !== undefined)

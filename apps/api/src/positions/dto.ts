@@ -1,6 +1,7 @@
-import { IsIn, IsOptional, Matches, ValidateIf } from 'class-validator';
-import { DecimalString, ISO_DAY, LOT_DECIMAL, POSITIVE_AMOUNT } from '../common/decimal-input';
-import { says, saysLimit } from '../common/dto-message';
+import { IsIn, IsOptional, ValidateIf } from 'class-validator';
+import { DecimalString, LOT_DECIMAL, POSITIVE_AMOUNT } from '../common/decimal-input';
+import { StatableDay } from '../common/day-input';
+import { saysLimit } from '../common/dto-message';
 
 /** The two directions a lot can go. */
 const LOT_SIDES = ['buy', 'sell'] as const;
@@ -12,7 +13,7 @@ type LotSide = (typeof LOT_SIDES)[number];
  * (common/decimal-input.ts).
  */
 export class CreateLotDto {
-  @Matches(ISO_DAY, says('lot.dateFormat'))
+  @StatableDay('lot.dateFormat')
   date!: string;
 
   @IsIn(LOT_SIDES, saysLimit('lot.sideUnknown'))
@@ -38,7 +39,7 @@ export class CreateLotDto {
  */
 export class PatchLotDto {
   @ValidateIf((o: PatchLotDto) => o.date !== undefined)
-  @Matches(ISO_DAY, says('lot.dateFormat'))
+  @StatableDay('lot.dateFormat')
   date?: string;
 
   @ValidateIf((o: PatchLotDto) => o.side !== undefined)

@@ -57,10 +57,11 @@ in, so a JSON number is refused with `400` instead of being rounded. What comes 
 says which it is shape by shape below: `string (decimal)` where the figure is a stored
 column handed over untouched, a plain `number` where this API computed it.
 
-A day is _sent_ as the ten characters `YYYY-MM-DD`, which is what `Matches(ISO_DAY)` means
-in the tables below. An instant is refused with `400` rather than truncated, and that is
-deliberate: the body carries no offset, so a server truncating one would be guessing, and
-a wrong guess would shift the day while the request still succeeded.
+A day is _sent_ as the ten characters `YYYY-MM-DD`, a day the calendar has from 1900 to
+tomorrow, which is what `StatableDay` means in the tables below. An instant is refused
+with `400` rather than truncated, and that is deliberate: the body carries no offset, so a
+server truncating one would be guessing, and a wrong guess would shift the day while the
+request still succeeded.
 
 Bodies go through a global validating pipe with `whitelist` and `forbidNonWhitelisted`,
 so a key the route does not declare is refused by name with a `400` rather than ignored.
@@ -354,15 +355,15 @@ Body (`AddHoldingDto`):
 }
 ```
 
-| Field        | Checked with                               |
-| ------------ | ------------------------------------------ |
-| `isin`       | IsString, MinLength(12), MaxLength(12)     |
-| `quantity`   | DecimalString(QUANTITY)                    |
-| `costBasis`  | IsOptional, DecimalString(POSITIVE_AMOUNT) |
-| `feesTotal`  | IsOptional, DecimalString(POSITIVE_AMOUNT) |
-| `ter`        | IsOptional, DecimalString(PERCENT)         |
-| `entryDate`  | IsOptional, Matches(ISO_DAY)               |
-| `occurrence` | IsOptional, IsNumber, Min(1)               |
+| Field        | Checked with                                       |
+| ------------ | -------------------------------------------------- |
+| `isin`       | IsString, MinLength(12), MaxLength(12)             |
+| `quantity`   | DecimalString(QUANTITY)                            |
+| `costBasis`  | IsOptional, DecimalString(POSITIVE_AMOUNT)         |
+| `feesTotal`  | IsOptional, DecimalString(POSITIVE_AMOUNT)         |
+| `ter`        | IsOptional, DecimalString(PERCENT)                 |
+| `entryDate`  | IsOptional, StatableDay('holding.entryDateFormat') |
+| `occurrence` | IsOptional, IsNumber, Min(1)                       |
 
 Response:
 

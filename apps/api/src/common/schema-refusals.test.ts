@@ -255,27 +255,39 @@ describe('What a form reads when its body is refused', () => {
    * valuing it at whatever that row said.
    */
   it('refuses a day the calendar has not, and one outside the window', async () => {
-    const doors: ReadonlyArray<new () => object> = [AddBalanceDto, PatchBalanceDto];
-    for (const cls of doors) {
-      expect(await fr(cls, { balance: '10.00', date: '2026-02-31' })).toEqual([
-        "Ce jour n'existe pas au calendrier.",
-      ]);
-      expect(await en(cls, { balance: '10.00', date: '2026-02-31' })).toEqual([
-        'There is no such day in the calendar.',
-      ]);
+    const lot = { side: 'buy', quantity: '1', unitPrice: '10' };
+    const operation = { accountId: 'a', amount: '-1.00', label: 'x' };
+    const line = { isin: 'FR0000120271', quantity: '1' };
+    const doors: ReadonlyArray<readonly [new () => object, object, string, string]> = [
+      [AddBalanceDto, { balance: '10.00' }, 'date', "La date du solde s'écrit"],
+      [PatchBalanceDto, { balance: '10.00' }, 'date', "La date du solde s'écrit"],
+      [CreateTransactionDto, operation, 'date', "La date de l'opération s'écrit"],
+      [PatchTransactionDto, {}, 'date', "La date de l'opération s'écrit"],
+      [CreateLotDto, lot, 'date', "La date du lot s'écrit"],
+      [PatchLotDto, {}, 'date', "La date du lot s'écrit"],
+      [AddHoldingDto, line, 'entryDate', "La date d'entrée en portefeuille s'écrit"],
+      [AddCryptoHoldingDto, { symbol: 'BTC', quantity: '1' }, 'entryDate', "La date d'entrée"],
+      [PatchHoldingDto, {}, 'entryDate', "La date d'entrée en portefeuille s'écrit"],
+    ];
+    for (const [cls, rest, field, shape] of doors) {
+      const at = (day: string) => ({ ...rest, [field]: day });
+      expect(await fr(cls, at('2026-02-31'))).toEqual(["Ce jour n'existe pas au calendrier."]);
+      expect(await en(cls, at('2026-02-31'))).toEqual(['There is no such day in the calendar.']);
       // Both ends of the window, and both named in the sentence: a year typed 2999
       // instead of 2026, and a year read off something that was never a statement.
       for (const day of ['2999-01-01', '1066-10-14']) {
-        const said = await fr(cls, { balance: '10.00', date: day });
+        const said = await fr(cls, at(day));
         expect(said).toHaveLength(1);
         expect(said[0]).toMatch(/^Cette date sort de la fenêtre acceptée, du 1900-01-01 au /);
       }
+      // A month that does not exist reached Prisma as an Invalid Date, a 500.
+      expect(await fr(cls, at('2026-13-01'))).toEqual(["Ce jour n'existe pas au calendrier."]);
       // And the shape refusal is still the shape refusal, so a caller sending an instant
       // is told what to send rather than that the day does not exist.
-      expect(await fr(cls, { balance: '10.00', date: '2026-01-02T10:00:00Z' })).toEqual([
-        "La date du solde s'écrit au format AAAA-MM-JJ.",
-      ]);
-      expect(await fr(cls, { balance: '10.00', date: '2026-01-02' })).toEqual([]);
+      const instant = await fr(cls, at('2026-01-02T10:00:00Z'));
+      expect(instant).toHaveLength(1);
+      expect(instant[0]).toMatch(new RegExp(`^${shape}`));
+      expect(await fr(cls, at('2026-01-02'))).toEqual([]);
     }
   });
 
