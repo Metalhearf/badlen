@@ -41,3 +41,11 @@ describe('BorrowingCapacity: the note and the field say the same rate', () => {
     expect(note()).not.toContain('35 %');
   });
 });
+
+describe('BorrowingCapacity: the insurance is inside the ratio', () => {
+  it('borrows what the instalment and its insurance together fit in', () => {
+    render(<BorrowingCapacity />);
+    expect((screen.getByLabelText(/Taux d'assurance/) as HTMLInputElement).value).toBe('0,15');
+    expect(screen.getByText(/^147\s?689,37\s?€$/)).toBeTruthy();
+  });
+});

@@ -295,6 +295,7 @@
       "debt": "Existing monthly debts",
       "ratio": "Max debt-to-income",
       "rate": "Loan rate",
+      "insurance": "Insurance rate",
       "years": "Term"
     },
     "yearsUnit": "yrs",

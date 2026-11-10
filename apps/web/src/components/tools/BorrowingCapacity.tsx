@@ -15,8 +15,8 @@ const DURATIONS = [10, 15, 20, 25, 30];
 // monthly capacity, annual rate and number of years. The inverse of the instalment the
 // mortgage simulator and the API both compute, and asserted to be its inverse in
 // `loan.test.ts`, a formula written the other way round is still a second copy.
-function maxLoan(monthly: number, years: number, ratePct: number): number {
-  return loanFromInstalment(monthly, ratePct, years * 12);
+function maxLoan(monthly: number, years: number, ratePct: number, insurancePct: number): number {
+  return loanFromInstalment(monthly, ratePct, years * 12, insurancePct);
 }
 
 export function BorrowingCapacity() {
@@ -27,6 +27,8 @@ export function BorrowingCapacity() {
   const [ratio, setRatio] = usePersistentState('badlen:tools:cap:ratio', HCSF_MAX_DEBT_RATIO_PCT);
   const [rate, setRate] = usePersistentState('badlen:tools:cap:rate', 3.5);
   const [years, setYears] = usePersistentState('badlen:tools:cap:years', 20);
+  // The mortgage simulator's own default, so the two tools price one loan alike.
+  const [insurance, setInsurance] = usePersistentState('badlen:tools:cap:insurance', 0.15);
 
   const income = income1 + income2;
   // HCSF debt-service ratio: total monthly debt capped at `ratio` % of net income.
@@ -34,10 +36,10 @@ export function BorrowingCapacity() {
   const selected = DURATIONS.reduce((a, b) => (Math.abs(b - years) < Math.abs(a - years) ? b : a));
   const data = DURATIONS.map((d) => ({
     years: d,
-    amount: Math.round(maxLoan(maxMonthly, d, rate)),
+    amount: Math.round(maxLoan(maxMonthly, d, rate, insurance)),
     active: d === selected,
   }));
-  const capacity = maxLoan(maxMonthly, selected, rate);
+  const capacity = maxLoan(maxMonthly, selected, rate, insurance);
 
   return (
     <ToolShell
@@ -87,6 +89,16 @@ export function BorrowingCapacity() {
               unit="%"
             />
           </div>
+          <NumberField
+            label={t('capacity.field.insurance')}
+            value={insurance}
+            onChange={setInsurance}
+            step={0.05}
+            min={0}
+            max={5}
+            unit="%"
+            decimals={2}
+          />
           <NumberField
             label={t('capacity.field.years')}
             value={years}

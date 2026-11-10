@@ -295,6 +295,7 @@
       "debt": "Crédits en cours (par mois)",
       "ratio": "Taux d'endettement max",
       "rate": "Taux du prêt",
+      "insurance": "Taux d'assurance",
       "years": "Durée"
     },
     "yearsUnit": "ans",

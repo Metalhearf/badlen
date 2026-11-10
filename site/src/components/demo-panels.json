@@ -180,10 +180,10 @@
               }
             ],
             "heading": { "en": "Net value in 20 years", "fr": "Valeur nette dans 20 ans" },
-            "value": { "en": "€359,951.66", "fr": "359 951,66 €" },
+            "value": { "en": "€346,793.64", "fr": "346 793,64 €" },
             "after": {
-              "en": "that is a passive income of about <b>€1,199.84</b> / month",
-              "fr": "soit un revenu passif d'environ <b>1 199,84 €</b> / mois"
+              "en": "that is a passive income of about <b>€1,155.98</b> / month",
+              "fr": "soit un revenu passif d'environ <b>1 155,98 €</b> / mois"
             },
             "pills": [
               {
@@ -199,7 +199,7 @@
               {
                 "color": "var(--brand)",
                 "label": { "en": "Net interest", "fr": "Intérêts nets" },
-                "value": { "en": "€140k", "fr": "140 k€" }
+                "value": { "en": "€126.8k", "fr": "126,8 k€" }
               }
             ],
             "chart": {
@@ -243,9 +243,9 @@
                 },
                 {
                   "top": [
-                    100000, 109043.82, 118401.7, 128087.47, 138115.62, 148501.3, 159260.36,
-                    170409.38, 181965.73, 193947.54, 206373.83, 219264.46, 232640.26, 246522.99,
-                    260935.46, 275901.5, 291446.11, 307595.41, 324376.78, 341818.86, 359951.66
+                    100000, 108553.63, 117401.51, 126557.87, 136037.58, 145856.16, 156029.83,
+                    166575.54, 177510.97, 188854.64, 200625.89, 212844.92, 225532.86, 238711.82,
+                    252404.89, 266636.25, 281431.15, 296816.04, 312818.57, 329467.68, 346793.64
                   ],
                   "base": [
                     100000, 106000, 112000, 118000, 124000, 130000, 136000, 142000, 148000, 154000,
@@ -1142,7 +1142,7 @@
               "en": "Borrowing capacity over 20 years",
               "fr": "Capacité d'emprunt sur 20 ans"
             },
-            "value": { "en": "€150,872.55", "fr": "150 872,55 €" },
+            "value": { "en": "€147,689.37", "fr": "147 689,37 €" },
             "after": {
               "en": "Amount you can borrow at the chosen rate and term.",
               "fr": "Montant empruntable au taux et à la durée choisis."
@@ -1178,11 +1178,11 @@
                 { "at": 0.9, "label": { "en": "30 years", "fr": "30 ans" } }
               ],
               "bars": [
-                [[88486, "var(--c-other)"]],
-                [[122398, "var(--c-other)"]],
-                [[150873, "var(--brand)"]],
-                [[174782, "var(--c-other)"]],
-                [[194858, "var(--c-other)"]]
+                [[87381, "var(--c-other)"]],
+                [[120294, "var(--c-other)"]],
+                [[147689, "var(--brand)"]],
+                [[170524, "var(--c-other)"]],
+                [[189581, "var(--c-other)"]]
               ]
             }
           }

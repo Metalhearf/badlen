@@ -706,7 +706,7 @@ function toolPreviews() {
     };
   };
 
-  // `WealthSim.tsx`: real returns, a tax on each side's gain, and a withdrawal rate on the net.
+  // `WealthSim.tsx`: real returns, a tax on each side's nominal gain, and a withdrawal rate on the net.
   const wealthSim = () => {
     const wealth = 100_000;
     const annual = 6_000;
@@ -724,10 +724,12 @@ function toolPreviews() {
       const r = ratePct / 100;
       return principal * (1 + r) ** k + (r === 0 ? yearly * k : yearly * (((1 + r) ** k - 1) / r));
     };
+    const g = 1 + INFLATION_PCT / 100;
     const net = (k) =>
       sides.reduce((sum, [rate, tax]) => {
         const value = fv(wealth * split, annual * split, rate, k);
-        return sum + value - (Math.max(0, value - wealth * split - annual * split * k) * tax) / 100;
+        const paid = wealth * split + (annual * split * g * (g ** k - 1)) / (g - 1);
+        return sum + value - (Math.max(0, value * g ** k - paid) * tax) / 100 / g ** k;
       }, 0);
     const ks = Array.from({ length: n + 1 }, (_at, k) => k);
     const paid = ks.map((k) => wealth + annual * k);
@@ -1112,14 +1114,15 @@ function toolPreviews() {
     };
   };
 
-  // `BorrowingCapacity.tsx`: the HCSF ceiling on one income, priced over five terms.
+  // `BorrowingCapacity.tsx`: the HCSF ceiling on one income, insurance inside, priced over five terms.
   const capacity = () => {
     const DURATIONS = [10, 15, 20, 25, 30];
     const income = 2_500;
     const rate = 3.5;
+    const insurance = 0.15;
     const n = 20;
     const maxMonthly = (income * HCSF_MAX_DEBT_RATIO_PCT) / 100;
-    const loan = (d) => loanFromInstalment(maxMonthly, rate, d * 12);
+    const loan = (d) => loanFromInstalment(maxMonthly, rate, d * 12, insurance);
     return {
       fields: [
         field('capacity.field.income1', num(income), '€'),

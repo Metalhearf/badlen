@@ -82,16 +82,23 @@ export function WealthSim() {
     // is in today's euros, matching the convention used by common wealth simulators.
     const realEq = ((1 + equityReturn / 100) / (1 + inflation / 100) - 1) * 100;
     const realOther = ((1 + otherReturn / 100) / (1 + inflation / 100) - 1) * 100;
-    const pts: Point[] = [];
-    for (let k = 0; k <= years; k++) {
+    const g = 1 + inflation / 100;
+    // The tax is on the nominal gain: a yearly sum level in today's euros is g^j of them in year j.
+    const taxOn = (value: number, init: number, ann: number, taxPct: number, k: number) => {
+      const paid = init + (g === 1 ? ann * k : (ann * g * (g ** k - 1)) / (g - 1));
+      return (Math.max(0, value * g ** k - paid) * taxPct) / 100 / g ** k;
+    };
+    const netAt = (k: number) => {
       const fvEq = fv(initEq, annEq, realEq, k);
       const fvOther = fv(initOther, annOther, realOther, k);
+      const tax =
+        taxOn(fvEq, initEq, annEq, equityTax, k) + taxOn(fvOther, initOther, annOther, otherTax, k);
+      return { future: fvEq + fvOther, net: fvEq + fvOther - tax };
+    };
+    const pts: Point[] = [];
+    for (let k = 0; k <= years; k++) {
       const contribK = annual * k;
-      const gainEq = fvEq - (initEq + annEq * k);
-      const gainOther = fvOther - (initOther + annOther * k);
-      const taxK =
-        (Math.max(0, gainEq) * equityTax) / 100 + (Math.max(0, gainOther) * otherTax) / 100;
-      const netK = fvEq + fvOther - taxK;
+      const netK = netAt(k).net;
       pts.push({
         year: k,
         initial: wealth,
@@ -99,14 +106,8 @@ export function WealthSim() {
         interest: Math.max(0, netK - wealth - contribK),
       });
     }
-    const fvEq = fv(initEq, annEq, realEq, years);
-    const fvOther = fv(initOther, annOther, realOther, years);
-    const futureV = fvEq + fvOther;
+    const { future: futureV, net } = netAt(years);
     const contrib = annual * years;
-    const gainEq = fvEq - (initEq + annEq * years);
-    const gainOther = fvOther - (initOther + annOther * years);
-    const tax = (Math.max(0, gainEq) * equityTax) / 100 + (Math.max(0, gainOther) * otherTax) / 100;
-    const net = futureV - tax;
     return {
       data: pts,
       future: futureV,

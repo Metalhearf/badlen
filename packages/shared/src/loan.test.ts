@@ -67,6 +67,16 @@ describe('loanFromInstalment', () => {
     }
   });
 
+  it('is the inverse of the instalment with its insurance, which counts inside the capacity', () => {
+    const { monthly } = loanInstalment({
+      principal: 195_000,
+      ratePct: 3.5,
+      termMonths: 240,
+      insurancePct: 0.15,
+    });
+    expect(loanFromInstalment(monthly, 3.5, 240, 0.15)).toBeCloseTo(195_000, 6);
+  });
+
   it('borrows nothing on no capacity and on no term', () => {
     expect(loanFromInstalment(0, 3, 240)).toBe(0);
     expect(loanFromInstalment(-100, 3, 240)).toBe(0);

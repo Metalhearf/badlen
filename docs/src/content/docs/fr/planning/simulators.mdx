@@ -54,7 +54,13 @@ effectif, et les versements mensuels sont placés en fin de mois. Chaque carte l
 sous son résultat.
 
 **Patrimoine futur** fait l'inverse : il corrige ses montants de l'inflation saisie dans
-son propre champ, si bien qu'ils sont exprimés en euros d'aujourd'hui.
+son propre champ, si bien qu'ils sont exprimés en euros d'aujourd'hui. L'impôt porte pourtant
+sur le gain en euros de l'année de la vente, inflation comprise, comme le prélève le fisc, et
+seul le net est ensuite ramené en euros d'aujourd'hui.
+
+**Capacité d'emprunt** compte l'assurance dans le taux d'endettement, comme le fait une
+banque : son taux part de celui qu'ouvre **Mensualité de prêt**, si bien que le montant
+trouvé y coûte la mensualité qu'il permet.
 
 **Monte-Carlo** comble une faiblesse commune à toutes les autres. Elles appliquent un
 rendement moyen, alors que la moyenne ne se produit presque jamais telle quelle : avec le

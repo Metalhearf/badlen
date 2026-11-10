@@ -60,3 +60,14 @@ describe("the simulator's opening rates", () => {
     expect(String(field('Imposition autre'))).toBe(String(Math.round(flat * 100) / 100));
   });
 });
+
+describe('the net wealth the simulator prints', () => {
+  it('taxes the nominal gain, then states the net in euros of today', () => {
+    render(
+      <MemoryRouter>
+        <WealthSim />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText(/^346\s?793,64\s?€$/).length).toBeGreaterThan(0);
+  });
+});

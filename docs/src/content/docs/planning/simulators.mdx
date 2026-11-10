@@ -52,7 +52,13 @@ rate you type is an effective annual rate, and monthly contributions are investe
 end of each month. Each card says so under its result.
 
 **Wealth simulator** does the opposite: it deflates by its own inflation field, so its
-amounts are in today's euros.
+amounts are in today's euros. The tax is still levied on the gain in euros of the year of
+sale, inflation included, as the tax office levies it, and only the net is then brought back
+to today's euros.
+
+**Borrowing capacity** counts the insurance inside the debt-service ratio, as a lender does:
+its rate defaults to the one **Loan payment** opens on, so the amount it finds costs, in
+that tool, the monthly payment it allows.
 
 **Monte Carlo** makes up for a weakness all the others share. They compound one
 average, and an average almost never happens: two portfolios with the same average return

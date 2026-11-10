@@ -58,14 +58,16 @@ export function loanInstalment(terms: LoanTerms): LoanInstalment {
 }
 
 /**
- * The other direction: how much a given monthly capacity borrows. The present value of
- * the same annuity, asserted to be the inverse of `loanInstalment`.
- *
- * No insurance here: the premium depends on a principal this function has not computed
- * yet, so subtracting it from the capacity is the caller's business.
+ * The other direction: how much a given monthly capacity borrows, its insurance inside it.
+ * Both the instalment and the premium are proportional to the principal, so the capacity
+ * is so many times what one euro borrowed costs a month.
  */
-export function loanFromInstalment(monthly: number, ratePct: number, termMonths: number): number {
+export function loanFromInstalment(
+  monthly: number,
+  ratePct: number,
+  termMonths: number,
+  insurancePct = 0,
+): number {
   if (monthly <= 0 || termMonths <= 0) return 0;
-  const r = ratePct / 100 / 12;
-  return r > 0 ? (monthly * (1 - Math.pow(1 + r, -termMonths))) / r : monthly * termMonths;
+  return monthly / loanInstalment({ principal: 1, ratePct, termMonths, insurancePct }).monthly;
 }
