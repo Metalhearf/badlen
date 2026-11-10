@@ -259,6 +259,32 @@ describe('the state machine audit of 2026-11-10: a consent closed is a link to r
     expect(reconnect(db)).toEqual([true, true, true]);
   });
 
+  it('disconnects an account when it is archived, and closes its consent once nothing reads it', async () => {
+    const db = world();
+    db.seed('account', [
+      {
+        id: 'w1',
+        userId: 'u1',
+        type: 'crypto_wallet',
+        currency: 'EUR',
+        connectorMeta: { chain: 'ethereum', address: '0xabc' },
+      },
+    ]);
+    const closed = bank();
+    const archive = (id: string) => accounts(db).patch('u1', id, { archived: true } as never);
+    const row = (id: string) => db.rows('account').find((a) => a.id === id)!;
+
+    await archive('a1');
+    expect(closed).toEqual([]);
+    expect(row('a1').syncMode).toBe('manual');
+    expect(row('a1').connectorMeta).not.toHaveProperty('sessionId');
+    await archive('a3');
+    expect(closed).toEqual([{ id: OWN, app: 'app-old-0001' }]);
+    expect(row('a2').connectorMeta).toMatchObject({ sessionId: SHARED });
+    await archive('w1');
+    expect(row('w1').connectorMeta).toEqual({ chain: 'ethereum', address: '0xabc' });
+  });
+
   it('closes no consent when the erasure fails', async () => {
     const db = world();
     const closed = bank();

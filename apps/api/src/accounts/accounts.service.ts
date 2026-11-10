@@ -267,6 +267,10 @@ export class AccountsService {
     // A plain column, not a foreign key: nothing else would refuse another reader's id.
     // Empty string unlinks.
     if (linkedAccountId) await this.ownedAccount(userId, linkedAccountId);
+    // Out of the syncs list, an archived account would keep a consent nothing could close.
+    const unlink =
+      archived === true &&
+      (existing.connectorMeta as { provider?: string } | null)?.provider === 'enablebanking';
     const account = await this.prisma.account.update({
       where: { id },
       data: {
@@ -309,15 +313,21 @@ export class AccountsService {
           ? { taxMaturedIncomePct: taxMaturedIncomePct || null }
           : {}),
         ...(details !== undefined ? { details: details as Prisma.InputJsonValue } : {}),
+        ...(unlink ? { syncMode: 'manual', connectorMeta: Prisma.DbNull } : {}),
       },
     });
+    if (unlink) await this.closeSessionsLeftBy(userId, existing);
     return shown(account);
   }
 
   async remove(userId: string, id: string): Promise<void> {
     const account = await this.ownedAccount(userId, id);
     await this.prisma.account.delete({ where: { id } });
-    // The bank keeps a consent until told otherwise, unless another account still reads it.
+    await this.closeSessionsLeftBy(userId, account);
+  }
+
+  /** The bank keeps a consent until told otherwise, unless another account still reads it. */
+  private async closeSessionsLeftBy(userId: string, account: { connectorMeta: unknown }) {
     const kept = bankSessionsOf(await this.prisma.account.findMany({ where: { userId } }));
     const gone = [...bankSessionsOf([account])].filter((s) => !kept.has(s));
     await closeBankSessions(this.prisma, this.secrets, userId, gone);
