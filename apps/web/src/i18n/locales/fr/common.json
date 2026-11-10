@@ -190,5 +190,6 @@
   "syncs.linesCount_other": "{{count}} lignes",
   "syncs.pricesOf": "Cours du",
   "syncs.unpriced": "Sans cours",
+  "syncs.historyOwed": "Historique incomplet : la banque ne sert plus que les 90 derniers jours. Renouvelez l'accès pour rattraper le reste.",
   "syncs.failedOn": "Échec le {{date}} :"
 }

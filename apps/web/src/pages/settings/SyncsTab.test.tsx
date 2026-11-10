@@ -148,6 +148,10 @@ describe('the syncs tab', () => {
     expect(button(text('bankSync.reconnect'))).toBeDefined();
     cleanup();
 
+    await mount([row('a')], { enabled: true, accounts: [link('a', { historyOwed: true })] });
+    expect(says(text('syncs.historyOwed'))).toBe(true);
+    cleanup();
+
     // Withdrawn early, the end date still ahead is no longer a number of days left.
     await mount([row('a')], { enabled: true, accounts: [link('a', { reconnect: true })] });
     expect(says(text('syncs.consentWithdrawn'))).toBe(true);

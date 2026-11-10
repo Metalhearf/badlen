@@ -190,5 +190,6 @@
   "syncs.linesCount_other": "{{count}} lines",
   "syncs.pricesOf": "Prices of",
   "syncs.unpriced": "Unpriced",
+  "syncs.historyOwed": "History incomplete: the bank now serves only the last 90 days. Renew the access to catch up the rest.",
   "syncs.failedOn": "Failed on {{date}}:"
 }

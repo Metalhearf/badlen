@@ -86,6 +86,8 @@ bank allows.
 
 On the Syncs tab, an account whose last read failed shows **Read failing** with the reason. When
 the reason is the key, the key card is on that same tab.
+An account whose first read did not finish within the hour says _History incomplete_: renewing
+the access catches up the rest.
 
 ## How the reads work
 

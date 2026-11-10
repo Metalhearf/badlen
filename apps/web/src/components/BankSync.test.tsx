@@ -125,6 +125,7 @@ describe('bank connection screens', () => {
         },
       ],
     });
+    post.mockResolvedValue({ read: true });
     await mount(<BankNotices />, '/?banque=plusieurs');
     expect(root.textContent).toContain(text('bankSync.unnamed', { n: '1' }));
     await act(async () => {
@@ -134,6 +135,30 @@ describe('bank connection screens', () => {
     await settle();
     expect(post).toHaveBeenCalledWith('/bank-sync/acc/link', { uid: 'u-2' });
     expect(search).toBe('');
+  });
+
+  it('says the account picked is linked when only its first read failed', async () => {
+    answer({
+      enabled: true,
+      accounts: [
+        {
+          id: 'acc',
+          linked: false,
+          bank: BANK,
+          validUntil: null,
+          choices: [{ uid: 'u-1', name: null }],
+        },
+      ],
+    });
+    post.mockResolvedValue({ read: false });
+    await mount(<BankNotices />, '/?banque=plusieurs');
+    await act(async () => {
+      fireEvent.click(root.querySelector('input[value="u-1"]')!);
+      fireEvent.click(button(text('bankSync.link'))!);
+    });
+    await settle();
+    expect(search).toBe('?banque=lecture-echouee');
+    expect(root.textContent).toContain(text('bankSync.outcome.lecture-echouee'));
   });
 
   it('warns two weeks before the consent ends, and renews it at the same bank', async () => {

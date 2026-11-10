@@ -30,6 +30,8 @@ export interface BankSyncStatus {
     readsLeftToday: number | null;
     imported: number | null;
     failure: { at: string; reason: 'key' | 'busy' | 'unavailable' } | null;
+    /** Past the authorisation's hour with the first read unfinished: only a renewal catches up. */
+    historyOwed: boolean;
     gap: { bank: string; difference: string; since: string; lasting: boolean } | null;
   }[];
 }
@@ -100,14 +102,16 @@ export function BankNotices() {
       </div>
     );
   if (!status?.enabled) return null;
-  const dismiss = () =>
+  const answer = (next: string | null) =>
     setParams(
       (p) => {
-        p.delete('banque');
+        if (next) p.set('banque', next);
+        else p.delete('banque');
         return p;
       },
       { replace: true },
     );
+  const dismiss = () => answer(null);
 
   const withdrawn = status.accounts.find((a) => a.linked && a.reconnect);
   const ending =
@@ -122,7 +126,10 @@ export function BankNotices() {
       {outcome && OUTCOMES.includes(outcome) && (
         <div role="status" className={notice}>
           {outcome === 'plusieurs' ? (
-            <BankChoice status={status} onDone={dismiss} />
+            <BankChoice
+              status={status}
+              onDone={(read) => answer(read ? null : 'lecture-echouee')}
+            />
           ) : (
             <p className="min-w-0 flex-1 text-sm text-ink">{t(`bankSync.outcome.${outcome}`)}</p>
           )}
@@ -176,17 +183,23 @@ export function BankNotices() {
 }
 
 /** The session offered several current accounts: the reader says which one this is. */
-export function BankChoice({ status, onDone }: { status: BankSyncStatus; onDone: () => void }) {
+export function BankChoice({
+  status,
+  onDone,
+}: {
+  status: BankSyncStatus;
+  onDone: (read: boolean) => void;
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const name = useId();
   const pending = status.accounts.find((a) => a.choices.length);
   const [uid, setUid] = useState('');
   const link = useMutation({
-    mutationFn: () => api.post(`/bank-sync/${pending!.id}/link`, { uid }),
-    onSuccess: () => {
+    mutationFn: () => api.post<{ read: boolean }>(`/bank-sync/${pending!.id}/link`, { uid }),
+    onSuccess: ({ read }) => {
       void qc.invalidateQueries();
-      onDone();
+      onDone(read);
     },
   });
   if (!pending) {

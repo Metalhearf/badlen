@@ -404,6 +404,9 @@ function BankRow({
           {t(`syncs.failure.${link.failure!.reason}`)}
         </p>
       )}
+      {link.historyOwed && state !== 'ended' && (
+        <p className="text-sm text-ink-soft">{t('syncs.historyOwed')}</p>
+      )}
       {link.gap && state !== 'ended' && (
         <p className="text-sm text-ink-soft">
           <MoneyText>

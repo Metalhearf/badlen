@@ -191,6 +191,10 @@ export class BankSyncService {
               linked && m.failed
                 ? { at: m.failed.at, reason: m.failed.reason ?? 'unavailable' }
                 : null,
+            historyOwed:
+              linked &&
+              m.history === 'pending' &&
+              !(Date.now() - Date.parse(m.authorizedAt!) <= HOUR),
             gap: gap
               ? {
                   bank: gap.bank,
@@ -217,7 +221,10 @@ export class BankSyncService {
     return aspsps.map((a) => a.name);
   }
 
-  /** The reader's pick among the accounts a session offered, within the hour it allows. */
+  /**
+   * The reader's pick among the accounts a session offered, within the hour it allows. A read
+   * that fails leaves it linked, and answers so rather than refusing.
+   */
   async choose(userId: string, accountId: string, uid: string, psu: Psu) {
     const account = await this.ownedAccount(userId, accountId);
     const pending = pendingOf(account.connectorMeta);
@@ -225,7 +232,8 @@ export class BankSyncService {
     if (!pending || !offer) throw new ConflictException(msg('bankSync.choiceExpired'));
     const client = await this.client(userId, psu);
     const failure = await this.bind(userId, new Map([[account, offer]]), pending, client);
-    if (failure) throw failure;
+    if (failure) this.logger.warn(`bank read on choice failed: ${statusOf(failure)}`);
+    return { read: !failure };
   }
 
   /** The bank's page the reader's browser opens to authorise reading this account. */

@@ -90,6 +90,8 @@ que la banque accorde.
 
 Dans l'onglet Synchronisations, un compte dont la dernière lecture a échoué affiche **Lecture en
 échec** avec son motif. Quand le motif est la clé, sa carte se trouve dans ce même onglet.
+Un compte dont la première lecture n'a pas abouti dans l'heure affiche _Historique incomplet_ : le
+renouvellement de l'accès rattrape le reste.
 
 ## Comment se passent les lectures
 

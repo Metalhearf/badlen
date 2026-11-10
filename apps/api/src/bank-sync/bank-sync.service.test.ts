@@ -350,6 +350,7 @@ describe('the authorisation round trip', () => {
     expect((await service.status('u1')).accounts[0]).toMatchObject({
       linked: true,
       failure: { reason: 'unavailable' },
+      historyOwed: false,
     });
 
     // Past the hour the bank serves 90 days: the read succeeds, and the history is still owed.
@@ -357,12 +358,15 @@ describe('the authorisation round trip', () => {
     bank();
     vi.useFakeTimers({ now: Date.now() + 2 * 3_600_000, toFake: ['Date'] });
     await service.sync('u1', 'acc', {});
-    vi.useRealTimers();
     expect(meta(db)).toMatchObject({ from: '2000-01-01', history: 'pending' });
-    expect((await service.status('u1')).accounts[0]!.failure).toBeNull();
+    expect((await service.status('u1')).accounts[0]).toMatchObject({
+      failure: null,
+      historyOwed: true,
+    });
+    vi.useRealTimers();
   });
 
-  it('links every account of a renewal when one read fails, and refuses a choice whose read fails', async () => {
+  it('links every account of a renewal when one read fails, and links a choice whose read fails', async () => {
     const old = { provider: 'enablebanking', sessionId: randomUUID(), accountUid: randomUUID() };
     const { service, db } = setup({
       connectorMeta: { ...old, identificationHash: 'hash-current', from: '2026-01-01' },
@@ -399,9 +403,7 @@ describe('the authorisation round trip', () => {
       },
     });
     bank({ [`GET /accounts/${CURRENT.uid}/transactions`]: () => reply(500, {}) });
-    await expect(service.choose('u1', 'acc', CURRENT.uid, {})).rejects.toMatchObject({
-      status: 502,
-    });
+    expect(await service.choose('u1', 'acc', CURRENT.uid, {})).toEqual({ read: false });
     expect(meta(db)).toMatchObject({ accountUid: CURRENT.uid, history: 'pending' });
   });
 
@@ -435,12 +437,13 @@ describe('the authorisation round trip', () => {
         readsLeftToday: null,
         imported: null,
         failure: null,
+        historyOwed: false,
         gap: null,
       },
     ]);
 
     await expect(service.choose('u1', 'acc', CARD.uid, {})).rejects.toMatchObject({ status: 409 });
-    await service.choose('u1', 'acc', other.uid, {});
+    expect(await service.choose('u1', 'acc', other.uid, {})).toEqual({ read: true });
     expect(meta(db)).toMatchObject({
       sessionId: SESSION,
       accountUid: other.uid,
