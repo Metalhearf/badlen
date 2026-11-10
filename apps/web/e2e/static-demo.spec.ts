@@ -94,3 +94,31 @@ test('keeps the account the safety cushion is linked to', async ({ page }) => {
   );
   expect(cushion.accountIds).toHaveLength(1);
 });
+
+// A reload before the background write lands finds the tab's record but no database behind it.
+test('rebuilds a tab whose record outlived its database', async ({ page }) => {
+  test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await expect(page.getByText('Matelas de sécurité').first()).toBeVisible({ timeout: 60_000 });
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('badlen-demo');
+        open.onsuccess = () => {
+          const tabs = open.result.transaction('tabs', 'readwrite').objectStore('tabs');
+          const read = tabs.get(sessionStorage.getItem('badlen-demo-tab')!);
+          read.onsuccess = () => {
+            const orphan = crypto.randomUUID();
+            tabs.put(read.result, orphan).onsuccess = () => {
+              sessionStorage.setItem('badlen-demo-tab', orphan);
+              resolve();
+            };
+          };
+          read.onerror = () => reject(read.error);
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByText('Matelas de sécurité').first()).toBeVisible({ timeout: 60_000 });
+});

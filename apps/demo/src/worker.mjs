@@ -85,8 +85,14 @@ globalThis.__pgliteReady = (async () => {
   const source = await openTab(idbStore, dropIdb, who).catch(() => ({ from: 'build' }));
   let db;
   try {
-    if (source.from === 'tab') db = await create({ dataDir });
-    else if (source.from === 'pristine')
+    if (source.from === 'tab') {
+      db = await create({ dataDir });
+      // A reload before the background write landed finds no directory, and PGlite makes an empty one.
+      if (!(await db.query(`select to_regclass('public."User"') as t`)).rows[0].t) {
+        await db.close();
+        throw new Error('the tab database was never written');
+      }
+    } else if (source.from === 'pristine')
       db = await create({ dataDir, loadDataDir: source.snapshot });
     if (db) await keepTab(idbStore, who, Date.now());
   } catch (e) {
