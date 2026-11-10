@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { isLiabilityAccount, isLiabilityCategory, STACK_FOLD_KEY } from '@badlen/shared';
 import { Card, Loading } from '../ui';
+import { LoadError } from '../LoadError';
 import { GhostBlock, useGhostBlock } from '../ghost/GhostPage';
 import { InfoDot } from '../HoverCard';
 import { WindowSelect } from '../WindowSelect';
@@ -100,7 +101,7 @@ function useCompositionBands(accounts: StackAccount[] | null): StackBand[] | nul
 export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
   const { t } = useTranslation('wealth');
   const [period, setPeriod] = useState<Period>(() => overWindow(readDefaultWindow()));
-  const { data, isLoading } = useScopePerformance(scope, period);
+  const { data, isLoading, failure } = useScopePerformance(scope, period);
   const level = scope.kind === 'category' ? 'category' : 'account';
   const markers = useChartMarkers(scope.kind === 'account' ? scope.accountId : null);
   /* The wealth card's pattern (`PREF_NW_VIEW_KEY`) under a key of its own, and with that
@@ -127,7 +128,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
 
   // Drawn from the screen's sample answer while this perimeter's own is on the wire: a
   // ring alone in a box that fills with a figure and a chart is the page changing shape.
-  const asGhost = useGhostBlock(isLoading || !data);
+  const asGhost = useGhostBlock(!failure && (isLoading || !data));
   if (asGhost)
     return (
       <GhostBlock label={t('loading')}>
@@ -162,7 +163,9 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
       </div>
       <MarkersFilter m={markers} id="account-markers" />
 
-      {isLoading || !data ? (
+      {failure ? (
+        <LoadError inline {...failure} />
+      ) : isLoading || !data ? (
         <Loading label={t('loading')} />
       ) : data.series.length < 2 ? (
         // One point is a value, not a history. Which sentence depends on where the

@@ -8,6 +8,7 @@ import { spellDate } from '../../lib/date';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { Button, Card, CardSkeleton, Refusal, Select, TextField } from '../../components/ui';
 import { DemoLock } from '../../components/DemoLock';
+import { failureOf, LoadError } from '../../components/LoadError';
 import { useAuth } from '../../auth/AuthProvider';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 import { CodePaper } from './CodePaper';
@@ -45,6 +46,8 @@ export function RelayCard() {
   const [tried, setTried] = useState(false);
   const [how, setHow] = useState(false);
   const [allEvents, setAllEvents] = useState(false);
+  const failure = failureOf(status);
+  if (failure) return <LoadError {...failure} />;
   if (!status.data) return <CardSkeleton lines={4} />;
   const { available, relay, events } = status.data;
   const ready = available.mail && available.link;

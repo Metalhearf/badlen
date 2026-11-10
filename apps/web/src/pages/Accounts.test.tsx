@@ -520,9 +520,22 @@ function answer(path: string) {
   return DASHBOARD;
 }
 
+const failing = (prefix: string) =>
+  get.mockImplementation((path: string) =>
+    path.startsWith(prefix) ? Promise.reject(new Error('down')) : Promise.resolve(answer(path)),
+  );
+const alerted = () => screen.getByRole('alert').textContent;
+
 describe('the wealth screen', () => {
   beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  it('says the accounts did not load rather than drawing the skeleton for ever', async () => {
+    failing('/accounts');
+    renderAt('/patrimoine');
+    await settle();
+    expect(alerted()).toContain(i18n.t('loadError.title'));
   });
 
   /**
@@ -1161,6 +1174,14 @@ describe('the Performance tab of the wealth screen', () => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
+  it('says the measure did not load, and keeps the window to pick another', async () => {
+    failing('/dashboard');
+    renderAt('/investissement/performance');
+    await settle();
+    expect(alerted()).toContain(i18n.t('loadError.title'));
+    expect(screen.getByRole('button', { name: /, Période mesurée$/ })).toBeTruthy();
+  });
+
   it('measures a category whose flows are dated, ratio included', async () => {
     renderAt('/investissement/performance');
     await settle();
@@ -1302,6 +1323,13 @@ describe('the Performance tab of the wealth screen', () => {
 describe('the Analyse tab of the wealth screen', () => {
   beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  it('says the analysis did not load rather than loading for ever', async () => {
+    failing('/analysis/');
+    renderAt('/investissement/analyse');
+    await settle();
+    expect(alerted()).toContain(i18n.t('loadError.title'));
   });
 
   it('says what the rate is about, and judges it in words as much as in colour', async () => {

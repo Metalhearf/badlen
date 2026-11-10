@@ -30,6 +30,7 @@ import {
   IconUnlink,
 } from '../../components/icons';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
+import { failureOf, LoadError } from '../../components/LoadError';
 import {
   BankChoice,
   BankPicker,
@@ -38,11 +39,10 @@ import {
   SyncState,
   useBankAuth,
   useBankSync,
+  type BankSyncStatus,
   type BankLink,
 } from '../../components/BankSync';
 import { CredentialCard, type CredentialInfo } from './CredentialCard';
-
-type BankStatus = NonNullable<ReturnType<typeof useBankSync>>;
 
 const DAY = 86_400_000;
 const when = (iso: string) =>
@@ -61,15 +61,20 @@ const rowClass = 'flex flex-col gap-3 py-4 first:pt-0 last:pb-0';
  */
 export function SyncsTab() {
   const { t } = useTranslation();
-  const bank = useBankSync();
-  const { data: accounts } = useQuery({
+  const bankQuery = useBankSync();
+  const bank = bankQuery.data;
+  const bankFailure = failureOf(bankQuery);
+  const accountsQuery = useQuery({
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
+  const accounts = accountsQuery.data;
   const { data: creds } = useQuery({
     queryKey: qk.credentials(),
     queryFn: () => api.get<CredentialInfo[]>('/credentials'),
   });
+  const failure = failureOf(accountsQuery);
+  if (failure) return <LoadError {...failure} />;
   if (!accounts) return <Loading />;
   return (
     <div className="flex flex-col gap-8">
@@ -78,6 +83,7 @@ export function SyncsTab() {
         <SectionTitle title={t('settings:tabs.syncs')} className="max-sm:hidden" />
         <p className="measure-line mt-1 text-sm text-ink-soft">{t('syncs.intro')}</p>
       </div>
+      {bankFailure && <LoadError {...bankFailure} />}
       {bank?.enabled && <BankSection accounts={accounts} bank={bank} creds={creds} />}
       <WalletSection accounts={accounts} creds={creds} />
       <p className="measure-line text-xs text-ink-faint">{t('settings:providers.encryption')}</p>
@@ -91,7 +97,7 @@ function BankSection({
   creds,
 }: {
   accounts: AccountRow[];
-  bank: BankStatus;
+  bank: BankSyncStatus;
   creds: CredentialInfo[] | undefined;
 }) {
   const { t } = useTranslation();
@@ -187,7 +193,7 @@ function ConnectionCard({
 }: {
   links: BankLink[];
   accounts: Map<string, AccountRow>;
-  status: BankStatus;
+  status: BankSyncStatus;
   canConnect: boolean;
 }) {
   const { t } = useTranslation();
@@ -317,7 +323,7 @@ function BankRow({
 }: {
   link: BankLink;
   account: AccountRow;
-  status: BankStatus;
+  status: BankSyncStatus;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();

@@ -183,4 +183,34 @@ describe('bank connection screens', () => {
     await mount(<BankLinkCard account={{ id: 'pea', type: 'pea' } as AccountRow} />);
     expect(root.textContent).toBe('');
   });
+
+  it('keeps the bank answer waiting, and says why, when the status failed to load', async () => {
+    get.mockRejectedValue(new Error('down'));
+    await mount(
+      <>
+        <BankNotices />
+        <BankLinkCard account={checking} />
+      </>,
+      '/?banque=plusieurs',
+    );
+    expect(root.querySelectorAll('[role="alert"]')).toHaveLength(2);
+    expect(root.textContent).toContain(text('bankSync.outcomeUnread'));
+    expect(search).toBe('?banque=plusieurs');
+
+    get.mockResolvedValue({
+      enabled: true,
+      accounts: [
+        {
+          id: 'acc',
+          linked: false,
+          bank: BANK,
+          validUntil: null,
+          choices: [{ uid: 'u-1', name: 'Joint' }],
+        },
+      ],
+    });
+    await act(async () => button(text('loadError.retry'))!.click());
+    await settle();
+    expect(root.textContent).toContain(text('bankSync.outcome.plusieurs'));
+  });
 });

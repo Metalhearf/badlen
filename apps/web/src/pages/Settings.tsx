@@ -208,7 +208,7 @@ export function Settings() {
 function SettingsIndex({ tabs }: { tabs: readonly (typeof TABS)[number][] }) {
   const { t } = useTranslation('settings');
   const { user } = useAuth();
-  const bank = useBankSync();
+  const bank = useBankSync().data;
   const { data: accounts } = useQuery({
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),

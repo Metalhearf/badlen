@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Card, Loading } from '../components/ui';
+import { failureOf, LoadError } from '../components/LoadError';
 import { IconArrowUpRight, IconCheck, IconCircle } from '../components/icons';
 import { TierMark, TierRing } from '../components/progress/TierRing';
 import {
@@ -210,7 +211,8 @@ function Tier({
  */
 export function Progression() {
   const { t } = useTranslation('progress');
-  const { data, isLoading } = useAchievements();
+  const achievements = useAchievements();
+  const { data, isLoading } = achievements;
   // Which tiers the reader has opened or folded by hand. Absent = the default,
   // which is "only the tier I am on".
   const [openTiers, setOpenTiers] = usePersistentState<Record<string, boolean>>(
@@ -218,6 +220,8 @@ export function Progression() {
     {},
   );
 
+  const failure = failureOf(achievements);
+  if (failure) return <LoadError {...failure} />;
   if (isLoading || !data) return <Loading label={t('loading')} />;
 
   // Where the path puts the reader: the step after the last tier closed, which is the very

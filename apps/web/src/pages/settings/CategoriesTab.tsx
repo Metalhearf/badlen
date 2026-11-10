@@ -17,7 +17,7 @@ import {
   useLot,
   type SelectOption,
 } from '../../components/ui';
-import { LoadError, type LoadFailure } from '../../components/LoadError';
+import { failureOf, LoadError, type LoadFailure } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
 import { categoryOptions, groupCategories } from '../../lib/categoryTree';
 import { IconCaretUp, IconEdit, IconPlus, IconSearch, IconTrash } from '../../components/icons';
@@ -75,15 +75,6 @@ export function CategoriesTab() {
   });
   const { data: categories, isLoading: catLoading } = cats;
   const { data: rules, isLoading: rulesLoading } = rulesQuery;
-
-  /**
-   * What each card shows instead of its empty state when its request failed: both empty
-   * states here are sentences about a reader who has set nothing up yet, and printing one
-   * over categories the API could not answer for is how a reader believes theirs were
-   * wiped.
-   */
-  const failureOf = (q: typeof cats | typeof rulesQuery): LoadFailure | null =>
-    q.isError && !q.data ? { onRetry: () => void q.refetch(), retrying: q.isFetching } : null;
 
   /**
    * The one banner these cards answer with, for all their mutations alike. It carries

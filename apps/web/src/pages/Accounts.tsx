@@ -8,6 +8,7 @@ import type { AccountRow } from '../lib/accounts';
 import type { PositionsData } from '../lib/positions';
 import { hasFiscalEstimate } from '../components/accounts/FiscalEstimate';
 import { Button, EmptyState, TabsBar } from '../components/ui';
+import { failureOf, LoadError } from '../components/LoadError';
 import {
   GhostFixtureProvider,
   GhostPage,
@@ -102,10 +103,11 @@ export function Accounts({
 
   // The list of accounts, not the dashboard's own abridged copy: this screen needs
   // what a row carries about the freshness of its value, which that copy leaves out.
-  const { data: accounts, isLoading: accountsLoading } = useQuery({
+  const accountsQuery = useQuery({
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
+  const { data: accounts, isLoading: accountsLoading } = accountsQuery;
   /* Which tabs an account answers on depends on whether it has a latent tax to estimate,
      which is read off its lines. Asked for under the key every other view of that account
      already uses, so it costs no second request. */
@@ -128,6 +130,8 @@ export function Accounts({
   // The screen itself, rendered against the accounts the app already holds when the
   // sidebar has asked for them, and against the demonstration's otherwise. Nothing is
   // drawn for the first 200 ms, and the nested copy cannot ask for a skeleton of its own.
+  const failure = failureOf(accountsQuery);
+  if (failure) return <LoadError {...failure} />;
   if (accountsLoading || !accounts)
     return (
       <GhostPage fixture={fixture} label={t('loading')}>

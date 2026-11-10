@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { categoryRecordsDatedFlows, type TimeWindow } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
+import { failureOf, type LoadFailure } from '../LoadError';
 import { useDashboardData, type StackAccount, type WindowChange } from '../NetWorthOverviewCard';
 import { periodKey, periodQuery, type Period } from '../../lib/period';
 import type { SeriesAssumption, SeriesGap } from '../../lib/provenance';
@@ -109,7 +110,7 @@ export interface ScopePerformance {
 export function useScopePerformance(
   scope: PerformanceScope,
   period: Period,
-): { data: ScopePerformance | undefined; isLoading: boolean } {
+): { data: ScopePerformance | undefined; isLoading: boolean; failure: LoadFailure | null } {
   const isCategory = scope.kind === 'category';
   // The per-account decomposition is asked for with the curve, in the one request, and
   // only by this level: it costs four table reads and a valuation walk the curve itself
@@ -139,6 +140,7 @@ export function useScopePerformance(
     const d = category.data;
     return {
       isLoading: category.isLoading,
+      failure: failureOf(category),
       data: d && {
         // The net curve, which for a category is also its gross one: a category holds
         // either things owned or debts, never both, and the two stored columns are the
@@ -162,6 +164,7 @@ export function useScopePerformance(
   const d = account.data;
   return {
     isLoading: account.isLoading,
+    failure: failureOf(account),
     data: d && {
       series: d.series.map((s) => ({
         date: s.date,

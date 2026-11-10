@@ -199,4 +199,10 @@ describe('the relay card', () => {
     await act(async () => button(label('relay.journalAll', { count: '5' })).click());
     expect(lines()).toBe(5);
   });
+
+  it('says the relay did not load rather than drawing a skeleton for ever', async () => {
+    get.mockRejectedValue(new Error('down'));
+    await mount();
+    expect(root.querySelector('[role="alert"]')!.textContent).toContain(i18n.t('loadError.title'));
+  });
 });

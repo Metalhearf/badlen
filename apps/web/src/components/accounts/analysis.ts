@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
+import { failureOf, type LoadFailure } from '../LoadError';
 
 /**
  * Which of the two levels of the accounts screen is asking. Deliberately smaller than the
@@ -42,15 +43,16 @@ export interface ScopeAnalysis {
 export function useScopeAnalysis(scope: AnalysisScope): {
   data: ScopeAnalysis | undefined;
   isLoading: boolean;
+  failure: LoadFailure | null;
 } {
   const path =
     scope.kind === 'category'
       ? `/analysis/category/${scope.categoryKey}`
       : `/analysis/account/${scope.accountId}`;
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: qk.scopeAnalysis(path),
     queryFn: () => api.get<ScopeAnalysis>(path),
     staleTime: 60 * 60 * 1000,
   });
-  return { data, isLoading };
+  return { data: query.data, isLoading: query.isLoading, failure: failureOf(query) };
 }

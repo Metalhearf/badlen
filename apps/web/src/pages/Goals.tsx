@@ -18,6 +18,7 @@ import type { ProfileData } from '../lib/profile';
 import { formatEur } from '../lib/format';
 import { MoneyText } from '../lib/privacy';
 import { Button, Card, CardSkeleton, Select } from '../components/ui';
+import { failureOf, LoadError } from '../components/LoadError';
 import { IconPlus } from '../components/icons';
 import { CushionCard } from '../components/goals/CushionCard';
 import { CushionDialog } from '../components/goals/CushionDialog';
@@ -43,10 +44,11 @@ export function Goals() {
   const { t } = useTranslation('goals');
   const qc = useQueryClient();
 
-  const { data } = useQuery({
+  const goalsQuery = useQuery({
     queryKey: qk.goals(),
     queryFn: () => api.get<GoalsResponse>('/goals'),
   });
+  const { data } = goalsQuery;
   const { data: accounts } = useQuery({
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
@@ -54,10 +56,11 @@ export function Goals() {
   // The cushion form opens on the months the situation comes to, and says so: the same
   // query the Synthèse tile reads, so the estimate on both screens is one figure. Only
   // the cushion band waits for it, below.
-  const { data: profile } = useQuery({
+  const profileQuery = useQuery({
     queryKey: qk.profile(),
     queryFn: () => api.get<ProfileData>('/profile'),
   });
+  const { data: profile } = profileQuery;
 
   const [cushionOpen, setCushionOpen] = useState(false);
   const [draft, setDraft] = useState<GoalDraft | null>(null);
@@ -101,6 +104,10 @@ export function Goals() {
   // of the page the reader is on.
   const everyGoal: Goal[] = cushion ? [cushion, ...goals] : goals;
 
+  const goalsFailure = failureOf(goalsQuery);
+  if (goalsFailure) return <LoadError {...goalsFailure} />;
+  const profileFailure = failureOf(profileQuery);
+
   return (
     <div className="flex flex-col gap-5">
       <header>
@@ -117,7 +124,9 @@ export function Goals() {
       {/* The cushion waits for the questionnaire too, since its form opens on the
           estimate derived from it and a slider cannot start on a figure that has not
           arrived. The projects do not, so nothing else on the page pays for that. */}
-      {!data || !profile ? (
+      {profileFailure ? (
+        <LoadError {...profileFailure} />
+      ) : !data || !profile ? (
         <CardSkeleton lines={4} />
       ) : cushion ? (
         <CushionCard

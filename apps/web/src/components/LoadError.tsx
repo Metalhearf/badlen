@@ -49,6 +49,15 @@ export interface LoadFailure {
   retrying: boolean;
 }
 
+/** A query that failed before it ever answered; a skeleton in its place would never end. */
+export const failureOf = (q: {
+  isError: boolean;
+  data: unknown;
+  isFetching: boolean;
+  refetch: () => unknown;
+}): LoadFailure | null =>
+  q.isError && !q.data ? { onRetry: () => void q.refetch(), retrying: q.isFetching } : null;
+
 export function LoadError({
   onRetry,
   retrying = false,

@@ -103,4 +103,13 @@ describe('the letter to the relatives', () => {
     expect(put).toHaveBeenCalledOnce();
     expect(tab.location.href).toBe('/api/hand-over/letter?lang=fr');
   });
+
+  it('says the letter did not load rather than drawing a skeleton for ever', async () => {
+    get.mockImplementation(async (path: string) => {
+      if (path === '/accounts') throw new Error('down');
+      return LETTER;
+    });
+    await mount();
+    expect(root.querySelector('[role="alert"]')!.textContent).toContain(i18n.t('loadError.title'));
+  });
 });

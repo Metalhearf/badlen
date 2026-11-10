@@ -31,9 +31,11 @@ export const signalAchievement: typeof actual.signalAchievement = (...args) =>
   actual.signalAchievement(...args);
 
 type Answer = ReturnType<typeof actual.useAchievements>;
+type Stub = Pick<Answer, 'data' | 'isLoading'> &
+  Partial<Pick<Answer, 'isError' | 'isFetching' | 'refetch'>>;
 
 interface Store {
-  answer: (() => Pick<Answer, 'data' | 'isLoading'>) | null;
+  answer: (() => Stub) | null;
 }
 
 declare global {
@@ -46,7 +48,7 @@ export const useAchievements = (): Answer =>
   (store.answer?.() ?? actual.useAchievements()) as Answer;
 
 /** What `useAchievements` answers, for the file that calls this and no other. */
-export function stubAchievements(answer: () => Pick<Answer, 'data' | 'isLoading'>): void {
+export function stubAchievements(answer: () => Stub): void {
   store.answer = answer;
   beforeEach(() => {
     store.answer = answer;

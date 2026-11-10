@@ -93,11 +93,17 @@ const project = (patch: Partial<Goal> = {}): Goal => ({
  * address `/objectifs/matelas` is a redirect App.tsx answers, and what it lands on is
  * the band's anchor, checked below.
  */
-function mount(payload: GoalsResponse, profile: ProfileData = PROFILE) {
+function mount(payload: GoalsResponse, profile: ProfileData = PROFILE, failing?: string) {
   get.mockImplementation((p: string) =>
-    Promise.resolve(
-      p === '/goals' ? payload : p === '/profile' ? (profile as unknown) : (ACCOUNTS as unknown),
-    ),
+    p === failing
+      ? Promise.reject(new Error('down'))
+      : Promise.resolve(
+          p === '/goals'
+            ? payload
+            : p === '/profile'
+              ? (profile as unknown)
+              : (ACCOUNTS as unknown),
+        ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -925,5 +931,20 @@ describe('Goals: the order the reader picks', () => {
     await settled();
 
     expect(screen.queryByLabelText(/, Trier par$/)).toBeNull();
+  });
+});
+
+describe('Goals: a failed load', () => {
+  it('says the goals did not arrive rather than drawing skeletons for ever', async () => {
+    mount({ cushion: null, goals: [] }, PROFILE, '/goals');
+    await settled();
+    expect(screen.getByRole('alert').textContent).toContain(i18n.t('loadError.title'));
+  });
+
+  it('says so in the cushion band alone when only the questionnaire failed', async () => {
+    mount({ cushion: null, goals: [] }, PROFILE, '/profile');
+    await settled();
+    expect(screen.getByRole('alert').textContent).toContain(i18n.t('loadError.title'));
+    expect(screen.getByText(i18n.t('goals:goal.empty.title'))).toBeTruthy();
   });
 });

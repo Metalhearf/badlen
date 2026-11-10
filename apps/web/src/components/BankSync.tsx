@@ -8,6 +8,7 @@ import { spellDate } from '../lib/date';
 import { activeLocale } from '../lib/format';
 import type { AccountRow } from '../lib/accounts';
 import { Button, Card, LinkPill, Loading, Refusal, Select, TextField } from './ui';
+import { failureOf, LoadError } from './LoadError';
 import { IconAlert, IconCheck, IconClose, IconRefresh, IconTimer } from './icons';
 
 interface Bank {
@@ -15,7 +16,7 @@ interface Bank {
   country: string;
 }
 
-interface BankSyncStatus {
+export interface BankSyncStatus {
   enabled: boolean;
   accounts: {
     id: string;
@@ -47,12 +48,12 @@ const OUTCOMES = ['reliee', 'lecture-echouee', 'refusee', 'plusieurs', 'aucun', 
 export const refusal = (e: unknown, fallback: string) =>
   e instanceof ApiError ? e.message : fallback;
 
-/** Undefined until known; the screens draw nothing until it says enabled. */
+/** The screens draw nothing until it says enabled, and a failure is not "disabled". */
 export function useBankSync() {
   return useQuery({
     queryKey: qk.bankSync(),
     queryFn: () => api.get<BankSyncStatus>('/bank-sync'),
-  }).data;
+  });
 }
 
 /** Sends the browser to the bank's own page. */
@@ -77,10 +78,27 @@ const noticeButton =
  */
 export function BankNotices() {
   const { t } = useTranslation();
-  const status = useBankSync();
+  const query = useBankSync();
+  const status = query.data;
+  const failure = failureOf(query);
   const auth = useBankAuth();
   const [params, setParams] = useSearchParams();
   const outcome = params.get('banque');
+  // The bank's answer stays in the address until the status that reads it arrives.
+  if (failure && outcome && OUTCOMES.includes(outcome))
+    return (
+      <div role="alert" className={notice}>
+        <p className="min-w-0 flex-1 text-sm text-ink">{t('bankSync.outcomeUnread')}</p>
+        <button
+          type="button"
+          onClick={failure.onRetry}
+          disabled={failure.retrying}
+          className={noticeButton}
+        >
+          {t(failure.retrying ? 'loadError.retrying' : 'loadError.retry')}
+        </button>
+      </div>
+    );
   if (!status?.enabled) return null;
   const dismiss = () =>
     setParams(
@@ -243,7 +261,10 @@ export function SyncState({ state }: { state: BankState | 'onDemand' }) {
 /** On a current account's own settings: whether a bank reads it, and where that is managed. */
 export function BankLinkCard({ account }: { account: AccountRow }) {
   const { t } = useTranslation();
-  const status = useBankSync();
+  const query = useBankSync();
+  const status = query.data;
+  const failure = failureOf(query);
+  if (failure && account.type === 'checking') return <LoadError {...failure} />;
   if (!status?.enabled) return null;
   const link = status.accounts.find((a) => a.id === account.id && a.linked);
   if (account.type !== 'checking' && !link) return null;

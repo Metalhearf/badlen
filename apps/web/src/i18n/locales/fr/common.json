@@ -121,6 +121,7 @@
   "bankSync.dismiss": "Fermer",
   "bankSync.link": "Relier ce compte",
   "bankSync.unnamed": "Compte {{n}}",
+  "bankSync.outcomeUnread": "La réponse de la banque n'a pas pu être affichée : l'état de la connexion ne s'est pas chargé.",
   "bankSync.outcome.reliee": "Le compte est relié à votre banque, et son historique est importé.",
   "bankSync.outcome.lecture-echouee": "Le compte est relié à votre banque, mais la lecture de ses opérations a échoué. Relancez-la dans l'heure avec Synchroniser : passé ce délai, la banque ne sert plus que les 90 derniers jours.",
   "bankSync.outcome.refusee": "La banque n'a pas donné l'accès. Rien n'a changé.",

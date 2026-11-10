@@ -10,9 +10,14 @@ import { Progression } from './Progression';
 installLocalStorage();
 
 let payload: AchievementsData = achievementsFixture();
+let failed = false;
 
 const { stubAchievements } = await import('../test/doubles/achievements');
-stubAchievements(() => ({ data: payload, isLoading: false }));
+stubAchievements(() =>
+  failed
+    ? { data: undefined, isLoading: false, isError: true, isFetching: false }
+    : { data: payload, isLoading: false },
+);
 /** The ten criteria of the demo account: tiers at 4/7, 3/7, 1/6 and 2/4. */
 const DEMO_KEYS = [
   'account_created',
@@ -49,6 +54,7 @@ const stepNamed = (name: string) =>
 describe('Progression', () => {
   beforeEach(async () => {
     localStorage.clear();
+    failed = false;
     payload = achievementsFixture(DEMO_KEYS, DEMO_COUNTS);
     await act(() => i18n.changeLanguage('fr'));
   });
@@ -270,5 +276,11 @@ describe('Progression', () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Expert/ }));
     expect(screen.getByText(/^Nothing new opens here:/)).toBeTruthy();
+  });
+
+  it('says the load failed rather than loading for ever', () => {
+    failed = true;
+    mount();
+    expect(screen.getByRole('alert').textContent).toContain(i18n.t('loadError.title'));
   });
 });

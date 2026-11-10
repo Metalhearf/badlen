@@ -13,6 +13,7 @@ import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { Button, Card, CardSkeleton, Refusal, Saved, Switch } from '../../components/ui';
 import { IconPrinter } from '../../components/icons';
 import { DemoLock } from '../../components/DemoLock';
+import { failureOf, LoadError } from '../../components/LoadError';
 import { STATIC_DEMO } from '../../demo/staticDemo';
 
 interface Letter {
@@ -38,6 +39,8 @@ export function LetterCard() {
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
+  const failure = failureOf(saved) ?? failureOf(accounts);
+  if (failure) return <LoadError {...failure} />;
   if (!saved.data || !accounts.data) return <CardSkeleton lines={6} />;
   return <LetterForm saved={saved.data} accounts={accounts.data} />;
 }

@@ -72,7 +72,9 @@ async function mount(accounts: AccountRow[], bank: object) {
     path === '/accounts'
       ? accounts
       : path === '/bank-sync'
-        ? bank
+        ? bank instanceof Error
+          ? Promise.reject(bank)
+          : bank
         : path === '/credentials'
           ? creds
           : path.startsWith('/bank-sync/banks')
@@ -297,5 +299,11 @@ describe('the syncs tab', () => {
     await mount([], { enabled: false, accounts: [] });
     expect(says(text('syncs.noWallet'))).toBe(true);
     expect(root.querySelector('a[href="/ajouter/crypto-wallet"]')).not.toBeNull();
+  });
+
+  it('says the bank status did not load instead of hiding the bank section', async () => {
+    await mount([], new Error('down'));
+    expect(root.querySelector('[role="alert"]')!.textContent).toContain(i18n.t('loadError.title'));
+    expect(says(i18n.t('syncs.wallets'))).toBe(true);
   });
 });
