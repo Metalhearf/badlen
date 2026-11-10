@@ -29,6 +29,8 @@ const FR = {
     "Vous êtes le dernier administrateur\u202f: nommez un autre utilisateur administrateur depuis l'onglet Administration avant de supprimer votre compte.",
   'auth.totpAlreadyEnabled': '2FA déjà active',
   'auth.totpNoPendingSetup': 'Aucune configuration 2FA en attente',
+  'auth.totpSetupChanged':
+    "La configuration 2FA a changé pendant la confirmation, par exemple dans un autre onglet : recommencez l'activation.",
   'auth.totpNotEnabled': "2FA n'est pas active",
   'auth.invalidCode': 'Code invalide',
   'auth.codeSpent': 'Ce code vient de servir\u202f: attendez le suivant dans votre application.',
@@ -591,6 +593,8 @@ const EN: Record<keyof typeof FR, string> = {
     'You are the last administrator: make another user an administrator from the Administration tab before deleting your account.',
   'auth.totpAlreadyEnabled': 'Two-factor authentication is already on',
   'auth.totpNoPendingSetup': 'No two-factor setup pending',
+  'auth.totpSetupChanged':
+    'The two-factor setup changed while it was being confirmed, in another tab for instance: start the activation again.',
   'auth.totpNotEnabled': 'Two-factor authentication is not on',
   'auth.invalidCode': 'Invalid code',
   'auth.codeSpent': 'This code has just been used: wait for the next one in your app.',

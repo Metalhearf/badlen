@@ -370,10 +370,11 @@ export class AuthService implements OnApplicationBootstrap {
     if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     const secret = generateTotpSecret();
     const enc = this.secrets.encrypt(secret);
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { totpSecret: JSON.stringify(enc), totpEnabled: false },
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: userId, totpEnabled: false },
+      data: { totpSecret: JSON.stringify(enc) },
     });
+    if (!count) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     const otpauthUrl = buildOtpauthUrl(user.username, secret);
     return { otpauthUrl, secret, qrDataUrl: await otpauthQrDataUrl(otpauthUrl) };
   }
@@ -392,10 +393,12 @@ export class AuthService implements OnApplicationBootstrap {
     const verdict = await this.checkUserTotp(user, code);
     if (verdict !== 'ok') throw new BadRequestException(codeRefusal(verdict));
     const recoveryCodes = generateRecoveryCodes();
-    await this.prisma.user.update({
-      where: { id: userId },
+    // Only on the secret the code was checked against: a setup since then replaced it.
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: userId, totpEnabled: false, totpSecret: user.totpSecret },
       data: { totpEnabled: true, recoveryCodes: await hashRecoveryCodes(recoveryCodes) },
     });
+    if (!count) throw new ConflictException(msg('auth.totpSetupChanged'));
     return { recoveryCodes };
   }
 

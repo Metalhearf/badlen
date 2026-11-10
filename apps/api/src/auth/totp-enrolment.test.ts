@@ -25,9 +25,10 @@ function makeAuth(totpEnabled: boolean) {
   const prisma = {
     user: {
       findUnique: () => Promise.resolve(row),
-      update: ({ data }: { data: { totpSecret?: string; totpEnabled?: boolean } }) => {
-        Object.assign(row, data);
-        return Promise.resolve(row);
+      updateMany: ({ where, data }: { where: Partial<typeof row>; data: Partial<typeof row> }) => {
+        const hit = Object.entries(where).every(([k, v]) => row[k as keyof typeof row] === v);
+        if (hit) Object.assign(row, data);
+        return Promise.resolve({ count: hit ? 1 : 0 });
       },
     },
   } as unknown as PrismaService;

@@ -7,6 +7,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { AuthService, generateRecoveryCodes, hashRecoveryCode } from './auth.service';
 import { generateTotpSecret } from './totp';
+import { cheapHash } from '../common/cheap-hash';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
 
@@ -105,5 +106,32 @@ describe.skipIf(!LIVE_DB_URL)('one-time second-factor proofs under concurrent re
       auth.requireSecondFactor(b, { code }),
     ]);
     expect(outcomes.filter((o) => o.status === 'fulfilled')).toHaveLength(1);
+  });
+});
+
+describe.skipIf(!LIVE_DB_URL)('2FA activation under a second setup', () => {
+  it('turns 2FA on over the secret the reader scanned, or not at all', async () => {
+    const user = await prisma.user.create({
+      data: {
+        email: `enable2fa-${process.pid}@example.test`,
+        username: `enable2fa${process.pid}`,
+        passwordHash: await cheapHash('correct horse battery'),
+      },
+    });
+    users.push(user.id);
+    const s1 = (await auth.setupTotp(user.id)).secret;
+    const code = generateSync({ secret: s1, guardrails });
+    // The reader confirms S1 while another tab asks for a new secret.
+    const [enabled, second] = await Promise.allSettled([
+      auth.enableTotp(user.id, code, 'correct horse battery'),
+      auth.setupTotp(user.id),
+    ]);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    const stored = secrets.decrypt(JSON.parse(row.totpSecret!));
+    expect(second.status).toBe('fulfilled');
+    expect(enabled).toMatchObject({ status: 'rejected', reason: { status: 409 } });
+    expect(row.totpEnabled).toBe(false);
+    expect(row.recoveryCodes).toEqual([]);
+    expect(stored).not.toBe(s1);
   });
 });
