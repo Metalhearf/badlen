@@ -46,6 +46,9 @@ un proche se tromperait :
 - un **portefeuille crypto** est perdu sans sa phrase de récupération, et la lettre renvoie à
   _Où sont les papiers_.
 
+Au-delà de 50 comptes dans un même établissement, la lettre nomme les 50 premiers et dit combien
+d'autres s'y ajoutent ; le total les compte tous.
+
 **Montrer les montants** imprime la dernière valeur de chaque compte et un total des avoirs et
 des dettes, avec une phrase qui dit que ce sont vos chiffres, au jour de l'impression, et que
 les relevés des établissements font foi. Si vous le désactivez, la lettre ne porte aucun chiffre.

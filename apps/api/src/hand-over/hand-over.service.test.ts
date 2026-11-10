@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import PDFDocument from 'pdfkit';
 import type { PrismaService } from '../prisma/prisma.service';
 import { FakePrisma } from '../common/fake-prisma';
 import { ValuationService } from '../accounts/valuation.service';
@@ -111,6 +112,38 @@ describe('the letter to the relatives', () => {
     );
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.toString('latin1').match(/\/Type \/Page\b/g)!.length).toBeGreaterThan(1);
+  });
+});
+
+describe('a letter over thousands of accounts', () => {
+  it('names fifty accounts of one institution and counts the rest', () => {
+    const many = Array.from({ length: 60 }, (_, i) =>
+      line({ name: `Livret ${i}`, institution: 'Banque du Toucan', valueEur: '1.00' }),
+    );
+    const letter = composeLetter(
+      { holder: 'Bill', fields: FIELDS, accounts: many, today: TODAY },
+      'fr',
+    );
+    const [bank] = letter.accounts!.groups;
+    expect(bank!.lines).toHaveLength(51);
+    expect(bank!.lines.at(-1)).toEqual({ name: 'et 10 autres comptes', detail: '', amount: null });
+    expect(letter.accounts!.total).toMatch(/60,00\s€ d'avoirs/);
+  });
+
+  it('lets other requests through while it is laid out', { timeout: 30_000 }, async () => {
+    const many = Array.from({ length: 1000 }, (_, i) =>
+      line({ name: `Livret ${i}`, institution: `Banque ${i}` }),
+    );
+    const letter = composeLetter(
+      { holder: 'Bill', fields: FIELDS, accounts: many, today: TODAY },
+      'fr',
+    );
+    const text = vi.spyOn(PDFDocument.prototype, 'text');
+    let laidBeforeNextTurn = Infinity;
+    setImmediate(() => (laidBeforeNextTurn = text.mock.calls.length));
+    await renderLetter(letter);
+    expect(laidBeforeNextTurn).toBeLessThan(text.mock.calls.length);
+    text.mockRestore();
   });
 });
 

@@ -43,6 +43,9 @@ otherwise go wrong:
 - a **crypto wallet** is lost without its recovery phrase, and the letter points to
   _Where the papers are_.
 
+Past 50 accounts at one institution, the letter names the first 50 and says how many more there
+are; the total still counts them all.
+
 **Show the amounts** prints the last value of each account and a total of assets and debts,
 with a sentence saying these are your figures, as of the day of printing, and that the
 institutions' own statements are what count. Switch it off and the letter carries no figure at

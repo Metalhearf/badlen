@@ -58,7 +58,7 @@ const SOFT = '#555555';
 const printable = (text: string) => text.replaceAll(' ', ' ').replace(/\S{40}(?=\S)/g, '$&\u200b');
 
 /** Lays the letter out on A4 pages, numbered at the foot, and seals it under `password`. */
-export function renderLetter(letter: Letter, password?: string): Promise<Buffer> {
+export async function renderLetter(letter: Letter, password?: string): Promise<Buffer> {
   const doc = new PDFDocument({
     size: 'A4',
     margin: MARGIN,
@@ -112,11 +112,14 @@ export function renderLetter(letter: Letter, password?: string): Promise<Buffer>
 
   if (letter.accounts) {
     heading(letter.accounts.heading);
+    let laid = 0;
     for (const group of letter.accounts.groups) {
       doc.moveDown(0.6);
       room(40);
       doc.font('bold').fontSize(9).fillColor(SOFT).text(printable(group.heading));
       for (const line of group.lines) {
+        // Thousands of institutions are still thousands of lines: let other readers in between.
+        if (++laid % 200 === 0) await new Promise(setImmediate);
         const nameWidth = line.amount ? width - AMOUNT_WIDTH - 12 : width;
         const name = printable(line.name);
         const detail = printable(line.detail);

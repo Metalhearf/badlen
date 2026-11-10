@@ -55,6 +55,9 @@ const EMPTY: LetterFields = {
   showAmounts: true,
 };
 
+// Every line is laid out on the shared event loop; past this a relative reads a count instead.
+const LINES_PER_GROUP = 50;
+
 /** Everything the letter says, in one language, with no layout. */
 export function composeLetter(
   input: { holder: string; fields: LetterFields; accounts: LetterAccount[]; today: Date },
@@ -103,7 +106,18 @@ export function composeLetter(
       detail,
       amount: fields.showAmounts ? formatEur(a.valueEur, { locale }) : null,
     };
-    groups.set(key, [...(groups.get(key) ?? []), line]);
+    const group = groups.get(key);
+    if (group) group.push(line);
+    else groups.set(key, [line]);
+  }
+  for (const lines of groups.values()) {
+    const rest = lines.length - LINES_PER_GROUP;
+    if (rest > 0)
+      lines.splice(LINES_PER_GROUP, rest, {
+        name: msgWith('letter.more', String(rest), locale),
+        detail: '',
+        amount: null,
+      });
   }
 
   return {

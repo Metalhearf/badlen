@@ -1955,6 +1955,10 @@ const PARAMETERIZED = {
     en: (day: string) =>
       `The amounts are those I entered or Badlen worked out on ${day}; the institutions' own statements, which the notary will ask for, are what count.`,
   },
+  'letter.more': {
+    fr: (n: string) => (n === '1' ? 'et 1 autre compte' : `et ${n} autres comptes`),
+    en: (n: string) => (n === '1' ? 'and 1 more account' : `and ${n} more accounts`),
+  },
   'letter.footer': {
     fr: (day: string, page: string, pages: string) =>
       `imprimée le ${day} · page ${page} sur ${pages}`,
