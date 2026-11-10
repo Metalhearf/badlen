@@ -33,9 +33,11 @@ export function LineValueOverTime({
   const dateFmt = readDateFormat();
   const formatTick = (v: number) =>
     dateFmt === 'locale'
-      ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: '2-digit' }).format(
-          new Date(v),
-        )
+      ? new Intl.DateTimeFormat(dateLocale(), {
+          month: 'short',
+          year: '2-digit',
+          timeZone: 'UTC',
+        }).format(new Date(v))
       : formatDate(v, dateFmt);
 
   return (

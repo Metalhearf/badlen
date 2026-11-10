@@ -37,7 +37,7 @@ function tintEuro(v: number | null, maxAbs: number): CSSProperties {
 function monthLabels(value: unknown): string[] {
   const list: unknown[] = Array.isArray(value) ? value : [];
   if (list.length === 12) return list.map((m) => String(m));
-  const fmt = new Intl.DateTimeFormat(dateLocale(), { month: 'short' });
+  const fmt = new Intl.DateTimeFormat(dateLocale(), { month: 'short', timeZone: 'UTC' });
   return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(Date.UTC(2000, i, 1))));
 }
 

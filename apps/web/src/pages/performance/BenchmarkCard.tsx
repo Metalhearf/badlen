@@ -21,9 +21,11 @@ import { MONTH_AXIS } from './monthAxis';
  */
 function monthName(monthKey: string): string {
   if (readDateFormat() === 'iso') return monthKey;
-  return new Intl.DateTimeFormat(dateLocale(), { month: 'long', year: 'numeric' }).format(
-    new Date(`${monthKey}-01T00:00:00Z`),
-  );
+  return new Intl.DateTimeFormat(dateLocale(), {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${monthKey}-01T00:00:00Z`));
 }
 
 /**

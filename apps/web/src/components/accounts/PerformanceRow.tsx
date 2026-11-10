@@ -235,9 +235,11 @@ function PerformanceBody({
   const marked = hasOutagePoint(data.series);
   const formatTick = (v: number) =>
     dateFmt === 'locale'
-      ? new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short' }).format(
-          new Date(v),
-        )
+      ? new Intl.DateTimeFormat(dateLocale(), {
+          day: '2-digit',
+          month: 'short',
+          timeZone: 'UTC',
+        }).format(new Date(v))
       : formatDate(v, dateFmt);
   const stackPoints = useMemo<StackPoint[]>(
     () => data.series.map((p) => ({ ...p, parts: p.byAccount ?? {} })),

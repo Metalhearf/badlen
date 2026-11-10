@@ -326,7 +326,7 @@ export function NetWorthChartCard({
   const tickFormat = useMemo(
     () =>
       dateFmt === 'locale'
-        ? new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short' })
+        ? new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short', timeZone: 'UTC' })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `dateLocale()` reads the language preference, so `locale` stands for the call
     [dateFmt, locale],
