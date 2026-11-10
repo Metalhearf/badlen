@@ -289,3 +289,59 @@ describe('the average monthly spend over a history shorter than a year', () => {
     expect(recommendations.find((r) => r.id === 'liquidity')?.metric).toBe('3,0 mois');
   });
 });
+
+/**
+ * A transfer sent on 30 September and received on 1 October: two legs of one move, on
+ * either side of a month boundary. Read month by month, each leg's other half is outside
+ * the period, and September counted 500 € spent while October counted 500 € earned.
+ */
+describe('a transfer straddling the edge of the period', () => {
+  function straddling() {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: USER }]);
+    db.seed('account', [
+      { id: 'a1', userId: USER, type: 'checking', name: 'Courant A', institution: null },
+      { id: 'a2', userId: USER, type: 'checking', name: 'Courant B', institution: null },
+    ]);
+    const row = (id: string, accountId: string, date: string, amount: string, label: string) => ({
+      id,
+      accountId,
+      date: new Date(date),
+      amount,
+      label,
+      categoryId: null,
+    });
+    db.seed('transaction', [
+      row('t1', 'a1', '2026-09-01', '2600', 'Salaire'),
+      row('t2', 'a1', '2026-09-30', '-500', 'VIR VERS COURANT B'),
+      row('t3', 'a2', '2026-10-01', '500', 'VIR DE COURANT A'),
+      row('t4', 'a2', '2026-10-05', '-900', 'Loyer'),
+    ]);
+    return db.client() as PrismaService;
+  }
+
+  const month = (prisma: PrismaService, start: string, end: string) =>
+    new BudgetService(prisma).build(
+      USER,
+      { window: 'custom', start, end } as never,
+      new Date('2026-11-10T10:00:00Z'),
+      'fr',
+    );
+
+  it('counts neither leg on the budget cards of either month', async () => {
+    const prisma = straddling();
+    const september = await month(prisma, '2026-09-01', '2026-09-30');
+    const october = await month(prisma, '2026-10-01', '2026-10-31');
+    expect([september.income, september.expenses]).toEqual(['2600.00', '0.00']);
+    expect([october.income, october.expenses]).toEqual(['0.00', '900.00']);
+  });
+
+  it('draws no slice for it on the spending ring', async () => {
+    const rows = await new CategoriesService(straddling()).summary(
+      USER,
+      '2026-09-01',
+      '2026-09-30',
+    );
+    expect(rows).toEqual([]);
+  });
+});

@@ -85,8 +85,9 @@ export async function countedTransactions(
   // would only re-read a subset of what is already here. It also means the scope can
   // never reach outside this reader: an account id that is not theirs matches nothing
   // rather than matching their rows' neighbour.
+  // Widened by the pairing window, so a transfer straddling a bound still finds its other leg.
   const rows = await prisma.transaction.findMany({
-    where: { account: { userId }, ...dateWhere(scope) },
+    where: { account: { userId }, ...dateWhere(scope, PAIRING_WINDOW_MS) },
     select: {
       id: true,
       accountId: true,
@@ -103,6 +104,7 @@ export async function countedTransactions(
   const counted: CountedTransaction[] = [];
   for (const tx of rows) {
     if (inScope && !inScope.has(tx.accountId)) continue;
+    if ((scope.from && tx.date < scope.from) || (scope.to && tx.date > scope.to)) continue;
     if (internalIds.has(tx.id)) continue;
     const amount = new Decimal(tx.amount.toString());
     if (scope.outflowsOnly && !amount.lt(0)) continue;
@@ -158,11 +160,14 @@ export async function averageMonthlyExpenses(
   return total.div(months);
 }
 
-/** The scope's period said to Prisma, or nothing at all when neither bound is given. */
-function dateWhere(scope: CountedScope): { date?: { gte?: Date; lte?: Date } } {
+/** The scope's period said to Prisma, widened by `margin`; nothing when it has no bound. */
+function dateWhere(scope: CountedScope, margin: number): { date?: { gte?: Date; lte?: Date } } {
   if (!scope.from && !scope.to) return {};
   return {
-    date: { ...(scope.from ? { gte: scope.from } : {}), ...(scope.to ? { lte: scope.to } : {}) },
+    date: {
+      ...(scope.from ? { gte: new Date(scope.from.getTime() - margin) } : {}),
+      ...(scope.to ? { lte: new Date(scope.to.getTime() + margin) } : {}),
+    },
   };
 }
 
@@ -209,7 +214,6 @@ export function findInternalTransferIds(
   rows: { id: string; accountId: string; date: Date; amount: Decimal.Value; label: string }[],
 ): Set<string> {
   const isTransfer = (label: string) => /\bvir(ement)?\b/i.test(label);
-  const WINDOW = 4 * 86_400_000;
 
   // Debits by amount, each list sorted by date and then by row order: a credit takes the
   // nearest free debit of its amount on another account, the first row winning a tie.
@@ -236,7 +240,7 @@ export function findInternalTransferIds(
   const internal = new Set<string>();
   for (const c of credits) {
     const tree = trees.get(c.abs);
-    const at = tree?.closest(c.time, c.accountId, WINDOW);
+    const at = tree?.closest(c.time, c.accountId, PAIRING_WINDOW_MS);
     if (tree && at !== undefined) {
       internal.add(c.id);
       internal.add(tree.take(at));
@@ -244,6 +248,9 @@ export function findInternalTransferIds(
   }
   return internal;
 }
+
+/** How far apart the two legs of one transfer may be dated. */
+const PAIRING_WINDOW_MS = 4 * 86_400_000;
 
 type Leg = { id: string; accountId: string; time: number; order: number };
 
