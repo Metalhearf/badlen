@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -55,6 +55,8 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
   // account never has to come back to finish. Empty is "not stated", which is a real
   // answer and the one every passbook starts in.
   const [savingsProduct, setSavingsProduct] = useState('');
+  // Kept across presses: an account written before its balance was refused is finished, not doubled.
+  const created = useRef<{ id: string; type: string } | null>(null);
   const mut = useMutation({
     mutationFn: async (body: {
       name: string;
@@ -63,15 +65,21 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       balance?: string;
       savingsProduct?: string;
     }) => {
-      const account = await api.post<{ id: string }>('/accounts', {
+      const fields = {
         name: body.name,
-        type: body.type,
         institution: body.institution || undefined,
         savingsProduct: body.savingsProduct || undefined,
-      });
-      if (body.balance !== undefined) {
-        await api.post(`/accounts/${account.id}/balance`, { balance: body.balance });
+      };
+      if (created.current?.type === body.type) {
+        await api.patch(`/accounts/${created.current.id}`, fields);
+      } else {
+        const { id } = await api.post<{ id: string }>('/accounts', { ...fields, type: body.type });
+        created.current = { id, type: body.type };
       }
+      if (body.balance !== undefined) {
+        await api.post(`/accounts/${created.current.id}/balance`, { balance: body.balance });
+      }
+      created.current = null;
       return body.name;
     },
     onSuccess: (name) => {
@@ -79,7 +87,10 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       setAdded(name);
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => {
+      if (created.current) onDone();
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+    },
   });
 
   function submit(e: FormEvent<HTMLFormElement>) {

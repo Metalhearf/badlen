@@ -28,6 +28,8 @@ export function AddObjectCard({
   const [purchaseDate, setPurchaseDate] = useState('');
   // Same answer the ETF and crypto forms already give: the thing just created, named.
   const [added, setAdded] = useState<string | null>(null);
+  // Kept across presses: an object written before its value was refused is finished, not doubled.
+  const created = useRef<string | null>(null);
   const mut = useMutation({
     mutationFn: async (body: {
       name: string;
@@ -41,12 +43,17 @@ export function AddObjectCard({
       // refused by the route over an account that already existed: a nameless coin with
       // no value, no details and no date, and a second attempt left a second one. Nothing
       // exists now when the date is refused.
-      const account = await api.post<{ id: string }>('/accounts', {
-        name: body.name,
-        type: 'object',
-        ...(purchaseDate ? { openedAt: purchaseDate } : {}),
-      });
-      await api.patch(`/accounts/${account.id}`, {
+      //
+      // A retry resumes on the account already written, and carries what may have been
+      // corrected since: everything after the creation is a rewrite.
+      const fields = { name: body.name, ...(purchaseDate ? { openedAt: purchaseDate } : {}) };
+      const resumed = created.current !== null;
+      created.current ??= (
+        await api.post<{ id: string }>('/accounts', { ...fields, type: 'object' })
+      ).id;
+      const id = created.current;
+      await api.patch(`/accounts/${id}`, {
+        ...(resumed ? fields : {}),
         details: {
           category,
           quantity: body.quantity,
@@ -57,9 +64,10 @@ export function AddObjectCard({
       });
       // The one multiplication the browser does on money: a count of objects times
       // what one is worth. Through floats, 3 x 0,10 is 0,30000000000000004.
-      await api.post(`/accounts/${account.id}/balance`, {
+      await api.post(`/accounts/${id}/balance`, {
         balance: multiplyToCents(body.quantity, body.unitValue),
       });
+      created.current = null;
     },
     onSuccess: (_res, body) => {
       setError(null);
@@ -71,7 +79,10 @@ export function AddObjectCard({
       setAdded(body.name);
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => {
+      if (created.current) onDone();
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
+    },
   });
 
   function submit(e: FormEvent<HTMLFormElement>) {
