@@ -52,7 +52,10 @@ function makeController() {
     performance: record('analytics.performance'),
     build: record('analytics.build'),
   };
-  const accounts = { addHolding: record('accounts.addHolding') };
+  const accounts = {
+    addHolding: record('accounts.addHolding'),
+    create: record('accounts.create'),
+  };
   const imports = { reconcile: record('imports.reconcile') };
   const ctrl = new PublicApiController(
     {} as never,
@@ -99,6 +102,14 @@ describe('PublicApiController write surface', () => {
       { name: 'accounts.addHolding', args: ['u1', 'acc-1', dto, true, false] },
       { name: 'accounts.addHolding', args: ['u1', 'acc-1', dto, true, true] },
     ]);
+  });
+
+  it('names the wallet already reading an address only to a key that may read the accounts', () => {
+    const { ctrl, calls } = makeController();
+    const dto = { name: 'W', type: 'crypto_wallet', chain: 'ETH', address: '0x0' } as never;
+    ctrl.createAccount(user, ['accounts:write'], dto);
+    ctrl.createAccount(user, ['accounts:write', 'accounts:read'], dto);
+    expect(calls.map((c) => c.args[2])).toEqual([false, true]);
   });
 
   it('asks a write scope for the reconcile dry run too, though it writes nothing', () => {

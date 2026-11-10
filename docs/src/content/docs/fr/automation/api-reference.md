@@ -32,7 +32,9 @@ plus-value latente, `transactions:read` pour les plus grosses dépenses et les p
 catégories). Les écritures suivent la même règle : la simulation de rapprochement ne
 compare un lot aux opérations enregistrées, dans `relabeled`, `fuzzy` et la question de
 chevauchement, que pour une clé qui possède `transactions:read`, et un achat refusé faute
-de jour d'entrée ne cite les lignes détenues qu'à une clé qui possède `positions:read`.
+de jour d'entrée ne cite les lignes détenues qu'à une clé qui possède `positions:read`. Un
+portefeuille refusé parce qu'un autre lit déjà son adresse ne nomme cet autre qu'à une clé qui
+possède `accounts:read`.
 Deux choix sont délibérés : `analytics:read` renvoie les séries de valeur et
 la dérive que l'écran des réglages mentionne sous cette portée, c'est-à-dire le patrimoine
 net dans le temps, et `GET /api/v1/accounts` renvoie la valeur de chaque compte sans son

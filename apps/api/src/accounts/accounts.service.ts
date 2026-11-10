@@ -116,7 +116,8 @@ export class AccountsService {
     private readonly etfComposition: EtfCompositionService,
   ) {}
 
-  async create(userId: string, dto: CreateAccountDto) {
+  /** `readsAccounts` false, for a key without `accounts:read`: a refusal names no account. */
+  async create(userId: string, dto: CreateAccountDto, readsAccounts = true) {
     // Nothing converts money, so another currency would be summed as euros: refused.
     const currency = dto.currency?.trim().toUpperCase() ?? VALUATION_CURRENCY;
     if (!isValuationCurrency(currency)) {
@@ -133,7 +134,7 @@ export class AccountsService {
         throw new BadRequestException(msg('account.cryptoNeedsAddress'));
       }
       connectorMeta = { chain: dto.chain, address: dto.address.trim() };
-      await this.refuseAddress(userId, connectorMeta);
+      await this.refuseAddress(userId, connectorMeta, undefined, readsAccounts);
     }
 
     const account = await this.prisma.account.create({
@@ -191,7 +192,12 @@ export class AccountsService {
   }
 
   /** An address of the wrong shape, or one another wallet of this reader already reads. */
-  private async refuseAddress(userId: string, meta: CryptoMeta, exceptId?: string) {
+  private async refuseAddress(
+    userId: string,
+    meta: CryptoMeta,
+    exceptId?: string,
+    readsAccounts = true,
+  ) {
     refuseMalformedAddress(meta.chain, meta.address);
     // Two wallets reading one address would count its coins twice in the net worth.
     const wallets = await this.prisma.account.findMany({
@@ -204,7 +210,12 @@ export class AccountsService {
       const m = readConnectorMeta(w);
       return m?.chain === meta.chain && key(m.address) === key(meta.address);
     });
-    if (taken) throw new ConflictException(msgWith('account.addressTaken', taken.name));
+    if (taken)
+      throw new ConflictException(
+        readsAccounts
+          ? msgWith('account.addressTaken', taken.name)
+          : msg('account.addressTakenUnnamed'),
+      );
   }
 
   /**

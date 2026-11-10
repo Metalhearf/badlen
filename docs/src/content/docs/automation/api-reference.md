@@ -24,7 +24,9 @@ an insights card is served only to a key carrying the scope of the figure it res
 the main categories). The writes follow the same rule: the reconcile dry run compares a batch
 with the stored operations, in `relabeled`, `fuzzy` and the overlap question, only for a
 key carrying `transactions:read`, and a purchase refused for want of an entry day quotes the
-held lines only to a key carrying `positions:read`. Two things are deliberate: `analytics:read`
+held lines only to a key carrying `positions:read`; a wallet refused for an address another
+wallet already reads names that wallet only to a key carrying `accounts:read`.
+Two things are deliberate: `analytics:read`
 answers the value series and the drift the settings screen names under it, which is the net
 worth over time, and `GET /api/v1/accounts` answers what each account is worth without its
 `iban`, its `bic` or a property's address, which that scope names nowhere.

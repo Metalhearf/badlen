@@ -64,8 +64,12 @@ export class PublicApiController {
 
   @Post('accounts')
   @Scopes('accounts:write')
-  createAccount(@CurrentUser() user: AuthUser, @Body() dto: CreateAccountDto) {
-    return this.accountsService.create(user.id, dto);
+  createAccount(
+    @CurrentUser() user: AuthUser,
+    @KeyScopes() held: ApiKeyScope[],
+    @Body() dto: CreateAccountDto,
+  ) {
+    return this.accountsService.create(user.id, dto, held.includes('accounts:read'));
   }
 
   @Post('import')

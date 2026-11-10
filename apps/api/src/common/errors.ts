@@ -104,6 +104,8 @@ const FR = {
   /** A day-shaped string that is not a day: `new Date` silently rolls `2026-02-31` to 3 March. */
   'date.notADay': "Ce jour n'existe pas au calendrier.",
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
+  'account.addressTakenUnnamed':
+    "Un autre portefeuille lit déjà cette adresse. Déliez-la d'abord de ce portefeuille.",
   'account.openedAtInTheFuture': 'Cette date ne peut pas être dans le futur.',
   'account.openedAtNotADay': "Ce jour n'existe pas au calendrier.",
   'account.platformFeeTwoUnits':
@@ -662,6 +664,8 @@ const EN: Record<keyof typeof FR, string> = {
   'account.archived': 'This account is archived: reactivate it to enter anything in it.',
   'date.notADay': 'There is no such day in the calendar.',
   'account.cryptoNeedsAddress': 'A crypto account needs a chain and an address',
+  'account.addressTakenUnnamed':
+    'Another wallet already reads this address. Unlink it from that wallet first.',
   'account.openedAtInTheFuture': 'This date cannot be in the future.',
   'account.openedAtNotADay': 'There is no such day in the calendar.',
   'account.platformFeeTwoUnits': 'The yearly platform fee is in euros or a percentage, not both.',

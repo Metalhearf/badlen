@@ -161,6 +161,18 @@ describe('PUT /accounts/:id/address', () => {
     expect(db.rows('account')).toHaveLength(3);
   });
 
+  it('names no wallet to a caller that may not read the accounts', async () => {
+    const db = world();
+    const refused = service(db).svc.create(
+      USER,
+      { name: 'Encore', type: 'crypto_wallet', chain: 'ETH', address: ETH_ADDRESS },
+      false,
+    );
+    await expect(refused).rejects.toBeInstanceOf(ConflictException);
+    await expect(refused).rejects.not.toThrow('Lu');
+    expect(db.rows('account')).toHaveLength(3);
+  });
+
   it('is a wallet thing only', async () => {
     const db = world();
     await expect(
