@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
+import { NotFoundException } from '@nestjs/common';
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
 import { cheapHash } from '../common/cheap-hash';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -10,6 +11,7 @@ import { AuthService } from '../auth/auth.service';
 import { WipeService } from '../data-io/wipe.service';
 import { DataIoService } from '../data-io/data-io.service';
 import { AdminService } from '../admin/admin.service';
+import { bankSessionsCloser } from './close-sessions';
 
 const pem = () =>
   generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -339,5 +341,42 @@ describe('I1: the bank identifiers stay on the server', () => {
     );
     const sealed = await service.export('u1', 'personal', { withSecrets: true });
     expect(JSON.stringify(sealed)).toContain(SHARED);
+  });
+});
+
+describe('the security pass of 2026-11-10: removing the key holds no one up', () => {
+  it('answers a missing key before reading a single account', async () => {
+    const db = world();
+    const client = db.client();
+    await client.credential.deleteMany({});
+    const read = vi.spyOn(client.account, 'findMany');
+    await expect(
+      new CredentialsService(client, secrets).remove('u1', 'enablebanking'),
+    ).rejects.toThrow(NotFoundException);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('reads each account a fixed number of times, however many sessions close', async () => {
+    bank();
+    let reads = 0;
+    const sessions = [...Array(200)].map(() => randomUUID());
+    const rows = sessions.map((id, i) => {
+      const meta = linked(id);
+      return {
+        id: `a${i}`,
+        get connectorMeta() {
+          reads++;
+          return meta;
+        },
+      };
+    });
+    const prisma = {
+      credential: { findFirst: async () => ({ label: 'app-old-0001', ...secrets.encrypt(PEM) }) },
+      account: { findMany: async () => rows, updateMany: async () => ({ count: 1 }) },
+    };
+    await (
+      await bankSessionsCloser(prisma as never, secrets, 'u1', sessions)
+    )();
+    expect(reads).toBeLessThanOrEqual(3 * rows.length);
   });
 });

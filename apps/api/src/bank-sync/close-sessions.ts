@@ -42,14 +42,15 @@ export async function bankSessionsCloser(
   userId: string,
   sessions: Iterable<string>,
 ): Promise<() => Promise<void>> {
-  const ids = [...sessions];
-  if (!ids.length) return async () => undefined;
-  const close = await deleter(prisma, secrets, userId, ids);
+  const ids = new Set(sessions);
+  if (!ids.size) return async () => undefined;
+  const close = await deleter(prisma, secrets, userId, [...ids]);
   if (!close) return async () => undefined;
   return async () => {
     await close();
     for (const a of await prisma.account.findMany({ where: { userId } })) {
-      if (!ids.some((id) => bankSessionsOf([a]).has(id))) continue;
+      const [id] = bankSessionsOf([a]);
+      if (!id || !ids.has(id)) continue;
       await prisma.account.updateMany({
         where: { id: a.id, connectorMeta: { equals: toJson(a.connectorMeta) } },
         data: { connectorMeta: toJson({ ...(a.connectorMeta as object), reconnect: true }) },

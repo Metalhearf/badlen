@@ -121,6 +121,9 @@ export class CredentialsService {
   }
 
   async remove(userId: string, provider: string): Promise<void> {
+    if (!(await this.prisma.credential.count({ where: { userId, provider } }))) {
+      throw new NotFoundException(msg('credential.notFound'));
+    }
     // Once the key is gone nothing can close a consent it opened, so it goes first.
     if (provider === 'enablebanking') {
       const accounts = await this.prisma.account.findMany({ where: { userId } });
