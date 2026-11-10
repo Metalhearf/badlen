@@ -77,7 +77,8 @@ pas reconnu lors d'un second import, et il est écrit une deuxième fois.
 
 Les dates s'écrivent `YYYY-MM-DD`. Une opération peut aussi avoir un `fee`, un `tax`, une
 `note` et un `categoryName`, qui la classe dans la catégorie de ce nom si elle existe chez
-vous. Une opération sans catégorie arrive sans classement, et **Recatégoriser**, dans
+vous, avec un `categoryParentName` pour dire laquelle quand deux de vos catégories portent
+ce nom. Une opération sans catégorie arrive sans classement, et **Recatégoriser**, dans
 **Réglages → Catégories**, la classe ensuite selon vos règles. Pour voir toutes les autres
 clés et leur orthographe exacte, le plus rapide est d'exporter votre propre compte et
 d'ouvrir le fichier : l'export en clair se lit sans peine dans un éditeur de texte.

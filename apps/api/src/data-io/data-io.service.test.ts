@@ -1783,6 +1783,35 @@ describe('DataIoService.import, what it restores', () => {
     expect(rows.transaction[0]!.categoryId).toBe(epargne.id);
   });
 
+  it('files an operation and a rule under the parent the file names, not the first same name', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    expect(file.categoryRules[0]).toMatchObject({
+      categoryName: 'Livret A',
+      categoryParentName: 'Epargne',
+    });
+    file.categories.push(
+      { name: 'Divers', parentName: 'Epargne' },
+      { name: 'Maison', parentName: null },
+      { name: 'Divers', parentName: 'Maison' },
+    );
+    file.categoryRules[0] = {
+      ...file.categoryRules[0]!,
+      categoryName: 'Divers',
+      categoryParentName: 'Maison',
+    };
+    const t = file.accounts.find((a) => a.name === 'PEA')!.transactions[0]!;
+    Object.assign(t, { categoryName: 'Divers', categoryParentName: 'Maison' });
+
+    await restore(service, file);
+    const parentOf = (id: unknown) => {
+      const c = rows.category.find((r) => r.id === id)!;
+      return rows.category.find((r) => r.id === c.parentId)?.name;
+    };
+    expect(parentOf(rows.transaction[0]!.categoryId)).toBe('Maison');
+    expect(parentOf(rows.categoryRule[0]!.categoryId)).toBe('Maison');
+  });
+
   it('leaves a transaction the provenance the file names, including none', async () => {
     const { service, rows } = fakeDb();
     await restore(service, await exportedFile('personal'));

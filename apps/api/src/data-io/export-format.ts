@@ -52,7 +52,13 @@ export interface DataExport {
     seedKey?: string | null;
   }>;
   /** The reader's own categorization rules, never shipped in the repo. */
-  categoryRules: Array<{ pattern: string; categoryName: string; priority: number }>;
+  categoryRules: Array<{
+    pattern: string;
+    categoryName: string;
+    /** Which `categoryName`, since two parents may hold one each. Absent from older files. */
+    categoryParentName?: string | null;
+    priority: number;
+  }>;
   /**
    * Every asset this reader has named, held or not (version 4): otherwise a fund sold last
    * year, its TER and its price series are in no file at all.
@@ -187,6 +193,8 @@ export interface DataExport {
       fee: string | null;
       tax: string | null;
       categoryName: string | null;
+      /** Which `categoryName`, since two parents may hold one each. Absent from older files. */
+      categoryParentName?: string | null;
       /** The reader's own annotation, the one thing nothing can put back. Absent: no note. */
       note: string | null;
       source: string | null;

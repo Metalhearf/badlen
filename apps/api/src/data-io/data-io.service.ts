@@ -307,6 +307,10 @@ export class DataIoService {
       orderBy: [{ name: 'asc' }, { parentId: 'asc' }],
     });
     const catName = new Map(categories.map((c) => [c.id, c.name]));
+    // A name alone is ambiguous: two parents may each hold a `Divers`.
+    const catParentName = new Map(
+      categories.map((c) => [c.id, c.parentId ? (catName.get(c.parentId) ?? null) : null]),
+    );
     const [categoryRules, courseProgress, handOver] = await Promise.all([
       this.prisma.categoryRule.findMany({
         where: { userId },
@@ -406,6 +410,7 @@ export class DataIoService {
         .map((r) => ({
           pattern: r.pattern,
           categoryName: catName.get(r.categoryId)!,
+          categoryParentName: catParentName.get(r.categoryId) ?? null,
           priority: r.priority,
         })),
       goals: goals.map((g) => ({
@@ -491,6 +496,7 @@ export class DataIoService {
           fee: t.fee ? t.fee.toString() : null,
           tax: t.tax ? t.tax.toString() : null,
           categoryName: t.categoryId ? (catName.get(t.categoryId) ?? null) : null,
+          categoryParentName: t.categoryId ? (catParentName.get(t.categoryId) ?? null) : null,
           note: t.note,
           source: t.source,
           dedupHash: t.dedupHash,
@@ -682,8 +688,8 @@ export class DataIoService {
       if (!a?.kind || !a.name) continue;
       await this.resolveAsset(userId, a);
     }
-    const catByName = await this.restoreCategories(userId, file, report, note);
-    await this.restoreCategoryRules(userId, file, catByName, report, note);
+    const categoryIdOf = await this.restoreCategories(userId, file, report, note);
+    await this.restoreCategoryRules(userId, file, categoryIdOf, report, note);
     const restoredAccounts = await this.restoreAccounts(userId, file, encryption, report, note);
     await this.restoreGoals(userId, file, restoredAccounts.idByName, report, note);
     await this.restoreLifeEvents(userId, file, restoredAccounts.idByName, report, note);
@@ -699,7 +705,7 @@ export class DataIoService {
       await this.restoreBalances(accountId, acc, report);
       // Gravestones first, so they bury the file's own lines too.
       const graves = await this.restoreTombstones(accountId, acc, report);
-      const dropped = await this.restoreTransactions(accountId, acc, catByName, graves, report);
+      const dropped = await this.restoreTransactions(accountId, acc, categoryIdOf, graves, report);
       buried += dropped.buried;
       repeated += dropped.repeated;
       await this.restoreTrades(userId, accountId, acc, report);
@@ -842,7 +848,7 @@ export class DataIoService {
   private async restoreCategoryRules(
     userId: string,
     file: ImportableExport,
-    catByName: Map<string, string>,
+    categoryIdOf: (name: string, parentName?: string | null) => string | undefined,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
   ): Promise<void> {
@@ -870,7 +876,7 @@ export class DataIoService {
         continue;
       }
       const r = { ...raw, pattern };
-      const categoryId = catByName.get(r.categoryName);
+      const categoryId = categoryIdOf(r.categoryName, r.categoryParentName);
       if (!categoryId) {
         orphans++;
         continue;
@@ -1009,13 +1015,16 @@ export class DataIoService {
     if (orphans) note('lifeEvents', orphans, msg('restore.lifeEventWithoutAccount'));
   }
 
-  /** Roots before children. Returns the name map transactions resolve through; on a shared name, the first wins. */
+  /**
+   * Roots before children. Returns how an operation or a rule finds its category: by parent
+   * and name, else, for an older file or a parent left out, the first of that name.
+   */
   private async restoreCategories(
     userId: string,
     file: ImportableExport,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
-  ): Promise<Map<string, string>> {
+  ): Promise<(name: string, parentName?: string | null) => string | undefined> {
     const rows = await this.prisma.category.findMany({ where: { userId } });
     const nameById = new Map(rows.map((c) => [c.id, c.name]));
     const key = (parentName: string | null, name: string) => compositeKey(parentName ?? '', name);
@@ -1061,7 +1070,7 @@ export class DataIoService {
     }
     if (orphans) note('categories', orphans, msg('restore.orphanParent'));
     await adoptSeedKeys(this.prisma.category, userId);
-    return idByName;
+    return (name, parentName) => idByKey.get(key(parentName ?? null, name)) ?? idByName.get(name);
   }
 
   /**
@@ -1321,7 +1330,7 @@ export class DataIoService {
   private async restoreTransactions(
     accountId: string,
     acc: Partial<ExportedAccount>,
-    catByName: Map<string, string>,
+    categoryIdOf: (name: string, parentName?: string | null) => string | undefined,
     buried: Set<string>,
     report: ImportReport,
   ): Promise<{ buried: number; repeated: number }> {
@@ -1338,7 +1347,9 @@ export class DataIoService {
       // Recomputed: a stale stored fold would hide the row from search.
       searchText: transactionSearchText(t.label, t.note ?? null),
       source: t.source ?? null,
-      categoryId: t.categoryName ? (catByName.get(t.categoryName) ?? null) : null,
+      categoryId: t.categoryName
+        ? (categoryIdOf(t.categoryName, t.categoryParentName) ?? null)
+        : null,
       // The file's fingerprint; recomputing a manual row's uuid would merge identical rows.
       dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
     }));

@@ -74,7 +74,8 @@ Write each key the table names. An order without its `currency`, for one, is not
 recognised on a second import and is written again.
 
 Dates are written `YYYY-MM-DD`. An operation may also carry a `fee`, a `tax`, a `note` and
-a `categoryName`, which files it under the category of that name if you have one; one
+a `categoryName`, which files it under the category of that name if you have one, with a
+`categoryParentName` to say which when two of your categories share that name; one
 with no category lands filed nowhere, and **Recategorize** on **Settings → Categories**
 files it by your rules afterwards. The quickest way to see every other key, and the exact
 spelling of each, is to export your own account and open the file: the plain export is
