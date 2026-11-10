@@ -109,6 +109,11 @@ export function startStaticDemo(): void {
       }
       listeners.forEach((fn) => fn());
     };
+    // A script that never loads, or throws as it evaluates, says so only here.
+    w.onerror = w.onmessageerror = () => {
+      stage = 'failed';
+      listeners.forEach((fn) => fn());
+    };
   });
 
   async function answer(url: URL, init: RequestInit = {}): Promise<Response> {

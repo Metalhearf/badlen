@@ -34,4 +34,12 @@ describe('the static demo loading screen', () => {
     expect(screen.getByRole('alert').textContent).toContain(i18n.t('demo.failed'));
     expect(screen.getByRole('button', { name: i18n.t('demo.reload') })).toBeTruthy();
   });
+
+  it('fails, rather than spin for ever, when the worker itself cannot start', async () => {
+    render(<DemoLoading />);
+    await act(async () => fake.onmessage!({ data: { stage: 'started' } } as MessageEvent));
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    await act(async () => fake.onerror!(new Event('error') as ErrorEvent));
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
 });
