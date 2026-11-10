@@ -122,3 +122,11 @@ test('rebuilds a tab whose record outlived its database', async ({ page }) => {
   await page.reload();
   await expect(page.getByText('Matelas de sécurité').first()).toBeVisible({ timeout: 60_000 });
 });
+
+// The hosted demo was once an ordinary build: a browser still holding its worker needs a script here to let it go.
+test('answers /sw.js with a script that retires an old worker', async ({ request }) => {
+  test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
+  const res = await request.get('/sw.js');
+  expect(res.headers()['content-type']).toContain('javascript');
+  expect(await res.text()).toContain('registration.unregister()');
+});

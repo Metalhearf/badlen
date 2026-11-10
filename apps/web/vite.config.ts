@@ -46,7 +46,11 @@ self.addEventListener('activate', (event) => {
 `;
   return {
     name: 'badlen:retire-stale-service-worker',
-    apply: 'serve',
+    // The static demo's host once served a build with a worker, and answers /sw.js with HTML too.
+    apply: (_config, { command }) => command === 'serve' || Boolean(process.env.VITE_STATIC_DEMO),
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: script });
+    },
     configureServer(server) {
       server.middlewares.use('/sw.js', (_req, res) => {
         res.setHeader('Content-Type', 'text/javascript');

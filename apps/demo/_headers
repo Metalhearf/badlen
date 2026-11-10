@@ -2,3 +2,7 @@
 # ever read as a blob, so the type is free: this one it compresses (5.3 MB down to about 1.5).
 /demo-api/pglite.data
   Content-Type: application/wasm
+
+# Never cached, so a browser still holding the old hosted build's worker fetches the one retiring it.
+/sw.js
+  Cache-Control: no-store
