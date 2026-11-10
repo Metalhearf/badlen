@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
+import reactHooks from 'eslint-plugin-react-hooks';
 import badlen from './tools/eslint-rules/index.mjs';
 
 export default tseslint.config(
@@ -33,6 +34,12 @@ export default tseslint.config(
       ],
       '@typescript-eslint/no-namespace': 'off',
     },
+  },
+  {
+    // The two classic rules only: the preset's others audit code for a compiler this app does not run.
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
   },
   {
     // The house rules about this app's markup. tools/eslint-rules/index.mjs says why

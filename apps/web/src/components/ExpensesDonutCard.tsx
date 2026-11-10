@@ -118,7 +118,7 @@ export function ExpensesDonutCard({
     placeholderData: keepPreviousData,
   });
 
-  const rows = data ?? [];
+  const rows = useMemo(() => data ?? [], [data]);
   const asGhost = useGhostBlock(isLoading);
   const total = useMemo(() => rows.reduce((s, r) => s + Number(r.total), 0), [rows]);
   const operations = useMemo(() => rows.reduce((s, r) => s + r.count, 0), [rows]);

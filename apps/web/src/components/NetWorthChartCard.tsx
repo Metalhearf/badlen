@@ -328,8 +328,7 @@ export function NetWorthChartCard({
       dateFmt === 'locale'
         ? new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short' })
         : null,
-    // `dateLocale()` reads the language preference, so a change of language has to rebuild
-    // it; the value itself is the dependency rather than the call.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `dateLocale()` reads the language preference, so `locale` stands for the call
     [dateFmt, locale],
   );
   const formatTick = (v: number) =>

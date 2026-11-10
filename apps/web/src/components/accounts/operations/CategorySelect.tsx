@@ -187,8 +187,8 @@ function CategoryPanel({
 
   const folded = foldForSearch(query.trim());
   const inside = folded ? undefined : groups.find((g) => g.parent.id === familyId);
-  const uncategorized: Entry = { key: 'none', id: null, name: t('transactions.uncategorized') };
   const entries: Entry[] = useMemo(() => {
+    const uncategorized: Entry = { key: 'none', id: null, name: t('transactions.uncategorized') };
     if (folded) {
       // Where the words start before where they merely contain it: "eau" finds Eau first.
       const rank = (name: string) => {
@@ -246,7 +246,7 @@ function CategoryPanel({
         opens: children.length || undefined,
       })),
     ];
-  }, [folded, inside, groups]);
+  }, [folded, inside, groups, t]);
   const activeEntry = entries[Math.min(active, entries.length - 1)];
 
   const enter = (id: string) => {

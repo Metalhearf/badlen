@@ -134,6 +134,7 @@ export function RelativeDossier() {
 
   useEffect(() => {
     void act(() => api.post<Dossier>('/hand-over/dossier', { token }).then(setDossier));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one request per link: `act` is a new function every render
   }, [token]);
 
   const download = async (e: FormEvent) => {

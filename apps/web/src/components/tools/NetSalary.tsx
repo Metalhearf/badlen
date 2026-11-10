@@ -77,9 +77,9 @@ export function NetSalary() {
     withholdingPct: withholding,
   };
 
-  // `input` is rebuilt every render, so its fields are the dependencies.
   const result = useMemo(
     () => payrollBreakdown(input),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `input` is rebuilt every render, so its fields are the dependencies
     [monthlyGross, executive, alsace, workingTime, coverEmployee, coverEmployer, withholding],
   );
 
@@ -94,7 +94,7 @@ export function NetSalary() {
         net: payrollBreakdown({ ...input, monthlyGross: g }).netBeforeTax,
       };
     });
-    // Withholding left out: the curve does not draw the net after tax.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `input`'s fields but withholding: the curve does not draw the net after tax
   }, [monthlyGross, executive, alsace, workingTime, coverEmployee, coverEmployer]);
 
   // Views of the monthly state, so typing in any box moves the other two without drift.

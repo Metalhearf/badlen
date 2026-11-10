@@ -60,10 +60,9 @@ function buildMatcher(entries: GlossaryEntry[]): Matcher {
 export function useGlossaryMatcher(): Matcher {
   const { t, i18n } = useTranslation('learn');
   const list = t('glossary.list', { returnObjects: true });
-  // The list comes straight from the locale bundle, so it only changes with the
-  // language: keying the memo on the language avoids rebuilding on every render.
   const entries = Array.isArray(list) ? (list as GlossaryEntry[]) : [];
   const lang = i18n.language;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the list comes from the locale bundle, so it changes only with the language
   return useMemo(() => buildMatcher(entries), [lang]);
 }
 

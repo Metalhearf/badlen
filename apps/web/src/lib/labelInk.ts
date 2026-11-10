@@ -98,6 +98,6 @@ export function useLabelInk(): (hue: string) => LabelInk {
       cache.set(hue, answer);
       return answer;
     };
-    // The palette is the whole of what these colours depend on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the palette is the whole of what these colours depend on
   }, [worn]);
 }
