@@ -29,5 +29,5 @@ export async function countCategorized(
  * Nothing to file yet is 0 %.
  */
 export function categorizedShare({ categorized, total }: CategorizedFiling): number {
-  return total === 0 ? 0 : Math.floor((categorized / total) * 100);
+  return total === 0 ? 0 : Math.floor((categorized * 100) / total);
 }

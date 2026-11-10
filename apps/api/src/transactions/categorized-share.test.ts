@@ -106,3 +106,14 @@ describe('the share of filed operations, at 79.6 %', () => {
     expect(categorizedShare({ categorized: 0, total: 0 })).toBe(0);
   });
 });
+
+describe('categorizedShare', () => {
+  it('floors the exact share, never a float one below it', () => {
+    expect(categorizedShare({ categorized: 57, total: 100 })).toBe(57);
+    for (let total = 1; total <= 500; total++)
+      for (let categorized = 0; categorized <= total; categorized++)
+        expect(categorizedShare({ categorized, total })).toBe(
+          Number((BigInt(categorized) * 100n) / BigInt(total)),
+        );
+  });
+});
