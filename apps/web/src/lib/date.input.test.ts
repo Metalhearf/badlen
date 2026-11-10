@@ -141,6 +141,13 @@ describe('a date that reads two ways', () => {
     expect(readDateInput('05/05/2026')).toEqual({ iso: '2026-05-05', ambiguous: false });
   });
 
+  it('never reads a day before 1900, which no box may store', () => {
+    choose('iso');
+    expect(readDateInput('20080415')).toEqual({ iso: '2008-04-15', ambiguous: false });
+    choose('dmy');
+    expect(readDateInput('20080415')).toEqual({ iso: '2008-04-15', ambiguous: false });
+  });
+
   it('never reads a swapped day where the year sits in front', () => {
     choose('dmy');
     expect(readDateInput('2026-04-03')?.iso).toBe('2026-04-03');
@@ -165,5 +172,12 @@ describe('a day said in full', () => {
     choose('dmy', 'en');
     expect(spellDate('2026-04-03')).toBe('3 April 2026');
     expect(spellDate('not a day')).toBe('');
+  });
+
+  it('keeps a year under a hundred as written, not as 19xx', () => {
+    choose('dmy', 'en');
+    expect(spellDate('0008-04-15')).toBe('15 April 8');
+    expect(renderDateInput('0008-04-15')).not.toContain('1908');
+    expect(readDateInput('15/04/0008')).toBeUndefined();
   });
 });

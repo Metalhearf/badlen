@@ -1,4 +1,4 @@
-import { BCP47 } from '@badlen/shared';
+import { BCP47, EARLIEST_STATED_DAY } from '@badlen/shared';
 import { dateLocale, formatDate, readDateFormat, type DateFormat } from './preferences';
 
 /**
@@ -21,6 +21,13 @@ interface Reading {
 
 const isoOf = (r: Reading): string =>
   `${String(r.year).padStart(4, '0')}-${String(r.month).padStart(2, '0')}-${String(r.day).padStart(2, '0')}`;
+
+/** A stored day at local midnight; `setFullYear`, since `new Date(8, …)` is 1908. */
+function localDay(m: RegExpExecArray): Date {
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return date;
+}
 
 /** Day 0 of the next month is the last day of this one, leap years included. */
 const monthLength = (year: number, month: number): number =>
@@ -89,7 +96,7 @@ export function dateInputPattern(
 export function renderDateInput(iso?: string | null, fmt: DateFormat = readDateFormat()): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
   // From the three numbers: `new Date('2026-01-12')` is UTC midnight, the 11th west of here.
-  return m ? formatDate(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), fmt) : '';
+  return m ? formatDate(localDay(m), fmt) : '';
 }
 
 /** A stored day said in full, where nobody can take the month for the day. */
@@ -100,7 +107,7 @@ export function spellDate(iso: string): string {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  }).format(localDay(m));
 }
 
 /**
@@ -170,7 +177,8 @@ export function readDateInput(
   const days: string[] = [];
   for (const reading of readings(tokens, fmt)) {
     const iso = isoOf(reading);
-    if (isDay(reading) && !days.includes(iso)) days.push(iso);
+    // Before 1900 no box may store a day, so `20080415` is never 20 August 415.
+    if (isDay(reading) && iso >= EARLIEST_STATED_DAY && !days.includes(iso)) days.push(iso);
   }
   return days.length === 0 ? undefined : { iso: days[0]!, ambiguous: days.length > 1 };
 }
