@@ -711,3 +711,41 @@ describe('The shape the two forms accept', () => {
     expect(await refusedFields(PatchBalanceDto, { date: '2026-01-15' })).toEqual([]);
   });
 });
+
+/**
+ * A qualification names the step from the balance before: inserting, deleting or moving a
+ * balance pairs another one with it, and the old word stayed on a step it never described.
+ */
+describe('a qualified step whose neighbours change', () => {
+  const qualified = async () => {
+    const db = world();
+    const { api } = controller(db);
+    await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: 'earnings' });
+    return { db, api };
+  };
+
+  it('loses its word when a balance is inserted before it', async () => {
+    const { db, api } = await qualified();
+    await api.addBalance(me, 'acc-livret', { balance: '2000.00', date: '2026-02-10' });
+    expect(balance(db, 'bal-feb').changeKind).toBe(null);
+  });
+
+  it('loses its word when the balance before it is deleted or moved past it', async () => {
+    const removed = await qualified();
+    await removed.api.removeBalance(me, 'acc-livret', 'bal-jan');
+    expect(balance(removed.db, 'bal-feb').changeKind).toBe(null);
+
+    const moved = await qualified();
+    await moved.api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-03-15' });
+    expect(balance(moved.db, 'bal-feb').changeKind).toBe(null);
+  });
+
+  it('keeps it while the same two balances still make the step', async () => {
+    const { db, api } = await qualified();
+    await api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '11000.00' });
+    await api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-01-20' });
+    await api.addBalance(me, 'acc-livret', { balance: '12400.00', date: '2026-02-28' });
+    await api.addBalance(me, 'acc-livret', { balance: '13000.00', date: '2026-03-31' });
+    expect(balance(db, 'bal-feb').changeKind).toBe('earnings');
+  });
+});

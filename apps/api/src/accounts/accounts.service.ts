@@ -337,11 +337,14 @@ export class AccountsService {
     const account = await writableAccount(this.prisma, userId, id);
     const date = dto.date ? new Date(dto.date) : new Date();
     const day = startOfUtcDay(date);
-    return this.prisma.manualBalance.upsert({
+    const before = await this.predecessors(id);
+    const result = await this.prisma.manualBalance.upsert({
       where: { accountId_date: { accountId: id, date: day } },
       create: { accountId: id, date: day, balance: dto.balance, currency: account.currency },
       update: { balance: dto.balance },
     });
+    await this.forgetRepairedSteps(id, before);
+    return result;
   }
 
   /**
@@ -659,6 +662,7 @@ export class AccountsService {
     dto: PatchBalanceDto,
   ): Promise<Restatement<Prisma.ManualBalanceGetPayload<object>>> {
     const balance = await this.ownedBalance(userId, accountId, balanceId);
+    const before = dto.date !== undefined ? await this.predecessors(accountId) : null;
     const data: Prisma.ManualBalanceUpdateInput = {};
     if (dto.balance !== undefined) data.balance = dto.balance;
     if (dto.changeKind !== undefined) data.changeKind = dto.changeKind;
@@ -674,6 +678,13 @@ export class AccountsService {
       data.date = day;
     }
     const result = await this.prisma.manualBalance.update({ where: { id: balance.id }, data });
+    // A word given in the same request is the reader's, about the step as it now stands.
+    if (before)
+      await this.forgetRepairedSteps(
+        accountId,
+        before,
+        dto.changeKind !== undefined ? balance.id : undefined,
+      );
     // A balance lasts until the next one: stale from the earlier of its old and new days.
     const moved = dto.balance !== undefined || dto.date !== undefined;
     const from = !moved ? null : balance.date < result.date ? balance.date : result.date;
@@ -687,7 +698,9 @@ export class AccountsService {
     balanceId: string,
   ): Promise<Repair<{ ok: true }>> {
     const balance = await this.ownedBalance(userId, accountId, balanceId);
+    const before = await this.predecessors(accountId);
     await this.prisma.manualBalance.delete({ where: { id: balance.id } });
+    await this.forgetRepairedSteps(accountId, before);
     return { result: { ok: true }, from: balance.date };
   }
 
@@ -990,6 +1003,36 @@ export class AccountsService {
       select: { date: true },
     });
     return last?.date ?? utcToday();
+  }
+
+  /** Each balance of the account against the one before it, where the step it closes starts. */
+  private async predecessors(accountId: string): Promise<Map<string, string | null>> {
+    const rows = await this.prisma.manualBalance.findMany({
+      where: { accountId },
+      orderBy: { date: 'asc' },
+      select: { id: true },
+    });
+    return new Map(rows.map((r, i) => [r.id, rows[i - 1]?.id ?? null]));
+  }
+
+  /**
+   * A `changeKind` qualifies the step from the balance before, so one that an insertion, a
+   * deletion or a new date paired with another balance no longer says anything true.
+   */
+  private async forgetRepairedSteps(
+    accountId: string,
+    before: Map<string, string | null>,
+    keep?: string,
+  ): Promise<void> {
+    const stale = [...(await this.predecessors(accountId))]
+      .filter(([id, previous]) => id !== keep && before.has(id) && before.get(id) !== previous)
+      .map(([id]) => id);
+    if (stale.length) {
+      await this.prisma.manualBalance.updateMany({
+        where: { id: { in: stale } },
+        data: { changeKind: null },
+      });
+    }
   }
 
   /** A dated balance, checked on both identifiers of its path, like a held line. */
