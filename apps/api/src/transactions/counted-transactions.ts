@@ -2,6 +2,7 @@ import { Decimal } from 'decimal.js';
 import type { PrismaService } from '../prisma/prisma.service';
 import { isNonExpense } from '../categories/default-taxonomy';
 import { subMonths } from '../common/date-utc';
+import { monthsBetween } from '../budget/budget-math';
 
 /**
  * One operation that counts, as `countedTransactions` hands it over: the row, with the
@@ -119,12 +120,13 @@ export async function countedTransactions(
   return counted;
 }
 
-/** How many months the average below divides by, and the window it reads. */
+/** The most months the average below divides by, and the window it reads. */
 const AVERAGE_MONTHS = 12;
 
 /**
  * What a month costs this reader: their real spending over the twelve months behind
- * `now`, divided by twelve.
+ * `now`, divided by the months of that window their history actually covers. Nothing
+ * under a month, where there is no month to average yet.
  *
  * Two screens ask it: the average monthly spend of `/profile`, and the months of
  * emergency fund `/recommendations` derives by dividing the reader's cash into it. One
@@ -143,8 +145,17 @@ export async function averageMonthlyExpenses(
 ): Promise<Decimal> {
   const from = subMonths(now, AVERAGE_MONTHS);
   const rows = await countedTransactions(prisma, userId, { from, outflowsOnly: true });
+  if (rows.length === 0) return new Decimal(0);
+  // The oldest operation of any kind, so a long history is never shortened by a quiet first week.
+  const oldest = await prisma.transaction.findFirst({
+    where: { account: { userId } },
+    orderBy: { date: 'asc' },
+    select: { date: true },
+  });
+  const months = monthsBetween(oldest && oldest.date > from ? oldest.date : from, now);
+  if (months.lt(1)) return new Decimal(0);
   const total = rows.reduce((s, r) => s.plus(r.amount.abs()), new Decimal(0));
-  return total.div(AVERAGE_MONTHS);
+  return total.div(months);
 }
 
 /** The scope's period said to Prisma, or nothing at all when neither bound is given. */

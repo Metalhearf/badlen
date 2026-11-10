@@ -58,17 +58,24 @@ const LADDER: Rung[] = [
 ];
 
 /**
- * The two requests this page makes, answered by path.
+ * The requests this page makes, answered by path.
  *
  * The budget answers zero unless a test asks otherwise, and zero expenses is what hides
  * the independence card altogether: there is nothing to be independent of. A test that
- * wants that card has to say what the reader spends.
+ * wants that card has to say what the reader spends. The average month of `/profile` is
+ * that year's twelfth unless the test says otherwise.
  */
-function answer(body: unknown, budget?: { income: string; expenses: string; available: string }) {
+function answer(
+  body: unknown,
+  budget = { income: '0', expenses: '0', available: '0' },
+  monthlyExpenses = Number(budget.expenses) / 12,
+) {
   get.mockImplementation((path: string) =>
     path.startsWith('/budget')
-      ? Promise.resolve(budget ?? { income: '0', expenses: '0', available: '0' })
-      : Promise.resolve(body),
+      ? Promise.resolve(budget)
+      : path === '/profile'
+        ? Promise.resolve({ monthlyExpenses })
+        : Promise.resolve(body),
   );
 }
 
@@ -672,6 +679,16 @@ describe('Projections: the independence card, relegated and named', () => {
     const framing = screen.getByText(/en complément d'un revenu ou à sa place/);
     expect(framing.textContent?.startsWith('Vivre de son patrimoine')).toBe(true);
     expect(framing.textContent).toContain('FIRE');
+  });
+
+  it('sizes the target on the average month, not on a year three months long', async () => {
+    // Three months of history: 7 500 € spent in the window, 2 500 € a month.
+    answer(payload(LADDER), { income: '12000', expenses: '7500', available: '4500' }, 2500);
+    renderPage();
+    await settle();
+
+    expect(screen.getByText(/^750\s000,00\s€$/)).toBeTruthy();
+    expect(screen.queryByText(/^187\s500,00\s€$/)).toBeNull();
   });
 
   it('offers the Monte Carlo simulator, by the reference the Learn area holds', async () => {

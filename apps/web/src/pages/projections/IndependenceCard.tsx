@@ -9,6 +9,7 @@ import { IconArrowRight } from '../../components/icons';
 import { crossRefHref, crossRefLabel, MONTE_CARLO } from '../../components/learn/crossRefs';
 import { formatEur, formatNumber, pctSign } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
+import type { ProfileData } from '../../lib/profile';
 
 /** The longest horizon this card will date. See the loop that reads it. */
 const FIRE_SEARCH_YEARS = 60;
@@ -19,9 +20,10 @@ const FIRE_SEARCH_YEARS = 60;
  * Years to FI compound the net worth at the chosen rate plus the last 12 months of
  * savings.
  *
- * The card reads the budget itself, and says nothing at all until it has one: with no
- * expenses on record there is no figure to be independent of, and a number of years
- * computed from zero would be a promise about a book nobody has kept.
+ * The card reads the average month of `/profile`, the one the reserve is measured in, and
+ * says nothing at all until it has one: with no expenses on record there is no figure to
+ * be independent of, and a number of years computed from zero would be a promise about a
+ * book nobody has kept.
  *
  * It sits last on the page, and names the question rather than the movement. What the
  * tiles compute is what an estate can pay out each year without shrinking, and how far the
@@ -39,6 +41,10 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
     queryFn: () =>
       api.get<{ income: string; expenses: string; available: string }>('/budget?window=1y'),
   });
+  const { data: profile } = useQuery({
+    queryKey: qk.profile(),
+    queryFn: () => api.get<ProfileData>('/profile'),
+  });
 
   const SWR = SAFE_WITHDRAWAL_RATE_PCT / 100;
   // The card names the rate and the multiple it inverts to; both are read off the one
@@ -46,7 +52,7 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
   // more copies of the rule, the second with the division already done by hand.
   const swrRate = formatNumber(SAFE_WITHDRAWAL_RATE_PCT, { maxDecimals: 2 });
   const swrMultiple = formatNumber(1 / SWR, { maxDecimals: 1 });
-  const annualExpenses = budget ? Number(budget.expenses) : 0;
+  const annualExpenses = profile ? profile.monthlyExpenses * 12 : 0;
   const annualSavings = budget ? Number(budget.available) : 0;
   const passiveIncome = latestNet * SWR;
   const fireNumber = annualExpenses > 0 ? annualExpenses / SWR : 0;

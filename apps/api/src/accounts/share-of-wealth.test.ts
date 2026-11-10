@@ -102,6 +102,7 @@ function recommendations(valuation = valuationWith()) {
           categoryId: null,
         },
       ]),
+      findFirst: vi.fn().mockResolvedValue({ date: new Date('2020-01-01') }),
     },
     category: { findMany: vi.fn().mockResolvedValue([]) },
     goal: { findFirst: vi.fn().mockResolvedValue(null) },

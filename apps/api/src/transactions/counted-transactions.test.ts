@@ -11,9 +11,11 @@ import { CategoriesService } from '../categories/categories.service';
 import { InsightsService } from '../insights/insights.service';
 import { ProfileService } from '../profile/profile.service';
 import { RecommendationsService } from '../recommendations/recommendations.service';
+import { averageMonthlyExpenses } from './counted-transactions';
 
 /**
- * One reader, one month, five operations, and the five screens that read them.
+ * One reader, one month, five operations, and the five screens that read them. The
+ * account itself is two years old, so the twelve months behind today are all history.
  *
  * The sequence is the audit's: two current accounts, a salary of 2 600 €, 420 € of
  * groceries, 900 € of rent, and 500 € the reader moved from one of their own accounts to
@@ -80,6 +82,14 @@ const TRANSACTIONS = [
     label: 'Virement depuis Courant A',
     categoryId: null,
   },
+  {
+    id: 't0',
+    accountId: 'a1',
+    date: subMonths(NOW, 24),
+    amount: '100',
+    label: 'Ouverture',
+    categoryId: null,
+  },
 ];
 
 function world() {
@@ -114,28 +124,31 @@ async function budgetExpenses(db: FakePrisma): Promise<number> {
 /** Twenty thousand euros, all of it cash: enough for a profile and for a reserve. */
 const CASH = 20_000;
 
-const valuation = {
-  computeForUser: async () => ({
-    netWorth: { gross: String(CASH), liabilities: '0', net: String(CASH) },
-    allocation: [{ assetClass: 'cash', valueEur: String(CASH), pct: 100 }],
-    accounts: [
-      {
-        id: 'a1',
-        name: 'Courant A',
-        type: 'checking',
-        institution: null,
-        assetClass: 'cash',
-        valueEur: `${CASH}.00`,
-        gainAbs: null,
-        gainPct: null,
-        costBasis: null,
-        archived: false,
-        openedAt: null,
-      },
-    ],
-    pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
-  }),
-} as unknown as ValuationService;
+const valuationOf = (cash: number) =>
+  ({
+    computeForUser: async () => ({
+      netWorth: { gross: String(cash), liabilities: '0', net: String(cash) },
+      allocation: [{ assetClass: 'cash', valueEur: String(cash), pct: 100 }],
+      accounts: [
+        {
+          id: 'a1',
+          name: 'Courant A',
+          type: 'checking',
+          institution: null,
+          assetClass: 'cash',
+          valueEur: `${cash}.00`,
+          gainAbs: null,
+          gainPct: null,
+          costBasis: null,
+          archived: false,
+          openedAt: null,
+        },
+      ],
+      pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
+    }),
+  }) as unknown as ValuationService;
+
+const valuation = valuationOf(CASH);
 
 const realEstate = {
   computeForUser: async () => ({ loans: [], properties: [] }),
@@ -211,5 +224,68 @@ describe('what this reader spends, asked of every screen that answers it', () =>
     expect(rows[0]!.name).toBe('Non catégorisé');
     expect(rows[0]!.total).toBe(expenses.toFixed(2));
     expect(rows[0]!.count).toBe(2);
+  });
+});
+
+/**
+ * A reader with less than a year of operations, spending 2 000 € a month and holding 6 000 €
+ * of cash: three months of reserve, however long they have been reading their accounts.
+ * Divided by twelve whatever the history, one month of it read as 36 months of reserve.
+ */
+describe('the average monthly spend over a history shorter than a year', () => {
+  const DAY = new Date('2026-08-15T10:00:00.000Z');
+
+  function spending(months: number, now: Date) {
+    const db = new FakePrisma();
+    db.seed('user', [
+      {
+        id: USER,
+        email: 'a@example.test',
+        username: 'a',
+        passwordHash: 'x',
+        investorProfile: null,
+      },
+    ]);
+    db.seed('account', [
+      { id: 'a1', userId: USER, type: 'checking', name: 'Courant', institution: null },
+    ]);
+    db.seed(
+      'transaction',
+      Array.from({ length: months }, (_, i) => ({
+        id: `t${i}`,
+        accountId: 'a1',
+        date: subMonths(now, i + 1),
+        amount: '-2000',
+        label: 'Loyer',
+        categoryId: null,
+      })),
+    );
+    return db;
+  }
+
+  it.each([1, 3, 12])('is 2 000 € over %i month(s) of history', async (months) => {
+    const db = spending(months, DAY);
+    const average = await averageMonthlyExpenses(db.client() as PrismaService, USER, DAY);
+    expect(average.toFixed(2)).toBe('2000.00');
+  });
+
+  it('is nothing under a month, where there is no month to average', async () => {
+    const db = new FakePrisma();
+    db.seed('transaction', [
+      { id: 't0', accountId: 'a1', date: new Date('2026-08-01'), amount: '-2000', label: 'Loyer' },
+    ]);
+    db.seed('account', [{ id: 'a1', userId: USER, type: 'checking', name: 'Courant' }]);
+    const average = await averageMonthlyExpenses(db.client() as PrismaService, USER, DAY);
+    expect(average.toFixed(2)).toBe('0.00');
+  });
+
+  it('tells a reader one month in that 6 000 € of cash is three months', async () => {
+    const db = spending(1, new Date());
+    const { recommendations } = await new RecommendationsService(
+      db.client() as PrismaService,
+      valuationOf(6_000),
+      positions,
+    ).build(USER, 'fr');
+    expect(recommendations.find((r) => r.id === 'liquidity')?.metric).toBe('3,0 mois');
   });
 });
