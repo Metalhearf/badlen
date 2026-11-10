@@ -92,7 +92,7 @@ ligne lue de l'existant à partir d'une clé naturelle, jamais d'un identifiant 
 | Un compte     | son nom et son type, puis son établissement si deux sont à égalité | mis à jour avec celui du fichier  |
 | Un solde      | son compte et son jour                                             | remplacé par celui du fichier     |
 | Une opération | son empreinte : date, montant et libellé en minuscules             | laissée telle quelle              |
-| Une ligne     | son compte et son actif (ISIN, sinon ticker)                       | mise à jour avec celle du fichier |
+| Une ligne     | son compte, son actif (ISIN, sinon ticker), puis ses chiffres      | mise à jour avec celle du fichier |
 | Un ordre daté | chacun de ses chiffres                                             | compté, pas réécrit               |
 | Une catégorie | son nom et son parent                                              | laissée telle quelle              |
 | Un cours      | son actif et son jour                                              | laissé tel quel                   |

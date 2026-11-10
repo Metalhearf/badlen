@@ -238,7 +238,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
             worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString() : null,
             entryDate: h.entryDate ? h.entryDate.toISOString() : null,
           })),
-          (h) => String(h.asset),
+          (h) => `${h.asset}|${h.entryDate}|${h.quantity}`,
         ),
         manualBalances: by(
           a.manualBalances.map((b) => ({
@@ -637,6 +637,14 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         quantity: '42.5',
         costBasis: '15200.00',
         feesTotal: '38.40',
+      },
+      // A second purchase of the same fund on its own line, which the screen allows.
+      {
+        accountId: cto.id,
+        assetId: etf.id,
+        quantity: '5',
+        costBasis: '500.00',
+        entryDate: new Date('2025-06-01T00:00:00.000Z'),
       },
       // A line the reader declared worth nothing. Deleting it would have been the
       // cheaper answer and would have thrown its loss away, so the loss has to

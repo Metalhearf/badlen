@@ -1209,11 +1209,36 @@ export class DataIoService {
     acc: Partial<ExportedAccount>,
     report: ImportReport,
   ): Promise<void> {
-    for (const h of acc.holdings ?? []) {
-      const asset = await this.resolveAsset(userId, h.asset);
-      const existing = await this.prisma.holding.findFirst({
-        where: { accountId, assetId: asset.id },
-      });
+    const wanted = acc.holdings ?? [];
+    if (!wanted.length) return;
+    const lines: { h: (typeof wanted)[number]; assetId: string }[] = [];
+    for (const h of wanted)
+      lines.push({ h, assetId: (await this.resolveAsset(userId, h.asset)).id });
+    const free = await this.prisma.holding.findMany({ where: { accountId } });
+    const take = (fits: (r: (typeof free)[number]) => boolean) => {
+      const at = free.findIndex(fits);
+      return at < 0 ? undefined : free.splice(at, 1)[0];
+    };
+    const day = (d: Date | string | null | undefined) =>
+      d ? (typeof d === 'string' ? d.slice(0, 10) : ymd(d)) : '';
+    // A fund may hold several lines in one account: each first takes the line with its exact
+    // figures, so none is overwritten by another, and what is left pairs in order, so a
+    // figure corrected in the file updates its line. A column the file leaves out matches.
+    const exact = lines.map(({ h, assetId }) =>
+      take(
+        (r) =>
+          r.assetId === assetId &&
+          (h.quantity === undefined ||
+            amountKey(h.quantity) === amountKey(r.quantity.toString())) &&
+          (h.costBasis === undefined ||
+            amountKey(h.costBasis) === amountKey(r.costBasis?.toString())) &&
+          (h.feesTotal === undefined ||
+            amountKey(h.feesTotal) === amountKey(r.feesTotal?.toString())) &&
+          (h.entryDate === undefined || day(h.entryDate) === day(r.entryDate)),
+      ),
+    );
+    for (const [i, { h, assetId }] of lines.entries()) {
+      const row = exact[i] ?? take((r) => r.assetId === assetId);
       // Absent means leave alone: an older file says nothing, and reading it as "alive" or
       // "entered today" would rewrite the line.
       const columns = present({
@@ -1223,11 +1248,11 @@ export class DataIoService {
         worthlessAt: dateColumn(h.worthlessAt),
         entryDate: dateColumn(h.entryDate),
       });
-      if (existing) {
-        await this.prisma.holding.update({ where: { id: existing.id }, data: columns });
+      if (row) {
+        await this.prisma.holding.update({ where: { id: row.id }, data: columns });
       } else {
         await this.prisma.holding.create({
-          data: { accountId, assetId: asset.id, ...columns, quantity: h.quantity ?? '0' },
+          data: { accountId, assetId, ...columns, quantity: h.quantity ?? '0' },
         });
         report.restored.holdings++;
       }

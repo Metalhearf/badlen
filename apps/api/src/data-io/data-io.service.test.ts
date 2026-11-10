@@ -1987,6 +1987,33 @@ describe('DataIoService.import, twice', () => {
     expect(rows.trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(2);
   });
 
+  it('keeps two lines of one fund in one account apart, restored once or twice', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    const pea = file.accounts.find((a) => a.name === 'PEA')!;
+    pea.holdings.push({
+      ...pea.holdings[0]!,
+      quantity: '5',
+      costBasis: '500',
+      feesTotal: null,
+      entryDate: '2025-06-01T00:00:00.000Z',
+    });
+    const lines = () => rows.holding.map((h) => `${String(h.quantity)} @ ${String(h.costBasis)}`);
+
+    const first = await restore(service, file);
+    expect(first.restored.holdings).toBe(2);
+    expect(lines()).toEqual(['12.5 @ 1234.56', '5 @ 500']);
+
+    const second = await restore(service, file);
+    expect(second.restored.holdings).toBe(0);
+    expect(lines()).toEqual(['12.5 @ 1234.56', '5 @ 500']);
+
+    // A figure corrected in the file updates its own line, and only that one.
+    pea.holdings[1]!.quantity = '6';
+    await restore(service, file);
+    expect(lines()).toEqual(['12.5 @ 1234.56', '6 @ 500']);
+  });
+
   /**
    * The other half of what `Trade.source` really carries, the first being in
    * demo/demo-seed.test.ts: the restore is the only writer besides the demo seeding, it

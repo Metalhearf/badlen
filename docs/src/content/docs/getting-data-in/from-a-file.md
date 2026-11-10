@@ -85,15 +85,15 @@ meant to be read in a text editor.
 The restore merges. It never empties a table first, and it matches every row it reads on
 a natural key, never on a database id:
 
-| Row           | Matched on                                             | When it is already there   |
-| ------------- | ------------------------------------------------------ | -------------------------- |
-| An account    | its name and its type, then its institution if two tie | updated with the file's    |
-| A balance     | its account and its day                                | replaced by the file's     |
-| An operation  | its fingerprint: date, amount and label in lower case  | left alone                 |
-| A held line   | its account and its asset (ISIN, else ticker)          | updated with the file's    |
-| A dated order | every one of its figures                               | counted, not written again |
-| A category    | its name and its parent                                | left alone                 |
-| A price       | its asset and its day                                  | left alone                 |
+| Row           | Matched on                                                   | When it is already there   |
+| ------------- | ------------------------------------------------------------ | -------------------------- |
+| An account    | its name and its type, then its institution if two tie       | updated with the file's    |
+| A balance     | its account and its day                                      | replaced by the file's     |
+| An operation  | its fingerprint: date, amount and label in lower case        | left alone                 |
+| A held line   | its account, its asset (ISIN, else ticker), then its figures | updated with the file's    |
+| A dated order | every one of its figures                                     | counted, not written again |
+| A category    | its name and its parent                                      | left alone                 |
+| A price       | its asset and its day                                        | left alone                 |
 
 So the same file imported twice reports zeroes the second time, and a file sent again
 after you corrected one figure in it changes that figure and nothing else. So you can
