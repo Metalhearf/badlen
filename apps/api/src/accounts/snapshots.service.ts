@@ -13,7 +13,7 @@ import { historyValuer } from '../common/history-valuation';
 import { toJson } from '../common/json';
 import { AMOUNT_CEILING, fitsAmountColumn } from '../common/decimal-input';
 import { msgWith } from '../common/errors';
-import { VALUATION_CURRENCY } from '../common/valuation-currency';
+import { VALUATION_CURRENCY, storablePrice } from '../common/valuation-currency';
 import { readLots } from '../common/lot-quantity';
 import { recordQuote } from '../positions/quote-refresh.service';
 
@@ -266,9 +266,10 @@ export class SnapshotsService {
     points: Array<{ date: string; price: number }>,
     currency: string,
   ) {
-    if (points.length === 0) return;
+    const kept = points.filter((p) => storablePrice(p.price));
+    if (kept.length === 0) return;
     await this.prisma.priceHistory.createMany({
-      data: points.map((p) => ({
+      data: kept.map((p) => ({
         assetId,
         date: new Date(`${p.date}T00:00:00.000Z`),
         price: p.price,

@@ -257,6 +257,13 @@ describe('refreshing one price from its row', () => {
     await expect(call(svc, 'hold-etf')).resolves.toMatchObject({ wrote: true });
   });
 
+  it('writes no price its column would store as zero, so the line stays unquoted', async () => {
+    const db = world();
+    const { svc } = service(db, () => Promise.resolve({ price: 0.000000004, currency: 'EUR' }));
+    await expect(call(svc, 'hold-etf')).resolves.toMatchObject({ wrote: false });
+    expect(db.rows('priceHistory')).toHaveLength(0);
+  });
+
   it('refuses a line that is not the reader own, before any network call', async () => {
     const db = world();
     db.seed('user', [{ id: 'user-bob', email: 'bob@example.test', role: 'user' }]);

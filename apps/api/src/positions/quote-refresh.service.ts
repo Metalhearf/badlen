@@ -12,7 +12,11 @@ import { PriceService } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
 import { msg, msgWith, formatRetryDelay } from '../common/errors';
 import { utcToday, ymd } from '../common/date-utc';
-import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
+import {
+  VALUATION_CURRENCY,
+  isValuationCurrency,
+  storablePrice,
+} from '../common/valuation-currency';
 
 /** Between two hand-made refreshes of one security, so clicking down a column cannot exhaust a source's rate limit. */
 export const QUOTE_REFRESH_COOLDOWN_MS = 120_000;
@@ -134,6 +138,7 @@ export class QuoteRefreshService {
       throw err;
     }
     if (!asked) return { asked, quote };
+    if (quote && !storablePrice(quote.price)) quote = null;
     if (!quote) {
       await recordQuote(this.prisma, ids, 'empty');
       return { asked, quote };

@@ -335,9 +335,10 @@ export class DataIoService {
     const accounts = await this.prisma.account.findMany({
       where: { userId },
       include: {
-        holdings: { include: { asset: true } },
+        holdings: { include: { asset: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
         manualBalances: { orderBy: { date: 'asc' } },
-        transactions: { orderBy: { date: 'asc' } },
+        // Two exports differ only by what changed, so one day's operations keep one order.
+        transactions: { orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] },
         deletedTransactions: { orderBy: { deletedAt: 'asc' } },
       },
       orderBy: { createdAt: 'asc' },

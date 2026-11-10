@@ -145,7 +145,8 @@ export function lotBooks(lots: LotRow[]): Map<string, LotBook> {
       book.feesIncomplete = true;
     }
     const qty = new Decimal(lot.quantity.toString());
-    const amount = new Decimal(lot.amount.toString());
+    // As `signedAmount`: a restored sale may carry its amount negative.
+    const amount = new Decimal(lot.amount.toString()).abs();
     if (lotSign(lot.side) === 1) {
       book.quantity = book.quantity.plus(qty);
       book.cost = book.cost.plus(amount);

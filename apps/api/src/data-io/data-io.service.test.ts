@@ -674,6 +674,19 @@ describe('DataIoService.export', () => {
     }
   });
 
+  it('asks the lines and the operations of one day in a fixed order', async () => {
+    const { service, prisma } = makeService();
+    await service.export(MINE, 'personal');
+    expect(prisma.account.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          holdings: expect.objectContaining({ orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
+          transactions: { orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] },
+        }),
+      }),
+    );
+  });
+
   it('exports the hand-entered account columns, the property link included', async () => {
     const { service } = makeService();
     const out = await service.export(MINE, 'personal');

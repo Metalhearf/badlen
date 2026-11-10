@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { subtractAmounts } from '@badlen/shared';
 import { FakePrisma } from './fake-prisma';
+import { lotBooks } from './lot-quantity';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
 import { ValuationService } from '../accounts/valuation.service';
@@ -817,5 +818,32 @@ describe('The fees follow the lots like the rest of the line', () => {
     expect(row.quantity).toBe('0');
     expect(row.costBasis).toBe('0.00');
     expect(row.feesTotal).toBe('15.00'); // 4 + 6 + 5
+  });
+});
+
+describe('a sale restored with a negative amount', () => {
+  it('realizes what it brought in, as `signedAmount` reads it', () => {
+    const at = (date: string) => new Date(`${date}T00:00:00.000Z`);
+    const books = lotBooks([
+      {
+        accountId: 'a',
+        assetId: 's',
+        date: at('2024-01-02'),
+        side: 'buy',
+        quantity: '10',
+        amount: '2000',
+        fee: null,
+      },
+      {
+        accountId: 'a',
+        assetId: 's',
+        date: at('2025-01-02'),
+        side: 'sell',
+        quantity: '10',
+        amount: '-2500',
+        fee: null,
+      },
+    ] as never);
+    expect(books.get('a s')?.realized.toString()).toBe('500');
   });
 });

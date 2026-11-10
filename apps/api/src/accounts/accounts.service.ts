@@ -35,7 +35,11 @@ import { utcToday, startOfUtcDay, ymd } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 import { forcedSymbolKey } from '../settings/settings.service';
-import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
+import {
+  VALUATION_CURRENCY,
+  isValuationCurrency,
+  storablePrice,
+} from '../common/valuation-currency';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { refuseArchived, writableAccount } from '../common/writable-account';
 
@@ -420,7 +424,7 @@ export class AccountsService {
       }
 
       const price = bal.coingeckoId ? prices[bal.coingeckoId] : undefined;
-      if (price !== undefined) {
+      if (price !== undefined && storablePrice(price)) {
         await this.upsertDailyPrice(asset.id, today, price, VALUATION_CURRENCY);
       } else {
         unpriced++;

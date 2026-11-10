@@ -12,7 +12,7 @@ import { BINANCE_EUR } from '../accounts/snapshots.service';
 import { YAHOO } from '../integrations/etf-price.service';
 import { BINANCE, COINGECKO } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
-import { VALUATION_CURRENCY } from '../common/valuation-currency';
+import { VALUATION_CURRENCY, storablePrice } from '../common/valuation-currency';
 import { ymd } from '../common/date-utc';
 import { msg, msgWith } from '../common/errors';
 
@@ -189,7 +189,9 @@ export class QuotesService {
     if (copies.some((c) => sourcesOf(c).length > 0)) {
       throw new BadRequestException(msg('quotes.manualNeedsNoSource'));
     }
-    if (!(Number(price) > 0)) throw new BadRequestException(msg('quotes.pricePositive'));
+    if (!(Number(price) > 0) || !storablePrice(price)) {
+      throw new BadRequestException(msg('quotes.pricePositive'));
+    }
     const date = new Date(`${day}T00:00:00.000Z`);
     for (const { id } of copies) {
       await this.prisma.priceHistory.upsert({
