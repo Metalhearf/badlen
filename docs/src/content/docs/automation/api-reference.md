@@ -192,16 +192,16 @@ Body (`V1ImportDto`):
 
 Each `transactions` entry is parsed against `canonicalTransactionSchema`:
 
-| Field          | Parsed with                                                                     |
-| -------------- | ------------------------------------------------------------------------------- |
-| `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(dayExists).refine(dayInReach)`  |
-| `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/).refine(inRange(/^-?\d+(\.\d+)?$/))`        |
-| `currency`     | `z.string().length(3).default('EUR')`                                           |
-| `label`        | `z.string().min(1)`                                                             |
-| `type`         | `z.enum(TRANSACTION_TYPES).optional()`                                          |
-| `counterparty` | `z.string().optional()`                                                         |
-| `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()` |
-| `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()` |
+| Field          | Parsed with                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(dayExists).refine(dayInReach)`                           |
+| `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/).refine(inRange(/^-?\d+(\.\d+)?$/))`                                 |
+| `currency`     | `z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).refine((c): boolean => c === 'EUR').default('EUR')` |
+| `label`        | `z.string().min(1)`                                                                                      |
+| `type`         | `z.enum(TRANSACTION_TYPES).optional()`                                                                   |
+| `counterparty` | `z.string().optional()`                                                                                  |
+| `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()`                          |
+| `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()`                          |
 
 Response:
 
@@ -245,16 +245,16 @@ Body (`V1ImportDto`):
 
 Each `transactions` entry is parsed against `canonicalTransactionSchema`:
 
-| Field          | Parsed with                                                                     |
-| -------------- | ------------------------------------------------------------------------------- |
-| `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(dayExists).refine(dayInReach)`  |
-| `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/).refine(inRange(/^-?\d+(\.\d+)?$/))`        |
-| `currency`     | `z.string().length(3).default('EUR')`                                           |
-| `label`        | `z.string().min(1)`                                                             |
-| `type`         | `z.enum(TRANSACTION_TYPES).optional()`                                          |
-| `counterparty` | `z.string().optional()`                                                         |
-| `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()` |
-| `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()` |
+| Field          | Parsed with                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(dayExists).refine(dayInReach)`                           |
+| `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/).refine(inRange(/^-?\d+(\.\d+)?$/))`                                 |
+| `currency`     | `z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).refine((c): boolean => c === 'EUR').default('EUR')` |
+| `label`        | `z.string().min(1)`                                                                                      |
+| `type`         | `z.enum(TRANSACTION_TYPES).optional()`                                                                   |
+| `counterparty` | `z.string().optional()`                                                                                  |
+| `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()`                          |
+| `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()`                          |
 
 Response:
 

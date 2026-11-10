@@ -17,7 +17,7 @@ import { matchCategory, normalizeLabel, type CategoryTarget } from './auto-categ
 import { defaultName, seedKeyOf } from '../categories/default-taxonomy';
 import { adoptSeedKeys, foldName } from '../categories/seed-keys';
 import { suggestMerchantPattern } from './merchant-pattern';
-import { msg } from '../common/errors';
+import { msg, msgWith } from '../common/errors';
 import { refuseArchived } from '../common/writable-account';
 import type { CreateTransactionDto, PatchTransactionDto } from './dto';
 import { ymd } from '../common/date-utc';
@@ -476,6 +476,10 @@ export class TransactionsService {
     });
     if (!account) throw new NotFoundException(msg('account.notFound'));
     refuseArchived(account);
+    const currency = input.currency?.trim().toUpperCase() ?? account.currency;
+    if (currency !== account.currency) {
+      throw new BadRequestException(msgWith('transaction.currencyNotConverted', currency));
+    }
     await this.assertOwnedCategory(userId, input.categoryId ?? null);
 
     const note = trimmedNote(input.note);
@@ -485,7 +489,7 @@ export class TransactionsService {
         date: new Date(input.date),
         // Decimal columns take the decimal string as it was typed; no Number() on the way.
         amount: input.amount,
-        currency: input.currency ?? account.currency,
+        currency,
         label: input.label,
         type: input.type ?? null,
         fee: input.fee ?? null,

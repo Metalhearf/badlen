@@ -25,6 +25,7 @@ export const CANONICAL_ISSUE_KEYS = [
   'amount.tooLarge',
   'label.empty',
   'currency.format',
+  'currency.notConverted',
   'fee.format',
   'tax.format',
   'type.unknown',
@@ -74,7 +75,14 @@ export const canonicalTransactionSchema = z.object({
     .string()
     .regex(DECIMAL_STRING, 'amount.format')
     .refine(inRange(DECIMAL_STRING), 'amount.tooLarge'),
-  currency: z.string().length(3, 'currency.format').default('EUR'),
+  /** Nothing converts money (`valuation-currency.ts` in apps/api): another would be summed as euros. */
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, 'currency.format')
+    .refine((c): boolean => c === 'EUR', 'currency.notConverted')
+    .default('EUR'),
   label: z.string().min(1, 'label.empty'),
   type: z.enum(TRANSACTION_TYPES, { error: () => 'type.unknown' }).optional(),
   /** Optional counterparty / merchant, when the source distinguishes it from the label. */

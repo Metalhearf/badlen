@@ -77,8 +77,9 @@ assistant](/fr/getting-data-in/with-your-assistant/#la-route-dimport) le décrit
 - **Taille.** 5 Mo par fichier et 20 000 opérations, la borne d'un envoi sur
   l'[API REST](/fr/automation/api-reference/). Une année d'un compte courant bien rempli
   pèse quelques centaines de kilo-octets.
-- **Une devise par fichier.** Les opérations d'un fichier OFX prennent la devise que déclare
-  le relevé, celles des autres fichiers sont en euros.
+- **En euros seulement.** Rien ne convertit une devise : un fichier OFX dont le relevé en
+  déclare une autre voit chacune de ses opérations listée parmi les lignes illisibles au lieu
+  d'être comptée en euros. Tout autre fichier se lit en euros.
 - **Les ventilations et les catégories du fichier sont ignorées.** Une opération ventilée
   d'un QIF garde son total, et la catégorie qu'a écrite une banque ou un autre logiciel
   n'est pas lue : le classement est l'affaire de vos règles.

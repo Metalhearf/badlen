@@ -95,6 +95,8 @@ function sentence(
       return msgWith('import.lineLabelEmpty', line);
     case 'currency.format':
       return msgWith('import.lineCurrencyFormat', [line, value]);
+    case 'currency.notConverted':
+      return msgWith('import.lineCurrencyNotConverted', [line, value]);
     case 'fee.format':
       return msgWith('import.lineFeeFormat', [line, value]);
     case 'tax.format':

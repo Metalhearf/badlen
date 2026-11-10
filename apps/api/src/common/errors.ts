@@ -2169,6 +2169,18 @@ const PARAMETERIZED = {
     fr: (line: string) => `Ligne ${line} : le libellé est vide.`,
     en: (line: string) => `Line ${line}: the label is empty.`,
   },
+  'transaction.currencyNotConverted': {
+    fr: (currency: string) =>
+      `Une opération en ${currency} serait comptée en euros\u202f: aucune conversion de devise n'est faite. Utilisez la devise du compte.`,
+    en: (currency: string) =>
+      `An operation in ${currency} would be counted as euros: no currency conversion happens here. Use the account's currency.`,
+  },
+  'import.lineCurrencyNotConverted': {
+    fr: (line: string, value: string) =>
+      `Ligne ${line}\u202f: la devise "${value}" n'est pas convertie, et serait comptée en euros. Seul EUR est pris.`,
+    en: (line: string, value: string) =>
+      `Line ${line}: the currency "${value}" is not converted, and would be counted as euros. Only EUR is taken.`,
+  },
   'import.lineCurrencyFormat': {
     fr: (line: string, value: string) =>
       `Ligne ${line} : la devise "${value}" s'écrit en trois lettres, EUR par défaut.`,

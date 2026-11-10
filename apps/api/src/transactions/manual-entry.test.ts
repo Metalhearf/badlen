@@ -309,6 +309,17 @@ describe('TransactionsService.create: entering by hand', () => {
     expect(txs).toHaveLength(0);
   });
 
+  it("refuses a currency other than the account's, which every total would sum as euros", async () => {
+    const { transactions, txs } = makeStore();
+    const cafe = { accountId: 'acc-1', date: '2026-07-15', amount: '-5.00', label: 'Cafe' };
+    await expect(transactions.create('u1', { ...cafe, currency: 'USD' })).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(txs).toHaveLength(0);
+    await transactions.create('u1', { ...cafe, currency: 'eur' });
+    expect(txs[0]!.currency).toBe('EUR');
+  });
+
   it("refuses another reader's account", async () => {
     const { transactions, txs } = makeStore();
     await expect(

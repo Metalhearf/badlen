@@ -550,6 +550,23 @@ describe('ImportService: what a refused batch is told', () => {
     );
   });
 
+  it('refuses a currency nothing converts, and one that is not three letters', async () => {
+    expect(await refused([{ ...tx('2026-01-05', '-10.00', 'Dollars'), currency: 'USD' }])).toMatch(
+      /Ligne 1\s:\sla devise "USD" n'est pas convertie/,
+    );
+    expect(await refused([{ ...tx('2026-01-05', '-10.00', 'Signes'), currency: '€€€' }])).toMatch(
+      /Ligne 1\s:\sla devise "€€€" s'écrit en trois lettres/,
+    );
+  });
+
+  it('takes a lower-case euro as the euro', async () => {
+    const { svc, rows } = makeService();
+    await svc.importCanonical('u1', 'acc-1', [
+      { ...tx('2026-01-05', '-10.00', 'Euros'), currency: 'eur' },
+    ]);
+    expect(rows[0]).toMatchObject({ currency: 'EUR' });
+  });
+
   it('counts the lines it does not name, rather than answering as long as the batch', async () => {
     const said = await refused(
       Array.from({ length: 30 }, (_, i) => tx('2026-02-31', '-1.00', `Ligne ${i + 1}`)),

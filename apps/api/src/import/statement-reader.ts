@@ -25,7 +25,7 @@ export interface Unread {
    * `reach` and `tooLarge`: read, but past what the canonical schema takes. `state`: a row
    * the bank marks as reverted, declined or pending, which moved no money.
    */
-  reason: 'date' | 'amount' | 'label' | 'reach' | 'tooLarge' | 'state';
+  reason: 'date' | 'amount' | 'label' | 'reach' | 'tooLarge' | 'state' | 'currency';
   value: string;
 }
 

@@ -109,6 +109,8 @@ export class StatementService {
       if (!issue) lines.push(line);
       else if (issue === 'date.outOfReach')
         unread.push({ row: line.row, reason: 'reach', value: line.date });
+      else if (issue === 'currency.notConverted')
+        unread.push({ row: line.row, reason: 'currency', value: line.currency ?? '' });
       else unread.push({ row: line.row, reason: 'tooLarge', value: line.amount });
     }
     unread.sort((a, b) => a.row - b.row);
@@ -157,5 +159,7 @@ function unreadSentence(unread: Unread): string {
       return msgWith('statement.rowState', [row, u.value]);
     case 'tooLarge':
       return msgWith('import.lineAmountTooLarge', [row, u.value, MONEY_CEILING.toFixed(2)]);
+    case 'currency':
+      return msgWith('import.lineCurrencyNotConverted', [row, u.value]);
   }
 }

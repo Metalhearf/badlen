@@ -74,8 +74,9 @@ assistant](/getting-data-in/with-your-assistant/#the-import-route) describes it.
 - **Size.** 5 MB per file and 20,000 operations, the bound a batch has on the
   [REST API](/automation/api-reference/). A year of a busy current account is a few hundred
   kilobytes.
-- **One currency per file.** An OFX file's operations take the currency the statement
-  declares, every other file's are in euros.
+- **Euros only.** Nothing converts a currency, so an OFX file whose statement declares
+  another one has each of its operations listed among the unreadable lines instead of
+  counted as euros. Every other file is read in euros.
 - **Splits and categories in the file are ignored.** A QIF split keeps its total, and the
   category a bank or another program wrote is not read: filing is your rules' work.
 - **Dates and amounts.** A day the calendar does not have, one before 1900 or after tomorrow,

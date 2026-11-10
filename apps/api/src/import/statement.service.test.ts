@@ -82,6 +82,17 @@ describe('StatementService', () => {
     expect(res.template).toMatchObject({ label: 1, amount: 2 });
   });
 
+  it('names an OFX line in another currency as unread instead of counting it as euros', async () => {
+    const { svc, imports } = makeService();
+    const ofx =
+      '<OFX><CURDEF>USD<STMTTRN><DTPOSTED>20260301<TRNAMT>-5.00<NAME>Kiosque</STMTTRN></OFX>';
+    const res = await runWithLocale('fr', () =>
+      svc.preview('u1', { accountId: 'a1', file: b64(ofx) }),
+    );
+    expect(imports.reconcileLines).toHaveBeenCalledWith('u1', 'a1', [], 100);
+    expect(res.unreadNamed[0]).toMatch(/^Ligne \d+\s?: la devise "USD" n'est pas convertie/);
+  });
+
   it('refuses a file of several accounts, naming them, and writes nothing', async () => {
     const statement = (id: string) =>
       `<STMTRS><BANKACCTFROM><ACCTID>${id}</BANKACCTFROM><STMTTRN><DTPOSTED>20261003<TRNAMT>-1.00<NAME>X</STMTTRN></STMTRS>`;
