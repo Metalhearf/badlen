@@ -21,7 +21,7 @@ import series from './demo-series.json';
 import panels from './demo-panels.json';
 import { SKIN_SCOPE } from './skins';
 import { copy, type Lang } from './copy';
-import { chartArea, chartLine, chevronDown, close, eye, eyeOff, funnel } from './icons';
+import { chartArea, chartLine, chevronDown, close, eye, eyeOff, funnel, leaf } from './icons';
 
 interface Props {
   /** Which half of the site this is: it picks the words, the figures are one set. */
@@ -31,6 +31,9 @@ interface Props {
 const { lang } = Astro.props;
 const c = copy[lang].panel;
 const p = panels.phone;
+// The tier marks `TIER_ICONS` draws, by the name `demo-series.mjs` writes.
+const medal = ({ leaf } as Record<string, string>)[p.toast.mark];
+if (!medal) throw new Error(`the toast's tier mark is now ${p.toast.mark}: copy it as icons/LICENSE.txt says.`);
 const head = series.headline[lang];
 const over = series.window.label[lang];
 
@@ -125,7 +128,7 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
 
       {/* `AchievementToasts.tsx`, as it stands over the bottom of the screen. */}
       <div class="ph__toast">
-        <span class="ph__medal" aria-hidden="true">{p.toast.mark}</span>
+        <span class="ph__medal" aria-hidden="true"><Fragment set:html={medal} /></span>
         <div class="ph__toast-text">
           <p class="ph__toast-title">{p.toast.title[lang]}</p>
           <p class="ph__toast-label">{p.toast.label[lang]}</p>
@@ -399,9 +402,10 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
     box-shadow: var(--shadow-card);
   }
 
-  .ph__medal {
-    font-size: 6cqw;
-    line-height: 1;
+  .ph .ph__medal :global(svg) {
+    width: 6cqw;
+    height: 6cqw;
+    color: var(--brand);
   }
 
   .ph__toast-text {

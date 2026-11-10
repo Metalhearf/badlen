@@ -27,7 +27,7 @@
     "total": {
       "label": { "en": "Total assets", "fr": "Total des actifs" },
       "amount": { "en": "€397,595.92", "fr": "397 595,92 €" },
-      "pct": { "en": "100 %", "fr": "100 %" }
+      "pct": { "en": "100%", "fr": "100 %" }
     },
     "ring": {
       "label": { "en": "Assets", "fr": "Actifs" },
@@ -35,14 +35,14 @@
     },
     "pockets": [
       {
-        "key": "disponible",
+        "key": "available",
         "shade": "color-mix(in srgb, var(--ink) 30%, var(--surface))",
         "label": { "en": "Available", "fr": "Disponible" },
         "hint": { "en": "spendable within days", "fr": "mobilisable en quelques jours" },
         "amount": { "en": "€20,500.00", "fr": "20 500,00 €" },
         "compact": { "en": "€20.5k", "fr": "20,5 k€" },
         "familyCount": { "en": "2 families", "fr": "2 familles" },
-        "pct": { "en": "5 %", "fr": "5 %" },
+        "pct": { "en": "5%", "fr": "5 %" },
         "families": [
           {
             "key": "livret",
@@ -53,8 +53,8 @@
             "compact": { "en": "€18k", "fr": "18 k€" },
             "count": 2,
             "accounts": { "en": "2 accounts", "fr": "2 comptes" },
-            "pct": { "en": "5 %", "fr": "5 %" },
-            "cumulative": { "en": "4.5 %", "fr": "4,5 %" }
+            "pct": { "en": "5%", "fr": "5 %" },
+            "cumulative": { "en": "4.5%", "fr": "4,5 %" }
           },
           {
             "key": "courant",
@@ -65,20 +65,20 @@
             "compact": { "en": "€2.5k", "fr": "2,5 k€" },
             "count": 1,
             "accounts": { "en": "1 account", "fr": "1 compte" },
-            "pct": { "en": "0.6 %", "fr": "0,6 %" },
-            "cumulative": { "en": "5.2 %", "fr": "5,2 %" }
+            "pct": { "en": "0.6%", "fr": "0,6 %" },
+            "cumulative": { "en": "5.2%", "fr": "5,2 %" }
           }
         ]
       },
       {
-        "key": "investi",
+        "key": "invested",
         "shade": "color-mix(in srgb, var(--ink) 55%, var(--surface))",
         "label": { "en": "Invested", "fr": "Investi" },
         "hint": { "en": "on a market, sellable", "fr": "placé sur un marché, vendable" },
         "amount": { "en": "€87,795.92", "fr": "87 795,92 €" },
         "compact": { "en": "€87.8k", "fr": "87,8 k€" },
         "familyCount": { "en": "2 families", "fr": "2 familles" },
-        "pct": { "en": "22 %", "fr": "22 %" },
+        "pct": { "en": "22%", "fr": "22 %" },
         "families": [
           {
             "key": "investissement",
@@ -89,8 +89,8 @@
             "compact": { "en": "€86.8k", "fr": "86,8 k€" },
             "count": 3,
             "accounts": { "en": "3 accounts", "fr": "3 comptes" },
-            "pct": { "en": "22 %", "fr": "22 %" },
-            "cumulative": { "en": "27.0 %", "fr": "27,0 %" }
+            "pct": { "en": "22%", "fr": "22 %" },
+            "cumulative": { "en": "27.0%", "fr": "27,0 %" }
           },
           {
             "key": "crypto",
@@ -101,20 +101,20 @@
             "compact": { "en": "€1k", "fr": "1 k€" },
             "count": 1,
             "accounts": { "en": "1 account", "fr": "1 compte" },
-            "pct": { "en": "0.3 %", "fr": "0,3 %" },
-            "cumulative": { "en": "27.2 %", "fr": "27,2 %" }
+            "pct": { "en": "0.3%", "fr": "0,3 %" },
+            "cumulative": { "en": "27.2%", "fr": "27,2 %" }
           }
         ]
       },
       {
-        "key": "immobilise",
+        "key": "locked",
         "shade": "color-mix(in srgb, var(--ink) 80%, var(--surface))",
         "label": { "en": "Tied up", "fr": "Immobilisé" },
         "hint": { "en": "not sold in a single move", "fr": "ne se vend pas d'un geste" },
         "amount": { "en": "€289,300.00", "fr": "289 300,00 €" },
         "compact": { "en": "€289.3k", "fr": "289,3 k€" },
         "familyCount": { "en": "2 families", "fr": "2 familles" },
-        "pct": { "en": "73 %", "fr": "73 %" },
+        "pct": { "en": "73%", "fr": "73 %" },
         "families": [
           {
             "key": "immobilier",
@@ -125,8 +125,8 @@
             "compact": { "en": "€284k", "fr": "284 k€" },
             "count": 2,
             "accounts": { "en": "2 accounts", "fr": "2 comptes" },
-            "pct": { "en": "71 %", "fr": "71 %" },
-            "cumulative": { "en": "98.7 %", "fr": "98,7 %" }
+            "pct": { "en": "71%", "fr": "71 %" },
+            "cumulative": { "en": "98.7%", "fr": "98,7 %" }
           },
           {
             "key": "crowdlending",
@@ -137,8 +137,8 @@
             "compact": { "en": "€5.3k", "fr": "5,3 k€" },
             "count": 1,
             "accounts": { "en": "1 account", "fr": "1 compte" },
-            "pct": { "en": "1 %", "fr": "1 %" },
-            "cumulative": { "en": "100.0 %", "fr": "100,0 %" }
+            "pct": { "en": "1%", "fr": "1 %" },
+            "cumulative": { "en": "100.0%", "fr": "100,0 %" }
           }
         ]
       }
@@ -470,7 +470,7 @@
               }
             ],
             "heading": { "en": "Scenarios that hold", "fr": "Scénarios qui tiennent" },
-            "value": { "en": "85 %", "fr": "85 %" },
+            "value": { "en": "85%", "fr": "85 %" },
             "after": {
               "en": "In half of the scenarios, more than €347,613 is left after 30 years.",
               "fr": "Dans la moitié des scénarios, il reste plus de 347 613 € au bout de 30 ans."
@@ -574,11 +574,11 @@
                 ]
               },
               "x": [
-                { "at": 0.038461538461538464, "label": { "en": "1 %", "fr": "1 %" } },
-                { "at": 0.2692307692307692, "label": { "en": "4 %", "fr": "4 %" } },
-                { "at": 0.5, "label": { "en": "7 %", "fr": "7 %" } },
-                { "at": 0.7307692307692307, "label": { "en": "10 %", "fr": "10 %" } },
-                { "at": 0.9615384615384616, "label": { "en": "20 %", "fr": "20 %" } }
+                { "at": 0.038461538461538464, "label": { "en": "1%", "fr": "1 %" } },
+                { "at": 0.2692307692307692, "label": { "en": "4%", "fr": "4 %" } },
+                { "at": 0.5, "label": { "en": "7%", "fr": "7 %" } },
+                { "at": 0.7307692307692307, "label": { "en": "10%", "fr": "10 %" } },
+                { "at": 0.9615384615384616, "label": { "en": "20%", "fr": "20 %" } }
               ],
               "bars": [
                 [[72, "var(--c-other)"]],
@@ -630,7 +630,7 @@
             "heading": { "en": "Remaining available", "fr": "Reste disponible" },
             "value": { "en": "€1,010.00", "fr": "1 010,00 €" },
             "after": {
-              "en": "Your savings rate is <b>16 %</b> (possible savings rate: <b>56 %</b>). You have a total income of <b>€2,500.00</b>, expenses of <b>€1,090.00</b> and you invest <b>€400.00</b> every month, leaving you <b>€1,010.00</b> available.",
+              "en": "Your savings rate is <b>16%</b> (possible savings rate: <b>56%</b>). You have a total income of <b>€2,500.00</b>, expenses of <b>€1,090.00</b> and you invest <b>€400.00</b> every month, leaving you <b>€1,010.00</b> available.",
               "fr": "Votre taux d'épargne est de <b>16 %</b> (taux d'épargne possible : <b>56 %</b>). Vous avez un revenu total de <b>2 500,00 €</b>, des dépenses de <b>1 090,00 €</b> et investissez <b>400,00 €</b> tous les mois, il vous reste <b>1 010,00 €</b> disponible."
             },
             "pills": [
@@ -709,7 +709,7 @@
               {
                 "color": "var(--brand)",
                 "label": { "en": "Of the gross", "fr": "Du brut" },
-                "value": { "en": "79.2 %", "fr": "79,2 %" }
+                "value": { "en": "79.2%", "fr": "79,2 %" }
               }
             ],
             "chart": {
@@ -743,7 +743,7 @@
               }
             ],
             "heading": { "en": "Your salary has lost", "fr": "Votre salaire a perdu" },
-            "value": { "en": "8.0 %", "fr": "8,0 %" },
+            "value": { "en": "8.0%", "fr": "8,0 %" },
             "tone": "negative",
             "after": {
               "en": "of purchasing power since Apr 2019",
@@ -886,7 +886,7 @@
             "heading": { "en": "Residual purchasing power", "fr": "Pouvoir d'achat résiduel" },
             "value": { "en": "€6,729.71", "fr": "6 729,71 €" },
             "after": {
-              "en": "€10,000.00 over 20 years at 2 % inflation: €6,729.71 in today's money.",
+              "en": "€10,000.00 over 20 years at 2% inflation: €6,729.71 in today's money.",
               "fr": "10 000,00 € sur 20 ans à 2 % d'inflation : 6 729,71 € d'aujourd'hui."
             },
             "pills": [
@@ -1156,7 +1156,7 @@
               {
                 "color": "var(--brand)",
                 "label": { "en": "Debt ratio", "fr": "Endettement" },
-                "value": { "en": "35 %", "fr": "35 %" }
+                "value": { "en": "35%", "fr": "35 %" }
               }
             ],
             "chart": {
@@ -1228,8 +1228,8 @@
       { "en": "Conservative", "fr": "Prudent" }
     ],
     "legend": [
-      { "en": "Central (5 %)", "fr": "Central (5 %)" },
-      { "en": "Conservative / Optimistic (±2 %)", "fr": "Prudent / Optimiste (±2 %)" }
+      { "en": "Central (5%)", "fr": "Central (5 %)" },
+      { "en": "Conservative / Optimistic (±2%)", "fr": "Prudent / Optimiste (±2 %)" }
     ],
     "note": {
       "en": "Projection at a constant rate, without new contributions; dashed lines mark your milestones.",
@@ -1310,7 +1310,7 @@
       },
       {
         "value": { "en": "€20,795.92", "fr": "20 795,92 €" },
-        "sub": { "en": "31.5 %", "fr": "31,5 %" },
+        "sub": { "en": "31.5%", "fr": "31,5 %" },
         "sign": true,
         "label": {
           "en": "Unrealized gain on your envelopes",
@@ -1318,17 +1318,17 @@
         }
       },
       {
-        "value": { "en": "+5.1 %", "fr": "+5,1 %" },
+        "value": { "en": "+5.1%", "fr": "+5,1 %" },
         "sign": true,
         "label": { "en": "IRR", "fr": "TRI" }
       },
       {
-        "value": { "en": "+4.5 %", "fr": "+4,5 %" },
+        "value": { "en": "+4.5%", "fr": "+4,5 %" },
         "sign": true,
         "label": { "en": "TWR", "fr": "TWR" }
       },
       {
-        "value": { "en": "14.1 %", "fr": "14,1 %" },
+        "value": { "en": "14.1%", "fr": "14,1 %" },
         "label": { "en": "Volatility", "fr": "Volatilité" }
       },
       { "value": { "en": "0.17", "fr": "0,17" }, "label": { "en": "Sharpe", "fr": "Sharpe" } }
@@ -1403,30 +1403,22 @@
       {
         "kind": "expense",
         "color": "var(--c-crypto)",
-        "value": 885.07,
+        "value": 466.03,
         "label": { "en": "Everyday spending", "fr": "Vie quotidienne" },
-        "amount": { "en": "€885.1", "fr": "885,1 €" },
-        "exact": { "en": "€885.07", "fr": "885,07 €" }
+        "amount": { "en": "€466", "fr": "466 €" },
+        "exact": { "en": "€466.03", "fr": "466,03 €" }
       },
       {
         "kind": "expense",
         "color": "var(--c-real-estate)",
-        "value": 130.16,
+        "value": 158.09,
         "label": { "en": "Leisure and going out", "fr": "Loisirs et sorties" },
-        "amount": { "en": "€130.2", "fr": "130,2 €" },
-        "exact": { "en": "€130.16", "fr": "130,16 €" }
+        "amount": { "en": "€158.1", "fr": "158,1 €" },
+        "exact": { "en": "€158.09", "fr": "158,09 €" }
       },
       {
         "kind": "expense",
         "color": "var(--c-bonds)",
-        "value": 123,
-        "label": { "en": "Travel and transport", "fr": "Voyages et transports" },
-        "amount": { "en": "€123", "fr": "123 €" },
-        "exact": { "en": "€123.00", "fr": "123,00 €" }
-      },
-      {
-        "kind": "expense",
-        "color": "#8a6f5c",
         "value": 101.47,
         "label": { "en": "Education and family", "fr": "Éducation et famille" },
         "amount": { "en": "€101.5", "fr": "101,5 €" },
@@ -1434,15 +1426,15 @@
       },
       {
         "kind": "expense",
-        "color": "#6f8a5c",
-        "value": 79.02,
+        "color": "#8a6f5c",
+        "value": 72.54,
         "label": { "en": "Car and motorbike", "fr": "Auto et moto" },
-        "amount": { "en": "€79", "fr": "79 €" },
-        "exact": { "en": "€79.02", "fr": "79,02 €" }
+        "amount": { "en": "€72.5", "fr": "72,5 €" },
+        "exact": { "en": "€72.54", "fr": "72,54 €" }
       },
       {
         "kind": "expense",
-        "color": "#8a5c6f",
+        "color": "#6f8a5c",
         "value": 71.98,
         "label": { "en": "Subscriptions and phone", "fr": "Abonnements et téléphonie" },
         "amount": { "en": "€72", "fr": "72 €" },
@@ -1450,11 +1442,19 @@
       },
       {
         "kind": "expense",
-        "color": "var(--c-equities)",
+        "color": "#8a5c6f",
         "value": 67.8,
         "label": { "en": "Health", "fr": "Santé" },
         "amount": { "en": "€67.8", "fr": "67,8 €" },
         "exact": { "en": "€67.80", "fr": "67,80 €" }
+      },
+      {
+        "kind": "expense",
+        "color": "var(--c-equities)",
+        "value": 61.5,
+        "label": { "en": "Travel and transport", "fr": "Voyages et transports" },
+        "amount": { "en": "€61.5", "fr": "61,5 €" },
+        "exact": { "en": "€61.50", "fr": "61,50 €" }
       },
       {
         "kind": "expense",
@@ -1467,10 +1467,10 @@
       {
         "kind": "available",
         "color": "var(--c-livret)",
-        "value": 1312.54,
+        "value": 1771.63,
         "label": { "en": "Available", "fr": "Disponible" },
-        "amount": { "en": "€1.3k", "fr": "1,3 k€" },
-        "exact": { "en": "€1,312.54", "fr": "1 312,54 €" }
+        "amount": { "en": "€1.8k", "fr": "1,8 k€" },
+        "exact": { "en": "€1,771.63", "fr": "1 771,63 €" }
       }
     ],
     "links": [
@@ -1488,19 +1488,19 @@
         "value": 1234.88,
         "exact": { "en": "€1,234.88", "fr": "1 234,88 €" }
       },
-      { "source": 3, "target": 5, "value": 885.07, "exact": { "en": "€885.07", "fr": "885,07 €" } },
-      { "source": 3, "target": 6, "value": 130.16, "exact": { "en": "€130.16", "fr": "130,16 €" } },
-      { "source": 3, "target": 7, "value": 123, "exact": { "en": "€123.00", "fr": "123,00 €" } },
-      { "source": 3, "target": 8, "value": 101.47, "exact": { "en": "€101.47", "fr": "101,47 €" } },
-      { "source": 3, "target": 9, "value": 79.02, "exact": { "en": "€79.02", "fr": "79,02 €" } },
-      { "source": 3, "target": 10, "value": 71.98, "exact": { "en": "€71.98", "fr": "71,98 €" } },
-      { "source": 3, "target": 11, "value": 67.8, "exact": { "en": "€67.80", "fr": "67,80 €" } },
+      { "source": 3, "target": 5, "value": 466.03, "exact": { "en": "€466.03", "fr": "466,03 €" } },
+      { "source": 3, "target": 6, "value": 158.09, "exact": { "en": "€158.09", "fr": "158,09 €" } },
+      { "source": 3, "target": 7, "value": 101.47, "exact": { "en": "€101.47", "fr": "101,47 €" } },
+      { "source": 3, "target": 8, "value": 72.54, "exact": { "en": "€72.54", "fr": "72,54 €" } },
+      { "source": 3, "target": 9, "value": 71.98, "exact": { "en": "€71.98", "fr": "71,98 €" } },
+      { "source": 3, "target": 10, "value": 67.8, "exact": { "en": "€67.80", "fr": "67,80 €" } },
+      { "source": 3, "target": 11, "value": 61.5, "exact": { "en": "€61.50", "fr": "61,50 €" } },
       { "source": 3, "target": 12, "value": 34.99, "exact": { "en": "€34.99", "fr": "34,99 €" } },
       {
         "source": 3,
         "target": 13,
-        "value": 1312.54,
-        "exact": { "en": "€1,312.54", "fr": "1 312,54 €" }
+        "value": 1771.63,
+        "exact": { "en": "€1,771.63", "fr": "1 771,63 €" }
       }
     ]
   },
@@ -1511,7 +1511,7 @@
     "allocation": { "en": "Allocation", "fr": "Allocation" },
     "groupBy": { "en": "By asset class", "fr": "Par classe d'actifs" },
     "toast": {
-      "mark": "🌿",
+      "mark": "leaf",
       "title": { "en": "Achievement unlocked", "fr": "Succès débloqué" },
       "label": { "en": "Try privacy mode", "fr": "Essayer le mode privé" },
       "cta": { "en": "See my progress", "fr": "Voir ma progression" },

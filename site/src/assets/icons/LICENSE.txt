@@ -20,7 +20,8 @@ the panels of the front page draw the icons the application draws them with
 `eye.svg`, `eye-off.svg`, `funnel.svg`, `chevron-down.svg` and `x.svg` are the controls of
 the phone panel, copied the same way from the modules of the same names. All five are
 among the icons derived from Feather (Feather's `funnel` is `filter`), so both the ISC
-and the MIT notice below apply to them.
+and the MIT notice below apply to them. `leaf.svg`, the tier mark of its toast, is copied
+the same way and is Lucide's own, under the ISC notice alone.
 
 `house.svg` and `building-complex.svg` are named after their modules and not after the
 drawings they replace: in this version of Lucide `home` is an alias of `house` and

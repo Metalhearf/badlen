@@ -1501,16 +1501,21 @@ function budget() {
 /**
  * The overview on a phone in private mode, a moment after the reader tried it: the
  * achievement toast `AchievementToasts.tsx` raises then, read from the catalogue
- * (`registry.ts`), the tier marks (`TierRing.tsx`) and the progress locale.
+ * (`registry.ts`), the tier's icon (`TIER_ICONS` in `icons.tsx`) and the progress locale.
  */
 async function phone() {
   const { ACHIEVEMENTS } = await import(join(ROOT, 'apps/api/src/achievements/registry.ts'));
   const tier = ACHIEVEMENTS.find((a) => a.key === 'privacy_tried').tier;
-  // A `.tsx` Node cannot load, so the array literal is read out of its text.
-  const marks = readFileSync(join(ROOT, 'apps/web/src/components/progress/TierRing.tsx'), 'utf8')
-    .match(/TIER_MARKS = \[([^\]]+)\]/)[1]
-    .match(/'([^']+)'/g)
-    .map((mark) => mark.slice(1, -1));
+  // A `.tsx` Node cannot load, so the array literal is read out of its text: `make(Leaf)` is `leaf`.
+  const marks = readFileSync(join(ROOT, 'apps/web/src/components/icons.tsx'), 'utf8')
+    .match(/TIER_ICONS = \[([^\]]+)\]/)[1]
+    .split(',')
+    .map((icon) =>
+      /(?:make\(|Icon)(\w+)/
+        .exec(icon)[1]
+        .replace(/\B[A-Z]/g, '-$&')
+        .toLowerCase(),
+    );
   return {
     mask: both((lang) => maskedEur(lang)),
     show: both((lang) => say('common', 'menu.showAmounts', lang)),
