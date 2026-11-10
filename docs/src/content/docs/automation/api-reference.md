@@ -356,7 +356,7 @@ Body (`AddHoldingDto`):
 | `feesTotal`  | IsOptional, DecimalString(POSITIVE_AMOUNT)         |
 | `ter`        | IsOptional, DecimalString(PERCENT)                 |
 | `entryDate`  | IsOptional, StatableDay('holding.entryDateFormat') |
-| `occurrence` | IsOptional, IsNumber, Min(1)                       |
+| `occurrence` | IsOptional, IsInt, Min(1)                          |
 
 Response:
 

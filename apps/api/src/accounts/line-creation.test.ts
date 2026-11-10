@@ -328,8 +328,9 @@ describe('A security the account already holds', () => {
     expect(db.rows('holding')).toHaveLength(0);
   });
 
-  it('refuses a rank below 1 at the door', async () => {
+  it('refuses a rank below 1, or not whole, at the door', async () => {
     expect(await accepted(AddHoldingDto, { ...line, occurrence: 0 })).toEqual(['occurrence']);
+    expect(await accepted(AddHoldingDto, { ...line, occurrence: 1.5 })).toEqual(['occurrence']);
     expect(await accepted(AddHoldingDto, { ...line, occurrence: '2' })).toEqual(['occurrence']);
   });
 

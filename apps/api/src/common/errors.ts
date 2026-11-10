@@ -352,7 +352,7 @@ const FR = {
   'holding.isinNotText': "L'ISIN se transmet en texte.",
   'holding.worthlessNotBoolean': 'La mention "ne vaut plus rien" se transmet en booléen.',
   'holding.entryDateFormat': "La date d'entrée en portefeuille s'écrit au format AAAA-MM-JJ.",
-  'holding.occurrenceNotNumber': "Le rang de l'achat se transmet en nombre.",
+  'holding.occurrenceNotNumber': "Le rang de l'achat se transmet en nombre entier.",
 
   // Dated lots (POST /positions/:id/lots, PATCH /positions/:id/lots/:lotId)
   'lot.dateFormat': "La date du lot s'écrit au format AAAA-MM-JJ.",
@@ -884,7 +884,7 @@ const EN: Record<keyof typeof FR, string> = {
   'holding.isinNotText': 'The ISIN travels as text.',
   'holding.worthlessNotBoolean': 'Declaring the line worthless travels as a boolean.',
   'holding.entryDateFormat': 'The day the line entered the portfolio is written YYYY-MM-DD.',
-  'holding.occurrenceNotNumber': 'The rank of the purchase travels as a number.',
+  'holding.occurrenceNotNumber': 'The rank of the purchase travels as a whole number.',
 
   'lot.dateFormat': 'The date of the lot is written YYYY-MM-DD.',
 

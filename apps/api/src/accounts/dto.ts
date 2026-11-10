@@ -332,7 +332,7 @@ export class AddHoldingDto {
    * default: what tells a second real purchase from a replay. Read by the key surface only.
    */
   @IsOptional()
-  @IsNumber({}, says('holding.occurrenceNotNumber'))
+  @IsInt(says('holding.occurrenceNotNumber'))
   @Min(1, saysLimit('holding.occurrenceTooSmall'))
   occurrence?: number;
 }
