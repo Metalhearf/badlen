@@ -25,7 +25,10 @@ export interface NetWorth {
  * shares like `cash -0.5 %`, which no ring can draw. Net worth is unchanged either way,
  * only the split moves.
  */
-function isAssetPosition(position: { valueEur: Decimal.Value; liability?: boolean }): boolean {
+export function isAssetPosition(position: {
+  valueEur: Decimal.Value;
+  liability?: boolean;
+}): boolean {
   return !position.liability && new Decimal(position.valueEur).gt(0);
 }
 

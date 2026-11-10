@@ -4,6 +4,7 @@ import {
   BCP47,
   accountTypeLabel,
   formatEur,
+  isAssetPosition,
   isLiabilityAccount,
   maskIban,
   type Locale,
@@ -93,8 +94,9 @@ export function composeLetter(
       .filter(Boolean)
       .join(' · ');
     const value = new Decimal(a.valueEur);
-    if (isLiabilityAccount(a.type)) debts = debts.plus(value.abs());
-    else assets = assets.plus(value);
+    if (isAssetPosition({ valueEur: value, liability: isLiabilityAccount(a.type) }))
+      assets = assets.plus(value);
+    else debts = debts.plus(value.abs());
     const key = a.institution?.trim() || type;
     const line = {
       name: a.name,

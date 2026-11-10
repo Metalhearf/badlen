@@ -71,6 +71,22 @@ describe('the letter to the relatives', () => {
     expect(letter.footer(1, 2)).toBe('imprimée le 29 octobre 2026 · page 1 sur 2');
   });
 
+  it('counts an overdraft among the debts, as every other screen does', () => {
+    const letter = composeLetter(
+      {
+        holder: 'Bill',
+        fields: FIELDS,
+        accounts: [
+          line({ name: 'Courant', valueEur: '-300.00' }),
+          line({ name: 'Livret', type: 'savings', valueEur: '10000.00' }),
+        ],
+        today: TODAY,
+      },
+      'fr',
+    );
+    expect(letter.accounts!.total).toMatch(/10\s000,00\s€ d'avoirs et 300,00\s€ de dettes/);
+  });
+
   it('says no figure at all when the reader hides the amounts', () => {
     const letter = composeLetter(
       {
