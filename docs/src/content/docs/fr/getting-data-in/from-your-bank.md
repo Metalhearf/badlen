@@ -86,7 +86,7 @@ que la banque accorde.
 | _Le choix du compte n'est plus possible : l'heure accordée par la banque est passée…_ | la banque a ouvert plusieurs comptes et aucun n'a été choisi dans l'heure : reconnectez le compte                                                                 |
 | _La banque refuse de nouvelles lectures pour le moment…_                              | la banque a épuisé ce qu'elle accorde pour la journée ; la prochaine lecture programmée réessaiera                                                                |
 | _Le service de lecture bancaire n'a pas répondu correctement._                        | le service a échoué cette fois-ci ; la prochaine lecture programmée réessaiera                                                                                    |
-| _L'autorisation donnée à la banque a expiré ou a été retirée…_                        | l'accès est terminé, ou la banque l'a retiré avant son terme : reconnectez le compte                                                                              |
+| _L'autorisation donnée à la banque a expiré ou a été retirée…_                        | l'accès est terminé, la banque l'a retiré avant son terme, ou Badlen l'a fermé quand la clé a changé : reconnectez le compte                                      |
 
 Dans l'onglet Synchronisations, un compte dont la dernière lecture a échoué affiche **Lecture en
 échec** avec son motif. Quand le motif est la clé, sa carte se trouve dans ce même onglet.

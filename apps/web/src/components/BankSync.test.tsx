@@ -171,11 +171,11 @@ describe('bank connection screens', () => {
     );
   });
 
-  it('says a consent the bank withdrew early above the page', async () => {
+  it('says a consent that ended early above the page, without blaming the bank', async () => {
     answer({ enabled: true, accounts: [linked(day(90), { reconnect: true })] });
     await mount(<BankNotices />);
     expect(root.textContent).toContain(text('bankSync.endedTitle'));
-    expect(root.textContent).toContain(`La banque a retiré l'accès de Badlen à ${BANK.name}`);
+    expect(root.textContent).toContain(`L'accès de Badlen à ${BANK.name} a pris fin`);
   });
 
   it('offers nothing on an account that is not a current one', async () => {

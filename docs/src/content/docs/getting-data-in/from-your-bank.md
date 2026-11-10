@@ -82,7 +82,7 @@ bank allows.
 | _The account can no longer be chosen: the hour the bank allows has passed…_ | the bank opened several accounts and none was picked within the hour: reconnect the account                                                  |
 | _The bank refuses further reads for now…_                                   | the bank's allowance for the day is used up; the next scheduled read tries again                                                             |
 | _The bank reading service did not answer properly._                         | the service failed this time; the next scheduled read tries again                                                                            |
-| _The authorisation given to the bank has expired or was withdrawn…_         | the access ended, or the bank withdrew it early: reconnect the account                                                                       |
+| _The authorisation given to the bank has expired or was withdrawn…_         | the access ended, the bank withdrew it early, or Badlen closed it when the key changed: reconnect the account                                |
 
 On the Syncs tab, an account whose last read failed shows **Read failing** with the reason. When
 the reason is the key, the key card is on that same tab.
