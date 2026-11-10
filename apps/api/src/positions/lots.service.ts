@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { msg } from '../common/errors';
@@ -45,6 +50,10 @@ export class LotsService {
     // A lot of nothing records nothing and would sit in the table forever. The same
     // refusal as a held line of zero units, for the same reason.
     if (quantity.isZero()) throw new BadRequestException(msg('lot.quantityZero'));
+    const lines = await this.prisma.holding.count({
+      where: { accountId: holding.accountId, assetId: holding.assetId },
+    });
+    if (lines > 1) throw new ConflictException(msg('lot.twoLines'));
     await this.refuseOversell(holding, quantity.mul(lotSign(dto.side)));
 
     const lot = await this.prisma.trade.create({

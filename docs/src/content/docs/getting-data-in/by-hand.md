@@ -70,6 +70,10 @@ day, the quantity, the unit price and the fee, **0** if there was none.
 From the first order on, the line's quantity and amount invested are computed from its
 orders, and the figures you typed stop counting. They are kept, and apply again
 if you delete every order. Record every order of a line, or none of them.
+
+A security's orders count for the whole account. A security held on two lines of one account
+therefore takes none until the two lines are merged into one, and a security that has orders
+takes no second line: a new purchase is entered as an order.
 :::
 
 An order is corrected or deleted from the same tab, with the pencil on its row:

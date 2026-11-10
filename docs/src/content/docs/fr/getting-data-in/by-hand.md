@@ -76,6 +76,11 @@ Dès le premier ordre, la quantité et le montant investi de la ligne sont calcu
 ses ordres, et les chiffres que vous aviez saisis ne comptent plus. Ils sont conservés, et
 reprennent effet si vous supprimez tous les ordres. Enregistrez tous les ordres d'une ligne,
 ou aucun.
+
+Les ordres d'un titre valent pour tout le compte. Un titre porté par deux lignes d'un même
+compte n'en accepte donc aucun tant que les deux lignes ne sont pas regroupées en une seule, et
+un titre qui a des ordres n'accepte pas de seconde ligne : un nouvel achat s'y saisit comme
+un ordre.
 :::
 
 Un ordre se corrige ou se supprime depuis le même onglet, avec le crayon de sa rangée : voir

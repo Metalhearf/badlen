@@ -494,6 +494,7 @@ export class AccountsService {
         );
       }
     }
+    await this.refuseLineBesideLots(id, asset.id);
     // The fund's own charge: the reader's value, else a best-effort fetch.
     const ter =
       dto.ter ?? (asset.ticker ? await this.etfComposition.fetchExpenseRatio(asset.ticker) : null);
@@ -702,6 +703,7 @@ export class AccountsService {
       throw new BadRequestException(msgWith('asset.unknownCryptoTicker', symbol));
     }
     const asset = await this.upsertCryptoAsset(userId, symbol, symbol);
+    await this.refuseLineBesideLots(id, asset.id);
     const holding = await this.prisma.holding.create({
       data: {
         accountId: id,
@@ -923,6 +925,13 @@ export class AccountsService {
       });
     }
     return asset;
+  }
+
+  /** Orders are kept by account and security, so a second line would read all of them too. */
+  private async refuseLineBesideLots(accountId: string, assetId: string) {
+    if (await this.hasLots({ accountId, assetId })) {
+      throw new ConflictException(msg('holding.lineHasLots'));
+    }
   }
 
   /** Whether this line carries a lot, which makes its quantity the lots' rather than typed. */

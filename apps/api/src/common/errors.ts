@@ -124,6 +124,10 @@ const FR = {
     "Ces lots vendraient plus que ce que la ligne a acheté\u202f: vérifiez la quantité, ou saisissez d'abord l'achat correspondant.",
   'lot.stillOnALine':
     'Cet ordre est sur une ligne\u202f: supprimez-le depuis la ligne, qui vérifie ses ventes.',
+  'lot.twoLines':
+    "Ce titre est sur deux lignes de ce compte\u202f: regroupez-les d'abord en une seule, puis saisissez l'ordre.",
+  'holding.lineHasLots':
+    'Ce titre a déjà des ordres sur ce compte\u202f: saisissez cet achat comme un ordre de la ligne existante.',
   'balance.notFound': 'Solde introuvable',
   'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
   'transaction.notFound': 'Opération introuvable',
@@ -676,6 +680,10 @@ const EN: Record<keyof typeof FR, string> = {
     'These lots would sell more than the line ever bought: check the quantity, or enter the matching buy first.',
   'lot.stillOnALine':
     'This order is on a line: delete it from the line, which checks it against its sales.',
+  'lot.twoLines':
+    'This security is on two lines of this account: merge them into one first, then enter the order.',
+  'holding.lineHasLots':
+    'This security already has orders on this account: enter this purchase as an order on the existing line.',
   'balance.notFound': 'Balance not found',
   'balance.dateTaken': 'This account already carries a balance on that date',
   'transaction.notFound': 'Operation not found',

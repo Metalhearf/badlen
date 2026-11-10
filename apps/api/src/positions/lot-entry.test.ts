@@ -5,6 +5,7 @@ import { FakePrisma } from '../common/fake-prisma';
 import { PositionsController } from './positions.controller';
 import { PositionsService } from './positions.service';
 import { LotsService } from './lots.service';
+import { AccountsService } from '../accounts/accounts.service';
 
 /**
  * Typing the dated lots of a line: adding one, correcting one, deleting one.
@@ -479,5 +480,45 @@ describe('What the entered lots unlock', () => {
       expect(lot.id).toBeTruthy();
       expect(lot.editable.quantity).toBe(String(lot.quantity));
     }
+  });
+});
+
+describe('the state machine audit of 2026-11-10, second pass: orders answer one line', () => {
+  const accounts = (db: FakePrisma) =>
+    new AccountsService(
+      db.client(),
+      ...(Array(7).fill({}) as [never, never, never, never, never, never, never]),
+    );
+  const buy = { date: '2026-02-14', side: 'buy', quantity: '10', unitPrice: '400' } as const;
+  const held = async (db: FakePrisma) =>
+    sumAmounts((await controller(db).api.list(me)).positions.map((p) => p.quantity));
+
+  it('refuses an order while two lines of the security share the account, and keeps 10 + 5', async () => {
+    const db = world();
+    db.seed('holding', [
+      {
+        id: 'hold-pea-2',
+        accountId: 'acc-pea',
+        assetId: 'asset-cw8',
+        quantity: '5',
+        costBasis: '2500.00',
+        createdAt: CREATED,
+      },
+    ]);
+    expect(await held(db)).toBe('15.00');
+    await expect(controller(db).api.addLot(me, 'hold-pea', buy)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(lots(db)).toEqual([]);
+    expect(await held(db)).toBe('15.00');
+  });
+
+  it('refuses a second line of a security whose orders answer the first', async () => {
+    const db = world();
+    await controller(db).api.addLot(me, 'hold-pea', buy);
+    await expect(
+      accounts(db).addHolding(USER, 'acc-pea', { isin: 'ZZWORLDETF13', quantity: '5' } as never),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(db.rows('holding')).toHaveLength(1);
   });
 });
