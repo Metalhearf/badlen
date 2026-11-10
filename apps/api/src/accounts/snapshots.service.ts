@@ -127,11 +127,14 @@ export class SnapshotsService {
     const users = await this.prisma.user.findMany({
       where: { isDemo: false },
       select: { id: true },
+      orderBy: { id: 'asc' },
     });
     const deadline = Date.now() + SnapshotsService.NIGHTLY_RETRY_BUDGET_MS;
-    for (const u of users) {
+    for (const [i, u] of users.entries()) {
+      // An equal share of what is left, so one wide portfolio cannot spend every reader's wait.
+      const share = Math.max(0, deadline - Date.now()) / (users.length - i);
       try {
-        await this.backfillForUser(u.id, { retryBudgetMs: Math.max(0, deadline - Date.now()) });
+        await this.backfillForUser(u.id, { retryBudgetMs: share });
         await this.runForUser(u.id);
       } catch (err) {
         this.logger.error(`Snapshot failed for user ${u.id}`, err as Error);

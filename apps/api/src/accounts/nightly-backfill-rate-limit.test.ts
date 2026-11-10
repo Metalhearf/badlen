@@ -106,6 +106,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   clearSourceRefusals();
 });
 
@@ -137,5 +138,47 @@ describe('The nightly backfill against a source that refuses by the minute', () 
 
     // Five answers and the one refusal, and nothing sent at it afterwards.
     expect(source.mock.calls.length).toBe(CALLS_PER_WINDOW + 1);
+  });
+});
+
+describe('The nightly run across readers', () => {
+  it('leaves the reader read after a wide portfolio a share of the wait', async () => {
+    vi.stubGlobal('fetch', fakeCoinGecko());
+    const db = new FakePrisma();
+    db.seed('user', [
+      { id: 'u1', isDemo: false },
+      { id: 'u2', isDemo: false },
+    ]);
+    const readers = [
+      { id: 'u1', coins: 90 },
+      { id: 'u2', coins: 1 },
+    ];
+    for (const { id, coins } of readers) {
+      db.seed('account', [{ id: `a-${id}`, userId: id, name: 'Wallet', type: 'crypto_wallet' }]);
+      for (let i = 0; i < coins; i++) {
+        db.seed('asset', [
+          { id: `as-${id}-${i}`, userId: id, kind: 'crypto', coingeckoId: `coin-${id}-${i}` },
+        ]);
+        db.seed('holding', [
+          {
+            id: `h-${id}-${i}`,
+            accountId: `a-${id}`,
+            assetId: `as-${id}-${i}`,
+            quantity: '1',
+            entryDate: null,
+            worthlessAt: null,
+            createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          },
+        ]);
+      }
+    }
+    const service = serviceOn(db);
+    vi.spyOn(service, 'runForUser').mockResolvedValue({ recorded: true });
+    const pending = service.runForAll();
+    await vi.advanceTimersByTimeAsync(60 * WINDOW_MS);
+    await pending;
+
+    const lastReader = db.rows('priceHistory').filter((row) => row.assetId === 'as-u2-0');
+    expect(lastReader).toHaveLength(1);
   });
 });
