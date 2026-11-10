@@ -116,17 +116,24 @@ export function ImportStatementCard({
     retry: false,
     staleTime: Infinity,
   });
-  const data = body ? preview.data : undefined;
+  // keepPreviousData ends on a refusal, which would take away the controls that undo it.
+  const readKey = `${acctId}:${file?.id}`;
+  const [lastRead, setLastRead] = useState<{ key: string; preview: Preview } | null>(null);
+  const fresh = body ? preview.data : undefined;
+  if (fresh && !preview.isPlaceholderData && fresh !== lastRead?.preview)
+    setLastRead({ key: readKey, preview: fresh });
+  const data = fresh ?? (body && lastRead?.key === readKey ? lastRead.preview : undefined);
   const shape = template ?? data?.template ?? null;
   // Only worth saying when something is about to be written over that period.
   const overlap = data?.overlap && data.new > 0 && data.range.from;
 
   const commit = useMutation({
-    mutationFn: () =>
+    mutationFn: (_written: number) =>
       api.post<Imported>('/import/statement', { ...body, template: shape ?? undefined }),
-    onSuccess: (res) => {
+    onSuccess: (res, written) => {
       setDone({ res, account: targets.find((a) => a.id === acctId)! });
-      cancel();
+      // A file picked while this one was being written is the reader's next one.
+      if (picks.current === written) cancel();
       invalidateOperation(qc);
       invalidateAccount(qc, acctId);
     },
@@ -370,9 +377,9 @@ export function ImportStatementCard({
               {commit.isError && <Refusal>{refusal(commit.error)}</Refusal>}
               <div className="flex flex-wrap gap-3">
                 <Button
-                  onClick={() => commit.mutate()}
+                  onClick={() => commit.mutate(file!.id)}
                   busy={commit.isPending}
-                  disabled={data.new === 0 || preview.isFetching}
+                  disabled={data.new === 0 || preview.isFetching || preview.isError}
                 >
                   {data.new === 0
                     ? t('statement.nothingNew')

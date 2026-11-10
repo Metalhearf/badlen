@@ -7,7 +7,7 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { post } = await import('../../test/doubles/api');
+const { post, ApiError } = await import('../../test/doubles/api');
 const { ImportStatementCard } = await import('./ImportStatementCard');
 
 const accounts = [
@@ -173,5 +173,41 @@ describe('ImportStatementCard', () => {
     });
     expect(screen.getByRole('alert').textContent).toMatch(/5\s?Mo/);
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it('keeps the mapping on screen when the one picked is refused, so it can be undone', async () => {
+    post.mockResolvedValueOnce(preview);
+    post.mockRejectedValueOnce(new ApiError(400, 'Ce fichier ne se lit pas.'));
+    wrap();
+    await drop();
+    await screen.findByText('Virement reçu');
+
+    fireEvent.click(screen.getByRole('switch'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Ce fichier ne se lit pas.');
+    expect(screen.getByRole('switch')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Importer 1 opération' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it('keeps a second file picked while the first one was being written', async () => {
+    let written!: (v: unknown) => void;
+    post.mockImplementation((path: string) =>
+      path === '/import/statement/preview'
+        ? Promise.resolve(preview)
+        : new Promise((r) => (written = r)),
+    );
+    wrap();
+    await drop();
+    await screen.findByText('Virement reçu');
+    fireEvent.click(screen.getByRole('button', { name: 'Importer 1 opération' }));
+
+    await drop('second.csv');
+    await screen.findByText('second.csv');
+    await act(async () =>
+      written({ imported: 1, categorized: 1, duplicates: 1, deleted: 0, unread: 1 }),
+    );
+    expect(screen.getByText('second.csv')).toBeTruthy();
   });
 });
