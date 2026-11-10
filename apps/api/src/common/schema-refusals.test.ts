@@ -25,6 +25,8 @@ import { SituationDto } from '../profile/dto';
 import { SetCredentialDto } from '../credentials/dto';
 import { ExportRequestDto } from '../data-io/dto';
 import { UpdatePreferencesDto } from '../auth/dto';
+import { PatchGoalDto } from '../goals/dto';
+import { PatchCategoryDto } from '../categories/categories.controller';
 
 /**
  * What a route really answers a bad body with, in both languages.
@@ -387,6 +389,30 @@ describe("A balance's date is a day, not an instant", () => {
       "La date du solde s'écrit au format AAAA-MM-JJ.",
     ]);
     expect(await fr(PatchBalanceDto, { date: '2026-09-04' })).toEqual([]);
+  });
+});
+
+describe('A null in a correction is refused, never read as a value', () => {
+  // `@IsOptional` passes a null as it passes an absent key: `{date: null}` dated a balance
+  // 1970-01-01, `{archived: null}` reopened an account, and the rest reached a 500.
+  const columns: ReadonlyArray<readonly [new () => object, string]> = [
+    [PatchBalanceDto, 'date'],
+    [PatchBalanceDto, 'balance'],
+    [PatchAccountDto, 'archived'],
+    [PatchAccountDto, 'name'],
+    [PatchGoalDto, 'name'],
+    [PatchCategoryDto, 'name'],
+  ];
+
+  it.each(columns.map(([cls, field]) => [cls.name, field, cls] as const))(
+    '%s refuses a null %s',
+    async (_, field, cls) => {
+      expect(await fr(cls, { [field]: null })).not.toEqual([]);
+    },
+  );
+
+  it('still leaves an absent key alone', async () => {
+    for (const [cls] of columns) expect(await fr(cls, {})).toEqual([]);
   });
 });
 

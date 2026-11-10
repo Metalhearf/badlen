@@ -1,5 +1,14 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { says, saysLimit } from '../common/dto-message';
 import { currentLocale } from '../common/request-locale';
@@ -17,8 +26,8 @@ class CreateCategoryDto {
 }
 
 /** Repair a category: its name, its parent. An empty parent lifts it to the top level. */
-class PatchCategoryDto {
-  @IsOptional()
+export class PatchCategoryDto {
+  @ValidateIf((o: PatchCategoryDto) => o.name !== undefined)
   @IsString(says('category.nameNotText'))
   @MinLength(1, saysLimit('category.nameTooShort'))
   @MaxLength(60, saysLimit('category.nameTooLong'))

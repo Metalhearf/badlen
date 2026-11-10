@@ -8,6 +8,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { CONTRIBUTION_FREQUENCIES, type ContributionFrequency } from '@badlen/shared';
 import { DecimalString, POSITIVE_AMOUNT } from '../common/decimal-input';
@@ -99,7 +100,7 @@ export class CreateGoalDto {
  * transforms and every field below exists on the instance either way.
  */
 export class PatchGoalDto {
-  @IsOptional()
+  @ValidateIf((o: PatchGoalDto) => o.name !== undefined)
   @IsString(says('goal.nameNotText'))
   @MinLength(1, saysLimit('goal.nameTooShort'))
   @MaxLength(80, saysLimit('goal.nameTooLong'))

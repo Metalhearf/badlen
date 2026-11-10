@@ -93,7 +93,7 @@ export class LinkAddressDto {
 }
 
 export class PatchAccountDto {
-  @IsOptional()
+  @ValidateIf((o: PatchAccountDto) => o.name !== undefined)
   @Trimmed()
   @IsString(says('account.nameNotText'))
   @MinLength(1, saysLimit('account.nameTooShort'))
@@ -115,7 +115,7 @@ export class PatchAccountDto {
   @BicString()
   bic?: string;
 
-  @IsOptional()
+  @ValidateIf((o: PatchAccountDto) => o.archived !== undefined)
   @IsBoolean(says('account.archivedNotBoolean'))
   archived?: boolean;
 
@@ -264,12 +264,13 @@ export class PatchHoldingDto {
 
 /** Correcting a manual balance: its amount, its date, what the step to it was, or all three. */
 export class PatchBalanceDto {
-  @IsOptional()
+  // Not `@IsOptional`, which passes a null too: `new Date(null)` is 1970-01-01.
+  @ValidateIf((o: PatchBalanceDto) => o.balance !== undefined)
   @DecimalString(AMOUNT)
   balance?: string;
 
   // The same rule as `AddBalanceDto`: it is the same column.
-  @IsOptional()
+  @ValidateIf((o: PatchBalanceDto) => o.date !== undefined)
   @StatableDay('balance.dateFormat')
   date?: string;
 
