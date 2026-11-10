@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Body, Controller, Get, Module, Post, Res } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -11,6 +12,7 @@ import { IsString } from 'class-validator';
 import { mountBodyParsers } from './request-body';
 import { ObjectBodyValidationPipe } from './request-pipeline';
 import { CrossSiteWritesGuard, fromAnotherSite } from './cross-site-writes.guard';
+import { ApiKeysService } from '../api-keys/api-keys.service';
 
 const WEB_ORIGIN = 'https://wealth.example';
 
@@ -23,7 +25,7 @@ class ProbeController {
     return { body: body ?? null };
   }
 
-  @Post('data/import')
+  @Post(['data/import', 'v1/import', 'course/progress'])
   restore() {
     return { ok: true };
   }
@@ -34,10 +36,17 @@ class ProbeController {
   }
 }
 
+const API_KEY = 'sk_probe';
+
 @Module({
+  imports: [JwtModule.register({ secret: 'probe-secret' })],
   controllers: [ProbeController],
   providers: [
     { provide: ConfigService, useValue: { get: () => WEB_ORIGIN } },
+    {
+      provide: ApiKeysService,
+      useValue: { verify: async (key: string) => (key === API_KEY ? { userId: 'u1' } : null) },
+    },
     { provide: APP_GUARD, useClass: CrossSiteWritesGuard },
   ],
 })
@@ -45,6 +54,7 @@ class ProbeModule {}
 
 let app: NestExpressApplication;
 let base: string;
+let session: string;
 
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [ProbeModule] }).compile();
@@ -54,6 +64,7 @@ beforeAll(async () => {
   });
   mountBodyParsers(app);
   app.setGlobalPrefix('api');
+  session = await app.get(JwtService).signAsync({ sub: 'u1', sid: 's1' });
   await app.listen(0, '127.0.0.1');
   base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 });
@@ -82,9 +93,47 @@ describe('the request body', () => {
     expect(res.status).toBe(413);
   });
 
-  it('may be large on a restore', async () => {
-    const res = await post('/data/import', JSON.stringify({ blob: 'x'.repeat(200_000) }));
-    expect(res.status).toBe(201);
+  it('may be large on a restore, for a caller signed in', async () => {
+    const large = JSON.stringify({ blob: 'x'.repeat(200_000) });
+    expect((await post('/data/import', large, { cookie: `access_token=${session}` })).status).toBe(
+      201,
+    );
+    expect((await post('/data/import', large, { authorization: `Bearer ${session}` })).status).toBe(
+      201,
+    );
+    expect((await post('/v1/import', large, { authorization: `Bearer ${API_KEY}` })).status).toBe(
+      201,
+    );
+  });
+
+  it('is never read on a restore for anyone else, who meets the 401 a session renews on', async () => {
+    const large = JSON.stringify({ blob: 'x'.repeat(200_000) });
+    const forged = await new JwtService({ secret: 'another-secret' }).signAsync({ sub: 'u1' });
+    const expired = await app.get(JwtService).signAsync({ sub: 'u1' }, { expiresIn: -1 });
+    const strangers: Record<string, string>[] = [
+      {},
+      { cookie: 'access_token=anything' },
+      { cookie: `access_token=${forged}` },
+      { cookie: `access_token=${expired}` },
+      { authorization: `Bearer ${API_KEY}` },
+    ];
+    for (const headers of strangers) {
+      const res = await post('/data/import', large, headers);
+      expect(res.status).toBe(401);
+      expect(await res.json()).toMatchObject({ code: 'session' });
+    }
+    // A session is not an API key.
+    const noKey: Record<string, string>[] = [{}, { authorization: `Bearer ${session}` }];
+    for (const headers of noKey) {
+      expect((await post('/v1/import', large, headers)).status).toBe(401);
+    }
+  });
+
+  it('is held to what the route needs, even signed in', async () => {
+    const res = await post('/course/progress', JSON.stringify({ blob: 'x'.repeat(3_000_000) }), {
+      cookie: `access_token=${session}`,
+    });
+    expect(res.status).toBe(413);
   });
 });
 
