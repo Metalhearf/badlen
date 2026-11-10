@@ -17,19 +17,19 @@ function ymd(d: Date): string {
 describe('computePeriod', () => {
   it('derives the 3m window relative to now', () => {
     const p = computePeriod('3m', NOW);
-    expect(ymd(p.start)).toBe('2026-04-21');
+    expect(ymd(p.start)).toBe('2026-04-22');
     expect(ymd(p.end)).toBe('2026-07-21');
   });
 
   it('derives the 1m window', () => {
     const p = computePeriod('1m', NOW);
-    expect(ymd(p.start)).toBe('2026-06-21');
+    expect(ymd(p.start)).toBe('2026-06-22');
     expect(ymd(p.end)).toBe('2026-07-21');
   });
 
   it('derives the 1y window', () => {
     const p = computePeriod('1y', NOW);
-    expect(ymd(p.start)).toBe('2025-07-21');
+    expect(ymd(p.start)).toBe('2025-07-22');
     expect(ymd(p.end)).toBe('2026-07-21');
   });
 
@@ -123,7 +123,7 @@ describe('averagingWindow', () => {
 
   it('compares against the last month of the period', () => {
     const w = averagingWindow(computePeriod('3m', NOW), NOW);
-    expect(ymd(w!.lastMonthStart)).toBe('2026-06-21');
+    expect(ymd(w!.lastMonthStart)).toBe('2026-06-22');
   });
 });
 
@@ -246,6 +246,7 @@ describe('the per-month reading of a long period', () => {
   const build = async (
     query: Record<string, string>,
     rows: { date: string; amount: string; label?: string }[],
+    now = NOW,
   ) => {
     const db = new FakePrisma();
     db.seed('user', [{ id: 'u1' }]);
@@ -263,8 +264,23 @@ describe('the per-month reading of a long period', () => {
         categoryId: null,
       })),
     );
-    return new BudgetService(db.client() as never).build('u1', query as never, NOW, 'fr');
+    return new BudgetService(db.client() as never).build('u1', query as never, now, 'fr');
   };
+
+  it('counts one salary on payday, not the one a month and a day back as well', async () => {
+    const rows = [
+      { date: '2026-07-05', amount: '-1000', label: 'LOYER' },
+      { date: '2026-07-15', amount: '3000', label: 'SALAIRE' },
+      { date: '2026-08-05', amount: '-1000', label: 'LOYER' },
+      { date: '2026-08-15', amount: '3000', label: 'SALAIRE' },
+    ];
+    const payday = await build({ window: '1m' }, rows, new Date('2026-08-15T10:00:00Z'));
+    expect(payday.period.start).toBe('2026-07-16');
+    expect(payday.income).toBe('3000.00');
+    expect(payday.savingsRate).toBe(67);
+    const rentDay = await build({ window: '1m' }, rows, new Date('2026-08-05T10:00:00Z'));
+    expect(rentDay.expenses).toBe('1000.00');
+  });
 
   it('says nothing on the one-month window, where a month over a month is the total', async () => {
     const r = await build({ window: '1m' }, [{ date: '2026-07-02', amount: '-40' }]);
@@ -321,17 +337,17 @@ describe('the per-month reading of a long period', () => {
   });
 
   it('measures the gap against the last month of the period, signed both ways', async () => {
-    // 900 in the last month of the period and 300 a month earlier: 1200 over 3.0323
-    // months is 395.74 a month, which is 504.26 below the 900 that last month carried.
+    // 900 in the last month of the period and 300 a month earlier: 1200 over three
+    // months is 400.00 a month, which is 500.00 below the 900 that last month carried.
     // The reader is looking at a month that ran heavy, and the sign says so without
     // any arithmetic on their part.
     const r = await build({ window: '3m' }, [
       { date: '2026-05-10', amount: '-300' },
       { date: '2026-06-25', amount: '-900' },
     ]);
-    expect(r.averaging?.months).toBe('3.03');
-    expect(r.averaging?.expenses?.perMonth).toBe('395.74');
-    expect(r.averaging?.expenses?.delta).toBe('-504.26');
+    expect(r.averaging?.months).toBe('3.00');
+    expect(r.averaging?.expenses?.perMonth).toBe('400.00');
+    expect(r.averaging?.expenses?.delta).toBe('-500.00');
   });
 });
 

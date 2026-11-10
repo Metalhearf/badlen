@@ -35,6 +35,7 @@ import type { Locale } from '@badlen/shared';
  * `countedTransactions`, and that question is not asked twice either.
  */
 
+const DAY_MS = 86_400_000;
 const UNCATEGORIZED = 'Non catégorisé';
 const OTHER_SOURCE = 'Autres';
 const SALARY_SOURCE = 'Salaire';
@@ -116,7 +117,8 @@ export function computePeriod(
   } else {
     rawEnd = now;
     const months = window === '1m' ? 1 : window === '6m' ? 6 : window === '1y' ? 12 : 3;
-    rawStart = subMonths(now, months);
+    // The day after, or both inclusive bounds land on payday and count two salaries.
+    rawStart = new Date(subMonths(now, months).getTime() + DAY_MS);
   }
 
   let start = startOfUtcDay(rawStart);
@@ -129,8 +131,6 @@ export function computePeriod(
 
   return { start, end };
 }
-
-const DAY_MS = 86_400_000;
 
 /**
  * How long a period is, expressed in months: the whole months first, then the days
@@ -183,8 +183,7 @@ export interface AveragingWindow {
  *
  * And the reading only exists once the period covers more than one month from its
  * start: a month divided by a month is the number already on screen. That silences
- * the one-month chip, whose period is a month and a day because both bounds are
- * inclusive, as well as a whole calendar month asked for by hand.
+ * the one-month chip as well as a whole calendar month asked for by hand.
  */
 export function averagingWindow(period: BudgetPeriod, now: Date): AveragingWindow | null {
   const today = endOfUtcDay(now);
@@ -192,7 +191,11 @@ export function averagingWindow(period: BudgetPeriod, now: Date): AveragingWindo
   if (addMonths(period.start, 1).getTime() >= startOfUtcDay(end).getTime()) return null;
   const months = monthsBetween(period.start, new Date(end.getTime() + 1));
   if (months.lte(0)) return null;
-  return { months, lastMonthStart: startOfUtcDay(addMonths(end, -1)), end };
+  return {
+    months,
+    lastMonthStart: new Date(startOfUtcDay(addMonths(end, -1)).getTime() + DAY_MS),
+    end,
+  };
 }
 
 /**

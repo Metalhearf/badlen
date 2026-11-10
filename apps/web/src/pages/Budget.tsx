@@ -191,7 +191,8 @@ export function Budget() {
   const long = windowLabelsLong();
   const now = new Date();
   const budgetWindows = (Object.keys(BUDGET_WINDOW_MONTHS) as BudgetWindow[]).map((w) => {
-    const start = monthsBefore(now, BUDGET_WINDOW_MONTHS[w]);
+    // The day after, as the API starts its rolling windows.
+    const start = new Date(monthsBefore(now, BUDGET_WINDOW_MONTHS[w]).getTime() + 86_400_000);
     return {
       window: w,
       label: w === '6m' ? t('budget.window.sixMonths') : long[w],
