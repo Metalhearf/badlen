@@ -207,6 +207,30 @@ describe('the security audit of 2026-11-05: every act that ends the key ends its
     }
   });
 
+  it('leaves a bank link and its sync as they are when the reader restores a plain export', async () => {
+    const db = world();
+    const plain = await dataIo(db).export('u1', 'personal');
+    const before = db.rows('account').map((a) => [a.syncMode, a.connectorMeta]);
+    const closed = bank();
+    await dataIo(db).import('u1', plain as never);
+    expect(db.rows('account').map((a) => [a.syncMode, a.connectorMeta])).toEqual(before);
+    expect(closed).toEqual([]);
+  });
+
+  it('closes, with the stored key, the session a sealed file replaces, unless another account still reads it', async () => {
+    const db = world();
+    const own = await dataIo(db).export('u1', 'personal', { withSecrets: true });
+    const elsewhere = randomUUID();
+    for (const a of own.accounts.filter((a) => a.name !== 'a2'))
+      a.connectorMeta = { ...(a.connectorMeta as object), sessionId: elsewhere };
+    const closed = bank();
+    await dataIo(db).import('u1', sealed(own) as never);
+    expect(closed).toEqual([{ id: OWN, app: 'app-old-0001' }]);
+    expect(db.rows('account').find((a) => a.id === 'a3')!.connectorMeta).toMatchObject({
+      sessionId: elsewhere,
+    });
+  });
+
   it('creates no bank link from a plain file', async () => {
     const db = world();
     const own = await dataIo(db).export('u1', 'personal', { withSecrets: true });

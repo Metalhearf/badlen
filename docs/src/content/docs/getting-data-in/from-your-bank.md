@@ -128,7 +128,8 @@ left to do on that card. Disconnecting stops the reads and keeps every operation
 once no account reads through it any more, the bank is told to close the access. Removing or
 replacing the key by another, deleting your account, or restoring a sealed backup that carries
 another key closes every access the old key opened, and the accounts it read are left to
-reconnect; a backup without a passphrase brings no bank link back.
+reconnect; a sealed backup that links an account through another access closes the one it
+replaces. A backup without a passphrase brings no bank link back, and leaves one in place.
 
 The same tab lists the [crypto addresses](/your-wealth/crypto-wallet/) Badlen follows. An account's
 own **Settings** tab keeps one line saying whether a bank reads it, with a link to this tab.

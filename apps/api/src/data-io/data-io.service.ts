@@ -1125,16 +1125,23 @@ export class DataIoService {
       return q.rows[q.at];
     };
 
+    const replaced = new Set<string>();
     for (const acc of wanted) {
       if (!acc.name || !acc.type) {
         ids.push(undefined);
         continue;
       }
-      // A bank link rides only with the key that opened it, so only in a sealed file.
+      const existing =
+        (acc.institution !== undefined
+          ? firstFree(JSON.stringify([acc.type, acc.name, acc.institution]))
+          : undefined) ?? firstFree(JSON.stringify([acc.type, acc.name]));
+      // A bank link rides only with the key that opened it, so only a sealed file writes one,
+      // and a plain one leaves a link in place: nothing else could close its session after.
       const bankLink =
         encryption !== 'passphrase' &&
-        (acc.connectorMeta as { provider?: unknown } | null | undefined)?.provider ===
-          'enablebanking';
+        [acc.connectorMeta, existing?.connectorMeta].some(
+          (m) => (m as { provider?: unknown } | null | undefined)?.provider === 'enablebanking',
+        );
       const columns = present({
         institution: acc.institution,
         currency: acc.currency,
@@ -1164,12 +1171,10 @@ export class DataIoService {
         details: jsonColumn(acc.details),
       });
 
-      const existing =
-        (acc.institution !== undefined
-          ? firstFree(JSON.stringify([acc.type, acc.name, acc.institution]))
-          : undefined) ?? firstFree(JSON.stringify([acc.type, acc.name]));
       let id: string;
       if (existing) {
+        if (columns.connectorMeta !== undefined)
+          for (const s of bankSessionsOf([existing])) replaced.add(s);
         if (Object.keys(columns).length) {
           await this.prisma.account.update({ where: { id: existing.id }, data: columns });
         }
@@ -1209,6 +1214,11 @@ export class DataIoService {
       await this.prisma.account.update({ where: { id }, data: { linkedAccountId } });
     }
     if (unlinked) note('accounts', unlinked, msg('restore.unknownLinkedAccount'));
+    if (replaced.size) {
+      const read = bankSessionsOf(await this.prisma.account.findMany({ where: { userId } }));
+      const ended = [...replaced].filter((s) => !read.has(s));
+      await closeBankSessions(this.prisma, this.secrets, userId, ended);
+    }
     return { idByName, ids };
   }
 
