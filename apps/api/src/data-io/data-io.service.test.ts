@@ -1890,6 +1890,29 @@ describe('DataIoService.import, what it restores', () => {
     expect(String(rows.asset.find((a) => a.name === 'Fund sold last year')!.ter)).toBe('1.7500');
   });
 
+  it('leaves out a point, a quote or a balance dated outside the window, and counts them', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('full');
+    const far = ['0001-01-01T00:00:00.000Z', '9999-12-31T00:00:00.000Z'];
+    file.snapshots = [...file.snapshots!, ...far.map((date) => ({ ...file.snapshots![0]!, date }))];
+    const series = file.prices![0]!;
+    series.points = [...series.points, { ...series.points[0]!, date: far[0]! }];
+    const held = file.accounts.find((a) => a.manualBalances?.length)!;
+    held.manualBalances = [...held.manualBalances!, { ...held.manualBalances![0]!, date: far[1]! }];
+
+    const report = await restore(service, file);
+    const dates = [...rows.netWorthSnapshot, ...rows.priceHistory, ...rows.manualBalance].map((r) =>
+      (r.date as Date).toISOString(),
+    );
+    expect(dates.filter((d) => far.includes(d))).toEqual([]);
+    expect(report.restored).toMatchObject({ snapshots: 1, prices: 5, balances: 1 });
+    expect(report.skipped.filter((s) => /outside the accepted window/.test(s.reason))).toEqual([
+      expect.objectContaining({ what: 'balances', count: 1 }),
+      expect.objectContaining({ what: 'snapshots', count: 2 }),
+      expect.objectContaining({ what: 'prices', count: 1 }),
+    ]);
+  });
+
   it('files a restored price on its day, as every live quote is', async () => {
     const { service, rows } = fakeDb();
     const file = await exportedFile('full');

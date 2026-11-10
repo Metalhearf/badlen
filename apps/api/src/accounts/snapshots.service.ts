@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PriceService } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
 import { EtfPriceService } from '../integrations/etf-price.service';
-import { storedCategoryOf } from '@badlen/shared';
+import { EARLIEST_STATED_DAY, storedCategoryOf } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
 import { historyValuer } from '../common/history-valuation';
@@ -376,8 +376,12 @@ export class SnapshotsService {
     const gaps: number[] = [];
     if (!rewriteFrom && existingTimes.size > 0) {
       const held = new Set([...existingTimes].map((t) => startOfUtcDay(new Date(t)).getTime()));
-      const first = startOfUtcDay(new Date(Math.min(...existingTimes))).getTime();
-      const last = Math.max(...existingTimes);
+      // Within the window a balance may be stated in: a point dated year 1 walked 3.65 million days.
+      const first = Math.max(
+        startOfUtcDay(new Date(Math.min(...existingTimes))).getTime(),
+        Date.parse(EARLIEST_STATED_DAY),
+      );
+      const last = Math.min(Math.max(...existingTimes), utcToday().getTime());
       for (let t = first; t < last; t += DAY_MS) if (!held.has(t)) gaps.push(t);
     }
     const walked = [...new Set([...dates, ...dropTimes, ...gaps])].sort((a, b) => a - b);

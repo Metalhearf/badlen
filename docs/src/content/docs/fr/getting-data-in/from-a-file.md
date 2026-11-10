@@ -134,6 +134,7 @@ rencontre le plus souvent :
 | _Compte sans nom ou sans type_                                                               | Donnez au compte ces deux clés                                                                                                            |
 | _Supprimée par l'utilisateur : une pierre tombale de ce compte porte encore cette empreinte_ | Vous avez supprimé cette opération auparavant, et une restauration ne la fait jamais revenir. Ressaisissez-la à la main si vous la voulez |
 | _Le fichier nomme deux fois la même opération_                                               | Deux opérations de même date, même montant et même libellé : donnez à chacune son propre `dedupHash`, comme expliqué plus haut            |
+| _Ligne datée hors de la fenêtre acceptée_                                                    | Un solde, un point de patrimoine ou un cours daté d'avant 1900 ou d'après demain : corrigez sa date dans le fichier                       |
 
 Un compte rendu à zéro lors d'un second import n'est pas un échec : ces lignes étaient déjà là.
 

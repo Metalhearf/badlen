@@ -8,8 +8,11 @@ import {
   AVATAR_ICONS,
   DATE_PRECISIONS,
   dedupKey,
+  EARLIEST_STATED_DAY,
   HAND_OVER_FIELD_MAX,
   isRealDay,
+  isStatableDay,
+  latestStatableDay,
   LIFE_EVENT_NOTE_MAX,
   LOAN_TERM_MAX_MONTHS,
   transactionSearchText,
@@ -104,6 +107,12 @@ function boundedPreferences(
 }
 
 /** A date column, told apart the same three ways as a Json one. */
+/** The window the balance route keeps; a point dated year 1 walked the nightly refill until the heap gave out. */
+const inReach = (date: unknown): boolean =>
+  typeof date === 'string' && isStatableDay(date.slice(0, 10));
+const outOfReach = () =>
+  msgWith('restore.dayOutOfReach', [EARLIEST_STATED_DAY, latestStatableDay()]);
+
 function dateColumn(v: string | null | undefined): Date | null | undefined {
   if (v === undefined) return undefined;
   if (v === null) return null;
@@ -698,12 +707,13 @@ export class DataIoService {
     // Aggregated across accounts: one line per reason beats one line per account.
     let buried = 0;
     let repeated = 0;
+    let unreachable = 0;
     // By file line, not name: two accounts may share one.
     for (const [i, acc] of (file.accounts ?? []).entries()) {
       const accountId = restoredAccounts.ids[i];
       if (!accountId) continue;
       await this.restoreHoldings(userId, accountId, acc, report);
-      await this.restoreBalances(accountId, acc, report);
+      unreachable += await this.restoreBalances(accountId, acc, report);
       // Gravestones first, so they bury the file's own lines too.
       const graves = await this.restoreTombstones(accountId, acc, report);
       const dropped = await this.restoreTransactions(accountId, acc, categoryIdOf, graves, report);
@@ -713,6 +723,7 @@ export class DataIoService {
     }
     if (buried) note('transactions', buried, msg('restore.buriedTransaction'));
     if (repeated) note('transactions', repeated, msg('restore.repeatedFingerprint'));
+    if (unreachable) note('balances', unreachable, outOfReach());
 
     await this.restoreDerived(userId, file, report, note);
     return report;
@@ -1283,9 +1294,10 @@ export class DataIoService {
     accountId: string,
     acc: Partial<ExportedAccount>,
     report: ImportReport,
-  ): Promise<void> {
-    const rows = acc.manualBalances ?? [];
-    if (!rows.length) return;
+  ): Promise<number> {
+    const all = acc.manualBalances ?? [];
+    const rows = all.filter((b) => inReach(b.date));
+    if (!rows.length) return all.length;
     const known = new Set(
       (
         await this.prisma.manualBalance.findMany({ where: { accountId }, select: { date: true } })
@@ -1306,6 +1318,7 @@ export class DataIoService {
         report.restored.balances++;
       }
     }
+    return all.length - rows.length;
   }
 
   /** Gravestones, before the transactions they filter; returns every buried fingerprint. */
@@ -1445,7 +1458,9 @@ export class DataIoService {
       return;
     }
 
-    const snapshots = file.snapshots ?? [];
+    const snapshots = (file.snapshots ?? []).filter((s) => inReach(s.date));
+    let unreachable = (file.snapshots ?? []).length - snapshots.length;
+    if (unreachable) note('snapshots', unreachable, outOfReach());
     if (snapshots.length) {
       const known = new Set(
         (
@@ -1472,11 +1487,14 @@ export class DataIoService {
       }
     }
 
+    unreachable = 0;
     for (const series of file.prices ?? []) {
-      if (!series.points.length) continue;
+      const points = series.points.filter((p) => inReach(p.date));
+      unreachable += series.points.length - points.length;
+      if (!points.length) continue;
       const asset = await this.resolveAsset(userId, series.asset);
       const written = await this.prisma.priceHistory.createMany({
-        data: series.points.map((p) => ({
+        data: points.map((p) => ({
           assetId: asset.id,
           // Midnight, as every live quote is: an instant would be a day of its own in the walk.
           date: startOfUtcDay(new Date(p.date)),
@@ -1487,6 +1505,7 @@ export class DataIoService {
       });
       report.restored.prices += written.count;
     }
+    if (unreachable) note('prices', unreachable, outOfReach());
 
     const achievements = file.achievements ?? [];
     if (achievements.length) {

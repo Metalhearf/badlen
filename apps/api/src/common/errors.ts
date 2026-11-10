@@ -1573,6 +1573,12 @@ const PARAMETERIZED = {
     en: (path: string, n: string) =>
       `This file carries more than ${n} items in ${path}; no export holds that many.`,
   },
+  'restore.dayOutOfReach': {
+    fr: (from: string, to: string) =>
+      `Ligne datée hors de la fenêtre acceptée, du ${from} au ${to}\u202f: non restaurée.`,
+    en: (from: string, to: string) =>
+      `A row dated outside the accepted window, ${from} to ${to}: not restored.`,
+  },
   'transaction.choicesTooMany': {
     fr: (n: string) => `Une validation porte ${n} propositions au maximum.`,
     en: (n: string) => `One approval holds ${n} proposals at the most.`,

@@ -364,6 +364,17 @@ describe('SnapshotsService: rebuilt history', () => {
     expect(rowsOf(prisma)[0].date).toEqual(day('2026-07-20'));
   });
 
+  it('refills the missing days only between 1900 and today, whatever the stored points say', async () => {
+    const { svc, prisma } = makeService({
+      ...fixtures(),
+      existing: [{ date: day('1800-01-01') }, { date: day('2200-01-01') }],
+    });
+    await svc.backfillForUser('u1');
+    const written = rowsOf(prisma).map((r: { date: Date }) => r.date.getTime());
+    expect(Math.min(...written)).toBeGreaterThanOrEqual(day('1900-01-01').getTime());
+    expect(Math.max(...written)).toBeLessThan(Date.now());
+  });
+
   it("writes how many lines of the point rest on today's quantity", async () => {
     // The reader of the history cannot tell afterwards: a rebuilt point looks exactly
     // like a live one. Only the writer knows which lines it had to assume, so it

@@ -130,6 +130,7 @@ list giving the reason for each. The reasons a hand-written file meets most ofte
 | _An account with no name or no type_                                              | Give the account both keys                                                                                   |
 | _Deleted by the user: a tombstone on this account still carries this fingerprint_ | You deleted that operation earlier, and a restore never brings it back. Type it again by hand if you want it |
 | _The file names the same operation twice_                                         | Two operations with the same date, amount and label: give each its own `dedupHash`, as described above       |
+| _A row dated outside the accepted window_                                         | A balance, a net-worth point or a quote dated before 1900 or after tomorrow: correct its date in the file    |
 
 A count of zero on a second import is not a failure: those rows were already there.
 
