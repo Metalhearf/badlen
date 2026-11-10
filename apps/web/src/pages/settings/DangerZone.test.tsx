@@ -332,6 +332,25 @@ describe('one row open at a time', () => {
     expect(opener('account').getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(opener('account'));
   });
+
+  it('stays open, and keeps the other rows shut, while its request is under way', async () => {
+    let refuse!: (e: Error) => void;
+    del.mockImplementation(() => new Promise((_, reject) => (refuse = reject)));
+    await mount();
+    await open('financial');
+    satisfy('financial');
+    await act(async () => finisher('financial').click());
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    expect(opener('financial').getAttribute('aria-expanded')).toBe('true');
+    expect((opener('account') as HTMLButtonElement).disabled).toBe(true);
+
+    const { ApiError } = await import('../../lib/api');
+    await act(async () => refuse(new ApiError(401, 'Mot de passe incorrect')));
+    await settle();
+    expect(within(row('financial')).getByRole('alert').textContent).toBe('Mot de passe incorrect');
+  });
 });
 
 /**

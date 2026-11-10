@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { api, ApiError } from '../../lib/api';
@@ -128,6 +128,8 @@ function ProgressRecap() {
   );
 }
 
+const DANGER_RUN = ['danger-zone-run'];
+
 /**
  * Every row's confirmation, driven by `action.demands`. Mounted only while its row is open,
  * so a closed row's password and code are discarded rather than kept hidden.
@@ -166,6 +168,7 @@ function DangerConfirm({
   }
 
   const run = useMutation({
+    mutationKey: DANGER_RUN,
     mutationFn: () =>
       action.run({
         ...(needs('password') ? { password } : {}),
@@ -183,13 +186,14 @@ function DangerConfirm({
     (!needs('username') || confirmName === user?.username) &&
     factor.ready;
 
+  const sending = run.isPending;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !sending) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, sending]);
 
   return (
     <form
@@ -307,6 +311,8 @@ export function DangerZoneCard() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [openId, setOpenId] = useState<string | null>(null);
+  // A row switched mid-request would unmount the panel that has to say how it ended.
+  const sending = useIsMutating({ mutationKey: DANGER_RUN }) > 0;
   const [done, setDone] = useState<{ id: string; message: string } | null>(null);
   const isDemo = user?.isDemo ?? false;
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -459,7 +465,7 @@ export function DangerZoneCard() {
                           }}
                           aria-expanded={open}
                           aria-controls={open ? panelId : undefined}
-                          disabled={a.pending}
+                          disabled={a.pending || sending}
                           onClick={() => toggle(a.id)}
                         >
                           {a.action}

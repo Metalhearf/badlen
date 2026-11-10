@@ -157,6 +157,7 @@ export function Login() {
 
           {challenge ? (
             <SecondFactorLinks
+              busy={busy}
               useRecovery={challenge.useRecovery}
               onToggle={() => {
                 onChallenge('useRecovery', !challenge.useRecovery);

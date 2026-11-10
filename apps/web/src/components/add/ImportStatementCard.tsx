@@ -385,7 +385,7 @@ export function ImportStatementCard({
                     ? t('statement.nothingNew')
                     : t('statement.import', { count: data.new })}
                 </Button>
-                <Button variant="ghost" onClick={cancel}>
+                <Button variant="ghost" onClick={cancel} disabled={commit.isPending}>
                   {t('statement.cancel')}
                 </Button>
               </div>

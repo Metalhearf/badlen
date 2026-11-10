@@ -210,4 +210,19 @@ describe('ImportStatementCard', () => {
     );
     expect(screen.getByText('second.csv')).toBeTruthy();
   });
+
+  it('keeps Cancel shut while the statement is being written', async () => {
+    post.mockImplementation((path: string) =>
+      path === '/import/statement/preview' ? Promise.resolve(preview) : new Promise(() => {}),
+    );
+    wrap();
+    await drop();
+    await screen.findByText('Virement reçu');
+    fireEvent.click(screen.getByRole('button', { name: 'Importer 1 opération' }));
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: 'Annuler' }) as HTMLButtonElement).disabled).toBe(
+        true,
+      ),
+    );
+  });
 });

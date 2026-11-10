@@ -7,7 +7,7 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { get, post, put } = await import('../../test/doubles/api');
+const { get, post, put, del } = await import('../../test/doubles/api');
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'bill', isDemo: false } }));
 const { RelayCard } = await import('./RelayCard');
@@ -216,5 +216,16 @@ describe('the relay card', () => {
     expect(root.textContent).toContain(label('relay.state.waiting'));
     expect(root.textContent).toContain(label('relay.nextWaiting', { name: 'Claire Lionnaire' }));
     expect(root.textContent).not.toContain(label('relay.closed'));
+  });
+
+  it('keeps Cancel shut while the stop is being sent', async () => {
+    get.mockResolvedValue(ARMED);
+    del.mockReturnValue(new Promise(() => {}));
+    await mount();
+    await act(async () => button(label('relay.stop')).click());
+    await type('#relay-password', 'secret');
+    await act(async () => root.querySelector('form')!.requestSubmit());
+    await settle();
+    expect(button(label('relay.cancel')).disabled).toBe(true);
   });
 });

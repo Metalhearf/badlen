@@ -132,6 +132,15 @@ describe('the two-factor code field on the sign-in page', () => {
     pasteInto(input, '12a34b56c78');
     expect(input.value).toBe('123456');
   });
+
+  it('keeps the way back shut while a code is being checked', async () => {
+    const input = await reachCodeStep();
+    pasteInto(input, '123456');
+    login.mockReturnValue(new Promise(() => {}));
+    await act(async () => document.querySelector('form')!.requestSubmit());
+    const back = screen.getByText(i18n.t('auth:link.backToLogin')).closest('button')!;
+    expect(back.disabled).toBe(true);
+  });
 });
 
 describe('a refused sign-in', () => {

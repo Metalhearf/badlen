@@ -51,10 +51,13 @@ export function SecondFactorFields({
 
 /** The two ways out of the code step: the other kind of code, or the form it came from. */
 export function SecondFactorLinks({
+  busy,
   useRecovery,
   onToggle,
   onBack,
 }: {
+  /** While a code is checked: its answer would land on the step the reader left. */
+  busy: boolean;
   useRecovery: boolean;
   onToggle: () => void;
   onBack: () => void;
@@ -65,7 +68,8 @@ export function SecondFactorLinks({
       <button
         type="button"
         onClick={onToggle}
-        className="text-left text-sm text-ink-soft hover:text-ink"
+        disabled={busy}
+        className="text-left text-sm text-ink-soft hover:text-ink disabled:opacity-50"
       >
         <span className="text-brand">
           {useRecovery ? t('link.useTotp') : t('link.useRecovery')}
@@ -74,7 +78,8 @@ export function SecondFactorLinks({
       <button
         type="button"
         onClick={onBack}
-        className="text-left text-sm text-ink-soft hover:text-ink"
+        disabled={busy}
+        className="text-left text-sm text-ink-soft hover:text-ink disabled:opacity-50"
       >
         <span className="text-brand">{t('link.backToLogin')}</span>
       </button>

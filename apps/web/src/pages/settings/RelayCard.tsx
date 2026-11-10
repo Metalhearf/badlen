@@ -407,7 +407,7 @@ function RelayForm({
       <SecondFactorFields id="relay" state={factor} />
       <div className="flex flex-wrap items-center justify-end gap-3">
         {err && <Refusal>{err}</Refusal>}
-        <Button variant="ghost" onClick={() => onDone()}>
+        <Button variant="ghost" onClick={() => onDone()} disabled={send.isPending}>
           {t('relay.cancel')}
         </Button>
         <Button
