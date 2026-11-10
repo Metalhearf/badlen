@@ -148,7 +148,23 @@ describe('payrollBreakdown', () => {
       executive: false,
       withholdingPct: 7.5,
     });
-    expect(taxed.netAfterTax).toBeCloseTo(2_374.7925 * 0.925, 10);
+    expect(taxed.netAfterTax).toBeCloseTo(2_190.27, 2);
+  });
+
+  /** The rate applies to the taxable net: the non-deductible CSG and CRDS, and the employer's health cover, are taxed too. */
+  it('withholds on the taxable net, not on the net before tax', () => {
+    const b = payrollBreakdown({
+      monthlyGross: 3_000,
+      executive: false,
+      withholdingPct: 20,
+      healthCoverEmployer: 50,
+    });
+    const csgNonDeductible = b.lines.find((l) => l.key === 'csgNonDeductible')!.amount;
+    expect(b.netAfterTax).toBeCloseTo(
+      b.netBeforeTax - (b.netBeforeTax + csgNonDeductible + 50) * 0.2,
+      10,
+    );
+    expect(b.netBeforeTax * 0.8 - b.netAfterTax!).toBeCloseTo(27.39, 2);
   });
 
   /** Every keystroke recomputes, and an emptied field is an ordinary state. */

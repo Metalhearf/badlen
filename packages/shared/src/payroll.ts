@@ -337,6 +337,10 @@ export function payrollBreakdown(input: PayrollInput): PayrollBreakdown {
 
   const employeeContributions = lines.reduce((sum, l) => sum + l.amount, 0);
   const netBeforeTax = gross - employeeContributions;
+  const netTaxable =
+    netBeforeTax +
+    lines.find((l) => l.key === 'csgNonDeductible')!.amount +
+    (employerCharges.find((c) => c.key === 'healthCover')?.amount ?? 0);
 
   return {
     monthlyGross: gross,
@@ -348,7 +352,8 @@ export function payrollBreakdown(input: PayrollInput): PayrollBreakdown {
     csgBase,
     employeeContributions,
     netBeforeTax,
-    netAfterTax: withholdingPct === null ? null : netBeforeTax * (1 - withholdingPct / 100),
+    netAfterTax:
+      withholdingPct === null ? null : netBeforeTax - netTaxable * (withholdingPct / 100),
     contributionRatePct: gross > 0 ? (employeeContributions / gross) * 100 : 0,
     overTrancheCeiling: gross > tranche2Top,
   };
