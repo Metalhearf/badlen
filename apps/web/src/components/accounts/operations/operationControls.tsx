@@ -19,6 +19,8 @@ export interface OperationActions {
   savingCategory: ReadonlyMap<string, unknown>;
   /** The row whose note is open for writing, or null when none is. One at a time. */
   noting: string | null;
+  /** The accounts archived, whose operations take no change at all. */
+  archived: ReadonlySet<string>;
 }
 
 /** What the operation cost on top of its amount, when it cost anything. */

@@ -119,6 +119,7 @@ const OperationRow = memo(function OperationRow({
           categories={categories}
           onChange={(categoryId) => actions.onCategory(tx, categoryId)}
           saving={actions.savingCategory.has(tx.id)}
+          disabled={actions.archived.has(tx.accountId)}
           className="max-w-[13rem]"
         />
       </td>
@@ -128,12 +129,14 @@ const OperationRow = memo(function OperationRow({
         <Money>{formatEur(tx.amount)}</Money>
       </td>
       <td className="py-3 pr-5 pl-3 text-right">
-        <TransactionButtons
-          tx={tx}
-          onNote={() => actions.onNote(tx)}
-          onEdit={() => actions.onEdit(tx)}
-          onDelete={() => actions.onDelete(tx)}
-        />
+        {!actions.archived.has(tx.accountId) && (
+          <TransactionButtons
+            tx={tx}
+            onNote={() => actions.onNote(tx)}
+            onEdit={() => actions.onEdit(tx)}
+            onDelete={() => actions.onDelete(tx)}
+          />
+        )}
       </td>
     </tr>
   );

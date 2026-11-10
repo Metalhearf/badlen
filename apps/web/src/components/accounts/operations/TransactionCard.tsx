@@ -70,15 +70,18 @@ export const TransactionCard = memo(function TransactionCard({
           categories={categories}
           onChange={(categoryId) => actions.onCategory(tx, categoryId)}
           saving={actions.savingCategory.has(tx.id)}
+          disabled={actions.archived.has(tx.accountId)}
           className="min-h-9 min-w-0 flex-1 py-2"
         />
-        <TransactionButtons
-          tx={tx}
-          roomy
-          onNote={() => actions.onNote(tx)}
-          onEdit={() => actions.onEdit(tx)}
-          onDelete={() => actions.onDelete(tx)}
-        />
+        {!actions.archived.has(tx.accountId) && (
+          <TransactionButtons
+            tx={tx}
+            roomy
+            onNote={() => actions.onNote(tx)}
+            onEdit={() => actions.onEdit(tx)}
+            onDelete={() => actions.onDelete(tx)}
+          />
+        )}
       </div>
     </RecordCard>
   );

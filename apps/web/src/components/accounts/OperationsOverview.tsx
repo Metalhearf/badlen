@@ -160,6 +160,10 @@ export function OperationsOverview() {
    * button is withheld instead and the card below sends the reader to the account forms.
    */
   const canRecord = accounts != null && accounts.length > 0;
+  const archived = useMemo(
+    () => new Set(accounts?.filter((a) => a.archived).map((a) => a.id)),
+    [accounts],
+  );
 
   const invalidate = () => invalidateOperation(qc);
 
@@ -238,8 +242,9 @@ export function OperationsOverview() {
       onEdit: (tx) => setDialog(tx),
       onDelete: requestDeletion,
       noting,
+      archived,
     }),
-    [categorize, requestDeletion, saving, noting, qc],
+    [categorize, requestDeletion, saving, noting, archived, qc],
   );
   const sort = useMemo(() => ({ key: filters.sort, dir: filters.order }), [filters]);
   const onSort = useCallback(

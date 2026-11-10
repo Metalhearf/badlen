@@ -81,6 +81,7 @@ export function CategorySelect({
   categories,
   onChange,
   saving = false,
+  disabled = false,
   placeholder,
   className,
 }: {
@@ -91,6 +92,7 @@ export function CategorySelect({
   placeholder?: string;
   /** The choice shown is not saved yet. */
   saving?: boolean;
+  disabled?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation('pages');
@@ -117,6 +119,7 @@ export function CategorySelect({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-busy={saving || undefined}
+        disabled={disabled}
         title={label}
         onClick={() => setOpen(true)}
         className={clsx(

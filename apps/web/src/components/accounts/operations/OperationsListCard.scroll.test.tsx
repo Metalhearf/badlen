@@ -40,6 +40,7 @@ function List() {
           onDelete: noop,
           savingCategory: new Map(),
           noting: null,
+          archived: new Set(),
         }}
         onCategorized={noop}
         hasNextPage={false}

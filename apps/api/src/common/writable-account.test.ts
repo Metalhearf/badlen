@@ -74,6 +74,22 @@ describe('the state machine audit of 2026-11-10: an archived account takes nothi
     expect(dump()).toBe(before);
   });
 
+  it('files none of its operations when every operation is categorized at once', async () => {
+    const { db, accounts, transactions } = world();
+    db.seed('category', [{ id: 'c1', userId: 'u1', name: 'Courses', kind: 'expense' }]);
+    db.seed('categoryRule', [{ id: 'r1', userId: 'u1', pattern: 'x', categoryId: 'c1' }]);
+    await accounts.patch('u1', 'shut', { archived: false } as never);
+    const { stamp } = (await transactions.previewAutoCategorize('u1'))[0]!;
+    await accounts.patch('u1', 'shut', { archived: true } as never);
+
+    expect(await transactions.previewAutoCategorize('u1')).toEqual([]);
+    expect(await transactions.autoCategorize('u1')).toMatchObject({ scanned: 0, categorized: 0 });
+    expect(
+      await transactions.applyAutoCategorize('u1', [{ id: 't1', categoryId: 'c1', stamp }]),
+    ).toEqual({ categorized: 0, stale: 1 });
+    expect(db.rows('transaction')[0]!.categoryId ?? null).toBeNull();
+  });
+
   it('stays open to reactivation, after which it takes a balance again', async () => {
     const { db, accounts } = world();
     await accounts.patch('u1', 'shut', { archived: false } as never);

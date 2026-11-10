@@ -547,6 +547,24 @@ describe("changing a row's category", () => {
     expect(picker.getAttribute('aria-busy')).toBe('true');
   });
 
+  it('offers neither a category nor any other change on an operation of an archived account', async () => {
+    answer(1);
+    const served = get.getMockImplementation()!;
+    get.mockImplementation((path: string) =>
+      path === '/accounts'
+        ? Promise.resolve([{ ...ACCOUNTS[0]!, archived: true }, ACCOUNTS[1]!])
+        : served(path),
+    );
+    await renderPage();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    const picker = screen.getByRole('combobox', { name: /^Catégorie de / });
+    expect(picker).toHaveProperty('disabled', true);
+    expect(document.querySelectorAll('tbody button:not([role="combobox"])')).toHaveLength(0);
+  });
+
   it('goes back to the saved category on a refusal, and says so', async () => {
     answer(1);
     patch.mockRejectedValue(new ApiError(500, 'Le serveur ne répond pas.'));

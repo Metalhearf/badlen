@@ -693,7 +693,11 @@ export class TransactionsService {
     const picked = choices.flatMap((c) => (c.categoryId ? [c.categoryId] : []));
     const [txs, categories] = await Promise.all([
       this.prisma.transaction.findMany({
-        where: { id: { in: choices.map((c) => c.id) }, account: { userId }, categoryId: null },
+        where: {
+          id: { in: choices.map((c) => c.id) },
+          account: { userId, archivedAt: null },
+          categoryId: null,
+        },
         select: { id: true, label: true, amount: true, date: true, accountId: true },
       }),
       this.prisma.category.findMany({
@@ -727,7 +731,7 @@ export class TransactionsService {
     const [candidates, rules] = await Promise.all([
       this.prisma.transaction.findMany({
         where: {
-          account: { userId },
+          account: { userId, archivedAt: null },
           ...(opts.overwrite ? {} : { categoryId: null }),
           ...(opts.ids ? { id: { in: opts.ids } } : {}),
         },
