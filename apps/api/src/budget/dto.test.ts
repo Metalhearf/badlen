@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { describe, it, expect } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { BUDGET_SERIES_MAX_MONTHS, BudgetSeriesQueryDto } from './dto';
+import { BUDGET_SERIES_MAX_MONTHS, BudgetQueryDto, BudgetSeriesQueryDto } from './dto';
 
 /**
  * The span parameter GET /budget/series takes so the trend block on the budget page can
@@ -45,5 +45,20 @@ describe('BudgetSeriesQueryDto: the span asked of the monthly series', () => {
 
   it('refuses an unknown parameter rather than ignoring it', () => {
     expect(errorsFor({ window: '1y' }).map((e) => e.property)).toEqual(['window']);
+  });
+});
+
+describe('BudgetQueryDto: the two days of a custom period', () => {
+  const refused = (payload: Record<string, unknown>) =>
+    validateSync(plainToInstance(BudgetQueryDto, payload), {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }).map((e) => e.property);
+
+  it('takes a calendar day, and refuses a week, an ordinal day and 30 February', () => {
+    expect(refused({ start: '2026-02-01', end: '2026-02-28' })).toEqual([]);
+    for (const day of ['2026-W05', '2026-123', '2026-02-30'])
+      expect(refused({ start: day })).toEqual(['start']);
+    expect(refused({ end: '2026-02-30' })).toEqual(['end']);
   });
 });

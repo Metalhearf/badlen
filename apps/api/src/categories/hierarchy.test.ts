@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { FakePrisma } from '../common/fake-prisma';
 import { CategoriesService } from './categories.service';
@@ -141,6 +142,15 @@ describe('a non-expense child the reader moved under a spending parent', () => {
     { amount: -50, categoryId: 'cheque', label: 'Chèque 42' },
     { amount: -30, categoryId: 'food', label: 'Courses' },
   ];
+
+  it('refuses a bound that is not a date, and a period that ends before it starts', async () => {
+    const svc = new CategoriesService(world(TXS, MOVED));
+    await expect(svc.summary('u1', 'abc')).rejects.toThrow(BadRequestException);
+    await expect(svc.summary('u1', undefined, 'abc')).rejects.toThrow(BadRequestException);
+    await expect(svc.summary('u1', '2026-08-01', '2026-07-01')).rejects.toThrow(
+      BadRequestException,
+    );
+  });
 
   it('counts in the breakdown, under the parent the reader chose', async () => {
     const rows = await new CategoriesService(world(TXS, MOVED)).summary('u1');

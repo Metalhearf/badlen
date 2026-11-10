@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsISO8601, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { says, saysLimit } from '../common/dto-message';
+import { RealDay } from '../common/day-input';
 
 /** @contract The set this module accepts; the `@IsIn` below reads it. */
 export const BUDGET_WINDOWS = ['1m', '3m', '6m', '1y', 'custom'] as const;
@@ -24,11 +25,11 @@ export class BudgetQueryDto {
   window?: BudgetWindow;
 
   @IsOptional()
-  @IsISO8601({}, says('budget.startNotIso'))
+  @RealDay('budget.startNotIso')
   start?: string;
 
   @IsOptional()
-  @IsISO8601({}, says('budget.endNotIso'))
+  @RealDay('budget.endNotIso')
   end?: string;
 
   @IsOptional()

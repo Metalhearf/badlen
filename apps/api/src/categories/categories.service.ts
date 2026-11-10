@@ -7,7 +7,7 @@ import {
 import { Decimal } from 'decimal.js';
 import type { Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
-import { msg, msgWith } from '../common/errors';
+import { msg, msgWith, type MessageKey } from '../common/errors';
 import { normalizeLabel } from '../transactions/auto-categorize';
 import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
 import { seedDefaultCategories } from './default-taxonomy';
@@ -357,10 +357,19 @@ export class CategoriesService {
    * reads 1 320 € for, as an uncategorised slice larger than their groceries.
    */
   async summary(userId: string, from?: string, to?: string): Promise<CategorySummaryRow[]> {
+    // Instants, which the ring sends, or days; `new Date('abc')` would reach the query.
+    const bound = (v: string | undefined, key: MessageKey) => {
+      const at = v ? new Date(v) : undefined;
+      if (at && Number.isNaN(at.getTime())) throw new BadRequestException(msg(key));
+      return at;
+    };
+    const start = bound(from, 'period.fromFormat');
+    const end = bound(to, 'period.toFormat');
+    if (start && end && start > end) throw new BadRequestException(msg('period.reversed'));
     return summarizeSpending(
       await countedTransactions(this.prisma, userId, {
-        ...(from ? { from: new Date(from) } : {}),
-        ...(to ? { to: new Date(to) } : {}),
+        ...(start ? { from: start } : {}),
+        ...(end ? { to: end } : {}),
         outflowsOnly: true,
       }),
     );

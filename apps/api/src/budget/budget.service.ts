@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
@@ -22,6 +22,7 @@ import { budgetFlow, computePeriod } from './budget-math';
 import { LOOKBACK_MONTHS, detectRecurring, type RecurringCharge } from './recurring';
 import type { Locale } from '@badlen/shared';
 import type { UserPreferences } from '../auth/auth.service';
+import { msg } from '../common/errors';
 
 /** The checking accounts of a reader, and the scope one selection resolves to. */
 interface CheckingScope {
@@ -40,6 +41,9 @@ export class BudgetService {
     now: Date,
     locale: Locale = 'fr',
   ): Promise<BudgetResponse> {
+    if (query.start && query.end && query.start > query.end) {
+      throw new BadRequestException(msg('period.reversed'));
+    }
     const window: BudgetWindow = query.window ?? '3m';
     const period = computePeriod(window, now, {
       start: query.start,

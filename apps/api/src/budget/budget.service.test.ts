@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { BadRequestException } from '@nestjs/common';
 import {
   averagingWindow,
   computePeriod,
@@ -266,6 +267,12 @@ describe('the per-month reading of a long period', () => {
     );
     return new BudgetService(db.client() as never).build('u1', query as never, now, 'fr');
   };
+
+  it('refuses a period that ends before it starts, as the operations list does', async () => {
+    await expect(
+      build({ window: 'custom', start: '2026-08-01', end: '2026-07-01' }, []),
+    ).rejects.toThrow(BadRequestException);
+  });
 
   it('counts one salary on payday, not the one a month and a day back as well', async () => {
     const rows = [
