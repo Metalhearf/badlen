@@ -2,14 +2,12 @@ import type { ContributionFrequency, CushionBand, GoalTrajectory } from '@badlen
 import {
   amountRatio,
   compareAmounts,
-  contributionsPerMonth,
   goalTrajectory,
   horizonDate,
-  multiplyToCents,
   progressRatio,
   subtractAmounts,
   sumAmounts,
-  unitsToCover,
+  monthsToCover,
 } from '@badlen/shared';
 import type { AccountRow } from './accounts';
 
@@ -179,11 +177,7 @@ export function monthsToReach(goal: Goal, funding: Funding): number | null {
   if (!goal.contributionAmount || !goal.contributionFrequency) return null;
   const missing = subtractAmounts(funding.target, funding.funded);
   if (compareAmounts(missing, '0') <= 0) return null;
-  const perMonth = multiplyToCents(
-    goal.contributionAmount,
-    String(contributionsPerMonth(goal.contributionFrequency)),
-  );
-  return unitsToCover(missing, perMonth);
+  return monthsToCover(missing, goal.contributionAmount, goal.contributionFrequency);
 }
 
 /* -------------------------------------------------------------------------- */

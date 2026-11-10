@@ -17,12 +17,10 @@ import {
 } from './demo-model';
 import {
   compareAmounts,
-  contributionsPerMonth,
   goalTrajectory,
-  multiplyToCents,
   subtractAmounts,
   sumAmounts,
-  unitsToCover,
+  monthsToCover,
   type ContributionFrequency,
 } from '@badlen/shared';
 import { sources } from '../common/sources';
@@ -535,11 +533,11 @@ describe('the goals of the demonstration', () => {
     // Its own date has answered the question, so nothing is projected beside it.
     if (monthsLeft < 0) return 'overdue';
     if (!goal.contributionAmount || !goal.contributionFrequency) return 'none';
-    const perMonth = multiplyToCents(
+    const months = monthsToCover(
+      subtractAmounts(target, funded),
       String(goal.contributionAmount),
-      String(contributionsPerMonth(goal.contributionFrequency as ContributionFrequency)),
+      goal.contributionFrequency as ContributionFrequency,
     );
-    const months = unitsToCover(subtractAmounts(target, funded), perMonth);
     // A rhythm of nothing covers nothing: the same silence as a goal stating none.
     if (months === null) return 'none';
     return goalTrajectory(months, monthsLeft, goal.horizonMonths as number);

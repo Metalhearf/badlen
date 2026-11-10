@@ -235,6 +235,20 @@ describe('what a regular contribution projects', () => {
     expect(monthsToReach(g, fundingOf(g, accounts))).toBe(5);
   });
 
+  it('rounds no rhythm to the cent before dividing, so a year of a yearly one is a year', () => {
+    const reach = (
+      targetAmount: string,
+      contributionAmount: string,
+      contributionFrequency: Goal['contributionFrequency'],
+    ) => {
+      const g = goal({ targetAmount, accountIds: [], contributionAmount, contributionFrequency });
+      return monthsToReach(g, fundingOf(g, accounts));
+    };
+    expect(reach('1000.00', '1000.00', 'year')).toBe(12);
+    expect(reach('1000.00', '100.00', 'quarter')).toBe(30);
+    expect(reach('1300.00', '10.00', 'week')).toBe(30);
+  });
+
   it('projects nothing with no contribution, nor on a goal already reached', () => {
     const bare = goal({ accountIds: ['livret'] });
     expect(monthsToReach(bare, fundingOf(bare, accounts))).toBeNull();

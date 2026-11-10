@@ -2,9 +2,11 @@
  * Domain enums shared between the API and the web app, with their labels in each language,
  * since both sides render them.
  */
+import { Decimal } from 'decimal.js';
 import { ymd } from './day.js';
 import { PEA_CONTRIBUTION_CAP_EUR, SAVINGS_CONTRIBUTION_CAP_EUR } from './external-rules.js';
 import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
+import { unitsToCover } from './money.js';
 
 export const ACCOUNT_TYPES = [
   'checking', // current account
@@ -407,11 +409,18 @@ const PER_YEAR: Record<ContributionFrequency, number> = {
 };
 
 /**
- * What one contribution is worth per month, as a ratio applied in Decimal by the caller:
- * 52/12 rounded to four places loses a fortnight a year.
+ * Months of contributions that cover `missing`, with no return, rounded up: a part-month of
+ * saving has not happened yet. Over a year of each, so no rhythm is rounded to the cent first.
  */
-export function contributionsPerMonth(frequency: ContributionFrequency): number {
-  return PER_YEAR[frequency] / 12;
+export function monthsToCover(
+  missing: Decimal.Value,
+  contribution: Decimal.Value,
+  frequency: ContributionFrequency,
+): number | null {
+  return unitsToCover(
+    new Decimal(missing).mul(12),
+    new Decimal(contribution).mul(PER_YEAR[frequency]),
+  );
 }
 
 /**
