@@ -28,25 +28,30 @@ function makeService(opts: {
   // drop, drops them, and then reads what is left, so a `findMany` that always answered
   // the same rows would let a rewrite that deletes nothing pass.
   const stored = [...((opts.existing ?? []) as Array<{ date: Date; reconstructed?: boolean }>)];
-  const from = (args: unknown) =>
-    (args as { where?: { date?: { gte?: Date } } } | undefined)?.where?.date?.gte;
+  type Where = { OR?: Where[]; breakdown?: unknown; date?: { gte?: Date } };
+  const matches = (row: (typeof stored)[number], w: Where = {}): boolean =>
+    w.OR
+      ? w.OR.some((c) => matches(row, c))
+      : w.breakdown
+        ? row.reconstructed === true
+        : !w.date?.gte || row.date >= w.date.gte;
+  const where = (args: unknown) => (args as { where?: Where } | undefined)?.where;
   const prisma = {
+    $executeRaw: vi.fn().mockResolvedValue(0),
+    $transaction: (fn: (tx: unknown) => unknown) => fn(prisma),
     netWorthSnapshot: {
       upsert: vi.fn().mockResolvedValue({}),
       deleteMany: vi.fn().mockImplementation((args: unknown) => {
-        const gte = from(args);
-        const byBreakdown = (args as { where?: { breakdown?: unknown } }).where?.breakdown;
         for (let i = stored.length - 1; i >= 0; i--) {
-          const row = stored[i]!;
-          const hit = byBreakdown ? row.reconstructed === true : !!gte && row.date >= gte;
-          if (hit) stored.splice(i, 1);
+          if (matches(stored[i]!, where(args))) stored.splice(i, 1);
         }
         return Promise.resolve({});
       }),
-      findMany: vi.fn().mockImplementation((args: unknown) => {
-        const gte = from(args);
-        return Promise.resolve(gte ? stored.filter((r) => r.date >= gte) : [...stored]);
-      }),
+      findMany: vi
+        .fn()
+        .mockImplementation((args: unknown) =>
+          Promise.resolve(stored.filter((r) => matches(r, where(args)))),
+        ),
       createMany: vi.fn().mockResolvedValue({}),
     },
     asset: { findMany: vi.fn().mockResolvedValue(opts.assets ?? []) },
@@ -566,7 +571,7 @@ describe('SnapshotsService: rebuilt history', () => {
     const { svc, prisma } = makeService(fixtures());
     await svc.backfillForUser('u1');
     expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 'u1', breakdown: { path: ['reconstructed'], equals: true } },
+      where: { userId: 'u1', OR: [{ breakdown: { path: ['reconstructed'], equals: true } }] },
     });
     expect(rowsOf(prisma)[0].breakdown.reconstructed).toBe(true);
   });
@@ -878,7 +883,13 @@ describe('SnapshotsService.rewriteFrom', () => {
       [day('2026-01-25'), '2000.00'],
     ]);
     expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 'u1', date: { gte: day('2026-01-15') } },
+      where: {
+        userId: 'u1',
+        OR: [
+          { breakdown: { path: ['reconstructed'], equals: true } },
+          { date: { gte: day('2026-01-15') } },
+        ],
+      },
     });
   });
 
@@ -912,7 +923,13 @@ describe('SnapshotsService.rewriteFrom', () => {
     expect(res.rewritten).toBe(1);
     expect(rowsOf(prisma)).toEqual([]);
     expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 'u1', date: { gte: day('2026-01-01') } },
+      where: {
+        userId: 'u1',
+        OR: [
+          { breakdown: { path: ['reconstructed'], equals: true } },
+          { date: { gte: day('2026-01-01') } },
+        ],
+      },
     });
   });
 

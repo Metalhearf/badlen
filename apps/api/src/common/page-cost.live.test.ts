@@ -244,7 +244,8 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
     const out = await measure('POST /snapshots/backfill', () => reconstruct(userId));
     expect(out.points).toBeGreaterThan(0);
     const last = measures.at(-1)!;
-    expect(last.queries).toBeLessThanOrEqual(10);
+    // Two of these are the reader's lock and the read of the rows the walk drops.
+    expect(last.queries).toBeLessThanOrEqual(12);
     expect(last.ms).toBeLessThan(20_000 * SCALE);
   }, 600_000);
 
@@ -381,7 +382,7 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
     const out = await measure('backfill, empty history', () => reconstruct(userId));
     expect(out.points).toBeGreaterThan(SHAPE.longHistoryDays / 2);
     const last = measures.at(-1)!;
-    expect(last.queries).toBeLessThanOrEqual(10);
+    expect(last.queries).toBeLessThanOrEqual(12);
     expect(last.ms).toBeLessThan(30_000 * SCALE);
   }, 600_000);
 });

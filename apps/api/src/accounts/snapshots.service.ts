@@ -17,6 +17,8 @@ import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { readLots } from '../common/lot-quantity';
 import { recordQuote } from '../positions/quote-refresh.service';
 
+const DAY_MS = 86_400_000;
+
 // CoinGecko id -> Binance EUR symbol: years of history against CoinGecko's free 365 days.
 export const BINANCE_EUR: Record<string, string> = {
   bitcoin: 'BTCEUR',
@@ -280,7 +282,19 @@ export class SnapshotsService {
    * Value holdings and manual balances at every priced date, leaving recorded dates alone;
    * from `rewriteFrom` on, stored points are dropped and recomputed instead.
    */
-  private async reconstruct(
+  private reconstruct(userId: string, rewriteFrom?: Date) {
+    // One walk per reader at a time: a second would drop the rows the first is writing.
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`badlen:snapshots:${userId}`}))`;
+        return this.walk(tx, userId, rewriteFrom);
+      },
+      { timeout: 120_000 },
+    );
+  }
+
+  private async walk(
+    db: Prisma.TransactionClient,
     userId: string,
     rewriteFrom?: Date,
   ): Promise<{
@@ -289,7 +303,7 @@ export class SnapshotsService {
     outOfRange: number;
     unpriced: UnpricedLine[];
   }> {
-    const holdings = await this.prisma.holding.findMany({
+    const holdings = await db.holding.findMany({
       where: { account: { userId } },
       select: {
         accountId: true,
@@ -301,23 +315,20 @@ export class SnapshotsService {
         account: { select: { type: true } },
       },
     });
-    const balances = await this.prisma.manualBalance.findMany({
+    const balances = await db.manualBalance.findMany({
       where: { account: { userId } },
       orderBy: { date: 'asc' },
       select: { accountId: true, date: true, balance: true, account: { select: { type: true } } },
     });
-    const prices = await this.prisma.priceHistory.findMany({
+    const prices = await db.priceHistory.findMany({
       where: { asset: { userId }, currency: VALUATION_CURRENCY },
       orderBy: { date: 'asc' },
       select: { assetId: true, date: true, price: true },
     });
-    // A history of dated balances alone has no price row, yet its correction must still land.
-    if (prices.length === 0 && !rewriteFrom)
-      return { points: 0, rewritten: 0, outOfRange: 0, unpriced: [] };
 
     // Dated lots give a line its real quantity over time. Keyed by account and security, never
     // security alone, or a fund held on two accounts draws each line at the sum of both.
-    const trades = await readLots(this.prisma, {
+    const trades = await readLots(db, {
       where: { account: { userId }, assetId: { not: null } },
       order: 'walk',
       select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
@@ -341,30 +352,34 @@ export class SnapshotsService {
       accountCat.set(b.accountId, storedCategoryOf(b.account));
     }
 
-    // Read before they are dropped: they stay in the walk even with no price row on them.
-    const stale = rewriteFrom
-      ? await this.prisma.netWorthSnapshot.findMany({
-          where: { userId, date: { gte: rewriteFrom } },
-          select: { date: true },
-        })
-      : [];
-    const staleTimes = stale.map((s) => s.date.getTime());
-
-    // Don't overwrite real snapshots; refresh previously-reconstructed ones.
-    await this.prisma.netWorthSnapshot.deleteMany({
-      where: { userId, breakdown: { path: ['reconstructed'], equals: true } },
-    });
-    if (rewriteFrom) {
-      await this.prisma.netWorthSnapshot.deleteMany({
-        where: { userId, date: { gte: rewriteFrom } },
-      });
-    }
-    const existing = await this.prisma.netWorthSnapshot.findMany({
+    // Every row dropped is walked again, priced day or not: a rewritten point may sit on a weekend.
+    const dropped: Prisma.NetWorthSnapshotWhereInput = {
+      userId,
+      OR: [
+        { breakdown: { path: ['reconstructed'], equals: true } },
+        ...(rewriteFrom ? [{ date: { gte: rewriteFrom } }] : []),
+      ],
+    };
+    const dropTimes = (
+      await db.netWorthSnapshot.findMany({ where: dropped, select: { date: true } })
+    ).map((s) => s.date.getTime());
+    await db.netWorthSnapshot.deleteMany({ where: dropped });
+    const existing = await db.netWorthSnapshot.findMany({
       where: { userId },
       select: { date: true },
     });
     const existingTimes = new Set(existing.map((s) => s.date.getTime()));
-    const walked = [...new Set([...dates, ...staleTimes])].sort((a, b) => a - b);
+
+    // At night, also every day missing between the first live point and the last, so a history
+    // lost to an earlier walk comes back by itself.
+    const gaps: number[] = [];
+    if (!rewriteFrom && existingTimes.size > 0) {
+      const held = new Set([...existingTimes].map((t) => startOfUtcDay(new Date(t)).getTime()));
+      const first = startOfUtcDay(new Date(Math.min(...existingTimes))).getTime();
+      const last = Math.max(...existingTimes);
+      for (let t = first; t < last; t += DAY_MS) if (!held.has(t)) gaps.push(t);
+    }
+    const walked = [...new Set([...dates, ...dropTimes, ...gaps])].sort((a, b) => a - b);
 
     const rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
     // Counted over the points written, not the days walked.
@@ -427,14 +442,14 @@ export class SnapshotsService {
       });
     }
     if (rows.length > 0) {
-      await this.prisma.netWorthSnapshot.createMany({ data: rows, skipDuplicates: true });
+      await db.netWorthSnapshot.createMany({ data: rows, skipDuplicates: true });
     }
     if (outOfRange > 0) {
       this.logger.warn(`${outOfRange} reconstructed points out of range for user ${userId}`);
     }
     return {
       points: rows.length,
-      rewritten: staleTimes.length,
+      rewritten: rewriteFrom ? dropTimes.filter((t) => t >= rewriteFrom.getTime()).length : 0,
       outOfRange,
       unpriced: await this.nameAssets(unpriced),
     };

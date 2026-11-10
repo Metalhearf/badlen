@@ -41,8 +41,8 @@ const STATEMENTS = {
   positions: 4,
   // the valuation's three reads, then the point written.
   snapshot: 4,
-  // holdings, balances, prices, lots, the stale days, the two deletes, the days already
-  // recorded, then the rebuilt rows in one write.
+  // the reader's lock, holdings, balances, prices, lots, the days to drop, the delete, the
+  // days still recorded, then the rebuilt rows in one write.
   rewrite: 9,
 };
 
@@ -160,6 +160,8 @@ function portfolio(size: Size) {
   }));
 
   const prisma = {
+    $executeRaw: counted(async () => 0),
+    $transaction: (fn: (tx: unknown) => unknown) => fn(prisma),
     account: { findMany: counted(async () => accounts) },
     holding: { findMany: counted(async () => holdings) },
     manualBalance: { findMany: counted(async () => balances) },
