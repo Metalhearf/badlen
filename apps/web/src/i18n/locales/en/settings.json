@@ -469,6 +469,7 @@
   "relay.unconfirmed": "address not confirmed yet: the relay waits",
   "relay.lastAlive": "Last sign of life",
   "relay.next": "If nothing comes",
+  "relay.nextWaiting": "Nothing leaves until {{name}} has confirmed their address",
   "relay.sendOn": "{{name}} will receive your letter on {{date}}",
   "relay.sent": "Letter sent, readable online until {{date}}. Stopping the relay closes the online access.",
   "relay.closed": "Letter sent, online access closed",

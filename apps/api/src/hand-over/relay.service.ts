@@ -111,6 +111,16 @@ export class RelayService implements OnModuleInit {
       this.mail.status(),
     ]);
     const now = Date.now();
+    // The nightly read skips an unconfirmed relay, so it has no date to promise.
+    const phase = !relay
+      ? null
+      : relay.stage >= CLOSED
+        ? 'closed'
+        : relay.stage >= SENT
+          ? 'sent'
+          : relay.confirmedAt
+            ? 'armed'
+            : 'waiting';
     return {
       available: { mail: mail.source !== null, link: readerCanOpen(this.origin) },
       relay: relay && {
@@ -122,9 +132,10 @@ export class RelayService implements OnModuleInit {
         silenceDays: relay.silenceDays,
         codeReadable: relay.code === null || this.opens(relay.code),
         stage: relay.stage,
+        phase,
         lastAliveAt: relay.lastAliveAt,
         checkedAt: relay.checkedAt,
-        sendOn: relay.stage < SENT ? sendOn(relay) : null,
+        sendOn: phase === 'armed' ? sendOn(relay) : null,
         onlineUntil: relay.stage === SENT ? after(relay.stageAt, ONLINE_DAYS) : null,
         askAlive:
           relay.confirmedAt !== null &&

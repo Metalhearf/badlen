@@ -124,7 +124,15 @@ describe('setting up the relay', () => {
     expect(w.sent[0]!.text).toContain('/proche/confirmer?jeton=');
     expect(w.sent[0]!.text).not.toContain(code!);
     expect(w.events()).toEqual(['armed']);
-    expect((await w.relay.status('u1')).relay).toMatchObject({ confirmedAt: null, withCode: true });
+    // Nothing leaves before the relative confirms, so no date is promised either.
+    expect((await w.relay.status('u1')).relay).toMatchObject({
+      confirmedAt: null,
+      withCode: true,
+      phase: 'waiting',
+      sendOn: null,
+    });
+    await w.relay.confirm(w.linkIn(w.sent[0]!));
+    expect((await w.relay.status('u1')).relay).toMatchObject({ phase: 'armed', sendOn: day(111) });
   });
 
   it('invites at most three relatives a day, and keeps the holder name out of the subject', async () => {

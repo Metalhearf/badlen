@@ -23,7 +23,7 @@ export interface RelayStatus {
     withExport: boolean;
     silenceDays: number;
     codeReadable: boolean;
-    stage: number;
+    phase: 'waiting' | 'armed' | 'sent' | 'closed';
     lastAliveAt: string;
     checkedAt: string | null;
     sendOn: string | null;
@@ -53,13 +53,7 @@ export function RelayCard() {
   const ready = available.mail && available.link;
   const silence = relay?.silenceDays ?? 90;
 
-  const state = !relay
-    ? 'off'
-    : relay.stage >= 5
-      ? 'sent'
-      : relay.confirmedAt
-        ? 'armed'
-        : 'waiting';
+  const state = !relay ? 'off' : relay.phase === 'closed' ? 'sent' : relay.phase;
 
   return (
     <Card className="animate-rise">
@@ -118,11 +112,13 @@ export function RelayCard() {
           <dd>{spellDate(relay.lastAliveAt)}</dd>
           <dt className="text-ink-faint">{t('relay.next')}</dt>
           <dd>
-            {relay.sendOn
-              ? t('relay.sendOn', { date: spellDate(relay.sendOn), name: relay.relativeName })
-              : relay.onlineUntil
-                ? t('relay.sent', { date: spellDate(relay.onlineUntil) })
-                : t('relay.closed')}
+            {relay.phase === 'waiting'
+              ? t('relay.nextWaiting', { name: relay.relativeName })
+              : relay.sendOn
+                ? t('relay.sendOn', { date: spellDate(relay.sendOn), name: relay.relativeName })
+                : relay.onlineUntil
+                  ? t('relay.sent', { date: spellDate(relay.onlineUntil) })
+                  : t('relay.closed')}
           </dd>
           <dt className="text-ink-faint">{t('relay.code')}</dt>
           <dd>
@@ -373,7 +369,7 @@ function RelayForm({
       ) : mode === 'paper' ? (
         <>
           <p className="text-sm text-ink-soft">{t('relay.paperWhy')}</p>
-          {relay && relay.stage < 5 && (
+          {(relay?.phase === 'waiting' || relay?.phase === 'armed') && (
             <label className="flex cursor-pointer items-start gap-2.5 text-sm has-disabled:cursor-default pointer-coarse:min-h-11">
               <input
                 type="checkbox"

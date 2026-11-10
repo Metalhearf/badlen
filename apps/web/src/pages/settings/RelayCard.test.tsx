@@ -24,6 +24,7 @@ const ARMED = {
     silenceDays: 90,
     codeReadable: true,
     stage: 0,
+    phase: 'armed',
     lastAliveAt: '2026-10-29T10:00:00.000Z',
     checkedAt: null,
     sendOn: '2027-02-17T10:00:00.000Z',
@@ -204,5 +205,16 @@ describe('the relay card', () => {
     get.mockRejectedValue(new Error('down'));
     await mount();
     expect(root.querySelector('[role="alert"]')!.textContent).toContain(i18n.t('loadError.title'));
+  });
+
+  it('promises no date while the relative has not confirmed', async () => {
+    get.mockResolvedValue({
+      ...ARMED,
+      relay: { ...ARMED.relay, confirmedAt: null, phase: 'waiting', sendOn: null },
+    });
+    await mount();
+    expect(root.textContent).toContain(label('relay.state.waiting'));
+    expect(root.textContent).toContain(label('relay.nextWaiting', { name: 'Claire Lionnaire' }));
+    expect(root.textContent).not.toContain(label('relay.closed'));
   });
 });
