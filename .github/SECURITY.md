@@ -37,6 +37,9 @@ In scope, on a default install:
   and CSV statement files `POST /import/statement` and its preview read;
 - XSS, CSRF and cookie handling in the web app.
 
+A single request without any session that stalls or stops the process is in scope at medium
+severity or higher.
+
 Out of scope:
 
 - anything that requires host or database access you already have as the operator;
@@ -45,8 +48,7 @@ Out of scope:
   under this project's control;
 - rate-limit exhaustion and resource-usage denial of service against your own instance (a request
   from one signed-in reader that slows or stalls the instance for its other readers is in scope, at
-  low severity, since an instance is shared by a household of a few readers, and so is a single
-  request without any session that stalls or stops the process);
+  low severity, since an instance is shared by a household of a few readers);
 - an instance the operator exposed without HTTPS, with `COOKIE_SECURE=false`, with default secrets
   or with the development compose file, which publishes Postgres, reachable from the internet.
 
