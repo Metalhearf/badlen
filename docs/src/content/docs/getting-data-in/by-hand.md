@@ -64,7 +64,9 @@ realised gain; a line with none shows its value and leaves those blank.
 On the account's **Movements** tab, **Record an order** opens a form that asks first for
 the line, from the ones the account already holds; an order is dated onto a line that
 exists, so a security you have never added has to be added first. Then buy or sell, the
-day, the quantity, the unit price and the fee, **0** if there was none.
+day, the quantity, the unit price and the fee, **0** if there was none. A sale is refused
+when, on its day, it would sell more than the buys dated before it had brought in: record the
+buys first.
 
 :::caution[The first order takes over the line]
 From the first order on, the line's quantity and amount invested are computed from its

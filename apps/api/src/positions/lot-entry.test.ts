@@ -171,11 +171,9 @@ describe('Entering a dated lot on a line', () => {
     expect(lots(db)).toHaveLength(1);
   });
 
-  it('accepts a sale entered before its buy: the check is over the whole line', async () => {
-    // Filling a table in is not filling it in chronological order, so the refusal above
-    // has to be about what the line adds up to and not about the running quantity at the
-    // day of the lot. A sell of four with a buy of ten already there is fine whichever
-    // day each of them is on.
+  it('refuses a sale dated before the buy it would sell, which the book then ignores', async () => {
+    // A sell of 2013 typed for 2023, in front of a buy of 2019: the sum is fine, but on its
+    // day nothing is held, so the walk the books make by date would drop it in silence.
     const db = world();
     const { api } = controller(db);
     await api.addLot(me, 'hold-pea', {
@@ -184,13 +182,26 @@ describe('Entering a dated lot on a line', () => {
       quantity: '10',
       unitPrice: '460',
     });
+    await expect(
+      api.addLot(me, 'hold-pea', {
+        date: '2026-03-02',
+        side: 'sell',
+        quantity: '4',
+        unitPrice: '410',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     await api.addLot(me, 'hold-pea', {
-      date: '2026-03-02',
+      date: '2026-06-02',
       side: 'sell',
       quantity: '4',
       unitPrice: '410',
     });
     expect(lots(db)).toHaveLength(2);
+    // Nor may the buy move past the sale it pays for.
+    const buy = lots(db).find((l) => l.side === 'buy')!;
+    await expect(
+      api.patchLot(me, 'hold-pea', buy.id, { date: '2026-07-01' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('rewrites the history from the start of the line, not only from the lot', async () => {

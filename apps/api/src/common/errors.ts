@@ -123,7 +123,7 @@ const FR = {
   'lot.notFound': 'Lot introuvable',
   'lot.quantityZero': "Un lot de quantité nulle n'enregistre rien\u202f: indiquez une quantité",
   'lot.oversold':
-    "Ces lots vendraient plus que ce que la ligne a acheté\u202f: vérifiez la quantité, ou saisissez d'abord l'achat correspondant.",
+    "Ces lots vendraient un jour plus que la ligne n'a acheté jusque-là\u202f: vérifiez la quantité et la date, ou saisissez l'achat correspondant.",
   'lot.stillOnALine':
     'Cet ordre est sur une ligne\u202f: supprimez-le depuis la ligne, qui vérifie ses ventes.',
   'lot.twoLines':
@@ -681,7 +681,7 @@ const EN: Record<keyof typeof FR, string> = {
   'lot.notFound': 'Lot not found',
   'lot.quantityZero': 'A lot of zero units records nothing: state a quantity',
   'lot.oversold':
-    'These lots would sell more than the line ever bought: check the quantity, or enter the matching buy first.',
+    'These lots would sell, on some day, more than the line had bought by then: check the quantity and the date, or enter the matching buy.',
   'lot.stillOnALine':
     'This order is on a line: delete it from the line, which checks it against its sales.',
   'lot.twoLines':

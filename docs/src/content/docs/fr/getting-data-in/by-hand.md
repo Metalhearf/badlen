@@ -69,7 +69,8 @@ Dans l'onglet **Mouvements** du compte, **Enregistrer un ordre** ouvre un formul
 demande d'abord la ligne, parmi celles que le compte détient déjà : un ordre se rattache à
 une ligne existante, et un titre jamais ajouté doit donc l'être d'abord. Viennent ensuite
 le sens (achat ou vente), la date, la quantité, le prix unitaire et les frais (**0** s'il
-n'y en a pas eu).
+n'y en a pas eu). Une vente est refusée quand elle vendrait, à sa date, plus que les achats
+datés avant elle n'ont apporté : saisissez d'abord les achats.
 
 :::caution[Le premier ordre prend le dessus sur la ligne]
 Dès le premier ordre, la quantité et le montant investi de la ligne sont calculés à partir de
