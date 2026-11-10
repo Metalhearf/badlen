@@ -376,3 +376,54 @@ describe('a property whose loan balance could not be stated', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+// Six requests in a row: a refusal after the first left a property behind and a second on the next press.
+describe('a property creation refused half way', () => {
+  it('resumes on the accounts it wrote, and writes no second property', async () => {
+    const { ApiError } = await import('../../test/doubles/api');
+    const created = ['acc-flat', 'acc-loan'];
+    post.mockImplementation((path: string) =>
+      Promise.resolve(path === '/accounts' ? { id: created.shift() } : {}),
+    );
+    patch.mockImplementation((path: string, body?: unknown) =>
+      path === '/accounts/acc-loan' && (body as { loanRatePct?: string }).loanRatePct === '350'
+        ? Promise.reject(new ApiError(400, 'Le taux doit être compris entre 0 et 100.'))
+        : Promise.resolve({}),
+    );
+    get.mockResolvedValue({ properties: [], loans: [], totals: {} });
+    const onSaved = vi.fn();
+    renderDialog(null, { onSaved });
+    await typeInto('#pe-name', 'Appartement');
+    await typeInto('#pe-value', '300000');
+    await typeInto('#pe-principal', '200000');
+    await typeInto('#pe-rate', '350');
+    await typeInto('#pe-term', '240');
+    await save();
+    expect(alert()).toContain('compris entre 0 et 100');
+    expect(onSaved).toHaveBeenCalled();
+
+    await typeInto('#pe-rate', '3,5');
+    await save();
+
+    expect(post.mock.calls.filter((c) => c[0] === '/accounts')).toHaveLength(2);
+    expect(patch).toHaveBeenLastCalledWith(
+      '/accounts/acc-loan',
+      expect.objectContaining({ loanRatePct: '3.5', linkedAccountId: 'acc-flat' }),
+    );
+  });
+
+  it('cuts the loan name it derives to the length the route takes', async () => {
+    const created = ['acc-flat', 'acc-loan'];
+    post.mockImplementation((path: string) =>
+      Promise.resolve(path === '/accounts' ? { id: created.shift() } : {}),
+    );
+    get.mockResolvedValue({ properties: [], loans: [], totals: {} });
+    renderDialog();
+    await typeInto('#pe-name', 'A'.repeat(78));
+    await typeInto('#pe-principal', '200000');
+    await save();
+
+    const loan = post.mock.calls.filter((c) => c[0] === '/accounts')[1]![1] as { name: string };
+    expect(loan.name).toBe(`Prêt ${'A'.repeat(75)}`);
+  });
+});

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { openingDateWord, REAL_ESTATE_KINDS } from '@badlen/shared';
@@ -16,7 +16,12 @@ import {
   readPropertySheet,
   unreadableSheetField,
 } from './propertySheet';
-import { saveProperty, stateOpeningBalance, type UnstatedOpeningBalance } from './saveProperty';
+import {
+  type Created,
+  saveProperty,
+  stateOpeningBalance,
+  type UnstatedOpeningBalance,
+} from './saveProperty';
 
 // Edit dialog: property fields + value, the extended sheet, and the linked loan's
 // terms when there is one. Also the create form, which the "add" hub renders inline.
@@ -56,6 +61,8 @@ export function PropertyEditDialog({
   const loanStart = useTypedDate(p?.loan?.startDate ?? '');
   const [error, setError] = useState<string | null>(null);
   const [unstated, setUnstated] = useState<UnstatedOpeningBalance | null>(null);
+  // Kept across presses: a creation refused half way resumes on what it wrote.
+  const created = useRef<Created>({});
   const dateLabel = (type: string) =>
     tWealth(`accounts.settings.dates.${openingDateWord(type)}.label`);
 
@@ -77,20 +84,25 @@ export function PropertyEditDialog({
   const mut = useMutation({
     mutationFn: () => {
       if (unstated) return stateOpeningBalance(unstated);
-      return saveProperty(p, {
-        name,
-        institution,
-        kind,
-        value,
-        openedAt: opened.day,
-        area,
-        builtYear,
-        address,
-        details: buildPropertyDetails(sheet),
-        isScpi,
-        loan: { principal, rate, term, start: loanStart.day },
-        loanName: t('create.loanName', { name }),
-      });
+      return saveProperty(
+        p,
+        {
+          name,
+          institution,
+          kind,
+          value,
+          openedAt: opened.day,
+          area,
+          builtYear,
+          address,
+          details: buildPropertyDetails(sheet),
+          isScpi,
+          loan: { principal, rate, term, start: loanStart.day },
+          // The reader never typed it, so it is cut to the route's 80 rather than refused.
+          loanName: Array.from(t('create.loanName', { name })).slice(0, 80).join(''),
+        },
+        created.current,
+      );
     },
     onSuccess: (left) => {
       onSaved();
@@ -98,6 +110,7 @@ export function PropertyEditDialog({
       if (!left) onClose();
     },
     onError: (e) => {
+      if (created.current.propertyId) onSaved();
       setError(e instanceof ApiError ? e.message : String(e));
       refused();
     },

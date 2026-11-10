@@ -39,6 +39,7 @@ export interface PropertyDraft {
 export async function saveProperty(
   existing: PropertyRow | null,
   d: PropertyDraft,
+  created: Created = {},
 ): Promise<UnstatedOpeningBalance | null> {
   // A property is the largest amount this application ever stores, and the loan
   // beside it the longest lived: both travel as the digits typed. The surface, the
@@ -57,37 +58,51 @@ export async function saveProperty(
   // The date travels with the creation and not in the PATCH that follows, on both accounts
   // written here: a day the route refuses would otherwise answer an account that already
   // exists, leaving an untitled property behind and a second one on the next attempt.
+  //
+  // A retry resumes on the accounts `created` already names, and carries in the PATCH what
+  // the reader may have corrected since: the steps after each creation are all rewrites.
   if (!existing) {
-    const created = await api.post<{ id: string }>('/accounts', {
+    const property = {
       name: d.name,
-      type: 'real_estate',
       institution: d.institution || undefined,
       address: d.address || undefined,
       openedAt: d.openedAt || undefined,
-    });
-    await api.patch(`/accounts/${created.id}`, {
+    };
+    const resumed = created.propertyId !== undefined;
+    created.propertyId ??= (
+      await api.post<{ id: string }>('/accounts', { ...property, type: 'real_estate' })
+    ).id;
+    await api.patch(`/accounts/${created.propertyId}`, {
+      ...(resumed ? property : {}),
       realEstateKind: d.kind || undefined,
       areaSqm: countInput(d.area),
       builtYear: countInput(d.builtYear),
       details: d.details,
     });
     if (value !== undefined) {
-      await api.post(`/accounts/${created.id}/balance`, { balance: value });
+      await api.post(`/accounts/${created.propertyId}/balance`, { balance: value });
     }
     // Optional mortgage: create a loan account linked to the new property, then state
     // its first outstanding balance from the schedule those terms imply.
     if (principal !== undefined) {
-      const loanAcc = await api.post<{ id: string }>('/accounts', {
+      const loan = {
         name: d.loanName,
-        type: 'loan',
         institution: d.institution || undefined,
         openedAt: d.loan.start || undefined,
-      });
-      await api.patch(`/accounts/${loanAcc.id}`, {
+      };
+      const loanResumed = created.loanId !== undefined;
+      created.loanId ??= (
+        await api.post<{ id: string }>('/accounts', { ...loan, type: 'loan' })
+      ).id;
+      await api.patch(`/accounts/${created.loanId}`, {
+        ...(loanResumed ? loan : {}),
         ...terms,
-        linkedAccountId: created.id,
+        linkedAccountId: created.propertyId,
       });
-      return stateOpeningBalance({ loanAccountId: loanAcc.id, propertyAccountId: created.id });
+      return stateOpeningBalance({
+        loanAccountId: created.loanId,
+        propertyAccountId: created.propertyId,
+      });
     }
     return null;
   }
@@ -128,6 +143,12 @@ export async function saveProperty(
     await api.post(`/accounts/${existing.accountId}/balance`, { balance: value });
   }
   return null;
+}
+
+/** The accounts a creation has written so far, filled in as each one lands. */
+export interface Created {
+  propertyId?: string;
+  loanId?: string;
 }
 
 /**
