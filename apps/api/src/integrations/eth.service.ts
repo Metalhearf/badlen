@@ -32,10 +32,11 @@ export const KNOWN_TOKEN_CONTRACTS: Readonly<Record<string, string>> = {
 
 const WEI_PER_ETH = new Decimal(10).pow(18);
 const MORALIS = 'Moralis';
+const MORALIS_MAX_PAGES = 20;
 
 /**
  * ETH balances. Native ETH via keyless public RPC (with fallbacks) when there is no key;
- * with a Moralis key, one call answers native + all tokens, and a Moralis failure is an
+ * with a Moralis key, its pages answer native + all tokens, and a Moralis failure is an
  * outage: an answer without the tokens would read as the address no longer holding them.
  */
 @Injectable()
@@ -84,20 +85,34 @@ export class EthService {
   }
 
   private async viaMoralis(address: string, key: string): Promise<ChainBalanceResult> {
-    const data = await fetchJson<{ result: MoralisToken[] }>(
-      `https://deep-index.moralis.io/api/v2.2/wallets/${address}/tokens?chain=eth`,
-      {
-        headers: { 'X-API-Key': key, accept: 'application/json' },
-        source: MORALIS,
-        // Moralis counts quota per key: one reader's refused key says nothing about another's.
-        refusalScope: createHash('sha256').update(key).digest('hex'),
-      },
-    );
+    const tokens: MoralisToken[] = [];
+    let cursor = '';
+    for (let page = 1; ; page++) {
+      const data = await fetchJson<{ result: MoralisToken[]; cursor?: string | null }>(
+        `https://deep-index.moralis.io/api/v2.2/wallets/${address}/tokens?chain=eth` +
+          (cursor && `&cursor=${encodeURIComponent(cursor)}`),
+        {
+          headers: { 'X-API-Key': key, accept: 'application/json' },
+          source: MORALIS,
+          // Moralis counts quota per key: one reader's refused key says nothing about another's.
+          refusalScope: createHash('sha256').update(key).digest('hex'),
+        },
+      );
+      if (!Array.isArray(data.result)) {
+        throw new SourceUnavailableError(MORALIS, 'malformed', 'no token list');
+      }
+      tokens.push(...data.result);
+      if (!data.cursor) break;
+      // Only the whole list may drop a line, so a list cut short is an outage.
+      if (page === MORALIS_MAX_PAGES) {
+        throw new SourceUnavailableError(MORALIS, 'malformed', `over ${page} pages of tokens`);
+      }
+      cursor = String(data.cursor);
+    }
 
     const balances: TokenBalance[] = [];
     try {
-      if (!Array.isArray(data.result)) throw new Error('no token list');
-      for (const t of data.result) {
+      for (const t of tokens) {
         if (t.possible_spam) continue;
         const qty = new Decimal(t.balance).div(new Decimal(10).pow(t.decimals));
         if (qty.isZero()) continue;

@@ -457,3 +457,45 @@ describe('a lookalike of a token the reader typed by hand', () => {
     },
   );
 });
+
+describe('a Moralis answer over several pages', () => {
+  const AIRDROP = token('AIRDROP1', '5', '0xa1a1' + '0'.repeat(36));
+
+  it('follows the cursor and keeps the lines of the later pages', async () => {
+    const { db, svc, reader, lines } = world();
+    reader('u-g', 'acc-g', ADDR_A, 'key-g');
+    moralis = () => ({ status: 200, body: { result: [NATIVE, USDC] } });
+    await svc.sync('u-g', 'acc-g');
+    const usdc = lines('acc-g').find((l) => l.asset.ticker === 'USDC')!;
+    await db.client().holding.update({ where: { id: usdc.id }, data: { costBasis: '190' } });
+
+    sentWith = [];
+    moralis = (_, url) =>
+      url.searchParams.get('cursor') === 'next-page-token'
+        ? { status: 200, body: { cursor: null, page_size: 2, result: [USDC] } }
+        : {
+            status: 200,
+            body: { cursor: 'next-page-token', page_size: 2, result: [NATIVE, AIRDROP] },
+          };
+    await svc.sync('u-g', 'acc-g');
+
+    expect(sentWith).toHaveLength(2);
+    expect(lines('acc-g').find((l) => l.asset.ticker === 'USDC')).toMatchObject({
+      id: usdc.id,
+      costBasis: '190',
+    });
+  });
+
+  it('that never ends answers as an unavailable source and writes nothing', async () => {
+    const { db, svc, reader } = world();
+    reader('u-g', 'acc-g', ADDR_A, 'key-g');
+    moralis = () => ({ status: 200, body: { result: [NATIVE, USDC] } });
+    await svc.sync('u-g', 'acc-g');
+    const before = structuredClone(db.rows('holding'));
+
+    moralis = () => ({ status: 200, body: { cursor: 'again', result: [NATIVE] } });
+    await expect(svc.sync('u-g', 'acc-g')).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+    expect(db.rows('holding')).toEqual(before);
+  });
+});
