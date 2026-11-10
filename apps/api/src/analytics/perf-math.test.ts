@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { annualTable, datedFlows, derivedMeasures, type PerfMonth } from './perf-math';
+import { annualTable, datedFlows, derivedMeasures, monthGrid, type PerfMonth } from './perf-math';
 
 /**
  * The arithmetic of the performance page, called the way its second caller calls it.
@@ -36,18 +36,32 @@ function lot(date: string, amount: number, side: 'buy' | 'sell' = 'buy') {
   };
 }
 
+function point(iso: string, invested: number) {
+  return { date: new Date(`${iso}T00:00:00Z`), net: invested, invested };
+}
+
 describe('datedFlows', () => {
   it('weighs a purchase by the share of its month it stays invested', () => {
     // 1 January of a 31-day month: thirty of the thirty-one days are spent invested.
     const flows = datedFlows([lot('2025-01-01', 10_000)], new Set(['a1']));
     expect(flows.total).toBe(10_000);
     expect(flows.byMonth.get('2025-01')).toBe(10_000);
-    expect(flows.weightedByMonth.get('2025-01')).toBeCloseTo(10_000 * (30 / 31), 6);
+    const [, jan] = monthGrid([point('2024-12-31', 0), point('2025-01-31', 10_000)], flows);
+    expect(jan?.weightedContrib).toBeCloseTo(10_000 * (30 / 31), 6);
   });
 
   it('weighs the last day of a month at nothing', () => {
     const flows = datedFlows([lot('2025-01-31', 10_000)], new Set(['a1']));
-    expect(flows.weightedByMonth.get('2025-01')).toBe(0);
+    const [, jan] = monthGrid([point('2024-12-31', 0), point('2025-01-31', 10_000)], flows);
+    expect(jan?.weightedContrib).toBe(0);
+  });
+
+  it('weighs the running month over the days since the previous point, not the whole month', () => {
+    // Bought the day before today's point: one of the ten days elapsed in November.
+    const flows = datedFlows([lot('2026-11-09', 10_000)], new Set(['a1']));
+    const months = monthGrid([point('2026-10-31', 10_000), point('2026-11-10', 20_100)], flows);
+    expect(months[1]?.weightedContrib).toBeCloseTo(1_000, 6);
+    expect(derivedMeasures(months, flows, 20_100, 2).returns[1]).toBeCloseTo(100 / 11_000, 9);
   });
 
   it('counts a sale as money out and keeps the year running total', () => {

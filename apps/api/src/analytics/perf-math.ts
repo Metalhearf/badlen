@@ -28,15 +28,25 @@ export function monthGrid(
   points: { date: Date; net: number; invested: number }[],
   flows: DatedFlows,
 ): PerfMonth[] {
-  return points.map((p) => {
+  return points.map((p, i) => {
     const key = monthKey(p.date);
+    const to = p.date.getTime();
+    // Without a point before it, the period opens at the end of the previous calendar month.
+    const from =
+      points[i - 1]?.date.getTime() ?? Date.UTC(p.date.getUTCFullYear(), p.date.getUTCMonth(), 0);
+    let weightedContrib = 0;
+    for (const f of flows.datedByMonth.get(key) ?? []) {
+      // w = (to - day) / (to - from): paid in on the point's day, a euro weighs nothing.
+      const weight = to > from ? (to - f.date.getTime()) / (to - from) : 0;
+      weightedContrib += f.signed * Math.min(1, Math.max(0, weight));
+    }
     return {
       date: p.date,
       monthKey: key,
       net: p.net,
       invested: p.invested,
       contrib: flows.byMonth.get(key) ?? 0,
-      weightedContrib: flows.weightedByMonth.get(key) ?? 0,
+      weightedContrib,
     };
   });
 }
@@ -55,11 +65,8 @@ export interface PerfMonth {
 export interface DatedFlows {
   /** YYYY-MM -> net amount. */
   byMonth: Map<string, number>;
-  /**
-   * The same flows weighted by the share of their month they actually spend invested,
-   * which is the denominator Modified Dietz asks for. See `dietzReturns`.
-   */
-  weightedByMonth: Map<string, number>;
+  /** YYYY-MM -> each flow and its day, for `monthGrid` to weigh over the period it closes. */
+  datedByMonth: Map<string, { date: Date; signed: number }[]>;
   byYear: Map<number, number>;
   total: number;
 }
@@ -67,7 +74,7 @@ export interface DatedFlows {
 /** Net investment contributions: a buy is money in (+), a sell is money out (-). */
 export function datedFlows(trades: LotRow[], heldAssetIds: Set<string>): DatedFlows {
   const byMonth = new Map<string, number>();
-  const weightedByMonth = new Map<string, number>();
+  const datedByMonth = new Map<string, { date: Date; signed: number }[]>();
   const byYear = new Map<number, number>();
   let total = 0;
   for (const t of trades) {
@@ -80,18 +87,17 @@ export function datedFlows(trades: LotRow[], heldAssetIds: Set<string>): DatedFl
     byMonth.set(key, (byMonth.get(key) ?? 0) + signed);
     const year = t.date.getUTCFullYear();
     byYear.set(year, (byYear.get(year) ?? 0) + signed);
-    // w = (D - day) / D: paid in on the last day, a euro weighs nothing that month.
-    const daysInMonth = new Date(Date.UTC(year, t.date.getUTCMonth() + 1, 0)).getUTCDate();
-    const weight = (daysInMonth - t.date.getUTCDate()) / daysInMonth;
-    weightedByMonth.set(key, (weightedByMonth.get(key) ?? 0) + signed * weight);
+    const dated = datedByMonth.get(key) ?? [];
+    dated.push({ date: t.date, signed });
+    datedByMonth.set(key, dated);
   }
-  return { byMonth, weightedByMonth, byYear, total };
+  return { byMonth, datedByMonth, byYear, total };
 }
 
 /**
  * Monthly investment return, Modified Dietz:
  * r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + W[m]), where W is the month's flows each
- * weighted by the share of the month it stayed invested. Null if the denominator is
+ * weighted by the share of the period since the previous point it stayed invested. Null if the denominator is
  * not positive.
  *
  * W and not C/2, which would be the simple Dietz: on a book being built that is no
