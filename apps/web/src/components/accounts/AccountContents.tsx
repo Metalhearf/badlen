@@ -482,7 +482,7 @@ function StateABalance({
   const { t } = useTranslation('wealth');
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => formatDate(new Date(), 'iso'));
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);

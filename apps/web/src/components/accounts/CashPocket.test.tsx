@@ -1,11 +1,13 @@
-import { beforeEach, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { readerInZone } from '../../test/timeZone';
 
 const { get, post } = await import('../../test/doubles/api');
 const { formatEur } = await import('../../lib/format');
 const { renderDateInput } = await import('../../lib/date');
+const { formatDate } = await import('../../lib/preferences');
 
 const { AccountContents } = await import('./AccountContents');
 const i18n = (await import('../../i18n')).default;
@@ -145,10 +147,39 @@ describe('the cash inside an account', () => {
     });
     await settle();
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = formatDate(new Date(), 'iso');
     expect(within(dialog).getByRole('status').textContent).toBe(
       `Solde espèces enregistré\u202f: ${formatEur('1234.5')} au ${renderDateInput(today)}.`,
     );
+  });
+
+  describe('dated by default', () => {
+    readerInZone('America/New_York');
+    afterEach(() => vi.useRealTimers());
+
+    it("on the reader's own day, not UTC's", async () => {
+      // 21:00 on the 10th in New York, already the 11th in UTC.
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-11T02:00:00.000Z') });
+      post.mockResolvedValue({});
+      renderTab({});
+      await settle();
+      await act(async () => {
+        fireEvent.click(screen.getByLabelText('Corriger la ligne Espèces'));
+      });
+      await settle();
+      const dialog = screen.getByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Saisir un solde espèces' }));
+      fireEvent.change(dialog.querySelector('#account-cash-amount')!, {
+        target: { value: '10' },
+      });
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+      });
+      expect(post).toHaveBeenCalledWith('/accounts/acc-1/balance', {
+        balance: '10',
+        date: '2026-11-10',
+      });
+    });
   });
 
   it('announces an empty pocket in one sentence, with no amount to read', async () => {

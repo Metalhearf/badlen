@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
+import { readerInZone } from '../test/timeZone';
 
 installLocalStorage();
 
@@ -79,5 +80,23 @@ describe('entering an operation', () => {
     );
     expect(said?.textContent).toBe(i18n.t('pages:transactions.form.amountInvalid'));
     expect(document.activeElement).toBe(amount);
+  });
+});
+
+describe('a new operation, dated by default', () => {
+  readerInZone('America/New_York');
+  afterEach(() => vi.useRealTimers());
+
+  it("falls on the reader's own day, not UTC's", async () => {
+    // 21:00 on the 10th in New York, already the 11th in UTC.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-11T02:00:00.000Z') });
+    open();
+    type('Montant', '-12,50');
+    type('Libellé', 'Boulangerie');
+    await act(async () => box('Libellé').form!.requestSubmit());
+    expect(post).toHaveBeenCalledWith(
+      '/transactions',
+      expect.objectContaining({ date: '2026-11-10' }),
+    );
   });
 });

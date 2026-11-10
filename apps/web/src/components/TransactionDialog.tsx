@@ -11,6 +11,7 @@ import { useRefusalFocus } from '../lib/useRefusalFocus';
 import type { TxRow } from '../lib/movements';
 import { decimalInput } from '../lib/decimal';
 import { activeLocale } from '../lib/format';
+import { formatDate } from '../lib/preferences';
 
 interface AccountChoice {
   id: string;
@@ -76,9 +77,7 @@ export function TransactionDialog({
     // Only a lone account goes without saying: the first of several is a guess.
     tx?.accountId ?? rememberedAccount ?? (openAccounts.length === 1 ? openAccounts[0]!.id : ''),
   );
-  const [date, setDate] = useState(
-    tx?.date ?? recent?.date ?? new Date().toISOString().slice(0, 10),
-  );
+  const [date, setDate] = useState(tx?.date ?? recent?.date ?? formatDate(new Date(), 'iso'));
   const [amount, setAmount] = useState(tx?.amount ?? '');
   const [label, setLabel] = useState(tx?.label ?? '');
   const [type, setType] = useState(tx?.type ?? '');
