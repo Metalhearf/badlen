@@ -22,6 +22,7 @@ import {
   type LotBook,
 } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
+import { readConnectorMeta } from '../common/json';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -520,7 +521,13 @@ function valueLine(
   const price = latest ? new Decimal(latest.price.toString()) : new Decimal(0);
   // The lots decide quantity and cost together as soon as there is one; `fromLots` tells
   // the screen.
-  const { quantity: qty, costBasis, fees, fromLots, feesFromLots } = heldPosition(h, books);
+  const {
+    quantity: qty,
+    costBasis,
+    fees,
+    fromLots,
+    feesFromLots,
+  } = heldPosition(h, books, readConnectorMeta(h.account) !== null);
   const value = qty.mul(price);
 
   const costBasisUnit = costBasis && qty.gt(0) ? costBasis.div(qty) : null;

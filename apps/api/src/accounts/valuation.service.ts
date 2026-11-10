@@ -226,7 +226,7 @@ export class ValuationService {
           if (!seen || known.date < seen) oldestPriceByKind.set(kind, known.date);
         }
         const price = known?.price ?? new Decimal(0);
-        const held = heldPosition(holding, books);
+        const held = heldPosition(holding, books, readConnectorMeta(account) !== null);
         const qty = held.quantity;
         const holdingValue = qty.mul(price);
         value = value.plus(holdingValue);

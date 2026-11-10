@@ -215,6 +215,44 @@ describe('ValuationService.computeForUser', () => {
     expect(res.netWorth.gross).toBe(summed.toFixed(2));
   });
 
+  it("values a chain-read wallet at the chain's quantity, its lots giving only the average cost", async () => {
+    const wallet = {
+      id: 'acc-eth',
+      name: 'Wallet',
+      type: 'crypto_wallet',
+      institution: null,
+      costBasis: null,
+      archivedAt: null,
+      createdAt: new Date('2025-01-01'),
+      connectorMeta: { chain: 'ETH', address: '0x0000000000000000000000000000000000000001' },
+      holdings: [
+        {
+          accountId: 'acc-eth',
+          assetId: 'asset-eth',
+          quantity: new Decimal('0.5'),
+          costBasis: null,
+          asset: { kind: 'crypto', currency: 'EUR' },
+        },
+      ],
+      manualBalances: [],
+    };
+    const lot = {
+      accountId: 'acc-eth',
+      assetId: 'asset-eth',
+      date: new Date('2025-06-01'),
+      side: 'buy',
+      quantity: new Decimal('1'),
+      amount: new Decimal('1600'),
+    };
+    const { svc } = makeService({
+      accounts: [wallet],
+      prices: [{ assetId: 'asset-eth', price: new Decimal('2000'), date: new Date('2026-07-20') }],
+      lots: [lot],
+    });
+    const [account] = (await svc.computeForUser('u1')).accounts;
+    expect(account).toMatchObject({ valueEur: '1000.00', gainAbs: '200.00' });
+  });
+
   it('answers zero everywhere with no account', async () => {
     const { svc } = makeService({ accounts: [], prices: [] });
     const res = await svc.computeForUser('u1');

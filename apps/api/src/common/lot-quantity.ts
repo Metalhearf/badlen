@@ -192,7 +192,10 @@ export function heldFees(
   return holding.feesTotal == null ? null : new Decimal(holding.feesTotal.toString());
 }
 
-/** One line's quantity, cost and fees: its lots when it carries any, the stated set otherwise. */
+/**
+ * One line's quantity, cost and fees: its lots when it carries any, the stated set otherwise.
+ * On a wallet read off a chain the chain says how many are held, the lots only their average cost.
+ */
 export function heldPosition(
   holding: {
     accountId: string;
@@ -202,6 +205,7 @@ export function heldPosition(
     feesTotal?: { toString(): string } | null;
   },
   books: Map<string, LotBook>,
+  chainRead = false,
 ): HeldPosition {
   const fees = heldFees(holding, books);
   const book = books.get(lotKey(holding.accountId, holding.assetId));
@@ -214,6 +218,11 @@ export function heldPosition(
       fromLots: false,
       feesFromLots,
     };
+  }
+  if (chainRead) {
+    const quantity = new Decimal(holding.quantity.toString());
+    const costBasis = book.quantity.gt(0) ? book.cost.div(book.quantity).mul(quantity) : null;
+    return { quantity, costBasis, fees, fromLots: false, feesFromLots };
   }
   return { quantity: book.quantity, costBasis: book.cost, fees, fromLots: true, feesFromLots };
 }
