@@ -37,6 +37,7 @@ import { msg, msgWith } from '../common/errors';
 import { forcedSymbolKey } from '../settings/settings.service';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
+import { refuseArchived, writableAccount } from '../common/writable-account';
 
 /** An account as a route answers it: the connector's identifiers stay on the server. */
 const shown = ({ connectorMeta: _, ...account }: Account): Omit<Account, 'connectorMeta'> =>
@@ -323,7 +324,7 @@ export class AccountsService {
   }
 
   async addBalance(userId: string, id: string, dto: AddBalanceDto) {
-    const account = await this.ownedAccount(userId, id);
+    const account = await writableAccount(this.prisma, userId, id);
     const date = dto.date ? new Date(dto.date) : new Date();
     const day = startOfUtcDay(date);
     return this.prisma.manualBalance.upsert({
@@ -338,7 +339,7 @@ export class AccountsService {
    * source still writes the quantities, and `unpriced` counts the lines left unpriced.
    */
   async sync(userId: string, id: string): Promise<{ synced: number; unpriced: number }> {
-    const account = await this.ownedAccount(userId, id);
+    const account = await writableAccount(this.prisma, userId, id);
     const meta = readConnectorMeta(account);
     if (account.type !== 'crypto_wallet' || !meta?.address) {
       throw new BadRequestException(msg('account.notSyncableWallet'));
@@ -436,7 +437,7 @@ export class AccountsService {
     guardReplay = false,
     readsLines = true,
   ) {
-    await this.ownedAccount(userId, id);
+    await writableAccount(this.prisma, userId, id);
     const asset = await this.resolveEtfAsset(userId, dto.isin).catch((err: unknown) => {
       throw this.asOutage(err);
     });
@@ -583,7 +584,7 @@ export class AccountsService {
     accountId: string,
     lotId: string,
   ): Promise<Repair<{ ok: true }>> {
-    await this.ownedAccount(userId, accountId);
+    await writableAccount(this.prisma, userId, accountId);
     const lot = await this.prisma.trade.findFirst({
       where: { id: lotId, accountId, userId },
       select: { id: true, date: true, assetId: true },
@@ -681,7 +682,7 @@ export class AccountsService {
 
   /** Adds a crypto line by ticker, for any coin quoted as `<SYMBOL>-EUR`. */
   async addCryptoHolding(userId: string, id: string, dto: AddCryptoHoldingDto) {
-    await this.ownedAccount(userId, id);
+    await writableAccount(this.prisma, userId, id);
     const symbol = dto.symbol.trim().toUpperCase();
     // An outage is raised as one rather than blamed on the reader's ticker.
     const quote = await this.etfPrice.getQuote(`${symbol}-EUR`).catch((err: unknown) => {
@@ -950,9 +951,11 @@ export class AccountsService {
         worthlessAt: true,
         entryDate: true,
         createdAt: true,
+        account: { select: { archivedAt: true } },
       },
     });
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
+    refuseArchived(holding.account);
     return holding;
   }
 
@@ -974,9 +977,10 @@ export class AccountsService {
   private async ownedBalance(userId: string, accountId: string, balanceId: string) {
     const balance = await this.prisma.manualBalance.findFirst({
       where: { id: balanceId, accountId, account: { userId } },
-      select: { id: true, date: true },
+      select: { id: true, date: true, account: { select: { archivedAt: true } } },
     });
     if (!balance) throw new NotFoundException(msg('balance.notFound'));
+    refuseArchived(balance.account);
     return balance;
   }
 

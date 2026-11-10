@@ -11,6 +11,7 @@ import { TransactionsService } from '../transactions/transactions.service';
 import { currentLocale } from '../common/request-locale';
 import type { StagedItemDto } from './dto';
 import { msg, msgWith } from '../common/errors';
+import { writableAccount } from '../common/writable-account';
 import { canonicalRefusal } from './canonical-refusal';
 import { compositeKey } from '../common/composite-key';
 import { ymd } from '../common/date-utc';
@@ -51,7 +52,7 @@ export class ImportService {
 
   /** Write a batch, fingerprinted here by `batchDedupKeys` exactly as the dry run does. */
   async commit(userId: string, accountId: string, items: StagedItemDto[]) {
-    await this.ownedAccount(userId, accountId);
+    await writableAccount(this.prisma, userId, accountId);
 
     // Identical lines of one statement are ranked apart; see `batchDedupKeys`.
     const hashes = batchDedupKeys(items);
@@ -90,7 +91,7 @@ export class ImportService {
    * Claude does the reading). Validates the payload, dedups and commits in one call.
    */
   async importCanonical(userId: string, accountId: string, transactions: unknown) {
-    await this.ownedAccount(userId, accountId);
+    await writableAccount(this.prisma, userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
     // The report, so the caller can repair the batch; see `canonicalRefusal`.
     if (!parsed.success) {

@@ -100,7 +100,8 @@ function BankSection({
   const key = creds?.find((c) => c.provider === 'enablebanking');
   const hasKey = !!key?.readable;
   const keyCard = <CredentialCard providerKey="enablebanking" current={key} />;
-  const byId = new Map(accounts.map((a) => [a.id, a]));
+  // An archived account is read by nothing, like an archived wallet, so it is not listed.
+  const byId = new Map(accounts.filter((a) => !a.archived).map((a) => [a.id, a]));
   const shown = bank.accounts.filter((l) => byId.has(l.id) && (l.linked || l.choices.length));
   // One authorisation reads every account it opened, and they share its bank and its end.
   const groups = new Map<string, BankLink[]>();

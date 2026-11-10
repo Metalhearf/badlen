@@ -119,7 +119,7 @@ function makeStore() {
       }) => {
         if (where.id) {
           const row = owned(where as { id: string; account?: { userId: string } });
-          return Promise.resolve(row ? pick(row, select) : null);
+          return Promise.resolve(row ? pick(join(row), select) : null);
         }
         // The `latest date on the account` lookup reconcile makes.
         void orderBy;

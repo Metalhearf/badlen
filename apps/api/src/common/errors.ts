@@ -98,6 +98,7 @@ const FR = {
 
   // Accounts, holdings and positions
   'account.notFound': 'Compte introuvable',
+  'account.archived': 'Ce compte est archivé : réactivez-le pour y saisir quelque chose.',
   /** A day-shaped string that is not a day: `new Date` silently rolls `2026-02-31` to 3 March. */
   'date.notADay': "Ce jour n'existe pas au calendrier.",
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
@@ -650,6 +651,7 @@ const EN: Record<keyof typeof FR, string> = {
   'user.notFound': 'User not found',
 
   'account.notFound': 'Account not found',
+  'account.archived': 'This account is archived: reactivate it to enter anything in it.',
   'date.notADay': 'There is no such day in the calendar.',
   'account.cryptoNeedsAddress': 'A crypto account needs a chain and an address',
   'account.openedAtInTheFuture': 'This date cannot be in the future.',

@@ -20,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { ImportService } from '../import/import.service';
 import { msg, msgWith } from '../common/errors';
+import { writableAccount } from '../common/writable-account';
 import { toJson } from '../common/json';
 import { utcToday, ymd } from '../common/date-utc';
 import { SnapshotsService } from '../accounts/snapshots.service';
@@ -234,7 +235,7 @@ export class BankSyncService {
     bank: { name: string; country: string },
     psu: Psu,
   ) {
-    const account = await this.ownedAccount(userId, accountId);
+    const account = await writableAccount(this.prisma, userId, accountId);
     // A current account starts one, or any account a bank already reads, to renew it.
     if (account.type !== 'checking' && !readMeta(account.connectorMeta))
       throw new BadRequestException(msg('bankSync.notCurrent'));
@@ -298,7 +299,7 @@ export class BankSyncService {
 
   /** Read the booked lines and write them through the statement import. */
   async sync(userId: string, accountId: string, psu: Psu) {
-    const account = await this.ownedAccount(userId, accountId);
+    const account = await writableAccount(this.prisma, userId, accountId);
     const meta = readMeta(account.connectorMeta);
     if (!meta) throw new BadRequestException(msg('bankSync.notLinked'));
     return this.readLinked(account, meta, psu);
@@ -313,7 +314,7 @@ export class BankSyncService {
     // for the next slot.
     const busy = new Set<string>();
     for (const account of await this.prisma.account.findMany({
-      where: { user: { isDemo: false } },
+      where: { user: { isDemo: false }, archivedAt: null },
     })) {
       const m = account.connectorMeta as { provider?: string; pending?: Pending } | null;
       if (m?.provider !== PROVIDER) continue;

@@ -377,6 +377,8 @@ describe('what the real-estate route answers about the debt', () => {
     expect(archived.netWorth).toBe(246_000);
     expect(archived.loans.find((l) => l.accountId === 'car')!.archived).toBe(true);
 
+    // Settled while open: an archived account takes no balance.
+    await ctrl.patch(me, 'car', { archived: false });
     await ctrl.addBalance(me, 'car', { balance: '0' });
     const settled = await debtOnBothScreens(db);
     expect(settled.immobilier).toBe(234_000);

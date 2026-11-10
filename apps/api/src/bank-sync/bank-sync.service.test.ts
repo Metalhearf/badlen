@@ -777,6 +777,18 @@ describe('the reads after the first', () => {
     await expect(service.disconnect('u1', 'acc2')).rejects.toMatchObject({ status: 400 });
   });
 
+  it('reads an archived account neither on schedule nor on demand', async () => {
+    const { service, db } = setup({ connectorMeta: linked() });
+    await db.client().account.update({ where: { id: 'acc' }, data: { archivedAt: new Date() } });
+    const { calls } = bank();
+    await service.readAll();
+    await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 409 });
+    await expect(
+      service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {}),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(calls).toEqual([]);
+  });
+
   it('reads nothing on schedule while the option is off', async () => {
     const { service } = setup({ enabled: false, connectorMeta: linked() });
     const { calls } = bank();

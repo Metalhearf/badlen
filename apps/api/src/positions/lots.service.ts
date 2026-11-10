@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { msg } from '../common/errors';
+import { refuseArchived } from '../common/writable-account';
 import { startOfUtcDay } from '../common/date-utc';
 import type { Repair } from '../accounts/accounts.service';
 import type { CreateLotDto, PatchLotDto } from './dto';
@@ -182,11 +183,12 @@ export class LotsService {
         assetId: true,
         entryDate: true,
         createdAt: true,
-        account: { select: { currency: true } },
+        account: { select: { currency: true, archivedAt: true } },
         asset: { select: { isin: true, name: true } },
       },
     });
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
+    refuseArchived(holding.account);
     return holding;
   }
 

@@ -118,6 +118,15 @@ describe('the syncs tab', () => {
     expect(root.querySelector('a[href="/courant/compte/a"]')).not.toBeNull();
   });
 
+  it('leaves out an archived account, as it does an archived wallet', async () => {
+    await mount([row('a'), row('b', { archived: true })], {
+      enabled: true,
+      accounts: [link('a'), link('b')],
+    });
+    expect(root.querySelectorAll('li')).toHaveLength(1);
+    expect(root.querySelector('a[href="/courant/compte/b"]')).toBeNull();
+  });
+
   it('says why the last read failed, and which state wins', async () => {
     const failure = { at: day(-0.05), reason: 'busy' };
     await mount([row('a')], { enabled: true, accounts: [link('a', { failure })] });

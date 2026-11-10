@@ -18,6 +18,7 @@ import { defaultName, seedKeyOf } from '../categories/default-taxonomy';
 import { adoptSeedKeys, foldName } from '../categories/seed-keys';
 import { suggestMerchantPattern } from './merchant-pattern';
 import { msg } from '../common/errors';
+import { refuseArchived } from '../common/writable-account';
 import type { CreateTransactionDto, PatchTransactionDto } from './dto';
 import { ymd } from '../common/date-utc';
 import { countedTransactions } from './counted-transactions';
@@ -471,9 +472,10 @@ export class TransactionsService {
   async create(userId: string, input: CreateTransactionDto): Promise<TransactionRow> {
     const account = await this.prisma.account.findFirst({
       where: { id: input.accountId, userId },
-      select: { id: true, currency: true },
+      select: { id: true, currency: true, archivedAt: true },
     });
     if (!account) throw new NotFoundException(msg('account.notFound'));
+    refuseArchived(account);
     await this.assertOwnedCategory(userId, input.categoryId ?? null);
 
     const note = trimmedNote(input.note);
@@ -514,9 +516,10 @@ export class TransactionsService {
     // with the row.
     const tx = await this.prisma.transaction.findFirst({
       where: { id, account: { userId } },
-      select: { id: true, label: true, note: true },
+      select: { id: true, label: true, note: true, account: { select: { archivedAt: true } } },
     });
     if (!tx) throw new NotFoundException(msg('transaction.notFound'));
+    refuseArchived(tx.account);
     if (patch.categoryId !== undefined) {
       await this.assertOwnedCategory(userId, patch.categoryId);
     }
@@ -556,9 +559,15 @@ export class TransactionsService {
   async remove(userId: string, id: string): Promise<{ ok: true }> {
     const tx = await this.prisma.transaction.findFirst({
       where: { id, account: { userId } },
-      select: { id: true, accountId: true, dedupHash: true },
+      select: {
+        id: true,
+        accountId: true,
+        dedupHash: true,
+        account: { select: { archivedAt: true } },
+      },
     });
     if (!tx) throw new NotFoundException(msg('transaction.notFound'));
+    refuseArchived(tx.account);
 
     // One database transaction, so a deletion can never land without its gravestone.
     await this.prisma.$transaction([
