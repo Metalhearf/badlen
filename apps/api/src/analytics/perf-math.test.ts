@@ -138,6 +138,18 @@ describe('annualTable', () => {
     expect(row).toMatchObject({ year: 2025, gainEur: 1_000, apports: 10_000 });
   });
 
+  it('does not take the opening purchase off its first year a second time', () => {
+    // History opens on the purchase: 10 000 € bought and held, 11 000 € at the year's end.
+    const flows = datedFlows([lot('2023-03-15', 10_000)], new Set(['a1']));
+    const months = monthGrid(
+      [point('2023-03-15', 10_000), point('2023-12-31', 11_000), point('2024-12-31', 11_500)],
+      flows,
+    );
+    const [first, second] = annualTable(months, flows.byYear, true);
+    expect(first).toMatchObject({ year: 2023, perfPct: 10, gainEur: 1_000, apports: 0 });
+    expect(second).toMatchObject({ year: 2024, perfPct: 4.55, gainEur: 500, apports: 0 });
+  });
+
   it('books nothing as a gain when the lots cannot date the money-in', () => {
     const [row] = annualTable(
       [month('2025-12-31', 11_000, { contrib: 0, weighted: 0 })],

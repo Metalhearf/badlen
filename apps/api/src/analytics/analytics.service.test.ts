@@ -424,10 +424,10 @@ describe('AnalyticsService.performance', () => {
     // start falls back to the first month of the year (no prior Dec close).
     expect(y.start).toBe(1000);
     expect(y.end).toBe(2300);
-    // organic gain = (endTit - startTit) - contributions (2000) = -700.
-    expect(y.gainEur).toBe(-700);
+    // organic gain = (endTit - startTit) - February's 1000; January's is in the first point.
+    expect(y.gainEur).toBe(300);
     // apports = net-worth change not explained by the equity gain.
-    expect(y.apports).toBe(2300 - 1000 - -700);
+    expect(y.apports).toBe(2300 - 1000 - 300);
   });
 
   /**

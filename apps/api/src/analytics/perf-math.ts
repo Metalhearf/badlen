@@ -171,6 +171,7 @@ interface YearBounds {
   endNet: number;
   firstInvested: number;
   endInvested: number;
+  firstContrib: number;
 }
 
 // Annual whole-portfolio table over the FULL history: start and end are net worth,
@@ -192,6 +193,7 @@ export function annualTable(
         endNet: m.net,
         firstInvested: m.invested,
         endInvested: m.invested,
+        firstContrib: m.contrib,
       });
     } else {
       b.endNet = m.net;
@@ -206,7 +208,8 @@ export function annualTable(
       const startNet = previous?.endNet ?? b.firstNet;
       const endInvested = b.endInvested;
       const startInvested = previous?.endInvested ?? b.firstInvested;
-      const contributions = contribByYear.get(year) ?? 0;
+      // The first point's value already holds its month's money-in.
+      const contributions = (contribByYear.get(year) ?? 0) - (previous ? 0 : b.firstContrib);
       // Without lots a market gain cannot be told from money paid in.
       const gainEur = flowsKnown ? endInvested - startInvested - contributions : null;
       const householdFlow = gainEur === null ? null : endNet - startNet - gainEur;
