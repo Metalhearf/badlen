@@ -218,7 +218,7 @@ export class InsightsService {
     for (const a of v.accounts) {
       if (a.gainAbs !== null) {
         gain = gain.plus(a.gainAbs);
-        cost = cost.plus(new Decimal(a.valueEur).minus(a.gainAbs));
+        cost = cost.plus(new Decimal(a.valueEur).minus(a.cashEur ?? 0).minus(a.gainAbs));
       }
     }
     if (cost.gt(0)) {

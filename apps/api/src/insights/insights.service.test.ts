@@ -64,7 +64,7 @@ function makeService(
         netWorth: { gross: '10000.00', liabilities: '0.00', net: '10000.00' },
         allocation: [{ assetClass: topClass, valueEur: '8000.00', pct: 80 }],
         accounts: [
-          { valueEur: '10000.00', gainAbs: '1000.00', gainPct: 11.1 },
+          { valueEur: '10000.00', cashEur: '1000.00', gainAbs: '1000.00', gainPct: 12.5 },
           { valueEur: '0.00', gainAbs: null, gainPct: null },
         ],
         pricing,
@@ -87,6 +87,12 @@ describe('insight cards resting on an understated total', () => {
     expect(d['net-worth']).toBe('Réparti sur 2 comptes.');
     expect(d['investment-gain']).not.toMatch(/sans cours/);
     expect(d['allocation']).not.toMatch(/sans cours/);
+  });
+
+  it('rates the gain on what the lines cost, leaving the cash pocket out', async () => {
+    // 10 000 of value, 1 000 of it cash and 1 000 gained: the lines cost 8 000.
+    const d = await detailsOf(PRICED);
+    expect(d['investment-gain']).toMatch(/12,5/);
   });
 
   it('names the missing lines on each card built from the totals', async () => {

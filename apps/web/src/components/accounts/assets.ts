@@ -186,7 +186,7 @@ export function accountsAsAssets(
       value: account.valueEur,
       gainAbs: account.gainAbs,
       gainPct: account.gainPct,
-      gainBase: costOf(account.valueEur, account.gainAbs),
+      gainBase: costOf(subtractAmounts(account.valueEur, account.cashEur ?? '0'), account.gainAbs),
       ytdAbs: moved?.change?.abs ?? null,
       ytdPct: withRatio ? moved.change!.pct : null,
       ytdBase: withRatio ? moved.change!.invested : null,
@@ -244,7 +244,7 @@ export function linesAsAssets(
   }));
 }
 
-/** `value - gain`, not `costBasis`, which is empty where the cost comes from the lots. */
+/** `value - gain`, less any cash pocket, not `costBasis`, empty where the cost is the lots'. */
 function costOf(value: string | null, gain: string | null): string | null {
   if (value === null || gain === null) return null;
   return subtractAmounts(value, gain);

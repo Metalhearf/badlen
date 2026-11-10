@@ -269,11 +269,13 @@ export class ValuationService {
         hasCostBasis = true;
         costBasis = new Decimal(account.costBasis.toString());
       }
-      const gainAbs = hasCostBasis ? value.minus(costBasis) : null;
+      const cash = hasCashPocket(account.type)
+        ? new Decimal(balance?.balance.toString() ?? 0)
+        : null;
+      // The cash pocket was never spent on a line, so none of it is a gain.
+      const gainAbs = hasCostBasis ? value.minus(cash ?? 0).minus(costBasis) : null;
       const gainPct =
-        hasCostBasis && costBasis.gt(0)
-          ? value.minus(costBasis).div(costBasis).mul(100).toNumber()
-          : null;
+        gainAbs !== null && costBasis.gt(0) ? gainAbs.div(costBasis).mul(100).toNumber() : null;
 
       accountValuations.push({
         id: account.id,
@@ -303,9 +305,7 @@ export class ValuationService {
           [...oldestPriceByKind].map(([kind, date]) => [kind, isoDay(date)!]),
         ),
         balanceAsOf: isoDay(balance?.date ?? null),
-        cashEur: hasCashPocket(account.type)
-          ? new Decimal(balance?.balance.toString() ?? 0).toFixed(2)
-          : null,
+        cashEur: cash?.toFixed(2) ?? null,
         ...contributionsOf(account),
         ...taxRatesOf(account),
         unpricedHoldings,

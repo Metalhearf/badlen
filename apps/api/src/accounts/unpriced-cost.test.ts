@@ -247,3 +247,29 @@ describe('Wealth and Performance on a line nothing quotes', () => {
     expect(coverage.linesWithoutPrice).toBe(0);
   });
 });
+
+describe('the gain of an envelope holding cash beside its lines', () => {
+  it('counts none of the cash pocket as a gain', async () => {
+    const db = twoEtfs();
+    quotePriced(db);
+    const stated = day('2026-09-01');
+    db.seed('manualBalance', [
+      {
+        id: 'b-1',
+        accountId: account.id,
+        date: stated,
+        balance: '2000.00',
+        currency: 'EUR',
+        changeKind: null,
+        createdAt: stated,
+      },
+    ]);
+
+    const valuation = await new ValuationService(db.client()).computeForUser(USER);
+    const pea = valuation.accounts.find((a) => a.id === account.id)!;
+
+    // 11 000 of quoted line and 2 000 of cash: the line alone gained, 2 000 on its 9 000.
+    expect(pea).toMatchObject({ valueEur: '13000.00', cashEur: '2000.00', gainAbs: '2000.00' });
+    expect(pea.gainPct).toBeCloseTo(22.22, 2);
+  });
+});
