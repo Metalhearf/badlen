@@ -35,7 +35,7 @@ beforeAll(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function world() {
+function world(sealedWith = secrets) {
   const db = new FakePrisma();
   db.seed('user', [
     { id: 'u1', email: 'a@b.test', role: 'user', isDemo: false, passwordHash: hash },
@@ -61,7 +61,7 @@ function world() {
       userId: 'u1',
       provider: 'enablebanking',
       label: 'app-old-0001',
-      ...secrets.encrypt(PEM),
+      ...sealedWith.encrypt(PEM),
     },
   ]);
   return db;
@@ -227,6 +227,20 @@ describe('the state machine audit of 2026-11-10: a consent closed is a link to r
 
   it('keeps the consents open when the same key is set again', async () => {
     const db = world();
+    const closed = bank();
+    await new CredentialsService(db.client(), secrets).set(
+      'u1',
+      'enablebanking',
+      PEM,
+      'app-old-0001',
+    );
+    expect(closed).toEqual([]);
+    expect(reconnect(db)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('marks no account to reconnect when the stored key no longer opens and the same one comes back', async () => {
+    const formerInstanceKey = randomBytes(32).toString('base64');
+    const db = world(new SecretCryptoService({ getOrThrow: () => formerInstanceKey } as never));
     const closed = bank();
     await new CredentialsService(db.client(), secrets).set(
       'u1',

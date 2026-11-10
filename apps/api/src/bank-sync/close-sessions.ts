@@ -33,7 +33,8 @@ export async function closeBankSessions(
 
 /**
  * Reads the key now and closes later, once the rows that hold it may be gone. Whatever the bank
- * answers, an account still reading through a closed session is left to reconnect.
+ * answers, an account still reading through a closed session is left to reconnect; without a
+ * key that opens, nothing was asked of the bank and every session stays as it was.
  */
 export async function bankSessionsCloser(
   prisma: PrismaService,
@@ -44,6 +45,7 @@ export async function bankSessionsCloser(
   const ids = [...sessions];
   if (!ids.length) return async () => undefined;
   const close = await deleter(prisma, secrets, userId, ids);
+  if (!close) return async () => undefined;
   return async () => {
     await close();
     for (const a of await prisma.account.findMany({ where: { userId } })) {
@@ -61,8 +63,7 @@ async function deleter(
   secrets: SecretCryptoService,
   userId: string,
   ids: string[],
-): Promise<() => Promise<void>> {
-  const none = async () => undefined;
+): Promise<(() => Promise<void>) | null> {
   const warn = (err: unknown) =>
     logger.warn(
       `bank session close failed: ${err instanceof EnableBankingError ? err.status : (err as Error).name}`,
@@ -71,13 +72,13 @@ async function deleter(
     const cred = await prisma.credential.findFirst({
       where: { userId, provider: 'enablebanking' },
     });
-    if (!cred?.label) return none;
+    if (!cred?.label) return null;
     const client = new EnableBankingClient(cred.label, secrets.decrypt(cred));
     return async () => {
       for (const id of ids) await client.deleteSession(id).catch(warn);
     };
   } catch (err) {
     warn(err);
-    return none;
+    return null;
   }
 }
