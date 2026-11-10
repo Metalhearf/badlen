@@ -819,6 +819,69 @@ describe('the name of the backup file', () => {
  * this is a branch and not an interpolation, since "0 elements not restored" appended to
  * a clean restore is a sentence about a failure that did not happen.
  */
+describe('the export and the restore keep their own outcome', () => {
+  const dataCard = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DataCard />
+      </QueryClientProvider>,
+    ).container;
+  const exportButton = () => screen.getByRole('button', { name: i18n.t('settings:data.export') });
+  const filePicker = (root: HTMLElement) =>
+    root.querySelector('input[type=file]') as HTMLInputElement;
+  async function choose(root: HTMLElement, content: string) {
+    const picker = filePicker(root);
+    Object.defineProperty(picker, 'files', {
+      configurable: true,
+      value: [new File([content], 'b.json')],
+    });
+    await act(async () => {
+      picker.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  it('says a restore refusal on the card, never under the export passphrase', async () => {
+    const root = dataCard();
+    await act(async () => {
+      (
+        screen.getByRole('radio', { name: i18n.t('settings:data.sealedTitle') }) as HTMLElement
+      ).click();
+    });
+    await act(async () => exportButton().click());
+    await choose(root, 'not json');
+
+    const field = screen.getByLabelText(i18n.t('settings:data.passphraseLabel'));
+    expect(field.getAttribute('aria-invalid')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toBe(i18n.t('settings:data.invalidJson'));
+    expect(screen.getByRole('alert').id).not.toBe('data-passphrase-error');
+  });
+
+  it('sends one export for a double click, and holds the button while it runs', async () => {
+    let finish!: (v: unknown) => void;
+    post.mockImplementation(() => new Promise((r) => (finish = r)));
+    dataCard();
+    await act(async () => exportButton().click());
+    await act(async () => exportButton().click());
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(exportButton().getAttribute('aria-disabled')).toBe('true');
+    await act(async () => finish({ scope: 'full' }));
+    expect(exportButton().getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('takes no second file and no cancel while a sealed restore runs', async () => {
+    post.mockImplementation(() => new Promise(() => {}));
+    const root = dataCard();
+    await choose(root, JSON.stringify({ badlenEncryptedBackup: 1 }));
+    typeInto(screen.getByLabelText(i18n.t('settings:data.openPassphraseLabel')), 'phrase');
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.openAndRestore') }).click();
+    });
+    expect(filePicker(root).disabled).toBe(true);
+    const cancel = screen.getByRole('button', { name: i18n.t('settings:data.cancelSealed') });
+    expect((cancel as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
 describe('the restore announcement carries the count of what is missing', () => {
   const restoreCard = () =>
     render(

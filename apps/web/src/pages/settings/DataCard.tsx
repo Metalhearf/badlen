@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { useReducer, useState, type ChangeEvent, type ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -21,8 +21,36 @@ interface RestoreReport {
   skipped: Array<{ what: string; count: number; reason: string }>;
 }
 
+type ExportStep =
+  { at: 'idle' } | { at: 'running' } | { at: 'refused'; on: 'passphrase' | 'card'; msg: string };
+/** `sealed` is the chosen sealed file, kept until it opens or the reader puts it away. */
+type RestoreStep =
+  | { at: 'idle' }
+  | { at: 'awaiting'; sealed: object }
+  | { at: 'restoring'; sealed: object | null }
+  | { at: 'done'; report: RestoreReport }
+  | { at: 'failed'; msg: string; sealed: object | null };
+interface Steps {
+  export: ExportStep;
+  restore: RestoreStep;
+}
+type Move = { export: ExportStep } | { restore: RestoreStep };
+
+/** Moving one path on drops the other's refusal: the card speaks of one thing at a time. */
+function move(s: Steps, m: Move): Steps {
+  if ('export' in m) {
+    const r = s.restore;
+    return {
+      export: m.export,
+      restore:
+        r.at !== 'failed' ? r : r.sealed ? { at: 'awaiting', sealed: r.sealed } : { at: 'idle' },
+    };
+  }
+  return { export: s.export.at === 'refused' ? { at: 'idle' } : s.export, restore: m.restore };
+}
+
 /** Tells a sealed backup from a plain export, on the key only the sealed one carries. */
-function isSealed(file: unknown): boolean {
+function isSealed(file: unknown): file is object {
   return (
     typeof file === 'object' &&
     file !== null &&
@@ -157,20 +185,22 @@ export function DataCard() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const isDemo = user?.isDemo ?? false;
-  const [result, setResult] = useState<string | null>(null);
-  const [shape, setShape] = useState<RestoreReport['encryption'] | null>(null);
-  const [skipped, setSkipped] = useState<RestoreReport['skipped']>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [steps, go] = useReducer(move, { export: { at: 'idle' }, restore: { at: 'idle' } });
+  const exp = steps.export;
+  const restore = steps.restore;
   // Chosen, never inferred from an empty field; starts on the plain file.
   const [encrypt, setEncrypt] = useState(false);
-  /** Set when the refusal below is about the passphrase, so it can be said beside it. */
-  const [refusedPassphrase, setRefusedPassphrase] = useState(false);
+  const refusedPassphrase = exp.at === 'refused' && exp.on === 'passphrase';
   const [passphrase, setPassphrase] = useState('');
   // The sealed file carries the provider keys, so it is handed out against the password.
   const [password, setPassword] = useState('');
   const factor = useSecondFactor(encrypt);
   // A sealed file waiting for its passphrase: read from disk, not yet sent anywhere.
-  const [sealed, setSealed] = useState<unknown | null>(null);
+  const sealed =
+    restore.at === 'awaiting' || restore.at === 'restoring' || restore.at === 'failed'
+      ? restore.sealed
+      : null;
+  const restoring = restore.at === 'restoring';
   const [openWith, setOpenWith] = useState('');
 
   /**
@@ -179,8 +209,7 @@ export function DataCard() {
    */
   function chooseShape(next: boolean) {
     setEncrypt(next);
-    setError(null);
-    setRefusedPassphrase(false);
+    if (exp.at === 'refused') go({ export: { at: 'idle' } });
     if (!next) {
       setPassphrase('');
       setPassword('');
@@ -189,16 +218,14 @@ export function DataCard() {
   }
 
   async function exportData() {
-    setError(null);
-    setRefusedPassphrase(false);
     // Sealed with an empty field must never yield a plain file, which the server would
     // serve as a valid request. Whitespace counts as empty; anything else is sent untouched.
     if (encrypt && passphrase.trim() === '') {
-      setError(t('data.passphraseRequired'));
-      setRefusedPassphrase(true);
+      go({ export: { at: 'refused', on: 'passphrase', msg: t('data.passphraseRequired') } });
       document.getElementById(PASSPHRASE_ID)?.focus();
       return;
     }
+    go({ export: { at: 'running' } });
     try {
       // The full scope: snapshots, prices and achievement dates do not recompute identically.
       // In a body, never a query string, which would log the passphrase.
@@ -213,57 +240,69 @@ export function DataCard() {
       );
       // The API records this milestone itself, except for the demo, which keeps it in the browser.
       if (isDemo) rememberDemoAchievement('data_exported');
+      go({ export: { at: 'idle' } });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('data.exportFailed'));
+      const msg = e instanceof ApiError ? e.message : t('data.exportFailed');
+      go({ export: { at: 'refused', on: 'card', msg } });
     }
   }
 
   const importMut = useMutation({
-    mutationFn: (data: unknown) =>
+    mutationFn: ({ data }: { data: unknown; sealed: object | null }) =>
       api.post<RestoreReport>('/data/import', data as Record<string, unknown>),
-    onSuccess: (r) => {
-      // The skipped count joins the announced sentence, the only one a screen reader hears;
-      // nothing is appended when nothing was skipped.
-      const summary = t('data.imported', r.restored);
-      setResult(
-        r.skipped.length > 0
-          ? `${summary} ${t('data.importedSkipped', { count: r.skipped.length })}`
-          : summary,
-      );
-      setShape(r.encryption);
-      setSkipped(r.skipped);
-      setSealed(null);
+    onMutate: ({ sealed }) => go({ restore: { at: 'restoring', sealed } }),
+    onSuccess: (report) => {
+      go({ restore: { at: 'done', report } });
       setOpenWith('');
       void qc.invalidateQueries();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('data.importFailed')),
+    onError: (e, { sealed }) =>
+      go({
+        restore: {
+          at: 'failed',
+          msg: e instanceof ApiError ? e.message : t('data.importFailed'),
+          sealed,
+        },
+      }),
   });
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
-    setError(null);
-    setResult(null);
-    setShape(null);
-    setSkipped([]);
-    setSealed(null);
+    go({ restore: { at: 'idle' } });
     setOpenWith('');
     const file = e.target.files?.[0];
     if (!file) return;
+    const fail = (msg: string) => go({ restore: { at: 'failed', msg, sealed: null } });
     // Before reading: a file this size freezes the tab, then meets the API's limit anyway.
     if (file.size > MAX_IMPORT_BYTES) {
-      setError(t('data.fileTooLarge', { limit: MAX_IMPORT_MB }));
+      fail(t('data.fileTooLarge', { limit: MAX_IMPORT_MB }));
       e.target.value = '';
       return;
     }
     try {
       const parsed: unknown = JSON.parse(await file.text());
       // A sealed file waits for its passphrase, which is never in the file.
-      if (isSealed(parsed)) setSealed(parsed);
-      else importMut.mutate(parsed);
+      if (isSealed(parsed)) go({ restore: { at: 'awaiting', sealed: parsed } });
+      else importMut.mutate({ data: parsed, sealed: null });
     } catch {
-      setError(t('data.invalidJson'));
+      fail(t('data.invalidJson'));
     }
     e.target.value = '';
   }
+
+  const report = restore.at === 'done' ? restore.report : null;
+  // The skipped count joins the announced sentence, the only one a screen reader hears;
+  // nothing is appended when nothing was skipped.
+  const summary = report && t('data.imported', report.restored);
+  const result =
+    report && report.skipped.length > 0
+      ? `${summary} ${t('data.importedSkipped', { count: report.skipped.length })}`
+      : summary;
+  const error =
+    restore.at === 'failed'
+      ? restore.msg
+      : exp.at === 'refused' && exp.on === 'card'
+        ? exp.msg
+        : null;
 
   /** Written once, drawn in the action row or inside the veil under it. */
   const importControl = (
@@ -271,9 +310,15 @@ export function DataCard() {
     // span's box, for the ring the one-pixel input cannot draw.
     <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
       <span className="inline-flex items-center rounded-[var(--radius-sm)] border px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-9">
-        {importMut.isPending ? t('data.importing') : t('data.import')}
+        {restoring ? t('data.importing') : t('data.import')}
       </span>
-      <input type="file" accept=".json" onChange={onFile} className="sr-only" />
+      <input
+        type="file"
+        accept=".json"
+        onChange={onFile}
+        disabled={restoring}
+        className="sr-only"
+      />
     </label>
   );
 
@@ -332,19 +377,16 @@ export function DataCard() {
                     aria-describedby={refusedPassphrase ? PASSPHRASE_ERROR_ID : undefined}
                     onChange={(e) => {
                       setPassphrase(e.target.value);
-                      if (refusedPassphrase) {
-                        setRefusedPassphrase(false);
-                        setError(null);
-                      }
+                      if (refusedPassphrase) go({ export: { at: 'idle' } });
                     }}
                   />
-                  {refusedPassphrase && error && (
+                  {refusedPassphrase && (
                     <p
                       id={PASSPHRASE_ERROR_ID}
                       role="alert"
                       className="mt-1.5 text-sm text-negative"
                     >
-                      {error}
+                      {exp.msg}
                     </p>
                   )}
                   <p className="mt-3 text-sm text-ink-soft">{t('data.sealedPasswordWhy')}</p>
@@ -370,7 +412,9 @@ export function DataCard() {
         </div>
       </fieldset>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-        <Button onClick={exportData}>{t('data.export')}</Button>
+        <Button onClick={exportData} busy={exp.at === 'running'}>
+          {t('data.export')}
+        </Button>
         {!isDemo && importControl}
       </div>
       {/* On the demo, only the restore is locked: exporting is something a visitor should try. */}
@@ -391,22 +435,22 @@ export function DataCard() {
           <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
-              className="text-sm text-ink-soft hover:text-ink"
+              className="text-sm text-ink-soft hover:text-ink disabled:opacity-50"
+              disabled={restoring}
               onClick={() => {
-                setSealed(null);
+                go({ restore: { at: 'idle' } });
                 setOpenWith('');
               }}
             >
               {t('data.cancelSealed')}
             </button>
             <Button
-              onClick={() => {
-                setError(null);
-                importMut.mutate({ ...(sealed as object), passphrase: openWith });
-              }}
-              disabled={!openWith || importMut.isPending}
+              onClick={() =>
+                importMut.mutate({ data: { ...sealed, passphrase: openWith }, sealed })
+              }
+              disabled={!openWith || restoring}
             >
-              {importMut.isPending ? t('data.importing') : t('data.openAndRestore')}
+              {restoring ? t('data.importing') : t('data.openAndRestore')}
             </Button>
           </div>
         </div>
@@ -416,14 +460,14 @@ export function DataCard() {
           {result}
         </p>
       )}
-      {shape && (
+      {report && (
         <p className="mt-1 text-sm text-ink-soft">
-          {shape === 'passphrase' ? t('data.restoredSealed') : t('data.restoredPlain')}
+          {report.encryption === 'passphrase' ? t('data.restoredSealed') : t('data.restoredPlain')}
         </p>
       )}
-      {skipped.length > 0 && (
+      {report && report.skipped.length > 0 && (
         <ul className="mt-2 space-y-1 text-sm text-ink-soft">
-          {skipped.map((s, i) => (
+          {report.skipped.map((s, i) => (
             <li key={`${s.what}-${i}`}>
               <span className="text-ink">{s.what}</span>
               {s.count > 0 && <span className="tnum"> ({s.count})</span>} {s.reason}
@@ -431,8 +475,8 @@ export function DataCard() {
           ))}
         </ul>
       )}
-      {/* The passphrase refusal already spoke beside its field. */}
-      {error && !refusedPassphrase && (
+      {/* The passphrase refusal speaks beside its field instead. */}
+      {error && (
         <p role="alert" className="mt-3 text-sm text-negative">
           {error}
         </p>
