@@ -952,6 +952,36 @@ describe('the security audit of 2026-11-04', () => {
     expect(db.rows('manualBalance')).toEqual([]);
   });
 
+  it('a disconnect during a scheduled pass is not undone by dropping an expired offer', async () => {
+    const stale = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    const { service, db } = setup({
+      connectorMeta: linked(),
+      accounts: [
+        {
+          id: 'later',
+          userId: 'u1',
+          type: 'checking',
+          currency: 'EUR',
+          connectorMeta: linked({
+            accountUid: randomUUID(),
+            pending: { sessionId: randomUUID(), authorizedAt: stale, accounts: [] },
+          }),
+        },
+      ],
+    });
+    bank({
+      [READ]: (async () => {
+        await db.client().account.update({
+          where: { id: 'later' },
+          data: { syncMode: 'manual', connectorMeta: null },
+        });
+        return reply(200, { transactions: [] });
+      }) as never,
+    });
+    await service.readAll();
+    expect(meta(db, 'later')).toBeNull();
+  });
+
   it('F3: every bank call carries a deadline, and a timeout reads as an unavailable bank', async () => {
     const { service } = setup({ connectorMeta: linked() });
     const { calls } = bank({

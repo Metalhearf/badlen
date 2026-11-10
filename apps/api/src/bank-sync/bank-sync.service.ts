@@ -319,8 +319,9 @@ export class BankSyncService {
       if (m?.provider !== PROVIDER) continue;
       if (m.pending && !pendingOf(m)) {
         const { pending: _, ...rest } = m;
-        await this.prisma.account.update({
-          where: { id: account.id },
+        // Only over the value read: a disconnect since then must not be undone from this copy.
+        await this.prisma.account.updateMany({
+          where: { id: account.id, connectorMeta: { equals: toJson(m) } },
           data: { connectorMeta: toJson(rest) },
         });
       }

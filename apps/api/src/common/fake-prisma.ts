@@ -3,13 +3,14 @@
  * reader's row: a `vi.fn()` double answers the same row whether `userId` was filtered or not.
  *
  * Supported in `where`: scalar equality (null included), `in`, `not`, `lt/lte/gt/gte`,
- * `contains` (with `mode: 'insensitive'`), `startsWith`, a Json `path` with `equals`,
+ * `contains` (with `mode: 'insensitive'`), `startsWith`, a Json `equals`, whole or at a `path`,
  * `AND`/`OR`/`NOT`, `is`, and a nested relation such as `{ account: { userId } }`.
  *
  * Referential actions (`Cascade`, `Restrict`, `SetNull`) are PostgreSQL's and absent here; they
  * are proved in tenant-isolation.live.test.ts, and a test on this double must not claim them.
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import { fakePriceReads } from './fake-prices';
 
 type Row = Record<string, any>;
@@ -195,7 +196,7 @@ export class FakePrisma {
         if ('path' in c) {
           const at = (c.path as string[]).reduce<any>((v, k) => v?.[k], value);
           if (!sameValue(at, c.equals)) return false;
-        }
+        } else if ('equals' in c && !isDeepStrictEqual(value, c.equals)) return false;
         if ('startsWith' in c && !(typeof value === 'string' && value.startsWith(c.startsWith)))
           return false;
         if ('lt' in c && !(compare(value, c.lt) < 0)) return false;
