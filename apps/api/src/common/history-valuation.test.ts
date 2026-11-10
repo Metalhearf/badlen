@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyValuer } from './history-valuation';
+import { historyValuer, priceSeriesOf } from './history-valuation';
 
 describe('historyValuer', () => {
   it('walks many unpriced lines in time linear in the lines', () => {
@@ -17,7 +17,12 @@ describe('historyValuer', () => {
       date: new Date(day(i)),
       price: '1',
     }));
-    const valueDay = historyValuer({ holdings, balances: [], prices, lots: [] });
+    const valueDay = historyValuer({
+      holdings,
+      balances: [],
+      prices: priceSeriesOf(prices),
+      lots: [],
+    });
     const started = performance.now();
     let last;
     for (let i = 0; i < 500; i++) last = valueDay(day(i));

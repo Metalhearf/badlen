@@ -16,12 +16,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { msg } from '../common/errors';
 import {
   historyValuer,
+  priceSeriesOf,
   type HistoryBalance,
   type HistoryHolding,
-  type HistoryPrice,
+  type PriceSeries,
 } from '../common/history-valuation';
 import { type LotRow, readLots, signedAmount } from '../common/lot-quantity';
-import { ymd } from '../common/date-utc';
+import { startOfUtcDay, ymd } from '../common/date-utc';
 import type { AskedPeriod } from './period-param';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { lotsOfCountedLines } from './counted-cost';
@@ -142,7 +143,7 @@ export class AccountPerformanceService {
     if (!account) throw new NotFoundException(msg('account.notFound'));
 
     const [facts] = await this.factsOf([account]);
-    const { series, records } = curveOf(facts!);
+    const { series, records } = await curveOf(facts!);
     // Cut before measuring: the change reads the period's end off the last point it is handed.
     const endStr = period.end ? ymd(period.end) : null;
     const measured = endStr ? series.filter((s) => s.date <= endStr) : series;
@@ -166,7 +167,7 @@ export class AccountPerformanceService {
 
   /**
    * Every account of one reader over one window, with the tables read once for the set and
-   * each account valued by the walk above. Nothing on file gives `change: null`, not zero.
+   * each account valued on the days its change reads. Nothing on file gives `change: null`, not zero.
    */
   async forAllAccounts(userId: string, window: TimeWindow): Promise<AccountVariations> {
     const accounts = await this.prisma.account.findMany({
@@ -176,14 +177,13 @@ export class AccountPerformanceService {
     const facts = await this.factsOf(accounts);
     const start = windowStart(new Date(), window);
 
-    return {
-      window,
-      accounts: facts.map((it) => {
-        const { series } = curveOf(it);
-        const { flowsKnown, change } = variationOf(it, series, start);
-        return { accountId: it.id, flowsKnown, change };
-      }),
-    };
+    const rows: AccountVariation[] = [];
+    for (const [i, it] of facts.entries()) {
+      if (i % 20 === 19) await breathe();
+      const { flowsKnown, change } = variationOf(it, await measuredPoints(it, start), start);
+      rows.push({ accountId: it.id, flowsKnown, change });
+    }
+    return { window, accounts: rows };
   }
 
   /**
@@ -206,18 +206,22 @@ export class AccountPerformanceService {
 
     const facts = await this.factsOf(accounts);
     const times = dates.map((d) => Date.parse(`${d}T00:00:00.000Z`));
-    const curves: BandCurve[] = facts.map((it, i) => {
+    const pace = pacer();
+    const curves: BandCurve[] = [];
+    for (const [i, it] of facts.entries()) {
       const account = accounts[i]!;
       const valueDay = valuerOf(it);
       let peak = new Decimal(0);
-      const values = times.map((t) => {
+      const values: Decimal[] = [];
+      for (const t of times) {
+        await pace();
         let value = new Decimal(0);
         for (const part of valueDay(t).parts) value = value.plus(part.value);
         if (value.abs().gt(peak)) peak = value.abs();
-        return value;
-      });
-      return { account, values, peak, staleFrom: staleFromOf(account, it, dates) };
-    });
+        values.push(value);
+      }
+      curves.push({ account, values, peak, staleFrom: staleFromOf(account, it, dates) });
+    }
 
     // A band nobody can see is a row of zeros in the legend, not a band.
     const carrying = curves.filter((c) => !c.peak.isZero());
@@ -286,11 +290,14 @@ export class AccountPerformanceService {
     }));
 
     // Days on the outside: each valuer walks forwards only.
-    return dates.map((date) => {
+    const pace = pacer();
+    const curve: { date: string; gross: string; net: string; incomplete: boolean }[] = [];
+    for (const date of dates) {
       const time = Date.parse(`${date}T00:00:00.000Z`);
       const byCategory = new Map<string, Decimal>();
       let unpriced = 0;
       for (const { category, valueDay } of valuers) {
+        await pace();
         const day = valueDay(time);
         unpriced += day.unpricedHoldings;
         let own = byCategory.get(category) ?? new Decimal(0);
@@ -304,8 +311,9 @@ export class AccountPerformanceService {
         if (value.isPositive()) gross = gross.plus(value);
       }
       // An unpriced line weighs zero, which would otherwise draw as a fall.
-      return { date, gross: gross.toFixed(2), net: net.toFixed(2), incomplete: unpriced > 0 };
-    });
+      curve.push({ date, gross: gross.toFixed(2), net: net.toFixed(2), incomplete: unpriced > 0 });
+    }
+    return curve;
   }
 
   /**
@@ -326,14 +334,18 @@ export class AccountPerformanceService {
     );
     if (loans.length === 0) return null;
     const valuers = (await this.factsOf(loans)).map(valuerOf);
-    return dates.map((date) => {
+    const pace = pacer();
+    const owedByDay: Decimal[] = [];
+    for (const date of dates) {
       const time = Date.parse(`${date}T00:00:00.000Z`);
       let owed = new Decimal(0);
       for (const valueDay of valuers) {
+        await pace();
         for (const part of valueDay(time).parts) owed = owed.minus(part.value);
       }
-      return owed;
-    });
+      owedByDay.push(owed);
+    }
+    return owedByDay;
   }
 
   /** One reader's accounts in these categories, by `accountCategoryOf` (type and kind). */
@@ -375,14 +387,16 @@ export class AccountPerformanceService {
       select: { accountId: true, date: true, balance: true, changeKind: true },
     });
     const assetIds = [...new Set(holdings.map((h) => h.assetId))];
-    const prices =
+    // One series per security, shared by every account holding it.
+    const prices = priceSeriesOf(
       assetIds.length > 0
         ? await this.prisma.priceHistory.findMany({
             where: { assetId: { in: assetIds }, currency: VALUATION_CURRENCY },
             orderBy: { date: 'asc' },
             select: { assetId: true, date: true, price: true },
           })
-        : [];
+        : [],
+    );
     // Lots answer both the units held on a day and the money moved.
     const lots = await readLots(this.prisma, {
       where: { accountId: { in: ids } },
@@ -406,21 +420,14 @@ export class AccountPerformanceService {
           type: a.type,
           holdings: [] as typeof holdings,
           balances: [] as typeof balances,
-          prices: [] as typeof prices,
+          prices,
           lots: [] as typeof lots,
         },
       ]),
     );
-    const holders = new Map<string, Set<AccountFacts>>();
-    for (const h of holdings) {
-      const own = facts.get(h.accountId)!;
-      own.holdings.push(h);
-      const set = holders.get(h.assetId) ?? new Set();
-      holders.set(h.assetId, set.add(own));
-    }
+    for (const h of holdings) facts.get(h.accountId)!.holdings.push(h);
     for (const b of balances) facts.get(b.accountId)?.balances.push(b);
     for (const l of lots) facts.get(l.accountId)?.lots.push(l);
-    for (const p of prices) for (const own of holders.get(p.assetId) ?? []) own.prices.push(p);
     return [...facts.values()];
   }
 }
@@ -431,7 +438,8 @@ interface AccountFacts {
   type: string;
   holdings: HistoryHolding[];
   balances: (Omit<HistoryBalance, 'accountType'> & { changeKind: string | null })[];
-  prices: HistoryPrice[];
+  /** Every security of the set, not only this account's: read through its holdings. */
+  prices: PriceSeries;
   lots: Pick<LotRow, 'accountId' | 'assetId' | 'date' | 'side' | 'quantity' | 'amount'>[];
 }
 
@@ -471,33 +479,86 @@ function staleFromOf(
   return dates.find((d) => d > stated) ?? null;
 }
 
+/** Hands the event loop back, so a long walk lets other readers' requests in. */
+const breathe = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+/** Breathes once every `every` calls: for a walk as long as the reader's history. */
+function pacer(every = 1000) {
+  let calls = 0;
+  return () => (++calls % every === 0 ? breathe() : undefined);
+}
+
+/** Every day a price of the account's securities or a balance is on file, ascending. */
+function daysOf(facts: AccountFacts): number[] {
+  const days = new Set(facts.balances.map((b) => b.date.getTime()));
+  for (const assetId of new Set(facts.holdings.map((h) => h.assetId)))
+    for (const [t] of facts.prices.get(assetId) ?? []) days.add(t);
+  return [...days].sort((a, b) => a - b);
+}
+
+/** One day of the curve, or null when nothing is valued that day. */
+function pointOf(valueDay: ReturnType<typeof valuerOf>, t: number) {
+  const day = valueDay(t);
+  if (day.parts.length === 0) return null;
+  let value = new Decimal(0);
+  for (const part of day.parts) value = value.plus(part.value);
+  const point = {
+    date: ymd(new Date(t)),
+    value: value.toFixed(2),
+    incomplete: day.unpricedHoldings > 0,
+  };
+  return { day, point };
+}
+
+/**
+ * The points `computeWindowChange` reads, the baseline and the last, valued alone. The whole
+ * curve only when one of them falls on an empty day, which leaves the point before it to find.
+ */
+async function measuredPoints(
+  facts: AccountFacts,
+  start: Date | null,
+): Promise<AccountSeriesPoint[]> {
+  const days = daysOf(facts);
+  const valueDay = valuerOf(facts);
+  // The last day at or before the start, compared by date as `computeWindowChange` does.
+  const limit = start === null ? -Infinity : startOfUtcDay(start).getTime() + 86_400_000;
+  let i = -1;
+  while (i + 1 < days.length && days[i + 1]! < limit) i++;
+  let base: AccountSeriesPoint | undefined;
+  if (i >= 0) {
+    base = pointOf(valueDay, days[i]!)?.point;
+    if (!base) return (await curveOf(facts)).series;
+  } else {
+    for (i = 0; i < days.length && !base; i++) base = pointOf(valueDay, days[i]!)?.point;
+    i--;
+  }
+  if (!base) return [];
+  if (i === days.length - 1) return [base];
+  const end = pointOf(valueDay, days.at(-1)!)?.point;
+  return end ? [base, end] : (await curveOf(facts)).series;
+}
+
 /**
  * One account's value on every day a price of its securities or a balance is on file, and
  * what each figure rests on.
  */
-function curveOf(facts: AccountFacts): {
+async function curveOf(facts: AccountFacts): Promise<{
   series: AccountSeriesPoint[];
   records: { date: string; breakdown: unknown }[];
-} {
+}> {
   const valueDay = valuerOf(facts);
-
-  const days = [
-    ...new Set([
-      ...facts.prices.map((p) => p.date.getTime()),
-      ...facts.balances.map((b) => b.date.getTime()),
-    ]),
-  ].sort((a, b) => a - b);
+  const pace = pacer();
 
   const series: AccountSeriesPoint[] = [];
   // Shaped like a stored point's breakdown, so `seriesGapOf` rolls both up the same way.
   const records: { date: string; breakdown: unknown }[] = [];
-  for (const t of days) {
-    const day = valueDay(t);
-    if (day.parts.length === 0) continue;
-    let value = new Decimal(0);
-    for (const part of day.parts) value = value.plus(part.value);
-    const date = ymd(new Date(t));
-    series.push({ date, value: value.toFixed(2), incomplete: day.unpricedHoldings > 0 });
+  for (const t of daysOf(facts)) {
+    await pace();
+    const valued = pointOf(valueDay, t);
+    if (!valued) continue;
+    const { day, point } = valued;
+    const date = point.date;
+    series.push(point);
     records.push({
       date,
       breakdown: {
@@ -521,9 +582,8 @@ function variationOf(
 ): { flowsKnown: boolean; change: WindowChange | null } {
   const dated = recordsDatedFlows(facts.type);
   // No flows on a typed-balance account: the change is then a raw difference, hence `flowsKnown`.
-  const priced = new Set(facts.prices.map((p) => p.assetId));
   const flows: PeriodFlow[] = dated
-    ? lotsOfCountedLines(facts.lots, facts.holdings, (id) => priced.has(id)).map((t) => ({
+    ? lotsOfCountedLines(facts.lots, facts.holdings, (id) => facts.prices.has(id)).map((t) => ({
         date: t.date,
         amount: signedAmount(t).toString(),
       }))

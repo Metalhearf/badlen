@@ -63,6 +63,19 @@ export interface DayValuation {
   oldestPriceUsed: number | null;
 }
 
+/** assetId -> ascending [time, price], read once and shared by every valuer over the same quotes. */
+export type PriceSeries = Map<string, Array<[number, Decimal]>>;
+
+export function priceSeriesOf(prices: HistoryPrice[]): PriceSeries {
+  const series: PriceSeries = new Map();
+  for (const p of prices) {
+    const pts = series.get(p.assetId) ?? [];
+    pts.push([p.date.getTime(), new Decimal(p.price.toString())]);
+    series.set(p.assetId, pts);
+  }
+  return series;
+}
+
 /**
  * A valuer over one ascending walk of days. Stateful so each series is read once, left to
  * right, keeping the walk linear: days must never go backwards, and one valuer serves one walk.
@@ -70,19 +83,12 @@ export interface DayValuation {
 export function historyValuer(input: {
   holdings: HistoryHolding[];
   balances: HistoryBalance[];
-  prices: HistoryPrice[];
+  prices: PriceSeries;
   /** The dated lots of the lines above, ascending by date. */
   lots: QuantityLot[];
 }): (t: number) => DayValuation {
-  const { holdings, balances, prices, lots } = input;
+  const { holdings, balances, prices: priceSeries, lots } = input;
 
-  // assetId -> ascending [time, price].
-  const priceSeries = new Map<string, Array<[number, Decimal]>>();
-  for (const p of prices) {
-    const pts = priceSeries.get(p.assetId) ?? [];
-    pts.push([p.date.getTime(), new Decimal(p.price.toString())]);
-    priceSeries.set(p.assetId, pts);
-  }
   // accountId -> ascending [time, balance], a debt negative.
   const balanceSeries = new Map<string, Array<[number, Decimal]>>();
   for (const b of balances) {

@@ -9,7 +9,7 @@ import { EtfPriceService } from '../integrations/etf-price.service';
 import { EARLIEST_STATED_DAY, storedCategoryOf } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
-import { historyValuer } from '../common/history-valuation';
+import { historyValuer, priceSeriesOf } from '../common/history-valuation';
 import { toJson } from '../common/json';
 import { AMOUNT_CEILING, fitsAmountColumn } from '../common/decimal-input';
 import { msgWith } from '../common/errors';
@@ -345,7 +345,7 @@ export class SnapshotsService {
     const valueDay = historyValuer({
       holdings,
       balances: balances.map((b) => ({ ...b, accountType: b.account.type })),
-      prices,
+      prices: priceSeriesOf(prices),
       lots: trades,
     });
     const accountCat = new Map<string, string>();

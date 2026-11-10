@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakePrisma } from '../common/fake-prisma';
+import * as valuation from '../common/history-valuation';
 import { AccountPerformanceService } from './account-performance.service';
 import { overWindow } from './period-param';
 
@@ -19,6 +20,21 @@ import { overWindow } from './period-param';
  */
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+const valuedDays = vi.hoisted(() => ({ count: 0 }));
+vi.mock('../common/history-valuation', async (importOriginal) => {
+  const real = await importOriginal<typeof valuation>();
+  return {
+    ...real,
+    historyValuer: (input: Parameters<typeof real.historyValuer>[0]) => {
+      const valueDay = real.historyValuer(input);
+      return (t: number) => {
+        valuedDays.count++;
+        return valueDay(t);
+      };
+    },
+  };
+});
 
 /** An account row with the columns the walk reads. */
 const account = (id: string, userId: string, type: string) => ({
@@ -164,6 +180,117 @@ describe("Every account's variation, read in one pass", () => {
 
   it('serves nothing at all to a reader who owns no account', async () => {
     expect((await world().forAllAccounts('carol', 'ytd')).accounts).toEqual([]);
+  });
+});
+
+describe('the variations of a long history', () => {
+  it('values two days an account, and lets other readers in between accounts', async () => {
+    vi.useRealTimers();
+    const db = new FakePrisma();
+    const ids = Array.from({ length: 40 }, (_, i) => `acc-${i}`);
+    db.seed(
+      'account',
+      ids.map((id) => account(id, 'alice', 'cto')),
+    );
+    db.seed('asset', [{ id: 'fund', userId: 'alice', name: 'Fund', kind: 'etf', currency: 'EUR' }]);
+    db.seed(
+      'holding',
+      ids.map((id) => ({
+        id: `h-${id}`,
+        accountId: id,
+        assetId: 'fund',
+        quantity: '1',
+        entryDate: null,
+        createdAt: day('1990-01-01'),
+        worthlessAt: null,
+      })),
+    );
+    const today = Date.UTC(2026, 10, 9);
+    db.seed(
+      'priceHistory',
+      Array.from({ length: 10_000 }, (_, i) => ({
+        id: `p${i}`,
+        assetId: 'fund',
+        date: new Date(today - i * 86_400_000),
+        price: String(100 + (i % 7)),
+        currency: 'EUR',
+      })),
+    );
+    const svc = new AccountPerformanceService(db.client());
+
+    valuedDays.count = 0;
+    let finished = false;
+    let letIn = false;
+    setImmediate(() => (letIn = !finished));
+    const { accounts } = await svc.forAllAccounts('alice', '1y');
+    finished = true;
+
+    expect(accounts.every((it) => it.change !== null)).toBe(true);
+    expect(valuedDays.count).toBeLessThanOrEqual(2 * ids.length);
+    expect(letIn).toBe(true);
+  });
+
+  it('agrees with the route of an account empty on the window start or at the end', async () => {
+    const svc = world((db) => {
+      db.seed('account', [
+        account('acc-late', 'alice', 'cto'),
+        account('acc-sold', 'alice', 'cto'),
+      ]);
+      db.seed('holding', [
+        {
+          id: 'h-late',
+          accountId: 'acc-late',
+          assetId: 'asset-1',
+          quantity: '3',
+          entryDate: day('2026-03-01'),
+          createdAt: day('2026-03-01'),
+          worthlessAt: null,
+        },
+        {
+          id: 'h-sold',
+          accountId: 'acc-sold',
+          assetId: 'asset-1',
+          quantity: '0',
+          entryDate: null,
+          createdAt: day('2025-06-01'),
+          worthlessAt: null,
+        },
+      ]);
+      db.seed('priceHistory', [
+        { id: 'p5', assetId: 'asset-1', date: day('2025-12-01'), price: '90', currency: 'EUR' },
+        { id: 'p6', assetId: 'asset-1', date: day('2026-02-01'), price: '110', currency: 'EUR' },
+      ]);
+      db.seed('trade', [
+        {
+          id: 'lot-in',
+          userId: 'alice',
+          accountId: 'acc-sold',
+          assetId: 'asset-1',
+          date: day('2025-11-01'),
+          side: 'buy',
+          quantity: '5',
+          amount: '450',
+        },
+        {
+          id: 'lot-out',
+          userId: 'alice',
+          accountId: 'acc-sold',
+          assetId: 'asset-1',
+          date: day('2026-03-01'),
+          side: 'sell',
+          quantity: '5',
+          amount: '600',
+        },
+      ]);
+    });
+
+    const batch = await svc.forAllAccounts('alice', 'ytd');
+
+    for (const id of ['acc-late', 'acc-sold']) {
+      const row = batch.accounts.find((it) => it.accountId === id)!;
+      expect(row.change).not.toBeNull();
+      expect(row.change).toEqual((await svc.forAccount('alice', id, overWindow('ytd'))).change);
+    }
   });
 });
 
