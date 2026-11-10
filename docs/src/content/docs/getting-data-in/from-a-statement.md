@@ -44,8 +44,9 @@ brackets. Dates are read day first (`31/01/2026`), month first (`01/31/2026`) or
    with is kept for that account, and its next statement is read the same way when it has the
    same columns; a file of another shape is guessed afresh. The dates are read on every line:
    when none says whether the day comes before the month, or they contradict the order kept for
-   this account, the preview says so. A QIF has no columns, but the preview then offers the
-   order to pick.
+   this account, the preview says so; likewise when no amount says whether a comma or a point
+   marks the decimals, or they contradict the separator kept. A QIF has no columns, but the
+   preview then offers the order to pick.
 3. **Read the preview.** Four counts: the operations **To import**, those **Already in the
    account**, those **Deleted earlier**, and the **Unreadable lines**, each named with its
    line number and what could not be read. The first hundred operations are listed with

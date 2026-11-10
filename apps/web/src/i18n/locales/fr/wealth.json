@@ -1009,6 +1009,7 @@
     "relabeled_one": "{{count}} opération a la date et le montant d'une opération du compte sous un autre libellé : doublon possible.",
     "relabeled_other": "{{count}} opérations ont la date et le montant d'une opération du compte sous un autre libellé : doublons possibles.",
     "nothingNew": "Rien de nouveau à importer",
+    "decimalOpen": "Rien dans ce fichier ne confirme le séparateur décimal avec lequel ses montants sont lus, virgule ou point : vérifiez le séparateur, et les montants lus ci-dessous.",
     "dateOrderOpen": "Rien dans ce fichier ne confirme l'ordre dans lequel ses dates sont lues, jour ou mois d'abord : vérifiez l'écriture de la date, et les dates lues ci-dessous."
   }
 }

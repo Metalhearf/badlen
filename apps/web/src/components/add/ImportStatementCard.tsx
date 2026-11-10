@@ -37,6 +37,7 @@ interface Preview {
   dateOrder: DateOrder | null;
   /** False when no date in the file says whether the day comes before the month. */
   dateOrderSettled: boolean;
+  decimalSettled: boolean;
   unread: number;
   unreadNamed: string[];
   total: number;
@@ -311,12 +312,14 @@ export function ImportStatementCard({
 
               {(overlap ||
                 !data.dateOrderSettled ||
+                !data.decimalSettled ||
                 data.relabeled > 0 ||
                 data.unreadNamed.length > 0) && (
                 <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
                   {!data.dateOrderSettled && data.total > 0 && (
                     <li>{t('statement.dateOrderOpen')}</li>
                   )}
+                  {!data.decimalSettled && data.total > 0 && <li>{t('statement.decimalOpen')}</li>}
                   {overlap && <li>{t('statement.overlap', { from: formatDate(overlap) })}</li>}
                   {data.relabeled > 0 && (
                     <li>{t('statement.relabeled', { count: data.relabeled })}</li>

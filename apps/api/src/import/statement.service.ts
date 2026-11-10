@@ -51,6 +51,7 @@ export class StatementService {
       template: read.template,
       dateOrder: read.dateOrder,
       dateOrderSettled: read.dateOrderSettled,
+      decimalSettled: read.decimalSettled,
       unread: read.unread.length,
       unreadNamed: read.unread.slice(0, NAMED_UNREAD).map(unreadSentence),
       ...report,

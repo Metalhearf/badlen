@@ -134,6 +134,22 @@ describe('readStatement: CSV', () => {
     const stored = readStatement(csv, { ...read.template!, dateOrder: 'dmy' });
     expect(stored.dateOrderSettled).toBe(false);
   });
+
+  it('reads the decimal separator from every line, and says when no line settles it', () => {
+    const round = [...Array(40).keys()].map((i) => `02/01/2026;TRANSFER ${i};-100`);
+    const csv = [
+      'Date;Label;Amount',
+      ...round,
+      '03/01/2026;BAKERY;-12.5',
+      '04/01/2026;SALARY;1234.56',
+    ].join('\n');
+    const read = readStatement(csv);
+    expect(read.template?.decimal).toBe('.');
+    expect(read.decimalSettled).toBe(true);
+    expect(read.lines.slice(-2).map((l) => l.amount)).toEqual(['-12.5', '1234.56']);
+    expect(readStatement(['Date;Label;Amount', ...round].join('\n')).decimalSettled).toBe(false);
+    expect(readStatement(csv, { ...read.template!, decimal: ',' }).decimalSettled).toBe(false);
+  });
 });
 
 describe('readStatement: OFX', () => {

@@ -1009,6 +1009,7 @@
     "relabeled_one": "{{count}} operation has the date and amount of an operation of the account under another label: a possible duplicate.",
     "relabeled_other": "{{count}} operations have the date and amount of an operation of the account under another label: possible duplicates.",
     "nothingNew": "Nothing new to import",
+    "decimalOpen": "Nothing in this file confirms the decimal separator its amounts are read with, comma or point: check the separator, and the amounts read below.",
     "dateOrderOpen": "Nothing in this file confirms the order its dates are read in, day or month first: check how the date is written, and the dates read below."
   }
 }

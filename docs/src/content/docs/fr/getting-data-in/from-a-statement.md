@@ -45,7 +45,9 @@ sous forme de parenthèses. Les dates se lisent le jour d'abord (`31/01/2026`), 
    suivant se lit de la même façon quand il a les mêmes colonnes ; un fichier d'une autre
    forme est deviné de nouveau. Les dates sont lues sur toutes les lignes : quand aucune ne dit si
    le jour vient avant le mois, ou qu'elles contredisent l'ordre retenu pour ce compte, l'aperçu
-   le signale. Un QIF n'a pas de colonnes, mais l'aperçu propose alors l'ordre à choisir.
+   le signale ; de même quand aucun montant ne dit si la virgule ou le point sépare les
+   décimales, ou qu'ils contredisent le séparateur retenu. Un QIF n'a pas de colonnes, mais
+   l'aperçu propose alors l'ordre à choisir.
 3. **Lire l'aperçu.** Quatre décomptes : les opérations **À importer**, celles **Déjà dans
    le compte**, celles **Supprimées auparavant**, et les **Lignes illisibles**, chacune
    nommée par son numéro de ligne et ce qui n'a pas pu être lu. Les cent premières

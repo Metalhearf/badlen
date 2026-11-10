@@ -39,6 +39,8 @@ export interface StatementRead {
   /** QIF and CSV: the order the dates were read in, and whether a value in the file settles it. */
   dateOrder: DateOrder | null;
   dateOrderSettled: boolean;
+  /** CSV: whether an amount in the file says which separator marks the decimals. */
+  decimalSettled: boolean;
   /** OFX: the accounts the file holds a statement for, by their ACCTID. */
   accounts: string[];
 }
@@ -134,6 +136,12 @@ function guessDateOrder(values: string[]): { order: DateOrder; settled: boolean 
   };
 }
 
+function guessDecimal(amounts: string[]): { decimal: ',' | '.'; settled: boolean } {
+  const comma = amounts.some((v) => /,\d{1,2}\D*$/.test(v));
+  const point = amounts.some((v) => /\.\d{1,2}\D*$/.test(v));
+  return { decimal: point && !comma ? '.' : ',', settled: comma !== point };
+}
+
 function lineMaker(lines: ReadLine[], unread: Unread[]) {
   return (
     row: number,
@@ -208,6 +216,7 @@ function readOfx(text: string): StatementRead {
     template: null,
     dateOrder: null,
     dateOrderSettled: true,
+    decimalSettled: true,
     accounts,
   };
 }
@@ -250,6 +259,7 @@ function readQif(text: string, given?: DateOrder): StatementRead {
     template: null,
     dateOrder: order,
     dateOrderSettled: guess.settled,
+    decimalSettled: true,
     accounts: [],
   };
 }
@@ -383,11 +393,6 @@ function guessTemplate(
     label =
       columns.filter((c) => !taken.has(c) && !code(c)).sort((a, b) => width(b) - width(a))[0] ?? 0;
   }
-  const amounts = body.flatMap((r) =>
-    [amount, debit, credit].map((c) => (c >= 0 ? (r[c] ?? '') : '')),
-  );
-  const comma = amounts.some((v) => /,\d{1,2}\D*$/.test(v));
-  const point = amounts.some((v) => /\.\d{1,2}\D*$/.test(v));
   return {
     delimiter,
     header,
@@ -399,9 +404,12 @@ function guessTemplate(
     fee: fee >= 0 ? fee : null,
     state: state >= 0 ? state : null,
     dateOrder: guessDateOrder(body.map((r) => r[date] ?? '')).order,
-    decimal: point && !comma ? '.' : ',',
+    decimal: guessDecimal(amountsOf(body, [amount, debit, credit])).decimal,
   };
 }
+
+const amountsOf = (body: string[][], cols: (number | null)[]) =>
+  body.flatMap((r) => cols.map((c) => (c !== null && c >= 0 ? (r[c] ?? '') : '')));
 
 function readCsv(text: string, given: StatementTemplate | null): StatementRead {
   const delimiter = given?.delimiter ?? guessDelimiter(text);
@@ -450,6 +458,12 @@ function readCsv(text: string, given: StatementTemplate | null): StatementRead {
     push(row, toDay(rawDate, template.dateOrder), rawDate, amount, rawAmount, label);
   }
   const dateGuess = guessDateOrder(rows.map((r) => cell(r.cells, template.date)));
+  const decimalGuess = guessDecimal(
+    amountsOf(
+      rows.map((r) => r.cells),
+      [template.amount, template.debit, template.credit],
+    ),
+  );
   return {
     format: 'csv',
     lines,
@@ -458,6 +472,7 @@ function readCsv(text: string, given: StatementTemplate | null): StatementRead {
     template,
     dateOrder: template.dateOrder,
     dateOrderSettled: dateGuess.settled && dateGuess.order === template.dateOrder,
+    decimalSettled: decimalGuess.settled && decimalGuess.decimal === template.decimal,
     accounts: [],
   };
 }

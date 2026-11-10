@@ -40,6 +40,7 @@ const preview = {
   range: { from: '2026-01-02', to: '2026-01-05' },
   dateOrder: 'dmy',
   dateOrderSettled: true,
+  decimalSettled: true,
   overlap: true,
   relabeled: 0,
   lines: [
@@ -151,6 +152,13 @@ describe('ImportStatementCard', () => {
     fireEvent.click(screen.getByRole('option', { name: /^mois, jour, année/ }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     expect(post.mock.calls[1]![1]).toMatchObject({ dateOrder: 'mdy' });
+  });
+
+  it('warns when no amount settles the decimal separator', async () => {
+    post.mockResolvedValue({ ...preview, decimalSettled: false });
+    wrap();
+    await drop();
+    await screen.findByText(/^Rien dans ce fichier ne confirme le séparateur décimal/);
   });
 
   it('writes nothing when cancelled', async () => {
