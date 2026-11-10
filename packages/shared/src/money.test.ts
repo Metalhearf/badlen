@@ -154,6 +154,12 @@ describe('money: cas limites', () => {
   it('formats a percentage of zero without a plus sign', () => {
     expect(plain(formatPct(0, { sign: true }))).toBe('0,0 %');
   });
+
+  it('drops the plus of a gain that rounds away, as the minus of a loss does', () => {
+    expect(plain(formatPct(0.04, { sign: true }))).toBe('0,0 %');
+    expect(plain(formatPct(0.05, { sign: true }))).toBe('+0,1 %');
+    expect(plain(formatPct(0.004, { sign: true, decimals: 2 }))).toBe('0,00 %');
+  });
 });
 
 /**

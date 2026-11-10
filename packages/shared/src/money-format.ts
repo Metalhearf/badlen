@@ -1,5 +1,6 @@
 import type { Decimal } from 'decimal.js';
 import { BCP47, DEFAULT_LOCALE, type Locale } from './locale.js';
+import { signAtPrecision } from './money.js';
 
 /** Kept apart from `money.ts` so formatting a figure never loads decimal.js on the first screen. */
 
@@ -88,8 +89,9 @@ export function formatPct(
   value: number,
   opts: { decimals?: number; sign?: boolean; locale?: Locale } = {},
 ): string {
-  const body = formatNumber(value, { decimals: opts.decimals ?? 1, locale: opts.locale });
-  const plus = opts.sign && value > 0 ? '+' : '';
+  const decimals = opts.decimals ?? 1;
+  const body = formatNumber(value, { decimals, locale: opts.locale });
+  const plus = opts.sign && signAtPrecision(value, decimals) === 1 ? '+' : '';
   return `${plus}${body}${percentSign(opts.locale)}`;
 }
 
