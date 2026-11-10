@@ -765,3 +765,42 @@ describe('Projections with the switch on', () => {
     expect(screen.getAllByText(/^4\s?600\s?€$/).length).toBeGreaterThan(0);
   });
 });
+
+describe("the projection's marker reading", () => {
+  it('states the rate as the legend does, to the hundredth', async () => {
+    const ahead = `${new Date().getUTCFullYear() + 3}-06-01`;
+    const marker = {
+      key: 'event:1',
+      type: 'move',
+      category: 'housing',
+      date: ahead,
+      precision: 'day',
+      approximate: false,
+      end: null,
+      endPrecision: null,
+      ongoing: false,
+      name: 'Move',
+      note: null,
+      age: null,
+      source: 'stated',
+      accountId: null,
+      onCharts: true,
+      hidden: false,
+    };
+    get.mockImplementation((path: string) =>
+      path === '/timeline'
+        ? Promise.resolve({ items: [marker] })
+        : path.startsWith('/budget')
+          ? Promise.resolve({ income: '0', expenses: '0', available: '0' })
+          : path === '/profile'
+            ? Promise.resolve({ monthlyExpenses: 0 })
+            : Promise.resolve({ ...payload(LADDER), rate: 5.5 }),
+    );
+    renderPage();
+    await settle(6);
+    const mark = document.querySelector('div.absolute.top-0\\.5');
+    if (!mark) throw new Error('no marker drawn');
+    fireEvent.pointerEnter(mark.firstElementChild!);
+    expect(document.body.textContent).toMatch(/scénario central, 5,5\s%\/an/);
+  });
+});

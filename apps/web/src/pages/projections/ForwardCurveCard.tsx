@@ -103,7 +103,7 @@ export function ForwardCurveCard({
     const value = lo.value + (hi.value - lo.value) * (at - Math.floor(at));
     return tTimeline('markers.projected', {
       value: formatEur(value, { decimals: 0 }),
-      rate: formatNumber(rate),
+      rate: formatNumber(rate, { maxDecimals: 2 }),
     });
   };
   const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
