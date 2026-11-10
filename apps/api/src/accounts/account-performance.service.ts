@@ -372,7 +372,7 @@ export class AccountPerformanceService {
     const balances = await this.prisma.manualBalance.findMany({
       where: { accountId: { in: ids } },
       orderBy: { date: 'asc' },
-      select: { accountId: true, date: true, balance: true },
+      select: { accountId: true, date: true, balance: true, changeKind: true },
     });
     const assetIds = [...new Set(holdings.map((h) => h.assetId))];
     const prices =
@@ -430,7 +430,7 @@ interface AccountFacts {
   id: string;
   type: string;
   holdings: HistoryHolding[];
-  balances: Omit<HistoryBalance, 'accountType'>[];
+  balances: (Omit<HistoryBalance, 'accountType'> & { changeKind: string | null })[];
   prices: HistoryPrice[];
   lots: Pick<LotRow, 'accountId' | 'assetId' | 'date' | 'side' | 'quantity' | 'amount'>[];
 }
@@ -519,15 +519,33 @@ function variationOf(
   series: AccountSeriesPoint[],
   start: Date | null,
 ): { flowsKnown: boolean; change: WindowChange | null } {
-  const flowsKnown = recordsDatedFlows(facts.type);
+  const dated = recordsDatedFlows(facts.type);
   // No flows on a typed-balance account: the change is then a raw difference, hence `flowsKnown`.
   const priced = new Set(facts.prices.map((p) => p.assetId));
-  const flows: PeriodFlow[] = flowsKnown
+  const flows: PeriodFlow[] = dated
     ? lotsOfCountedLines(facts.lots, facts.holdings, (id) => priced.has(id)).map((t) => ({
         date: t.date,
         amount: signedAmount(t).toString(),
       }))
     : [];
 
+  // A step of the typed cash beside the lines is a flow only when the reader called it a
+  // transfer; one inside the measured span they never qualified leaves the flows unknown.
+  const first = series[0]?.date;
+  const last = series.at(-1)?.date;
+  let unqualified = false;
+  let previous = new Decimal(0);
+  for (const b of dated ? facts.balances : []) {
+    const balance = new Decimal(b.balance.toString());
+    const step = balance.minus(previous);
+    previous = balance;
+    const day = ymd(b.date);
+    const inside = first !== undefined && last !== undefined && day > first && day <= last;
+    if (step.isZero() || !inside || (start !== null && b.date <= start)) continue;
+    if (b.changeKind === 'transfer') flows.push({ date: b.date, amount: step.toString() });
+    else if (b.changeKind !== 'earnings') unqualified = true;
+  }
+
+  const flowsKnown = dated && !unqualified;
   return { flowsKnown, change: computeWindowChange(series, start, new Date(), flows) };
 }

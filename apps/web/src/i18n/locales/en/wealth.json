@@ -137,6 +137,10 @@
           "category": "These accounts are debts, and a debt earns nothing: a loan going from 165,000 to 153,000 has been repaid. The amount above is the change in what you owe.",
           "short": "No percentage here: a debt earns nothing.",
           "account": "This account is a debt, and a debt earns nothing: a loan going from 165,000 to 153,000 has been repaid. The amount above is the change in what you owe."
+        },
+        "unqualified": {
+          "short": "No percentage here: nothing says whether a change of the typed balance was a deposit.",
+          "account": "The balance typed on this account changed over the period, and nothing says whether it was a deposit or a gain. The amount above is a change in value, not a gain."
         }
       },
       "tooShort": "Not enough history over this period: it takes two points. Pick a wider one.",

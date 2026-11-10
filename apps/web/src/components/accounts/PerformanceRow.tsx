@@ -1,7 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
-import { isLiabilityAccount, isLiabilityCategory, STACK_FOLD_KEY } from '@badlen/shared';
+import {
+  isLiabilityAccount,
+  isLiabilityCategory,
+  recordsDatedFlows,
+  STACK_FOLD_KEY,
+} from '@badlen/shared';
 import { Card, Loading } from '../ui';
 import { LoadError } from '../LoadError';
 import { GhostBlock, useGhostBlock } from '../ghost/GhostPage';
@@ -124,7 +129,9 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
         : 'stated'
       : isLiabilityAccount(scope.accountType)
         ? 'debt'
-        : 'stated';
+        : recordsDatedFlows(scope.accountType)
+          ? 'unqualified'
+          : 'stated';
 
   // Drawn from the screen's sample answer while this perimeter's own is on the wire: a
   // ring alone in a box that fills with a figure and a chart is the page changing shape.
@@ -188,7 +195,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
 }
 
 /** Why a perimeter has no return to state: a typed balance, or a debt. */
-type NoReturnNature = 'stated' | 'debt';
+type NoReturnNature = 'stated' | 'debt' | 'unqualified';
 
 function PerformanceBody({
   data,

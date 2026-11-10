@@ -218,3 +218,56 @@ describe('the variation of an account holding lines its curve cannot value', () 
     expect(change).toMatchObject({ startValue: '10000', endValue: '10000', abs: '0', pct: 0 });
   });
 });
+
+describe('the variation of an envelope whose typed cash moved', () => {
+  /** A PEA holding a fund flat at 100 all year, and the cash balances given. */
+  const pea = (balances: { date: string; balance: string; changeKind?: string }[]) =>
+    world((db) => {
+      db.seed('account', [account('acc-cash', 'alice', 'pea')]);
+      db.seed('asset', [
+        { id: 'flat', userId: 'alice', name: 'ETF', kind: 'etf', currency: 'EUR' },
+      ]);
+      db.seed('holding', [
+        {
+          id: 'h-flat',
+          accountId: 'acc-cash',
+          assetId: 'flat',
+          quantity: '100',
+          entryDate: day('2026-01-02'),
+          createdAt: day('2026-01-02'),
+          worthlessAt: null,
+        },
+      ]);
+      db.seed('priceHistory', [
+        { id: 'f1', assetId: 'flat', date: day('2026-01-02'), price: '100', currency: 'EUR' },
+        { id: 'f2', assetId: 'flat', date: day('2026-06-01'), price: '100', currency: 'EUR' },
+      ]);
+      db.seed(
+        'manualBalance',
+        balances.map((b, i) => ({
+          id: `cash-${i}`,
+          accountId: 'acc-cash',
+          date: day(b.date),
+          balance: b.balance,
+          changeKind: b.changeKind ?? null,
+        })),
+      );
+    });
+
+  it('claims no return over cash nobody said was a deposit or a gain', async () => {
+    const svc = pea([{ date: '2026-03-02', balance: '5000' }]);
+    const { flowsKnown, change } = await svc.forAccount('alice', 'acc-cash', overWindow('ytd'));
+    expect(flowsKnown).toBe(false);
+    expect(change?.abs).toBe('5000');
+  });
+
+  it('takes a step the reader called a transfer out of the gain', async () => {
+    const svc = pea([
+      { date: '2026-01-02', balance: '1000' },
+      { date: '2026-03-02', balance: '6000', changeKind: 'transfer' },
+    ]);
+    const { flowsKnown, change } = await svc.forAccount('alice', 'acc-cash', overWindow('ytd'));
+    expect(flowsKnown).toBe(true);
+    expect(change).toMatchObject({ contributions: '5000', abs: '0', pct: 0 });
+  });
+});

@@ -137,6 +137,10 @@
           "category": "Ces comptes sont des dettes, et une dette ne rapporte rien : un prêt passé de 165 000 € à 153 000 € a été remboursé. Le montant ci-dessus est la variation de ce que vous devez.",
           "short": "Aucun pourcentage ici : une dette ne rapporte rien.",
           "account": "Ce compte est une dette, et une dette ne rapporte rien : un prêt passé de 165 000 € à 153 000 € a été remboursé. Le montant ci-dessus est la variation de ce que vous devez."
+        },
+        "unqualified": {
+          "short": "Aucun pourcentage ici : rien ne dit si une variation du solde saisi était un versement.",
+          "account": "Le solde saisi sur ce compte a varié sur la période, et rien ne dit si c'était un versement ou un gain. Le montant ci-dessus est une variation de valeur, pas un gain."
         }
       },
       "tooShort": "Pas assez d'historique sur cette période : il en faut deux points. Élargissez-la.",
