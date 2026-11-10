@@ -166,3 +166,55 @@ describe("Every account's variation, read in one pass", () => {
     expect((await world().forAllAccounts('carol', 'ytd')).accounts).toEqual([]);
   });
 });
+
+describe('the variation of an account holding lines its curve cannot value', () => {
+  it('counts no money paid into an unquoted line or a deleted one', async () => {
+    const svc = world((db) => {
+      db.seed('account', [account('acc-cto', 'alice', 'cto')]);
+      db.seed('asset', [
+        { id: 'flat', userId: 'alice', name: 'ETF', kind: 'etf', currency: 'EUR' },
+        { id: 'usd', userId: 'alice', name: 'Share', kind: 'stock', currency: 'USD' },
+      ]);
+      const line = (id: string, assetId: string, quantity: string, entry: string) => ({
+        id,
+        accountId: 'acc-cto',
+        assetId,
+        quantity,
+        entryDate: day(entry),
+        createdAt: day(entry),
+        worthlessAt: null,
+      });
+      db.seed('holding', [
+        line('h-flat', 'flat', '100', '2026-01-02'),
+        line('h-usd', 'usd', '50', '2026-03-02'),
+      ]);
+      db.seed('priceHistory', [
+        { id: 'f1', assetId: 'flat', date: day('2026-01-02'), price: '100', currency: 'EUR' },
+        { id: 'f2', assetId: 'flat', date: day('2026-06-01'), price: '100', currency: 'EUR' },
+      ]);
+      const lot = (id: string, assetId: string, date: string, side: string, amount: string) => ({
+        id,
+        userId: 'alice',
+        accountId: 'acc-cto',
+        assetId,
+        date: day(date),
+        side,
+        quantity: assetId === 'flat' ? '100' : '1',
+        amount,
+      });
+      db.seed('trade', [
+        lot('t-flat', 'flat', '2026-01-02', 'buy', '10000'),
+        lot('t-usd', 'usd', '2026-03-02', 'buy', '5000'),
+        // A line sold then deleted: its lots stay, its value is in no point.
+        lot('t-gone-in', 'gone', '2026-01-10', 'buy', '1000'),
+        lot('t-gone-out', 'gone', '2026-03-02', 'sell', '1200'),
+      ]);
+    });
+
+    const { flowsKnown, change } = await svc.forAccount('alice', 'acc-cto', overWindow('ytd'));
+
+    // The value never moved, so neither does the figure.
+    expect(flowsKnown).toBe(true);
+    expect(change).toMatchObject({ startValue: '10000', endValue: '10000', abs: '0', pct: 0 });
+  });
+});

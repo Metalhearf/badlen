@@ -63,3 +63,20 @@ export function isDeclaredWorthless(line: HeldLine): boolean {
 export function bringsItsCost(line: HeldLine, priced: boolean): boolean {
   return isDeclaredWorthless(line) || priced;
 }
+
+/**
+ * The lots whose line is still held and brings its cost: the only money-in a curve valued
+ * line by line contains. A sold-and-deleted or unquoted line's buys would read as a loss.
+ */
+export function lotsOfCountedLines<T extends { accountId: string; assetId: string | null }>(
+  lots: T[],
+  lines: (HeldLine & { accountId: string })[],
+  priced: (assetId: string) => boolean,
+): T[] {
+  const counted = new Set(
+    lines
+      .filter((h) => bringsItsCost(h, priced(h.assetId)))
+      .map((h) => `${h.accountId}:${h.assetId}`),
+  );
+  return lots.filter((t) => t.assetId !== null && counted.has(`${t.accountId}:${t.assetId}`));
+}

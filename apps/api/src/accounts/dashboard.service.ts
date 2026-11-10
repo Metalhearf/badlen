@@ -12,6 +12,7 @@ import { freshnessOf, ValuationService } from './valuation.service';
 import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
 import { assetsByCat, categoriesHoldingAssets, sumOfCategories } from './snapshot-breakdown';
 import { readLots, signedAmount } from '../common/lot-quantity';
+import { latestPriceMap, lotsOfCountedLines } from './counted-cost';
 import { AccountPerformanceService } from './account-performance.service';
 import { ymd } from '../common/date-utc';
 import type { AskedPeriod } from './period-param';
@@ -239,9 +240,17 @@ export class DashboardService {
     const trades = await readLots(this.prisma, {
       where: { userId, accountId: { in: ids } },
       order: 'walk',
-      select: { date: true, side: true, amount: true },
+      select: { accountId: true, assetId: true, date: true, side: true, amount: true },
     });
-    return trades.map((t) => ({ date: t.date, amount: signedAmount(t).toString() }));
+    const lines = await this.prisma.holding.findMany({
+      where: { accountId: { in: ids } },
+      select: { accountId: true, assetId: true, worthlessAt: true },
+    });
+    const prices = await latestPriceMap(this.prisma, userId);
+    return lotsOfCountedLines(trades, lines, (id) => prices.has(id)).map((t) => ({
+      date: t.date,
+      amount: signedAmount(t).toString(),
+    }));
   }
 }
 

@@ -24,6 +24,7 @@ import { type LotRow, readLots, signedAmount } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
 import type { AskedPeriod } from './period-param';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
+import { lotsOfCountedLines } from './counted-cost';
 import {
   seriesAssumptionOf,
   seriesGapOf,
@@ -520,8 +521,12 @@ function variationOf(
 ): { flowsKnown: boolean; change: WindowChange | null } {
   const flowsKnown = recordsDatedFlows(facts.type);
   // No flows on a typed-balance account: the change is then a raw difference, hence `flowsKnown`.
+  const priced = new Set(facts.prices.map((p) => p.assetId));
   const flows: PeriodFlow[] = flowsKnown
-    ? facts.lots.map((t) => ({ date: t.date, amount: signedAmount(t).toString() }))
+    ? lotsOfCountedLines(facts.lots, facts.holdings, (id) => priced.has(id)).map((t) => ({
+        date: t.date,
+        amount: signedAmount(t).toString(),
+      }))
     : [];
 
   return { flowsKnown, change: computeWindowChange(series, start, new Date(), flows) };

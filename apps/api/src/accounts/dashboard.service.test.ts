@@ -64,6 +64,16 @@ function makeService(snapshots: unknown[], trades: unknown[] = []) {
   const prisma = {
     netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
     trade: { findMany: vi.fn().mockResolvedValue(trades) },
+    // The quoted line of the securities account, and beside it one nothing quotes.
+    holding: {
+      findMany: vi.fn().mockResolvedValue([
+        { accountId: 'a4', assetId: 'etf', worthlessAt: null },
+        { accountId: 'a4', assetId: 'unquoted', worthlessAt: null },
+      ]),
+    },
+    $queryRaw: vi
+      .fn()
+      .mockResolvedValue([{ assetId: 'etf', price: '100', date: new Date('2026-08-06') }]),
   };
   // The per-account decomposition is off unless a screen asks for it, and no test here
   // asks: `build` is called with three arguments throughout, so this collaborator is
@@ -87,8 +97,10 @@ const composition = () => ({
   securedDebtOf: vi.fn().mockResolvedValue(null),
 });
 
-/** A dated lot as the service selects it: the day, the direction and the amount. */
-const buy = (date: string, amount: string) => ({
+/** A dated lot as the service selects it: its line, the day, the direction and the amount. */
+const buy = (date: string, amount: string, assetId = 'etf') => ({
+  accountId: 'a4',
+  assetId,
   date: new Date(`${date}T00:00:00.000Z`),
   side: 'buy',
   amount: new Decimal(amount),
@@ -297,6 +309,17 @@ describe("DashboardService: the variation does not count the reader's own deposi
     expect(res.change!.contributions).toBe('0');
     expect(res.change!.abs).toBe('17773.15');
     expect(res.change!.pct).toBeCloseTo(24.5451, 4);
+  });
+
+  // The curve values an unquoted line at nothing, so the money paid into it is no loss.
+  it('subtracts no buy of a line the curve does not contain', async () => {
+    const res = await makeService(ytd(), [buy('2026-02-05', '5000.00', 'unquoted')]).build(
+      'user-1',
+      overWindow('ytd'),
+      ['investissement'],
+    );
+    expect(res.change!.contributions).toBe('0');
+    expect(res.change!.abs).toBe('17773.15');
   });
 
   // A sale is money out, so the market made more than the value shows, not less.
