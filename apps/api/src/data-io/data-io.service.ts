@@ -907,11 +907,10 @@ export class DataIoService {
   ): Promise<void> {
     const wanted = file.goals ?? [];
     if (!wanted.length) return;
-    const held = new Set(
-      (await this.prisma.goal.findMany({ where: { userId } })).map((g) => `${g.kind}|${g.name}`),
-    );
-    // One goal per account, whatever an edited file says: the first claim wins.
-    const claimed = new Set<string>();
+    const existing = await this.prisma.goal.findMany({ where: { userId } });
+    const held = new Set(existing.map((g) => `${g.kind}|${g.name}`));
+    // One goal per account, whatever a file says: the goals already there keep theirs.
+    const claimed = new Set(existing.flatMap((g) => g.accountIds));
     let orphans = 0;
     for (const g of wanted) {
       if (!g.name || !g.kind) continue;

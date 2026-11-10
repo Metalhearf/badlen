@@ -1727,6 +1727,17 @@ describe('DataIoService.import, what it restores', () => {
     expect(new Set(linked).size).toBe(1);
   });
 
+  it('leaves an account to the goal already funded by it, even under another name', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    await restore(service, file);
+    rows.goal[0]!.name = 'Renamed since';
+
+    await restore(service, file);
+    expect(rows.goal).toHaveLength(2);
+    expect(rows.goal.flatMap((g) => g.accountIds as string[])).toHaveLength(1);
+  });
+
   it('restores the questionnaire and the display preferences, which nothing recomputes', async () => {
     const { service, rows } = fakeDb();
     await restore(service, await exportedFile('personal'));
