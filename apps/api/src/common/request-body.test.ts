@@ -8,8 +8,11 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { IsString } from 'class-validator';
+import { ArrayMaxSize, IsString, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { mountBodyParsers } from './request-body';
+import { saysLimit } from './dto-message';
+import { msgWith } from './errors';
 import { ObjectBodyValidationPipe } from './request-pipeline';
 import { CrossSiteWritesGuard, fromAnotherSite } from './cross-site-writes.guard';
 import { ApiKeysService } from '../api-keys/api-keys.service';
@@ -142,6 +145,13 @@ class NameDto {
   name!: string;
 }
 
+class NamesDto {
+  @ArrayMaxSize(3, saysLimit('transaction.choicesTooMany'))
+  @ValidateNested({ each: true })
+  @Type(() => NameDto)
+  names!: NameDto[];
+}
+
 describe('an array sent where a DTO expects an object', () => {
   const pipe = new ObjectBodyValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
 
@@ -150,6 +160,16 @@ describe('an array sent where a DTO expects an object', () => {
       .transform([{}, {}, {}], { type: 'body', metatype: NameDto })
       .catch((e: { getResponse(): unknown }) => e.getResponse());
     expect(refusal).toMatchObject({ statusCode: 400, message: expect.any(String) });
+  });
+
+  it('is refused whole when a list in it is past its cap, before any element is validated', async () => {
+    const refusal = await pipe
+      .transform({ names: [...Array(10)].map(() => ({})) }, { type: 'body', metatype: NamesDto })
+      .catch((e: { getResponse(): unknown }) => e.getResponse());
+    expect(refusal).toMatchObject({
+      statusCode: 400,
+      message: [msgWith('transaction.choicesTooMany', '3')],
+    });
   });
 
   it('still passes where the body is not a DTO, as the restore is', async () => {

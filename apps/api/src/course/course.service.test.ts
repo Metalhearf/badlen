@@ -89,6 +89,13 @@ describe('CourseService.put, what the cleaning keeps', () => {
 });
 
 describe('CourseService.put, the lessons', () => {
+  it('reads the done list no further than four times its cap, before sorting it', async () => {
+    const { service } = makeService();
+    const done = [...Array<number>(8_000).fill(0), 'a'];
+    const out = await service.put(USER, { lessons: { done, answers: {}, reviews: {} } });
+    expect(out.lessons).toEqual({ done: [], answers: {}, reviews: {} });
+  });
+
   it('writes the lessons alone and leaves the older maps for a rollback', async () => {
     const { service } = makeService();
     await service.put(USER, { read: { chapitre: [0] }, quiz: {} });

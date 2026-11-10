@@ -96,7 +96,10 @@ export function sanitizeLessons(input: unknown): LessonState | null {
   const { done, answers, reviews, resets } = input as Record<string, unknown>;
   const out: LessonState = { done: [], answers: {}, reviews: {} };
   if (Number.isSafeInteger(resets) && (resets as number) > 0) out.resets = resets as number;
-  if (Array.isArray(done)) out.done = [...new Set(done.filter(isId))].sort().slice(0, MAX_LESSONS);
+  if (Array.isArray(done)) {
+    const kept = done.slice(0, MAX_LESSONS * 4).filter(isId);
+    out.done = [...new Set(kept)].sort().slice(0, MAX_LESSONS);
+  }
   if (answers && typeof answers === 'object') {
     for (const [q, pick] of Object.entries(answers).slice(0, MAX_LESSONS)) {
       if (isId(q) && isIndex(pick)) out.answers[q] = pick;

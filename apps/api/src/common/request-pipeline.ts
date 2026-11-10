@@ -5,6 +5,7 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
+import { getMetadataStorage, type ValidationArguments } from 'class-validator';
 import { msg } from './errors';
 import { localeContext } from './request-locale';
 import { UnexpectedFailureFilter } from './unexpected-failure.filter';
@@ -12,14 +13,36 @@ import { UnexpectedFailureFilter } from './unexpected-failure.filter';
 /**
  * An array where a DTO expects an object is refused whole: validated as is, it gets one
  * error per element, and 100 KB of `[{},{},…]` held the process 160 ms for 27 000 of them.
+ * So is a list past its `@ArrayMaxSize`, before each of its elements is built and validated:
+ * 200 000 empty choices held it 5.3 s, and twice that stopped it.
  */
 export class ObjectBodyValidationPipe extends ValidationPipe {
   override async transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
-    if (Array.isArray(value) && this.toValidate(metadata)) {
-      throw new BadRequestException(msg('request.notAnObject'));
+    if (this.toValidate(metadata)) {
+      if (Array.isArray(value)) throw new BadRequestException(msg('request.notAnObject'));
+      const overlong = overlongList(value, metadata.metatype!);
+      if (overlong) throw new BadRequestException([overlong]);
     }
     return super.transform(value, metadata);
   }
+}
+
+function overlongList(body: unknown, dto: ArgumentMetadata['metatype'] & object) {
+  if (!body || typeof body !== 'object') return undefined;
+  const rules = getMetadataStorage().getTargetValidationMetadatas(dto, '', true, false);
+  for (const { name, propertyName, constraints, message } of rules) {
+    const list = (body as Record<string, unknown>)[propertyName];
+    if (name !== 'arrayMaxSize' || !Array.isArray(list) || list.length <= constraints[0]) continue;
+    const args: ValidationArguments = {
+      value: list,
+      constraints,
+      targetName: dto.name,
+      object: body,
+      property: propertyName,
+    };
+    return typeof message === 'function' ? message(args) : (message ?? propertyName);
+  }
+  return undefined;
 }
 
 /** What every request meets on its way to a controller, here and in the in-browser demo (apps/demo). */
