@@ -14,7 +14,7 @@ import { readLots } from '../common/lot-quantity';
 import { compositeKey } from '../common/composite-key';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
-import { EthService } from '../integrations/eth.service';
+import { EthService, KNOWN_TOKEN_CONTRACTS } from '../integrations/eth.service';
 import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
@@ -908,14 +908,17 @@ export class AccountsService {
     bal: { symbol: string; name: string },
   ) {
     const existing = await this.prisma.asset.findFirst({ where: { userId, contract } });
-    // A line of this token filed by its symbol stays the line, with its cost and lots.
-    const filed = await this.prisma.holding.findFirst({
-      where: {
-        accountId,
-        asset: { kind: 'crypto', ticker: bal.symbol, coingeckoId: null, contract: null },
-      },
-      select: { assetId: true },
-    });
+    // A typed line becomes this token's only on its ticker's known contract, never on a symbol alone.
+    const filed =
+      Object.hasOwn(KNOWN_TOKEN_CONTRACTS, bal.symbol) &&
+      contract === `ETH:${KNOWN_TOKEN_CONTRACTS[bal.symbol]}` &&
+      (await this.prisma.holding.findFirst({
+        where: {
+          accountId,
+          asset: { kind: 'crypto', ticker: bal.symbol, coingeckoId: null, contract: null },
+        },
+        select: { assetId: true },
+      }));
     const elsewhere =
       !existing &&
       filed &&

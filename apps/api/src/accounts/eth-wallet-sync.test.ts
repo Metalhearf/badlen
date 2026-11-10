@@ -55,7 +55,7 @@ const token = (symbol: string, units: string, address: string): Token => ({
 });
 
 type Answer = { status: number; headers?: Record<string, string>; body?: unknown };
-let moralis: (key: string) => Answer;
+let moralis: (key: string, url: URL) => Answer;
 let sentWith: string[];
 
 beforeEach(() => {
@@ -67,7 +67,7 @@ beforeEach(() => {
       if (String(url).startsWith('https://deep-index.moralis.io/')) {
         const key = (init.headers as Record<string, string>)['X-API-Key']!;
         sentWith.push(key);
-        const a = moralis(key);
+        const a = moralis(key, new URL(url));
         const body = a.body === undefined ? 'refused' : JSON.stringify(a.body);
         return new Response(body, { status: a.status, headers: a.headers });
       }
@@ -292,7 +292,7 @@ describe('a token named after a coin the reader holds', () => {
         quantity: '10',
       },
     ]);
-    const DAI = token('DAI', '12', '0x' + 'd'.repeat(40));
+    const DAI = token('DAI', '12', '0x6B175474E89094C44Da98b954EedeAC495271d0F');
     moralis = () => ({ status: 200, body: { result: [NATIVE, USDC, DAI] } });
 
     await svc.sync('u-d', 'acc-d');
@@ -387,4 +387,73 @@ describe('a token named after a coin the reader holds', () => {
       ).toContain('0.92');
     }
   });
+});
+
+describe('a lookalike of a token the reader typed by hand', () => {
+  const LOOKALIKE = token('USDC', '1000000', '0xbad0' + '0'.repeat(32) + '5dc0');
+  const typed = (ticker: string, quantity: string, costBasis: string, quote: string) => {
+    const { db, svc, reader, lines } = world();
+    reader('u-f', 'acc-f', ADDR_A, 'key-f');
+    db.seed('asset', [
+      { id: 'asset-typed', userId: 'u-f', kind: 'crypto', ticker, name: ticker, currency: 'EUR' },
+    ]);
+    db.seed('holding', [
+      { id: 'h-typed', accountId: 'acc-f', assetId: 'asset-typed', quantity, costBasis },
+    ]);
+    db.seed('trade', [
+      {
+        id: 'lot-typed',
+        userId: 'u-f',
+        accountId: 'acc-f',
+        assetId: 'asset-typed',
+        side: 'buy',
+        quantity,
+      },
+    ]);
+    db.seed('priceHistory', [
+      {
+        id: 'p-typed',
+        assetId: 'asset-typed',
+        date: new Date('2026-11-01'),
+        price: quote,
+        currency: 'EUR',
+      },
+    ]);
+    const stolen = (contract: string) => {
+      const line = lines('acc-f').find((l) => l.asset.contract === `ETH:${contract}`)!;
+      return {
+        costBasis: line.costBasis ?? null,
+        lots: db.rows('trade').filter((t) => t.assetId === line.assetId).length,
+        prices: db.rows('priceHistory').filter((p) => p.assetId === line.assetId).length,
+      };
+    };
+    return { svc, lines, stolen };
+  };
+
+  it('listed before the genuine token leaves the typed line on the genuine contract', async () => {
+    const { svc, lines, stolen } = typed('USDC', '200', '190', '0.92');
+    moralis = () => ({ status: 200, body: { result: [NATIVE, LOOKALIKE, USDC] } });
+
+    await svc.sync('u-f', 'acc-f');
+
+    const genuine = lines('acc-f').find((l) => l.id === 'h-typed')!;
+    expect(genuine.asset.contract).toBe(`ETH:${USDC.token_address.toLowerCase()}`);
+    expect(genuine).toMatchObject({ costBasis: '190', quantity: '250.000000' });
+    expect(stolen(LOOKALIKE.token_address)).toEqual({ costBasis: null, lots: 0, prices: 0 });
+  });
+
+  it.each([
+    ['a USDC alone', 'USDC', '200', '190', '0.92', LOOKALIKE],
+    ['a token named BTC', 'BTC', '0.05', '3000', '90000', token('BTC', '1000', FAKE_BTC_CONTRACT)],
+  ])(
+    '%s never receives the typed line cost, lots or price',
+    async (_, ticker, qty, cost, quote, fake) => {
+      const { svc, stolen } = typed(ticker, qty, cost, quote);
+      moralis = () => ({ status: 200, body: { result: [NATIVE, fake] } });
+
+      await svc.sync('u-f', 'acc-f');
+
+      expect(stolen(fake.token_address)).toEqual({ costBasis: null, lots: 0, prices: 0 });
+    },
+  );
 });

@@ -98,6 +98,11 @@ A token is known by its contract address, never by its symbol, which its contrac
 A token calling itself BTC or ETH that anyone sent to the address becomes a line of its own, beside
 your bitcoin and your ether, and never takes their place.
 
+A line you typed under a token's ticker becomes that token's line, with its cost basis and lots,
+only for a few widely held tokens whose contract Badlen knows: USDC, USDT, DAI, WBTC, WETH, LINK and
+UNI. Any other token, or a token reusing one of those tickers from another contract, arrives as a
+line of its own, and the typed line goes like any line the address does not hold.
+
 Those tokens arrive with no price. Only ether is quoted here, so an address holding tokens reports
 their quantity and counts them among the lines with no known price. The key is stored encrypted,
 like every key you paste; [Encryption](/settings-and-security/encryption/) explains how.
