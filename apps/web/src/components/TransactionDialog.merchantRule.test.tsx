@@ -322,4 +322,28 @@ describe('a rule refused after a successful save', () => {
       "L'opération est enregistrée, mais la règle n'a pas été créée\u202f: Ce motif est déjà enregistré.",
     );
   });
+  // A new operation kept no id, so the second press posted it a second time.
+  it('saves a new operation once, however often Save is pressed after the refusal', async () => {
+    answerWith({ pattern: 'RELAY', otherUncategorized: 0, existingRule: null });
+    post.mockImplementation((path: string) =>
+      path === '/categories/rules'
+        ? Promise.reject(new ApiError(409, 'Ce motif est déjà enregistré.'))
+        : Promise.resolve({ id: 't9' }),
+    );
+    open(null);
+    fireEvent.change(screen.getByLabelText('Montant'), { target: { value: '-3,20' } });
+    fireEvent.change(screen.getByLabelText('Libellé'), { target: { value: RELAY.label } });
+    await settle();
+    await pickCategory('Loisirs et sorties > Restaurants et bars');
+    await save();
+    // An edit cannot move it, so the account is no longer offered.
+    expect(screen.getByText('Sur le compte Compte courant')).toBeTruthy();
+    await save();
+
+    expect(post.mock.calls.filter(([path]) => path === '/transactions')).toHaveLength(1);
+    expect(patch).toHaveBeenCalledWith(
+      '/transactions/t9',
+      expect.objectContaining({ amount: '-3.20' }),
+    );
+  });
 });

@@ -668,7 +668,7 @@ describe('the routes an operation arrives by', () => {
     expect(web.length).toBeGreaterThan(20);
 
     const posting = web.filter((f) =>
-      /api\.post\(\s*'\/transactions'/.test(readFileSync(join(REPO, f), 'utf8')),
+      /api\.post(<[^>]*>)?\(\s*'\/transactions'/.test(readFileSync(join(REPO, f), 'utf8')),
     );
     expect(posting).toEqual(['apps/web/src/components/TransactionDialog.tsx']);
     // And it is reachable: the ledger of operations renders the dialog rather than leaving

@@ -65,6 +65,8 @@ export function TransactionDialog({
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
   const editing = tx !== null;
+  // Saved before its rule was refused: the next press edits it rather than post it again.
+  const [savedId, setSavedId] = useState<string | null>(null);
   const openAccounts = accounts.filter((a) => !a.archived);
 
   // A new entry opens on the previous one's account and day; never its category, which
@@ -154,8 +156,9 @@ export function TransactionDialog({
         categoryId: categoryId === '' ? null : categoryId,
         note: note.trim() === '' ? null : note.trim(),
       };
-      if (editing) await api.patch(`/transactions/${tx.id}`, body);
-      else await api.post('/transactions', { accountId, ...body });
+      const id = tx?.id ?? savedId;
+      if (id) await api.patch(`/transactions/${id}`, body);
+      else setSavedId((await api.post<{ id: string }>('/transactions', { accountId, ...body })).id);
 
       if (!willCreateRule) return { ruleError: null };
       // The rule after the operation, so a failed save files nothing. Its own failure is
@@ -231,9 +234,11 @@ export function TransactionDialog({
           }}
         >
           <div className="flex flex-col gap-3">
-            {editing ? (
+            {editing || savedId ? (
               <p className="text-xs text-ink-faint">
-                {t('transactions.form.onAccount', { name: tx.accountName })}
+                {t('transactions.form.onAccount', {
+                  name: tx?.accountName ?? openAccounts.find((a) => a.id === accountId)?.name,
+                })}
               </p>
             ) : (
               <label className="flex flex-col gap-1.5 text-sm">
