@@ -92,6 +92,12 @@ describe('bank connection screens', () => {
     expect(root.textContent).toBe('');
   });
 
+  it('says the account is linked when only its first read failed', async () => {
+    answer({ enabled: true, accounts: [] });
+    await mount(<BankNotices />, '/?banque=lecture-echouee');
+    expect(root.textContent).toContain(text('bankSync.outcome.lecture-echouee'));
+  });
+
   it('says what the bank answered, and forgets it once closed', async () => {
     answer({ enabled: true, accounts: [] });
     await mount(<BankNotices />, '/?banque=refusee');

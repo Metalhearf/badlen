@@ -42,7 +42,7 @@ const COUNTRIES =
   'AT BE BG CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK'.split(
     ' ',
   );
-const OUTCOMES = ['reliee', 'refusee', 'plusieurs', 'aucun', 'echec'];
+const OUTCOMES = ['reliee', 'lecture-echouee', 'refusee', 'plusieurs', 'aucun', 'echec'];
 
 export const refusal = (e: unknown, fallback: string) =>
   e instanceof ApiError ? e.message : fallback;

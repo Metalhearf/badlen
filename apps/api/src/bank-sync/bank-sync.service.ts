@@ -82,6 +82,8 @@ interface BankMeta extends Grant {
   identificationHash: string;
   /** The first day read, fixed by the first read. */
   from?: string;
+  /** Pending until a read has started on `from`; past the authorisation's hour, only a renewal can. */
+  history?: 'pending' | 'complete';
   /** When the last read ended; the next one resumes a week before it. */
   lastRead?: string;
   /** The bank's booked balance while it differs from Badlen's, and since when it has. */
@@ -111,7 +113,7 @@ const pendingOf = (json: unknown) => {
 };
 
 /** Where the return sends the browser, read by the account's page: `?banque=<outcome>`. */
-type Outcome = 'reliee' | 'refusee' | 'plusieurs' | 'aucun' | 'echec';
+type Outcome = 'reliee' | 'lecture-echouee' | 'refusee' | 'plusieurs' | 'aucun' | 'echec';
 
 // The identifiers end up in a path of the provider's API, so only their exact shape passes.
 function readMeta(json: unknown): BankMeta | null {
@@ -221,7 +223,8 @@ export class BankSyncService {
     const offer = pending?.accounts.find((a) => a.uid === uid);
     if (!pending || !offer) throw new ConflictException(msg('bankSync.choiceExpired'));
     const client = await this.client(userId, psu);
-    await this.bind(userId, new Map([[account, offer]]), pending, client);
+    const failure = await this.bind(userId, new Map([[account, offer]]), pending, client);
+    if (failure) throw failure;
   }
 
   /** The bank's page the reader's browser opens to authorise reading this account. */
@@ -389,8 +392,10 @@ export class BankSyncService {
       }
       links.set(target, pick);
     }
-    await this.bind(userId, links, grant, client);
-    return 'reliee';
+    const failure = await this.bind(userId, links, grant, client);
+    if (!failure) return 'reliee';
+    this.logger.warn(`bank read on return failed: ${statusOf(failure)}`);
+    return 'lecture-echouee';
   }
 
   private async bind(
@@ -399,7 +404,9 @@ export class BankSyncService {
     grant: Grant,
     client: EnableBankingClient,
   ) {
+    let failure: unknown;
     for (const [account, bank] of links) {
+      const prior = readMeta(account.connectorMeta);
       const meta: BankMeta = {
         provider: PROVIDER,
         sessionId: grant.sessionId,
@@ -408,22 +415,33 @@ export class BankSyncService {
         bank: grant.bank,
         accountUid: bank.uid,
         identificationHash: bank.identification_hash,
-        from: readMeta(account.connectorMeta)?.from,
+        from: prior?.from,
+        history: prior?.from ? prior.history : 'pending',
       };
       await this.prisma.account.update({
         where: { id: account.id },
         data: { syncMode: 'connector', connectorMeta: toJson(meta) },
       });
-      await this.read(userId, account, meta, client);
+      // Every account is linked whatever one read does, and each failure is kept for the screens.
+      await this.recorded(account, meta, () => this.read(userId, account, meta, client)).catch(
+        (err: unknown) => (failure ??= err),
+      );
     }
+    return failure;
   }
 
-  private async readLinked(account: Account, meta: BankMeta, psu: Psu) {
-    try {
+  private readLinked(account: Account, meta: BankMeta, psu: Psu) {
+    return this.recorded(account, meta, async () => {
       const client = await this.client(account.userId, psu);
       const session = await this.call(() => client.session(meta.sessionId));
       if (session.status !== 'AUTHORIZED') throw new ConflictException(msg('bankSync.reconnect'));
-      return await this.read(account.userId, account, meta, client);
+      return this.read(account.userId, account, meta, client);
+    });
+  }
+
+  private async recorded<T>(account: Account, meta: BankMeta, read: () => Promise<T>) {
+    try {
+      return await read();
     } catch (err) {
       // Kept so the screens say it: a refused session as one to reconnect, the consent's
       // end date being still ahead, anything else as the reason the last read failed.
@@ -506,12 +524,14 @@ export class BankSyncService {
     const gap =
       closing && (await this.settle(userId, account, closing.balance_amount.amount, meta));
     const { reconnect: _, failed: __, ...kept } = meta;
+    const owed = meta.history === 'pending' || !meta.from;
     await this.prisma.account.updateMany({
       where: this.stillReading(account, meta),
       data: {
         connectorMeta: toJson({
           ...kept,
           from: first,
+          history: owed && from !== first ? 'pending' : 'complete',
           lastRead: new Date().toISOString(),
           imported: result.imported,
           gap,

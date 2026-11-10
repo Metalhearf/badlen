@@ -338,6 +338,73 @@ describe('the authorisation round trip', () => {
     expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
   });
 
+  it('says the first read failed on a linked account, keeps why, and keeps the history owed', async () => {
+    const { service, db } = setup();
+    const { calls } = bank({
+      [`GET /accounts/${CURRENT.uid}/transactions`]: () => reply(500, {}),
+    });
+    const { state, nonce } = await stateOf(service, calls);
+
+    expect(await service.finish({ code: 'c', state }, {}, nonce)).toBe(page('lecture-echouee'));
+    expect(meta(db)).toMatchObject({ sessionId: SESSION, history: 'pending' });
+    expect((await service.status('u1')).accounts[0]).toMatchObject({
+      linked: true,
+      failure: { reason: 'unavailable' },
+    });
+
+    // Past the hour the bank serves 90 days: the read succeeds, and the history is still owed.
+    vi.restoreAllMocks();
+    bank();
+    vi.useFakeTimers({ now: Date.now() + 2 * 3_600_000, toFake: ['Date'] });
+    await service.sync('u1', 'acc', {});
+    vi.useRealTimers();
+    expect(meta(db)).toMatchObject({ from: '2000-01-01', history: 'pending' });
+    expect((await service.status('u1')).accounts[0]!.failure).toBeNull();
+  });
+
+  it('links every account of a renewal when one read fails, and refuses a choice whose read fails', async () => {
+    const old = { provider: 'enablebanking', sessionId: randomUUID(), accountUid: randomUUID() };
+    const { service, db } = setup({
+      connectorMeta: { ...old, identificationHash: 'hash-current', from: '2026-01-01' },
+      accounts: [
+        {
+          id: 'savings',
+          userId: 'u1',
+          type: 'savings',
+          currency: 'EUR',
+          connectorMeta: { ...old, identificationHash: 'hash-savings', from: '2026-01-05' },
+        },
+      ],
+    });
+    const { calls } = bank({
+      'POST /sessions': () => reply(200, { session_id: SESSION, accounts: [CURRENT, SAVINGS] }),
+      [`GET /accounts/${CURRENT.uid}/transactions`]: () => reply(500, {}),
+    });
+    const { state, nonce } = await stateOf(service, calls);
+
+    expect(await service.finish({ code: 'c', state }, {}, nonce)).toBe(page('lecture-echouee'));
+    expect(meta(db)).toMatchObject({ sessionId: SESSION, failed: { reason: 'unavailable' } });
+    expect(meta(db, 'savings')).toMatchObject({ sessionId: SESSION, history: 'complete' });
+    expect(meta(db, 'savings')).toHaveProperty('lastRead');
+
+    vi.restoreAllMocks();
+    const offer = { sessionId: SESSION, authorizedAt: new Date().toISOString() };
+    await db.client().account.update({
+      where: { id: 'acc' },
+      data: {
+        connectorMeta: {
+          provider: 'enablebanking',
+          pending: { ...offer, accounts: [{ ...CURRENT, name: null }] },
+        },
+      },
+    });
+    bank({ [`GET /accounts/${CURRENT.uid}/transactions`]: () => reply(500, {}) });
+    await expect(service.choose('u1', 'acc', CURRENT.uid, {})).rejects.toMatchObject({
+      status: 502,
+    });
+    expect(meta(db)).toMatchObject({ accountUid: CURRENT.uid, history: 'pending' });
+  });
+
   it('keeps the offered accounts for the hour when two current ones leave a choice, and links the one picked', async () => {
     const other = { ...CURRENT, uid: randomUUID(), identification_hash: 'h2', name: 'Joint' };
     const { service, db, imports } = setup();
@@ -478,6 +545,21 @@ describe('the history within the hour', () => {
       expect(calls.find((c) => c.path.includes('/transactions'))!.path).toContain(
         `date_from=${from}`,
       );
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('owes the history until a read starts on its first day', async () => {
+    for (const [ago, history] of [
+      [2 * 3_600_000, 'pending'],
+      [10 * 60_000, 'complete'],
+    ] as const) {
+      const { service, db } = setup({
+        connectorMeta: { ...linked(new Date(Date.now() - ago)), history: 'pending' },
+      });
+      bank();
+      await service.sync('u1', 'acc', {});
+      expect(meta(db)).toMatchObject({ from: '2000-01-01', history });
       vi.restoreAllMocks();
     }
   });

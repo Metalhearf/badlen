@@ -122,6 +122,7 @@
   "bankSync.link": "Link this account",
   "bankSync.unnamed": "Account {{n}}",
   "bankSync.outcome.reliee": "The account is linked to your bank, and its history is imported.",
+  "bankSync.outcome.lecture-echouee": "The account is linked to your bank, but reading its operations failed. Run it again within the hour with Sync: after that, the bank serves only the last 90 days.",
   "bankSync.outcome.refusee": "The bank did not grant access. Nothing has changed.",
   "bankSync.outcome.plusieurs": "The bank opened several current accounts. Which one is this?",
   "bankSync.outcome.aucun": "The bank opened no current account. Nothing is linked.",

@@ -67,21 +67,22 @@ bank allows.
 
 ## When something goes wrong
 
-| What Badlen says                                                            | What it means                                                                                              |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| _Reading bank accounts is turned off on this instance._                     | `BANK_SYNC_ENABLED` is not `true`, or the **Bank connection** switch is off: see step 2                    |
-| _No bank reading key is stored._                                            | the key was never saved, or was removed: see step 3                                                        |
-| The key card says _unreadable_                                              | the key was encrypted with another `SECRET_ENCRYPTION_KEY` than the instance's: choose the `.pem` again    |
-| _The bank reading application does not accept the return address…_          | the address the message names is missing from the application's Redirect URLs (`REDIRECT_URI_NOT_ALLOWED`) |
-| _The bank reading service refuses the stored key…_                          | the application id and the private key do not belong together, or the application no longer exists         |
-| _The bank reading service does not know this bank in this country._         | check the country picked before the bank; a bank missing from the service's list cannot be read            |
-| _The bank did not grant access. Nothing has changed._                       | the approval stopped on the bank's page                                                                    |
-| _Connecting to the bank failed. Nothing has changed; try again._            | the way back from the bank broke off; start again                                                          |
-| _The bank opened no current account. Nothing is linked._                    | the bank offered only cards, or only accounts already linked                                               |
-| _The account can no longer be chosen: the hour the bank allows has passed…_ | the bank opened several accounts and none was picked within the hour: reconnect the account                |
-| _The bank refuses further reads for now…_                                   | the bank's allowance for the day is used up; the next scheduled read tries again                           |
-| _The bank reading service did not answer properly._                         | the service failed this time; the next scheduled read tries again                                          |
-| _The authorisation given to the bank has expired or was withdrawn…_         | the access ended, or the bank withdrew it early: reconnect the account                                     |
+| What Badlen says                                                            | What it means                                                                                                                                |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| _Reading bank accounts is turned off on this instance._                     | `BANK_SYNC_ENABLED` is not `true`, or the **Bank connection** switch is off: see step 2                                                      |
+| _No bank reading key is stored._                                            | the key was never saved, or was removed: see step 3                                                                                          |
+| The key card says _unreadable_                                              | the key was encrypted with another `SECRET_ENCRYPTION_KEY` than the instance's: choose the `.pem` again                                      |
+| _The bank reading application does not accept the return address…_          | the address the message names is missing from the application's Redirect URLs (`REDIRECT_URI_NOT_ALLOWED`)                                   |
+| _The bank reading service refuses the stored key…_                          | the application id and the private key do not belong together, or the application no longer exists                                           |
+| _The bank reading service does not know this bank in this country._         | check the country picked before the bank; a bank missing from the service's list cannot be read                                              |
+| _The bank did not grant access. Nothing has changed._                       | the approval stopped on the bank's page                                                                                                      |
+| _Connecting to the bank failed. Nothing has changed; try again._            | the way back from the bank broke off; start again                                                                                            |
+| _The account is linked to your bank, but reading its operations failed…_    | **Sync** within the hour reads the whole history; after that the bank serves 90 days only, and only renewing the access brings back the rest |
+| _The bank opened no current account. Nothing is linked._                    | the bank offered only cards, or only accounts already linked                                                                                 |
+| _The account can no longer be chosen: the hour the bank allows has passed…_ | the bank opened several accounts and none was picked within the hour: reconnect the account                                                  |
+| _The bank refuses further reads for now…_                                   | the bank's allowance for the day is used up; the next scheduled read tries again                                                             |
+| _The bank reading service did not answer properly._                         | the service failed this time; the next scheduled read tries again                                                                            |
+| _The authorisation given to the bank has expired or was withdrawn…_         | the access ended, or the bank withdrew it early: reconnect the account                                                                       |
 
 On the Syncs tab, an account whose last read failed shows **Read failing** with the reason. When
 the reason is the key, the key card is on that same tab.
