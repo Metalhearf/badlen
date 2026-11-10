@@ -48,6 +48,9 @@ export function DemoLoading() {
     setShown((s) => Math.max(s, from + (to - from) * (download.loaded / download.total)));
   }, [stage, download]);
 
+  const downloading =
+    useHeldFor(isDownloading(label, download), REVEAL_AFTER_MS) && isDownloading(label, download);
+
   if (stage === 'failed') {
     return (
       <div className="grid min-h-screen place-items-center p-4">
@@ -61,8 +64,6 @@ export function DemoLoading() {
   }
 
   const percent = Math.round(shown * 100);
-  const downloading =
-    useHeldFor(isDownloading(label, download), REVEAL_AFTER_MS) && isDownloading(label, download);
   return (
     <div className="grid min-h-screen place-items-center p-4">
       <div className="flex flex-col items-center gap-5 text-center">
