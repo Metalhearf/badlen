@@ -120,6 +120,9 @@ export class WipeService {
      */
     await this.prisma.$transaction(
       [
+        // The lock `SnapshotsService.reconstruct` holds, so no walk interleaves with the erasure.
+        this.prisma
+          .$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`badlen:snapshots:${userId}`}))`,
         this.prisma.account.deleteMany({ where: { userId } }),
         this.prisma.asset.deleteMany({ where: { userId } }),
         this.prisma.categoryRule.deleteMany({ where: { userId } }),
