@@ -148,6 +148,27 @@ describe('an address change waiting for its link', () => {
       i18n.t('settings:profile.pendingCancelled'),
     );
   });
+
+  it('stays on the card, with its cancel, after another field was saved', async () => {
+    pendingEmail = 'ada@nouveau.fr';
+    patch.mockResolvedValue({ email: 'ada@exemple.fr', pendingEmail: 'ada@nouveau.fr' });
+    await save();
+
+    expect((await screen.findByRole('status')).textContent).toBe(i18n.t('settings:profile.saved'));
+    expect(
+      screen.getByRole('button', { name: i18n.t('settings:profile.pendingCancel') }),
+    ).toBeTruthy();
+  });
+
+  it('forgets the last outcome at the next edit', async () => {
+    patch.mockResolvedValue({});
+    await save();
+    await screen.findByRole('status');
+    await act(async () =>
+      typeInto(screen.getByLabelText(i18n.t('settings:profile.username')), 'ada'),
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+  });
 });
 
 describe('the avatar on the profile card', () => {

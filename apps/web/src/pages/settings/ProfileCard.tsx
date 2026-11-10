@@ -38,7 +38,9 @@ export function ProfileCard() {
   const [icon, setIcon] = useState(savedIcon);
   const [color, setColor] = useState(savedColor);
   const [password, setPassword] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<
+    null | { kind: 'saved' } | { kind: 'confirmSent'; email: string } | { kind: 'pendingCancelled' }
+  >(null);
   const [err, setErr] = useState<string | null>(null);
   const [form, refused] = useRefusalFocus();
   // The address a reset link goes to: changing it asks what changing the password asks.
@@ -62,14 +64,14 @@ export function ProfileCard() {
         setPassword('');
         factor.reset();
       }
-      setMsg(
+      setOutcome(
         emailChanged && saved.pendingEmail
-          ? t('profile.confirmSent', { email: saved.pendingEmail })
-          : t('profile.saved'),
+          ? { kind: 'confirmSent', email: saved.pendingEmail }
+          : { kind: 'saved' },
       );
     },
     onError: (e) => {
-      setMsg(null);
+      setOutcome(null);
       setErr(e instanceof ApiError ? e.message : t('common:actionError'));
       refused();
     },
@@ -80,7 +82,7 @@ export function ProfileCard() {
     onSuccess: async () => {
       setErr(null);
       await refresh();
-      setMsg(t('profile.pendingCancelled'));
+      setOutcome({ kind: 'pendingCancelled' });
     },
     onError: (e) => {
       setErr(e instanceof ApiError ? e.message : t('common:actionError'));
@@ -91,6 +93,10 @@ export function ProfileCard() {
   const dirty = username !== user?.username || emailChanged || avatarChanged;
   const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || username;
   const ready = dirty && (!emailChanged || (password.length > 0 && factor.ready));
+  const msg =
+    outcome?.kind === 'confirmSent'
+      ? t('profile.confirmSent', { email: outcome.email })
+      : outcome && t(`profile.${outcome.kind}`);
 
   return (
     <Card className="animate-rise">
@@ -99,6 +105,7 @@ export function ProfileCard() {
           of the accessibility tree along with the tab order. */}
       <form
         ref={form}
+        onChange={() => setOutcome(null)}
         onSubmit={(e) => {
           e.preventDefault();
           if (ready && !mut.isPending) mut.mutate();
@@ -210,7 +217,8 @@ export function ProfileCard() {
                 spellCheck={false}
               />
             </div>
-            {user?.pendingEmail && !emailChanged && !msg && (
+            {/* The sentence just said where the link went; the notice would say it twice. */}
+            {user?.pendingEmail && !emailChanged && outcome?.kind !== 'confirmSent' && (
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p className="text-sm text-ink-soft">
                   {t('profile.pending', { email: user.pendingEmail })}
