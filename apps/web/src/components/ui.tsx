@@ -152,8 +152,8 @@ const barTab = (isActive: boolean) =>
     // `tab-seam`: the unlayered border rule in index.css beats `sm:border-b-transparent`.
     isActive ? 'tab-seam sm:bg-surface sm:text-ink' : 'sm:bg-surface-2 sm:hover:text-ink',
   );
-/** The arrow keys of the ARIA tab pattern, wrapping at both ends. */
-function moveAmongTabs(e: KeyboardEvent<HTMLDivElement>, tabs: (HTMLElement | null)[]) {
+/** The arrow keys of the ARIA tab and listbox patterns, wrapping at both ends. */
+function moveAmong(e: KeyboardEvent<HTMLElement>, tabs: (HTMLElement | null)[]) {
   const at = tabs.findIndex((el) => el === document.activeElement);
   if (at < 0) return;
   const step =
@@ -194,7 +194,7 @@ export function TabsBar<T extends string>({
     <div className={clsx('sm:border-b sm:border-line', className)}>
       <div
         role="tablist"
-        onKeyDown={(e) => moveAmongTabs(e, links.current)}
+        onKeyDown={(e) => moveAmong(e, links.current)}
         className={clsx(
           'grid sm:-mb-px sm:flex sm:gap-1 sm:overflow-x-auto',
           items.length <= 3
@@ -264,7 +264,7 @@ export function TabsRail<T extends string>({
       role="tablist"
       aria-label={label}
       aria-orientation="vertical"
-      onKeyDown={(e) => moveAmongTabs(e, links.current)}
+      onKeyDown={(e) => moveAmong(e, links.current)}
       className={clsx(RAIL_LAYOUTS[layout], className)}
     >
       {items.map((it, i) => (
@@ -1043,6 +1043,11 @@ export function Select<T extends string>({
                   role="listbox"
                   aria-label={ariaLabel}
                   aria-labelledby={ariaLabel ? undefined : triggerId}
+                  onKeyDown={(e) =>
+                    moveAmong(e, [
+                      ...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]'),
+                    ])
+                  }
                 >
                   {options.map((o, i) => (
                     <button
@@ -1189,6 +1194,9 @@ export function MultiSelect<T extends string>({
             aria-multiselectable
             aria-label={ariaLabel}
             aria-labelledby={ariaLabel ? undefined : triggerId}
+            onKeyDown={(e) =>
+              moveAmong(e, [...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]')])
+            }
             className={clsx(
               'absolute z-20 mt-1 max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
               align === 'right' ? 'right-0' : 'left-0',

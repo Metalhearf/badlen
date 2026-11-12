@@ -33,3 +33,23 @@ describe('the list a Select opens', () => {
     expect(trigger.getAttribute('aria-label')).toBe(`${trigger.textContent}, Catégorie`);
   });
 });
+
+describe('the list a Select opens, under the keyboard', () => {
+  it('moves between its options with the arrows, wrapping at both ends', () => {
+    const options = [
+      { value: 'a', label: 'Alimentation' },
+      { value: 'b', label: 'Bricolage' },
+      { value: 'c', label: 'Culture' },
+    ];
+    render(<Select value="a" onChange={() => {}} options={options} ariaLabel="Catégorie" />);
+    fireEvent.click(screen.getByRole('button'));
+    const focused = () => document.activeElement?.textContent;
+    expect(focused()).toBe('Alimentation');
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(focused()).toBe('Bricolage');
+    fireEvent.keyDown(document.activeElement!, { key: 'End' });
+    expect(focused()).toBe('Culture');
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(focused()).toBe('Alimentation');
+  });
+});
