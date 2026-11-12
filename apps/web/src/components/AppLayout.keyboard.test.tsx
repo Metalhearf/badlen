@@ -7,8 +7,6 @@ import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
 
-// The phone's navigation drawer covers the page, so it owes the keyboard what a dialog does.
-
 installLocalStorage();
 
 const { get } = await import('../test/doubles/api');
@@ -51,6 +49,17 @@ async function mount() {
   });
 }
 
+describe('the skip link', () => {
+  it('is the first stop, and lands on the page past the navigation', async () => {
+    await mount();
+    const first = document.querySelector<HTMLElement>('a[href], button');
+    expect(first?.textContent).toBe('Skip to content');
+    await act(async () => fireEvent.click(first!));
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+});
+
+// It covers the page, so it owes the keyboard what a dialog does.
 describe('the navigation drawer', () => {
   it('takes focus, closes on Escape and hands focus back to its button', async () => {
     await mount();

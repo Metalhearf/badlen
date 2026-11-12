@@ -494,6 +494,17 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      {/* No fragment in the address: the router would carry it to the next page. */}
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+        className="sr-only rounded-[var(--radius-sm)] bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-[var(--shadow-card)] focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70]"
+      >
+        {t('menu.skipToContent')}
+      </a>
       {/* The bar across the window: the mark, the static demo's notice, the progress ring, the
           eye, the theme and the account. Below md it also carries the button of the drawer,
           and the eye and the theme move into the account's menu; from md it is 56px tall,
@@ -637,7 +648,7 @@ export function AppLayout() {
           </aside>
         </div>
 
-        <main className="bg-grain min-w-0 flex-1">
+        <main id="main" tabIndex={-1} className="bg-grain min-w-0 flex-1">
           <div className="px-6 py-8 max-md:px-4">
             {/* Above the route and outside its error boundary, so the sentence about the
               server survives a route change and a thrown render alike. */}
