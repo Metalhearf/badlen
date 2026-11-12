@@ -1058,6 +1058,53 @@ describe('the security audit of 2026-11-04', () => {
     }
   });
 
+  it('reads a page that is not the list it asked for as an unavailable bank, writing nothing', async () => {
+    const html = () => new Response('<html>Please wait</html>', { status: 200 });
+    const SESSION_PATH = `GET /sessions/${SESSION}`;
+    const BALANCES = `GET /accounts/${CURRENT.uid}/balances`;
+    for (const answers of <Record<string, () => Response>[]>[
+      // A second page that is a proxy's, not the bank's: the walk must not end there.
+      {
+        [READ]: (() => {
+          let n = 0;
+          return () =>
+            n++ === 0 ? reply(200, { transactions: [line()], continuation_key: 'k2' }) : html();
+        })(),
+      },
+      { [READ]: () => reply(200, {}) },
+      { [BALANCES]: html },
+      { [BALANCES]: () => reply(200, {}) },
+      // Read as a session the bank closed, it would ask the reader to authorise again.
+      { [SESSION_PATH]: html },
+    ]) {
+      const { service, imports, db } = setup({ connectorMeta: linked({ history: 'pending' }) });
+      bank(answers);
+      await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 502 });
+      expect(imports.importCanonical).not.toHaveBeenCalled();
+      expect(meta(db)).toMatchObject({ history: 'pending', failed: { reason: 'unavailable' } });
+      expect(meta(db)).not.toHaveProperty('lastRead');
+      expect(meta(db)).not.toHaveProperty('reconnect');
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('leaves a balance it cannot read out of the check, and still reads the lines', async () => {
+    const { service, imports, db } = setup({ connectorMeta: linked() });
+    bank({
+      [`GET /accounts/${CURRENT.uid}/balances`]: () =>
+        reply(200, {
+          balances: [
+            { balance_type: 'CLBD', balance_amount: { amount: 'n/a', currency: 'EUR' } },
+            { balance_type: 'CLBD' },
+          ],
+        }),
+    });
+    await service.sync('u1', 'acc', {});
+    expect(imports.importCanonical).toHaveBeenCalledOnce();
+    expect(meta(db)).not.toHaveProperty('failed');
+    expect(meta(db).gap).toBeUndefined();
+  });
+
   it('F4: a line the schema refuses is skipped and counted, never logged, and the rest comes in', async () => {
     const { service, imports, db } = setup({ connectorMeta: linked() });
     // As the real import does: one bad line refuses the batch.

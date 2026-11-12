@@ -27,6 +27,11 @@ export interface EbSessionAccount {
   product?: string | null;
 }
 
+interface EbBalance {
+  balance_amount: { amount: string; currency: string };
+  balance_type: string;
+}
+
 /** Sent on every call so the bank counts it as one the account holder is present for. */
 export interface Psu {
   ip?: string;
@@ -88,15 +93,19 @@ export class EnableBankingClient {
     } catch (err) {
       throw new EnableBankingError(504, (err as Error).name);
     }
-    const data = (await res.json().catch((err: Error) => {
-      // A body cut by the deadline is not an empty answer.
-      if (signal.aborted) throw new EnableBankingError(504, err.name);
-      return {};
-    })) as T & {
-      error?: string;
-      message?: string;
-    };
-    if (!res.ok) throw new EnableBankingError(res.status, data.error, data.message);
+    // A body cut by the deadline or the connection is not an empty answer.
+    const text = await res.text().catch((err: Error) => {
+      throw new EnableBankingError(504, err.name);
+    });
+    let data: (T & { error?: string; message?: string }) | null = null;
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      // An error page in HTML still reads as its status below.
+    }
+    if (!res.ok) throw new EnableBankingError(res.status, data?.error, data?.message);
+    // Read as empty, a captcha or proxy page would end a history half way and call it complete.
+    if (typeof data !== 'object' || data === null) throw new EnableBankingError(502, 'MALFORMED');
     return data;
   }
 
@@ -136,10 +145,17 @@ export class EnableBankingClient {
     return this.call(`/sessions/${encodeURIComponent(id)}`, undefined, 'DELETE');
   }
 
-  balances(uid: string) {
-    return this.call<{
-      balances: { balance_amount: { amount: string; currency: string }; balance_type: string }[];
-    }>(`/accounts/${encodeURIComponent(uid)}/balances`);
+  async balances(uid: string) {
+    const { balances } = await this.call<{ balances?: unknown }>(
+      `/accounts/${encodeURIComponent(uid)}/balances`,
+    );
+    if (!Array.isArray(balances)) throw new EnableBankingError(502, 'MALFORMED');
+    // An entry without a readable amount is one the balance check cannot use.
+    return {
+      balances: (balances as EbBalance[]).filter((b) =>
+        /^-?\d+(\.\d+)?$/.test(String(b?.balance_amount?.amount)),
+      ),
+    };
   }
 
   /** Every page from `dateFrom` on, following `continuation_key` to the end. */
@@ -154,7 +170,8 @@ export class EnableBankingClient {
         transactions?: EbTransaction[];
         continuation_key?: string | null;
       }>(`/accounts/${encodeURIComponent(uid)}/transactions?${q}`);
-      all.push(...(page.transactions ?? []));
+      if (!Array.isArray(page.transactions)) throw new EnableBankingError(502, 'MALFORMED');
+      all.push(...page.transactions);
       key = page.continuation_key ?? undefined;
       if (key && (seen.has(key) || ++pages >= PAGE_CAP)) {
         throw new EnableBankingError(502, 'PAGINATION');
