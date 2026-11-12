@@ -95,12 +95,12 @@ describe('the latent tax of an account', () => {
     // The date of the threshold and the reduced rate are two separate claims, and only the
     // state where the rate really fell earns the second.
     expect(said(container)).toContain(
-      "Le seuil des 5 ans est passé. Le taux réduit s'applique déjà, il n'y a plus rien à attendre de la durée.",
+      "Le seuil des 5 ans est passé. Le taux réduit s'applique déjà : attendre davantage n'apporte plus rien.",
     );
     // Nothing left to wait for: the figure at maturity is today's and the saving a zero, so
     // both tiles go rather than repeat it.
     expect(said(container)).not.toContain('À maturité');
-    expect(said(container)).not.toContain('Économie en attendant');
+    expect(said(container)).not.toContain('Économie si vous attendez');
   });
 
   it('keeps a life-insurance contract its own social rate and its own threshold', () => {
@@ -151,8 +151,8 @@ describe('the latent tax of an account', () => {
     // The full rate, once.
     expect(said(container)).toContain('3 000,00');
     expect(said(container)).not.toContain('À maturité');
-    expect(said(container)).not.toContain('Économie en attendant');
-    expect(said(container)).toContain("le taux d'après le seuil n'est pas plus bas");
+    expect(said(container)).not.toContain('Économie si vous attendez');
+    expect(said(container)).toContain("le taux après le seuil n'est pas plus bas");
     // But the date of the threshold stays written: it is the day this contract's annual
     // allowance opens, whatever the rate on the other side.
     expect(said(container)).toContain('Le seuil des 8 ans est atteint le 30 juin 2033');
@@ -174,7 +174,7 @@ describe('the latent tax of an account', () => {
     // "saving" drawn in green. Neither belongs here.
     expect(said(container)).not.toContain('4 720,00');
     expect(said(container)).not.toContain('1 720,00');
-    expect(said(container)).toContain("le taux d'après le seuil n'est pas plus bas");
+    expect(said(container)).toContain("le taux après le seuil n'est pas plus bas");
     expect(said(container)).toContain('Le seuil des 8 ans est atteint le 30 juin 2033');
   });
 
@@ -194,7 +194,7 @@ describe('the latent tax of an account', () => {
     // The threshold is dated as on any matured contract, and the sentence that follows says
     // the one thing that was checked: the rate past it is no lower.
     expect(said(container)).toContain('Le seuil des 8 ans est passé.');
-    expect(said(container)).toContain("le taux d'après le seuil n'est pas plus bas");
+    expect(said(container)).toContain("le taux après le seuil n'est pas plus bas");
     // And above all: no promise of a reduced rate, in any form.
     expect(said(container)).not.toContain('taux réduit');
   });
@@ -357,7 +357,7 @@ describe('the latent tax of an account', () => {
     expect(said(container)).toContain('3 140,00');
     // Neither a second tile nor a third: the same figure repeated and a zero as a lever.
     expect(said(container)).not.toContain('À maturité');
-    expect(said(container)).not.toContain('Économie en attendant');
+    expect(said(container)).not.toContain('Économie si vous attendez');
     expect(said(container)).toContain("Cette enveloppe n'a aucun seuil de durée");
   });
 
@@ -396,7 +396,7 @@ describe('the latent tax of an account', () => {
     expect(screen.queryByRole('img', { name: /Estimation simplifiée/ })).toBeNull();
     // No mark on today's tile, whose figure is explained by the line
     // visible.
-    const today = screen.getByText("Si vente aujourd'hui");
+    const today = screen.getByText("En cas de vente aujourd'hui");
     expect(today.parentElement?.querySelector('[role="img"]')).toBeNull();
     // The maturity tile's mark stays: it explains another figure, the rate past the
     // threshold, which nothing else on the card cites.

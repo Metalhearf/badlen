@@ -245,7 +245,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'tools:budget.seed.restaurants',
     'wealth:perf.sharpe.label',
     'wealth:addCryptoWallet.institutionPlaceholder',
-    'wealth:addCrypto.symbol',
     'wealth:addManual.type',
     'wealth:addManual.institutionPlaceholder',
     // The account sheet's own three. The placeholder names two banks, like the four
@@ -288,13 +287,12 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // languages, and the caption it alternates with on a category of debts, Dû
     // against Owed, is not: the pair was looked at together.
     'wealth:accounts.dist.total',
-    // Three of the labels on the table of assets. Each is the same word in both
+    // Two of the labels on the table of assets. Each is the same word in both
     // languages, and they sit in a block of sixteen where the ones that are not
     // (Répartition/Share, Plus-value/Gain, Rechercher/Search) were translated in the
-    // same pass, which is what says these three were looked at rather than skipped.
+    // same pass, which is what says these two were looked at rather than skipped.
     'wealth:accounts.assets.colType',
     'wealth:accounts.assets.total',
-    'wealth:accounts.assets.filterInstitution',
     // The sigle of the time-weighted return, which is TWR in both languages: the French
     // used to write TTWR, a sigle the trade does not use and that its own tooltip
     // contradicted by spelling out "rendement pondéré dans le temps".

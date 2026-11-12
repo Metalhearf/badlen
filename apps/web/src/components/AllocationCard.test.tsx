@@ -117,16 +117,16 @@ describe('AllocationCard', () => {
   // an explanation asked for beside the title.
   it('names the gap with net worth, and its amount, in the mark beside the title', () => {
     render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
-    const dot = screen.getByRole('img', { name: /Actifs seuls/ });
+    const dot = screen.getByRole('img', { name: /Actifs uniquement/ });
     expect(plain(dot.getAttribute('aria-label') ?? '')).toBe(
-      "Actifs seuls. Les 124 524 € de dettes n'y sont pas déduits : c'est l'écart avec le patrimoine net.",
+      "Actifs uniquement : les 124 524 € de dettes ne sont pas déduits ici, d'où l'écart avec le patrimoine net.",
     );
     // Beside the heading, and inside the same wrapping item as it: the mark explains
     // the title, and a mark free to wrap on its own is a title cut in two.
     const heading = screen.getByRole('heading', { name: 'Allocation' });
     expect(heading.parentElement?.contains(dot)).toBe(true);
     // And nowhere else: the paragraph under the legend is gone, not duplicated.
-    expect(screen.queryByText(/Actifs seuls/)).toBeNull();
+    expect(screen.queryByText(/Actifs uniquement/)).toBeNull();
   });
 
   it('shows no mark at all when there is no gap', () => {
@@ -137,8 +137,8 @@ describe('AllocationCard', () => {
         netWorth={{ gross: '12000.00', liabilities: '0.00', net: '12000.00' }}
       />,
     );
-    expect(screen.queryByRole('img', { name: /Actifs seuls/ })).toBeNull();
-    expect(screen.queryByText(/Actifs seuls/)).toBeNull();
+    expect(screen.queryByRole('img', { name: /Actifs uniquement/ })).toBeNull();
+    expect(screen.queryByText(/Actifs uniquement/)).toBeNull();
     expect(rows()).toEqual(['Liquidités 100,0 % 12 k€']);
   });
 

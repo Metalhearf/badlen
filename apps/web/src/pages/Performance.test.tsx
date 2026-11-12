@@ -272,7 +272,7 @@ describe('Performance', () => {
       .getAllByRole('status')
       .map((n) => n.textContent ?? '')
       .join(' ');
-    expect(note).toContain('vient de vos prix de revient');
+    expect(note).toContain("calculé d'après vos prix de revient");
     expect(note).toContain('les rendements restent vides');
     // And not the sentence that says every figure is blank, which is no longer true here.
     expect(note).not.toContain('ce que vous avez versé reste inconnu');

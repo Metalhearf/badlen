@@ -112,7 +112,7 @@ describe('PriceFreshnessNote', () => {
     const note = screen.getByRole('status');
     expect(note.textContent).toContain('1 ligne sans cours connu');
     expect(note.textContent).toContain('1 ligne cotée en USD');
-    expect(note.textContent).toContain('rien ne convertit ici');
+    expect(note.textContent).toContain("aucune conversion n'est faite ici");
   });
 
   it('lists the currencies and agrees in the plural', () => {

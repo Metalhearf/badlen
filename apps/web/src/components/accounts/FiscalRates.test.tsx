@@ -184,7 +184,7 @@ describe('the tax rates of an account', () => {
     // name the ordinary case, and it does. The case beside this one proves it goes quiet
     // as soon as that stops being true; together they prove the condition, where either
     // alone would only prove a sentence.
-    expect(said).toContain('Les taux ci-dessus sont donc ceux du cas courant');
+    expect(said).toContain('Les taux ci-dessus sont donc ceux du cas général');
   });
 
   /**
@@ -236,7 +236,7 @@ describe('the tax rates of an account', () => {
     // case: the paragraph at the bottom would contradict the heading two lines above it,
     // on the very path this screen opens. What is left of that paragraph is what is true
     // in both states.
-    expect(said).not.toContain('cas courant');
+    expect(said).not.toContain('cas général');
     expect(said).toContain('Badlen ne connaît pas votre foyer fiscal');
   });
 

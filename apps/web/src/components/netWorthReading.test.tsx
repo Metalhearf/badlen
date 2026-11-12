@@ -166,7 +166,7 @@ describe('the wealth reading: a menu that says what it is showing', () => {
     openMenu();
     const net = entry('Patrimoine net');
     expect(net.getAttribute('aria-disabled')).toBe('true');
-    expect(net.textContent).toContain("Rien de ce qui est affiché n'est dû");
+    expect(net.textContent).toContain('Aucune dette parmi ce qui est affiché');
   });
 
   it('does nothing at all when the refused entry is pressed', () => {
@@ -180,12 +180,12 @@ describe('the wealth reading: a menu that says what it is showing', () => {
   // changed word under them is owed the reason without having to open anything.
   it('says on the card itself why the reading changed under the reader', () => {
     card(ASSETS_ONLY);
-    expect(screen.getByText(/^Rien de ce qui est affiché n'est dû/)).toBeTruthy();
+    expect(screen.getByText(/^Aucune dette parmi ce qui est affiché/)).toBeTruthy();
   });
 
   it('stays silent where the reader got the reading they picked', () => {
     card(WHOLE);
-    expect(screen.queryByText(/^Rien de ce qui est affiché/)).toBeNull();
+    expect(screen.queryByText(/^Aucun(e dette| actif) parmi ce qui est affiché/)).toBeNull();
   });
 
   it('refuses the gross reading of a selection that is nothing but debts', () => {
@@ -194,7 +194,7 @@ describe('the wealth reading: a menu that says what it is showing', () => {
     openMenu();
     const gross = entry('Patrimoine brut');
     expect(gross.getAttribute('aria-disabled')).toBe('true');
-    expect(gross.textContent).toContain("Rien de ce qui est affiché n'est détenu");
+    expect(gross.textContent).toContain('Aucun actif parmi ce qui est affiché');
   });
 
   // The filter decides the drawing for as long as it lasts and never the choice behind

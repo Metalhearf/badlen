@@ -132,21 +132,27 @@ describe('once a lot exists, the screen says where the quantity comes from', () 
     expect(screen.getByText('24,00 €')).toBeTruthy();
     // Where each figure comes from is behind the mark beside its name.
     expect(screen.getByLabelText(/Déduite des lots datés de cette ligne/)).toBeTruthy();
-    expect(screen.getByLabelText(/coût moyen des unités encore détenues/)).toBeTruthy();
+    expect(screen.getByLabelText(/prix de revient moyen des parts encore détenues/)).toBeTruthy();
     expect(screen.getByLabelText(/somme des frais de chaque ordre/)).toBeTruthy();
   });
 
   it('shows the typed values, kept, and says when they will come back', () => {
     form(true);
-    const keptQty = screen.getByLabelText(/Votre quantité saisie/).getAttribute('aria-label')!;
+    const keptQty = screen
+      .getByLabelText(/La quantité que vous avez saisie/)
+      .getAttribute('aria-label')!;
     expect(keptQty).toContain('10');
     expect(keptQty).toMatch(/si vous supprimez tous les lots/);
-    const keptAmount = screen.getByLabelText(/Votre montant saisi/).getAttribute('aria-label')!;
+    const keptAmount = screen
+      .getByLabelText(/Le montant que vous avez saisi/)
+      .getAttribute('aria-label')!;
     expect(keptAmount).toContain('4000.00');
     expect(keptAmount).toMatch(/si vous supprimez tous les lots/);
-    const keptFees = screen.getByLabelText(/Vos frais saisis/).getAttribute('aria-label')!;
+    const keptFees = screen
+      .getByLabelText(/Les frais que vous avez saisis/)
+      .getAttribute('aria-label')!;
     expect(keptFees).toContain('9.90');
-    expect(keptFees).toMatch(/aucun lot n'en porte/);
+    expect(keptFees).toMatch(/aucun lot n'en indique/);
   });
 
   it('sends neither quantity nor fees, and leaves the rest of the line correctable', async () => {
@@ -226,7 +232,9 @@ describe('orders stating a fee in part say so instead of showing a total', () =>
 
   it('and still keeps the typed amount visible underneath', () => {
     form(true, true, null);
-    const kept = screen.getByLabelText(/Vos frais saisis/).getAttribute('aria-label')!;
+    const kept = screen
+      .getByLabelText(/Les frais que vous avez saisis/)
+      .getAttribute('aria-label')!;
     expect(kept).toContain('9.90');
   });
 });

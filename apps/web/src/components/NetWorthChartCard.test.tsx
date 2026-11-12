@@ -54,20 +54,20 @@ describe('NetWorthChartCard: the sentence under the variation', () => {
     render(card(8200.12));
     // Whole euros: the amount is named inside a sentence, where cents are noise.
     // Intl separates the thousands with a narrow no-break space.
-    expect(screen.getByText(/Hors vos versements de/).textContent).toMatch(
-      /Hors vos versements de 8\s200\s€\./,
+    expect(screen.getByText(/Sans compter vos versements de/).textContent).toMatch(
+      /Sans compter vos versements de 8\s200\s€\./,
     );
   });
 
   it('speaks of withdrawals when the reader took money back out', () => {
     render(card(-4000));
-    const note = screen.getByText(/Hors vos retraits de/);
-    expect(note.textContent).toMatch(/Hors vos retraits de 4\s000\s€\./);
+    const note = screen.getByText(/Sans compter vos retraits de/);
+    expect(note.textContent).toMatch(/Sans compter vos retraits de 4\s000\s€\./);
   });
 
   it('says nothing about a period with no movement', () => {
     render(card(0));
-    expect(screen.queryByText(/Hors vos/)).toBeNull();
+    expect(screen.queryByText(/Sans compter vos/)).toBeNull();
   });
 
   it('says it in English', async () => {
@@ -84,7 +84,7 @@ describe('NetWorthChartCard: the sentence under the variation', () => {
 
   it('speaks in the quiet ink, and not in the alarm one', () => {
     render(card(8200.12));
-    const note = screen.getByText(/Hors vos versements de/);
+    const note = screen.getByText(/Sans compter vos versements de/);
     expect(note.className).toContain('text-ink-soft');
     expect(note.getAttribute('role')).not.toBe('alert');
   });

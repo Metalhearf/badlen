@@ -230,7 +230,7 @@ describe('the terms of a loan that funds no property', () => {
 
     // What an empty field does is behind the mark on the card's own title.
     expect(
-      within(card()).getByLabelText(/Un champ laissé vide garde ce qui est enregistré/),
+      within(card()).getByLabelText(/Un champ laissé vide conserve la valeur enregistrée/),
     ).toBeTruthy();
 
     await type('rate', '');

@@ -58,7 +58,7 @@ function card(
   );
 }
 
-const toggle = () => screen.queryByRole('group', { name: 'Lecture du graphique' });
+const toggle = () => screen.queryByRole('group', { name: 'Affichage du graphique' });
 const stackButton = () => screen.getByRole('button', { name: 'Composition par catégorie' });
 const lineButton = () => screen.getByRole('button', { name: 'Courbe du total' });
 const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed') === 'true';
@@ -434,7 +434,7 @@ describe('NetWorthChartCard: filtering the stack from its legend', () => {
     expect(named()).toBeTruthy();
 
     fireEvent.click(row('Comptes courants'));
-    expect(screen.getByText(/le montant en tête reste le total/)).toBeTruthy();
+    expect(screen.getByText(/le montant en haut reste le total/)).toBeTruthy();
     expect(named()).toBeUndefined();
 
     // And the amount itself never moved: it is the card's own headline, above the chart.

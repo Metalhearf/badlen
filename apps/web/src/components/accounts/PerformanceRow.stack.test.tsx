@@ -127,7 +127,7 @@ const settled = () =>
     await new Promise((r) => setTimeout(r, 0));
   });
 
-const toggle = () => screen.queryByRole('group', { name: 'Lecture du graphique' });
+const toggle = () => screen.queryByRole('group', { name: 'Affichage du graphique' });
 const stackButton = () => screen.getByRole('button', { name: 'Composition par compte' });
 const lineButton = () => screen.getByRole('button', { name: 'Courbe de la catégorie' });
 const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed') === 'true';
@@ -235,10 +235,10 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    const said = screen.getByText(/compte clos\. Sa bande répète/);
+    const said = screen.getByText(/compte clos\. Sa bande prolonge/);
     expect(said.textContent).toContain('PEL · Banque du Martinet');
     expect(said.textContent).toContain('01 mars 2026');
-    expect(said.textContent).toContain('dernière figure saisie');
+    expect(said.textContent).toContain('dernier montant saisi');
   });
 
   it('says nothing of the sort about a band resting on a measurement', async () => {
@@ -249,7 +249,7 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    expect(screen.queryByText(/compte clos\. Sa bande répète/)).toBeNull();
+    expect(screen.queryByText(/compte clos\. Sa bande prolonge/)).toBeNull();
     expect(screen.queryByText('clos')).toBeNull();
   });
 
@@ -314,7 +314,7 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    const said = screen.getByText(/Les bandes ne retombent pas sur la courbe/);
+    const said = screen.getByText(/Les bandes ne correspondent pas à la courbe/);
     // A tolerant space: `formatEur` groups thousands with a narrow no-break space, which is
     // not the one this file is typed with.
     expect(said.textContent).toMatch(/14\s983\s€/);
@@ -328,7 +328,7 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    expect(screen.queryByText(/ne retombent pas sur la courbe/)).toBeNull();
+    expect(screen.queryByText(/ne correspondent pas à la courbe/)).toBeNull();
   });
 
   it('folds the rest under a name that says how many accounts it hides', async () => {

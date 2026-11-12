@@ -1019,7 +1019,7 @@ describe('an account of the wealth screen', () => {
     // worth. Nothing to type into, which is the whole of the panel now, the orders are
     // a movement of the compte and the repair is a gesture on the row.
     expect(dialog.textContent).toContain('Mappemonde Actions');
-    expect(dialog.textContent).toContain('Valeur dans le temps');
+    expect(dialog.textContent).toContain('Évolution de la valeur');
     expect(screen.queryByLabelText('Quantité')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Supprimer la ligne' })).toBeNull();
   });
@@ -1191,7 +1191,7 @@ describe('the Performance tab of the wealth screen', () => {
     expect(panel.textContent).toContain('6,85');
     expect(panel.textContent).toContain('de gain sur la période');
     // The deposits are out of both figures, and the sentence says so with the amount.
-    expect(panel.textContent).toContain('Hors vos versements de 500');
+    expect(panel.textContent).toContain('Sans compter vos versements de 500');
     // And there is a curve, which is half of what the tab is for.
     expect(panel.querySelector('svg')).toBeTruthy();
   });
@@ -1226,9 +1226,9 @@ describe('the Performance tab of the wealth screen', () => {
     expect(panel.textContent).not.toContain('6,85');
     expect(panel.textContent).toContain('Aucun pourcentage ici');
     // Why, behind the mark on the figure itself.
-    expect(within(panel).getByLabelText(/peut-être seulement reçu un virement/)).toBeTruthy();
+    expect(within(panel).getByLabelText(/peut-être simplement reçu un virement/)).toBeTruthy();
     // Nothing claims an exclusion that did not happen.
-    expect(panel.textContent).not.toContain('Hors vos versements');
+    expect(panel.textContent).not.toContain('Sans compter vos versements');
     expect(panel.querySelector('svg')).toBeTruthy();
   });
 
@@ -1239,7 +1239,7 @@ describe('the Performance tab of the wealth screen', () => {
     const panel = detailPanel();
     expect(panel.textContent).toContain('+500,00');
     expect(panel.textContent).toContain('6,85');
-    expect(panel.textContent).toContain('Hors vos versements de 500');
+    expect(panel.textContent).toContain('Sans compter vos versements de 500');
     expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=1y');
   });
 
@@ -1353,7 +1353,7 @@ describe('the Analyse tab of the wealth screen', () => {
     expect(panel.textContent).toContain('de frais sur 20 ans');
     // 10 000 € charged 0.25 % for twenty years, which is the last point of the curve.
     expect(panel.textContent).toContain('500,00');
-    expect(panel.textContent).toContain('0,25\u202f% par an');
+    expect(panel.textContent).toContain('0,25\u202f% de frais par an');
   });
 
   /**

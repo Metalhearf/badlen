@@ -168,6 +168,6 @@ describe('PriceRefreshButton', () => {
 
     const status = screen.getByRole('status').textContent!;
     expect(status).toContain('USD');
-    expect(status).toContain('aucun total ne le lit');
+    expect(status).toContain('pris en compte dans aucun total');
   });
 });

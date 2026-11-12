@@ -37,7 +37,7 @@ describe('LotCoverageNote', () => {
     const note = screen.getByRole('status');
     expect(note.textContent).toContain("1 ligne investie sur 3 n'a aucun lot daté");
     // Why the figures stay blank is behind the mark beside the sentence.
-    expect(screen.getByLabelText(/inconnu et non nul/)).toBeTruthy();
+    expect(screen.getByLabelText(/inconnus, pas nuls/)).toBeTruthy();
   });
 
   it('agrees in the plural when several lines are missing', () => {
@@ -66,8 +66,8 @@ describe('LotCoverageNote', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain("1 ligne investie sur 2 n'est cotée");
-    expect(screen.getByLabelText(/annoncerait une perte totale/)).toBeTruthy();
+    expect(note.textContent).toContain("1 ligne investie sur 2 n'est pas cotée");
+    expect(screen.getByLabelText(/afficherait une perte totale/)).toBeTruthy();
     // And not the sentence about the dated lots, which is a different absence: both lines
     // carry theirs.
     expect(note.textContent).not.toContain('lot daté');
@@ -102,7 +102,7 @@ describe('LotCoverageNote', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toContain(
-      '2 lignes investies sur 3 ne sont cotées',
+      '2 lignes investies sur 3 ne sont pas cotées',
     );
   });
 
@@ -121,7 +121,7 @@ describe('LotCoverageNote', () => {
     const note = screen.getByRole('status');
     // The price first: it says which lines the row above describes at all, before what is
     // missing inside them.
-    expect(note.textContent).toMatch(/n'est cotée[\s\S]*n'a aucun lot daté/);
+    expect(note.textContent).toMatch(/n'est pas cotée[\s\S]*n'a aucun lot daté/);
   });
 
   it('says the same thing in English', async () => {

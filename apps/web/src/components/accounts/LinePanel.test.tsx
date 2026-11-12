@@ -169,7 +169,7 @@ describe('the name of the line opens a reading of the line', () => {
     const said = panel.textContent?.replace(/\s+/g, ' ') ?? '';
 
     expect(said).toContain('Mappemonde Actions');
-    expect(said).toContain('Valeur dans le temps');
+    expect(said).toContain('Évolution de la valeur');
     // The composition asks its own route, which has nothing for this security: it then draws
     // nothing at all, which is the answer and not an unexplained blank.
     expect(get.mock.calls.flat()).toContain('/positions/h1/composition');

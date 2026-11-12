@@ -413,7 +413,7 @@ describe('the columns are the ones the perimeter can fill', () => {
     // share the column of the pencils: the header over them is a question, which is what
     // says those words are pressed rather than read. And a livret stores none of its rows,
     // so there is nothing to correct and no column promising there is.
-    expect(headers()).toEqual(['Date', 'Libellé', 'Montant', "Qu'est-ce que c'était ?"]);
+    expect(headers()).toEqual(['Date', 'Libellé', 'Montant', "De quoi s'agit-il ?"]);
     const cells = [...rows()[0]!.querySelectorAll('td')];
     expect([...cells[3]!.querySelectorAll('button[aria-pressed]')]).toHaveLength(2);
   });
@@ -632,7 +632,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     );
 
     expect(patch).not.toHaveBeenCalled();
-    expect(document.querySelector('[role=alert]')!.textContent).toContain('Quantité attendue');
+    expect(document.querySelector('[role=alert]')!.textContent).toContain('Saisissez une quantité');
   });
 
   it('deletes an order from its own form, after confirmation', async () => {
@@ -964,11 +964,9 @@ describe('a step between two stated balances', () => {
     await settle();
 
     const asked = [...document.querySelectorAll('thead th')].map((th) => th.textContent);
-    expect(asked).toContain("Qu'est-ce que c'était ?");
+    expect(asked).toContain("De quoi s'agit-il ?");
     // And not on every row: sixty steps would print it sixty times.
-    expect(document.querySelectorAll('tbody')[0]!.textContent).not.toContain(
-      "Qu'est-ce que c'était ?",
-    );
+    expect(document.querySelectorAll('tbody')[0]!.textContent).not.toContain("De quoi s'agit-il ?");
   });
 
   it('writes it on each record instead, where there is no header to carry it', async () => {
@@ -979,7 +977,7 @@ describe('a step between two stated balances', () => {
     await settle();
 
     expect(document.querySelector('table')).toBeNull();
-    expect(document.querySelector('li')!.textContent).toContain("Qu'est-ce que c'était ?");
+    expect(document.querySelector('li')!.textContent).toContain("De quoi s'agit-il ?");
   });
 
   it('says what a step is, once, and only where there is one', async () => {

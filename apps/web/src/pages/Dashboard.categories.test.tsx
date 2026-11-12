@@ -300,7 +300,7 @@ describe('the card under a filter: what it shows and what it withholds', () => {
 
   it('offers the decomposition of the subset, into its own categories', () => {
     card(subset());
-    expect(screen.getByRole('group', { name: 'Lecture du graphique' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Affichage du graphique' })).toBeTruthy();
   });
 
   // What the product cannot say of a pot mixing dated flows with typed balances. The
@@ -308,17 +308,17 @@ describe('the card under a filter: what it shows and what it withholds', () => {
   // they are, rather than letting the pill be read as a return.
   it('says the contributions are inside when the set does not date them', () => {
     card(subset());
-    expect(screen.getByText(/la variation les comprend/)).toBeTruthy();
+    expect(screen.getByText(/la variation les inclut/)).toBeTruthy();
   });
 
   it('says nothing of the sort of the whole wealth, where transfers are internal', () => {
     card(subset({ categories: null, category: 'all' }));
-    expect(screen.queryByText(/la variation les comprend/)).toBeNull();
+    expect(screen.queryByText(/la variation les inclut/)).toBeNull();
   });
 
   it('says nothing of the sort of a set whose every category dates its movements', () => {
     card(subset({ categories: ['crypto', 'investissement'], flowsKnown: true }));
-    expect(screen.queryByText(/la variation les comprend/)).toBeNull();
+    expect(screen.queryByText(/la variation les inclut/)).toBeNull();
   });
 
   // The chip above says a year; the answer says it measured from 17 August. Which of

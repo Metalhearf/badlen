@@ -212,7 +212,7 @@ describe('the cash inside an account', () => {
 
     const said = text(container);
     expect(said).toContain('Solde de ce compte');
-    expect(screen.getByLabelText(/Aucune source ne rafraîchit ce montant/)).toBeTruthy();
+    expect(screen.getByLabelText(/Aucune source ne met ce montant à jour/)).toBeTruthy();
     expect(said).not.toContain('Espèces');
   });
 });

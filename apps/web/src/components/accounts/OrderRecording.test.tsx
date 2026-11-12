@@ -338,7 +338,7 @@ describe('what the line carries is on screen, before and after', () => {
     const dialog = await openDialog();
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
 
-    expect(said).toContain('Ce que porte cette ligne');
+    expect(said).toContain('Ce que détient cette ligne');
     expect(said).toContain('100');
     expect(said).toContain('15 000,00 €');
     expect(said).toContain('24,00 €');
@@ -363,7 +363,7 @@ describe('what the line carries is on screen, before and after', () => {
 
     const said = screen.getByRole('dialog').textContent?.replace(/\s+/g, ' ') ?? '';
     expect(said).toContain('12');
-    expect(said).not.toMatch(/Ce que porte cette ligne (.*)100/);
+    expect(said).not.toMatch(/Ce que détient cette ligne (.*)100/);
   });
 
   it('says what the line now holds, once the refreshed answer has it', async () => {
@@ -419,7 +419,7 @@ describe('a perimeter with no line at all', () => {
     await click('Enregistrer un ordre');
 
     const dialog = screen.getByRole('dialog');
-    expect(dialog.textContent).not.toContain('un ordre se date sur une ligne');
+    expect(dialog.textContent).not.toContain("un ordre s'enregistre toujours sur une ligne");
     expect(dialog.textContent).toContain('Chargement');
     expect(within(dialog).queryByRole('link')).toBeNull();
   });
@@ -428,7 +428,7 @@ describe('a perimeter with no line at all', () => {
     serve({ lines: () => [], months: { total: 0, months: [] } });
     const dialog = await openDialog();
 
-    expect(dialog.textContent).toContain('un ordre se date sur une ligne');
+    expect(dialog.textContent).toContain("un ordre s'enregistre toujours sur une ligne");
     const way = within(dialog).getByRole('link', {
       name: 'Ajouter une ligne dans PEA Parquet Direct',
     });

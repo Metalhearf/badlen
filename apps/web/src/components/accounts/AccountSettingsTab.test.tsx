@@ -666,7 +666,9 @@ describe('the savings product of a passbook', () => {
   it('says it does not know until the reader states one', () => {
     renderTab({ type: 'savings', name: 'Livret bleu' });
     expect(
-      screen.getByText("Badlen ne sait pas quel livret c'est, et ne dit donc rien de son plafond."),
+      screen.getByText(
+        "Badlen ne sait pas de quel livret il s'agit et ne peut donc rien dire de son plafond.",
+      ),
     ).toBeTruthy();
     expect(screen.queryByText(/Plafond de versements de/)).toBeNull();
   });
