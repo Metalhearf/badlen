@@ -1196,7 +1196,7 @@ function fakeDb() {
   /** Row counts per table, which is what "a second restore changes nothing" means. */
   const census = () =>
     Object.fromEntries(Object.entries(rows).map(([name, table]) => [name, table.length]));
-  return { service, rows, census };
+  return { service, rows, census, prisma };
 }
 
 type Row = Record<string, unknown>;
@@ -2262,6 +2262,28 @@ describe('DataIoService, the columns a round trip used to lose', () => {
 
     expect(rows.asset.filter((a) => a.isin === 'ZZMAPMONDE17')).toHaveLength(1);
     expect(String(rows.asset.find((a) => a.id === 'asset-existing')!.ter)).toBe('0.2000');
+  });
+
+  it('reads the assets and accounts already there once, however many lines name them', async () => {
+    const { service, rows, prisma } = fakeDb();
+    rows.account.push({ id: 'held-house', userId: MINE, name: 'Chalet', type: 'real_estate' });
+    const file = await exportedFile('personal');
+    file.accounts.find((a) => a.name === 'Pret immobilier')!.linkedAccountName = 'Chalet';
+    const pea = file.accounts.find((a) => a.name === 'PEA')!;
+    pea.holdings = Array.from({ length: 30 }, () => pea.holdings[0]!);
+    const reads = [
+      vi.spyOn(prisma.asset, 'findFirst'),
+      vi.spyOn(prisma.account, 'findFirst'),
+      vi.spyOn(prisma.asset, 'findMany'),
+    ];
+
+    await restore(service, file);
+
+    expect(reads.map((r) => r.mock.calls.length)).toEqual([0, 0, 1]);
+    expect(rows.account.find((a) => a.name === 'Pret immobilier')!.linkedAccountId).toBe(
+      'held-house',
+    );
+    expect(rows.asset.filter((a) => a.isin === 'ZZMAPMONDE17')).toHaveLength(1);
   });
 
   it('carries the fingerprint of an operation rather than recomputing it', async () => {

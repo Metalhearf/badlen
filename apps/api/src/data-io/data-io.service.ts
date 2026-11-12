@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { Prisma, type Account } from '../generated/prisma/client';
+import { Prisma, type Account, type Asset } from '../generated/prisma/client';
 import {
   AVATAR_COLORS,
   AVATAR_ICONS,
@@ -65,6 +65,9 @@ export {
   type ImportBody,
   type ImportReport,
 } from './export-format';
+
+/** `ter` is optional here and nowhere else: a version 1 or 2 file has no such key. */
+type AssetResolver = (a: Omit<ExportedAsset, 'ter'> & { ter?: string | null }) => Promise<Asset>;
 
 /** Drops the keys a file does not carry, so restoring a version 1 file never blanks a column. */
 function present<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } {
@@ -693,10 +696,11 @@ export class DataIoService {
 
     await this.restoreSecrets(userId, file, encryption, report, note);
     await this.restoreUser(userId, file, report, note);
+    const asset = await this.assetResolver(userId);
     // Before the accounts, so an asset exists whether or not anything reaches it.
     for (const a of file.assets ?? []) {
       if (!a?.kind || !a.name) continue;
-      await this.resolveAsset(userId, a);
+      await asset(a);
     }
     const categoryIdOf = await this.restoreCategories(userId, file, report, note);
     await this.restoreCategoryRules(userId, file, categoryIdOf, report, note);
@@ -712,20 +716,20 @@ export class DataIoService {
     for (const [i, acc] of (file.accounts ?? []).entries()) {
       const accountId = restoredAccounts.ids[i];
       if (!accountId) continue;
-      await this.restoreHoldings(userId, accountId, acc, report);
+      await this.restoreHoldings(asset, accountId, acc, report);
       unreachable += await this.restoreBalances(accountId, acc, report);
       // Gravestones first, so they bury the file's own lines too.
       const graves = await this.restoreTombstones(accountId, acc, report);
       const dropped = await this.restoreTransactions(accountId, acc, categoryIdOf, graves, report);
       buried += dropped.buried;
       repeated += dropped.repeated;
-      await this.restoreTrades(userId, accountId, acc, report);
+      await this.restoreTrades(userId, asset, accountId, acc, report);
     }
     if (buried) note('transactions', buried, msg('restore.buriedTransaction'));
     if (repeated) note('transactions', repeated, msg('restore.repeatedFingerprint'));
     if (unreachable) note('balances', unreachable, outOfReach());
 
-    await this.restoreDerived(userId, file, report, note);
+    await this.restoreDerived(userId, asset, file, report, note);
     return report;
   }
 
@@ -1120,10 +1124,13 @@ export class DataIoService {
     const queues = new Map<string, Queue>();
     const queue = (key: string) =>
       queues.get(key) ?? queues.set(key, { rows: [], at: 0 }).get(key)!;
+    /** The oldest account of each name already there, for a loan naming one the file does not carry. */
+    const heldByName = new Map<string, string>();
     for (const c of await this.prisma.account.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     })) {
+      if (!heldByName.has(c.name)) heldByName.set(c.name, c.id);
       queue(JSON.stringify([c.type, c.name])).rows.push(c);
       queue(JSON.stringify([c.type, c.name, c.institution])).rows.push(c);
     }
@@ -1211,14 +1218,8 @@ export class DataIoService {
       if (!id) continue;
       let linkedAccountId: string | null = null;
       if (acc.linkedAccountName !== null) {
-        linkedAccountId = idByName.get(acc.linkedAccountName) ?? null;
-        if (!linkedAccountId) {
-          const found = await this.prisma.account.findFirst({
-            where: { userId, name: acc.linkedAccountName },
-            select: { id: true },
-          });
-          linkedAccountId = found?.id ?? null;
-        }
+        linkedAccountId =
+          idByName.get(acc.linkedAccountName) ?? heldByName.get(acc.linkedAccountName) ?? null;
         if (!linkedAccountId) {
           unlinked++;
           continue;
@@ -1237,7 +1238,7 @@ export class DataIoService {
   }
 
   private async restoreHoldings(
-    userId: string,
+    asset: AssetResolver,
     accountId: string,
     acc: Partial<ExportedAccount>,
     report: ImportReport,
@@ -1245,8 +1246,7 @@ export class DataIoService {
     const wanted = acc.holdings ?? [];
     if (!wanted.length) return;
     const lines: { h: (typeof wanted)[number]; assetId: string }[] = [];
-    for (const h of wanted)
-      lines.push({ h, assetId: (await this.resolveAsset(userId, h.asset)).id });
+    for (const h of wanted) lines.push({ h, assetId: (await asset(h.asset)).id });
     const free = await this.prisma.holding.findMany({ where: { accountId } });
     const take = (fits: (r: (typeof free)[number]) => boolean) => {
       const at = free.findIndex(fits);
@@ -1398,6 +1398,7 @@ export class DataIoService {
   /** Lots: each fingerprint is created only as often as the account is short of it. */
   private async restoreTrades(
     userId: string,
+    asset: AssetResolver,
     accountId: string,
     acc: Partial<ExportedAccount>,
     report: ImportReport,
@@ -1428,12 +1429,12 @@ export class DataIoService {
         remaining.set(k, left - 1);
         continue;
       }
-      const asset = t.asset ? await this.resolveAsset(userId, t.asset) : null;
+      const assetId = t.asset ? (await asset(t.asset)).id : null;
       await this.prisma.trade.create({
         data: {
           userId,
           accountId,
-          assetId: asset?.id ?? null,
+          assetId,
           isin: t.isin,
           securityName: t.securityName,
           date: new Date(t.date),
@@ -1453,6 +1454,7 @@ export class DataIoService {
   /** The three tables a `full` export adds; each lands on a unique index. */
   private async restoreDerived(
     userId: string,
+    asset: AssetResolver,
     file: ImportableExport,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
@@ -1497,10 +1499,10 @@ export class DataIoService {
       const points = series.points.filter((p) => inReach(p.date));
       unreachable += series.points.length - points.length;
       if (!points.length) continue;
-      const asset = await this.resolveAsset(userId, series.asset);
+      const { id: assetId } = await asset(series.asset);
       const written = await this.prisma.priceHistory.createMany({
         data: points.map((p) => ({
-          assetId: asset.id,
+          assetId,
           // Midnight, as every live quote is: an instant would be a day of its own in the walk.
           date: startOfUtcDay(new Date(p.date)),
           price: p.price,
@@ -1537,40 +1539,66 @@ export class DataIoService {
     }
   }
 
-  /** `ter` is optional here and nowhere else: a version 1 or 2 file has no such key. */
-  private async resolveAsset(
-    userId: string,
-    a: Omit<ExportedAsset, 'ter'> & { ter?: string | null },
-  ) {
-    const contract = typeof a.contract === 'string' ? a.contract : null;
-    const where: Prisma.AssetWhereInput = a.isin
-      ? { userId, isin: a.isin }
-      : a.coingeckoId
-        ? { userId, coingeckoId: a.coingeckoId }
-        : contract
-          ? { userId, contract }
-          : { userId, kind: a.kind, ticker: a.ticker, contract: null };
-    const existing = await this.prisma.asset.findFirst({ where });
-    if (existing) {
-      // The TER is not in the identity: the file's wins.
-      if (a.ter !== undefined && amountKey(a.ter) !== amountKey(existing.ter?.toString())) {
-        return this.prisma.asset.update({ where: { id: existing.id }, data: { ter: a.ter } });
+  /**
+   * Finds or creates each asset the file names, by the first of its ISIN, coin, contract or
+   * kind and ticker it carries. The reader's assets are read once: a query per line scanned
+   * them all on every line, and a large file paid that thousands of times.
+   */
+  private async assetResolver(userId: string): Promise<AssetResolver> {
+    const byKey = new Map<string, Asset>();
+    const index = (a: Asset) => {
+      for (const k of [
+        a.isin && `isin:${a.isin}`,
+        a.coingeckoId && `coin:${a.coingeckoId}`,
+        a.contract && `contract:${a.contract}`,
+        !a.contract && JSON.stringify([a.kind, a.ticker ?? null]),
+      ])
+        if (k && !byKey.has(k)) byKey.set(k, a);
+    };
+    (
+      await this.prisma.asset.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      })
+    ).forEach(index);
+
+    return async (a) => {
+      const contract = typeof a.contract === 'string' ? a.contract : null;
+      const key = a.isin
+        ? `isin:${a.isin}`
+        : a.coingeckoId
+          ? `coin:${a.coingeckoId}`
+          : contract
+            ? `contract:${contract}`
+            : JSON.stringify([a.kind, a.ticker ?? null]);
+      const existing = byKey.get(key);
+      if (existing) {
+        // The TER is not in the identity: the file's wins.
+        if (a.ter !== undefined && amountKey(a.ter) !== amountKey(existing.ter?.toString())) {
+          const data = { ter: a.ter };
+          Object.assign(
+            existing,
+            await this.prisma.asset.update({ where: { id: existing.id }, data }),
+          );
+        }
+        return existing;
       }
-      return existing;
-    }
-    return this.prisma.asset.create({
-      data: {
-        userId,
-        kind: a.kind,
-        isin: a.isin,
-        ticker: a.ticker,
-        coingeckoId: a.coingeckoId,
-        contract,
-        name: a.name,
-        currency: a.currency,
-        ter: a.ter ?? null,
-      },
-    });
+      const created = await this.prisma.asset.create({
+        data: {
+          userId,
+          kind: a.kind,
+          isin: a.isin,
+          ticker: a.ticker,
+          coingeckoId: a.coingeckoId,
+          contract,
+          name: a.name,
+          currency: a.currency,
+          ter: a.ter ?? null,
+        },
+      });
+      index(created);
+      return created;
+    };
   }
 }
 
