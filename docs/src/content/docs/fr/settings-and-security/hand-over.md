@@ -64,6 +64,10 @@ s'arrête quand plus personne ne la paie ni ne la garde allumée, ce qui est pr�
 situation pour laquelle la lettre existe. La date en tête dit quand elle a été imprimée ; la
 carte dit quand vous l'avez enregistrée pour la dernière fois, de quoi savoir quand la relire.
 
+Chaque enregistrement de la lettre vous est aussi signalé par e-mail, si l'instance dispose d'un
+serveur de messagerie : une session ouverte suffit pour la modifier, et une modification qui ne
+vient pas de vous ne doit pas passer inaperçue.
+
 La lettre fait partie de votre [export](/fr/settings-and-security/export-your-data/), tout
 comme les comptes qu'elle écarte : une restauration remet l'une et les autres en place.
 

@@ -62,6 +62,9 @@ it or keeps it switched on, which is precisely the situation the letter is for. 
 top says when it was printed; the card says when you last saved it, so you can tell when it is
 due for another read.
 
+Every save of the letter is also emailed to you, when the instance has a mail server: changing it
+takes nothing more than a signed-in session, so a change you did not make should not go unseen.
+
 The letter is part of your [export](/settings-and-security/export-your-data/), and so is
 which accounts it leaves out: a restore puts both back.
 

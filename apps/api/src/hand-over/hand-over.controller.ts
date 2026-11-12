@@ -37,8 +37,10 @@ export class HandOverController {
   }
 
   @Put()
-  save(@CurrentUser() user: AuthUser, @Body() dto: HandOverDto) {
-    return this.handOver.save(user.id, dto);
+  async save(@CurrentUser() user: AuthUser, @Body() dto: HandOverDto) {
+    const saved = await this.handOver.save(user.id, dto);
+    await this.relay.letterChanged(user.id);
+    return saved;
   }
 
   /** Inline, so the browser opens it where it can be printed or saved. Laid out on the

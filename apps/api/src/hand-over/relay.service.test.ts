@@ -17,6 +17,8 @@ import type { AuthService } from '../auth/auth.service';
 import { HandOverService } from './hand-over.service';
 import { RelayService } from './relay.service';
 import { recordLifeSign } from './life-sign';
+import { HandOverController } from './hand-over.controller';
+import type { AuthUser } from '../auth/decorators';
 
 const START = new Date('2026-01-01T10:00:00Z');
 const day = (n: number) => new Date(START.getTime() + n * 86_400_000);
@@ -82,6 +84,7 @@ function world(origin = 'https://wealth.example') {
   return {
     db,
     prisma,
+    handOver,
     relay,
     sent,
     linkIn,
@@ -219,6 +222,22 @@ describe('setting up the relay', () => {
     expect(w.db.rows('relay')).toEqual([]);
     expect(w.sent.map((m) => m.to)).toEqual(['bill@example.test']);
     expect(w.events()).toEqual(['armed', 'declined']);
+  });
+
+  it('tells the reader every time their letter is saved, relay or not', async () => {
+    const w = world();
+    const controller = new HandOverController(w.handOver, w.relay);
+    const letter = { note: 'Rien ne presse.', contacts: '', papers: '', untracked: '' };
+    await controller.save({ id: 'u1' } as AuthUser, { ...letter, showAmounts: true, excluded: [] });
+    await controller.save({ id: 'u1' } as AuthUser, {
+      ...letter,
+      showAmounts: false,
+      excluded: [],
+    });
+    expect(w.sent.map((m) => [m.to, m.subject])).toEqual([
+      ['bill@example.test', 'Badlen\u202f: votre lettre à vos proches a changé'],
+      ['bill@example.test', 'Badlen\u202f: votre lettre à vos proches a changé'],
+    ]);
   });
 
   it('keeps the invitation, once confirmed, for declining and nothing else', async () => {

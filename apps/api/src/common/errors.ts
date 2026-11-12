@@ -538,6 +538,9 @@ const FR = {
   'relay.aliveButton': 'Je suis là',
   'relay.openApp': 'Ouvrir Badlen',
   'relay.changedSubject': 'Badlen\u202f: votre relais a changé',
+  'relay.letterSubject': 'Badlen\u202f: votre lettre à vos proches a changé',
+  'relay.letterBody':
+    "Votre lettre à vos proches vient d'être modifiée. Si ce n'est pas vous, changez votre mot de passe et relisez-la dans Réglages, Transmission.",
   'relay.stoppedBody':
     "Le relais vers votre proche est arrêté, et le dossier en ligne fermé s'il était ouvert. Si ce n'est pas vous, changez votre mot de passe.",
   'relay.viewedSubject': 'Badlen\u202f: votre dossier en ligne',
@@ -1047,6 +1050,9 @@ const EN: Record<keyof typeof FR, string> = {
   'relay.aliveButton': 'I am here',
   'relay.openApp': 'Open Badlen',
   'relay.changedSubject': 'Badlen: your relay has changed',
+  'relay.letterSubject': 'Badlen: your letter to your relatives has changed',
+  'relay.letterBody':
+    'Your letter to your relatives has just been changed. If this was not you, change your password and read it again under Settings, Hand-over.',
   'relay.stoppedBody':
     'The relay to your relative is stopped, and the online file closed if it was open. If this was not you, change your password.',
   'relay.viewedSubject': 'Badlen: your online file',

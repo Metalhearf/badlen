@@ -578,6 +578,13 @@ export class RelayService implements OnModuleInit {
     if (!(await this.mail.send(message))) throw new BadRequestException(msg('relay.noMail'));
   }
 
+  /** Said on every save, since the letter is edited with the session alone. */
+  async letterChanged(userId: string): Promise<void> {
+    const user = await this.auth.requireUser(userId);
+    const locale = storedLocale(user);
+    await this.tell(user, msg('relay.letterSubject', locale), [msg('relay.letterBody', locale)]);
+  }
+
   /** A word to the reader about their own relay: never worth failing what it reports. */
   private async tell(
     user: { email: string; preferences: unknown },
