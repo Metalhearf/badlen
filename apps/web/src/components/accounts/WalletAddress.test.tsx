@@ -100,6 +100,13 @@ describe('a wallet given an address', () => {
     expect(screen.getByRole('status').textContent).toBe(label('linked'));
   });
 
+  it('keeps a phone keyboard from capitalising a bc1 address', async () => {
+    renderCard();
+    await settle(() => fireEvent.click(screen.getByRole('button', { name: label('link') })));
+    const field = screen.getByLabelText(i18n.t('wealth:addCryptoWallet.address'));
+    expect(field.getAttribute('autocapitalize')).toBe('none');
+  });
+
   it('keeps the form and says why when the address is refused', async () => {
     put.mockRejectedValue(new ApiError(400, 'Adresse BTC invalide : nope'));
     renderCard();

@@ -93,6 +93,14 @@ afterEach(() => {
   downloaded.mockReset();
 });
 
+describe('the username on a phone keyboard', () => {
+  it('is never capitalised as it is typed', () => {
+    mount();
+    const field = screen.getByLabelText(i18n.t('settings:profile.username'));
+    expect(field.getAttribute('autocapitalize')).toBe('none');
+  });
+});
+
 /**
  * The address is where a reset link goes, so the card asks for the password the moment it
  * differs, and says the change waits on the link rather than claiming it is done.

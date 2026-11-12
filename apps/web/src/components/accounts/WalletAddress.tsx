@@ -83,6 +83,7 @@ export function WalletAddress({
               placeholder={chain === 'BTC' ? 'bc1…' : '0x…'}
               required
               spellCheck={false}
+              autoCapitalize="none"
               autoComplete="off"
             />
           </div>

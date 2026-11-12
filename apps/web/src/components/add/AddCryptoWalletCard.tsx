@@ -93,6 +93,7 @@ export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
               placeholder={chain === 'BTC' ? 'bc1…' : '0x…'}
               required
               spellCheck={false}
+              autoCapitalize="none"
             />
           </div>
         )}

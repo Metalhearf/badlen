@@ -207,6 +207,7 @@ export function ProfileCard() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 spellCheck={false}
+                autoCapitalize="none"
               />
               <TextField
                 id="p-email"

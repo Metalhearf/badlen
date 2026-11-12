@@ -69,6 +69,8 @@ export function ForgotPassword() {
               required
               autoFocus
               autoComplete="username"
+              spellCheck={false}
+              autoCapitalize="none"
             />
             {error && (
               <p role="alert" className="text-sm text-negative">

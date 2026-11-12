@@ -245,6 +245,15 @@ describe('the merge relaxed nothing', () => {
     expect(finisher('account').disabled).toBe(false);
   });
 
+  it('keeps a phone keyboard from capitalising the name it compares exactly', async () => {
+    await mount();
+    await open('account');
+    const field = screen.getByLabelText(
+      t('danger.confirmLabel', { username: 'ada' }).replace(/\s/g, ' '),
+    );
+    expect(field.getAttribute('autocapitalize')).toBe('none');
+  });
+
   it('asks the lighter of the two irreversible rows for one thing less', async () => {
     await mount();
     await open('financial');

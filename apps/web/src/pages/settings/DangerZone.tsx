@@ -250,6 +250,7 @@ function DangerConfirm({
               value={confirmName}
               onChange={(e) => setConfirmName(e.target.value)}
               spellCheck={false}
+              autoCapitalize="none"
               autoComplete="off"
             />
           )}
