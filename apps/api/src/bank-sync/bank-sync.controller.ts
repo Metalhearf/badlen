@@ -101,7 +101,7 @@ export class BankSyncController {
   private psu(req: Request): Psu {
     const ip =
       trustedRequestIp(
-        req.headers,
+        req,
         this.config.get('TRUSTED_PROXY_HOPS', { infer: true }) ?? 0,
         this.config.get('TRUSTED_PROXY_ADDRESSES', { infer: true }),
       ) || req.ip;

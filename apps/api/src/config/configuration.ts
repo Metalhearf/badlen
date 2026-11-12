@@ -88,8 +88,8 @@ const envSchema = z.object({
     .min(0, HOPS_MESSAGE)
     .max(4, HOPS_MESSAGE)
     .default(0),
-  // The proxies past the first, by address or CIDR range, comma-separated: with more than
-  // one hop declared, only an entry of this list is believed to be one of yours.
+  // Every proxy of yours, the connecting one included, by address or CIDR range,
+  // comma-separated: once set, only an entry of this list is believed to be one of yours.
   TRUSTED_PROXY_ADDRESSES: z
     .string()
     .default('')

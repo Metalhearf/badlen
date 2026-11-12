@@ -50,7 +50,7 @@ interface Stack {
   close: () => Promise<void>;
 }
 
-async function startStack(hops: number): Promise<Stack> {
+async function startStack(hops: number, proxies = '172.18.0.0/16, 127.0.0.1'): Promise<Stack> {
   const recorded: (string | undefined)[] = [];
   const auth = {
     validateUser: () => Promise.resolve({ id: 'u-1', username: 'owner' }),
@@ -81,8 +81,9 @@ async function startStack(hops: number): Promise<Stack> {
               SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
               // The declaration under test, spelled the way an operator spells it.
               TRUSTED_PROXY_HOPS: String(hops),
-              // The inner proxy of the two-hop stack below, as its operator names it.
-              TRUSTED_PROXY_ADDRESSES: '172.18.0.0/16',
+              // The inner proxy of the two-hop stack below, and the loopback every request
+              // here connects from, as their operator names them.
+              TRUSTED_PROXY_ADDRESSES: proxies,
             }),
         ],
       }),
@@ -230,5 +231,19 @@ describe('behind two declared proxies with one in front', () => {
     // one's address, which the operator named, so two hops in is the reader.
     await signIn(stack, proxyAppends(`${READER_AS_SEEN_BY_NGINX}, 172.18.0.5`));
     expect(stack.recorded).toEqual([READER_AS_SEEN_BY_NGINX]);
+  });
+});
+
+describe('behind a proxy the operator left out of the list', () => {
+  let stack: Stack;
+
+  beforeAll(async () => {
+    stack = await startStack(1, '172.18.0.0/16');
+  });
+  afterAll(() => stack.close());
+
+  it('records the connection, since only a named proxy may hand over the header', async () => {
+    await signIn(stack, proxyAppends(READER_AS_SEEN_BY_NGINX));
+    expect(stack.recorded).toEqual(['::ffff:127.0.0.1']);
   });
 });

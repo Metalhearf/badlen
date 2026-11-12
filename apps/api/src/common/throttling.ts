@@ -29,8 +29,9 @@ export const CREDENTIAL_ROUTE = 'badlen:credential-route';
 // Behind a proxy, the budget is spent by the forwarded address, or everybody shares one.
 // Trust comes from the operator (TRUSTED_PROXY_HOPS), never from the client-written header:
 // read from the right, `hops` entries in, and above one hop only while every entry to its right
-// is named in TRUSTED_PROXY_ADDRESSES (a private address is not enough). Otherwise the
-// connecting address is charged, and the log says so.
+// is named in TRUSTED_PROXY_ADDRESSES (a private address is not enough). A non-empty list
+// must also name the connecting address, the one proxy the header cannot vouch for.
+// Otherwise the connecting address is charged, and the log says so.
 
 /** The address `hops` trusted proxies away, or undefined when the chain does not carry one. */
 export function trustedForwardedIp(
@@ -83,11 +84,23 @@ export function parseProxyAddresses(raw: string): BlockList {
 
 /** The same for a request; `session-ip.test.ts` fails when another reader of the header appears. */
 export function trustedRequestIp(
-  headers: IncomingHttpHeaders | undefined,
+  req: ForwardedRequest,
   hops: number,
-  proxies?: BlockList,
+  proxies: BlockList = NO_PROXIES,
 ): string | undefined {
-  return trustedForwardedIp(headers?.['x-forwarded-for'], hops, proxies);
+  if (hops < 1 || !connectedFromProxy(req, proxies)) return undefined;
+  return trustedForwardedIp(req.headers?.['x-forwarded-for'], hops, proxies);
+}
+
+interface ForwardedRequest {
+  headers?: IncomingHttpHeaders;
+  socket?: { remoteAddress?: string };
+}
+
+/** An empty list names no proxy, so it cannot refuse the connecting one. */
+function connectedFromProxy(req: ForwardedRequest, proxies: BlockList): boolean {
+  const peer = req.socket?.remoteAddress;
+  return proxies.rules.length === 0 || (peer !== undefined && isNamedProxy(peer, proxies));
 }
 
 /** The `X-Forwarded-For` addresses in the order the proxies appended them. */
@@ -142,22 +155,22 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     // Delegate rather than re-read `req.ip`, so this cannot drift from the stock guard.
     if (hops < 1) return super.getTracker(req);
 
-    const header = (req.headers as IncomingHttpHeaders | undefined)?.['x-forwarded-for'];
-    const proxies = this.appConfig?.get('TRUSTED_PROXY_ADDRESSES', { infer: true });
-    const forwarded = trustedForwardedIp(header, hops, proxies);
+    const request = req as ForwardedRequest;
+    const proxies = this.appConfig?.get('TRUSTED_PROXY_ADDRESSES', { infer: true }) ?? NO_PROXIES;
+    const forwarded = trustedRequestIp(request, hops, proxies);
     // The stock tracker keys one IPv6 /64 as one caller; a forwarded address left whole
     // would hand a reader as many budgets as addresses.
     if (forwarded) return normalizeIp(forwarded, this.ipv6SubnetPrefix);
 
     const connecting = await super.getTracker(req);
-    this.warnUntrustedChain(hops, header, connecting, proxies ?? NO_PROXIES);
+    this.warnUntrustedChain(hops, request, connecting, proxies);
     return connecting;
   }
 
   /** Says, at most once a minute, that the declaration and the request disagree. */
   private warnUntrustedChain(
     hops: number,
-    header: string | string[] | undefined,
+    req: ForwardedRequest,
     connecting: string,
     proxies: BlockList,
   ): void {
@@ -167,12 +180,12 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     const covered = this.unforwardedSinceWarning;
     this.lastForwardedWarningAt = now;
     this.unforwardedSinceWarning = 0;
-    const chain = forwardedChain(header);
+    const chain = forwardedChain(req.headers?.['x-forwarded-for']);
     const seen = chain.length;
-    // Too few entries, or a stranger where one of this instance's proxies should be.
-    const stranger = chain
-      .slice(Math.max(seen - hops + 1, 0))
-      .find((ip) => !isNamedProxy(ip, proxies));
+    // A stranger connecting, or one where a proxy should be, or too few entries.
+    const stranger = connectedFromProxy(req, proxies)
+      ? chain.slice(Math.max(seen - hops + 1, 0)).find((ip) => !isNamedProxy(ip, proxies))
+      : req.socket?.remoteAddress;
     const disagreement = stranger
       ? `but ${stranger} stands between it and this process where a proxy of yours should, ` +
         `and TRUSTED_PROXY_ADDRESSES does not name it`

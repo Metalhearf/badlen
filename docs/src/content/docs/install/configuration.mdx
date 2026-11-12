@@ -92,7 +92,7 @@ application loses access to its own database.
 | `PUBLIC_URL`                             | `http://localhost:8080`          | the address password-reset links are built from, and the cookie origin                                     |
 | `COOKIE_SECURE`                          | `false`                          | marks the session cookie HTTPS-only; set it behind a proxy terminating TLS                                 |
 | `TRUSTED_PROXY_HOPS`                     | `0`                              | how many reverse proxies of yours stand in front (see [Behind a proxy](/install/behind-a-proxy/))          |
-| `TRUSTED_PROXY_ADDRESSES`                | (empty)                          | with two proxies or more, the ones behind the first, by address or CIDR range                              |
+| `TRUSTED_PROXY_ADDRESSES`                | (empty)                          | with two proxies or more, all of them, by address or CIDR range                                            |
 | `REGISTRATION_ENABLED`                   | `true`                           | whether public sign-up is open, as a fallback only                                                         |
 | `ACCESS_TOKEN_TTL`                       | `15m`                            | how long a session token lives before it is refreshed                                                      |
 | `REFRESH_TOKEN_TTL_DAYS`                 | `7`                              | how long a session survives without being used                                                             |

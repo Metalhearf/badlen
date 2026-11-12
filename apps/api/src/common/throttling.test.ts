@@ -808,6 +808,72 @@ describe('with more proxies declared than are in front', () => {
   });
 });
 
+describe('with proxies named that do not include the connecting one', () => {
+  @Controller('unnamed')
+  class UnnamedPeerProbeController {
+    @ThrottleCredentials()
+    @Post('reader')
+    reader() {
+      return { ok: true };
+    }
+  }
+
+  let unnamed: NestExpressApplication;
+  let warn: MockInstance<typeof Logger.prototype.warn>;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () =>
+              validateEnv({
+                DATABASE_URL: 'postgresql://badlen:secret@db:5432/badlen?schema=public',
+                JWT_ACCESS_SECRET: 'x'.repeat(32),
+                SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+                TRUSTED_PROXY_HOPS: '1',
+                // The loopback this suite connects from is not in it.
+                TRUSTED_PROXY_ADDRESSES: '10.1.0.0/24',
+              }),
+          ],
+        }),
+        ThrottlerModule.forRoot(THROTTLER_OPTIONS),
+      ],
+      controllers: [UnnamedPeerProbeController],
+      providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
+    }).compile();
+    unnamed = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+    unnamed.use(localeContext());
+    unnamed.setGlobalPrefix('api');
+    await unnamed.listen(0);
+    warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterAll(async () => {
+    warn.mockRestore();
+    await unnamed.close();
+  });
+
+  it('charges the connecting address whatever the header says, and says why', async () => {
+    const url = `http://127.0.0.1:${listeningPort(unnamed)}/api/unnamed/reader`;
+    const asReader = (n: number) => ({
+      method: 'POST',
+      headers: { 'X-Forwarded-For': `203.0.113.${n}` },
+    });
+    for (let i = 1; i <= CREDENTIAL_LIMIT; i++) {
+      expect((await fetch(url, asReader(i))).status).toBe(201);
+    }
+    expect((await fetch(url, asReader(99))).status).toBe(429);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = warn.mock.calls[0]?.[0] as string;
+    expect(line).toContain('127.0.0.1 stands between it and this process');
+    expect(line).toContain('TRUSTED_PROXY_ADDRESSES does not name it');
+  });
+});
+
 /**
  * The counterfactual for the setting: the same two readers, the same proxy, on an
  * application that declares nothing. They share one budget, which is the behaviour

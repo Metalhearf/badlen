@@ -48,9 +48,7 @@ const REFRESH_COOKIE = 'refresh_token';
  * asked of it rather than repeated; with no proxy declared, the connection's own address.
  */
 function clientIp(req: Request, hops: number, proxies?: BlockList): string | undefined {
-  return (
-    trustedRequestIp(req.headers, hops, proxies) || req.ip || req.socket?.remoteAddress || undefined
-  );
+  return trustedRequestIp(req, hops, proxies) || req.ip || req.socket?.remoteAddress || undefined;
 }
 
 @Controller('auth')

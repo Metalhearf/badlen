@@ -77,9 +77,11 @@ pour cela que le décompte vient de vous, et non de l'en-tête.
 Trop bas, c'est le proxy extérieur qui est compté. Trop haut, le décompte dépasserait vos proxies et
 irait lire la partie de la chaîne écrite par le client. La valeur seule ne suffit donc pas. Avec un
 seul proxy, rien de plus n'est nécessaire : l'application lit l'adresse qu'il a écrite. Avec deux ou
-plus, nommez les proxies placés derrière le premier dans `TRUSTED_PROXY_ADDRESSES`, par adresse ou
-par plage CIDR, séparées par des virgules (`TRUSTED_PROXY_ADDRESSES=172.18.0.0/16`) : chaque saut
-entre l'adresse lue et l'application doit en faire partie. Être sur un réseau privé ne suffit pas,
+plus, nommez-les tous dans `TRUSTED_PROXY_ADDRESSES`, par adresse ou par plage CIDR, séparées par
+des virgules (`TRUSTED_PROXY_ADDRESSES=172.18.0.0/16`) : chaque saut entre l'adresse lue et
+l'application doit en faire partie, y compris celui qui se connecte à l'application. Dès que la
+liste est remplie, une requête venue d'une adresse qu'elle ne nomme pas est comptée à cette adresse,
+quel que soit son en-tête. Être sur un réseau privé ne suffit pas,
 puisqu'un client de la maison a lui aussi une adresse privée. Si le décompte va au-delà des proxies
 nommés, ou au-delà de la longueur de l'en-tête, l'application revient à l'adresse de connexion et le
 signale dans le journal, une fois par minute :
