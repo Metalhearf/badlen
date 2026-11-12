@@ -108,13 +108,13 @@ export function Login() {
             <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
             <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
           </div>
-          <h2 className="font-display text-2xl tracking-tight">
+          <h1 className="font-display text-2xl tracking-tight">
             {challenge
               ? t('title.twoFactor')
               : mode === 'login'
                 ? t('title.login')
                 : t('title.register')}
-          </h2>
+          </h1>
           <p className="mb-8 mt-1 text-sm text-ink-soft">
             {challenge
               ? challenge.useRecovery

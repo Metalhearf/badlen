@@ -234,3 +234,11 @@ describe('the configuration query failing', () => {
     expect(screen.getByText(i18n.t('auth:switch.toRegisterAction'))).toBeTruthy();
   });
 });
+
+// The brand panel, which carried the only h1, is not drawn on a phone.
+it('heads the screen with the form, on every width', async () => {
+  get.mockResolvedValue({ registrationEnabled: true });
+  mount();
+  const headings = await screen.findAllByRole('heading', { level: 1 });
+  expect(headings.map((h) => h.textContent)).toEqual([i18n.t('auth:title.login')]);
+});

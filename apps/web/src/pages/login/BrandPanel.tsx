@@ -10,10 +10,10 @@ export function BrandPanel() {
         <span className="font-display text-3xl font-semibold tracking-tight">Badlen</span>
       </div>
       <div className="max-w-md">
-        <h1 className="font-display text-5xl leading-[1.05] tracking-tight">
+        <p className="font-display text-5xl leading-[1.05] tracking-tight">
           {t('brand.headlinePre')} <span className="text-brand">{t('brand.headlineAccent')}</span>{' '}
           {t('brand.headlinePost')}
-        </h1>
+        </p>
         <p className="mt-5 text-ink-soft">{t('brand.subtitle')}</p>
       </div>
       <p className="text-xs text-ink-faint">{t('brand.footer')}</p>
