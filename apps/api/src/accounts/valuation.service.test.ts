@@ -101,6 +101,46 @@ describe('ValuationService.computeForUser', () => {
     expect(pea.costBasis).toBeNull();
   });
 
+  it('counts no gain on a value whose cost nobody stated', async () => {
+    const base = fixtures();
+    const etf = base.accounts.find((a) => a.id === 'acc-pea')!.holdings[0]!;
+    const pea = {
+      ...base.accounts.find((a) => a.id === 'acc-pea')!,
+      holdings: [
+        etf,
+        {
+          assetId: 'asset-fund',
+          quantity: new Decimal('10'),
+          costBasis: null,
+          asset: { kind: 'fund', currency: 'EUR' },
+        },
+      ],
+    };
+    const av = {
+      ...pea,
+      id: 'acc-av',
+      type: 'av',
+      costBasis: new Decimal('60000') as never,
+      holdings: [etf],
+      // The fonds euros: inside the value, and no line's cost answers it.
+      manualBalances: [{ balance: new Decimal('50000'), date: new Date('2026-07-01') }],
+    };
+    const prices = [
+      ...base.prices,
+      { assetId: 'asset-fund', price: new Decimal('50'), date: new Date('2026-07-20') },
+    ];
+    const { svc } = makeService({ accounts: [pea, av], prices });
+    const res = await svc.computeForUser('u1');
+
+    const both = res.accounts.find((a) => a.id === 'acc-pea')!;
+    expect(both.valueEur).toBe('2000.00');
+    expect(both.gainAbs).toBe('500.00');
+    expect(both.gainPct).toBeCloseTo(50, 6);
+    const life = res.accounts.find((a) => a.id === 'acc-av')!;
+    expect(life.valueEur).toBe('51500.00');
+    expect(life.gainAbs).toBe('500.00');
+  });
+
   it('uses the account-level cost basis when there is no line', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');

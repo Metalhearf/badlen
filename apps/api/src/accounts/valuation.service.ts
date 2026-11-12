@@ -202,6 +202,8 @@ export class ValuationService {
     for (const account of accounts) {
       let value = new Decimal(0);
       let costBasis = new Decimal(0);
+      // The value that cost answers: a line without a cost would count whole as a gain.
+      let costedValue = new Decimal(0);
       let hasCostBasis = false;
       let unpricedHoldings = 0;
       let worthlessHoldings = 0;
@@ -238,6 +240,7 @@ export class ValuationService {
         if (bringsItsCost(holding, known !== undefined) && held.costBasis !== null) {
           hasCostBasis = true;
           costBasis = costBasis.plus(held.costBasis);
+          costedValue = costedValue.plus(holdingValue);
         }
       }
 
@@ -263,17 +266,18 @@ export class ValuationService {
         }
       }
 
+      const cash = hasCashPocket(account.type)
+        ? new Decimal(balance?.balance.toString() ?? 0)
+        : null;
       // An account-level cost basis cannot be split by line, so it holds only while every
       // line is priced: otherwise its gain is a loss nobody made.
       if (!hasCostBasis && account.costBasis !== null && unpricedHoldings === 0) {
         hasCostBasis = true;
         costBasis = new Decimal(account.costBasis.toString());
+        // The cash pocket was never spent on a line, so none of it is a gain.
+        costedValue = value.minus(cash ?? 0);
       }
-      const cash = hasCashPocket(account.type)
-        ? new Decimal(balance?.balance.toString() ?? 0)
-        : null;
-      // The cash pocket was never spent on a line, so none of it is a gain.
-      const gainAbs = hasCostBasis ? value.minus(cash ?? 0).minus(costBasis) : null;
+      const gainAbs = hasCostBasis ? costedValue.minus(costBasis) : null;
       const gainPct =
         gainAbs !== null && costBasis.gt(0) ? gainAbs.div(costBasis).mul(100).toNumber() : null;
 
