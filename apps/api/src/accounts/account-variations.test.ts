@@ -184,7 +184,7 @@ describe("Every account's variation, read in one pass", () => {
 });
 
 describe('the variations of a long history', () => {
-  it('values two days an account, and lets other readers in between accounts', async () => {
+  it('values two days an account on the quotes of its window, letting other readers in', async () => {
     vi.useRealTimers();
     const db = new FakePrisma();
     const ids = Array.from({ length: 40 }, (_, i) => `acc-${i}`);
@@ -216,7 +216,9 @@ describe('the variations of a long history', () => {
         currency: 'EUR',
       })),
     );
-    const svc = new AccountPerformanceService(db.client());
+    const client = db.client();
+    const read = vi.spyOn(client.priceHistory, 'findMany');
+    const svc = new AccountPerformanceService(client);
 
     valuedDays.count = 0;
     let finished = false;
@@ -227,6 +229,8 @@ describe('the variations of a long history', () => {
 
     expect(accounts.every((it) => it.change !== null)).toBe(true);
     expect(valuedDays.count).toBeLessThanOrEqual(2 * ids.length);
+    // A year of the 27 on file, not all of them.
+    expect(((await read.mock.results[0]!.value) as unknown[]).length).toBeLessThanOrEqual(366);
     expect(letIn).toBe(true);
   });
 

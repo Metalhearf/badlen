@@ -349,3 +349,54 @@ describe('The debt the real-estate band is drawn net of', () => {
     expect(res).toBeNull();
   });
 });
+
+describe('The composition of quoted accounts', () => {
+  it('values the drawn days on the quotes from the first of them on', async () => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
+    db.seed('account', [account('acc-a', 'cto'), account('acc-b', 'pea')]);
+    db.seed('asset', [{ id: 'fund', userId: 'alice', name: 'Fund', kind: 'etf', currency: 'EUR' }]);
+    db.seed(
+      'holding',
+      ['acc-a', 'acc-b'].map((accountId, i) => ({
+        id: `h-${accountId}`,
+        accountId,
+        assetId: 'fund',
+        quantity: String(i + 1),
+        entryDate: null,
+        createdAt: day('2016-01-01'),
+        worthlessAt: null,
+      })),
+    );
+    // Ten years of weekday quotes.
+    const quotes = [];
+    for (let t = day('2016-01-01').getTime(); t <= day('2026-05-31').getTime(); t += 86_400_000) {
+      const weekday = new Date(t).getUTCDay();
+      if (weekday === 0 || weekday === 6) continue;
+      quotes.push({
+        id: `p${t}`,
+        assetId: 'fund',
+        date: new Date(t),
+        price: '10',
+        currency: 'EUR',
+      });
+    }
+    quotes.at(-1)!.price = '12';
+    db.seed('priceHistory', quotes);
+    const client = db.client();
+    const read = vi.spyOn(client.priceHistory, 'findMany');
+
+    const res = await new AccountPerformanceService(client).compositionOf(
+      'alice',
+      ['investissement'],
+      ['2026-05-30', '2026-05-31'],
+    );
+
+    // A weekend: both days stand on Friday's 12.
+    expect(res!.byDate).toEqual({
+      '2026-05-30': { 'acc-a': '12.00', 'acc-b': '24.00' },
+      '2026-05-31': { 'acc-a': '12.00', 'acc-b': '24.00' },
+    });
+    expect(((await read.mock.results[0]!.value) as unknown[]).length).toBe(0);
+  });
+});
