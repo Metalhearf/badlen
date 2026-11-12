@@ -236,7 +236,7 @@
     "monthlyRequired": "Épargne mensuelle requise",
     "resultTitle": "Trajectoire vers l'objectif",
     "resultReachable": "Pour atteindre {{target}} en {{years}} ans, épargnez {{monthly}} par mois.",
-    "resultUnreachable": "Votre capital de départ dépasse déjà l'objectif : aucune épargne mensuelle nécessaire.",
+    "resultUnreachable": "Votre capital de départ suffit à atteindre l'objectif : aucune épargne mensuelle nécessaire.",
     "convention": "Taux nominal : les montants sont en euros de l'année d'arrivée.",
     "conventionDetail": "Le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent.",
     "pill": {

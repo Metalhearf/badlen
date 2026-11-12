@@ -46,3 +46,13 @@ describe('SavingsGoal: the monthly saving required', () => {
     expect((required() ?? '').replace(/\s/g, ' ')).toContain('791,67 €');
   });
 });
+
+describe('SavingsGoal: a start that grows past the goal', () => {
+  it('never says the start already exceeds a goal it is below', () => {
+    render(<SavingsGoal />);
+    fireEvent.change(screen.getByLabelText(/Capital de départ/), { target: { value: '60000' } });
+
+    // 60 000 at 7,1 % for ten years is about 119 000: no saving needed, yet 60 000 < 100 000.
+    expect(screen.getByText(/Votre capital de départ/).textContent).not.toMatch(/dépasse/);
+  });
+});

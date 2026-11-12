@@ -236,7 +236,7 @@
     "monthlyRequired": "Required monthly savings",
     "resultTitle": "Trajectory toward the goal",
     "resultReachable": "To reach {{target}} in {{years}} years, save {{monthly}} per month.",
-    "resultUnreachable": "Your starting capital already exceeds the goal: no monthly savings needed.",
+    "resultUnreachable": "Your starting capital reaches the goal on its own: no monthly savings needed.",
     "convention": "Nominal rate: the amounts are in the euros of the final year.",
     "conventionDetail": "The rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate.",
     "pill": {
