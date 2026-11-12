@@ -180,7 +180,7 @@ describe('Progression', () => {
     mount();
     expect(screen.getByText('Ce que ça change')).toBeTruthy();
     expect(
-      screen.getByText(/Un compte valorisé et votre profil renseigné, et le patrimoine/),
+      screen.getByText(/Avec un compte valorisé et votre profil renseigné, le patrimoine/),
     ).toBeTruthy();
     // The promise that never held: a badge, and a title in the sidebar.
     expect(screen.queryByText(/Badge Découverte/)).toBeNull();
@@ -224,7 +224,7 @@ describe('Progression', () => {
   it('states that tier 4 opens nothing new', () => {
     mount();
     fireEvent.click(screen.getByRole('button', { name: /Expert/ }));
-    expect(screen.getByText(/^Rien de nouveau ne s'ouvre ici :/)).toBeTruthy();
+    expect(screen.getByText(/^Rien de nouveau ne se débloque ici :/)).toBeTruthy();
   });
 
   // A fraction of a named whole says something the ring cannot, unlike a fraction
@@ -246,7 +246,7 @@ describe('Progression', () => {
     fireEvent.click(screen.getByRole('button', { name: /Découverte/ }));
     expect(screen.getByText('Palier terminé')).toBeTruthy();
     expect(
-      screen.getByText(/Un compte valorisé et votre profil renseigné, et le patrimoine/),
+      screen.getByText(/Avec un compte valorisé et votre profil renseigné, le patrimoine/),
     ).toBeTruthy();
   });
 

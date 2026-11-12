@@ -18,7 +18,7 @@
   "toast": {
     "title_one": "Succès débloqué",
     "title_other": "Succès débloqués",
-    "group": "{{count}} succès dans \"{{tier}}\"",
+    "group": "{{count}} succès du palier « {{tier}} »",
     "cta": "Voir ma progression",
     "close": "Fermer"
   },
@@ -26,22 +26,22 @@
     "1": {
       "name": "Découverte",
       "blurb": "Le strict nécessaire pour que Badlen ait quelque chose à vous montrer.",
-      "capability": "Un compte valorisé et votre profil renseigné, et le patrimoine, l'allocation et les conseils cessent d'être vides."
+      "capability": "Avec un compte valorisé et votre profil renseigné, le patrimoine, l'allocation et les conseils ne sont plus vides."
     },
     "2": {
       "name": "Prise en main",
-      "blurb": "Vous tenez le quotidien : des comptes complets, des dépenses triées, les outils en main.",
+      "blurb": "Vous gérez le quotidien : des comptes complets, des dépenses triées, les outils à portée de main.",
       "capability": "Trois comptes rendent l'allocation représentative, dix opérations triées sortent le budget du \"Non catégorisé\", trois mois d'historique donnent de quoi comparer, et un événement de votre Parcours explique une rupture sur vos courbes."
     },
     "3": {
       "name": "Maîtrise",
-      "blurb": "Vous rangez, vous sécurisez, et l'historique commence à parler.",
+      "blurb": "Vous rangez, vous sécurisez, et l'historique commence à être parlant.",
       "capability": "Le budget devient exploitable, la maturité fiscale du PEA et de l'assurance-vie apparaît dans les conseils, les nouvelles opérations se rangent d'elles-mêmes, et votre réserve se mesure au nombre de mois que vous avez choisi."
     },
     "4": {
       "name": "Expert",
-      "blurb": "Le cours derrière vous, des données propres, six mois de recul.",
-      "capability": "Rien de nouveau ne s'ouvre ici : le budget devient juste à la ligne près, et l'export vous laisse une copie de vos données hors de Badlen."
+      "blurb": "Le cours terminé, des données propres, six mois de recul.",
+      "capability": "Rien de nouveau ne se débloque ici : le budget devient exact à la ligne près, et l'export vous laisse une copie de vos données en dehors de Badlen."
     }
   },
   "items": {
@@ -63,7 +63,7 @@
     },
     "account_valued": {
       "label": "Donner une valeur à ce compte",
-      "help": "Un solde ou une ligne dedans, sinon il n'y a rien à valoriser."
+      "help": "Un solde ou une ligne, sinon il n'y a rien à valoriser."
     },
     "course_first_section": {
       "label": "Terminer une leçon du cours",
@@ -83,11 +83,11 @@
     },
     "privacy_tried": {
       "label": "Essayer le mode privé",
-      "help": "Il masque tous les montants. Dans le menu de votre nom, en bas de la barre latérale."
+      "help": "Il masque tous les montants. Dans le menu à votre nom, en bas de la barre latérale."
     },
     "concept_read": {
       "label": "Lire une fiche Concept",
-      "help": "Les notions de base, une carte par idée."
+      "help": "L'essentiel, une fiche par notion."
     },
     "tool_used": {
       "label": "Utiliser un simulateur",
@@ -95,7 +95,7 @@
     },
     "tracked_3m": {
       "label": "Trois mois d'historique",
-      "help": "Rien à cliquer : depuis votre inscription, ou depuis le plus ancien point de votre courbe si elle remonte plus loin."
+      "help": "Rien à faire : compté depuis votre inscription, ou depuis le plus ancien point de votre courbe s'il est antérieur."
     },
     "course_chapter_1": {
       "label": "Terminer un chapitre du cours",
@@ -107,7 +107,7 @@
     },
     "life_event": {
       "label": "Inscrire un événement dans votre Parcours",
-      "help": "Un mariage, un emploi, un déménagement : il se place ensuite sur vos courbes."
+      "help": "Un mariage, un emploi, un déménagement : il apparaît ensuite sur vos courbes."
     },
     "totp_enabled": {
       "label": "Activer la double authentification",
@@ -115,7 +115,7 @@
     },
     "category_rule": {
       "label": "Créer une règle de catégorisation",
-      "help": "Un mot dans un libellé, une catégorie, et c'est réglé pour toujours."
+      "help": "Un mot dans un libellé, une catégorie, et c'est réglé une fois pour toutes."
     },
     "sub_category": {
       "label": "Créer une sous-catégorie",
@@ -127,11 +127,11 @@
     },
     "accounts_opened_at": {
       "label": "Dater vos PEA, assurances-vie et prêts",
-      "help": "C'est cette date qui déclenche la maturité fiscale du PEA (5 ans) et de l'assurance-vie (8 ans), et qui fait partir l'échéancier d'un prêt. Les autres types de comptes et les comptes clôturés ne comptent pas."
+      "help": "C'est cette date qui fait courir le délai fiscal du PEA (5 ans) et de l'assurance-vie (8 ans), et qui marque le début de l'échéancier d'un prêt. Les autres types de comptes et les comptes clôturés ne sont pas concernés."
     },
     "tracked_6m": {
       "label": "Six mois d'historique",
-      "help": "Rien à cliquer non plus. De quoi comparer un mois à un autre."
+      "help": "Rien à faire non plus. De quoi comparer un mois à l'autre."
     },
     "course_chapters_4": {
       "label": "Terminer quatre chapitres du cours",
@@ -157,6 +157,6 @@
   "capability": "Ce que ça change",
   "tierDone": "Palier terminé",
   "youAreHere": "Vous êtes ici",
-  "goThere": "Aller où se fait \"{{label}}\"",
+  "goThere": "Accéder à « {{label}} »",
   "goNow": "Y aller"
 }

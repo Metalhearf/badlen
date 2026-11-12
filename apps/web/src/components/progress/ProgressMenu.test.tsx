@@ -51,7 +51,7 @@ describe('ProgressMenu', () => {
     expect(text).toContain('Découverte');
     expect(text).toContain('2 succès sur 27 au total');
     expect(text).toContain('Il vous reste');
-    const steps = screen.getAllByRole('link', { name: /^Aller où se fait/ });
+    const steps = screen.getAllByRole('link', { name: /^Accéder à/ });
     expect(steps).toHaveLength(5);
     expect(screen.getByRole('link', { name: /Visiter la pyramide/ }).getAttribute('href')).toBe(
       '/apprendre/pyramide',
