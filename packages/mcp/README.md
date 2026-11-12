@@ -81,8 +81,9 @@ Add to `claude_desktop_config.json`:
 ## Usage
 
 `get_positions` carries names nobody on your side wrote: a token sent to a watched wallet names
-itself, and that name reaches the model as it is. Leave the four write tools (`create_account`,
-`set_balance`, `add_holding`, `import_transactions`) asking for approval on each call.
+itself, and that name reaches the model, cut to 64 characters. Leave the four write tools
+(`create_account`, `set_balance`, `add_holding`, `import_transactions`) asking for approval on each
+call.
 
 In your Claude client: point it at your statement files and ask, for example, "import
 these bank statements into Badlen". Claude reads them, normalizes the operations,

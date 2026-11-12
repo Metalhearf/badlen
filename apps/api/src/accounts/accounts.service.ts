@@ -7,7 +7,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { isRealDay, normalizeBic, normalizeIban, openingDateAllowsFuture } from '@badlen/shared';
+import {
+  clip,
+  isRealDay,
+  normalizeBic,
+  normalizeIban,
+  openingDateAllowsFuture,
+} from '@badlen/shared';
 import { Prisma, type Account } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { readLots } from '../common/lot-quantity';
@@ -42,6 +48,9 @@ import {
 } from '../common/valuation-currency';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { refuseArchived, writableAccount } from '../common/writable-account';
+
+/** A token's symbol and name are any contract's choice, and reach the reader's assistant. */
+const TOKEN_TEXT_MAX = 64;
 
 /** An account as a route answers it: the connector's identifiers stay on the server. */
 const shown = ({ connectorMeta: _, ...account }: Account): Omit<Account, 'connectorMeta'> =>
@@ -935,8 +944,8 @@ export class AccountsService {
         data: {
           userId,
           kind: 'crypto',
-          ticker: bal.symbol,
-          name: bal.name,
+          ticker: clip(bal.symbol, TOKEN_TEXT_MAX),
+          name: clip(bal.name, TOKEN_TEXT_MAX),
           contract,
           currency: VALUATION_CURRENCY,
         },

@@ -197,9 +197,10 @@ second appel identique :
   déclare avec `occurrence: 2`, et peut être rejoué tout aussi sûrement que le premier.
 
 `get_positions` renvoie aussi des noms que personne de votre côté n'a écrits : un jeton envoyé à un
-portefeuille suivi se nomme lui-même, et ce nom parvient tel quel au modèle. Laissez les quatre outils
-qui écrivent (`create_account`, `set_balance`, `add_holding`, `import_transactions`) demander votre
-accord à chaque appel plutôt que de les autoriser une fois pour toutes.
+portefeuille suivi se nomme lui-même, et ce nom parvient au modèle, coupé à 64 caractères. Laissez
+les quatre outils qui écrivent (`create_account`, `set_balance`, `add_holding`,
+`import_transactions`) demander votre accord à chaque appel plutôt que de les autoriser une fois
+pour toutes.
 
 ## Importer un relevé
 

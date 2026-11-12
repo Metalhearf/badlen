@@ -251,6 +251,20 @@ describe('a token named after a coin the reader holds', () => {
     expect(db.rows('asset')).toHaveLength(assets);
   });
 
+  it('cuts the symbol and name a contract chose for its token to 64 characters', async () => {
+    const { db, svc, reader } = world();
+    reader('u-n', 'acc-n', ADDR_A, 'key-n');
+    const loud = { ...token('S'.repeat(500), '1', FAKE_BTC_CONTRACT), name: 'N'.repeat(5000) };
+    moralis = () => ({ status: 200, body: { result: [loud] } });
+
+    await svc.sync('u-n', 'acc-n');
+
+    expect(db.rows('asset').find((a) => a.contract)).toMatchObject({
+      ticker: 'S'.repeat(64),
+      name: 'N'.repeat(64),
+    });
+  });
+
   it('keeps the line and its cost basis of a token filed by its symbol before contracts were kept', async () => {
     const { db, svc, reader, lines } = world();
     reader('u-d', 'acc-d', ADDR_B, 'key-d');
