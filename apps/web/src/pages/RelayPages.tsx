@@ -87,7 +87,9 @@ export function RelativeConfirm() {
   const token = useLink();
   const { busy, error, act } = useAct();
   const [done, setDone] = useState<'confirm' | 'decline' | null>(null);
+  const [pressed, setPressed] = useState<'confirm' | 'decline' | null>(null);
   const answer = async (choice: 'confirm' | 'decline') => {
+    setPressed(choice);
     if (await act(() => api.post(`/hand-over/relay/${choice}`, { token }))) setDone(choice);
   };
   return (
@@ -101,13 +103,19 @@ export function RelativeConfirm() {
         <>
           <p className="mb-8 mt-1 text-sm text-ink-soft">{t('relayPage.confirmBody')}</p>
           <Failure text={error} />
-          <Button className="w-full" busy={busy} onClick={() => void answer('confirm')}>
+          <Button
+            className="w-full"
+            busy={busy && pressed === 'confirm'}
+            disabled={busy && pressed !== 'confirm'}
+            onClick={() => void answer('confirm')}
+          >
             {t('relayPage.confirmButton')}
           </Button>
           <Button
             variant="ghost"
             className="mt-3 w-full"
-            disabled={busy}
+            busy={busy && pressed === 'decline'}
+            disabled={busy && pressed !== 'decline'}
             onClick={() => void answer('decline')}
           >
             {t('relayPage.declineButton')}

@@ -201,7 +201,8 @@ export function SmtpCard({ status }: { status: SmtpStatus }) {
               starting();
               test.mutate();
             }}
-            disabled={busy || status.source === null}
+            busy={test.isPending}
+            disabled={(busy && !test.isPending) || status.source === null}
           >
             {test.isPending ? t('admin.smtp.testing') : t('admin.smtp.test')}
           </Button>
@@ -212,7 +213,8 @@ export function SmtpCard({ status }: { status: SmtpStatus }) {
                 starting();
                 useEnvironment.mutate();
               }}
-              disabled={busy}
+              busy={useEnvironment.isPending}
+              disabled={busy && !useEnvironment.isPending}
             >
               {t('admin.smtp.useEnvironment')}
             </Button>

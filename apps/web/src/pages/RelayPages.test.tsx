@@ -8,7 +8,7 @@ import { installLocalStorage } from '../test/localStorage';
 installLocalStorage();
 
 const { post, ApiError } = await import('../test/doubles/api');
-const { AliveLink, RelativeDossier } = await import('./RelayPages');
+const { AliveLink, RelativeConfirm, RelativeDossier } = await import('./RelayPages');
 
 let root: HTMLElement;
 const button = (label: string) =>
@@ -32,6 +32,15 @@ describe("the relay's pages", () => {
     await act(async () => button(label('relayPage.aliveButton')).click());
     expect(post).toHaveBeenCalledWith('/hand-over/alive/link', { token: 'abc' });
     expect(root.textContent).toContain(label('relayPage.aliveDone'));
+  });
+
+  it('keeps the focus on Decline while the answer is sent', async () => {
+    post.mockReturnValue(new Promise(() => {}));
+    await mount(<RelativeConfirm />, '/relais/confirmer?jeton=abc');
+    const decline = button(label('relayPage.declineButton'));
+    await act(async () => decline.click());
+    expect(decline.disabled).toBe(false);
+    expect(decline.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('asks for the code, and says so when it is not the right one', async () => {
