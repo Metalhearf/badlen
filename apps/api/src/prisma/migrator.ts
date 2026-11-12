@@ -211,7 +211,9 @@ export async function applyMigrations(url: string): Promise<number> {
     const { rows } = await client.query<Row>(
       'SELECT migration_name, checksum, finished_at, rolled_back_at FROM "_prisma_migrations" ORDER BY started_at',
     );
-    let applied = new Set(rows.map((row) => row.migration_name));
+    let applied = new Set(
+      rows.filter((row) => row.rolled_back_at === null).map((row) => row.migration_name),
+    );
     if (readHistory(rows, carried) === 'adopt') {
       // What `migrate resolve --applied 0_init` leaves, after the old rows are gone.
       const init = carried.find((migration) => migration.name === '0_init') as Migration;
@@ -249,8 +251,13 @@ export async function applyMigrations(url: string): Promise<number> {
       } catch (err) {
         await client.query('ROLLBACK').catch(() => undefined);
         const message = err instanceof Error ? err.message : String(err);
+        // The file ran in one transaction, so it really was rolled back: the next start, once the
+        // operator has fixed what the message names, applies it again under a new row.
         await client
-          .query('UPDATE "_prisma_migrations" SET logs = $1 WHERE id = $2', [message, id])
+          .query(
+            'UPDATE "_prisma_migrations" SET logs = $1, rolled_back_at = now() WHERE id = $2',
+            [message, id],
+          )
           .catch(() => undefined);
         throw new Error(`The migration ${migration.name} failed: ${message}`, { cause: err });
       }
