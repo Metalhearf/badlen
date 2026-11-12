@@ -200,7 +200,9 @@ describe('bank connection screens', () => {
     answer({ enabled: true, accounts: [linked(day(90), { reconnect: true })] });
     await mount(<BankNotices />);
     expect(root.textContent).toContain(text('bankSync.endedTitle'));
-    expect(root.textContent).toContain(`L'accès de Badlen à ${BANK.name} a pris fin`);
+    expect(root.textContent).toContain(
+      `L'accès de Badlen à ${BANK.name} a été interrompu avant son terme`,
+    );
   });
 
   it('offers nothing on an account that is not a current one', async () => {

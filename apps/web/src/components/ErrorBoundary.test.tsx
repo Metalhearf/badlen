@@ -39,7 +39,7 @@ describe('a route opened offline', () => {
       </RouteErrorBoundary>,
     );
     await settle();
-    expect(screen.getByText(/connecté au réseau/)).toBeTruthy();
+    expect(screen.getByText(/plus connecté à Internet/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
 
     network = true;

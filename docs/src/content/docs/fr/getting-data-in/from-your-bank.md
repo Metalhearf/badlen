@@ -52,7 +52,7 @@ La personne qui gère l'instance le fait une fois :
 
 ## 3. Donner la clé à Badlen
 
-Dans **Réglages → Synchronisations** (`/reglages/synchronisations`), la carte **Clé de lecture
+Dans **Réglages → Synchronisations** (`/reglages/synchronisations`), la carte **Clé de synchronisation
 bancaire** demande l'**Identifiant d'application** et la clé privée : choisissez le fichier `.pem`.
 Avant l'enregistrement, la carte affiche le nom du fichier et dit s'il contient une clé privée. Une
 fois enregistrée, elle affiche l'identifiant d'application et _enregistrée et chiffrée_, et plus
@@ -62,8 +62,8 @@ jamais aucun caractère de la clé ; **Remplacer** rouvre le formulaire.
 
 Dans le même onglet, appuyez sur **Connecter un compte courant**, choisissez le compte si vous en
 avez plusieurs, puis le pays et le nom de votre banque. La page de votre banque s'ouvre ; une fois
-l'accès accordé, elle vous renvoie vers Badlen, qui annonce _Le compte est relié à votre banque, et
-son historique est importé._
+l'accès accordé, elle vous renvoie vers Badlen, qui annonce _Le compte est relié à votre banque et
+son historique a été importé._
 
 Quand la banque ouvre plusieurs comptes à la fois, Badlen relie celui qu'il connaît déjà par son
 identifiant bancaire, ou le seul compte courant. Sinon il demande lequel est celui-ci, dans l'heure
@@ -71,25 +71,25 @@ que la banque accorde.
 
 ## Quand quelque chose bloque
 
-| Ce que dit Badlen                                                                     | Ce que cela veut dire                                                                                                                                             |
-| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _La lecture des comptes bancaires est désactivée sur cette instance._                 | `BANK_SYNC_ENABLED` ne vaut pas `true`, ou l'interrupteur **Connexion bancaire** est éteint : voyez l'étape 2                                                     |
-| _Aucune clé de lecture bancaire enregistrée._                                         | la clé n'a jamais été enregistrée, ou elle a été supprimée : voyez l'étape 3                                                                                      |
-| La carte de la clé affiche _illisible_                                                | la clé a été chiffrée avec un autre `SECRET_ENCRYPTION_KEY` que celui de l'instance : choisissez de nouveau le `.pem`                                             |
-| _L'application de lecture bancaire n'accepte pas l'adresse de retour…_                | l'adresse que nomme le message manque dans les Redirect URLs de l'application (`REDIRECT_URI_NOT_ALLOWED`)                                                        |
-| _Le service de lecture bancaire refuse la clé enregistrée…_                           | l'identifiant d'application et la clé privée ne vont pas ensemble, ou l'application n'existe plus                                                                 |
-| _Le service de lecture bancaire ne connaît pas cette banque dans ce pays._            | vérifiez le pays choisi avant la banque ; une banque absente de la liste du service ne peut pas être lue                                                          |
-| _La banque n'a pas donné l'accès. Rien n'a changé._                                   | l'accord s'est arrêté sur la page de la banque                                                                                                                    |
-| _La connexion à la banque a échoué. Rien n'a changé ; réessayez._                     | le retour depuis la banque s'est interrompu : recommencez                                                                                                         |
-| _Le compte est relié à votre banque, mais la lecture de ses opérations a échoué…_     | **Synchroniser** dans l'heure lit tout l'historique ; passé ce délai, la banque ne sert plus que 90 jours, et seul un renouvellement de l'accès rattrape le reste |
-| _La banque n'a ouvert aucun compte courant. Rien n'est relié._                        | la banque n'a proposé que des cartes, ou des comptes déjà reliés                                                                                                  |
-| _Le choix du compte n'est plus possible : l'heure accordée par la banque est passée…_ | la banque a ouvert plusieurs comptes et aucun n'a été choisi dans l'heure : reconnectez le compte                                                                 |
-| _La banque refuse de nouvelles lectures pour le moment…_                              | la banque a épuisé ce qu'elle accorde pour la journée ; la prochaine lecture programmée réessaiera                                                                |
-| _Le service de lecture bancaire n'a pas répondu correctement._                        | le service a échoué cette fois-ci ; la prochaine lecture programmée réessaiera                                                                                    |
-| _L'autorisation donnée à la banque a expiré ou a été retirée…_                        | l'accès est terminé, la banque l'a retiré avant son terme, ou Badlen l'a fermé quand la clé a changé : reconnectez le compte                                      |
+| Ce que dit Badlen                                                                      | Ce que cela veut dire                                                                                                                                             |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| _La lecture des comptes bancaires est désactivée sur cette instance._                  | `BANK_SYNC_ENABLED` ne vaut pas `true`, ou l'interrupteur **Connexion bancaire** est éteint : voyez l'étape 2                                                     |
+| _Aucune clé de lecture bancaire enregistrée._                                          | la clé n'a jamais été enregistrée, ou elle a été supprimée : voyez l'étape 3                                                                                      |
+| La carte de la clé affiche _illisible_                                                 | la clé a été chiffrée avec un autre `SECRET_ENCRYPTION_KEY` que celui de l'instance : choisissez de nouveau le `.pem`                                             |
+| _L'application de lecture bancaire n'accepte pas l'adresse de retour…_                 | l'adresse que nomme le message manque dans les Redirect URLs de l'application (`REDIRECT_URI_NOT_ALLOWED`)                                                        |
+| _Le service de lecture bancaire refuse la clé enregistrée…_                            | l'identifiant d'application et la clé privée ne vont pas ensemble, ou l'application n'existe plus                                                                 |
+| _Le service de lecture bancaire ne connaît pas cette banque dans ce pays._             | vérifiez le pays choisi avant la banque ; une banque absente de la liste du service ne peut pas être lue                                                          |
+| _La banque n'a pas accordé l'accès. Rien n'a changé._                                  | l'accord s'est arrêté sur la page de la banque                                                                                                                    |
+| _La connexion à la banque a échoué. Rien n'a changé ; réessayez._                      | le retour depuis la banque s'est interrompu : recommencez                                                                                                         |
+| _Le compte est relié à votre banque, mais la récupération de ses opérations a échoué…_ | **Synchroniser** dans l'heure lit tout l'historique ; passé ce délai, la banque ne sert plus que 90 jours, et seul un renouvellement de l'accès rattrape le reste |
+| _La banque n'a donné accès à aucun compte courant. Rien n'est relié._                  | la banque n'a proposé que des cartes, ou des comptes déjà reliés                                                                                                  |
+| _Il est trop tard pour choisir le compte…_                                             | la banque a ouvert plusieurs comptes et aucun n'a été choisi dans l'heure : reconnectez le compte                                                                 |
+| _La banque refuse de nouvelles lectures pour le moment…_                               | la banque a épuisé ce qu'elle accorde pour la journée ; la prochaine lecture programmée réessaiera                                                                |
+| _Le service de lecture bancaire n'a pas répondu correctement._                         | le service a échoué cette fois-ci ; la prochaine lecture programmée réessaiera                                                                                    |
+| _L'autorisation donnée à la banque a expiré ou a été retirée…_                         | l'accès est terminé, la banque l'a retiré avant son terme, ou Badlen l'a fermé quand la clé a changé : reconnectez le compte                                      |
 
-Dans l'onglet Synchronisations, un compte dont la dernière lecture a échoué affiche **Lecture en
-échec** avec son motif. Quand le motif est la clé, sa carte se trouve dans ce même onglet.
+Dans l'onglet Synchronisations, un compte dont la dernière lecture a échoué affiche **Échec de
+synchronisation** avec son motif. Quand le motif est la clé, sa carte se trouve dans ce même onglet.
 Un compte dont la première lecture n'a pas abouti dans l'heure affiche _Historique incomplet_ : le
 renouvellement de l'accès rattrape le reste.
 
@@ -124,7 +124,7 @@ présente deux fois.
 tiennent un compte à jour seules, et les clés avec lesquelles Badlen les lit. Chaque connexion
 bancaire indique sa banque, la fin de l'accès et les jours restants, puis chaque compte qu'elle
 lit : sa valeur, son état (à jour, en attente de la banque, écart de solde, à renouveler, à
-reconnecter, lecture en échec avec son motif, ou compte à choisir), sa dernière lecture, la
+reconnecter, échec de synchronisation avec son motif, ou compte à choisir), sa dernière lecture, la
 prochaine, le nombre d'opérations importées à la dernière lecture et le nombre de lectures
 programmées qui restent sur les quatre du jour.
 

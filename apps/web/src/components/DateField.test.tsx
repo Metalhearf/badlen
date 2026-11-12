@@ -30,7 +30,7 @@ const PREFERENCES = [
   { name: 'ISO', fmt: 'iso', lang: 'fr', shows: '2026-01-12' },
 ];
 
-const spelled = () => screen.queryByText(/^(Lu comme le|Read as) /);
+const spelled = () => screen.queryByText(/^(Interprété comme le|Read as) /);
 
 function Harness({ placeholder }: { placeholder?: string }) {
   const [iso, setIso] = useState('');
@@ -211,7 +211,7 @@ describe('a date that reads two ways', () => {
     render(<Controlled initial="" seen={seen} />);
     fireEvent.change(field(), { target: { value: '03/04/2026' } });
     expect(seen.at(-1)).toBe('2026-04-03');
-    expect(spelled()?.textContent).toBe('Lu comme le 3 avril 2026');
+    expect(spelled()?.textContent).toBe('Interprété comme le 3 avril 2026');
 
     cleanup();
     await reader('iso');
@@ -219,7 +219,7 @@ describe('a date that reads two ways', () => {
     render(<Controlled initial="" seen={other} />);
     fireEvent.change(field(), { target: { value: '03/04/2026' } });
     expect(other.at(-1)).toBe('2026-03-04');
-    expect(spelled()?.textContent).toBe('Lu comme le 4 mars 2026');
+    expect(spelled()?.textContent).toBe('Interprété comme le 4 mars 2026');
   });
 
   it('keeps saying it after the box has been left', async () => {
@@ -228,14 +228,14 @@ describe('a date that reads two ways', () => {
     fireEvent.change(field(), { target: { value: '03/04/2026' } });
     fireEvent.blur(field());
     expect(field().value).toBe('03/04/2026');
-    expect(spelled()?.textContent).toBe('Lu comme le 3 avril 2026');
+    expect(spelled()?.textContent).toBe('Interprété comme le 3 avril 2026');
   });
 
   it('says nothing once the box itself names the month', async () => {
     await reader('locale', 'fr');
     render(<Controlled initial="" seen={[]} />);
     fireEvent.change(field(), { target: { value: '03/04/2026' } });
-    expect(spelled()?.textContent).toBe('Lu comme le 3 avril 2026');
+    expect(spelled()?.textContent).toBe('Interprété comme le 3 avril 2026');
     fireEvent.blur(field());
     expect(field().value).toBe('03 avr. 2026');
     expect(spelled()).toBeNull();

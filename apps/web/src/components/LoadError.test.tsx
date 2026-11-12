@@ -33,13 +33,13 @@ describe('a failed load', () => {
     cleanup();
     setOnline(false);
     render(<LoadError />);
-    expect(alertText()).toContain('connecté au réseau');
+    expect(alertText()).toContain('plus connecté à Internet');
   });
 
   it('follows the browser back onto the network without being told twice', () => {
     setOnline(false);
     render(<LoadError />);
-    expect(alertText()).toContain('connecté au réseau');
+    expect(alertText()).toContain('plus connecté à Internet');
 
     setOnline(true);
     fireEvent(window, new Event('online'));
