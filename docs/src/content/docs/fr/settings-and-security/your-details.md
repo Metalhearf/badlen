@@ -1,6 +1,6 @@
 ---
 title: Vos informations
-description: Le nom d'utilisateur et l'adresse e-mail qui servent à vous connecter, et le questionnaire facultatif qui affine le profil de risque, le matelas de sécurité et la page Conseils.
+description: Le nom d'utilisateur et l'adresse e-mail qui servent à vous connecter, et le questionnaire facultatif qui affine le matelas de sécurité et le ratio d'endettement.
 sidebar:
   order: 1
 ---
@@ -63,19 +63,22 @@ Ces informations sont enregistrées sur votre compte et non dans le navigateur 
 retrouvez sur tous vos appareils. Rien de ce qu'elles contiennent ne quitte votre
 instance.
 
-## Profil de risque, matelas de sécurité et Conseils
+## Les chiffres qu'il alimente
 
-Le questionnaire sert à trois endroits, et c'est pour eux qu'il vaut la peine de le
-remplir :
+Le pied de la carte nomme les deux chiffres que ces champs affinent, chacun avec un lien vers son
+écran :
 
-- Le **profil de risque**, sur la même page, qui note votre exposition de 0 à 100 à partir
-  du seul poids de chaque classe d'actifs dans votre patrimoine. Le questionnaire ne
-  modifie pas ce score, il permet de le mettre en perspective.
-- Le **matelas de sécurité**, dont la cible conseillée augmente avec le nombre de
-  personnes à charge, le fait d'être propriétaire et l'âge. La page [Votre matelas de
+- Le **matelas de sécurité** : le nombre de mois que son formulaire propose augmente avec votre
+  situation professionnelle, vos personnes à charge, votre âge et la présence d'une résidence principale
+  parmi vos biens, et le coût d'un mois part de vos charges fixes augmentées de vos mensualités de
+  prêt. Il apparaît sur la Synthèse et sur Objectifs ; la page [Votre matelas de
   sécurité](/fr/first-steps/your-safety-net/) explique comment le renseigner.
-- La page **Conseils**, qui s'appuie sur votre situation pour choisir les règles qui
-  s'appliquent à vous.
+- Le **ratio d'endettement** : vos mensualités de prêt rapportées à votre salaire, une tuile de la
+  Synthèse dès qu'un prêt comporte un échéancier.
+
+Votre date de naissance et votre âge de départ à la retraite situent aussi votre vie sur
+[Parcours](/fr/planning/journey/). La tuile du profil de risque de la Synthèse ne lit rien ici,
+seulement le poids de chaque classe d'actifs dans votre patrimoine, et la page Conseils non plus.
 
 Si un champ reste vide, le chiffre qui en dépend n'est pas affiché, plutôt que d'être
 deviné.

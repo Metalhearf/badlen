@@ -1,6 +1,6 @@
 ---
 title: Your details
-description: The username and email the account signs in with, and the optional questionnaire that personalises the risk profile, the emergency fund and the Advice page.
+description: The username and email the account signs in with, and the optional questionnaire that personalises the safety cushion and the debt ratio.
 sidebar:
   order: 1
 ---
@@ -57,16 +57,20 @@ Nine optional fields, none of which Badlen needs to work:
 They are saved to your account rather than to the browser, so they follow you across devices.
 Nothing in them leaves your instance.
 
-## Risk profile, emergency fund and Advice
+## The figures it feeds
 
-The questionnaire is used in three places, which is why it is worth filling in:
+The foot of the card names the two figures these fields personalise, each with a link to its screen:
 
-- The **risk profile** on the same page, which scores your exposure from 0 to 100 and reads
-  nothing but the weight of each asset class in your wealth. The questionnaire does not change
-  that score; it puts it in context.
-- The **emergency fund**, whose recommended target rises with dependents, home ownership and
-  age. [Your safety net](/first-steps/your-safety-net/) explains how to set it.
-- The **Advice** page, which reads your situation to decide which rules apply to you.
+- The **safety cushion**: the number of months its form suggests rises with your employment
+  status, your dependents, your age and a main home among your properties, and what a month costs
+  starts from your fixed expenses plus your loan repayments. It shows on the Overview and on Goals;
+  [Your safety net](/first-steps/your-safety-net/) explains how to set it.
+- The **debt ratio**: your loan repayments against your salary, a tile of the Overview once a loan
+  carries a schedule.
+
+Your date of birth and retirement age also date your life on [Journey](/planning/journey/). The
+risk profile tile of the Overview reads nothing here, only the weight of each asset class in your
+wealth, and neither does the Advice page.
 
 When a field is left empty, the figure that depends on it is not shown rather than guessed.
 
