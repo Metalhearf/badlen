@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateEnv } from './configuration';
+import { cookieWarning, validateEnv } from './configuration';
 import { API_SRC } from '../common/sources';
 
 /**
@@ -180,6 +180,12 @@ describe('validateEnv', () => {
         expect(message).toContain('reverse proxies standing in front of the app');
       },
     );
+  });
+
+  it('warns when the public address is https and the session cookie is not marked for it', () => {
+    expect(cookieWarning(false, 'https://wealth.example')).toContain('COOKIE_SECURE=true');
+    expect(cookieWarning(true, 'https://wealth.example')).toBeUndefined();
+    expect(cookieWarning(false, 'http://192.168.1.10:8080')).toBeUndefined();
   });
 
   it('reads "false" as false rather than as a non-empty string', () => {

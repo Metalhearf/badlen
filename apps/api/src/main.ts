@@ -9,7 +9,7 @@ import { applyRequestPipeline } from './common/request-pipeline';
 import { mountBodyParsers } from './common/request-body';
 import { AppModule } from './app.module';
 import { resolveWebRoot, spaHandler } from './static/spa';
-import type { AppConfig } from './config/configuration';
+import { cookieWarning, type AppConfig } from './config/configuration';
 
 // Warnings and errors only in production, so the route map does not bury why a container
 // restarted. Read from `process.env`: the logger is chosen before the config exists.
@@ -45,11 +45,17 @@ async function bootstrap(): Promise<void> {
   const port = config.get('PORT', { infer: true });
   await app.listen(port);
   // The one line a quiet production start prints, so the logs show the process came up.
-  new ConsoleLogger('Bootstrap', { logLevels: ['log', ...LOG_LEVELS] }).log(
+  const logger = new ConsoleLogger('Bootstrap', { logLevels: ['log', ...LOG_LEVELS] });
+  logger.log(
     webRoot
       ? `Badlen listening on http://localhost:${port} (API under /api, app from ${webRoot})`
       : `Badlen API listening on http://localhost:${port}/api`,
   );
+  const warning = cookieWarning(
+    config.get('COOKIE_SECURE', { infer: true }),
+    config.get('WEB_ORIGIN', { infer: true }),
+  );
+  if (warning) logger.warn(warning);
 }
 
 void bootstrap();

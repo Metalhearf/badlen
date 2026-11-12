@@ -110,6 +110,10 @@ the sign-in answers `201`, the app opens, the first navigation lands back on the
 page, and nothing anywhere says why. Go through the proxy, or set `COOKIE_SECURE=false`
 while there is no HTTPS in front.
 
+The other way round is quieter: with `PUBLIC_URL` on `https://` and `COOKIE_SECURE=false`, the
+session cookie also travels over plain HTTP. The app still starts, and says so in its log at every
+start.
+
 One last thing the browser decides alone: with a certificate it does not trust, a self-signed one
 included, you lose the installable app. It refuses to register the service worker and prints an SSL
 error in the console. The interface and the data are unaffected.

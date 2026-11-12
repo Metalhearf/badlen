@@ -115,6 +115,10 @@ ce réglage actif, vous êtes connecté puis aussitôt déconnecté : la connex
 l'application s'ouvre, la première navigation vous ramène à la page de connexion, et rien n'indique
 pourquoi. Passez par le proxy, ou réglez `COOKIE_SECURE=false` tant qu'aucun HTTPS n'est en place.
 
+L'erreur inverse ne se voit pas : avec une `PUBLIC_URL` en `https://` et `COOKIE_SECURE=false`, le
+cookie de session circule aussi en HTTP simple. L'application démarre quand même, et le signale
+dans son journal à chaque démarrage.
+
 Dernier point, que le navigateur tranche seul : avec un certificat auquel il ne fait pas confiance,
 auto-signé compris, vous perdez l'application installable. Le navigateur refuse d'enregistrer le
 service worker et affiche une erreur SSL dans la console. L'interface et les données n'en souffrent

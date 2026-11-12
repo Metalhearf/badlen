@@ -160,6 +160,15 @@ const withMailSender = envSchema
 
 export type AppConfig = z.infer<typeof envSchema>;
 
+/** The start-up warning for an https address whose session cookie still travels in clear. */
+export function cookieWarning(cookieSecure: boolean, origin: string): string | undefined {
+  if (cookieSecure || URL.parse(origin)?.protocol !== 'https:') return undefined;
+  return (
+    `PUBLIC_URL is "${origin}" but COOKIE_SECURE is false, so the session cookie is also ` +
+    'sent over plain HTTP. Set COOKIE_SECURE=true once every reader comes in through HTTPS.'
+  );
+}
+
 export function validateEnv(raw: Record<string, unknown>): AppConfig {
   const parsed = withMailSender.safeParse(raw);
   if (!parsed.success) {
