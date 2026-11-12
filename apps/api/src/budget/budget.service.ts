@@ -18,7 +18,7 @@ import type {
   BudgetWindow,
   RecurringRow,
 } from './dto';
-import { budgetFlow, computePeriod } from './budget-math';
+import { budgetFlow, computePeriod, savingsRateOf } from './budget-math';
 import { LOOKBACK_MONTHS, detectRecurring, type RecurringCharge } from './recurring';
 import type { Locale } from '@badlen/shared';
 import type { UserPreferences } from '../auth/auth.service';
@@ -198,15 +198,11 @@ export class BudgetService {
       if (tx.amount.gt(0)) bucket.income = bucket.income.plus(tx.amount);
       else bucket.expenses = bucket.expenses.plus(tx.amount.abs());
     }
-    return [...agg.entries()].map(([month, v]) => {
-      const income = Number(v.income.toFixed(2));
-      const expenses = Number(v.expenses.toFixed(2));
-      return {
-        month,
-        income,
-        expenses,
-        savingsRate: income > 0 ? Math.round(((income - expenses) / income) * 100) : 0,
-      };
-    });
+    return [...agg.entries()].map(([month, v]) => ({
+      month,
+      income: Number(v.income.toFixed(2)),
+      expenses: Number(v.expenses.toFixed(2)),
+      savingsRate: savingsRateOf(v.income, v.expenses),
+    }));
   }
 }

@@ -271,7 +271,7 @@ export function budgetFlow(
   }
 
   const available = income.minus(expenses);
-  const savingsRate = income.gt(0) ? Math.round(available.div(income).mul(100).toNumber()) : 0;
+  const savingsRate = savingsRateOf(income, expenses);
 
   // A period nothing happened in gets no monthly reading at all: zero a month on
   // both sides is a row of noughts, not a finding.
@@ -306,6 +306,11 @@ export function budgetFlow(
     incomeBySource,
     sankey,
   };
+}
+
+/** The share of income left over, in whole percent; the cards and the trend chart both ask here. */
+export function savingsRateOf(income: Decimal, expenses: Decimal): number {
+  return income.gt(0) ? Math.round(income.minus(expenses).div(income).mul(100).toNumber()) : 0;
 }
 
 function buildIncomeBySource(bySource: Map<string, Decimal>, locale: Locale): IncomeSourceRow[] {

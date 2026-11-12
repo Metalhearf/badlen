@@ -478,6 +478,38 @@ describe('the cards and the trend chart, on one month', () => {
     expect(point.savingsRate).toBe(built.savingsRate);
   });
 
+  it('rounds a savings rate on a half the same way on both sides', async () => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'u1' }]);
+    db.seed('account', [
+      { id: 'a1', userId: 'u1', type: 'checking', name: 'Courant', institution: null },
+    ]);
+    db.seed('transaction', [
+      {
+        id: 'in',
+        accountId: 'a1',
+        date: new Date('2026-06-02'),
+        amount: '1000',
+        label: 'Salaire',
+        categoryId: null,
+      },
+      {
+        id: 'out',
+        accountId: 'a1',
+        date: new Date('2026-06-12'),
+        amount: '-855',
+        label: 'Loyer',
+        categoryId: null,
+      },
+    ]);
+    const service = new BudgetService(db.client() as never);
+    const [built, point] = await Promise.all([cards(service), chart(service)]);
+
+    // 145 / 1000 is 14.5 % exactly; in doubles it is 14.499999999999998.
+    expect(built.savingsRate).toBe(15);
+    expect(point.savingsRate).toBe(built.savingsRate);
+  });
+
   it('narrows to the selected account on both sides of the screen', async () => {
     const service = reader();
     const [built, point] = await Promise.all([cards(service, 'a2'), chart(service, 'a2')]);
