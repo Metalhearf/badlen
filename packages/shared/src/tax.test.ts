@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_TAX_RATES,
   defaultTaxRates,
+  taxMaturityDate,
   taxMaturityYears,
   taxRateOnGains,
   taxRatesFor,
@@ -185,5 +186,21 @@ describe('the defaults against the figures the product showed before them', () =
       'av/matured/taxMatured: 1720 -> 2470',
     ]);
     expect(2470 - 1720).toBe(750);
+  });
+});
+
+describe('taxMaturityDate', () => {
+  const opened = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+  it('counts whole years from the opening day, in UTC', () => {
+    expect(taxMaturityDate('pea', opened('2021-03-15'))).toEqual(opened('2026-03-15'));
+    expect(taxMaturityDate('av', opened('2021-03-15'))).toEqual(opened('2029-03-15'));
+    expect(taxMaturityDate('cto', opened('2021-03-15'))).toBeNull();
+  });
+
+  // The fifth year from 29 February 2024 expires at the end of 28 February 2029.
+  it('reaches the threshold of a leap-day opening on 1 March', () => {
+    expect(taxMaturityDate('pea', opened('2024-02-29'))).toEqual(opened('2029-03-01'));
+    expect(taxMaturityDate('av', opened('2024-02-29'))).toEqual(opened('2032-02-29'));
   });
 });

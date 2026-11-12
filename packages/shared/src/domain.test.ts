@@ -24,6 +24,7 @@ import {
   cushionBand,
   emergencyFundStatus,
   goalTrajectory,
+  monthsToCover,
   foldForSearch,
   hasCashPocket,
   isLiabilityAccount,
@@ -649,5 +650,25 @@ describe('the days a figure may be stated for', () => {
     // Across a month end, and a leap day, where adding a day is not adding one to a number.
     expect(latestStatableDay(new Date('2026-12-31T22:00:00.000Z'))).toBe('2027-01-01');
     expect(latestStatableDay(new Date('2024-02-28T10:00:00.000Z'))).toBe('2024-02-29');
+  });
+});
+
+describe('monthsToCover', () => {
+  it('rounds a part-month of saving up', () => {
+    expect(monthsToCover('1000', '300', 'month')).toBe(4);
+    expect(monthsToCover('900', '300', 'month')).toBe(3);
+  });
+
+  // 52 weeks of 100 is 5 200 a year, 433.33 a month: rounding the month to the cent first
+  // would move the answer.
+  it('converts every rhythm over a year, without rounding a month first', () => {
+    expect(monthsToCover('5200', '100', 'week')).toBe(12);
+    expect(monthsToCover('3000', '1000', 'quarter')).toBe(9);
+    expect(monthsToCover('1200', '1200', 'year')).toBe(12);
+  });
+
+  it('has no date for a rhythm of nothing', () => {
+    expect(monthsToCover('1000', '0', 'month')).toBeNull();
+    expect(monthsToCover('1000', '-50', 'month')).toBeNull();
   });
 });
