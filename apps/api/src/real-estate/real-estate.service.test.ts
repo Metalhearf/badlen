@@ -142,6 +142,39 @@ describe('RealEstateService.computeForUser', () => {
     expect(res.totals.equity).toBeCloseTo(res.totals.propertyValue - res.totals.debt, 1);
   });
 
+  it('takes every loan a property funds off its equity', async () => {
+    const loan = (id: string, owed: string) => ({
+      id,
+      type: 'loan',
+      name: id,
+      institution: null,
+      openedAt: null,
+      loanOriginalPrincipal: null,
+      loanRatePct: null,
+      loanTermMonths: null,
+      linkedAccountId: 'house',
+      manualBalances: [stated(owed)],
+    });
+    const svc = makeService([
+      {
+        id: 'house',
+        type: 'real_estate',
+        name: 'Maison',
+        institution: null,
+        openedAt: null,
+        linkedAccountId: null,
+        manualBalances: [stated('300000')],
+      },
+      loan('main', '150000'),
+      loan('ptz', '40000'),
+    ]);
+    const res = await svc.computeForUser('u1');
+    const p = res.properties[0]!;
+    expect(p.equity).toBe(110000);
+    expect(p.ltv).toBeCloseTo(63.33, 2);
+    expect(p.equity).toBe(res.totals.equity);
+  });
+
   /**
    * A loan without terms has no schedule and still owes what its reader stated.
    *

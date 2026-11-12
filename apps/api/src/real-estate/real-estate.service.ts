@@ -119,13 +119,12 @@ export class RealEstateService {
       .map((p) => {
         const value = latestBalance(p.id);
         // A loan links to the property it funds via linkedAccountId.
-        const loan =
-          loans.find((ln) => {
-            const src = accounts.find((la) => la.id === ln.accountId);
-            return src?.linkedAccountId === p.id;
-          }) ?? null;
-        // What that loan owes, which is the reader's figure and not the schedule's.
-        const outstanding = loan?.remainingBalance ?? 0;
+        const funding = loans.filter(
+          (ln) => accounts.find((la) => la.id === ln.accountId)?.linkedAccountId === p.id,
+        );
+        const loan = funding[0] ?? null;
+        // What those loans owe, which is the reader's figure and not the schedule's.
+        const outstanding = funding.reduce((s, ln) => s + ln.remainingBalance, 0);
         return {
           accountId: p.id,
           name: p.name,
