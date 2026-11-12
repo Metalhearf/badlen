@@ -9,6 +9,9 @@ updates:
       - /packages/*
     schedule:
       interval: monthly
+    # pnpm-workspace.yaml refuses a release younger than a day, so asking sooner fails.
+    cooldown:
+      default-days: 1
     open-pull-requests-limit: 5
     groups:
       nestjs:

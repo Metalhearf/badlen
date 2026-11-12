@@ -3,6 +3,8 @@ packages:
   - 'packages/*'
   - 'docs'
   - 'site'
+# A day for a hijacked release to be caught and pulled before it can resolve here.
+minimumReleaseAge: 1440
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
