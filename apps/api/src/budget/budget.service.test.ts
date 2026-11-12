@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
 import {
   averagingWindow,
+  budgetFlow,
   computePeriod,
   monthsBetween,
   normalizeIncomeSource,
@@ -131,6 +133,26 @@ describe('averagingWindow', () => {
   it('compares against the last month of the period', () => {
     const w = averagingWindow(computePeriod('3m', NOW), NOW);
     expect(ymd(w!.lastMonthStart)).toBe('2026-06-22');
+  });
+});
+
+describe('the income breakdown', () => {
+  it('folds a label naming nobody into the one "Autres" row', () => {
+    const income = (label: string, amount: string) =>
+      ({ amount: new Decimal(amount), date: NOW, label, top: null }) as never;
+    const named = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((who, i) =>
+      income(`VIR ${who}LPHA`, String(1000 - i)),
+    );
+    const flow = budgetFlow(
+      [...named, income('VIR 123456', '995')],
+      computePeriod('3m', NOW),
+      NOW,
+      'fr',
+    );
+    const others = flow.incomeBySource.filter((r) => r.label === 'Autres');
+    // The nameless transfer (995), big enough for the top eight, and the ninth name (992).
+    expect(others).toEqual([{ label: 'Autres', amount: '1987.00' }]);
+    expect(flow.incomeBySource).toHaveLength(9);
   });
 });
 

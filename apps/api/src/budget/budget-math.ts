@@ -314,22 +314,21 @@ export function savingsRateOf(income: Decimal, expenses: Decimal): number {
 }
 
 function buildIncomeBySource(bySource: Map<string, Decimal>, locale: Locale): IncomeSourceRow[] {
+  // A label naming no counterparty is already "Autres": it joins the tail rather than
+  // standing as a second row of the same name.
   const sorted = [...bySource.entries()]
-    .filter(([, v]) => v.gt(0))
+    .filter(([key, v]) => key !== OTHER_SOURCE && v.gt(0))
     .sort((a, b) => b[1].comparedTo(a[1]));
 
-  const top = sorted.slice(0, INCOME_TOP);
-  const rest = sorted.slice(INCOME_TOP);
-
-  const rows: IncomeSourceRow[] = top.map(([label, v]) => ({
+  const rows: IncomeSourceRow[] = sorted.slice(0, INCOME_TOP).map(([label, v]) => ({
     label: syntheticLabel(label, locale),
     amount: v.toFixed(2),
   }));
-  if (rest.length > 0) {
-    const other = rest.reduce((s, [, v]) => s.plus(v), new Decimal(0));
-    if (other.gt(0)) {
-      rows.push({ label: syntheticLabel(OTHER_SOURCE, locale), amount: other.toFixed(2) });
-    }
+  const other = sorted
+    .slice(INCOME_TOP)
+    .reduce((s, [, v]) => s.plus(v), bySource.get(OTHER_SOURCE) ?? new Decimal(0));
+  if (other.gt(0)) {
+    rows.push({ label: syntheticLabel(OTHER_SOURCE, locale), amount: other.toFixed(2) });
   }
   return rows;
 }
