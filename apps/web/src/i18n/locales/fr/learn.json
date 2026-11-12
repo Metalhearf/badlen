@@ -1,6 +1,6 @@
 {
   "title": "Apprendre",
-  "subtitle": "Un cours en chapitres, les idées et le vocabulaire pour investir, et la pyramide de l'épargne.",
+  "subtitle": "Un cours en chapitres, les notions et le vocabulaire de l'investissement, et la pyramide de l'épargne.",
   "tabs": {
     "course": "Cours",
     "concepts": "Concepts",
@@ -19,26 +19,26 @@
   "concepts": {
     "note": "Contenu pédagogique, pas un conseil en investissement. Plafonds et taux cités pour 2026, susceptibles d'évoluer.",
     "search": {
-      "label": "Rechercher une idée ou un terme",
-      "placeholder": "Rechercher une idée ou un terme",
+      "label": "Rechercher une notion ou un terme",
+      "placeholder": "Rechercher une notion ou un terme",
       "clear": "Effacer la recherche",
       "count_one": "{{count}} fiche sur {{total}}",
       "count_other": "{{count}} fiches sur {{total}}",
       "terms_one": "et {{count}} terme du vocabulaire",
       "terms_other": "et {{count}} termes du vocabulaire",
       "empty": "Rien ne correspond à \"{{query}}\", ni dans les fiches ni dans le vocabulaire.",
-      "emptyHint": "Essayez un mot de la définition plutôt que le terme exact, ou une orthographe plus courte."
+      "emptyHint": "Essayez un mot de la définition plutôt que le terme exact, ou une saisie plus courte."
     },
     "vocabulary": {
       "label": "Le vocabulaire",
       "count_one": "{{count}} terme",
       "count_other": "{{count}} termes",
-      "note": "Le vocabulaire du cours, expliqué en une ligne, rangé sous l'idée dont il relève. Les termes suivis d'un pointillé dans les chapitres ouvrent leur définition au survol."
+      "note": "Le vocabulaire du cours, expliqué en une ligne et classé sous la notion dont il relève. Dans les chapitres, les termes soulignés en pointillé affichent leur définition au survol."
     },
     "list": [
       {
         "title": "Les intérêts composés",
-        "body": "Les gains génèrent à leur tour des gains. Sur 20 à 30 ans, c'est le principal moteur de la performance. Commencer tôt et rester investi compte souvent plus que de viser le bon moment."
+        "body": "Les gains génèrent à leur tour des gains. Sur 20 à 30 ans, c'est le principal moteur de la performance. Commencer tôt et rester investi compte souvent plus que de chercher le bon moment pour entrer sur le marché."
       },
       {
         "title": "Le poids des frais dans le temps",
@@ -66,7 +66,7 @@
       },
       {
         "title": "Investir régulièrement (DCA)",
-        "body": "Investir un montant fixe chaque mois lisse le prix d'achat et évite de tenter de deviner le marché. C'est simple, ça tourne tout seul et c'est efficace sur la durée. Investir tout d'un coup (lump sum) rapporte souvent plus en moyenne, mais est plus dur à vivre."
+        "body": "Investir un montant fixe chaque mois lisse le prix d'achat et évite de tenter de deviner le marché. C'est simple, ça tourne tout seul et c'est efficace sur la durée. Investir tout d'un coup (lump sum) rapporte souvent plus en moyenne, mais c'est plus dur à vivre."
       },
       {
         "title": "Le rééquilibrage",
@@ -86,7 +86,7 @@
       },
       {
         "title": "Mesurer un placement",
-        "body": "Deux chiffres répondent à deux questions différentes : le TRI dit ce que votre argent a rapporté compte tenu de la date de vos versements, la performance pondérée par le temps dit ce que le support a fait sans eux. Comparer à un indice demande le second, et un indice hors dividendes sous-estime la réalité d'environ 1,5 à 2 % par an."
+        "body": "Deux chiffres répondent à deux questions différentes : le TRI dit ce que votre argent a rapporté compte tenu de la date de vos versements, la performance pondérée par le temps mesure ce qu'a fait le support lui-même, indépendamment de ces versements. Pour se comparer à un indice, c'est le second qu'il faut retenir, et un indice hors dividendes sous-estime la réalité d'environ 1,5 à 2 % par an."
       },
       {
         "title": "L'immobilier et le crédit",
@@ -94,11 +94,11 @@
       },
       {
         "title": "Le foyer, l'impôt et la transmission",
-        "body": "L'impôt regarde un foyer et non une personne : le quotient familial divise le revenu en parts, et c'est le taux marginal qui dit ce que coûte l'euro suivant. Un gain n'est imposable que le jour où il est réalisé. À la transmission, la loi réserve une part aux enfants, et l'assurance-vie passe à côté par sa clause bénéficiaire."
+        "body": "L'impôt s'apprécie au niveau du foyer, pas de la personne : le quotient familial divise le revenu en parts, et c'est le taux marginal qui indique ce que coûte l'euro suivant. Un gain n'est imposable que le jour où il est réalisé. Au décès, la loi réserve une part aux enfants, et l'assurance-vie y échappe grâce à sa clause bénéficiaire."
       },
       {
         "title": "Les actifs numériques",
-        "body": "Un actif numérique vit sur un registre répliqué, sans guichet et sans recours : la phrase de récupération est l'accès, et la perdre ou la montrer suffit à perdre les fonds. Les jetons dits stables ne valent que les réserves de leur émetteur. C'est le sommet de la pyramide, pour une part que vous acceptez de voir tomber de moitié."
+        "body": "Un actif numérique repose sur un registre répliqué, sans guichet et sans recours : la phrase de récupération donne accès aux fonds, et il suffit de la perdre ou de la divulguer pour les perdre. Les jetons dits stables ne valent que ce que valent les réserves de leur émetteur. C'est le sommet de la pyramide, réservé à une part du patrimoine que vous acceptez de voir fondre de moitié."
       }
     ]
   },
@@ -146,7 +146,7 @@
       },
       {
         "term": "Dividende",
-        "def": "Part du bénéfice qu'une société verse à ses actionnaires. Le jour du détachement, le cours baisse du montant versé : le patrimoine du porteur ne bouge pas, seule la forme de la somme change.",
+        "def": "Part du bénéfice qu'une société verse à ses actionnaires. Le jour du détachement, le cours baisse du montant versé : le patrimoine de l'actionnaire reste le même, seule sa forme change.",
         "aliases": ["dividende", "détachement du dividende", "taux de distribution"]
       },
       {
@@ -156,12 +156,12 @@
       },
       {
         "term": "Drawdown",
-        "def": "Baisse depuis le dernier sommet. Mesure le pire creux traversé par un portefeuille.",
+        "def": "Baisse depuis le dernier plus haut. Mesure la pire chute subie par un portefeuille.",
         "aliases": ["drawdown"]
       },
       {
         "term": "Droits d'entrée",
-        "def": "Commission prélevée sur chaque versement avant investissement, de sorte qu'une part seulement du montant travaille. Selon les distributeurs, elle prend le nom de frais sur versement ou de commission de souscription.",
+        "def": "Commission prélevée sur chaque versement avant investissement, si bien que seule une partie du montant est réellement investie. Selon les distributeurs, elle prend le nom de frais sur versement ou de commission de souscription.",
         "aliases": ["droits d'entrée", "frais sur versement", "commission de souscription"]
       },
       {
@@ -276,7 +276,7 @@
       },
       {
         "term": "Plus-value latente / réalisée",
-        "def": "Latente : gain non encore encaissé (position non vendue). Réalisée : gain encaissé après une vente.",
+        "def": "Latente : gain non encore encaissé (ligne non vendue). Réalisée : gain encaissé après une vente.",
         "aliases": ["plus-value latente", "plus-value réalisée"]
       },
       {
@@ -366,7 +366,7 @@
       },
       {
         "term": "Taux de retrait",
-        "def": "Pourcentage du capital consommé chaque année une fois la phase de retraits commencée, réindexé sur l'inflation. Un taux de 4 % suppose 25 fois les dépenses annuelles, un taux de 3 % environ 33 fois.",
+        "def": "Pourcentage du capital retiré chaque année une fois la phase de retraits commencée, revalorisé de l'inflation. Un taux de 4 % suppose 25 fois les dépenses annuelles, un taux de 3 % environ 33 fois.",
         "aliases": ["taux de retrait", "taux de retrait sûr"]
       },
       {
@@ -381,7 +381,7 @@
       },
       {
         "term": "Taux sans risque",
-        "def": "Rémunération d'un placement dont le remboursement est tenu pour certain, en pratique un emprunt d'État de la durée considérée porté jusqu'à son terme. Il sert de point de comparaison à tout autre placement.",
+        "def": "Rémunération d'un placement dont le remboursement est tenu pour certain, en pratique un emprunt d'État de la durée considérée détenu jusqu'à son échéance. Il sert de point de comparaison à tout autre placement.",
         "aliases": ["taux sans risque", "actif sans risque"]
       },
       {
@@ -406,12 +406,12 @@
       },
       {
         "term": "Volatilité",
-        "def": "Ampleur des variations d'un actif. Plus elle est élevée, plus ça monte et descend fort.",
+        "def": "Ampleur des variations d'un actif. Plus elle est élevée, plus les hausses et les baisses sont marquées.",
         "aliases": ["volatilité"]
       }
     ]
   },
   "pyramid": {
-    "intro": "Dans quel ordre construire son patrimoine : on sécurise la base (précaution, dettes) avant de viser le haut (actifs plus risqués). Cliquez un étage pour le détail."
+    "intro": "Dans quel ordre construire son patrimoine : on sécurise la base (précaution, dettes) avant de viser le haut (actifs plus risqués). Cliquez sur un étage pour en voir le détail."
   }
 }
