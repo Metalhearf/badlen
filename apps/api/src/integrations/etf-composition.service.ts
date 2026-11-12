@@ -17,6 +17,9 @@ export interface EtfComposition {
   source: string;
 }
 
+/** A share of a fund: NaN, negative or past the whole fund would skew every exposure built on it. */
+const isWeight = (pct: number) => pct > 0 && pct <= 100;
+
 /** Fund composition and TER from Yahoo's keyless quoteSummary; null when Yahoo has nothing. */
 @Injectable()
 export class EtfCompositionService {
@@ -70,13 +73,14 @@ export class EtfCompositionService {
           if (!entry) return null;
           return { key: entry[0], pct: round2(entry[1] * 100) };
         })
-        .filter((s): s is SectorWeight => s !== null && s.pct > 0);
+        .filter((s): s is SectorWeight => s !== null && isWeight(s.pct));
       const holdings: TopHolding[] = (th.holdings ?? [])
         .filter((h) => h.holdingName && typeof h.holdingPercent === 'number')
         .map((h) => ({
           name: h.holdingName as string,
           pct: round2((h.holdingPercent as number) * 100),
-        }));
+        }))
+        .filter((h) => isWeight(h.pct));
       if (sectors.length === 0 && holdings.length === 0) return null;
       return { sectors, holdings, source: 'yahoo' };
     } catch (err) {

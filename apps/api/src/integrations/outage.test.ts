@@ -441,6 +441,30 @@ describe('The Yahoo library, the one with no timeout of its own', () => {
     const waited = await waitedFor(() => new EtfCompositionService().fetchExpenseRatio('CW8.PA'));
     expect(waited).toBeLessThanOrEqual(SOURCE_TIMEOUT_MS);
   });
+
+  it('drops a weight no fund can have', async () => {
+    const composition = new EtfCompositionService();
+    Object.assign(composition, {
+      yf: {
+        quoteSummary: async () => ({
+          topHoldings: {
+            sectorWeightings: [{ technology: 0.3 }, { energy: NaN }, { realestate: 4 }],
+            holdings: [
+              { holdingName: 'Real', holdingPercent: 0.05 },
+              { holdingName: 'Below', holdingPercent: -0.02 },
+              { holdingName: 'Missing', holdingPercent: NaN },
+              { holdingName: 'Whole', holdingPercent: 12 },
+            ],
+          },
+        }),
+      },
+    });
+    expect(await composition.fetch('CW8.PA')).toEqual({
+      sectors: [{ key: 'technology', pct: 30 }],
+      holdings: [{ name: 'Real', pct: 5 }],
+      source: 'yahoo',
+    });
+  });
 });
 
 /** A reader clicking in the interface, over a Prisma double and a dead network. */
