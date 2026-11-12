@@ -11,7 +11,7 @@
 # one part of the repo leaves the other branch cached. This is a cache layout and
 # nothing else: the images it produces are the same size, with the same contents, as
 # the ones the single build stage produced.
-FROM node:24-alpine AS deps
+FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS deps
 RUN corepack enable && apk add --no-cache openssl
 WORKDIR /repo
 # Install deps first, keyed only on the manifests + lockfile, so source edits
@@ -62,7 +62,7 @@ COPY apps/web apps/web
 COPY VERSION THIRD_PARTY_LICENSES.txt ./
 RUN pnpm --filter @badlen/web build
 
-FROM node:24-alpine AS runtime
+FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
 RUN apk add --no-cache openssl
 ENV NODE_ENV=production
 WORKDIR /app

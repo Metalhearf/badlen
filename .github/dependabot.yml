@@ -32,3 +32,21 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # Dockerfile.api and the CI database services are pinned by digest, which this refreshes.
+  # The self-hosters' compose files stay on their tag, so a Postgres patch reaches them
+  # without waiting for a Badlen release; a major bump is a deliberate change, not a PR.
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /.github/workflows
+    exclude-paths:
+      - 'docker-compose*.yml'
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      images:
+        patterns: ['*']

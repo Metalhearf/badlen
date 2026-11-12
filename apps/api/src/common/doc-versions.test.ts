@@ -33,7 +33,7 @@ function pinned(file: string, re: RegExp, what: string): string {
 }
 
 /** `24-alpine`: the tag every stage of the image is built from. */
-const NODE_IMAGE_TAG = pinned('Dockerfile.api', /^FROM node:(\S+)/m, 'its base image');
+const NODE_IMAGE_TAG = pinned('Dockerfile.api', /^FROM node:([^\s@]+)/m, 'its base image');
 /** `18-alpine`: the tag the database service of the self-hosted stack runs. */
 const DB_IMAGE_TAG = pinned(
   'docker-compose.yml',

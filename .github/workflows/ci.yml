@@ -87,7 +87,7 @@ jobs:
     services:
       # The same major the self-hosted stack ships (docker-compose.yml).
       db:
-        image: postgres:18-alpine
+        image: postgres:18-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
         env:
           POSTGRES_USER: badlen
           POSTGRES_PASSWORD: badlen
@@ -185,7 +185,7 @@ jobs:
     runs-on: ubuntu-26.04
     services:
       db:
-        image: postgres:18-alpine
+        image: postgres:18-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
         env:
           POSTGRES_USER: badlen
           POSTGRES_PASSWORD: badlen
