@@ -145,7 +145,22 @@ describe('the fan of scenarios', () => {
     }
     expect(run.band[0]!.ruined).toBe(0);
     expect(run.band[30]!.ruined).toBeCloseTo(1 - run.successRate, 12);
-    expect(run.depletedPer100).toBe(Math.round((1 - run.successRate) * 100));
+    expect(run.depletedPer100).toBe(100 - Math.round(run.successRate * 100));
+  });
+
+  // 345 ruined in 3 000: 88.5 % success and 11.5 depleted would both round up, to 101.
+  it('splits a hundred scenarios between the success shown and the depleted', () => {
+    const tie = simulate(shocks, { ...BASE, ratePct: 5.3, volatilityPct: 5 });
+    expect(Math.round(tie.successRate * SCENARIOS)).toBe(SCENARIOS - 345);
+    expect(Math.round(tie.successRate * 100) + tie.depletedPer100).toBe(100);
+  });
+
+  it('dates half of the failures by the year the count reaches it', () => {
+    const run = simulate(shocks, { ...BASE, ratePct: 6.5, years: 20, volatilityPct: 5 });
+    const count = (year: number) => Math.round(run.band[year]!.ruined * SCENARIOS);
+    // 115 of 230 by year 19, which 115 / 3000 * 3000 misses by an ulp.
+    expect([count(19), count(20)]).toEqual([115, 230]);
+    expect(run.halfOfFailuresBy).toBe(19);
   });
 
   /**

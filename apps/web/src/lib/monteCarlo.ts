@@ -257,11 +257,15 @@ export function simulate(shocks: Shocks, inputs: Inputs): Simulation {
 
   const last = band[band.length - 1]!;
   const half = ruined / 2;
-  const halfway = ruined > 0 ? band.find((p) => p.ruined * SCENARIOS >= half) : undefined;
+  // Counts compared as counts: 115 / 3000 * 3000 is 114.99999999999999.
+  const halfway =
+    ruined > 0 ? band.find((p) => Math.round(p.ruined * SCENARIOS) >= half) : undefined;
+  const successRate = (SCENARIOS - ruined) / SCENARIOS;
   return {
     withdrawal,
-    successRate: (SCENARIOS - ruined) / SCENARIOS,
-    depletedPer100: Math.round((ruined / SCENARIOS) * 100),
+    successRate,
+    // The complement of the success shown, or the two round up together to 101.
+    depletedPer100: 100 - Math.round(successRate * 100),
     band,
     final: {
       p10: last.outer[0],
