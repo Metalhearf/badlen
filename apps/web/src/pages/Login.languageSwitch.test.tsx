@@ -115,3 +115,16 @@ describe('the language switch on the sign-in page', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+// "fr" spelled out by a voice is two letters; each chip is named in its own language.
+it('names each language chip by its language, in that language', () => {
+  mount();
+  for (const [lng, name] of [
+    ['fr', 'Français'],
+    ['en', 'English'],
+  ] as const) {
+    const chip = screen.getByRole('button', { name });
+    expect(chip.textContent).toBe(lng);
+    expect(chip.getAttribute('lang')).toBe(lng);
+  }
+});

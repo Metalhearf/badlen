@@ -5,6 +5,9 @@ import { PREF_LANG_KEY } from '../../lib/preferences';
 import { writeStored } from '../../lib/storage';
 import i18n, { switchLanguage } from '../../i18n';
 
+/** Each language named in itself, as the language setting lists them. */
+const LANGUAGE_NAMES = { fr: 'Français', en: 'English' } as const;
+
 /**
  * The language switch above the form, reachable before signing in.
  *
@@ -42,6 +45,8 @@ export function LanguageSwitch() {
             key={l}
             active={current === l}
             aria-pressed={current === l}
+            aria-label={LANGUAGE_NAMES[l]}
+            lang={l}
             onClick={() => change(l)}
             className="uppercase"
           >
