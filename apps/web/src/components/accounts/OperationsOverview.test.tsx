@@ -742,7 +742,7 @@ describe('the filters', () => {
 
     await pick('Catégorie', 'Logement');
 
-    expect(await screen.findByText(/rapporte aussi les opérations classées/)).toBeTruthy();
+    expect(await screen.findByText(/inclut aussi les opérations classées/)).toBeTruthy();
     expect(screen.getByText('Catégorie : Logement et ses sous-catégories')).toBeTruthy();
   });
 

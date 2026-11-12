@@ -104,17 +104,17 @@ describe('Budget: the trends block follows the period selector', () => {
 
     // The default chip is 1M, which is below the floor: six months are drawn and the
     // sentence says why, so pressing 1M and seeing nothing move is explained.
-    expect(await screen.findByText(/Les 6 derniers mois : en dessous/)).toBeTruthy();
+    expect(await screen.findByText(/Les 6 derniers mois : en deçà/)).toBeTruthy();
     expect(requestedSpans()).toContain(6);
 
     // 1A is above the floor, so the block follows.
     pickPeriod('1 an');
-    expect(await screen.findByText('Les 12 derniers mois, comme la période choisie.')).toBeTruthy();
+    expect(await screen.findByText('Les 12 derniers mois, soit la période choisie.')).toBeTruthy();
     expect(requestedSpans()).toContain(12);
 
     // 3M is under the floor again, and lands back on the floor rather than on three.
     pickPeriod('3 mois');
-    expect(await screen.findByText(/Les 6 derniers mois : en dessous/)).toBeTruthy();
+    expect(await screen.findByText(/Les 6 derniers mois : en deçà/)).toBeTruthy();
     expect(requestedSpans()).not.toContain(3);
   });
 
@@ -131,7 +131,9 @@ describe('Budget: the trends block follows the period selector', () => {
     fireEvent.change(screen.getByLabelText('Au'), { target: { value: '04/08/2026' } });
     fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
 
-    expect(await screen.findByText(/Les 24 derniers mois\. Une période sur mesure/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Les 24 derniers mois\. Une période personnalisée/),
+    ).toBeTruthy();
     expect(requestedSpans()).toContain(24);
   });
 
@@ -169,11 +171,11 @@ describe('Budget: the monthly reading beside the total', () => {
     expect(screen.getByText('659,56 € par mois')).toBeTruthy();
 
     // The gap to the last month, direction first, so nothing is left to work out.
-    expect(screen.getByText('210,66 € en dessous du dernier mois')).toBeTruthy();
-    expect(screen.getByText('159,56 € au-dessus du dernier mois')).toBeTruthy();
+    expect(screen.getByText('210,66 € de moins que le dernier mois')).toBeTruthy();
+    expect(screen.getByText('159,56 € de plus que le dernier mois')).toBeTruthy();
 
     // The divisor and the rule for an unfinished month, both on screen.
-    expect(screen.getByText(/la durée réelle de la période, 3,0 mois/)).toBeTruthy();
+    expect(screen.getByText(/la durée réelle de la période \(3,0 mois\)/)).toBeTruthy();
     expect(screen.getByLabelText(/que pour les jours écoulés/)).toBeTruthy();
   });
 
@@ -230,8 +232,8 @@ describe('Budget: the recurring expenses', () => {
     expect(screen.getByText('600,00 €')).toBeTruthy();
     expect(screen.getByText(/tous les 3 mois/).textContent).toMatch(/^150,00\s€ tous les 3 mois$/);
     // The cycle most rows share is said once above them.
-    expect(screen.getByText(/Toutes reviennent chaque mois, sauf mention/)).toBeTruthy();
-    expect(screen.getByText(/Lu sur les trois dernières années/)).toBeTruthy();
+    expect(screen.getByText(/Toutes reviennent chaque mois, sauf mention contraire/)).toBeTruthy();
+    expect(screen.getByText(/Calculé sur les trois dernières années/)).toBeTruthy();
     // The bar is named, and each row carries its share of the monthly total (947).
     expect(screen.getAllByText('Part du total').length).toBeGreaterThan(0);
     expect(screen.getByText('91 %')).toBeTruthy();

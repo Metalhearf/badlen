@@ -125,7 +125,7 @@ describe('the category picker of an operation', () => {
   it('says so when nothing matches', () => {
     const { search } = open();
     fireEvent.change(search, { target: { value: 'zzz' } });
-    expect(screen.getByRole('status').textContent).toBe('Aucune catégorie ne contient "zzz"');
+    expect(screen.getByRole('status').textContent).toBe('Aucune catégorie ne contient « zzz »');
     expect(screen.queryAllByRole('option')).toEqual([]);
   });
 

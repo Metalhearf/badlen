@@ -69,7 +69,7 @@ describe('the reviewed automatic categorization', () => {
     await open([]);
     expect(get).toHaveBeenCalledWith('/transactions/auto-categorize/preview');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('status').textContent).toMatch(/aucune opération sans catégorie/i);
+    expect(screen.getByRole('status').textContent).toMatch(/aucune opération non catégorisée/i);
   });
 
   it('writes only the lines kept, under the category the reader picked', async () => {
