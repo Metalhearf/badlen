@@ -364,6 +364,8 @@ export class DataIoService {
     });
     // The loan-to-property link is stored as an id; an export names accounts, so resolve it.
     const accName = new Map(accounts.map((a) => [a.id, a.name]));
+    // And says which line it means, since two accounts may share a name.
+    const accLine = new Map(accounts.map((a, i) => [a.id, i]));
 
     // Read through `readLots`, in its fixed order, so two exports of one portfolio agree.
     const lots = await readLots(this.prisma, {
@@ -433,18 +435,22 @@ export class DataIoService {
           categoryParentName: catParentName.get(r.categoryId) ?? null,
           priority: r.priority,
         })),
-      goals: goals.map((g) => ({
-        kind: g.kind,
-        name: g.name,
-        icon: g.icon,
-        targetAmount: g.targetAmount.toString(),
-        monthlyExpenses: g.monthlyExpenses ? g.monthlyExpenses.toString() : null,
-        monthsCovered: g.monthsCovered,
-        horizonMonths: g.horizonMonths,
-        contributionAmount: g.contributionAmount ? g.contributionAmount.toString() : null,
-        contributionFrequency: g.contributionFrequency,
-        accountNames: g.accountIds.map((id) => accName.get(id)).filter((n) => n !== undefined),
-      })),
+      goals: goals.map((g) => {
+        const funding = g.accountIds.filter((id) => accName.has(id));
+        return {
+          kind: g.kind,
+          name: g.name,
+          icon: g.icon,
+          targetAmount: g.targetAmount.toString(),
+          monthlyExpenses: g.monthlyExpenses ? g.monthlyExpenses.toString() : null,
+          monthsCovered: g.monthsCovered,
+          horizonMonths: g.horizonMonths,
+          contributionAmount: g.contributionAmount ? g.contributionAmount.toString() : null,
+          contributionFrequency: g.contributionFrequency,
+          accountNames: funding.map((id) => accName.get(id)!),
+          accountLines: funding.map((id) => accLine.get(id)!),
+        };
+      }),
       lifeEvents: lifeEvents.map((e) => ({
         type: e.type,
         note: e.note,
@@ -454,6 +460,7 @@ export class DataIoService {
         endsOn: e.endsOn ? ymd(e.endsOn) : null,
         endPrecision: e.endPrecision,
         accountName: e.accountId ? (accName.get(e.accountId) ?? null) : null,
+        accountLine: e.accountId ? (accLine.get(e.accountId) ?? null) : null,
         onCharts: e.onCharts,
       })),
       assets: userAssets.map((a) => assetKey(a)),
@@ -486,6 +493,7 @@ export class DataIoService {
         loanRatePct: a.loanRatePct ? a.loanRatePct.toString() : null,
         loanTermMonths: a.loanTermMonths,
         linkedAccountName: a.linkedAccountId ? (accName.get(a.linkedAccountId) ?? null) : null,
+        linkedAccountLine: a.linkedAccountId ? (accLine.get(a.linkedAccountId) ?? null) : null,
         realEstateKind: a.realEstateKind,
         savingsProduct: a.savingsProduct,
         inLetter: a.inLetter,
@@ -709,8 +717,10 @@ export class DataIoService {
     const categoryIdOf = await this.restoreCategories(userId, file, report, note);
     await this.restoreCategoryRules(userId, file, categoryIdOf, report, note);
     const restoredAccounts = await this.restoreAccounts(userId, file, encryption, report, note);
-    await this.restoreGoals(userId, file, restoredAccounts.idByName, report, note);
-    await this.restoreLifeEvents(userId, file, restoredAccounts.idByName, report, note);
+    await this.restoreGoals(userId, file, restoredAccounts.idOf, report, note);
+    await this.restoreLifeEvents(userId, file, restoredAccounts.idOf, report, note);
+    const byNameAlone = restoredAccounts.byNameAlone();
+    if (byNameAlone) note('accounts', byNameAlone, msg('restore.sharedAccountName'));
 
     // Aggregated across accounts: one line per reason beats one line per account.
     let buried = 0;
@@ -926,7 +936,7 @@ export class DataIoService {
   private async restoreGoals(
     userId: string,
     file: ImportableExport,
-    accountIdByName: Map<string, string>,
+    accountIdOf: (name: string, line: unknown) => string | undefined,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
   ): Promise<void> {
@@ -942,8 +952,8 @@ export class DataIoService {
       const k = `${g.kind}|${g.name}`;
       if (held.has(k)) continue;
       const accountIds: string[] = [];
-      for (const name of g.accountNames ?? []) {
-        const id = accountIdByName.get(name);
+      for (const [i, name] of (g.accountNames ?? []).entries()) {
+        const id = accountIdOf(name, g.accountLines?.[i]);
         if (!id) {
           orphans++;
           continue;
@@ -981,7 +991,7 @@ export class DataIoService {
   private async restoreLifeEvents(
     userId: string,
     file: ImportableExport,
-    accountIdByName: Map<string, string>,
+    accountIdOf: (name: string, line: unknown) => string | undefined,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
   ): Promise<void> {
@@ -1011,7 +1021,7 @@ export class DataIoService {
       }
       const k = key(e.type, e.startsOn, e.note ?? null);
       if (held.has(k)) continue;
-      const accountId = e.accountName ? accountIdByName.get(e.accountName) : undefined;
+      const accountId = e.accountName ? accountIdOf(e.accountName, e.accountLine) : undefined;
       if (e.accountName && !accountId) orphans++;
       await this.prisma.lifeEvent.create({
         data: {
@@ -1103,7 +1113,11 @@ export class DataIoService {
     encryption: ImportEncryption,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
-  ): Promise<{ idByName: Map<string, string>; ids: Array<string | undefined> }> {
+  ): Promise<{
+    idOf: (name: string, line: unknown) => string | undefined;
+    byNameAlone: () => number;
+    ids: Array<string | undefined>;
+  }> {
     const idByName = new Map<string, string>();
     /** One id per line of the file, in the file's own order. Undefined where it was refused. */
     const ids: Array<string | undefined> = [];
@@ -1116,13 +1130,12 @@ export class DataIoService {
     const nameless = wanted.filter((a) => !a.name || !a.type).length;
     if (nameless) note('accounts', nameless, msg('restore.namelessAccount'));
     const seenNames = new Set<string>();
-    let sharedNames = 0;
+    const sharedNames = new Set<string>();
     for (const acc of wanted) {
       if (!acc.name) continue;
-      if (seenNames.has(acc.name)) sharedNames++;
+      if (seenNames.has(acc.name)) sharedNames.add(acc.name);
       seenNames.add(acc.name);
     }
-    if (sharedNames) note('accounts', sharedNames, msg('restore.sharedAccountName'));
 
     // Read once, in a fixed order: a query per line took 38 s for 1 600 lines.
     type Queue = { rows: Account[]; at: number };
@@ -1216,6 +1229,14 @@ export class DataIoService {
       if (!idByName.has(acc.name)) idByName.set(acc.name, id);
     }
 
+    let byNameAlone = 0;
+    /** The line a reference names when that line bears its name, else the first line of the name. */
+    const idOf = (name: string, line: unknown): string | undefined => {
+      if (typeof line === 'number' && wanted[line]?.name === name && ids[line]) return ids[line];
+      if (sharedNames.has(name)) byNameAlone++;
+      return idByName.get(name);
+    };
+
     let unlinked = 0;
     for (const [i, acc] of wanted.entries()) {
       if (!acc.name || acc.linkedAccountName === undefined) continue;
@@ -1224,7 +1245,9 @@ export class DataIoService {
       let linkedAccountId: string | null = null;
       if (acc.linkedAccountName !== null) {
         linkedAccountId =
-          idByName.get(acc.linkedAccountName) ?? heldByName.get(acc.linkedAccountName) ?? null;
+          idOf(acc.linkedAccountName, acc.linkedAccountLine) ??
+          heldByName.get(acc.linkedAccountName) ??
+          null;
         if (!linkedAccountId) {
           unlinked++;
           continue;
@@ -1239,7 +1262,7 @@ export class DataIoService {
       const ended = [...replaced].filter((s) => !read.has(s));
       await closeBankSessions(this.prisma, this.secrets, userId, ended);
     }
-    return { idByName, ids };
+    return { idOf, byNameAlone: () => byNameAlone, ids };
   }
 
   private async restoreHoldings(

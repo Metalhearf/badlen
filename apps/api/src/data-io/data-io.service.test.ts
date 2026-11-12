@@ -1670,6 +1670,7 @@ describe('DataIoService.import, what it restores', () => {
         contributionFrequency: null,
         // The second id of the fixture points at no account, so it reaches no name.
         accountNames: ['PEA'],
+        accountLines: [file.accounts.findIndex((a) => a.name === 'PEA')],
       },
     ]);
 
@@ -2956,10 +2957,34 @@ describe('what a roundtrip used to lose without saying so', () => {
     }
   });
 
-  it('says that a name two accounts share makes a reference ambiguous', async () => {
-    const { service } = fakeDb();
-    const report = await restore(service, sameName() as never);
+  const fundedBySecond = (accountLines?: number[]) => ({
+    ...sameName(),
+    goals: [
+      {
+        kind: 'project',
+        name: 'Vacances',
+        targetAmount: '3000.00',
+        accountNames: ['Livret A'],
+        ...(accountLines ? { accountLines } : {}),
+      },
+    ],
+  });
 
+  it('attaches a reference to the line it names, not to the first of its name', async () => {
+    const { service, rows } = fakeDb();
+    const report = await restore(service, fundedBySecond([1]) as never);
+
+    const colibri = rows.account.find((a) => a.institution === 'Banque Colibri')!;
+    expect(rows.goal[0]!.accountIds).toEqual([colibri.id]);
+    expect(report.skipped.find((s) => s.what === 'accounts')).toBeUndefined();
+  });
+
+  it('says that a file naming a shared name alone made a reference ambiguous', async () => {
+    const { service, rows } = fakeDb();
+    const report = await restore(service, fundedBySecond() as never);
+
+    const toucan = rows.account.find((a) => a.institution === 'Banque du Toucan')!;
+    expect(rows.goal[0]!.accountIds).toEqual([toucan.id]);
     const line = report.skipped.find((s) => s.what === 'accounts')!;
     expect(line.count).toBe(1);
     expect(line.reason).toMatch(/same name/i);

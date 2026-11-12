@@ -123,7 +123,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       contributionFrequency: '',
       // Ids never travel: the accounts funding a goal are named the way an export names
       // every account, and a name it cannot match on the way back is dropped and counted.
-      accountIds: 'goals[].accountNames',
+      accountIds: 'goals[].accountNames, beside accountLines',
     },
     leftOut: { id: SURROGATE, userId: IDENTITY, createdAt: CLOCK, updatedAt: CLOCK },
   },
@@ -137,7 +137,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       endsOn: '',
       endPrecision: '',
       // By name, like a goal's accounts: ids never travel.
-      accountId: 'lifeEvents[].accountName',
+      accountId: 'lifeEvents[].accountName, beside accountLine',
       onCharts: '',
     },
     leftOut: { id: SURROGATE, userId: IDENTITY, createdAt: CLOCK, updatedAt: CLOCK },
@@ -202,7 +202,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       loanOriginalPrincipal: '',
       loanRatePct: '',
       loanTermMonths: '',
-      linkedAccountId: 'accounts[].linkedAccountName',
+      linkedAccountId: 'accounts[].linkedAccountName, beside linkedAccountLine',
       realEstateKind: '',
       areaSqm: '',
       address: '',

@@ -90,6 +90,8 @@ export interface DataExport {
     contributionAmount: string | null;
     contributionFrequency: string | null;
     accountNames: string[];
+    /** Each account's place in `accounts`, since two may share a name; absent from older files. */
+    accountLines?: number[];
   }>;
   /**
    * What the reader stated on Parcours. The linked account travels by name, like a goal's;
@@ -104,6 +106,8 @@ export interface DataExport {
     endsOn: string | null;
     endPrecision: string | null;
     accountName: string | null;
+    /** Its place in `accounts`, as for a goal's. */
+    accountLine?: number | null;
     onCharts: boolean;
   }>;
   accounts: Array<{
@@ -147,6 +151,8 @@ export interface DataExport {
     loanTermMonths: number | null;
     /** The property a financing loan funds, named the way accounts are named here. */
     linkedAccountName: string | null;
+    /** Its place in `accounts`, as for a goal's. */
+    linkedAccountLine?: number | null;
     realEstateKind: string | null;
     /** Which regulated product a passbook is, and therefore which ceiling reads it. */
     savingsProduct: string | null;

@@ -127,7 +127,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Owned> {
   const categories = await read('Category');
   const catName = new Map(categories.map((c) => [c.id, c.name]));
   const named = new Map<unknown, string>([
-    ...(await read('Account')).map((a) => [a.id, `account ${a.name}`] as const),
+    ...(await read('Account')).map((a) => [a.id, `account ${a.name} ${a.institution}`] as const),
     ...(await read('Asset')).map((a) => [a.id, `asset ${a.name}`] as const),
     ...categories.map(
       (c) =>
@@ -293,6 +293,14 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
     },
   });
 
+  // Older than the accounts whose names they share, so a reference resolved by name alone
+  // lands on them: a goal, an event and a loan below point at the younger of each pair.
+  await prisma.account.create({
+    data: { userId, name: 'Compte courant', type: 'checking', institution: 'Banque Mesange' },
+  });
+  await prisma.account.create({
+    data: { userId, name: 'Maison Nantes', type: 'real_estate', institution: 'Office notarial' },
+  });
   const courant = await prisma.account.create({
     data: {
       userId,

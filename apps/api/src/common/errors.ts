@@ -166,8 +166,8 @@ const FR = {
     "catégorisation, ni l'avancement dans le cours. Rien n'a été écarté, il n'y avait rien.",
   'restore.sharedAccountName':
     'Plusieurs comptes portent le même nom. Chacun a bien été restauré avec ses soldes et ses ' +
-    'opérations, mais un export nomme un compte par son seul nom\u202f: un objectif ou un prêt qui ' +
-    'désigne ce nom a été rattaché au premier des deux.',
+    'opérations, mais ce fichier ne désigne un compte que par son nom\u202f: les objectifs, ' +
+    'événements et prêts liés à ce nom ont été rattachés au premier compte qui le porte.',
   'restore.v3File':
     'Fichier de version 3\u202f: les supports y voyageaient à travers les lignes détenues et les ordres ' +
     "qui les nommaient, donc un support que plus rien ne détient n'y figure pas, ni son TER saisi à " +
@@ -726,8 +726,8 @@ const EN: Record<keyof typeof FR, string> = {
     'course progress. Nothing was dropped, there was nothing there.',
   'restore.sharedAccountName':
     'Several accounts carry the same name. Each one was restored with its own balances and ' +
-    'operations, but an export names an account by its name alone: a goal or a loan pointing at ' +
-    'that name was attached to the first of them.',
+    'operations, but this file names an account by its name alone: a goal, an event or a loan ' +
+    'pointing at that name was attached to the first of them.',
   'restore.v3File':
     'Version 3 file: an asset travelled through the held lines and the trades that named it, so an ' +
     'asset nothing holds any more is not in it, and neither is its hand-typed TER nor its price ' +
