@@ -70,14 +70,16 @@ interface Limit {
   body: string;
 }
 
-const toneOf = (rate: number) =>
-  rate >= 0.9 ? 'text-positive' : rate >= 0.75 ? 'text-gold' : 'text-negative';
-
 /**
  * Read off the whole percentage the reader is shown, not the fraction behind it: a
  * threshold on the fraction puts the sentence for a worse band next to a rounded figure
- * that has already crossed it.
+ * that has already crossed it. The colour and the verdict alike.
  */
+export const toneOf = (rate: number) => {
+  const shown = Math.round(rate * 100);
+  return shown >= 90 ? 'text-positive' : shown >= 75 ? 'text-gold' : 'text-negative';
+};
+
 const verdictOf = (rate: number) => {
   const shown = Math.round(rate * 100);
   return shown >= 95 ? 'high' : shown >= 85 ? 'good' : shown >= 70 ? 'weak' : 'poor';

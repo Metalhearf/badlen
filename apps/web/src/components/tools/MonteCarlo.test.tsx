@@ -14,7 +14,7 @@ const { get } = await import('../../test/doubles/api');
 
 const i18n = (await import('../../i18n')).default;
 await i18n.changeLanguage('fr');
-const { MonteCarlo } = await import('./MonteCarlo');
+const { MonteCarlo, toneOf } = await import('./MonteCarlo');
 const { PrivacyProvider } = await import('../../lib/privacy');
 const { adoptServerPreferences, clearPreferences } = await import('../../lib/preferences');
 
@@ -251,5 +251,13 @@ describe('MonteCarlo with the switch on', () => {
     await settle();
 
     expect(amountsOnScreen().length).toBeGreaterThan(0);
+  });
+});
+
+describe('MonteCarlo: one figure, one colour', () => {
+  it('colours a success shown as 90 % alike, whatever the fraction behind it', () => {
+    expect(toneOf(0.898)).toBe(toneOf(0.9));
+    expect(toneOf(0.744)).toBe('text-negative');
+    expect(toneOf(0.745)).toBe('text-gold');
   });
 });
