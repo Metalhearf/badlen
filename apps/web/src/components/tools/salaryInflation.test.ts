@@ -108,3 +108,21 @@ describe('a salary read against the price index', () => {
     expect(priceAt(PRICE_INDEX.firstMonth)).toBe(PRICE_INDEX.values[0]);
   });
 });
+
+describe('a catch-up after prices fell', () => {
+  it('is never a cut: it falls back to the first month', () => {
+    // The last change sits on the dearest month on file, so prices can only have fallen since.
+    const { values, firstMonth } = PRICE_INDEX;
+    const peak = values.findIndex((v) => v === Math.max(...values));
+    const [y, m] = firstMonth.split('-').map(Number);
+    const month = new Date(Date.UTC(y!, m! - 1 + peak, 1)).toISOString().slice(0, 7);
+    const read = salaryAgainstPrices([
+      { month: '2020-01', amount: 2000 },
+      { month, amount: 2050 },
+    ])!;
+
+    expect(read.realChangePct).toBeLessThan(0);
+    expect(read.catchUpFrom).toBe('2020-01');
+    expect(read.catchUpPct).toBeGreaterThan(0);
+  });
+});

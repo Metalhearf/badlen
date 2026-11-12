@@ -112,7 +112,9 @@ export function salaryAgainstPrices(lines: SalaryLine[]): SalaryAgainstPrices | 
   const priceRatio = priceUntil / priceFrom;
 
   const lastChange = counted.length > 1 ? current.month : null;
-  const catchUpFrom = lastChange ?? first.month;
+  // Prices that fell since the last change leave nothing to catch up to it; the first month still may.
+  const catchUpFrom =
+    lastChange !== null && priceUntil > priceAt(lastChange)! ? lastChange : first.month;
   const catchUpRatio = priceUntil / priceAt(catchUpFrom)!;
 
   // The chart runs to the last published month, or further when a change was typed in the
