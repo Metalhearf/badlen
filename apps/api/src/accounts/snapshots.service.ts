@@ -3,9 +3,9 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { Prisma } from '../generated/prisma/client';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
-import { PriceService } from '../integrations/price.service';
+import { COINGECKO, PriceService, type BinanceHistory } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
-import { EtfPriceService } from '../integrations/etf-price.service';
+import { EtfPriceService, YAHOO } from '../integrations/etf-price.service';
 import { EARLIEST_STATED_DAY, storedCategoryOf } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
@@ -164,7 +164,14 @@ export class SnapshotsService {
     });
     const deadline = Date.now() + retryBudgetMs;
     const budget = () => Math.max(0, deadline - Date.now());
-    const unavailable = new Map<string, string>();
+    const unavailable = new Map<string, SourceUnavailableError>();
+    // A source down for one asset is down for the next: asking again only makes the reader wait again.
+    const ask = <T>(source: string, call: () => Promise<T>) => {
+      const known = unavailable.get(source);
+      return known ? Promise.reject(known) : call();
+    };
+    // Binance cut short after some pages is slow, not down: only one that gave nothing is skipped.
+    let binanceDown = false;
     for (const asset of assets) {
       try {
         // null for an asset no source is asked about.
@@ -172,29 +179,34 @@ export class SnapshotsService {
         if (asset.kind === 'crypto' && asset.coingeckoId) {
           // Prefer Binance long history (EUR pairs, years deep); fall back to CoinGecko 365d.
           const binance = BINANCE_EUR[asset.coingeckoId];
-          const long = binance
-            ? await this.price.getBinanceDailyEur(binance)
-            : { points: [], outage: null };
-          if (long.outage) unavailable.set(long.outage.source, long.outage.reason);
+          const long: BinanceHistory =
+            binance && !binanceDown
+              ? await this.price.getBinanceDailyEur(binance)
+              : { points: [], outage: null };
+          if (long.outage) unavailable.set(long.outage.source, long.outage);
+          binanceDown ||= long.outage !== null && long.points.length === 0;
           let hist = long.points;
           if (hist.length === 0) {
-            hist = await this.price.getMarketChartEur(asset.coingeckoId, 365, budget());
+            const coin = asset.coingeckoId;
+            hist = await ask(COINGECKO, () => this.price.getMarketChartEur(coin, 365, budget()));
           }
           // Both sources are EUR pairs by construction, hence the name of each.
           await this.storePrices(asset.id, hist, VALUATION_CURRENCY);
           answered = hist.length > 0;
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
-          answered = await this.storeEtfHistory(asset.id, asset.ticker, budget());
+          const ticker = asset.ticker;
+          answered = await ask(YAHOO, () => this.storeEtfHistory(asset.id, ticker, budget()));
         } else if (asset.kind === 'crypto' && asset.ticker && !asset.contract) {
           // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history. Never a
           // chain token, whose ticker is its contract's choice (see `yahooSymbol`).
-          answered = await this.storeEtfHistory(asset.id, `${asset.ticker}-EUR`, budget());
+          const symbol = `${asset.ticker}-EUR`;
+          answered = await ask(YAHOO, () => this.storeEtfHistory(asset.id, symbol, budget()));
         }
         if (answered !== null)
           await recordQuote(this.prisma, [asset.id], answered ? null : 'empty');
       } catch (err) {
         if (err instanceof SourceUnavailableError) {
-          unavailable.set(err.source, err.reason);
+          unavailable.set(err.source, err);
           await recordQuote(this.prisma, [asset.id], err.reason);
         }
         this.logger.warn(`Backfill prices failed for asset ${asset.id}: ${(err as Error).message}`);
@@ -203,7 +215,7 @@ export class SnapshotsService {
     const { points, outOfRange, unpriced } = await this.reconstruct(userId);
     return {
       points,
-      unavailable: [...unavailable].map(([source, reason]) => ({ source, reason })),
+      unavailable: [...unavailable].map(([source, { reason }]) => ({ source, reason })),
       outOfRange,
       unpriced,
     };

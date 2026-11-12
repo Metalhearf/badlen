@@ -8,6 +8,7 @@ import { OpenFigiService } from './openfigi.service';
 import { EtfCompositionService } from './etf-composition.service';
 import { FakePrisma } from '../common/fake-prisma';
 import { AccountsService } from '../accounts/accounts.service';
+import { SnapshotsService } from '../accounts/snapshots.service';
 
 /**
  * What happens when the three external sources go down.
@@ -525,6 +526,39 @@ describe('What the reader reads when a source is down', () => {
     expect(waited).toBe(SOURCE_TIMEOUT_MS);
     // Nor asked for the fund's charge, which waits on the same Yahoo.
     expect(composition.fetchExpenseRatio).not.toHaveBeenCalled();
+  });
+
+  it('waits out each silent source once per history backfill, and says so on every line', async () => {
+    const { db } = reader();
+    const lines = [
+      { id: 'e1', kind: 'etf', ticker: 'E1.PA' },
+      { id: 'e2', kind: 'etf', ticker: 'E2.PA' },
+      { id: 'c1', kind: 'crypto', coingeckoId: 'cardano' },
+      { id: 'c2', kind: 'crypto', coingeckoId: 'polkadot' },
+    ];
+    db.seed(
+      'asset',
+      lines.map((a) => ({ ...a, userId: 'u1', name: a.id })),
+    );
+    db.seed(
+      'holding',
+      lines.map(({ id }) => ({
+        id: `h-${id}`,
+        accountId: 'acc',
+        assetId: id,
+        quantity: '1',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      })),
+    );
+    const snapshots = new SnapshotsService(
+      db.client() as never,
+      null as never,
+      coinGecko(),
+      yahoo(),
+    );
+    const waited = await waitedFor(() => snapshots.backfillForUser('u1'));
+    expect(waited).toBe(2 * SOURCE_TIMEOUT_MS);
+    expect(db.rows('asset').map((a) => a.quoteError)).toEqual(lines.map(() => 'timeout'));
   });
 
   it('counts the lines left on their old quote when Yahoo answers without one', async () => {
