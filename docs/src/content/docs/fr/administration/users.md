@@ -77,13 +77,20 @@ démarrage, et recommence au démarrage suivant.
 
 ## Les routes correspondantes
 
-| Route                           | Ce qu'elle fait                                                                                    |
-| ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `GET /api/admin/users`          | le tableau ci-dessus                                                                               |
-| `PUT /api/admin/users/:id/role` | `{ "role": "admin" }` ou `"user"`, avec les refus ci-dessus                                        |
-| `DELETE /api/admin/users/:id`   | une suppression, avec les deux refus                                                               |
-| `GET /api/admin/settings`       | les interrupteurs des inscriptions et de la connexion bancaire, et l'état du serveur de messagerie |
-| `PUT /api/admin/settings`       | bascule l'interrupteur envoyé                                                                      |
+| Route                            | Ce qu'elle fait                                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/users`           | le tableau ci-dessus                                                                               |
+| `PUT /api/admin/users/:id/role`  | `{ "role": "admin" }` ou `"user"`, avec les refus ci-dessus                                        |
+| `DELETE /api/admin/users/:id`    | une suppression, avec les deux refus                                                               |
+| `GET /api/admin/settings`        | les interrupteurs des inscriptions et de la connexion bancaire, et l'état du serveur de messagerie |
+| `PUT /api/admin/settings`        | bascule l'interrupteur envoyé                                                                      |
+| `PUT /api/admin/smtp`            | enregistre le serveur de messagerie, qui prend alors le pas sur `.env`                             |
+| `DELETE /api/admin/smtp`         | oublie le serveur enregistré et revient à `.env`                                                   |
+| `POST /api/admin/smtp/test`      | **Envoyer un essai**, à votre propre adresse                                                       |
+| `GET /api/admin/quotes`          | le tableau de [Cours et sources](/fr/administration/prices-and-sources/)                           |
+| `POST /api/admin/quotes/refresh` | **Relancer** pour un titre                                                                         |
+| `PUT /api/admin/quotes/symbol`   | le symbole enregistré par **Corriger**, ou aucun                                                   |
+| `POST /api/admin/quotes/price`   | un cours saisi sous **Corriger**                                                                   |
 
-Les cinq répondent `403 Réservé à l'administrateur` à tout autre compte, quelle que soit
+Toutes répondent `403 Réservé à l'administrateur` à tout autre compte, quelle que soit
 la session.

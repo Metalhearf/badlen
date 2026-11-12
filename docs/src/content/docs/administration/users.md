@@ -22,7 +22,7 @@ Oldest first:
 | Last sign-in | the newest session's date, and how many sessions are still live         |
 | API keys     | how many of its keys have not been revoked                              |
 | Accounts     | how many wealth accounts it owns                                        |
-| Transactions | how many operations across those accounts                               |
+| Operations   | how many operations across those accounts                               |
 
 The session count is live sessions, not sign-ins ever made: a session counts while its refresh
 token is neither revoked nor expired. An account that has never signed in reads `Never`.
@@ -71,12 +71,19 @@ not up yet, the check is skipped rather than fatal, and runs again at the next s
 
 ## The routes behind the tab
 
-| Route                           | What it does                                                               |
-| ------------------------------- | -------------------------------------------------------------------------- |
-| `GET /api/admin/users`          | the table above                                                            |
-| `PUT /api/admin/users/:id/role` | `{ "role": "admin" }` or `"user"`, with the refusals above                 |
-| `DELETE /api/admin/users/:id`   | one deletion, with the two refusals                                        |
-| `GET /api/admin/settings`       | the registration and bank connection switches, and the mail server's state |
-| `PUT /api/admin/settings`       | moves whichever switch was sent                                            |
+| Route                            | What it does                                                               |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `GET /api/admin/users`           | the table above                                                            |
+| `PUT /api/admin/users/:id/role`  | `{ "role": "admin" }` or `"user"`, with the refusals above                 |
+| `DELETE /api/admin/users/:id`    | one deletion, with the two refusals                                        |
+| `GET /api/admin/settings`        | the registration and bank connection switches, and the mail server's state |
+| `PUT /api/admin/settings`        | moves whichever switch was sent                                            |
+| `PUT /api/admin/smtp`            | saves the mail server, which then takes over from `.env`                   |
+| `DELETE /api/admin/smtp`         | drops the saved mail server, back to `.env`                                |
+| `POST /api/admin/smtp/test`      | **Send a trial**, to your own address                                      |
+| `GET /api/admin/quotes`          | the [Prices and sources](/administration/prices-and-sources/) table        |
+| `POST /api/admin/quotes/refresh` | **Fetch again** on one security                                            |
+| `PUT /api/admin/quotes/symbol`   | the symbol **Correct** saves, or none                                      |
+| `POST /api/admin/quotes/price`   | a price typed under **Correct**                                            |
 
-All five answer `403 Administrators only` to any other account, whatever the session carries.
+All of them answer `403 Administrators only` to any other account, whatever the session carries.
