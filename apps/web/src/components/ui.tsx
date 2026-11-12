@@ -401,7 +401,6 @@ export function TextField({
         {isPassword && (
           <button
             type="button"
-            tabIndex={-1}
             aria-label={reveal ? t('password.hide') : t('password.show')}
             onClick={() => setReveal((v) => !v)}
             className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:h-9 pointer-coarse:w-9"
