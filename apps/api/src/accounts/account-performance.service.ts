@@ -611,13 +611,30 @@ function variationOf(
       }))
     : [];
 
-  // A step of the typed cash beside the lines is a flow only when the reader called it a
-  // transfer; one inside the measured span they never qualified leaves the flows unknown.
+  const steps = typedCashFlows(dated ? facts.balances : [], series, start);
+  flows.push(...steps.flows);
+
+  const flowsKnown = dated && !steps.unqualified;
+  return { flowsKnown, change: computeWindowChange(series, start, new Date(), flows) };
+}
+
+/**
+ * The steps of one account's typed cash (balances ascending) inside a measured series. A
+ * step is a flow only when the reader called it a transfer; one inside the span they never
+ * qualified leaves the flows unknown. The account's own variation and the wealth pill both
+ * read it, so the two subtract the same money.
+ */
+export function typedCashFlows(
+  balances: { date: Date; balance: { toString(): string }; changeKind: string | null }[],
+  series: { date: string }[],
+  start: Date | null,
+): { flows: PeriodFlow[]; unqualified: boolean } {
   const first = series[0]?.date;
   const last = series.at(-1)?.date;
+  const flows: PeriodFlow[] = [];
   let unqualified = false;
   let previous = new Decimal(0);
-  for (const b of dated ? facts.balances : []) {
+  for (const b of balances) {
     const balance = new Decimal(b.balance.toString());
     const step = balance.minus(previous);
     previous = balance;
@@ -627,7 +644,5 @@ function variationOf(
     if (b.changeKind === 'transfer') flows.push({ date: b.date, amount: step.toString() });
     else if (b.changeKind !== 'earnings') unqualified = true;
   }
-
-  const flowsKnown = dated && !unqualified;
-  return { flowsKnown, change: computeWindowChange(series, start, new Date(), flows) };
+  return { flows, unqualified };
 }

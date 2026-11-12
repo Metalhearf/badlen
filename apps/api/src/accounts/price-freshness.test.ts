@@ -351,6 +351,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
       netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) },
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
+      manualBalance: { findMany: vi.fn().mockResolvedValue([]) },
       $queryRaw: vi.fn().mockResolvedValue([]),
     };
     return new DashboardService(valuation as never, prisma as never, unusedPerformance);

@@ -9,7 +9,7 @@ import { overWindow } from './period-param';
  * review: a 240 000 home, a 123 323,87 loan and a current account, so gross and
  * net are two clearly different numbers.
  */
-function makeService(snapshots: unknown[], trades: unknown[] = []) {
+function makeService(snapshots: unknown[], trades: unknown[] = [], balances: unknown[] = []) {
   const valuation = {
     computeForUser: vi.fn().mockResolvedValue({
       netWorth: { gross: '260500.00', liabilities: '123323.87', net: '137176.13' },
@@ -71,6 +71,8 @@ function makeService(snapshots: unknown[], trades: unknown[] = []) {
         { accountId: 'a4', assetId: 'unquoted', worthlessAt: null },
       ]),
     },
+    // The typed cash beside the securities account's lines.
+    manualBalance: { findMany: vi.fn().mockResolvedValue(balances) },
     $queryRaw: vi
       .fn()
       .mockResolvedValue([{ assetId: 'etf', price: '100', date: new Date('2026-08-06') }]),
@@ -320,6 +322,33 @@ describe("DashboardService: the variation does not count the reader's own deposi
     );
     expect(res.change!.contributions).toBe('0');
     expect(res.change!.abs).toBe('17773.15');
+  });
+
+  // The account's own variation subtracts a transfer into its cash pocket; the pill must too.
+  it('takes a transfer into the cash pocket out of the gain, as the account does', async () => {
+    const cash = (date: string, balance: string, changeKind: string | null) => ({
+      accountId: 'a4',
+      date: new Date(`${date}T00:00:00.000Z`),
+      balance: new Decimal(balance),
+      changeKind,
+    });
+    const transfer = [
+      cash('2025-12-01', '1000.00', null),
+      cash('2026-03-02', '6000.00', 'transfer'),
+    ];
+    const res = await makeService(ytd(), [], transfer).build('user-1', overWindow('ytd'), [
+      'investissement',
+    ]);
+    expect(res.change!.contributions).toBe('5000');
+    expect(res.change!.abs).toBe('12773.15');
+    expect(res.flowsKnown).toBe(true);
+
+    // A step nobody qualified is money of unknown origin: the pill says so.
+    const unsaid = [cash('2025-12-01', '1000.00', null), cash('2026-03-02', '6000.00', null)];
+    const blind = await makeService(ytd(), [], unsaid).build('user-1', overWindow('ytd'), [
+      'investissement',
+    ]);
+    expect(blind.flowsKnown).toBe(false);
   });
 
   // A sale is money out, so the market made more than the value shows, not less.

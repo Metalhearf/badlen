@@ -4,6 +4,7 @@ import {
   computeWindowChange,
   storedHistoryFits,
   categoryRecordsDatedFlows,
+  recordsDatedFlows,
   type PeriodFlow,
 } from '@badlen/shared';
 import { Decimal } from 'decimal.js';
@@ -13,7 +14,7 @@ import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricin
 import { assetsByCat, categoriesHoldingAssets, sumOfCategories } from './snapshot-breakdown';
 import { readLots, signedAmount } from '../common/lot-quantity';
 import { latestPriceMap, lotsOfCountedLines } from './counted-cost';
-import { AccountPerformanceService } from './account-performance.service';
+import { AccountPerformanceService, typedCashFlows } from './account-performance.service';
 import { ymd } from '../common/date-utc';
 import type { AskedPeriod } from './period-param';
 
@@ -74,14 +75,20 @@ export class DashboardService {
       return { date, net: s.net.toString(), gross: s.gross.toString(), incomplete };
     });
 
-    // What the reader paid into the accounts on screen, dated, so the variation is what
-    // the market did.
-    const flows = await this.contributions(userId, categories, accounts);
-
     // One change per curve, over a series cut at the period's end: a plage ending in March
     // must not be measured to today's point.
     const endStr = period.end ? ymd(period.end) : null;
     const measured = endStr ? series.filter((s) => s.date <= endStr) : series;
+
+    // What the reader paid into the accounts on screen, dated, so the variation is what
+    // the market did.
+    const { flows, unqualified } = await this.contributions(
+      userId,
+      categories,
+      accounts,
+      measured,
+      period.start,
+    );
     const now = new Date();
     const changeOver = (pick: (p: (typeof measured)[number]) => string) =>
       computeWindowChange(
@@ -219,12 +226,14 @@ export class DashboardService {
       // Whether every movement of the period was handed to the two figures. False on a
       // pot mixing dated flows with typed balances, and on the whole wealth, where outside
       // deposits are dated nowhere.
-      flowsKnown: categories !== null && categories.every(categoryRecordsDatedFlows),
+      flowsKnown:
+        categories !== null && categories.every(categoryRecordsDatedFlows) && !unqualified,
     };
   }
 
   /**
-   * The dated lots of the selected categories, so a buy comes out of the variation.
+   * The dated lots of the selected categories, so a buy comes out of the variation, and the
+   * steps of their typed cash, as the account's own variation reads them (`typedCashFlows`).
    * Nothing for the whole portfolio, where the cash side already nets a buy out, nor for a
    * set mixing dated and undated categories (`flowsKnown` says so on screen).
    */
@@ -232,11 +241,14 @@ export class DashboardService {
     userId: string,
     categories: string[] | null,
     /** The accounts the headline was summed from, so membership cannot differ from it. */
-    accounts: { id: string }[],
-  ): Promise<PeriodFlow[]> {
-    if (!categories || !categories.every(categoryRecordsDatedFlows)) return [];
+    accounts: { id: string; type: string }[],
+    measured: { date: string }[],
+    start: Date | null,
+  ): Promise<{ flows: PeriodFlow[]; unqualified: boolean }> {
+    const none = { flows: [], unqualified: false };
+    if (!categories || !categories.every(categoryRecordsDatedFlows)) return none;
     const ids = accounts.map((a) => a.id);
-    if (ids.length === 0) return [];
+    if (ids.length === 0) return none;
     const trades = await readLots(this.prisma, {
       where: { userId, accountId: { in: ids } },
       order: 'walk',
@@ -247,10 +259,27 @@ export class DashboardService {
       select: { accountId: true, assetId: true, worthlessAt: true },
     });
     const prices = await latestPriceMap(this.prisma, userId);
-    return lotsOfCountedLines(trades, lines, (id) => prices.has(id)).map((t) => ({
-      date: t.date,
-      amount: signedAmount(t).toString(),
-    }));
+    const flows: PeriodFlow[] = lotsOfCountedLines(trades, lines, (id) => prices.has(id)).map(
+      (t) => ({ date: t.date, amount: signedAmount(t).toString() }),
+    );
+    const balances = await this.prisma.manualBalance.findMany({
+      where: {
+        accountId: { in: accounts.filter((a) => recordsDatedFlows(a.type)).map((a) => a.id) },
+      },
+      orderBy: { date: 'asc' },
+      select: { accountId: true, date: true, balance: true, changeKind: true },
+    });
+    let unqualified = false;
+    for (const id of ids) {
+      const steps = typedCashFlows(
+        balances.filter((b) => b.accountId === id),
+        measured,
+        start,
+      );
+      flows.push(...steps.flows);
+      unqualified ||= steps.unqualified;
+    }
+    return { flows, unqualified };
   }
 }
 
