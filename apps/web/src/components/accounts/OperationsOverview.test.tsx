@@ -643,6 +643,14 @@ describe('the search bar', () => {
     expect(rowCount()).toBe(SHORT_PAGE);
   });
 
+  it('announces the number of matches, which nothing else says to a screen reader', async () => {
+    install(rows(400), SHORT_PAGE);
+    await renderPage();
+    await search('Opération 1');
+    await waitFor(() => expect(results()).toBe('5 sur 111 résultats'));
+    expect(screen.getByText('5 sur 111 résultats').getAttribute('role')).toBe('status');
+  });
+
   it('goes on loading the next ones inside a search', async () => {
     install(rows(400), SHORT_PAGE);
     await renderPage();

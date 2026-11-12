@@ -90,7 +90,7 @@ export function OperationsListCard({
             Under a search it counts the matches and says so: `total` comes from the
             database with the filters applied, so it is how many operations answer the
             question, not how many of them have been read. */}
-          <span className="text-xs text-ink-faint">
+          <span role="status" className="text-xs text-ink-faint">
             {countLabel(t, { loaded: rows.length, total, searching })}
           </span>
         </div>

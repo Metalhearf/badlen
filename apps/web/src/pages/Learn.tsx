@@ -218,7 +218,7 @@ function ConceptsView() {
         {/* Only while something is typed. "16 of 16" said nothing and said it on every
             visit, and the count is only ever read against a filter. */}
         {needle !== '' && shown.length > 0 && (
-          <p className="tnum text-xs text-ink-faint">
+          <p role="status" className="tnum text-xs text-ink-faint">
             {t('concepts.search.count', { count: shown.length, total: list.length })}
             {termHits > 0 ? ` ${t('concepts.search.terms', { count: termHits })}` : ''}
           </p>
@@ -230,7 +230,9 @@ function ConceptsView() {
           {/* A filter that matches nothing says so, and says it with the words that were
               typed: a page answering an unknown term with a blank screen would read as
               broken rather than as empty. */}
-          <p className="text-sm text-ink">{t('concepts.search.empty', { query: query.trim() })}</p>
+          <p role="status" className="text-sm text-ink">
+            {t('concepts.search.empty', { query: query.trim() })}
+          </p>
           <p className="mt-1.5 text-sm text-ink-soft">{t('concepts.search.emptyHint')}</p>
           <button
             type="button"
