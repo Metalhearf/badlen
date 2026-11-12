@@ -3,7 +3,7 @@
   "subtitle": "Des recommandations personnalisées, calculées à partir de votre patrimoine réel.",
   "score": {
     "label": "Santé du portefeuille",
-    "caption": "Score tiré de la diversification, des liquidités, de la régularité et du risque.",
+    "caption": "Score calculé à partir de la diversification, des liquidités, de la régularité et de l'exposition au risque.",
     "band": {
       "strong": "Solide",
       "good": "Correct",
@@ -26,7 +26,7 @@
   },
   "severity": {
     "warning": "Attention",
-    "info": "Informatif",
+    "info": "Information",
     "good": "Bien"
   },
   "filter": {
@@ -34,7 +34,7 @@
     "showAll": "Tout afficher",
     "empty": {
       "title": "Aucun conseil dans ce filtre",
-      "help": "Aucun de vos conseils ne se trouve dans les niveaux cochés. Cochez-en un autre pour lire le reste."
+      "help": "Aucun de vos conseils ne correspond aux niveaux cochés. Cochez-en un autre pour afficher le reste."
     },
     "none": {
       "title": "Aucun niveau coché",
@@ -126,7 +126,7 @@
         "horizon": "Long",
         "role": "Le moteur du patrimoine sur longue période. On y accepte des variations fortes en échange d'une prime de risque, via des fonds larges et peu chargés en frais.",
         "before": "Un horizon d'au moins cinq à huit ans et une réserve de liquidité déjà constituée.",
-        "watch": "Vendre pendant une baisse. Une perte de prix ne devient définitive qu'au moment de la vente."
+        "watch": "Vendre pendant une baisse. Une moins-value latente ne devient définitive qu'au moment de la vente."
       },
       "property": {
         "short": "Immobilier",
@@ -142,9 +142,9 @@
         "risk": "Moyen",
         "liquidity": "Faible",
         "horizon": "Long",
-        "role": "Le seul actif qu'une banque finance à crédit. L'effet de levier compte autant dans le résultat que le bien lui-même.",
+        "role": "Le seul actif que les banques acceptent de financer à crédit. L'effet de levier compte autant dans le résultat que le bien lui-même.",
         "before": "Une capacité d'emprunt disponible et de la trésorerie pour les travaux, la vacance et les charges.",
-        "watch": "Raisonner en rendement brut. Charges, fiscalité et mois sans locataire décident du flux réellement encaissé."
+        "watch": "Raisonner en rendement brut. Ce sont les charges, la fiscalité et les mois sans locataire qui déterminent ce que vous encaissez réellement."
       },
       "exotic": {
         "short": "Exotique",
@@ -160,7 +160,7 @@
         "liquidity": "Variable",
         "horizon": "Variable",
         "role": "La poche où la perte totale est un scénario ordinaire : actifs numériques, sociétés non cotées, objets de collection.",
-        "before": "Tout le reste. Elle se dimensionne à partir de la somme que l'on accepte de perdre entièrement.",
+        "before": "Tout le reste. Sa taille se fixe d'après la somme que vous acceptez de perdre entièrement.",
         "watch": "Un rendement élevé annoncé sans risque cache une illiquidité, un levier, une probabilité de défaut ou une fraude."
       }
     },

@@ -221,7 +221,7 @@ describe('Advice: the filter by level', () => {
   it('counts the cards each level holds', async () => {
     await show();
     const chips = screen.getAllByRole('button', { pressed: true });
-    expect(chips.map((c) => c.textContent)).toEqual(['Attention1', 'Informatif1', 'Bien1']);
+    expect(chips.map((c) => c.textContent)).toEqual(['Attention1', 'Information1', 'Bien1']);
   });
 
   it('takes away exactly the level the reader unticks', async () => {
@@ -247,7 +247,7 @@ describe('Advice: the filter by level', () => {
 
     // A reader who ticks the top level alone and holds no alert: the page has to answer
     // that, and "Tout afficher" has to bring the rest back.
-    fireEvent.click(screen.getByRole('button', { name: /Informatif/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Information/ }));
     fireEvent.click(screen.getByRole('button', { name: /Bien/ }));
     expect(screen.getByText('Aucun conseil dans ce filtre')).toBeTruthy();
     expect(screen.queryByText('Exposition crypto mesurée')).toBeNull();
@@ -258,7 +258,7 @@ describe('Advice: the filter by level', () => {
 
   it('answers a reader who has unticked every level', async () => {
     await show();
-    for (const name of [/Attention/, /Informatif/, /Bien/]) {
+    for (const name of [/Attention/, /Information/, /Bien/]) {
       fireEvent.click(screen.getByRole('button', { name }));
     }
     expect(screen.getByText('Aucun niveau coché')).toBeTruthy();

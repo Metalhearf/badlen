@@ -113,7 +113,7 @@ describe('the information mark of the risk profile', () => {
     act(() => mark.focus());
     const text = screen.getByRole('tooltip').textContent ?? '';
 
-    expect(text).toContain("Aucune bande ne vaut mieux qu'une autre");
+    expect(text).toContain("Aucun profil ne vaut mieux qu'un autre");
     expect(text).toContain("n'est pas un conseil en investissement");
     // The words a verdict would come through. The sentence that sends the reader back to
     // their horizon says "suits", and an adjective drawn on the band itself would be one
