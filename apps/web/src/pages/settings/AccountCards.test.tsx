@@ -484,6 +484,28 @@ describe('the export button takes the whole backup', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it('refuses a passphrase long enough yet guessable, and sends a strong one', async () => {
+    post.mockResolvedValue({ scope: 'full' });
+    card();
+    await turnEncryptionOn();
+    const exportButton = () => screen.getByRole('button', { name: i18n.t('settings:data.export') });
+
+    typeInto(passphraseField()!, 'motdepasse12345');
+    await act(async () => exportButton().click());
+    const refusal = await screen.findByRole('alert', {}, { timeout: 5000 });
+    expect(refusal.textContent).toBe(i18n.t('settings:data.passphraseWeak', { score: 2, max: 4 }));
+    expect(post).not.toHaveBeenCalled();
+
+    typeInto(passphraseField()!, 'moules-frites-a-quai-1867');
+    await act(async () => exportButton().click());
+    await vi.waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/data/export',
+        expect.objectContaining({ passphrase: 'moules-frites-a-quai-1867' }),
+      ),
+    );
+  });
+
   /**
    * The default, which stays the plain file.
    *

@@ -97,6 +97,7 @@
   "data.invalidJson": "Fichier JSON invalide",
   "data.passphraseLabel": "Phrase de passe",
   "data.shapeLegend": "Quel fichier voulez-vous ?",
+  "data.passphraseWeak": "Cette phrase de passe se devine trop vite (robustesse {{score}} sur {{max}}) : allongez-la, par exemple avec des mots sans rapport entre eux.",
   "data.passphraseRequired": "Le champ de phrase de passe est vide : tapez-en une, ou choisissez l'option sans.",
   "data.boxActive": "Ce que vous obtiendrez",
   "data.boxHas": "Contient",

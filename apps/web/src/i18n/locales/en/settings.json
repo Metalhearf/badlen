@@ -97,6 +97,7 @@
   "data.invalidJson": "Invalid JSON file",
   "data.passphraseLabel": "Passphrase",
   "data.shapeLegend": "Which file do you want?",
+  "data.passphraseWeak": "This passphrase is too easy to guess (strength {{score}} out of {{max}}): make it longer, with words that have nothing to do with each other, for instance.",
   "data.passphraseRequired": "The passphrase field is empty: type one, or pick the option without.",
   "data.boxActive": "What you will get",
   "data.boxHas": "Contains",

@@ -98,8 +98,11 @@ function precompressAssets(): Plugin {
   };
 }
 
-/** The chunks of text the service worker caches on first use: each language, and the course. */
-const RUNTIME_CHUNKS = ['fr', 'en', 'course', 'learn'];
+/**
+ * The chunks the service worker caches on first use: each language, the course, and the
+ * passphrase scorer's dictionaries, which only the export screen asks for.
+ */
+const RUNTIME_CHUNKS = ['fr', 'en', 'course', 'learn', 'zxcvbn'];
 const RUNTIME_CHUNK = new RegExp(`/assets/(${RUNTIME_CHUNKS.join('|')})-[\\w-]+\\.js$`);
 
 /** Shared by every file: see `isolate` below for what that now means. */

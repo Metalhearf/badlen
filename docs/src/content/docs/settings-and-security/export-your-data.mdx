@@ -30,7 +30,9 @@ are in both files. It carries no provider API key.
 
 **With a passphrase** reveals a field under the box and changes two things at once. The file
 additionally carries your **provider API keys**, and the whole file is encrypted, addresses
-included. The passphrase is between 10 and 400 characters. Because the file carries those keys,
+included. The passphrase is between 10 and 400 characters, and the screen refuses one that is easy to
+guess, such as a common word followed by digits, giving its strength out of 4. Your browser does the scoring, and fetches
+what it needs on this screen only. Because the file carries those keys,
 the box also asks for your **current password**, and for a code from your authenticator when
 two-factor authentication is on.
 

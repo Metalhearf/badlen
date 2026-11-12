@@ -180,6 +180,10 @@ const SHAPE_LEGEND_ID = 'data-shape-legend';
 const PASSPHRASE_ID = 'data-passphrase';
 const PASSPHRASE_ERROR_ID = 'data-passphrase-error';
 
+/** The bar an account password clears on the server (`password-strength.ts`). */
+const PASSPHRASE_MIN_SCORE = 4;
+const loadScorer = () => import('../../lib/zxcvbn');
+
 export function DataCard() {
   const { t } = useTranslation('settings');
   const { user } = useAuth();
@@ -210,6 +214,8 @@ export function DataCard() {
   function chooseShape(next: boolean) {
     setEncrypt(next);
     if (exp.at === 'refused') go({ export: { at: 'idle' } });
+    // Fetched while the reader types, so the export does not wait on it.
+    if (next) loadScorer().catch(() => undefined);
     if (!next) {
       setPassphrase('');
       setPassword('');
@@ -227,6 +233,20 @@ export function DataCard() {
     }
     go({ export: { at: 'running' } });
     try {
+      const score = encrypt
+        ? (await loadScorer()).scorePassphrase(passphrase)
+        : PASSPHRASE_MIN_SCORE;
+      if (score < PASSPHRASE_MIN_SCORE) {
+        go({
+          export: {
+            at: 'refused',
+            on: 'passphrase',
+            msg: t('data.passphraseWeak', { score, max: PASSPHRASE_MIN_SCORE }),
+          },
+        });
+        document.getElementById(PASSPHRASE_ID)?.focus();
+        return;
+      }
       // The full scope: snapshots, prices and achievement dates do not recompute identically.
       // In a body, never a query string, which would log the passphrase.
       const data = await api.post<unknown>('/data/export', {

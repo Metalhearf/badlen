@@ -34,7 +34,10 @@ fichier. Il ne contient aucune clé de fournisseur.
 
 **Avec phrase de passe** affiche un champ sous la case et change deux choses à la fois :
 le fichier contient en plus vos **clés de fournisseur**, et il est entièrement chiffré,
-adresses comprises. La phrase de passe doit compter entre 10 et 400 caractères. Comme le
+adresses comprises. La phrase de passe doit compter entre 10 et 400 caractères, et l'écran en
+refuse une trop facile à deviner, comme un mot courant suivi de chiffres, en donnant sa robustesse
+sur 4. Le calcul se fait dans votre navigateur, qui ne télécharge de quoi le faire que sur cet
+écran. Comme le
 fichier emporte ces clés, la case demande aussi votre **mot de passe actuel**, et un code
 de votre application d'authentification si la double authentification est active.
 
