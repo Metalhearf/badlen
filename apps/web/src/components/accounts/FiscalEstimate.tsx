@@ -5,6 +5,7 @@ import {
   signAtPrecision,
   subtractAmounts,
   sumAmounts,
+  taxMaturityDate,
   taxMaturityYears,
   taxRateOnGains,
   taxRatesFor,
@@ -30,6 +31,8 @@ interface Estimate {
   years: number | null;
   /** True once the threshold is behind us, so the reduced rate already applies. */
   matured: boolean;
+  /** The day the threshold is reached, or null without one or without an opening date. */
+  maturity: Date | null;
   /** The three rates the two amounts were computed with, defaults and corrections mixed. */
   rates: TaxRates;
   /** What a gain bears today, and what it would bear past the threshold, in percent. */
@@ -89,12 +92,8 @@ function estimate(
 
   // A threshold nobody can date is a threshold not yet crossed: the figures below stay
   // right, and the card says the opening date is missing rather than assume either way.
-  let matured = false;
-  if (years !== null && openedAt) {
-    const day = new Date(openedAt);
-    day.setFullYear(day.getFullYear() + years);
-    matured = now >= day.getTime();
-  }
+  const maturity = openedAt ? taxMaturityDate(type, new Date(openedAt)) : null;
+  const matured = maturity !== null && now >= maturity.getTime();
 
   const nowPct = matured ? afterPct : beforePct;
   const taxed = lines.flatMap((line) =>
@@ -109,6 +108,7 @@ function estimate(
     taxMatured: multiplyToCents(base, afterPct / 100),
     years,
     matured,
+    maturity,
     rates,
     nowPct,
     afterPct,
@@ -160,7 +160,7 @@ export function FiscalEstimate({
   const { t } = useTranslation('wealth');
   const found = estimate(lines, type, openedAt, now, rates);
   if (!found) return null;
-  const { taxNow, taxMatured, years, matured, nowPct, afterPct, beforePct } = found;
+  const { taxNow, taxMatured, years, matured, maturity, nowPct, afterPct, beforePct } = found;
   // The rates as the reader reads them, in their own punctuation. One decimal, because
   // that is what a French tax rate has: 17,2 and 18,6 and 7,5.
   const pct = (value: number) => formatNumber(value, { decimals: 1 });
@@ -191,12 +191,10 @@ export function FiscalEstimate({
       const past = t('accounts.fiscal.matured', { years });
       return reduces ? `${past} ${t('accounts.fiscal.maturedDrop')}` : past;
     }
-    if (!openedAt) return t('accounts.fiscal.openedUnknown', { years });
-    const day = new Date(openedAt);
-    day.setFullYear(day.getFullYear() + years);
+    if (!maturity) return t('accounts.fiscal.openedUnknown', { years });
     return t('accounts.fiscal.reachedOn', {
       years,
-      date: formatDate(day.toISOString().slice(0, 10)),
+      date: formatDate(maturity.toISOString().slice(0, 10)),
     });
   })();
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import { readerInZone } from '../../test/timeZone';
 
 const { FiscalEstimate } = await import('./FiscalEstimate');
 const i18n = (await import('../../i18n')).default;
@@ -410,5 +411,27 @@ describe('the latent tax of an account', () => {
     expect(said(container)).toContain('Tax (estimate)');
     expect(said(container)).toContain('At maturity (5 years)');
     expect(said(container)).toContain('The 5-year threshold is reached on');
+  });
+});
+
+describe('the threshold of an envelope read west of Greenwich', () => {
+  readerInZone('America/Martinique');
+
+  // Opened on 1 March 2024, the evening of 29 February there: five local years on, that day
+  // does not exist and the threshold slipped to 2 March.
+  it('falls on the day the server dates it', () => {
+    const before = draw({ type: 'pea', openedAt: '2024-03-01', gains: [10000] });
+    expect(said(before.container)).toContain('Le seuil des 5 ans est atteint le 01 mars 2029');
+    cleanup();
+
+    const { container } = render(
+      <FiscalEstimate
+        lines={[line(10000)]}
+        type="pea"
+        openedAt="2024-03-01"
+        now={Date.parse('2029-03-01T12:00:00Z')}
+      />,
+    );
+    expect(said(container)).toContain('Le seuil des 5 ans est passé.');
   });
 });
